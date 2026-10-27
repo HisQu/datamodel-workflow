@@ -131,8 +131,9 @@ def _settings(tmp_path: Path, port: int) -> DmwSettings:
         capability_overrides_file = {compact_json_text(overrides.as_posix())}
         [threads.connector_hub]
         public_origin = "{SERVER_ORIGIN}"
-        [threads.server_keys]
+        [vault]
         key_encryption_key_file = {compact_json_text(kek.as_posix())}
+        [threads.server_keys]
         gta_cache_directory = {compact_json_text((tmp_path / "gta-cache").as_posix())}
         mcp_url = "http://127.0.0.1:{port}/api/mcp"
         idle_stop_seconds = 30
@@ -340,7 +341,10 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
                     return connector
             return None
 
-        assert at(_until(server_host), "device", "label") == "DMW server"
+        listed_host = _until(server_host)
+        assert at(listed_host, "device", "label") == "DMW server"
+        # Not a PC: the setup guide and the picker's connect button look past it (F32).
+        assert at(listed_host, "hosted_by_server") is True
 
         # A turn with one DMW tool call, through GTA, against the fictional provider.
         thread_id = _start_thread(

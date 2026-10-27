@@ -3,7 +3,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { postMessage, startThread } from "../../../api/threads/threadsApi";
+import { listContentVersions, listWorkflows } from "../../../api/content/workflowsApi";
+import { postMessage, requestTurn, startThread } from "../../../api/threads/threadsApi";
 import { preparationPath } from "./intentAddress";
 import type { ThreadIntent } from "./threadIntent";
 import ThreadPreparationPage from "./ThreadPreparationPage";
@@ -17,7 +18,7 @@ vi.mock("../../../shell/workspace", () => ({
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
-  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true }] }),
+  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputKinds: [], purpose: null }] }),
   openProjectContent: vi.fn(),
 }));
 vi.mock("../../../api/threads/threadsApi", () => ({
@@ -26,6 +27,7 @@ vi.mock("../../../api/threads/threadsApi", () => ({
   readThread: vi.fn(),
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
   postMessage: vi.fn().mockResolvedValue({}),
+  requestTurn: vi.fn().mockResolvedValue({}),
   forkThread: vi.fn(),
 }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
@@ -73,6 +75,26 @@ it("opening a preparation creates nothing; Start creates the Thread once, by the
   expect(workspace.open).toHaveBeenCalledExactlyOnceWith("/threads/thread-1");
 });
 
+it("starts on the model version the intent names, not the newest", async () => {
+  // Spec: the Regests tab's Render… renders the version it shows (F11; review R2).
+  const versions = [
+    { reference: "project@newer", commit: "newer", committedAt: "2026-10-22T12:00:00Z", message: "Newer" },
+    { reference: "project@older", commit: "older", committedAt: "2026-10-21T12:00:00Z", message: "Older" },
+  ];
+  vi.mocked(listContentVersions).mockResolvedValueOnce(versions as unknown as Awaited<ReturnType<typeof listContentVersions>>);
+  vi.mocked(listWorkflows).mockImplementation((_project, commit) => Promise.resolve({
+    version: `project@${String(commit)}`,
+    workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputKinds: [], purpose: null }],
+  }));
+  await show({ kind: "run", projectId: "fictional-project", returnTo: "/data-model/regests", workflow: "wf@1", entries: [], contentVersion: "project@older" });
+  await act(async () => {
+    button("threads.prepare.run.start").click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(startThread).toHaveBeenCalledOnce();
+  expect(vi.mocked(startThread).mock.calls[0]?.[0].bindings.content_version).toBe("project@older");
+});
+
 it("asks the agent in a free Thread: the prepared message is sent once the Thread exists", async () => {
   await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
   await act(async () => {
@@ -100,3 +122,26 @@ it("a second preparation in the same pane starts from its own intent, not the fi
   });
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ clientRequestId: "request-b", bindings: expect.objectContaining({ subject: "b@v1" }) as unknown }));
 });
+
+it("edits by hand in a Thread of the listed \"Edit an item\", from the listing it has, never the bare form (ADR-0031 D2)", async () => {
+  vi.mocked(listWorkflows).mockResolvedValueOnce({
+    version: "project@model",
+    workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, outputKinds: [], purpose: "edit_item" }],
+  });
+  vi.mocked(startThread).mockResolvedValueOnce({ threadId: "thread-2", workflowProgress: { edit: "due", review: "pending" } } as never);
+  await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });
+  // A shipped single-job Workflow is no general choice; "by hand" starts it.
+  expect([...container.querySelectorAll("label")].some((label) => label.textContent.includes("Edit an item"))).toBe(false);
+  await act(async () => {
+    [...container.querySelectorAll("label")].find((label) => label.textContent.includes("threads.prepare.author.byHand"))?.click();
+    await Promise.resolve();
+  });
+  await act(async () => {
+    button("threads.prepare.run.start").click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "edit@1", clientRequestId: "request-1" }));
+  expect(requestTurn).toHaveBeenCalledExactlyOnceWith("thread-2", expect.objectContaining({ stepKey: "edit", inputValues: { item: "step-1@a" } }));
+  expect(workspace.open).toHaveBeenCalledExactlyOnceWith("/threads/thread-2");
+});
+

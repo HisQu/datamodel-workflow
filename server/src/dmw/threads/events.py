@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from dmw.kernel.events import DomainEvent
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ProjectId, ThreadId, TurnId
+    from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
     from dmw.threads.protocol.turns import ProgressEvent
 
 
@@ -41,6 +41,16 @@ class ThreadListingChanged(DomainEvent):
 
     thread_id: ThreadId
     project_id: ProjectId
+
+
+@dataclass(frozen=True, slots=True)
+class ThreadPlacementChanged(DomainEvent):
+    """These people's placement of the Thread was written (F44): settled, snoozed, woken.
+    Published after the write, so a browser that reads its placements then sees it."""
+
+    thread_id: ThreadId
+    project_id: ProjectId
+    user_ids: tuple[UserId, ...]
 
 
 @dataclass(frozen=True, slots=True)

@@ -65,7 +65,7 @@ async def _check(graph: bytes, tmp_path: Path) -> None:
     try:
         report = await engine.run_checks(
             CheckRequest(
-                model=(RdfGraphSource("dmw-process@1", DMWP.turtle),),
+                model=(RdfGraphSource("dmw-process@2", DMWP.turtle),),
                 data=(RdfGraphSource("generated proposal", graph),),
                 shapes_checks=(
                     ShapesCheck(

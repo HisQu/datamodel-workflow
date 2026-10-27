@@ -1,5 +1,6 @@
-"""`threads_memory_policies`: a project's own agent memory policy, where its administrator
-changed the installation's default (memory.md MEM-2). No document: the default holds."""
+"""`threads_memory_policies`: a project's own agent memory policy for project memories,
+where its administrator changed the installation's default (memory.md MEM-2). No document:
+the default holds. Personal memories follow each person's own setting (module A)."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from pydantic import Field
 
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.threads.memories.domain.memory import AgentMemoryPolicy, ProjectMemoryPolicy
+from dmw.threads.memories.domain.memory import AgentMemoryPolicy
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
@@ -23,7 +24,8 @@ POLICIES_COLLECTION_NAME: Final = "threads_memory_policies"
 
 class StoredMemoryPolicy(StoredDocument):
     project_id: uuid.UUID = Field(alias="_id")
-    personal: AgentMemoryPolicy
+    personal: AgentMemoryPolicy | None = None
+    """Stored before each person's own setting replaced the project's; never read."""
     project: AgentMemoryPolicy
     changed_by: uuid.UUID
     changed_at: datetime
@@ -38,20 +40,16 @@ class MemoryPolicyRepository:
             POLICIES_COLLECTION_NAME
         )
 
-    async def find(self, project_id: ProjectId) -> ProjectMemoryPolicy | None:
+    async def find(self, project_id: ProjectId) -> AgentMemoryPolicy | None:
         found = await self._collection.find_one({"_id": project_id.value})
-        if found is None:
-            return None
-        stored = StoredMemoryPolicy.from_document(found)
-        return ProjectMemoryPolicy(personal=stored.personal, project=stored.project)
+        return StoredMemoryPolicy.from_document(found).project if found is not None else None
 
     async def store(
-        self, project_id: ProjectId, policy: ProjectMemoryPolicy, actor: UserId, now: datetime
+        self, project_id: ProjectId, policy: AgentMemoryPolicy, actor: UserId, now: datetime
     ) -> None:
         stored = StoredMemoryPolicy(
             project_id=project_id.value,
-            personal=policy.personal,
-            project=policy.project,
+            project=policy,
             changed_by=actor.value,
             changed_at=now,
         )

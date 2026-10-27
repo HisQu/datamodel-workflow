@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { removeFolder } from "../../src/storage/folderRemoval.js";
 
+import { builtInAgents } from "../../src/config/agentCatalogue.js";
 import { parseConfiguration, type ConnectorConfiguration } from "../../src/config/loadConfiguration.js";
 import { parseServerOrigin } from "../../src/config/serverOrigin.js";
 import { turnInputDigest } from "../../src/protocol/canonicalJson.js";
@@ -65,7 +66,13 @@ export function useFakeAgent(scenario: string, recordFile?: string): void {
   fs.writeFileSync(fakeAgentSettingsFile, JSON.stringify({ scenario, recordFile }), "utf8");
 }
 
-/** A configuration with one scripted fake agent and one API route to a local fake server; `agentToml` goes into the fake agent's table. */
+/** Turns DMW's built-in agents off, so a test's configuration holds only the agents it names. */
+export const builtInAgentsOffToml = Object.keys(builtInAgents).map((agentId) => `[agents.${agentId}]\nenabled = false\n`).join("\n");
+
+/**
+ * A configuration with one scripted fake agent and one API route to a local fake server, and
+ * no built-in agent; `agentToml` goes into the fake agent's table.
+ */
 export function testConfiguration(extraToml = "", agentToml = ""): ConnectorConfiguration {
   const nodePath = process.execPath.replaceAll("\\", "/");
   const scriptPath = fakeAgentScript.replaceAll("\\", "/");
@@ -87,6 +94,8 @@ models = ["fake-model"]
 cancel_grace_seconds = 1
 progress_flush_milliseconds = 50
 ${extraToml}
+
+${builtInAgentsOffToml}
 `,
     "test.toml",
   );

@@ -11,6 +11,7 @@ export type ServerToBrowserMessage =
   | TurnSnapshotMessage
   | ThreadListMessage
   | ThreadListedMessage
+  | ThreadPlacementsChangedMessage
   | LiveErrorMessage;
 export type At = string;
 export type Author = UserAuthor | AgentAuthor | SystemAuthor;
@@ -37,7 +38,8 @@ export type EntryPayload =
   | HostChangedPayload
   | HostingChangedPayload
   | ForkOfferedPayload
-  | ProblemPayload;
+  | ProblemPayload
+  | OutcomeNoticePayload;
 /**
  * The project content version; it may be a change set's head.
  */
@@ -63,6 +65,14 @@ export type SourceVersion = string | null;
  */
 export type Subject = string | null;
 export type Host = string;
+/**
+ * This interface was referenced by `InputValues1`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ *
+ * This interface was referenced by `Parameters`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
+export type JsonValue = unknown;
 export type Kind3 = "thread_started";
 export type ProjectId = string;
 /**
@@ -323,14 +333,6 @@ export type InputPurpose =
 export type Text1 = string;
 export type Input1 = InputBlock[];
 export type InputDigest = string;
-/**
- * This interface was referenced by `InputValues`'s JSON-Schema definition
- * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
- *
- * This interface was referenced by `Parameters`'s JSON-Schema definition
- * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
- */
-export type JsonValue = unknown;
 export type Kind11 = "turn_requested";
 export type MaximumToolRounds = number;
 export type TimeoutSeconds = number;
@@ -455,7 +457,10 @@ export type ValueKind =
   | "derived"
   | "workspace_file"
   | "corpus_import"
-  | "source_version";
+  | "source_version"
+  | "release_request"
+  | "release"
+  | "html_page";
 export type Part = string;
 export type TurnId3 = string;
 export type ContractVersion = string;
@@ -718,7 +723,25 @@ export type StepKey4 = string;
 export type AnswersEntry = number;
 export type Choice = string | null;
 export type Comment = string | null;
+/**
+ * The answer finished the run: every later step is skipped and the Workflow completes.
+ * A memory kept at once needs no review (ADR-0031 D5, built provisionally).
+ */
+export type EndsWorkflow = boolean;
 export type Kind20 = "human_input";
+export type CheckRunId = string | null;
+export type ConflictCheckId = string | null;
+export type Note2 = string;
+export type ReviewDecisionKind = "approve" | "request_changes" | "scrap" | "merge";
+/**
+ * How big a merged change is (semver.org), least to most.
+ */
+export type VersionBump = "patch" | "minor" | "major";
+export type Note3 = string;
+/**
+ * For a send-back: the step whose output was reviewed; it becomes due again, on request.
+ */
+export type SendBackTo = string | null;
 export type Kind21 = "settings_changed";
 export type PreviousEntry = number;
 export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed";
@@ -752,6 +775,15 @@ export type Candidate = string | null;
 export type StepKey6 = string | null;
 export type ThreadId = string | null;
 export type Kind26 = "problem";
+export type By1 = string;
+export type ChangeSetId1 = string;
+export type Kind27 = "outcome_notice";
+/**
+ * For a merge: the change set head that was merged.
+ */
+export type MergedHead = string | null;
+export type ChangeSetEvent = "send_back" | "resubmit" | "merge" | "scrap" | "reopen";
+export type Reason = string;
 export type ThreadId1 = string;
 export type Entries = ThreadEntry[];
 export type ThreadId2 = string;
@@ -772,17 +804,17 @@ export type ThreadState = "saved" | "live" | "closed";
 export type ThreadId4 = string;
 export type Type2 = "thread_state";
 export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
-export type Kind27 = "message_delta";
+export type Kind28 = "message_delta";
 export type MessageIndex = number;
 export type Text3 = string;
-export type Kind28 = "tool_call";
+export type Kind29 = "tool_call";
 export type Title4 = string;
 export type ToolCallId1 = string;
 export type Content = string;
 export type PlanEntryPriority = "high" | "medium" | "low";
 export type PlanEntryStatus = "pending" | "in_progress" | "completed";
 export type Entries1 = PlanEntry[];
-export type Kind29 = "plan";
+export type Kind30 = "plan";
 export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent)[];
 export type ProgressSequence = number;
 export type ThreadId5 = string;
@@ -819,6 +851,8 @@ export type Threads = ThreadListing[];
 export type Type5 = "thread_list";
 export type ProjectId4 = string;
 export type Type6 = "thread_listed";
+export type ProjectId5 = string;
+export type Type7 = "thread_placements_changed";
 /**
  * Stable machine-readable error code.
  */
@@ -846,13 +880,13 @@ export type Title7 = string;
 /**
  * URI of the problem type: urn:dmw:error:<code>.
  */
-export type Type7 = string;
+export type Type8 = string;
 /**
  * Set when a project subscription failed.
  */
-export type ProjectId5 = string | null;
+export type ProjectId6 = string | null;
 export type ThreadId8 = string | null;
-export type Type8 = "error";
+export type Type9 = "error";
 
 /**
  * Contiguous entries of the Thread's path, in order, right after the last one sent.
@@ -889,6 +923,7 @@ export interface SystemAuthor {
 export interface ThreadStartedPayload {
   bindings: ThreadBindings;
   host: Host;
+  input_values?: InputValues;
   kind: Kind3;
   project_id: ProjectId;
   settings: ThreadSettings;
@@ -905,6 +940,15 @@ export interface ThreadBindings {
   selection?: Selection;
   source_version?: SourceVersion;
   subject: Subject;
+}
+/**
+ * The values the start gave the Workflow's step inputs, by destination
+ * (`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,
+ * point 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes
+ * its own as this run's values; left out when there are none.
+ */
+export interface InputValues {
+  [k: string]: JsonValue;
 }
 /**
  * The host's settings of one Thread.
@@ -1062,7 +1106,7 @@ export interface TurnRequestedPayload {
   expected_output: ExpectedOutput;
   input: Input1;
   input_digest: InputDigest;
-  input_values?: InputValues;
+  input_values?: InputValues1;
   kind: Kind11;
   limits: TurnLimits;
   next_route?: NextRoute;
@@ -1135,7 +1179,7 @@ export interface InputBlock {
  * turn; each is rendered into the prompt block, so `input_digest` covers it. Absent when
  * there are none, so earlier turns keep their bytes.
  */
-export interface InputValues {
+export interface InputValues1 {
   [k: string]: JsonValue;
 }
 export interface TurnLimits {
@@ -1667,11 +1711,57 @@ export interface HumanInputPayload {
   answers_entry: AnswersEntry;
   choice: Choice;
   comment: Comment;
+  ends_workflow?: EndsWorkflow;
   kind: Kind20;
   /**
-   * For `review_output`: the confirmed or edited result.
+   * For `review_output`: the confirmed or edited result. For `review_change_set`: the
+   * change set at the reviewed head.
    */
   result: StructuredOutput | null;
+  /**
+   * For `review_change_set`: the curator's decision; absent for every other response.
+   */
+  review?: ChangeSetReviewAnswer | null;
+}
+/**
+ * A curator's answer to a `review_change_set` step (ADR-0026-D2), recorded after
+ * module B recorded the decision. The answer's `result` is the change set at the head it
+ * was made on. An approval leaves the step waiting for the other curators; a merge, a
+ * send-back or a scrap settles it.
+ */
+export interface ChangeSetReviewAnswer {
+  /**
+   * For a merge: what the curator acknowledged; the merge step passes it to module B.
+   */
+  acknowledgement?: MergeAcknowledgementAnswer | null;
+  decision: ReviewDecisionKind;
+  /**
+   * For a merge: its release note, if the curator wrote one.
+   */
+  release?: ReleaseAnswer | null;
+  send_back_to?: SendBackTo;
+}
+/**
+ * What the curator asking to merge saw and accepts as open (reviews.md R-3).
+ */
+export interface MergeAcknowledgementAnswer {
+  check_run_id: CheckRunId;
+  conflict_check_id: ConflictCheckId;
+  note: Note2;
+}
+/**
+ * The changelog line and the size of the change a merge records (v1's publish dialog).
+ */
+export interface ReleaseAnswer {
+  item_bumps?: ItemBumps;
+  note: Note3;
+  version_bump: VersionBump | null;
+}
+/**
+ * By item ID, the bump the curator confirmed for a modified item (ADR-0033 D3).
+ */
+export interface ItemBumps {
+  [k: string]: VersionBump;
 }
 /**
  * The complete new settings and bindings, by the host.
@@ -1726,6 +1816,19 @@ export interface ProblemConcern {
   thread_id: ThreadId;
 }
 /**
+ * What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent
+ * back, scrapped or merged, by whom and why, as module B recorded it. Written once per
+ * outcome; the Thread's header shows the latest.
+ */
+export interface OutcomeNoticePayload {
+  by: By1;
+  change_set_id: ChangeSetId1;
+  kind: Kind27;
+  merged_head?: MergedHead;
+  outcome: ChangeSetEvent;
+  reason: Reason;
+}
+/**
  * The backlog is larger than the server sends on a socket: page over HTTP, then
  * subscribe again with the last number read.
  */
@@ -1768,12 +1871,12 @@ export interface TurnProgressMessage {
   type: Type3;
 }
 export interface MessageDeltaEvent {
-  kind: Kind27;
+  kind: Kind28;
   message_index: MessageIndex;
   text: Text3;
 }
 export interface ToolCallEvent {
-  kind: Kind28;
+  kind: Kind29;
   status: ToolCallStatus;
   title: Title4;
   tool_call_id: ToolCallId1;
@@ -1781,7 +1884,7 @@ export interface ToolCallEvent {
 }
 export interface PlanEvent {
   entries: Entries1;
-  kind: Kind29;
+  kind: Kind30;
 }
 export interface PlanEntry {
   content: Content;
@@ -1847,11 +1950,19 @@ export interface ThreadListedMessage {
   thread: ThreadListing;
   type: Type6;
 }
+/**
+ * The person's settled and snoozed Threads in a followed project changed (F44); read
+ * them again: `GET /projects/{p}/thread-placements`.
+ */
+export interface ThreadPlacementsChangedMessage {
+  project_id: ProjectId5;
+  type: Type7;
+}
 export interface LiveErrorMessage {
   problem: ProblemDetails;
-  project_id?: ProjectId5;
+  project_id?: ProjectId6;
   thread_id: ThreadId8;
-  type: Type8;
+  type: Type9;
 }
 /**
  * RFC 9457 problem details, with DMW's extension members `code`, `request_id` and
@@ -1865,7 +1976,7 @@ export interface ProblemDetails {
   request_id: RequestId;
   status: Status1;
   title: Title7;
-  type: Type7;
+  type: Type8;
 }
 /**
  * Structured facts about this occurrence.

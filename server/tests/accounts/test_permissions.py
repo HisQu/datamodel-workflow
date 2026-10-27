@@ -7,6 +7,7 @@ from typing import Final
 import pytest
 
 from dmw.accounts import (
+    RULED_ACTIONS,
     AccountRole,
     Action,
     CurationScope,
@@ -184,6 +185,50 @@ def test_a_misused_question_raises_instead_of_answering(
     members = MEMBERS_CREATE_PROJECTS if isinstance(resource, InstallationResource) else None
     with pytest.raises(DmwError) as raised:
         can(MEMBER, action, resource, project_access, members)
+
+    assert raised.value.code is ErrorCode.INTERNAL_ERROR
+
+
+RULE_ROLES: Final = frozenset({ProjectRole.PROJECT_ADMINISTRATOR})
+"""A rule naming project administrators, as the shipped `release_roles` (F17)."""
+
+
+@pytest.mark.parametrize("action", sorted(RULED_ACTIONS))
+@pytest.mark.parametrize(
+    ("principal", "role", "rule_roles", "expected"),
+    [
+        (MEMBER, ProjectRole.PROJECT_ADMINISTRATOR, RULE_ROLES, True),
+        (MEMBER, ProjectRole.CONTRIBUTOR, RULE_ROLES, False),
+        (MEMBER, ProjectRole.CONTRIBUTOR, RULE_ROLES | {ProjectRole.CONTRIBUTOR}, True),
+        (MEMBER, ProjectRole.PROJECT_ADMINISTRATOR, frozenset({ProjectRole.CONTRIBUTOR}), False),
+        # Account administrators manage every project but take ruled actions only as members.
+        (ADMINISTRATOR, None, RULE_ROLES, False),
+    ],
+)
+def test_the_project_rules_name_the_roles_of_each_ruled_action(
+    action: Action,
+    principal: Principal,
+    role: ProjectRole | None,
+    rule_roles: frozenset[ProjectRole],
+    expected: bool,  # noqa: FBT001 - a table column
+) -> None:
+    """Making releases (F17), and keeping, editing and approving project memories
+    (ADR-0031 D5): each rule names its own roles."""
+    project_access = ProjectAccess(
+        project_id=PROJECT,
+        user_id=USER,
+        role=role,
+        curation_scopes=frozenset(),
+        rule_roles={action: rule_roles},
+    )
+
+    assert can(principal, action, THE_PROJECT, project_access, None) is expected
+
+
+@pytest.mark.parametrize("action", sorted(RULED_ACTIONS))
+def test_a_ruled_action_without_the_rules_is_a_misused_question(action: Action) -> None:
+    with pytest.raises(DmwError) as raised:
+        can(MEMBER, action, THE_PROJECT, PROJECT_ADMINISTRATOR, None)
 
     assert raised.value.code is ErrorCode.INTERNAL_ERROR
 

@@ -1,0 +1,21 @@
+{
+  "description": "Release the confirmed results as the next version of the project's dataset, after DMW checks the release as a whole.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "request": {
+      "accepts": ["release_request"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "request": {"input": "request", "source": "input"}
+  },
+  "item_id": "01a17c97-5fc0-75e7-8343-9a4c04747a9f",
+  "kind": "tool",
+  "limits": null,
+  "name": "Release the knowledge data",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:release_dataset@1"
+}

@@ -35,6 +35,17 @@ class ServerSettings(SettingsSection):
             return False
 
 
+class VaultSettings(SettingsSection):
+    """The server's one secret vault (`dmw.kernel.secret_vault`): server keys (ADR-0023) and
+    external connections (ADR-0035) seal their secrets with it."""
+
+    key_encryption_key_file: str
+    """The active key-encryption key: 32 random bytes, base64, in a file outside MongoDB.
+    Empty: the vault is off, and so is every feature that seals secrets."""
+    previous_key_encryption_key_files: tuple[str, ...]
+    """Older key-encryption keys that still open what they sealed."""
+
+
 class MongoSettings(SettingsSection):
     connection_url: SecretStr
     database_name: str = Field(min_length=1, max_length=63, pattern=r"^[A-Za-z0-9_-]+$")

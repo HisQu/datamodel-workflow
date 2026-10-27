@@ -1,4 +1,4 @@
-import { spawn, type ChildProcessByStdio } from "node:child_process";
+import { spawn, type ChildProcess, type ChildProcessByStdio } from "node:child_process";
 import type { Readable, Writable } from "node:stream";
 
 export type PipedChildProcess = ChildProcessByStdio<Writable, Readable, Readable>;
@@ -34,16 +34,17 @@ export function hasExited(child: { readonly exitCode: number | null; readonly si
 }
 
 /** Resolves once the child has exited (immediately if it already has). */
-export function waitForExit(child: PipedChildProcess): Promise<void> {
+export function waitForExit(child: ChildProcess): Promise<void> {
   if (hasExited(child)) return Promise.resolve();
   return new Promise((resolve) => child.once("exit", () => { resolve(); }));
 }
 
 /**
  * Kills a child and every process it started (CN-11): `taskkill /T /F` on Windows, the
- * process group elsewhere. Resolves when the child itself has exited.
+ * process group elsewhere (or the child alone where it leads no group, such as a login that
+ * shares the terminal). Resolves when the child itself has exited.
  */
-export async function killProcessTree(child: PipedChildProcess): Promise<void> {
+export async function killProcessTree(child: ChildProcess): Promise<void> {
   const processId = child.pid;
   if (processId === undefined || hasExited(child)) return;
   const exited = waitForExit(child);

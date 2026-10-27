@@ -15,7 +15,8 @@ export interface ComposerFacts {
   readonly answeringPolicy: ThreadSettings["answering_policy"];
   /** The open turn's state; `undefined` when no turn is open, `null` while it is written. */
   readonly openTurnState: TurnState | null | undefined;
-  readonly draftAddressesAgent: boolean;
+  /** The message goes to the agent: "Message to: agent", or it names the agent. */
+  readonly toAgent: boolean;
 }
 
 export type ComposerAvailability =
@@ -23,13 +24,14 @@ export type ComposerAvailability =
   /** `savedNotHost`: only the host appends while saved; others fork (T-8). */
   | { readonly canWrite: false; readonly reason: "closed" | "savedNotHost" };
 
+/**
+ * What the composer says beyond its "Message to" switch (F56): why the agent will not answer
+ * at once. A message to people costs no model call, and one the agent takes now needs no
+ * word; the switch says both.
+ */
 export type AgentOutlook =
-  /** The agent takes this message in a new turn. */
-  | "answersNow"
   /** The agent is working; the message joins its next turn (no steering, T-6). */
   | "joinsNextTurn"
-  /** The policy counts only addressed messages: this one costs no model call. */
-  | "notAddressed"
   /** No live connector: the agent answers once the host's connector is back. */
   | "waitsForHost"
   /** The host has not chosen an agent and model yet. */
@@ -37,7 +39,7 @@ export type AgentOutlook =
 
 export interface ComposerOutlook {
   readonly availability: ComposerAvailability;
-  /** `null` when the user cannot write. */
+  /** `null` when the user cannot write, or nothing needs saying. */
   readonly agentOutlook: AgentOutlook | null;
   /** A turn is open: show it as working, and offer to cancel. */
   readonly agentBusy: boolean;
@@ -60,9 +62,9 @@ export function describeComposer(facts: ComposerFacts): ComposerOutlook {
   return { availability: { canWrite: true }, agentOutlook: agentOutlookOf(facts, agentBusy), agentBusy };
 }
 
-function agentOutlookOf(facts: ComposerFacts, agentBusy: boolean): AgentOutlook {
-  if (facts.answeringPolicy === "addressed_or_step_due" && !facts.draftAddressesAgent) {
-    return "notAddressed";
+function agentOutlookOf(facts: ComposerFacts, agentBusy: boolean): AgentOutlook | null {
+  if (facts.answeringPolicy === "addressed_or_step_due" && !facts.toAgent) {
+    return null;
   }
   if (!facts.routeChosen) {
     return "needsRoute";
@@ -70,5 +72,5 @@ function agentOutlookOf(facts: ComposerFacts, agentBusy: boolean): AgentOutlook 
   if (facts.threadState !== "live" || !facts.connectorAttached || !facts.connectorOnline) {
     return "waitsForHost";
   }
-  return agentBusy ? "joinsNextTurn" : "answersNow";
+  return agentBusy ? "joinsNextTurn" : null;
 }

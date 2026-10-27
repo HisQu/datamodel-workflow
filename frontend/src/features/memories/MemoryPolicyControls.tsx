@@ -1,45 +1,49 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { AGENT_MEMORY_POLICIES, setMemoryPolicy, type AgentMemoryPolicy, type MemoryPolicy, type MemoryScope } from "../../api/threads/memoriesApi";
+import { AGENT_MEMORY_POLICIES, readMemoryPolicy, setMemoryPolicy, type AgentMemoryPolicy } from "../../api/threads/memoriesApi";
 import ErrorNotice from "../../errors/ErrorNotice";
+import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
+import LoadStatus from "../../ui/feedback/LoadStatus";
 import Field from "../../ui/forms/Field";
 import { FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 
 /**
- * What becomes of a memory an agent saves, per scope: kept at once, held for a person, or
- * not allowed (MEM-2). Project administrators change it; everyone else reads it. Built
- * provisionally, awaiting acceptance.
+ * What becomes of a project memory an agent saves: kept at once, held in its memory Thread
+ * for a person who may approve, or not allowed (MEM-2). In the project's settings (ADR-0031
+ * D5); each person sets the policy for their personal memories in their profile. Those who
+ * may change it change it; everyone else reads it. Built provisionally, awaiting acceptance.
  */
-export default function MemoryPolicyControls({ projectId, policy, onChanged }: { projectId: string; policy: MemoryPolicy; onChanged: () => void }) {
+export default function MemoryPolicyControls({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
+  const load = useCallback((signal: AbortSignal) => readMemoryPolicy(projectId, signal), [projectId]);
+  const { state: policy, reload, refresh } = useLoad(load);
   const { state, submit } = useSubmission();
-  const change = (scope: MemoryScope, value: AgentMemoryPolicy) => {
+  if (policy.status !== "loaded") return <LoadStatus state={policy} loadingLabel={t("common.loading")} onRetry={reload} compact />;
+  const change = (value: AgentMemoryPolicy) => {
     submit(async () => {
-      await setMemoryPolicy(projectId, scope === "personal" ? value : policy.personal, scope === "project" ? value : policy.project);
-      onChanged();
+      await setMemoryPolicy(projectId, value);
+      refresh();
     });
   };
-  const scopes: readonly MemoryScope[] = ["project", "personal"];
 
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">
-      {scopes.map((scope) =>
-        policy.mayChange ? (
-          <Field key={scope} layout="inline" label={t(`memories.policy.${scope}`)} className="gap-1">
-            {(control) => (
-              <select {...control} className={`${FORM_SELECT_CLASS} w-48`} value={policy[scope]} disabled={state.status === "submitting"} onChange={(event) => { change(scope, event.target.value as AgentMemoryPolicy); }}>
-                {AGENT_MEMORY_POLICIES.map((value) => (
-                  <option key={value} value={value}>{t(`memories.policyValue.${value}`)}</option>
-                ))}
-              </select>
-            )}
-          </Field>
-        ) : (
-          <p key={scope} className="flex items-center gap-1">
-            <span>{t(`memories.policy.${scope}`)}</span>
-            <span className="font-semibold">{t(`memories.policyValue.${policy[scope]}`)}</span>
-          </p>
-        ),
+      {policy.value.mayChange ? (
+        <Field layout="inline" label={t("memories.policy.project")} className="gap-1">
+          {(control) => (
+            <select {...control} className={`${FORM_SELECT_CLASS} w-48`} value={policy.value.project} disabled={state.status === "submitting"} onChange={(event) => { change(event.target.value as AgentMemoryPolicy); }}>
+              {AGENT_MEMORY_POLICIES.map((value) => (
+                <option key={value} value={value}>{t(`memories.policyValue.${value}`)}</option>
+              ))}
+            </select>
+          )}
+        </Field>
+      ) : (
+        <p className="flex items-center gap-1">
+          <span>{t("memories.policy.project")}</span>
+          <span className="font-semibold">{t(`memories.policyValue.${policy.value.project}`)}</span>
+        </p>
       )}
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
     </div>

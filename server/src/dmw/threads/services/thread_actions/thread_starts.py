@@ -1,16 +1,19 @@
 """Starting a Thread and forking one (threads.md T-3, T-10).
 
 A start writes the Thread record, then entry 1 (`thread_started`) with the frozen
-Workflow version, bindings and settings. A fork at entry `n` refers to its parent instead
+Workflow version, bindings and settings, and the values it gives the Workflow's step inputs
+as module B resolved them, by destination (ADR-0032 D7; built provisionally, awaiting
+acceptance). A fork at entry `n` refers to its parent instead
 of copying it: its own numbers continue at `n + 1`, its host is the forker, it starts
 saved, and nothing runs at a fork. Both are idempotent by the client's key.
 """
 
 from __future__ import annotations
 
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.services import RunScope
+from dmw.content.public.services import PrepareIntent, RunScope
 from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
@@ -21,6 +24,7 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.preparation.preamble import check_preamble_method
+from dmw.threads.preparation.wiring_facts import available_types
 from dmw.threads.protocol.turns import TurnTools
 from dmw.threads.services.thread_actions.fork_planning import (
     ForkPlanning,
@@ -30,6 +34,12 @@ from dmw.threads.services.thread_actions.fork_planning import (
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from pydantic import JsonValue
+
+    from dmw.content.public.process import WorkflowPurpose
+    from dmw.content.public.services import PreparedWorkflow
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.entries import CorrectionBase
     from dmw.threads.persistence.threads import ThreadRecord
@@ -66,6 +76,10 @@ class ThreadStarts:
             history_preamble=policy.default_history_preamble,
         )
 
+    async def purpose_of(self, workflow: VersionRef) -> WorkflowPurpose | None:
+        """The job a Workflow version does for the web app's entry points (ADR-0031 D3)."""
+        return (await self._context.content.process_items.open_workflow(workflow)).purpose
+
     async def start(  # noqa: PLR0913 - keyword-only facts of one start
         self,
         *,
@@ -77,9 +91,12 @@ class ThreadStarts:
         actor: UserId,
         client_key: str | None,
         continuing_job: bool = False,
+        input_values: Mapping[str, JsonValue] | None = None,
     ) -> LoadedThread:
         """`continuing_job` for an item of a batch already started: it is part of running
-        work, so a retired item lets it run, and only a withdrawn one refuses it (PG-6)."""
+        work, so a retired item lets it run, and only a withdrawn one refuses it (PG-6).
+        `input_values`: by the Workflow's exposed input name, or by destination for a step
+        input the start asks for (Johannes, 27 Oct, point 8)."""
         context = self._context
         chosen = settings or self.default_settings()
         check_preamble_method(chosen.history_preamble)
@@ -93,6 +110,7 @@ class ThreadStarts:
         await context.outlines.outline(
             str(workflow) if workflow is not None else None, bindings.content_version
         )
+        start_values = await self._start_values(workflow, bindings, input_values or {})
         thread_id = ThreadId.generate()
         record = await self._insert(
             thread_id=thread_id,
@@ -117,6 +135,7 @@ class ThreadStarts:
                     bindings=bindings,
                     workflow=str(workflow) if workflow is not None else None,
                     settings=chosen,
+                    input_values=dict(start_values),
                 ),
                 idempotency_key=STARTED_KEY,
                 search_text=title,
@@ -125,6 +144,52 @@ class ThreadStarts:
         )
         await context.runner.advance(record.thread_id)
         return await context.runner.load(record.thread_id)
+
+    async def prepare_start(
+        self,
+        project_id: ProjectId,
+        workflow: VersionRef,
+        bindings: ThreadBindings,
+        values: Mapping[str, JsonValue],
+    ) -> PreparedWorkflow:
+        """What a start in the project on these bindings with these values gives the
+        Workflow and each of its steps, as module B prepares it (ADR-0032 D7; Johannes,
+        27 Oct, point 8): the start form, each step's plan and what the start asks for.
+        The bindings must be the project's, as a start's. Writes nothing."""
+        await self.check_bindings(project_id, bindings)
+        preparation = await self._context.content.process_contracts.prepare(
+            PrepareIntent(
+                version=CollectionVersionRef.parse(bindings.content_version),
+                available=available_types(bindings),
+                wanted_output=None,
+                workflow=workflow,
+                values=values,
+            )
+        )
+        (prepared,) = preparation.workflows
+        return prepared
+
+    async def _start_values(
+        self,
+        workflow: VersionRef | None,
+        bindings: ThreadBindings,
+        values: Mapping[str, JsonValue],
+    ) -> Mapping[str, JsonValue]:
+        """The start's values by destination, as module B checks and resolves them."""
+        if not values:
+            return MappingProxyType({})
+        if workflow is None:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "Input values go to a Workflow's steps; this Thread starts without one.",
+                details={"field": "input_values", "rule": "not_taken_by_this_step"},
+            )
+        return await self._context.content.process_contracts.start_values(
+            CollectionVersionRef.parse(bindings.content_version),
+            workflow,
+            available_types(bindings),
+            values,
+        )
 
     async def fork(  # noqa: PLR0913 - keyword-only facts of one fork
         self,

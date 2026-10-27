@@ -28,6 +28,9 @@ export const PERMISSION_CHANGES = enumMembers<PermissionChange>({
   curation_granted: true,
   curation_revoked: true,
   project_settings_changed: true,
+  group_role_granted: true,
+  group_role_changed: true,
+  group_role_revoked: true,
 });
 
 const PROJECT_ROLES = enumMembers<ProjectRole>({ reader: true, contributor: true, project_administrator: true });
@@ -48,6 +51,8 @@ export interface PermissionEvent {
   readonly reconstructed: boolean;
   /** For a rules record: the rules it set or changed, and why (empty for the first). */
   readonly rules: { readonly changed: readonly ProjectRuleName[]; readonly reason: string } | null;
+  /** For a group's role (F18): the group, named as it was then. */
+  readonly group: { readonly groupId: string; readonly name: string } | null;
 }
 
 const HISTORY_LIMIT = 200;
@@ -82,5 +87,12 @@ function decodeEvent(event: JsonObject): PermissionEvent {
             changed: readArray(changedRules, "changed rules", (name) => readOneOf({ name }, "name", PROJECT_RULE_NAMES)),
             reason: readNullableString(event, "reason") ?? "",
           },
+    group: decodeGroup(event["group"]),
   };
+}
+
+function decodeGroup(value: unknown): PermissionEvent["group"] {
+  if (value === null || value === undefined) return null;
+  const group = readObject(value, "group");
+  return { groupId: readString(group, "group_id"), name: readString(group, "name") };
 }

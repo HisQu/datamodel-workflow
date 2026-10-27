@@ -6,17 +6,14 @@
  */
 export const TOOL_CONSENT_REQUIRED = "tool_consent_required";
 
-/** The connector's own configuration, as `just configure-local` writes it. */
-const LOCAL_CONNECTOR_CONFIGURATION = ".local/dmw/connector.toml";
-
 export interface ToolApproval {
   readonly toolName: string;
   /** The tool version the owner approves: `<item>@<version>`, as the connector lists it. */
   readonly toolReference: string;
-  /** In the DMW checkout on the host's PC (docs/components/connector.md, tool approval). */
-  readonly approveCommand: string;
-  /** The same without `just`, naming this server and the local connector configuration. */
+  /** In a terminal on the host's PC, naming this server (connector.md, consent to each tool version). */
   readonly connectorCommand: string;
+  /** The same in a DMW checkout whose connector `just` runs. */
+  readonly approveCommand: string;
 }
 
 /** What the host's PC must approve before the step can run, for a refusal of this kind. */
@@ -27,7 +24,7 @@ export function toolApprovalOf(problemCode: string, tool: { readonly reference: 
   return {
     toolName: tool.name,
     toolReference: tool.reference,
+    connectorCommand: `dmw-connector tools approve --server ${serverOrigin}`,
     approveCommand: "just connector-approve-tool",
-    connectorCommand: `node connector/dist/cli/main.js tools approve --server ${serverOrigin} --config ${LOCAL_CONNECTOR_CONFIGURATION}`,
   };
 }

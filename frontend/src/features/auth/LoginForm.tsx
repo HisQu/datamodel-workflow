@@ -5,6 +5,8 @@ import { readFirstAdministratorSetupOpen, readRegistrationStatus } from "../../a
 import { appPaths, HOME_PATH, type ReturnAfterSignIn } from "../../shared/routing/appPaths";
 import { isProblemWithCode, toUiError } from "../../errors/uiError";
 import ErrorNotice from "../../errors/ErrorNotice";
+import { signInDestination, signInMayOpenGuide } from "../connectors/setup/afterSignIn";
+import { loadConnectorSetup } from "../connectors/setup/useConnectorSetup";
 import { useSession } from "../../session/sessionContext";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
@@ -48,8 +50,19 @@ export default function LoginForm() {
       window.location.assign(companionLoginPath);
       return;
     }
-    void navigate(returnPath, { replace: true });
-  }, [companionLoginPath, navigate, returnPath, session.status]);
+    if (!signInMayOpenGuide(returnPath)) {
+      void navigate(returnPath, { replace: true });
+      return;
+    }
+    // The first sign-in opens the connector setup guide once (OB-5); a failed read never holds the sign-in up.
+    const isAdministrator = session.session.account.accountRole === "administrator";
+    const controller = new AbortController();
+    loadConnectorSetup(isAdministrator, controller.signal).then(
+      (setup) => { if (!controller.signal.aborted) void navigate(signInDestination(returnPath, setup), { replace: true }); },
+      () => { if (!controller.signal.aborted) void navigate(returnPath, { replace: true }); },
+    );
+    return () => { controller.abort(); };
+  }, [companionLoginPath, navigate, returnPath, session]);
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();

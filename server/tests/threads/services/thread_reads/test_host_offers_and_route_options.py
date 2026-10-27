@@ -11,7 +11,12 @@ import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, HostOfferId, UserId
-from dmw.threads import AgentRoute, CapabilityReport, CapabilitySource, RequirementOutcome
+from dmw.threads import (
+    AgentRoute,
+    CapabilityReport,
+    CapabilitySource,
+    RequirementOutcome,
+)
 from tests.content.mongo_support import THREAD_GAPS_TEST_DATABASE_PREFIX, mongo_test_settings
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 from tests.threads.hub_support import connected
@@ -108,6 +113,133 @@ async def test_an_offer_is_listed_for_its_recipient_until_decided_or_expired(wor
         )
     assert await _open_to(world, recipient) == []
     assert str(expired.offer_id) not in await _open_to(world, recipient)
+
+
+@pytest.mark.asyncio
+async def test_take_over_asks_the_host_who_approves_declines_or_lets_it_expire(
+    world: World,
+) -> None:
+    """F55: a participant asks for the host role of an open Thread, saved or live; the request
+    waits in the host's inbox (Q-60), and the host's approval runs T-9's hand-off onto the
+    asker's connector, with the asker's settings. An approval on a log that moved on fails and
+    leaves the request to be approved again. A closed Thread is forked instead."""
+    offers = world.threads.offers
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Take over the fictional conversation",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="take-over",
+    )
+    thread_id = loaded.thread.thread_id
+    asker = UserId.generate()
+    asker_connector = ConnectorId.generate()
+    world.identity.connectors[asker_connector] = asker
+
+    asked_with = world.settings().model_copy(update={"permission_profile": "asker-profile"})
+
+    async def ask() -> StoredHostOffer:
+        return await offers.request_host(
+            thread_id, connector_id=asker_connector, settings=asked_with, actor=asker
+        )
+
+    async with connected(world), connected(world, connector_id=asker_connector):
+        on_saved = await ask()
+        await offers.withdraw(_key(on_saved), asker)
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+
+        declined = await ask()
+        assert str((await ask()).offer_id) == str(declined.offer_id), "asking again: the same"
+        assert await _open_to(world, world.host) == [str(declined.offer_id)], "the host's inbox"
+        assert await _open_to(world, asker) == []
+        mine = await offers.open_offers_of_thread(thread_id, asker)
+        assert [str(offer.offer_id) for offer in mine] == [str(declined.offer_id)]
+        with pytest.raises(DmwError) as not_theirs:
+            await offers.decline(_key(declined), asker)
+        assert not_theirs.value.code is ErrorCode.RESOURCE_NOT_FOUND, "the host decides"
+        await offers.decline(_key(declined), world.host)
+        assert await _open_to(world, world.host) == []
+
+        withdrawn = await ask()
+        await offers.withdraw(_key(withdrawn), asker)
+        assert await _open_to(world, world.host) == []
+
+        approved = await ask()
+        overview = await world.threads.reads.overview(thread_id)
+        last = overview.loaded.view.last_number
+        with pytest.raises(DmwError) as moved_on:
+            await offers.approve(_key(approved), expected_last_entry=last - 1, actor=world.host)
+        assert moved_on.value.code is ErrorCode.THREAD_LOG_CONFLICT
+        assert await _open_to(world, world.host) == [str(approved.offer_id)], "still to decide"
+        handed = await offers.approve(_key(approved), expected_last_entry=last, actor=world.host)
+    assert handed.view.host == str(asker)
+    assert handed.view.settings.permission_profile == "asker-profile", "the asker's settings"
+    assert await _open_to(world, world.host) == []
+
+    # Unanswered, a request leaves the host's inbox at its expiry; the asker is offered a fork.
+    other = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Ask and wait",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="ask-and-wait",
+    )
+    async with connected(world), connected(world, connector_id=asker_connector):
+        await world.threads.hosting.attach(other.thread.thread_id, world.connector_id, world.host)
+        waiting = await offers.request_host(
+            other.thread.thread_id, connector_id=asker_connector, settings=None, actor=asker
+        )
+    assert await _open_to(world, world.host) == [str(waiting.offer_id)]
+    world.clock.advance(timedelta(minutes=10, seconds=1))
+    assert await _open_to(world, world.host) == []
+    assert await offers.open_offers_of_thread(other.thread.thread_id, asker) == []
+
+
+@pytest.mark.asyncio
+async def test_an_approved_request_sets_the_askers_settings_before_anything_runs(
+    world: World,
+) -> None:
+    """F55: a saved Thread with a message waiting for the agent; once its host approves the
+    request, the asker's settings follow `host_changed` before any turn is requested, so the
+    first turn runs on the asker's route and profile, never the old host's."""
+    offers = world.threads.offers
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Pending work for the fictional agent",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="pending-work",
+    )
+    thread_id = loaded.thread.thread_id
+    await world.threads.conversation.append_message(
+        thread_id,
+        text="@agent who petitioned for the benefice in Sonstwo?",
+        mentions=(),
+        client_key="pending-ask",
+        actor=world.host,
+    )
+    asker = UserId.generate()
+    asker_connector = ConnectorId.generate()
+    world.identity.connectors[asker_connector] = asker
+    asked_with = world.settings().model_copy(update={"permission_profile": "asker-profile"})
+    async with connected(world, connector_id=asker_connector):
+        request = await offers.request_host(
+            thread_id, connector_id=asker_connector, settings=asked_with, actor=asker
+        )
+        overview = await world.threads.reads.overview(thread_id)
+        await offers.approve(
+            _key(request), expected_last_entry=overview.loaded.view.last_number, actor=world.host
+        )
+        entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
+    kinds = [entry.kind.value for entry in entries]
+    handed_over = kinds.index("host_changed")
+    assert kinds[handed_over + 1] == "settings_changed", kinds
 
 
 def _report_with_unlisted_agent() -> CapabilityReport:

@@ -11,6 +11,10 @@ the connector copied it into the run folder and hashed it: `input_file(name)` is
 Outputs too large for a value (a corpus import) are files under `output_folder(name)`,
 named in the result by `file_reference(path)`; the connector uploads them.
 
+A tool that reads another team's files from a git clone in the workspace pins them by
+commit: `pinned_checkout(relative, commit)` is the clone, refused unless it is at that
+commit, and `path_inside(root, relative, what)` resolves a path inside it.
+
 Data a tool derives and keeps on the PC across runs (an index) goes into
 `derived_data(digest)`, named by the digest its `derived` value records, so a later run
 finds it again; `derived_work_folder(name)` keeps a tool's state between runs. Models
@@ -38,6 +42,7 @@ OUTPUT_DIRECTORY: Final = RUN_FOLDER / "out"
 INPUT_DIRECTORY: Final = RUN_FOLDER / "inputs"
 _DIGEST: Final = re.compile(r"(?:sha256:)?(?P<hex>[0-9a-f]{64})")
 _WORK_NAME: Final = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}")
+_COMMIT: Final = re.compile(r"[0-9a-f]{40}")
 
 
 def read_request() -> dict[str, Any]:
@@ -105,6 +110,41 @@ def input_file(name: str) -> Path:
     return Path(value["file"])
 
 
+def workspace_root() -> Path:
+    """The folder the PC owner opened to tools; refused if they opened none."""
+    workspace = _request_document()["workspace"]
+    if not workspace:
+        message = "A workspace must be opened to this tool by the permission profile."
+        raise SystemExit(message)
+    return Path(workspace["path"]).resolve(strict=True)
+
+
+def path_inside(root: Path, relative: str, what: str) -> Path:
+    """`relative` resolved inside `root`, links included; refused if it leads outside."""
+    path = Path(relative)
+    if not relative or path.is_absolute() or path.drive or path.root:
+        message = f"The {what} must be a relative path."
+        raise SystemExit(message)
+    resolved = (root / path).resolve(strict=True)
+    if not resolved.is_relative_to(root):
+        message = f"The {what} resolves outside its folder."
+        raise SystemExit(message)
+    return resolved
+
+
+def pinned_checkout(relative: str, commit: str) -> Path:
+    """The git clone at `relative` in the workspace, refused unless its HEAD is `commit`."""
+    if not _COMMIT.fullmatch(commit):
+        message = "A pinned commit is a full 40-character commit ID."
+        raise SystemExit(message)
+    checkout = path_inside(workspace_root(), relative, "checkout")
+    actual = _head_commit(_git_directory(checkout))
+    if actual != commit:
+        message = f"The checkout is at {actual}, not at the pinned {commit}."
+        raise SystemExit(message)
+    return checkout
+
+
 def output_folder(name: str) -> Path:
     """A folder under out/ for output `name`'s files, created on first use."""
     folder = OUTPUT_DIRECTORY / _checked_name(name)
@@ -148,6 +188,43 @@ def model() -> dict[str, Any] | None:
     from `model_folder()`. `None` for a tool that uses no model."""
     named = _request_document().get("model")
     return dict(named) if isinstance(named, dict) else None
+
+
+def _git_directory(checkout: Path) -> Path:
+    marker = checkout / ".git"
+    if marker.is_dir():
+        return marker
+    if marker.is_file():
+        text = marker.read_text(encoding="utf-8").strip()
+        if text.startswith("gitdir:"):
+            return (checkout / text.removeprefix("gitdir:").strip()).resolve()
+    message = "The checkout is not a git clone: it has no .git."
+    raise SystemExit(message)
+
+
+def _head_commit(git: Path) -> str:
+    head = (git / "HEAD").read_text(encoding="utf-8").strip()
+    if _COMMIT.fullmatch(head):
+        return head
+    if not head.startswith("ref: "):
+        message = "The checkout's HEAD names no commit."
+        raise SystemExit(message)
+    ref = head.removeprefix("ref: ")
+    common = git
+    if (git / "commondir").is_file():
+        common = (git / (git / "commondir").read_text(encoding="utf-8").strip()).resolve()
+    for folder in (git, common):
+        loose = folder / ref
+        if loose.is_file():
+            return loose.read_text(encoding="utf-8").strip()
+    packed = common / "packed-refs"
+    if packed.is_file():
+        for line in packed.read_text(encoding="utf-8").splitlines():
+            parts = line.split(" ")
+            if len(parts) == 2 and parts[1] == ref:
+                return parts[0]
+    message = f"The checkout's branch {ref} names no commit."
+    raise SystemExit(message)
 
 
 def _derived_folder(*parts: str) -> Path:

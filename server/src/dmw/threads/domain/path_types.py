@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
 
 from dmw.content.public.process import OutputPartName
@@ -11,10 +12,12 @@ from dmw.content.public.process import OutputPartName
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from pydantic import JsonValue
+
     from dmw.content.public.process import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
-    from dmw.threads.domain.entries import KeptInputChange
+    from dmw.threads.domain.entries import KeptInputChange, OutcomeNoticePayload
     from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import StructuredOutput
@@ -42,6 +45,11 @@ class OutlineStep:
     reviews: tuple[str, str] | None = None
     """A `review_output` human step: the (earlier step key, output part) its reviewed input
     is bound to (W-11)."""
+    asks_person: frozenset[str] = frozenset()
+    """The step's required inputs a person gives, as module B plans them before anything ran:
+    nothing binds them and no default fills them (W-7 as amended, option B, accepted by
+    Johannes, 27 Oct). The step does not start by itself until the start gave them; the
+    person runs it with them (F33)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +141,8 @@ class PathView:
     bindings: ThreadBindings
     workflow: str | None
     workflow_active: bool
+    start_values: Mapping[str, JsonValue]
+    """The start's values for the Workflow's step inputs, by destination (ADR-0032 D7)."""
     workflow_completed: bool
     open_turn: OpenTurn | None
     open_human_step: OpenHumanStep | None
@@ -147,4 +157,11 @@ class PathView:
     kept_input_changes: tuple[KeptInputChange, ...] = ()
     """Notes on kept steps the path's latest fork recorded, for the steps that have not run
     again since (threads.md, As built: fork continuation and reruns)."""
+    latest_outcome: OutcomeNoticePayload | None = None
+    """The latest outcome of a change set the Thread proposed or reviews (ADR-0026-D4)."""
+    sent_back_comments: Mapping[str, UncoveredMessage] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+    """Step key → the curator's comment of a send-back to it (ADR-0026 Q6): the step's next
+    turn hands it over, whatever its session."""
     """Human step requests withdrawn because an earlier step ran again (RF-03)."""

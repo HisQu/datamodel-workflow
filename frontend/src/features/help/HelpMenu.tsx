@@ -4,21 +4,23 @@ import { useMatches } from "react-router";
 import TopbarControl from "../../ui/buttons/TopbarControl";
 import MenuButton, { type MenuSection } from "../../ui/overlays/MenuButton";
 import { useIssueReport } from "../issueReports/issueReportContext";
-import { GLOSSARY, GUIDE_START, helpArticleHref, helpArticleOfMatches } from "./helpArticles";
+import { HELP_ARTICLES, HELP_GLOSSARY, HELP_START, helpArticleOfMatches } from "./helpArticles";
+import { useHelpOpener } from "./opening/helpOpening";
 
-/** The "?" in the top bar, left of Profile (web-app.md WA-6): help on this page, the guide
- * and the glossary, each in its own window, then "Report a problem…" (F13). */
+/** The "?" in the top bar, left of the account menu (web-app.md WA-6): help on this page, the
+ * guide and the glossary, opened as Personal preferences say, then "Report a problem…" (F13). */
 export default function HelpMenu({ className }: { className?: string }) {
   const { t } = useTranslation();
   const article = helpArticleOfMatches(useMatches());
   const openIssueReport = useIssueReport();
+  const { open } = useHelpOpener();
   const sections: MenuSection[] = [
     {
       id: "help",
       items: [
-        ...(article === null ? [] : [{ id: "page", label: t("help.thisPage"), action: { kind: "open", href: helpArticleHref(article, t) } } as const]),
-        { id: "guide", label: t("help.guide"), action: { kind: "open", href: GUIDE_START } },
-        { id: "glossary", label: t("help.glossary"), action: { kind: "open", href: GLOSSARY } },
+        ...(article === null ? [] : [{ id: "page", label: t("help.thisPage"), action: { kind: "select", onSelect: () => { open(HELP_ARTICLES[article]); } } } as const]),
+        { id: "guide", label: t("help.guide"), action: { kind: "select", onSelect: () => { open(HELP_START); } } },
+        { id: "glossary", label: t("help.glossary"), action: { kind: "select", onSelect: () => { open(HELP_GLOSSARY); } } },
       ],
     },
     {

@@ -4,9 +4,10 @@ import type { AddressInfo } from "node:net";
 import type { ToolConsentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { Logger } from "../logging/logger.js";
 import type { ToolConsentStore } from "../tools/consent/consentStore.js";
+import { agentPageActionOf, applyAgentPageAction, type AgentControl, type AgentPageEntry } from "./agentControl.js";
 import { PageAccess, requestProblem, Throttle } from "./pageAccess.js";
 import { pageAssets } from "./pageAssets.js";
-import { applyPageAction, approvalPageView, pageActionOf } from "./pageView.js";
+import { applyPageAction, approvalPageView, pageActionOf, type ApprovalPageView } from "./pageView.js";
 import { refusalPageHtml } from "./refusalPage.js";
 
 const maximumBodyBytes = 16 * 1024;
@@ -35,6 +36,8 @@ export interface ApprovalPageOptions {
    * owner. Whether it opened the owner's browser too, so the asker is told what happened.
    */
   readonly onSignInLinkRequested: (link: string) => boolean;
+  /** The PC's agents (F49); without it the page shows tool approvals only. */
+  readonly agents?: AgentControl;
   readonly now?: () => Date;
   readonly access?: PageAccess;
 }
@@ -124,7 +127,7 @@ export class ApprovalPageServer {
         return;
       }
       if (path === "/api/view" && this.access.authorizes(request.headers.authorization)) {
-        this.send(response, 200, approvalPageView(this.options.store, this.options.settings));
+        this.send(response, 200, this.view());
         return;
       }
     }
@@ -161,13 +164,28 @@ export class ApprovalPageServer {
       this.send(response, 401, { problem: "Not signed in." });
       return;
     }
+    const agentAction = this.options.agents === undefined ? null : agentPageActionOf(path, body);
+    if (agentAction !== null && this.options.agents !== undefined) {
+      if (!applyAgentPageAction(this.options.agents, agentAction)) {
+        this.send(response, 400, { problem: "That agent is not on this PC, or its login is already open." });
+        return;
+      }
+      this.options.logger.log("info", "approval_page_agent_action", { action: agentAction.kind, agent_id: agentAction.agent_id });
+      this.send(response, 200, this.view());
+      return;
+    }
     const action = pageActionOf(path, body);
     if (action === null || !applyPageAction(this.options.store, action, this.now())) {
       this.send(response, 400, { problem: "Nothing on this page matches that answer." });
       return;
     }
     this.options.logger.log("info", "approval_page_answer", { action: action.kind, tool_ref: "tool_ref" in action ? action.tool_ref : null });
-    this.send(response, 200, approvalPageView(this.options.store, this.options.settings));
+    this.send(response, 200, this.view());
+  }
+
+  /** Everything the signed-in page shows: tool approvals, and the PC's agents (F49). */
+  private view(): ApprovalPageView & { readonly agents: readonly AgentPageEntry[] } {
+    return { ...approvalPageView(this.options.store, this.options.settings), agents: this.options.agents?.entries() ?? [] };
   }
 
   /** A refusal: a readable page for a browser opening an address, JSON for the page's script. */

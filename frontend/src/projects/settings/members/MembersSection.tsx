@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from "react";
+import { Fragment, useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PermittedAction } from "../../../api/permittedActions";
 import { listCuratorAssignments, type CuratorAssignment } from "../../../api/curatorsApi";
@@ -15,7 +15,7 @@ import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { itemKindName } from "../itemKindNames";
 import AddMemberField from "./AddMemberField";
-import CurationDialog from "./CurationDialog";
+import CurationEditor from "./CurationEditor";
 import { curationSummary, type CurationSummary } from "./curationSummary";
 
 interface MembersSectionProps {
@@ -32,16 +32,18 @@ interface MembersSectionProps {
  * "Collaborators" with GitLab's per-member role. Who may manage members changes a role in
  * place, removes a member and adds people in one field (F15); the last project administrator
  * can neither leave nor step down, so those controls are greyed out with the reason (F12).
- * Who may manage curators sets the kinds a member curates. Everyone else reads it.
+ * Who may manage curators sets the kinds a member curates, in place under the member's row.
+ * Everyone else reads it.
  */
 export default function MembersSection({ projectId, projectName, newMemberRole, curatableKinds, permitted }: MembersSectionProps) {
   const { t } = useTranslation();
   const loadMembers = useCallback((signal: AbortSignal) => listProjectMembers(projectId, signal), [projectId]);
-  const { state: members, reload: reloadMembers } = useLoad(loadMembers);
+  const { state: members, reload: reloadMembers, refresh: refreshMembers } = useLoad(loadMembers);
   const loadAssignments = useCallback((signal: AbortSignal) => listCuratorAssignments(projectId, signal), [projectId]);
-  const { state: assignments, reload: reloadAssignments } = useLoad(loadAssignments);
+  const { state: assignments, reload: reloadAssignments, refresh: refreshAssignments } = useLoad(loadAssignments);
   const mayManageMembers = permitted.has("manage_members");
-  const reload = () => { reloadMembers(); reloadAssignments(); };
+  // Refreshing keeps the table, and any other open curation editor, in place.
+  const refresh = () => { refreshMembers(); refreshAssignments(); };
 
   return (
     <Section title={t("projects.settings.members.title")} hint={t("projects.settings.members.hint", { project: projectName })}>
@@ -59,12 +61,12 @@ export default function MembersSection({ projectId, projectName, newMemberRole, 
           </thead>
           <tbody className="app-divide-y">
             {members.value.map((member) => (
-              <MemberRow key={member.userId} projectId={projectId} member={member} assignments={assignments.value} curatableKinds={curatableKinds} permitted={permitted} onChanged={reload} />
+              <MemberRow key={member.userId} projectId={projectId} member={member} assignments={assignments.value} curatableKinds={curatableKinds} permitted={permitted} onChanged={refresh} />
             ))}
           </tbody>
         </table>
       ) : null}
-      {mayManageMembers ? <AddMemberField projectId={projectId} initialRole={newMemberRole} onAdded={reload} /> : null}
+      {mayManageMembers ? <AddMemberField projectId={projectId} initialRole={newMemberRole} onAdded={refresh} /> : null}
     </Section>
   );
 }
@@ -82,7 +84,7 @@ function MemberRow({ projectId, member, assignments, curatableKinds, permitted, 
   const { t } = useTranslation();
   const lastAdministratorHintId = useId();
   const keptBy = member.lastProjectAdministrator ? lastAdministratorHintId : undefined;
-  const [dialog, setDialog] = useState<"curation" | "remove" | null>(null);
+  const [open, setOpen] = useState<"curation" | "remove" | null>(null);
   const roleChange = useSubmission();
   const changeRole = (role: ProjectRole) => {
     roleChange.submit(async () => {
@@ -92,57 +94,63 @@ function MemberRow({ projectId, member, assignments, curatableKinds, permitted, 
   };
 
   return (
-    <tr className="align-top">
-      <td className="py-2 pr-3">
-        <p className="font-semibold">{member.displayName}</p>
-        <p className="app-text-muted break-all text-xs">{member.email}</p>
-      </td>
-      <td className="py-2 pr-3">
-        {permitted.has("manage_members") ? (
-          <Field label={t("projects.settings.members.roleOf", { name: member.displayName })} labelHidden={true}>
-            {(control) => (
-              <select {...control} aria-describedby={keptBy} className={FORM_COMPACT_CONTROL_CLASS} value={member.role} disabled={roleChange.state.status === "submitting"}
-                onChange={(event) => { changeRole(event.target.value as ProjectRole); }}>
-                {PROJECT_ROLE_CHOICES.map((role) => (
-                  <option key={role} value={role} disabled={member.lastProjectAdministrator && role !== member.role}>{t(`permissionHistory.roles.${role}`)}</option>
-                ))}
-              </select>
-            )}
-          </Field>
-        ) : (
-          <Chip>{t(`permissionHistory.roles.${member.role}`)}</Chip>
-        )}
-        {permitted.has("manage_members") && member.lastProjectAdministrator ? (
-          <p id={lastAdministratorHintId} className="app-text-muted mt-1 text-xs">{t("projects.settings.members.lastAdministrator")}</p>
+    <Fragment>
+      <tr className="align-top">
+        <td className="py-2 pr-3">
+          <p className="font-semibold">{member.displayName}</p>
+          <p className="app-text-muted break-all text-xs">{member.email}</p>
+        </td>
+        <td className="py-2 pr-3">
+          {permitted.has("manage_members") ? (
+            <Field label={t("projects.settings.members.roleOf", { name: member.displayName })} labelHidden={true}>
+              {(control) => (
+                <select {...control} aria-describedby={keptBy} className={FORM_COMPACT_CONTROL_CLASS} value={member.role} disabled={roleChange.state.status === "submitting"}
+                  onChange={(event) => { changeRole(event.target.value as ProjectRole); }}>
+                  {PROJECT_ROLE_CHOICES.map((role) => (
+                    <option key={role} value={role} disabled={member.lastProjectAdministrator && role !== member.role}>{t(`permissionHistory.roles.${role}`)}</option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          ) : (
+            <Chip>{t(`permissionHistory.roles.${member.role}`)}</Chip>
+          )}
+          {permitted.has("manage_members") && member.lastProjectAdministrator ? (
+            <p id={lastAdministratorHintId} className="app-text-muted mt-1 text-xs">{t("projects.settings.members.lastAdministrator")}</p>
+          ) : null}
+          {roleChange.state.status === "failed" ? <ErrorNotice error={roleChange.state.error} /> : null}
+        </td>
+        <td className="py-2 pr-3">
+          <CurationCell summary={curationSummary(assignments, member.userId, curatableKinds)} />
+        </td>
+        <td className="whitespace-nowrap py-2 text-right">
+          {permitted.has("manage_curators") ? (
+            <AppButton variant="ghost" size="sm" aria-expanded={open === "curation"} onClick={() => { setOpen(open === "curation" ? null : "curation"); }}>{t("projects.settings.curation.edit")}</AppButton>
+          ) : null}
+          {permitted.has("manage_members") ? (
+            <AppButton variant="ghost" size="sm" disabled={member.lastProjectAdministrator} aria-describedby={keptBy} onClick={() => { setOpen("remove"); }}>{t("projects.settings.members.remove")}</AppButton>
+          ) : null}
+        </td>
+        {open === "remove" ? (
+          <ConfirmAction
+            title={t("projects.settings.members.removeTitle", { name: member.displayName })}
+            confirmLabel={t("projects.settings.members.remove")}
+            tone="danger"
+            onConfirm={async () => { await removeProjectMember(projectId, member.userId); onChanged(); }}
+            onClose={() => { setOpen(null); }}
+          >
+            <p>{t("projects.settings.members.removeExplained")}</p>
+          </ConfirmAction>
         ) : null}
-        {roleChange.state.status === "failed" ? <ErrorNotice error={roleChange.state.error} /> : null}
-      </td>
-      <td className="py-2 pr-3">
-        <CurationCell summary={curationSummary(assignments, member.userId, curatableKinds)} />
-      </td>
-      <td className="whitespace-nowrap py-2 text-right">
-        {permitted.has("manage_curators") ? (
-          <AppButton variant="ghost" size="sm" onClick={() => { setDialog("curation"); }}>{t("projects.settings.curation.edit")}</AppButton>
-        ) : null}
-        {permitted.has("manage_members") ? (
-          <AppButton variant="ghost" size="sm" disabled={member.lastProjectAdministrator} aria-describedby={keptBy} onClick={() => { setDialog("remove"); }}>{t("projects.settings.members.remove")}</AppButton>
-        ) : null}
-      </td>
-      {dialog === "curation" ? (
-        <CurationDialog projectId={projectId} member={member} assignments={assignments} curatableKinds={curatableKinds} onSaved={onChanged} onClose={() => { setDialog(null); }} />
+      </tr>
+      {open === "curation" ? (
+        <tr>
+          <td colSpan={4} className="pb-3">
+            <CurationEditor projectId={projectId} member={member} assignments={assignments} curatableKinds={curatableKinds} onSaved={onChanged} onClose={() => { setOpen(null); }} />
+          </td>
+        </tr>
       ) : null}
-      {dialog === "remove" ? (
-        <ConfirmAction
-          title={t("projects.settings.members.removeTitle", { name: member.displayName })}
-          confirmLabel={t("projects.settings.members.remove")}
-          tone="danger"
-          onConfirm={async () => { await removeProjectMember(projectId, member.userId); onChanged(); }}
-          onClose={() => { setDialog(null); }}
-        >
-          <p>{t("projects.settings.members.removeExplained")}</p>
-        </ConfirmAction>
-      ) : null}
-    </tr>
+    </Fragment>
   );
 }
 

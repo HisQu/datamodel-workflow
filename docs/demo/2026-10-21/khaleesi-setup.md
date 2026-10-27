@@ -253,9 +253,8 @@ additional to the seed timing; the pre-existing Khaleesi model cache is not in a
 
 ## 9. Build your own Workflows
 
-The [guide](../../../frontend/public/guide/index.html) (in the app at `/guide/index.html`, linked
-from the start page and the profile page) walks through Threads, reviews and Workflows
-in three lessons. Start on **Workflows**. Open an existing Workflow to inspect its graph, steps, prompts
+The help in the app (`/help`, linked from the start page and the profile page) walks
+through Threads, reviews and Workflows. Start on **Workflows**. Open an existing Workflow to inspect its graph, steps, prompts
 and bindings, or choose **New Workflow with the agent…**. **Ask the agent** opens a Thread about the
 item/draft. Select **Improve this process**, describe your change, and put the Thread
 live on your connector. The process assistant reads the items, validates its edits

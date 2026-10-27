@@ -21,18 +21,19 @@
   },
   "list": {
     "activeLabel": "Active connectors",
+    "details": "Details",
     "empty": "No connector is paired with your account yet.",
     "enterCode": "Enter a code",
-    "intro": "The connectors paired with your account. Each one runs agents on one PC.",
+    "hideDetails": "Hide details",
+    "intro": "Your PC runs the agents of your Threads, with your own accounts.",
     "lastSeen": "Last seen {{when}}",
     "neverSeen": "Not connected yet",
-    "noReport": "No report yet",
     "noneActive": "No connector is active. Revoked ones are listed below.",
     "online": "Online now",
-    "pairHint": "To pair a PC, run this on it and approve the code it shows:",
+    "pairAlternative": "Or, in a terminal on the PC, run this and approve the code it shows:",
     "pairedAt": "Paired",
-    "presence": "Presence",
-    "reported": "Agents",
+    "pcsTitle_one": "This PC",
+    "pcsTitle_other": "Your PCs",
     "revoke": "Revoke",
     "revokeConfirm": "Revoke connector",
     "revokeConfirmMessage": "Revoke “{{label}}”? It is disconnected and can no longer connect. This cannot be undone; to use the PC again, pair it anew.",
@@ -41,7 +42,21 @@
     "revokedTitle_one": "{{count}} revoked connector",
     "revokedTitle_other": "{{count}} revoked connectors",
     "revoking": "Revoking…",
-    "title": "Connectors"
+    "title": "Connectors",
+    "versionShort": "connector {{version}}"
+  },
+  "models": {
+    "contextSize": {
+      "hint": "The agent itself estimates {{tokens}} tokens. That estimate is not used on its own.",
+      "itemName": "Context size of {{model}}",
+      "needsNumber": "Enter a whole number of tokens, above 0.",
+      "note": "Where you read it",
+      "notePlaceholder": "For example: the provider's model page",
+      "question": "DMW does not know how many tokens this model can take, and it never guesses. If you know it, for example from the provider's model page, enter it. It becomes a project setting once a curator accepts it.",
+      "reviewNotice": "Goes into a change set as a capability overrides item. Curators review it like any item.",
+      "title": "Context size of {{model}} is unknown",
+      "tokens": "Context size (tokens)"
+    }
   },
   "pairCommand": {
     "notConfigured": "This server has no connector address configured (threads.connector_hub.public_origin), so connectors cannot pair yet. Ask its administrator."
@@ -90,6 +105,30 @@
     "warningMessage": "Approve only if you have just started the connector on your PC and it shows the code {{userCode}}. If someone sent you this link or code, deny it: approving would let their PC work under your account.",
     "warningTitle": "Approve only a pairing you started yourself"
   },
+  "providers": {
+    "addKey": "Add its key in a terminal on the PC:",
+    "connect": "Set up on this PC",
+    "connectOn": "Set up on {{pc}}",
+    "kinds": {"agent": "Agent", "api_key": "API key"},
+    "models_one": "{{count}} LLM",
+    "models_other": "{{count}} LLMs",
+    "none": "No PC has reported its agents yet. Set up your PC, and they show up here.",
+    "onPc": "{{pc}}: {{state}}",
+    "orInstall": "The PC's own page says how to install it.",
+    "orTerminal": "Or in a terminal on the PC:",
+    "signIn": "Sign in on this PC",
+    "signInOn": "Sign in on {{pc}}",
+    "startConnector": "Start the connector on that PC.",
+    "states": {
+      "needs_key": "Key needed",
+      "needs_sign_in": "Sign-in needed",
+      "not_installed": "Not installed",
+      "not_working": "Not working",
+      "offline": "PC offline",
+      "ready": "Ready"
+    },
+    "title": "Agents and API keys"
+  },
   "routes": {
     "agent": "Agent (ACP)",
     "apiKinds": {
@@ -121,6 +160,63 @@
     "sources": "Capability facts",
     "status": "Status",
     "title": "Agents and API routes"
+  },
+  "setup": {
+    "agents": {"needOne": "You need at least one agent or API key that is ready."},
+    "button": {
+      "cloudNeedsPermission": "Without a connector on your PC, cloud models run only on the server's API keys, and only if an administrator allowed you to use them. Ask an administrator of this installation for that permission, or connect your PC.",
+      "label": "Connect your PC",
+      "nothingRunsTitle": "Nothing of yours is connected"
+    },
+    "check": "Check again",
+    "continue": "Continue setup",
+    "done": {
+      "body": "Your connector can run Threads now.",
+      "connectors": "Your connectors",
+      "startThread": "Start a Thread on a document",
+      "title": "This PC is ready"
+    },
+    "followCurrent": "Go to the current step",
+    "get": {
+      "node": "Install Node.js 24 LTS first.",
+      "title": "Get the connector",
+      "today": "The connector cannot be downloaded from here yet. Ask your administrator for it, or build it from the DMW repository: in its connector folder, run npm ci, npm run build and npm link. Then the command dmw-connector works in a new terminal."
+    },
+    "later": "Do this later",
+    "pair": {
+      "body": "Run this in a terminal on this PC. It opens the pairing page with a code. Approve it there, then come back here.",
+      "notFound": "“Command not found”? Open a new terminal, and check that Node.js is on the PATH.",
+      "title": "Pair",
+      "waiting": "Waiting for your connector…"
+    },
+    "serverAddress": {
+      "administrator": "Set threads.connector_hub.public_origin to this server's public address, then restart the server. Connectors pair with that address.",
+      "member": "Waiting for your administrator to set the server address."
+    },
+    "setUpMyPc": "Set up my PC",
+    "start": {"body": "Start the connector and keep it running while you work in Threads:"},
+    "status": {
+      "current": "current step",
+      "done": "done",
+      "not_applicable": "not needed",
+      "to_do": "to do",
+      "waiting_for_administrator": "waiting for your administrator"
+    },
+    "steps": {
+      "agents": "Agents and API keys",
+      "done": "Done",
+      "pair": "Get the connector and pair it",
+      "server_address": "Server address",
+      "start": "Start it",
+      "welcome": "Welcome"
+    },
+    "stepsLabel": "Setup steps",
+    "title": "Set up this PC",
+    "welcome": {
+      "body": "DMW runs agents on your own PC, with your own plans and keys. These steps set that up.",
+      "notNow": "Not now, I only read and review",
+      "start": "Set up this PC"
+    }
   },
   "states": {"active": "Active", "revoked": "Revoked"}
 }

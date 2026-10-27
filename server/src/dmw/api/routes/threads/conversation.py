@@ -10,6 +10,8 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
+from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBody
+from dmw.api.routes.content.project_content.process_contracts import PreparedWorkflowBody
 from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
     ForkBody,
@@ -20,7 +22,9 @@ from dmw.api.routes.threads.bodies import (
     PostMessageBody,
     RequestTurnBody,
     SearchHitBody,
+    StartPreparationBody,
     StartThreadBody,
+    StepPlansBody,
     ThreadBody,
     TurnBody,
 )
@@ -29,6 +33,7 @@ from dmw.api.routes.threads.dependencies import (
     THREAD_WRITE_RESPONSES,
     Caller,
 )
+from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, ThreadListing
@@ -46,17 +51,47 @@ threads_router = APIRouter(tags=["threads"])
 )
 async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -> ThreadBody:
     project = ProjectId.parse(project_id)
-    await caller.require(Action.PROPOSE_CHANGE, project)
+    workflow = VersionRef.parse(body.workflow) if body.workflow is not None else None
+    await caller.require(await _start_action(caller, workflow), project)
     loaded = await caller.threads.starts.start(
         project_id=project,
         title=body.title,
-        workflow=VersionRef.parse(body.workflow) if body.workflow is not None else None,
+        workflow=workflow,
         bindings=body.bindings,
         settings=body.settings,
         actor=caller.principal.user_id,
         client_key=body.client_request_id,
+        input_values=body.input_values,
     )
     return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+
+
+@threads_router.post(
+    "/projects/{project_id}/threads/start-preparation",
+    summary="What a start on these bindings with these values gives the Workflow and each "
+    "of its steps: the start form, each step's plan and what the start asks for; writes "
+    "nothing",
+    responses=THREAD_RESPONSES,
+)
+async def prepare_start(
+    project_id: str, body: StartPreparationBody, caller: Caller
+) -> PreparedWorkflowBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    prepared = await caller.threads.starts.prepare_start(
+        project, VersionRef.parse(body.workflow), body.bindings, body.input_values
+    )
+    return PreparedWorkflowBody.of(prepared)
+
+
+async def _start_action(caller: Caller, workflow: VersionRef | None) -> Action:
+    """Starting a Thread needs `propose_change`; starting "Keep a memory" needs reading
+    only, because its keep step's answer is decided by the memories service, by scope
+    (ADR-0031 D5: every member may keep by default, a personal memory with reading)."""
+    if workflow is None:
+        return Action.PROPOSE_CHANGE
+    purpose = await caller.threads.starts.purpose_of(workflow)
+    return Action.READ_PROJECT if purpose is WorkflowPurpose.KEEP_MEMORY else Action.PROPOSE_CHANGE
 
 
 @threads_router.get(
@@ -101,6 +136,23 @@ async def read_entries(
         entries=entries,
         last_entry_number=overview.loaded.view.last_number,
     )
+
+
+@threads_router.post(
+    "/threads/{thread_id}/step-plans",
+    summary="Each step of the Thread's Workflow with what has run, and a run's values for one "
+    "step if given: where each input's value comes from, which steps it waits for, and what "
+    "it asks for on their behalf; writes nothing",
+    responses=THREAD_RESPONSES,
+)
+async def read_step_plans(
+    thread_id: str, body: StepPlansBody, caller: Caller
+) -> list[StepPlanBody]:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    plans = await caller.threads.reads.step_plans(
+        thread.thread_id, step_key=body.step_key, values=body.input_values
+    )
+    return [StepPlanBody.of(plan) for plan in plans]
 
 
 @threads_router.get(
@@ -246,6 +298,8 @@ async def answer_human_step(thread_id: str, body: HumanInputBody, caller: Caller
         choice=body.choice,
         result=body.result,
         workspace_file=body.workspace_file,
+        review=body.review.answer(body.comment) if body.review is not None else None,
+        memory=body.memory.answer() if body.memory is not None else None,
         client_key=body.client_request_id,
         actor=caller.principal.user_id,
     )

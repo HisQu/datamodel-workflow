@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
-import { answerHumanStep, newClientKey } from "../../../api/threads/threadsApi";
+import { answerHumanStep, newClientKey, type HumanInputRequest } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { clearPreparedAnswer, readPreparedAnswer } from "../prepare/preparedAnswer";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -17,6 +17,11 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { answerProblems, NO_ANSWER_PROBLEMS, sameAnnotations } from "../../annotation/annotationEditing";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
 import { useAnnotationSetEditing } from "../../annotation/useAnnotationSetEditing";
+import { useProjects } from "../../../projects/projectContext";
+import { mayRelease } from "../../knowledgeData/releases/releasePermission";
+import ReleasePartAnswer from "../../knowledgeData/releases/ReleasePartAnswer";
+import { readReleaseRequest, type ReleasePart } from "../../knowledgeData/releases/releaseRequest";
+import ReleaseRequestSummary from "../../knowledgeData/releases/ReleaseRequestSummary";
 import { useThreadContext } from "../page/threadPageContext";
 import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
 
@@ -69,6 +74,16 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
   if (value?.output_kind === "annotations") {
     return <AnnotationSetView output={value} />;
   }
+  const release = readReleaseRequest(value);
+  if (release !== null) {
+    // The summary first; the whole request (every member, the description and keywords) below it.
+    return (
+      <div className="mt-1 space-y-1">
+        <ReleaseRequestSummary request={release} />
+        <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} />
+      </div>
+    );
+  }
   if (value?.output_kind === "change_set") {
     const path = value.collection === "corpus" ? appPaths.importProposal(value.change_set_id) : appPaths.review(value.change_set_id);
     return (
@@ -80,8 +95,29 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
   return <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} className="mt-1" />;
 }
 
-/** The answer to the person step that waits: the current step shows it (F33). */
+/** The answer to the person step that waits: the current step shows it (F33). A release
+ * step's answer is its part of the release, in that part's form. */
 export function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
+  const definition = responseDefinition(payload.response);
+  return definition.kind === "release_part" ? <ReleaseStepAnswer entry={entry} payload={payload} part={definition.part} /> : <ResponseAnswer entry={entry} payload={payload} />;
+}
+
+function ReleaseStepAnswer({ entry, payload, part }: { entry: ThreadEntry; payload: HumanStepRequestedPayload; part: ReleasePart }) {
+  const { t } = useTranslation();
+  const { threadId, overview } = useThreadContext();
+  const projects = useProjects();
+  if (!mayRelease(projects, overview.projectId)) {
+    return <p className="app-text-muted text-sm">{t("data.release.step.mayNotRelease")}</p>;
+  }
+  return (
+    <div className="app-surface-muted rounded p-3">
+      {/* Each request its own form: the next part's request may arrive with this answer. */}
+      <ReleasePartAnswer key={entry.number} projectId={overview.projectId} threadId={threadId} answersEntry={entry.number} part={part} earlier={readReleaseRequest(reviewedInputOf(payload)?.value)} />
+    </div>
+  );
+}
+
+function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t } = useTranslation();
   const { threadId } = useThreadContext();
   const definition = responseDefinition(payload.response);
@@ -94,10 +130,10 @@ export function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payloa
   // An edit changes what would be sent: a refusal of the earlier set no longer applies.
   const failed = state.status === "failed";
   const forgetRefusal = useCallback(() => { if (failed) reset(); }, [failed, reset]);
-  // Annotations are edited in the span editor; instance data and change sets are confirmed
-  // as they are; a tool's value is shown for review but not sent back.
+  // Annotations are edited in the span editor; instance data, change sets and a tool's value
+  // (such as a release request) are confirmed as they are.
   const review = useAnnotationSetEditing(reviewed?.output_kind === "annotations" ? reviewed : null, forgetRefusal);
-  const result = review?.edited ?? (reviewed?.output_kind === "value" ? null : reviewed);
+  const result = review?.edited ?? reviewed;
   const problems = useMemo(() => (state.status === "failed" ? answerProblems(state.error) : NO_ANSWER_PROBLEMS), [state]);
   const commentMissing = (definition.kind === "text" || (definition.kind === "review_output" && definition.commentRequired)) && comment.trim() === "";
   const fileMissing = definition.kind === "workspace_file" && !fitsSuffixes(workspaceFile.trim(), definition.suffixes);
@@ -110,7 +146,7 @@ export function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payloa
         answersEntry: entry.number,
         comment: comment.trim() === "" ? null : comment.trim(),
         choice: definition.kind === "choice" ? choice : null,
-        result: result?.output_kind === "change_set" ? { ...result, collection: result.collection ?? "project_content" } : result === null ? null : { ...result, documents: result.documents ?? [] },
+        result: result === null ? null : sentResult(result),
         workspaceFile: definition.kind === "workspace_file" ? workspaceFile.trim() : null,
         clientRequestId,
       });
@@ -158,6 +194,19 @@ export function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payloa
       </div>
     </>
   );
+}
+
+/** The result as the answer sends it, with the defaults the server's body expects. */
+function sentResult(result: StructuredOutput): HumanInputRequest["result"] {
+  switch (result.output_kind) {
+    case "change_set":
+      return { ...result, collection: result.collection ?? "project_content" };
+    case "value":
+      return result;
+    case "annotations":
+    case "instance_data":
+      return { ...result, documents: result.documents ?? [] };
+  }
 }
 
 /** A workspace path the server will take: relative, with `/`, ending with an allowed suffix. */

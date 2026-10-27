@@ -1,4 +1,4 @@
-# The DMW process vocabulary, dmw-process@1 (process-governance.md PG-1, ADR-0021).
+# The DMW process vocabulary, dmw-process@2 (process-governance.md PG-1, ADR-0021).
 #
 # The single source of truth of the meta-model of DMW's process items. It changes in the
 # same commit as the item formats the server parses; `vocabulary.py` reads it and a test
@@ -19,12 +19,16 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix schema: <https://schema.org/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix wfdesc: <http://purl.org/wf4ever/wfdesc#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <https://w3id.org/hisqu/dmw/process> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/hisqu/dmw/process/1> ;
-    owl:versionInfo "dmw-process@1" ;
+    owl:versionIRI <https://w3id.org/hisqu/dmw/process/2> ;
+    owl:versionInfo "dmw-process@2" ;
+    owl:priorVersion <https://w3id.org/hisqu/dmw/process/1> ;
+    dcterms:modified "2026-10-27"^^xsd:date ;
+    skos:changeNote "Release 2: open data types under dmwp:Data, and declared inputs and outputs of steps and Workflows (ADR-0032)."@en ;
     rdfs:label "DMW process vocabulary" ;
     rdfs:comment "The kinds of DMW process items and their relations, aligned with PROV-O, P-Plan, wfdesc and schema.org." .
 
@@ -42,9 +46,9 @@ dmwp:Item a owl:Class ;
     rdfs:subClassOf prov:Entity ;
     rdfs:comment "An item across its versions. Its lifecycle, module and curators are those at the content version." .
 
-dmwp:ItemVersion a owl:Class ;
-    rdfs:subClassOf prov:Entity ;
-    rdfs:comment "One version of a process item at a content version." .
+dmwp:ItemVersion a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:comment "One version of an item at a content version. Workflows, steps and every other item kind are its subclasses, so items are data a step can take or give (ADR-0032 D1)." .
 
 dmwp:versionOf a owl:ObjectProperty ;
     rdfs:subPropertyOf dcterms:isVersionOf ;
@@ -94,19 +98,104 @@ dmwp:Binding a owl:Class ;
     rdfs:comment "How one placeholder or tool input is filled by a selector." .
 
 dmwp:Port a owl:Class ;
-    rdfs:subClassOf p-plan:Variable ;
+    rdfs:subClassOf p-plan:Variable , schema:FormalParameter ;
     rdfs:comment "An input slot, an output part or an export; also a declared input (wfdesc:Input) or output (wfdesc:Output) of a step or Workflow version (ADR-0032 D6)." .
 
-# Item kinds a step can propose, and data items steps bind.
-dmwp:OntologyModule a owl:Class ; rdfs:subClassOf prov:Entity .
-dmwp:ShapesGraph a owl:Class ; rdfs:subClassOf prov:Entity .
-dmwp:CompetencyQuestion a owl:Class ; rdfs:subClassOf prov:Entity .
-dmwp:FewShotExample a owl:Class ; rdfs:subClassOf prov:Entity .
-dmwp:CapabilityOverrides a owl:Class ; rdfs:subClassOf prov:Entity .
-dmwp:CorpusImport a owl:Class ; rdfs:subClassOf prov:Entity .
-dmwp:ExtractionResult a owl:Class ;
+# Item kinds a step can propose or take.
+dmwp:OntologyModule a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
+dmwp:ShapesGraph a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
+dmwp:CompetencyQuestion a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
+dmwp:FewShotExample a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
+dmwp:CapabilityOverrides a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
+
+# ---------------------------------------------------------------- data types (ADR-0032 D1)
+#
+# Built provisionally, awaiting acceptance. A data type is a class whose rdfs:subClassOf
+# chain reaches dmwp:Data: one of the classes here, or a class of an ontology module in a
+# project's pinned closure (ADR-0029 V-c). Each has exactly one most specific base type, a
+# class typed dmwp:BaseType, whose values the runtime holds; `datatypes/base_types.py`
+# names the same set and a test ties the two. Projects and libraries add meaning by
+# subclassing; they never add a base. Cardinality belongs to a port, not to a class (D6).
+
+dmwp:Data a owl:Class ;
     rdfs:subClassOf prov:Entity ;
+    dmwp:abstract true ;
+    rdfs:label "data"@en , "Daten"@de ;
+    rdfs:comment "Anything a step takes or gives." .
+
+dmwp:BaseType a owl:Class ;
+    dmwp:abstract true ;
+    rdfs:comment "A core data type whose values the runtime checks, routes or binds. Only this vocabulary declares base types." .
+
+dmwp:Text a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "text"@en , "Text"@de .
+dmwp:Choice a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Text ;
+    rdfs:label "choice"@en , "Auswahl"@de ;
+    rdfs:comment "One of the answers offered, such as a label of a label list." .
+dmwp:Number a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "number"@en , "Zahl"@de .
+dmwp:Integer a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Number ;
+    rdfs:label "whole number"@en , "Ganzzahl"@de .
+dmwp:Boolean a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "yes or no"@en , "Ja oder nein"@de .
+dmwp:Annotation a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "annotation"@en , "Annotation"@de ;
+    rdfs:comment "One annotation of content; proposed into a change set of project content when a tool step gives it." .
+dmwp:ExtractionResult a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "extracted instance data"@en , "extrahierte Instanzdaten"@de ;
     rdfs:comment "Annotations a step hands to knowledge data, where a curator accepts them." .
+dmwp:TextUnit a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "text unit"@en , "Texteinheit"@de ;
+    rdfs:comment "A unit of text with a map back to the text it was made from." .
+dmwp:RankedReference a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "ranked reference"@en , "gewichteter Verweis"@de ;
+    rdfs:comment "One result of a search, match or selection: a reference with its score." .
+dmwp:TermCard a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "term card"@en , "Begriffskarte"@de .
+dmwp:CheckReport a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "check report"@en , "Prüfbericht"@de .
+dmwp:DerivedData a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "derived data"@en , "abgeleitete Daten"@de ;
+    rdfs:comment "Data kept on the host's PC by digest; only its manifest is recorded." .
+dmwp:WorkspaceFile a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "workspace file"@en , "Arbeitsbereichsdatei"@de .
+dmwp:CorpusImport a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "corpus import"@en , "Korpusimport"@de ;
+    rdfs:comment "Documents for a corpus, proposed into a change set of that corpus." .
+dmwp:SourceVersion a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "source version"@en , "Quellversion"@de ;
+    rdfs:comment "One commit of a hosted source, with the paths a tool reads." .
+dmwp:ChangeSet a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "change set"@en , "Änderungssatz"@de ;
+    rdfs:comment "Proposed changes to items, reviewed before they merge; a port names the item classes it may hold with dmwp:holds." .
+dmwp:CorpusEntry a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "corpus entry"@en , "Korpuseintrag"@de ;
+    rdfs:comment "A document or a segment of the corpus a Thread is bound to." .
+dmwp:Document a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:CorpusEntry ;
+    rdfs:label "document"@en , "Dokument"@de .
+dmwp:Segment a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:CorpusEntry ;
+    rdfs:label "segment"@en , "Segment"@de ;
+    rdfs:comment "A segment of a document; a port may name the segment type it takes with dmwp:segmentType." .
+dmwp:Corpus a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "corpus"@en , "Korpus"@de ;
+    rdfs:comment "A corpus version as a whole." .
+dmwp:ModelRoute a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "model"@en , "Modell"@de ;
+    rdfs:comment "An agent or API route a step runs with." .
+
+dmwp:Memory a owl:Class ;
+    rdfs:subClassOf dmwp:Data ;
+    dmwp:reservedFor "ADR-0031 D5" ;
+    rdfs:comment "A project or personal memory, proposed by the Keep a memory Workflow." .
+dmwp:ReleaseRequest a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "release request"@en , "Veröffentlichungsanfrage"@de ;
+    rdfs:comment "What a knowledge-data release is made of, filled step by step (ADR-0026)." .
+dmwp:Release a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "release"@en , "Veröffentlichung"@de ;
+    rdfs:comment "A dataset version a release step made (ADR-0026)." .
+dmwp:HtmlPage a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "HTML page"@en , "HTML-Seite"@de ;
+    rdfs:comment "A static page a tool rendered; shown only in a sandboxed frame." .
 
 # ---------------------------------------------------------------- modules
 
@@ -182,22 +271,37 @@ dmwp:key a owl:DatatypeProperty ; rdfs:range xsd:string ;
     rdfs:comment "A step use's key or a port's name." .
 
 dmwp:valueKind a owl:DatatypeProperty ;
-    rdfs:subPropertyOf dmwp:dataKind ;
     rdfs:domain dmwp:Port ;
     rdfs:range xsd:string ;
-    rdfs:comment "A value kind a slot accepts or a part holds; written with dmwp:dataKind too." .
-dmwp:required a owl:DatatypeProperty ; rdfs:domain dmwp:Port ; rdfs:range xsd:boolean .
+    rdfs:comment "The stored short name of what a slot accepts or a part holds, as its file names it; dmwp:dataType names the class." .
+dmwp:required a owl:DatatypeProperty ;
+    rdfs:subPropertyOf schema:valueRequired ;
+    rdfs:domain dmwp:Port ;
+    rdfs:range xsd:boolean .
 
 # Declared inputs and outputs (ADR-0032 D6, built provisionally, awaiting acceptance): a step
 # or Workflow version wfdesc:hasInput and wfdesc:hasOutput its ports, declared or derived on
-# read. A slot's port is the same node as its input. The shapes over them come later.
+# read. A slot's port is the same node as its input. Cardinality is schema:multipleValues on
+# the port (PG-1's FormalParameter alignment): true when the port takes or gives several
+# values. The shapes over wiring come later.
 
-dmwp:dataKind a owl:DatatypeProperty ;
+dmwp:dataType a owl:ObjectProperty ;
+    rdfs:domain dmwp:Port ;
+    rdfs:range owl:Class ;
+    rdfs:comment "A data type the input accepts or the output may give; several are alternatives (ADR-0032 D1, D6)." .
+
+dmwp:holds a owl:ObjectProperty ;
+    rdfs:domain dmwp:Port ;
+    rdfs:range owl:Class ;
+    rdfs:comment "With a change set: an item class it may hold." .
+
+dmwp:segmentType a owl:DatatypeProperty ;
     rdfs:domain dmwp:Port ;
     rdfs:range xsd:string ;
-    rdfs:comment "A data kind the input takes or the output gives: a value kind, a subject, a model route or a scalar (ADR-0032 D1)." .
+    rdfs:comment "With a segment: the segment type of the bound corpus it takes." .
 
 dmwp:defaultValue a owl:DatatypeProperty ;
+    rdfs:subPropertyOf schema:defaultValue ;
     rdfs:domain dmwp:Port ;
     rdfs:range xsd:string ;
     rdfs:comment "An input's default, as canonical JSON text." .
@@ -287,4 +391,5 @@ dmwp:BindingCardinality a sh:NodeShape ;
 
 dmwp:PortCardinality a sh:NodeShape ;
     sh:targetClass dmwp:Port ;
-    sh:property [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ] .
+    sh:property [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ] ,
+        [ sh:path schema:multipleValues ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .

@@ -4,8 +4,6 @@ import {
   VERSION_SEPARATOR,
   type DocumentAddress,
 } from "../references/contentReferences";
-import type { MemoryState } from "../../api/threads/memoriesApi";
-import { DEFAULT_MEMORY_VIEW, MEMORY_STATE_PARAMETER } from "../../features/memories/memoryViews";
 import { DEFAULT_INSTANCE_STATE, INSTANCE_STATE_PARAMETER, type InstanceStateFilter } from "../../features/knowledgeData/extractions/instanceStates";
 import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs";
 import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../../features/workflows/view/processDisplay";
@@ -41,10 +39,15 @@ export const ROUTE_PATTERNS = {
   profileConnectors: "/profile/connectors",
   profileMemories: "/profile/memories",
   connectorPairing: "/connectors/pair",
+  /** Where an outside service such as GitHub sends the browser back after the person
+   * authorized DMW (ADR-0035); registered with the provider, so it never changes. */
+  connectionCallback: "/connections/:provider/callback",
+  connectorSetup: "/get-started",
   administrationAccounts: "/administration/accounts",
   administrationServerKeys: "/administration/server-keys",
   administrationInstallation: "/administration/installation",
   administrationResearchSpace: "/administration/researchspace",
+  administrationGroups: "/administration/groups",
   projects: "/projects",
   projectSettings: "/projects/:projectId/settings",
   /** The Documents section (web-app.md WA-7); the code keeps its older name "sources". */
@@ -65,6 +68,8 @@ export const ROUTE_PATTERNS = {
   extraction: "/data-model/instances/:threadId/:entry",
   ontologyChecks: "/data-model/checks",
   ontologyChecksVersion: "/data-model/checks/:ontologyVersion",
+  regests: "/data-model/regests",
+  regestsVersion: "/data-model/regests/:ontologyVersion",
   releases: "/data-model/releases",
   release: "/data-model/releases/:datasetId",
   /** Addresses from before the section was renamed, `/ontology` itself included; they
@@ -94,6 +99,11 @@ export const ROUTE_PATTERNS = {
   itemEdit: "/items/:itemReference/edit",
   /** "Report a problem" (F13): opened beside the page it is about, never listed in a navigation. */
   issueReport: "/report-a-problem",
+  /** The help center (web-app.md WA-6), open without signing in; a section is the fragment. */
+  help: "/help",
+  helpPage: "/help/:page",
+  /** The static guide's old addresses; they redirect to the help. */
+  legacyGuide: "/guide/*",
 } as const;
 
 /** Where the app opens after sign-in, and for `/` once signed in. */
@@ -107,6 +117,9 @@ export const WORKFLOW_ADD_PARAMETER = "add";
 
 /** A step of the Workflow whose form the editor opens: a graph card's "Edit…". */
 export const WORKFLOW_EDIT_STEP_PARAMETER = "step";
+
+/** A Thread's step to show in its current-step area: a review's owning step (ADR-0031 D4). */
+export const THREAD_STEP_PARAMETER = "step";
 
 /** The preparation view's intent, as JSON (WA-11); built and read by `features/threads/prepare/` only. */
 export const PREPARATION_INTENT_PARAMETER = "intent";
@@ -148,14 +161,20 @@ export const appPaths = {
   /** Administrators: what members may do and the rules new projects start with (ST-1). */
   administrationInstallation: () => ROUTE_PATTERNS.administrationInstallation,
   administrationResearchSpace: () => ROUTE_PATTERNS.administrationResearchSpace,
+  /** Administrators: the installation's groups (F18, built provisionally). */
+  administrationGroups: () => ROUTE_PATTERNS.administrationGroups,
   /** The signed-in user's personal memories (memory.md MEM-7). */
   profileMemories: () => ROUTE_PATTERNS.profileMemories,
+  connectorSetup: () => ROUTE_PATTERNS.connectorSetup,
   /** The pairing page, with the code to look up if there is one. */
   connectorPairing: (userCode: string | null = null) =>
     userCode === null
       ? ROUTE_PATTERNS.connectorPairing
       : `${ROUTE_PATTERNS.connectorPairing}?${new URLSearchParams({ [PAIRING_USER_CODE_PARAMETER]: userCode }).toString()}`,
   projects: () => ROUTE_PATTERNS.projects,
+  /** A help page, and optionally one of its sections as the fragment (WA-6). */
+  help: (page: string, section: string | null = null) =>
+    `${ROUTE_PATTERNS.help}/${encodePathSegment(page)}${section === null ? "" : `#${section}`}`,
   /** One project's settings: members, curators, rules and history (web-app.md WA-5). */
   projectSettings: (projectId: string) => `${ROUTE_PATTERNS.projects}/${encodePathSegment(projectId)}/settings`,
   sources: () => ROUTE_PATTERNS.sources,
@@ -176,9 +195,9 @@ export const appPaths = {
   /** The checks of the latest model version, or of the version with this commit (FR-MODEL-4). */
   ontologyChecks: (version: string | null = null) =>
     version === null ? ROUTE_PATTERNS.ontologyChecks : `${ROUTE_PATTERNS.ontologyChecks}/${encodePathSegment(version)}`,
-  /** The memory catalogue of the chosen project, on one of its state tabs (`?state=proposed`). */
-  memories: (state: MemoryState = DEFAULT_MEMORY_VIEW) =>
-    state === DEFAULT_MEMORY_VIEW ? ROUTE_PATTERNS.memories : `${ROUTE_PATTERNS.memories}?${new URLSearchParams({ [MEMORY_STATE_PARAMETER]: state }).toString()}`,
+  /** The newest regest page rendered at the latest model version, or at this commit (F11, a prototype). */
+  regests: (version: string | null = null) =>
+    version === null ? ROUTE_PATTERNS.regests : `${ROUTE_PATTERNS.regests}/${encodePathSegment(version)}`,
   threads: () => ROUTE_PATTERNS.threads,
   /** The Thread view preparing work: open it through `threads.prepare(intent)`, never directly. */
   threadPreparation: (intentJson: string, requestKey: string) =>
@@ -187,6 +206,12 @@ export const appPaths = {
   thread: (threadId: string, entryNumber: number | null = null) => {
     const threadPath = `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}`;
     return entryNumber === null ? threadPath : `${threadPath}${SEGMENT_SEPARATOR}${String(entryNumber)}`;
+  },
+  /** A Thread at one of its steps (ADR-0031 D4); `unit` is a review unit to focus, as the review view names it. */
+  threadStep: (threadId: string, stepKey: string, unit: string | null = null) => {
+    const parameters = new URLSearchParams({ [THREAD_STEP_PARAMETER]: stepKey });
+    if (unit !== null) parameters.set("unit", unit);
+    return `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}?${parameters.toString()}`;
   },
   /** The page a host offer's recipient opens to accept or decline it (threads.md T-9). */
   threadHostOffer: (threadId: string, offerId: string) =>
@@ -219,7 +244,6 @@ export const appPaths = {
     const parameters = new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE, [WORKFLOW_EDIT_STEP_PARAMETER]: stepKey });
     return `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${parameters.toString()}`;
   },
-  reviews: () => ROUTE_PATTERNS.reviews,
   /** The full-page review of one change set. */
   review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,
   /** A corpus import a Workflow proposed, for its curator (Q-30). */

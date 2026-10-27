@@ -5,18 +5,81 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime  # noqa: TC003 - used in a runtime dataclass annotation
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
+    from collections.abc import Collection, Mapping, Sequence
 
+    from dmw.content.public.project import ItemLocation
+    from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
 
 
-class MemoryCleanupPermission(Protocol):
-    """Current project administrator rights for the cleanup turn's acting user."""
+type PersonalMemoryPolicyName = Literal["keep", "confirm", "off"]
+"""A person's own setting for their agents' personal memories, by its value (memory.md
+MEM-2's agent memory policy)."""
 
-    async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool: ...
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MemoryRights:
+    """What one person may do with memories in one project now, as module A answers it
+    (memory.md MEM-2; ADR-0031 D5, built provisionally, awaiting acceptance)."""
+
+    read: bool
+    """`read_project`: keep and read their own personal memories, read project ones."""
+    keep: bool
+    """`keep_project_memory`: keep a project memory, or have their agent save one."""
+    edit: bool
+    """`edit_project_memory`: edit, retire, restore and delete any project memory."""
+    approve: bool
+    """`approve_project_memory`: confirm or discard a proposed project memory."""
+    administer: bool
+    """`manage_members`: set the project's agent memory policy and run the cleanup."""
+
+
+class MemoryPermissions(Protocol):
+    """Module A's answers for memories: a person's rights in a project, asked afresh for
+    each operation, and their own personal memory setting (their profile's)."""
+
+    async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights: ...
+
+    async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
+        """What becomes of a memory the person's agent saves in personal scope."""
+        ...
+
+
+class ReleasePermission(Protocol):
+    """Module A's `make_release` for the person who confirmed a release, asked afresh when
+    the release and its publication run (F17, built provisionally, awaiting acceptance)."""
+
+    async def may_make_release(self, project_id: ProjectId, actor: UserId) -> bool: ...
+
+
+@dataclass(frozen=True, slots=True)
+class CuratorStanding:
+    """Module A's answers for one curator's decision on a change set (reviews.md R-1, R-2;
+    ADR-0026-D7), as the review routes get them."""
+
+    covered_items: frozenset[ItemLocation]
+    grants: tuple[str, ...]
+    """The curator assignments that cover them now, for the decision to keep (Q-67)."""
+    second_reviewer_required: bool
+    """Executable items need a curator other than their author (R-2)."""
+
+
+class ChangeSetCuration(Protocol):
+    """Module A's curation answers for a Thread's review step, asked afresh when a curator
+    answers and again when the merge they asked for runs."""
+
+    async def standing(
+        self,
+        project_id: ProjectId,
+        actor: UserId,
+        touched: Sequence[ItemLocation],
+        decision: ReviewDecisionKind,
+    ) -> CuratorStanding:
+        """For an active `actor`; `PERMISSION_DENIED` if they curate none of `touched`."""
+        ...
 
 
 class LibraryPinPermission(Protocol):

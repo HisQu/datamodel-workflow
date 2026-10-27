@@ -64,9 +64,14 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `read_project` | project | members; administrators |
 | `comment` | project | members |
 | `propose_change` | project | contributors, project administrators |
+| `make_release` | project | the roles the project's rule `release_roles` names; by default project administrators only (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it. Like the memory actions, a ruled action (`RULED_ACTIONS`): `ProjectAccess.rule_roles` carries each rule's roles to `can()`. |
+| `keep_project_memory` · `approve_project_memory` · `edit_project_memory` | project | the roles the project's rules `memory_keep_roles` (default: every member), `memory_approve_roles` (contributors, project administrators) and `memory_edit_roles` (project administrators) name: keep a project memory, confirm or discard a proposed one, and edit, retire, restore or delete any project memory (a memory's owner always may). ADR-0031 D5, built provisionally, awaiting acceptance; module C's memories service asks for them through its `MemoryPermissions` port ([memory.md MEM-2](memory.md#mem-2--who-creates-a-memory-people-and-agents-in-workflows-adr-0031-d5)). |
 | `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
 | `review_change` | item | members whose curation scopes cover the item |
+
+A project role is the strongest that a person's own membership or any of their groups
+holds there ([Groups](#groups-f18-built-provisionally-awaiting-acceptance)).
 
 Other modules never import A (architecture §4.3). The API authenticates the request,
 asks A `require(principal, action, resource)`, then calls B, C or D.
@@ -425,15 +430,27 @@ Before this, A kept no view settings; the Thread view's tool-call display is bro
 
 A keeps a small, typed set of view settings with each account, in the user's own record
 (`preferences` on `accounts_users`), so they follow the user to every device. Today it has
-one setting, `workflow_graph_density`: `compact` (kind and name), `standard` (and one key
+three viewing settings. `workflow_graph_density`: `compact` (kind and name), `standard` (and one key
 fact, the default) or `detailed` (and what the step does; every input starts expanded).
+`workflow_graph_layout` (F59): `horizontal` (the main line left to right, inputs above it,
+the default) or `vertical` (the main line top to bottom on the left, inputs to the side, for
+phones and the split view). `open_help_in_new_tab`: whether the web app opens help in its
+own tab (`true`, the default) or in place of the page ([web-app.md](web-app.md) WA-6).
 Every setting has a default, so a record stored before a setting existed reads as the
 default; a new setting is one more typed field. Only the user reads and changes their own
 settings: `GET /api/accounts/users/me/preferences`, and `PATCH` with the settings to
 change (a setting left out stays; unknown settings and values are refused with 422; a
 cookie session needs its CSRF token). Each setting is written as its own field, so two
 changes of different settings never undo each other. The web app changes the density from
-the graph's toolbar and from Profile.
+the graph's toolbar and from Profile, and the layout and the help setting from Profile.
+
+Since ADR-0031 D5 (2026-10-27, built provisionally, awaiting acceptance) the settings are
+the person's own, not only for viewing: `personal_memory_policy` (`keep`, the default;
+`confirm`; `off`) says what becomes of a memory their agents save for them alone. Johannes
+asked for memory permissions "in user settings", which DMW Grilling read as "a config for
+the user themselves under profile" (decisions-frontend.md, 17bddb1b). It replaces the
+personal half of the project's agent memory policy. Module C reads it through its
+`MemoryPermissions` port for each personal save.
 
 Tests: `tests/accounts/test_user_preferences.py`,
 `tests/api/routes/accounts/test_preferences_routes.py`.
@@ -488,7 +505,14 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
   `publish_to_researchspace` (F5, default off; module D reads it through its port and
   applies it, knowledge-data.md K-13) and `pinning_projects` (JD-2, default off: if the
-  project is a library, the projects that may pin it; off, every project may). A change
+  project is a library, the projects that may pin it; off, every project may), and
+  `release_roles` (F17, built provisionally, awaiting acceptance: the project roles that may
+  make and publish releases, `make_release`; default project administrators only, from
+  `[accounts.project_defaults] release_roles`; records older than the rule read as that
+  default), and the memory rules `memory_keep_roles`, `memory_edit_roles` and
+  `memory_approve_roles` (ADR-0031 D5, built provisionally, awaiting acceptance; defaults
+  from `[accounts.project_defaults]`; older records read as the defaults, which match the
+  rules before them). A change
   publishes `ProjectRulesChanged`. A new
   project's **first record copies the installation's `new_projects`** at creation, so a later
   change to the defaults leaves existing projects alone. Projects older than rules get that
@@ -538,6 +562,57 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   kind-wide `curation_granted` events for the same person by the same actor within a minute
   as one line, "became curator of every item of 14 kinds", with the kinds beneath, for old
   records as well as new ones.
+
+## Groups (F18, built provisionally, awaiting acceptance)
+
+Johannes, 27 Oct: groups that users fall into, set up once, so permissions are not given
+person by person; administrators create groups for the installation and a project gives a
+group a role, curation or merge rule, as GitHub teams do; groups can have several levels
+within the installation, and there can be groups for certain projects
+([F18](../decisions-frontend.md#f18--permission-groups),
+[his words](../sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)).
+ADR-0028 (accepted, D24) already names groups as a source of who may merge. It decides who
+may act, so it is built provisionally (`rule:provisional-builds`).
+
+- **GR-1 · Two scopes.** An **installation group** belongs to the installation; it may sit
+  inside another installation group, at any depth, never inside itself or a group it
+  contains. A **project group** belongs to one project and nests in nothing. Names are 1 to
+  100 characters, unique per scope regardless of case (`accounts_groups`, index
+  `scope_name_unique`).
+- **GR-2 · Membership passes outwards.** A person put into a group is a member of every
+  group it sits in (`accounts_group_members`), as GitHub's nested teams: a role given to a
+  group reaches the groups inside it.
+- **GR-3 · A project gives a group a role** (`accounts_group_grants`: one role per project
+  and group). A project group is given roles in its own project only. In a project a person
+  holds the **strongest role** that their own membership or any of their groups is given
+  (`strongest_role`, reader < contributor < project administrator). `AccessControl` asks
+  `GroupAccess`, the one reader of what groups grant, for every project question; the
+  project list, and the member count that the merge rules' "only when alone" reads, include
+  people reached through groups. The merge rules follow the role (ADR-0028's columns are
+  roles), so a group's merge rule is its role.
+- **GR-4 · Who manages.** Installation groups and their members: administrators
+  (`manage_accounts`). A project's own groups, their members, and which groups hold which
+  role in it: those who manage the project's members (`manage_members`). Anyone who reads
+  the project sees its groups and whom their roles reach.
+- **GR-5 · History.** Giving, changing and taking a group's role are recorded in the
+  project's permission history (`group_role_granted`, `group_role_changed`,
+  `group_role_revoked`, with the group's name then). Deleting a group takes its roles
+  first, so each is recorded; a group with groups inside it is not deleted.
+- **GR-6 · Seams (not built).**
+  - Curation stays per person: a group is not a curator. Review coverage keeps reading
+    only people's own assignments (Q-67's decisions name assignment IDs).
+  - Who is in a group is current state only; its changes have no history yet. So
+    `permissions_at` replays people's own roles and curations, and what groups held is
+    in the group events.
+  - The last project administrator rule (F12) counts own memberships only, so a project
+    never depends on a group for its administrator.
+  - The members list stays the people with their own membership; groups are listed
+    beside it.
+- Routes: `GET`/`POST /api/accounts/groups`, `PUT`/`DELETE /api/accounts/groups/{g}`,
+  `POST /api/accounts/groups/{g}/members`, `DELETE …/members/{u}`; `GET`/`POST
+  /api/projects/{p}/groups`, `GET /api/projects/{p}/grantable-groups`, `PUT`/`DELETE
+  /api/projects/{p}/groups/{g}/role`. Web: Administration › Groups, and Groups in the
+  project's settings beside its members.
 
 ## Carry-over
 
@@ -670,3 +745,56 @@ retry), `tests/api/routes/test_companion_sign_in_live.py` (opt-in, real Hydra, a
 two historians, distinct stable subjects, no email or name, code replay, wrong secret and
 redirect, anonymous redirect, disabled account), `tools/researchspace-config/tests/
 test_identity.py`.
+
+## As built: external connections (ADR-0035, 2026-10-27)
+
+Built provisionally, awaiting acceptance of [ADR-0035](../adr/0035-external-connections-and-a-github-app.md);
+who may own a continuing grant is [Q-140](../open-questions.md#q-140--who-may-own-a-continuing-grant-to-a-private-repository).
+Johannes asked for a GitHub connection, modular so it can be exchanged (27 Oct, point 5).
+Code: `accounts/external_connections/`.
+
+- **Kept apart.** An external connection is not a login, a session or a scoped token.
+  DMW's own tokens stay hashed; Hydra keeps its job for companion apps.
+- **One port, exchangeable adapters.** `ExternalProvider` (`provider_port.py`): authorize,
+  complete, refresh, revoke, inspect a repository, give repository access, release it. An
+  adapter reports what it supports. GitHub's App is the first (`github/`); the OAuth
+  mechanics are Authlib's, the App's JWT joserfc's.
+- **Records.** `accounts_external_connections`: one per person and provider instance, with
+  the upstream account's stable ID, a state machine (`active`, `needs_reconnect`,
+  `revoked`), a `revision` every write compares and a `generation` every revocation raises;
+  the user and refresh tokens sealed by the server's vault (`dmw.kernel.secret_vault`),
+  bound to their record and kind. `accounts_external_bindings`: this project's source may
+  read this repository (its stable ID) through this connection; consented by whom, when.
+  `accounts_external_connect_attempts`: a started connect, keyed by the SHA-256 of its
+  one-time `state`, with the sealed PKCE verifier and the web app path to return to.
+- **Connect.** `POST /api/accounts/users/me/external-connections/{provider}/authorization`
+  gives GitHub's page (code flow, PKCE S256, `state`). GitHub returns the browser to the web
+  app's `/connections/<provider>/callback`, because the session cookie is `SameSite=Strict`;
+  that page posts `state` and `code` to `.../completion`, once. Reconnecting with another
+  GitHub account stops what the old one bound.
+- **Use.** A Cloud import of a private repository names the person's connection
+  (`external_connection_id`); A checks `manage_curators`, that the person sees the repository
+  and that DMW's App is installed on it, and binds it before B creates the source (all or
+  none). Each mirror fetch asks A for a lease (`leases.py`): binding and connection active,
+  the connecting person still active and still allowed to manage curators in the project
+  (SC-27), the remote the bound repository, the person still able to see it upstream
+  (refreshing their token first, under a lock, compare-and-swap). Only then is an
+  installation token minted for that one repository, `contents: read`. The fetch lands in a
+  quarantine repository that borrows the source's objects; B asks A again, and A holds the
+  grant (a per-connection lock a revocation also takes, owner eligibility checked again)
+  while B admits and publishes. Otherwise the quarantine is deleted.
+- **Disconnect** (`DELETE .../{connection_id}`), one operation under the connection's lock:
+  revoked here first (bindings revoked, minted tokens released), then the grant withdrawn
+  at GitHub with the current tokens, which are deleted only then, with GitHub's answer
+  recorded and shown. Asked again after stopping half-way, it finishes.
+- **Configuration.** `[accounts.external_connections]` `connect_attempt_lifetime_seconds`;
+  `[accounts.external_connections.github]` `app_id`, `client_id`, `private_key_file`,
+  `client_secret_file`, `web_url`, `api_url`, `request_timeout_seconds`. Secrets are files,
+  read once at start. Without them, or without `[vault]` or a public origin, GitHub says
+  "GitHub connection not configured" and public imports work as before.
+- **Not built:** project-owned grants (Q-140), webhooks, an audit log beyond the binding's
+  consent record and log lines, freeing a binding when its source's remote changes or the
+  source is archived, LFS and submodules.
+- **Tests:** `tests/accounts/external_connections/` against a fake GitHub on a local port
+  (OAuth, REST and Git smart HTTP): the adapter, the libgit2 credentials callback, and the
+  whole path over HTTP with MongoDB, including where no token may appear.

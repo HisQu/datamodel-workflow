@@ -1,4 +1,22 @@
 {
+  "groups": {
+    "atTop": "Ganz oben",
+    "change": "Umbenennen oder verschieben",
+    "create": "Anlegen",
+    "delete": "Löschen",
+    "deleteExplained": "Ihre Mitglieder verlieren die Rollen, die Projekte ihr gaben. Gruppen darin müssen zuerst verschoben oder gelöscht werden. Die Berechtigungshistorie behält, was sie innehatte.",
+    "deleteTitle": "Die Gruppe {{name}} löschen?",
+    "hint": "Gruppen einmal anlegen und ihnen in Projekten Rollen geben, damit Berechtigungen nicht Person für Person vergeben werden. Eine Gruppe kann in einer anderen liegen; ihre Mitglieder zählen dann auch als Mitglieder der äußeren Gruppe.",
+    "inside": "Liegt in",
+    "memberCount_one": "{{count}} Mitglied",
+    "memberCount_other": "{{count}} Mitglieder",
+    "members": "Mitglieder",
+    "name": "Name",
+    "newGroup": "Neue Gruppe",
+    "none": "Noch keine Gruppen.",
+    "save": "Speichern",
+    "title": "Gruppen"
+  },
   "installation": {
     "changed": "Geändert: {{names}}",
     "creatorCurates": "Wer ein Projekt anlegt, kuratiert jede Art von Element",
@@ -23,6 +41,7 @@
   "onlyAdministrators": "Nur Administratorinnen und Administratoren verwalten die Installation.",
   "pages": {
     "accounts": "Konten",
+    "groups": "Gruppen",
     "installation": "Installation",
     "researchSpace": "ResearchSpace",
     "serverKeys": "Server-Schlüssel"

@@ -172,6 +172,7 @@
     "adding": "Wird hinzugefügt…",
     "hint": "Ins Projekt wird erst geschrieben, wenn Kuratorinnen und Kuratoren das Paket übernehmen.",
     "openReview": "Prüfung öffnen",
+    "reviewedHere": "Zur Prüfung in diesem Thread übergeben: Der nächste Schritt entscheidet darüber.",
     "title": "Zum Änderungssatz hinzufügen"
   },
   "check": {
@@ -262,6 +263,7 @@
     "chooseItem": "Element wählen",
     "eachSegment": "jedes Segment vom Typ",
     "examples": {"all": "alle", "matching_subject": "passend zum Gegenstand", "none": "keine"},
+    "findItem": "Element in der Bibliothek finden",
     "floatingHint": "Gleitend: Die Inhaltsversion des Threads entscheidet; der Zug hält sie fest.",
     "includeExamples": "Beispiele",
     "includeGuidelines": "mit Richtlinien",
@@ -269,6 +271,7 @@
     "json": "Selektor von {{name}} als JSON",
     "jsonInvalid": "Noch kein gültiger Selektor; der letzte gültige bleibt.",
     "kinds": {
+      "accepted_instance_data": "Angenommene Instanzdaten",
       "competency_questions": "Kompetenzfragen",
       "earlier_results": "Frühere Teile (Referenzkontext)",
       "few_shot_examples": "Few-Shot-Beispiele",
@@ -308,7 +311,7 @@
     "addTitle": "Skill hinzufügen: {{name}}",
     "body": "Anleitung (SKILL.md)",
     "bodyHelp": "Markdown: wann der Skill passt, die Schritte, wann Schluss ist. Nennen Sie mitgelieferte Dateien mit ihrem Pfad.",
-    "chooseItem": "Werkzeug oder Artefakt wählen…",
+    "chooseItem": "Werkzeug oder Artefakt finden",
     "description": "Beschreibung",
     "descriptionHelp": "Eine Zeile, die dem Agenten sagt, wann er den Skill nutzen soll. Bis er ihn lädt, liest er nur diese.",
     "filePath": "Pfad der Datei {{position}}",
@@ -484,7 +487,7 @@
     "withAgent": "Stattdessen mit dem Agenten schreiben"
   },
   "unsaved": {
-    "body": "Speichere deine Änderungen als Entwurf in einem Änderungssatz, verwirf sie oder bearbeite sie weiter.",
+    "body": "Speichern Sie Ihre Änderungen als Entwurf in einem Änderungssatz, verwerfen Sie sie oder bearbeiten Sie sie weiter.",
     "drop": "Verwerfen",
     "keep": "Weiter bearbeiten",
     "save": "Als Entwurf speichern",

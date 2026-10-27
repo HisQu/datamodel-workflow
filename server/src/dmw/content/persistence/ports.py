@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from dmw.content.reviews.marks import ReviewMark
     from dmw.content.reviews.model import ReviewDecision
     from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId
+    from dmw.content.reviews.subjects import ReviewSubject
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -195,6 +196,16 @@ class ReviewRequestRecords(Protocol):
         ...
 
 
+class ReviewSubjectRecords(Protocol):
+    """Each change set's review subject (ADR-0026-D3)."""
+
+    async def claim(self, subject: ReviewSubject) -> ReviewSubject:
+        """Store `subject` if its change set has none; return the stored one either way."""
+        ...
+
+    async def find(self, change_set_id: ChangeSetId) -> ReviewSubject | None: ...
+
+
 class CommentRecords(Protocol):
     async def insert(self, comment: Comment) -> None: ...
 
@@ -258,6 +269,9 @@ class ContentRecords(Protocol):
 
     @property
     def review_requests(self) -> ReviewRequestRecords: ...
+
+    @property
+    def review_subjects(self) -> ReviewSubjectRecords: ...
 
     @property
     def comments(self) -> CommentRecords: ...

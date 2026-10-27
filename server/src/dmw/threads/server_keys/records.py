@@ -9,7 +9,6 @@ so two turns cannot both take the last calls.
 
 from __future__ import annotations
 
-import base64
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
@@ -18,6 +17,7 @@ from pydantic import Field, JsonValue
 
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
+from dmw.kernel.secret_vault import StoredSealed
 from dmw.threads.server_keys.grants import (
     GRANT_STATE_MACHINE,
     KEY_STATE_MACHINE,
@@ -32,7 +32,6 @@ from dmw.threads.server_keys.grants import (
     Usage,
     reservation_fits,
 )
-from dmw.threads.server_keys.vault import SealedSecret
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import DocumentCollection
@@ -43,25 +42,14 @@ _OPEN_STATES: Final = [GrantState.ACTIVE.value, GrantState.SUSPENDED.value]
 GRANTS_COLLECTION_NAME: Final = "threads_server_key_grants"
 
 
-class StoredSealed(StoredDocument):
-    kek_id: str
-    nonce: str
-    ciphertext: str
+def server_key_associated_data(key_id: str) -> str:
+    """Binds an API key's ciphertext to its server key record."""
+    return f"dmw-server-key/1|{key_id}"
 
-    @classmethod
-    def of(cls, sealed: SealedSecret) -> StoredSealed:
-        return cls(
-            kek_id=sealed.kek_id,
-            nonce=base64.b64encode(sealed.nonce).decode(),
-            ciphertext=base64.b64encode(sealed.ciphertext).decode(),
-        )
 
-    def sealed(self) -> SealedSecret:
-        return SealedSecret(
-            kek_id=self.kek_id,
-            nonce=base64.b64decode(self.nonce),
-            ciphertext=base64.b64decode(self.ciphertext),
-        )
+def device_key_associated_data(connector_id: str) -> str:
+    """Binds a server host's device key to its connector."""
+    return f"dmw-server-host/1|{connector_id}"
 
 
 class StoredServerKey(StoredDocument):

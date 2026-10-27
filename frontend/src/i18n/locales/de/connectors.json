@@ -21,18 +21,19 @@
   },
   "list": {
     "activeLabel": "Aktive Connectors",
+    "details": "Details",
     "empty": "Mit Ihrem Konto ist noch kein Connector gekoppelt.",
     "enterCode": "Code eingeben",
-    "intro": "Die mit Ihrem Konto gekoppelten Connectors. Jeder führt Agenten auf einem PC aus.",
+    "hideDetails": "Details ausblenden",
+    "intro": "Ihr PC führt die Agenten Ihrer Threads aus, mit Ihren eigenen Konten.",
     "lastSeen": "Zuletzt gesehen {{when}}",
     "neverSeen": "Noch nicht verbunden",
-    "noReport": "Noch kein Bericht",
     "noneActive": "Kein Connector ist aktiv. Widerrufene stehen unten.",
     "online": "Jetzt online",
-    "pairHint": "Um einen PC zu koppeln, führen Sie dort Folgendes aus und bestätigen den angezeigten Code:",
+    "pairAlternative": "Oder führen Sie dies in einem Terminal auf dem PC aus und bestätigen Sie den angezeigten Code:",
     "pairedAt": "Gekoppelt",
-    "presence": "Erreichbarkeit",
-    "reported": "Agenten",
+    "pcsTitle_one": "Dieser PC",
+    "pcsTitle_other": "Ihre PCs",
     "revoke": "Widerrufen",
     "revokeConfirm": "Connector widerrufen",
     "revokeConfirmMessage": "„{{label}}“ widerrufen? Die Verbindung wird getrennt und kann nicht wieder aufgebaut werden. Das lässt sich nicht rückgängig machen; um den PC wieder zu nutzen, koppeln Sie ihn neu.",
@@ -41,7 +42,21 @@
     "revokedTitle_one": "{{count}} widerrufener Connector",
     "revokedTitle_other": "{{count}} widerrufene Connectors",
     "revoking": "Wird widerrufen …",
-    "title": "Connectors"
+    "title": "Connectors",
+    "versionShort": "Connector {{version}}"
+  },
+  "models": {
+    "contextSize": {
+      "hint": "Der Agent selbst schätzt {{tokens}} Tokens. Diese Schätzung allein wird nicht verwendet.",
+      "itemName": "Kontextgröße von {{model}}",
+      "needsNumber": "Geben Sie eine ganze Zahl von Tokens über 0 ein.",
+      "note": "Wo Sie es gelesen haben",
+      "notePlaceholder": "Zum Beispiel: die Modellseite des Anbieters",
+      "question": "DMW weiß nicht, wie viele Tokens dieses Modell aufnehmen kann, und rät nie. Wenn Sie es wissen, etwa von der Modellseite des Anbieters, tragen Sie es ein. Es wird zur Projekteinstellung, sobald es in der Kuration angenommen wird.",
+      "reviewNotice": "Kommt als Eintrag für Fähigkeitsüberschreibungen in einen Änderungssatz. Die Kuration prüft ihn wie jeden Eintrag.",
+      "title": "Kontextgröße von {{model}} ist unbekannt",
+      "tokens": "Kontextgröße (Tokens)"
+    }
   },
   "pairCommand": {
     "notConfigured": "Dieser Server hat keine Connector-Adresse eingestellt (threads.connector_hub.public_origin), daher können Connectoren noch nicht koppeln. Fragen Sie die Administration."
@@ -90,6 +105,30 @@
     "warningMessage": "Bestätigen Sie nur, wenn Sie den Connector gerade selbst auf Ihrem PC gestartet haben und er den Code {{userCode}} zeigt. Wenn Ihnen jemand diesen Link oder Code geschickt hat, lehnen Sie ab: Eine Bestätigung ließe dessen PC unter Ihrem Konto arbeiten.",
     "warningTitle": "Bestätigen Sie nur eine Kopplung, die Sie selbst gestartet haben"
   },
+  "providers": {
+    "addKey": "Hinterlegen Sie den Schlüssel in einem Terminal auf dem PC:",
+    "connect": "Auf diesem PC einrichten",
+    "connectOn": "Auf {{pc}} einrichten",
+    "kinds": {"agent": "Agent", "api_key": "API-Schlüssel"},
+    "models_one": "{{count}} LLM",
+    "models_other": "{{count}} LLMs",
+    "none": "Noch kein PC hat seine Agenten gemeldet. Richten Sie Ihren PC ein, dann erscheinen sie hier.",
+    "onPc": "{{pc}}: {{state}}",
+    "orInstall": "Die Seite auf dem PC sagt, wie Sie ihn installieren.",
+    "orTerminal": "Oder in einem Terminal auf dem PC:",
+    "signIn": "Auf diesem PC anmelden",
+    "signInOn": "Auf {{pc}} anmelden",
+    "startConnector": "Starten Sie den Connector auf diesem PC.",
+    "states": {
+      "needs_key": "Schlüssel nötig",
+      "needs_sign_in": "Anmeldung nötig",
+      "not_installed": "Nicht installiert",
+      "not_working": "Funktioniert nicht",
+      "offline": "PC offline",
+      "ready": "Bereit"
+    },
+    "title": "Agenten und API-Schlüssel"
+  },
   "routes": {
     "agent": "Agent (ACP)",
     "apiKinds": {
@@ -121,6 +160,67 @@
     "sources": "Fähigkeiten",
     "status": "Status",
     "title": "Agenten und API-Routen"
+  },
+  "setup": {
+    "agents": {
+      "needOne": "Sie brauchen mindestens einen Agenten oder API-Schlüssel, der bereit ist."
+    },
+    "button": {
+      "cloudNeedsPermission": "Ohne Connector auf Ihrem PC laufen Cloud-Modelle nur über die API-Schlüssel des Servers, und nur, wenn die Administration Ihnen das erlaubt hat. Bitten Sie die Administration dieser Installation um diese Erlaubnis, oder verbinden Sie Ihren PC.",
+      "label": "Ihren PC verbinden",
+      "nothingRunsTitle": "Nichts von Ihnen ist verbunden"
+    },
+    "check": "Erneut prüfen",
+    "continue": "Einrichtung fortsetzen",
+    "done": {
+      "body": "Ihr Connector kann jetzt Threads ausführen.",
+      "connectors": "Ihre Connectoren",
+      "startThread": "Thread zu einem Dokument starten",
+      "title": "Dieser PC ist bereit"
+    },
+    "followCurrent": "Zum aktuellen Schritt",
+    "get": {
+      "node": "Installieren Sie zuerst Node.js 24 LTS.",
+      "title": "Connector holen",
+      "today": "Den Connector kann man hier noch nicht herunterladen. Fragen Sie Ihre Administration danach, oder bauen Sie ihn aus dem DMW-Repository: Führen Sie in dessen Ordner connector npm ci, npm run build und npm link aus. Danach funktioniert der Befehl dmw-connector in einem neuen Terminal."
+    },
+    "later": "Später erledigen",
+    "pair": {
+      "body": "Führen Sie das in einem Terminal auf diesem PC aus. Es öffnet die Kopplungsseite mit einem Code. Bestätigen Sie ihn dort und kommen Sie dann hierher zurück.",
+      "notFound": "„Befehl nicht gefunden“? Öffnen Sie ein neues Terminal und prüfen Sie, ob Node.js im PATH liegt.",
+      "title": "Koppeln",
+      "waiting": "Warte auf Ihren Connector …"
+    },
+    "serverAddress": {
+      "administrator": "Setzen Sie threads.connector_hub.public_origin auf die öffentliche Adresse dieses Servers und starten Sie den Server neu. Connectoren koppeln sich mit dieser Adresse.",
+      "member": "Ihre Administration muss erst die Serveradresse festlegen."
+    },
+    "setUpMyPc": "Meinen PC einrichten",
+    "start": {
+      "body": "Starten Sie den Connector und lassen Sie ihn laufen, solange Sie in Threads arbeiten:"
+    },
+    "status": {
+      "current": "aktueller Schritt",
+      "done": "erledigt",
+      "not_applicable": "nicht nötig",
+      "to_do": "offen",
+      "waiting_for_administrator": "wartet auf Ihre Administration"
+    },
+    "steps": {
+      "agents": "Agenten und API-Schlüssel",
+      "done": "Fertig",
+      "pair": "Connector holen und koppeln",
+      "server_address": "Serveradresse",
+      "start": "Starten",
+      "welcome": "Willkommen"
+    },
+    "stepsLabel": "Einrichtungsschritte",
+    "title": "Diesen PC einrichten",
+    "welcome": {
+      "body": "DMW lässt Agenten auf Ihrem eigenen PC laufen, mit Ihren eigenen Abos und Schlüsseln. Diese Schritte richten das ein.",
+      "notNow": "Jetzt nicht, ich lese und prüfe nur",
+      "start": "Diesen PC einrichten"
+    }
   },
   "states": {"active": "Aktiv", "revoked": "Widerrufen"}
 }

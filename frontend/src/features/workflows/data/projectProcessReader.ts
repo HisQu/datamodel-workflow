@@ -2,6 +2,7 @@ import { readStepCatalogue, type StepCatalogue } from "../../../api/content/auth
 import { builtInToolName, selectorVersionKey, type ToolSummary } from "../../../api/content/processDefinitions";
 import { readItemListing, readProcessItem, readRoleBindings, type ListedItem } from "../../../api/content/processItemsApi";
 import { listWorkflows } from "../../../api/content/workflowsApi";
+import { resolveVersionLabels } from "../../versions/labels/useVersionLabels";
 import type { ProcessReader } from "./processCatalogue";
 
 /**
@@ -48,6 +49,11 @@ export function projectProcessReader(projectId: string | null, signal: AbortSign
         counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
       }
       return counts;
+    },
+    readVersions: async (references) => {
+      if (projectId === null) return new Map();
+      const labels = await resolveVersionLabels(projectId, { itemVersions: references, collectionVersions: [] }, signal);
+      return new Map([...labels].flatMap(([reference, label]): [string, string][] => (label === null ? [] : [[reference, label.version]])));
     },
   };
 }

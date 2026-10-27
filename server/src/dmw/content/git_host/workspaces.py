@@ -20,7 +20,6 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
 from dmw.kernel.json_forms import readable_json_bytes
@@ -267,8 +266,7 @@ class WorkspaceService:
         return await self._host.writable(record.collection_id)
 
     async def _head_of(self, source_id: CollectionId) -> GitObjectId | None:
-        main = str(branch_reference(self._host.main_branch_name))
-        return (await self._host.references(source_id)).get(main)
+        return await self._host.branch_head(source_id, self._host.main_branch_name)
 
     async def _view_of(self, record: CollectionRecord, state: _State) -> WorkspaceView:
         mounted = [

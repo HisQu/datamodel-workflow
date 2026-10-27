@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY
-from dmw.api.threads_ports import AccountsMemoryCleanupPermission
+from dmw.api.threads_ports import AccountsMemoryPermissions
 from dmw.kernel.ids import ProjectId, UserId
 from tests.api.routes.data.knowledge_world import member as _member
 from tests.api.threads_setup import SERVER_ORIGIN, ApiWorld, build_api_world
@@ -35,6 +35,13 @@ pytestmark = pytest.mark.mongo_integration
 
 PASSAGE = "Dates before 1582 follow the Julian calendar in this fictional register."
 QUOTE = "follow the Julian calendar"
+
+
+async def _administers(
+    permission: AccountsMemoryPermissions, project: ProjectId, user: UserId
+) -> bool:
+    """What the memory cleanup asks of module A: `manage_members`, now."""
+    return (await permission.rights(project, user)).administer
 
 
 @pytest.fixture
@@ -99,7 +106,7 @@ def test_each_person_sees_project_memories_and_only_their_own_personal_ones(
     world = api_world
     entry = _entry(world)
     shared = _ok(_keep(world, world.headers, entry, "project", "Julian dates"), 201)
-    _ok(_keep(world, world.headers, entry, "personal", "My reminder"), 201)
+    mine = _ok(_keep(world, world.headers, entry, "personal", "My reminder"), 201)
     assert at(shared, "sources", 0, "text") == QUOTE
     assert (at(shared, "state"), at(shared, "origin", "kind")) == ("active", "person")
     assert {at(memory, "title") for memory in _catalogue(world, world.headers)} == {
@@ -112,8 +119,17 @@ def test_each_person_sees_project_memories_and_only_their_own_personal_ones(
     )
     (seen,) = _catalogue(world, reader)
     assert (at(seen, "title"), at(seen, "may_change")) == ("Julian dates", False)
-    # Keeping needs `comment`, which readers hold: keeping is the confirmation (MEM-2).
-    _ok(_keep(world, reader, entry, "project", "A reader's project memory"), 201)
+    # One memory by ID, under the catalogue's rule: a personal one only for its owner.
+    memories_path = f"/api/projects/{world.project_id}/memories"
+    one = _ok(world.client.get(f"{memories_path}/{shared['memory_id']}", headers=reader))
+    assert at(one, "title") == "Julian dates"
+    assert (
+        world.client.get(f"{memories_path}/{mine['memory_id']}", headers=reader).status_code == 404
+    )
+    # Every member may keep (`memory_keep_roles`). A reader may not approve, so under the
+    # default `confirm` their project memory waits for review (ADR-0031 D5).
+    waiting = _ok(_keep(world, reader, entry, "project", "A reader's project memory"), 201)
+    assert (at(waiting, "state"), at(waiting, "may_confirm")) == ("proposed", False)
     _ok(_keep(world, reader, entry, "personal", "A reader's own reminder"), 201)
     assert len(_catalogue(world, reader)) == 3
     assert len(_catalogue(world, world.headers)) == 3, "the reader's personal memory is theirs"
@@ -149,21 +165,20 @@ def test_administrators_set_the_agent_memory_policy_and_run_the_cleanup(
     world = api_world
     policy_path = f"/api/projects/{world.project_id}/memory-policy"
     default = _ok(world.client.get(policy_path, headers=world.headers))
-    assert default == {"personal": "keep", "project": "confirm", "may_change": True}
-    changed = _ok(
-        world.client.put(
-            policy_path, headers=world.headers, json={"personal": "confirm", "project": "off"}
-        )
+    # Project memories only: personal ones follow each person's own setting (ADR-0031 D5).
+    assert default == {"project": "confirm", "may_change": True}
+    changed = _ok(world.client.put(policy_path, headers=world.headers, json={"project": "off"}))
+    assert changed["project"] == "off"
+    old_shape = world.client.put(
+        policy_path, headers=world.headers, json={"personal": "confirm", "project": "off"}
     )
-    assert (changed["personal"], changed["project"]) == ("confirm", "off")
+    assert old_shape.status_code == 422
 
     reader, _ = _member(
         world, "bo.reader@example.invalid", {"project_id": world.project_id, "role": "reader"}
     )
     assert at(_ok(world.client.get(policy_path, headers=reader)), "may_change") is False
-    refused = world.client.put(
-        policy_path, headers=reader, json={"personal": "keep", "project": "keep"}
-    )
+    refused = world.client.put(policy_path, headers=reader, json={"project": "keep"})
     assert refused.status_code == 403
     cleanup_path = f"/api/projects/{world.project_id}/memories/cleanup"
     assert world.client.post(cleanup_path, headers=reader).status_code == 403
@@ -185,20 +200,31 @@ def test_cleanup_tools_use_the_catalogues_current_permission_rule(
     resources = cast(
         "ApplicationResources", world.client.app_state[APPLICATION_RESOURCES_STATE_KEY]
     )
-    permission = AccountsMemoryCleanupPermission(resources.accounts)
+    permission = AccountsMemoryPermissions(resources.accounts)
     assert world.client.portal is not None
     allowed = world.client.portal.call(
-        permission.may_run_cleanup, ProjectId.parse(world.project_id), UserId.parse(user_id)
+        _administers, permission, ProjectId.parse(world.project_id), UserId.parse(user_id)
     )
     response = world.client.post(
         f"/api/projects/{world.project_id}/memories/cleanup", headers=headers
     )
     assert allowed == (response.status_code == 200) == (role == "project_administrator")
+    rights = world.client.portal.call(
+        permission.rights, ProjectId.parse(world.project_id), UserId.parse(user_id)
+    )
+    # The shipped memory rules (ADR-0031 D5): every member keeps, contributors and
+    # administrators approve, administrators edit any project memory.
+    assert (rights.keep, rights.approve, rights.edit) == {
+        "reader": (True, False, False),
+        "contributor": (True, True, False),
+        "project_administrator": (True, True, True),
+        None: (False, False, False),
+    }[role]
     assert not world.client.portal.call(
-        permission.may_run_cleanup, ProjectId.generate(), UserId.parse(user_id)
+        _administers, permission, ProjectId.generate(), UserId.parse(user_id)
     ), "administration of another project grants no rights here"
     assert not world.client.portal.call(
-        permission.may_run_cleanup, ProjectId.parse(world.project_id), UserId.generate()
+        _administers, permission, ProjectId.parse(world.project_id), UserId.generate()
     ), "missing accounts cannot run cleanup"
     if role == "project_administrator":
         _ok(
@@ -209,5 +235,5 @@ def test_cleanup_tools_use_the_catalogues_current_permission_rule(
             )
         )
         assert not world.client.portal.call(
-            permission.may_run_cleanup, ProjectId.parse(world.project_id), UserId.parse(user_id)
+            _administers, permission, ProjectId.parse(world.project_id), UserId.parse(user_id)
         ), "a permission granted earlier does not survive demotion"

@@ -12,6 +12,7 @@ import {
   ForkOriginBody,
   HostChangedBody,
   HostingChangedBody,
+  OutcomeNoticeBody,
   ProblemBody,
   SettingsChangedBody,
   ThreadStartedBody,
@@ -34,7 +35,7 @@ interface ThreadEntryViewProps {
 
 export default function ThreadEntryView({ entry, turnStep, reviewed }: ThreadEntryViewProps) {
   const { t } = useTranslation();
-  const { nameOf, stepName } = useThreadContext();
+  const { nameOf, stepName, overview } = useThreadContext();
   const author = authorLabel(entry.author, nameOf, t("threads.entry.agent"), t("threads.entry.system"));
   const payload = entry.payload;
 
@@ -112,7 +113,7 @@ export default function ThreadEntryView({ entry, turnStep, reviewed }: ThreadEnt
         </EntryFrame>
       ) : (
         <EntryFrame entry={entry} authorLabel={author} layout="card" tone="system">
-          <MemorySavedBody save={savedMemory} payload={payload} />
+          <MemorySavedBody save={savedMemory} payload={payload} projectId={overview.projectId} />
         </EntryFrame>
       );
     }
@@ -138,6 +139,12 @@ export default function ThreadEntryView({ entry, turnStep, reviewed }: ThreadEnt
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="line">
           <WorkflowEventBody payload={payload} />
+        </EntryFrame>
+      );
+    case "outcome_notice":
+      return (
+        <EntryFrame entry={entry} authorLabel={author} layout="line">
+          <OutcomeNoticeBody payload={payload} />
         </EntryFrame>
       );
     case "host_changed":

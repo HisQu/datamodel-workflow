@@ -7,6 +7,7 @@ import { toolCallGroupStats, type ToolCallsBlock } from "./logBlocks";
 import ToolCallDetails from "./ToolCallDetails";
 import { callLine } from "./toolCallLines";
 import { formatDuration } from "./toolValues";
+import AppButton from "../../../ui/buttons/AppButton";
 
 interface ToolCallGroupViewProps {
   block: ToolCallsBlock;
@@ -20,7 +21,7 @@ interface ToolCallGroupViewProps {
  * only the count; Detailed opens everything. The agent's answer stays outside the block.
  */
 export default function ToolCallGroupView(props: ToolCallGroupViewProps) {
-  const display = useToolCallDisplay(props.threadId);
+  const display = useToolCallDisplay();
   // A new mode starts from its own defaults; within a mode the reader's toggles hold.
   return <GroupContents key={display} {...props} display={display} />;
 }
@@ -59,9 +60,9 @@ function GroupContents({ block, highlightedEntry, display }: ToolCallGroupViewPr
     <li className="app-text-muted px-2 py-1 text-xs">
       {display === "hidden" ? (
         <>
-          <button type="button" className="app-link cursor-pointer" aria-expanded={hiddenOpen} aria-controls={listId} onClick={() => { setHiddenOpen(!hiddenOpen); }}>
+          <AppButton variant="ghost" size="xs" aria-expanded={hiddenOpen} aria-controls={listId} onClick={() => { setHiddenOpen(!hiddenOpen); }}>
             {t("threads.toolCalls.count", { count: stats.count })}
-          </button>
+          </AppButton>
           <div hidden={!hiddenOpen}>{list}</div>
         </>
       ) : (

@@ -86,9 +86,10 @@ Thread used to show only the generic "HTTP 403" text. Now it says:
 
 - which tool and version (the tool item and its version, from the step's request);
 - that the PC owner approves it once, on that PC: on the connector's approval page (**Approve on this PC**) or in a terminal;
-- the commands, as in [Morning approvals](../demo/rg/README.md#morning-approvals):
-  `just connector-approve-tool`, or `node connector/dist/cli/main.js tools approve --server
-  <origin> --config <config>`, with each copied by one click;
+- the commands, each copied by one click: `dmw-connector tools approve --server <origin>` in
+  a terminal on that PC (with the same `--config` the connector was started with, if any),
+  or `just connector-approve-tool` in a DMW checkout. It names no configuration file: the
+  web app doesn't know which one the hosting connector uses (27 Oct demo);
 - a **Retry step** button for whoever may run steps in a live Thread with no turn open.
   It requests the step again; it never approves anything. Approval stays on the PC.
 
@@ -156,8 +157,9 @@ components that should be standard"
   of <project>", so keyboard and screen-reader users reach it in order. The menu is the
   shared `MenuButton` (`frontend/src/ui/overlays/`), which the Thread page's action menu
   also uses.
-- **Opening another project's settings does not switch the project.** The settings page
-  names its project in its heading.
+- **Opening another project's settings switches to that project** (batch-5 demo, 27 Oct;
+  as Slack and Linear do), so the menu names the project whose settings show. The settings
+  page names its project in its heading too.
 - **All projects** (`/projects`) lists the projects one can see, with a link to each one's
   settings, and **New project…**. It no longer shows members, invitations or history.
 - **New project…** opens a dialog (name only). Once created, the project becomes the
@@ -202,8 +204,8 @@ Status: decided by Johannes on 26 Oct (F7), built against this section
   bar for Personal preferences; a lost connection stays on the bar. The avatar is the
   person's initials (`ui/avatars/`) until the generated and uploaded avatars are decided.
 - A **?** button in the top bar, left of the avatar, opens a short menu (the same
-  `MenuButton`): **Help on this page**, **Guide**, **Glossary**. Each opens the guide in its
-  own window, as the guide link did, so it can be read beside the page.
+  `MenuButton`): **Help on this page**, **Guide** (the help's start), **Glossary**. Each
+  opens the help center as Personal preferences say (below).
 - **Report a problem…** (F13, 27 Oct) ends the menu and opens the one report dialog
   (`frontend/src/features/issueReports/`); the profile page no longer has its own. An error
   box's request reference is a link to the same dialog, with the reference filled in, as
@@ -211,15 +213,58 @@ Status: decided by Johannes on 26 Oct (F7), built against this section
   still asks the user to quote the reference.
 - **Help on this page** opens the article for the current page. Each route names its
   article in its `handle` (`frontend/src/app/appRoutes.tsx`), so there is one route table;
-  `frontend/src/features/help/helpArticles.ts` says where each article is. An article is
-  either written (a page and anchor in `frontend/public/guide/`) or missing.
-  A missing one opens `guide/missing.html`, which names the missing article and points to
-  the guide and the glossary. Nothing links to a page that does not exist.
+  `frontend/src/features/help/helpArticles.ts` maps each article to a help page and,
+  optionally, a section. Every article is written; a test checks that each points to a page
+  and section that exist in every language.
 - **Help at a field.** A form can link its own article next to the field that needs it,
   with the shared `FieldHelpLink` (`frontend/src/ui/forms/`), a small "?" link with a
-  question as its text ("What must the file look like?"). It opens the article the same way.
-- The wiki itself (one general set of articles on how DMW works) is a separate package; the
-  table names each article it still needs.
+  question as its text ("What must the folder look like?"). It opens the article the same way.
+
+### The help center (Johannes, 27 Oct)
+
+[His words](../sources/johannes-intent-2026-10-26.md#the-help-center-27-oct-afternoon) (recorded on v2 after this branch began) asked for an industry-standard
+design, the app's theming, theme and language kept in step with the app, the account menu in
+the help, "?" again to go back, and a user setting, on by default, for opening help in a new tab.
+
+- **Part of the app.** The help is the route `/help/<page>#<section>`
+  (`frontend/src/features/help/`), loaded only when opened and reachable without signing in,
+  so the landing page links it too. It shares the app's tokens, four themes, fonts, language
+  and session; there is no second stylesheet world. A separately built docs site (Starlight,
+  VitePress, Docusaurus) was the alternative; it would have needed the four themes, the
+  language, the session and the account menu again, behind a second build. The old static
+  guide (`public/guide/`) is gone; its addresses redirect to the matching help page.
+- **Layout,** as Starlight, VitePress, Docusaurus, GitHub Docs and Stripe Docs share it: the
+  app's top bar with search, **?** and the account menu (before sign-in, the language and
+  theme choices instead); the topics on the left, grouped (Get started, Documents, Working
+  in DMW, Data model, Settings and administration, Reference); the page in a readable
+  column with breadcrumbs and previous and next; "On this page" on the right, marking the
+  section being read. Below 1024 px the topics fold into a button; below 1280 px "On this
+  page" hides.
+- **Content.** One Markdown file per page and language
+  (`features/help/content/<language>/<page>.md`), German in "Sie". Every `##` and `###`
+  heading names its section id as `{#id}` (Docusaurus's syntax), the same in each language,
+  so a link to a section survives a language change. Callouts are GitHub's alerts with a
+  title, `> [!NOTE/Title]`, `[!TIP/…]`, `[!WARNING/…]` (`remark-github-blockquote-alert`).
+  The text renders through the app's `MarkdownRenderer`; links to other help pages stay in
+  the help, other links open their own tab. Screenshots were dropped: the old cut-outs showed
+  an earlier top bar and English only.
+- **Search** within the help, in the reader's language: MiniSearch over each page's lead and
+  sections, by words, their beginnings and small typos, as VitePress's local search. **/**
+  jumps to it; the arrows and Enter choose a result.
+- **Theme and language stay in step.** The theme's owner (`theme/ThemeProvider.tsx`) and the
+  language's owner (`i18n/index.ts`) each follow a change of their stored value from
+  another tab, so help beside the app, and any second tab of the app, changes with it. The
+  page declares its language (`<html lang>`).
+- **Opening and closing** (`features/help/opening/helpOpening.ts`). Personal preferences ›
+  Help › **Open help in a new tab**, on by default, is kept with the account
+  (`open_help_in_new_tab`, [accounts.md](accounts.md) "each user's view settings"); before
+  sign-in the default holds. On: help opens in one named tab, `dmw-help`, so a second "?"
+  reuses it. Off: help takes the place of the page and remembers it. In the help, **?** is
+  shown pressed and leaves help: a help tab the app opened closes and the app's tab gets
+  focus; otherwise, and where the browser refuses to close the tab, help goes back to the
+  page it was opened from, or to the app's start when it was opened by its address.
+- **The account menu** in the help is the app's own (`shell/AccountMenu.tsx`), unchanged:
+  its Personal preferences change the theme and language for the app and the help alike.
 
 ## WA-7 · The Documents section
 
@@ -286,8 +331,8 @@ The server side is [content.md D-18](content.md#d-18--one-way-in-for-documents-t
 - **After an import** the dialog says what happened: the new corpus version for a JSON Lines
   file; for an upload or a first fetch, the commit that arrived and that its update Thread
   appears in the list of connected sources, which links to it.
-- **Field help** is WA-6's: `HelpArticleLink` names the `localImport` article, written in
-  the guide's `import.html#folder-layout`, and shows it with the shared `FieldHelpLink`.
+- **Field help** is WA-6's: `HelpArticleLink` names the `localImport` article, the help's
+  `import#folder`, and shows it with the shared `FieldHelpLink`.
 
 ## Accepted (F34): one workspace owner, WA-10 to WA-13
 
@@ -335,9 +380,14 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   term tree and detail. The document's beside pane (SB-01), the Thread's Document and Ontology
   buttons with their pane (SB-02), and "Open ontology beside" (F26) go.
 - **Opening beside** replaces the other pane, or opens one. When the split is closed, an action
-  that opens beside asks once: "Open in split view?" Yes opens it; × opens the route in the
-  single view; a click outside cancels the action (F31). Only an unsaved draft in the replaced
-  pane asks again, through the existing draft guard.
+  that opens beside asks once: "Open in split view?" with two buttons named for what they do,
+  "Open beside" and "Open here"; ×, Escape and a click outside cancel the action (F42, which
+  supersedes F31's "× opens here"). Only an unsaved draft in the replaced pane asks again,
+  through the existing draft guard.
+- **Scrolling** (F45). Each pane's page and sidebar scroll on their own; the window never
+  scrolls, and nothing can be scrolled out of view. The shell owns this, not each page: the
+  shell's containers clip, and while the workspace shows, the body clips every overlay placed
+  in it, so nothing makes the document taller than the window.
 - **Narrow screens.** Below 1024 px one pane shows, with a toggle between the two that keeps
   both positions.
 - **Preferences.** Profile › Preferences holds the sidebar layout, language and theme (F34, F14
@@ -348,9 +398,12 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
 - `frontend/src/shell/workspace/` holds the owner; `index.ts` is its public module. `useWorkspace()`
   also gives `pane`, the pane the caller renders in. The split is an explicit state machine
   (`splitState.ts`): the owner's state leads, and the address follows. A link inside the main pane
-  names only that pane's path, and the owner adds `split` back. Only closing closes the split.
-- The split question follows F31: Yes opens the split, × opens the route in the single view, and
-  Escape or a click outside cancels. "Only an unsaved draft in the replaced pane asks again" is our
+  names only that pane's path, and the owner adds `split` back. Only closing closes the split:
+  the owner's closing navigation carries the close, so a draft guard that stops it leaves the
+  split as it was. The top bar's split button keeps the active pane and closes the other (F53);
+  a page's own "close this pane" in the second pane keeps the main pane.
+- The split question follows F42: "Open beside" opens the split, "Open here" opens the route in
+  the single view, and ×, Escape or a click outside cancels. "Only an unsaved draft in the replaced pane asks again" is our
   addition, not his words. The draft guard no longer asks when only the other pane changes.
 - The second pane is still the frame. It renders a sidebar and the page, without a top bar.
   Replacing it sends the frame where to go, so its own history and draft guard work.
@@ -443,3 +496,36 @@ removes the sites, and the check fails on a row that is clean.
 - every start path opens the preparation view and submits once;
 - a focused segment stays the subject;
 - an import opens the existing update Thread.
+
+## As built: work in Threads, the web side (ADR-0031 D2, D4, D5; memories-threads, 2026-10-27)
+
+Johannes accepted ADR-0031 and WA-10 to WA-13 on 27 Oct. The top bar keeps F19's four pages:
+Documents, Threads, Workflows and Data model.
+
+- **Reviews (D4).** A waiting `review_change_set` step's view is the change set's review
+  (`features/reviews/page/ReviewWorkspace.tsx`, the former page, unchanged inside). Module B's
+  decide and merge routes answer through that step (P3), so the decision is the step's answer.
+  `/reviews/<id>` hands an open change set with an owning step over to
+  `/threads/<id>?step=<key>`. A decided one, or one made outside any Workflow, is shown at its
+  address with no navigation entry. That second case is transitional: it goes once ensured
+  review Threads cover the API, companion apps and imports. The Threads page is the inbox,
+  CU-10's sections with "Waiting for you" first. The sidebar repeats "Waiting for you", and the
+  inbox badge sits on Threads. The Reviews page, its sidebar and `/reviews` go.
+- **Edits (D2).** Edit's "by hand" starts a Thread of the Workflow the library marks
+  `purpose: edit_item`, and asks its first step with the item's `VersionRef`. The step's view
+  is the item's form (`ItemEditForm`, shared with the item's edit page). `AddToChangeSet`
+  answers the step with the change set it saved, through a small context
+  (`processAuthoring/draft/changeSetStep.ts`). Without such a Workflow, the form opens on its
+  own page, as before (transitional). Terms, prompts and skills don't have their step view yet.
+- **Memories (D5).** "Keep as memory" prepares "Keep a memory" beside its Thread (WA-11, no
+  modal). Start makes the memory's own Thread and asks its keep step with `passages` (JSON text,
+  `features/memories/keep/passageInput.ts`, a seam until ADR-0032's open types) and `origin`.
+  The keep form and the memory review (Confirm or Discard, also for approvers who are not the
+  host) are step views. A Thread lists the memories kept from it, editable in place, each
+  linked to its own Thread. The Memories page goes; "My memories" stays in the profile (WA-8).
+  The person's own memory policy is in the profile; who may keep, edit and approve project
+  memories, and the project-memory policy, are in the project's settings (built
+  provisionally, awaiting acceptance).
+- **Not yet:** the Threads list's filter by kind; the Workflow view's "memories its runs
+  used" (no server data); a Thread's sub-inbox beyond its current step (a Workflow has one
+  waiting step at a time).

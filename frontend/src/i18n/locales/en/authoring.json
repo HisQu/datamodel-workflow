@@ -172,6 +172,7 @@
     "adding": "Adding…",
     "hint": "Nothing is written to the project until curators merge the change set.",
     "openReview": "Open its review",
+    "reviewedHere": "Sent to review in this Thread: the next step decides it.",
     "title": "Add to change set"
   },
   "check": {
@@ -262,6 +263,7 @@
     "chooseItem": "Choose an item",
     "eachSegment": "each segment of type",
     "examples": {"all": "all", "matching_subject": "matching the subject", "none": "none"},
+    "findItem": "Find an item in the library",
     "floatingHint": "Floating: the Thread's content version decides; the turn records it.",
     "includeExamples": "examples",
     "includeGuidelines": "with guidelines",
@@ -269,6 +271,7 @@
     "json": "Selector of {{name}} as JSON",
     "jsonInvalid": "Not a valid selector yet; the last valid one is kept.",
     "kinds": {
+      "accepted_instance_data": "Accepted instance data",
       "competency_questions": "Competency questions",
       "earlier_results": "Earlier parts (reference context)",
       "few_shot_examples": "Few-shot examples",
@@ -308,7 +311,7 @@
     "addTitle": "Add skill: {{name}}",
     "body": "Instructions (SKILL.md)",
     "bodyHelp": "Markdown: when to use the skill, the steps, when to stop. Name bundled files by their path.",
-    "chooseItem": "Choose a tool or artifact…",
+    "chooseItem": "Find a tool or artifact",
     "description": "Description",
     "descriptionHelp": "One line that tells the agent when to use the skill. Agents read only this until they load it.",
     "filePath": "Path of file {{position}}",

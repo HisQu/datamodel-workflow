@@ -197,7 +197,7 @@ class ReadProcessGraphInput(McpToolSchema):
 class ReadProcessGraphOutput(McpToolSchema):
     content_version: str
     n_triples: str
-    """Canonical N-Triples in the DMW process vocabulary `dmw-process@1`, the project's
+    """Canonical N-Triples in the DMW process vocabulary `dmw-process@2`, the project's
     pinned library versions included (process-governance.md PG-2, PG-5)."""
 
 

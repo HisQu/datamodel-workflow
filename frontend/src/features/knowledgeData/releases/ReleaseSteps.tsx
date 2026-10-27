@@ -8,7 +8,7 @@ import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/style
 import { versionName } from "../../ontology/modelVersions";
 import type { AcceptedChoice } from "../datasets/acceptedResults";
 import AcceptedResultsPicker from "./AcceptedResultsPicker";
-import type { ReleaseDraft } from "./releaseDialogMachine";
+import type { ReleaseDraft } from "./releaseRequest";
 
 type DraftChange = (change: Partial<ReleaseDraft>) => void;
 

@@ -1,17 +1,18 @@
 import { Background, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow, useStore, type AriaLabelConfig, type Connection } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import { classNames } from "../../../ui/styles/classNames";
 import { cardGeometry, frameAnchors, THEN_Y, type CardGeometry, type GraphDensity } from "../model/cardGeometry";
 import { absoluteOrigins, edgeRoutes } from "../model/edgeRoutes";
-import { layoutWorkflowGraph, type NodeBox } from "../model/graphLayout";
+import { layoutWorkflowGraph, type GraphOrientation, type NodeBox } from "../model/graphLayout";
 import { portOfHandle } from "../model/graphPorts";
 import { isExpandable, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
 import type { CanvasEditing } from "./canvasEditing";
 import { cardInteraction } from "./cardInteraction";
+import { GraphActionsContext } from "./graphActions";
 import type { DetailContext } from "./detailLines";
 import { flowElements, type ProcessFlowNode } from "./flowElements";
 import { canvasSize, fitsAt, graphBounds, GRAPH_VIEWPORT, keepInView, openingViewport, pageCanvasHeight } from "./graphViewport";
@@ -35,6 +36,8 @@ interface WorkflowCanvasProps {
   sizing: CanvasSizing;
   /** How much a collapsed card shows (the user's setting). */
   density: GraphDensity;
+  /** Which way the pipeline runs (the user's setting, F59); the editor's row is horizontal. */
+  orientation?: GraphOrientation;
   /** The cards open on their settings, by node ID. */
   opened: ReadonlySet<string>;
   /** In the context view: a line for a step card in place of its key fact, by node ID. */
@@ -63,7 +66,7 @@ export default function WorkflowCanvas(props: WorkflowCanvasProps) {
   );
 }
 
-function GraphCanvas({ graph, catalogue, states, className, sizing, density: chosenDensity, opened, cardLines, editing, stepLinkInThread = null }: WorkflowCanvasProps) {
+function GraphCanvas({ graph, catalogue, states, className, sizing, density: chosenDensity, orientation = "horizontal", opened, cardLines, editing, stepLinkInThread = null }: WorkflowCanvasProps) {
   // The context map's line on each card is its information: compact cards keep one line for it.
   const density = cardLines !== undefined && chosenDensity === "compact" ? "standard" : chosenDensity;
   const { t } = useTranslation();
@@ -71,8 +74,12 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
   const canvasWidth = useStore((store) => store.width);
   const canvasHeight = useStore((store) => store.height);
   const texts = useMemo(() => new Map(graph.nodes.map((node) => [node.id, nodeText(node, states.get(node.id) ?? null, t)])), [graph, states, t]);
-  // What each card offers, decided here at the boundary: the card only renders it.
-  const interactions = useMemo(() => new Map(graph.nodes.map((node) => [node.id, cardInteraction(node, editing, stepLinkInThread)])), [graph, editing, stepLinkInThread]);
+  // What each card offers, decided here at the boundary: the card only renders it. The read view's actions say whether cards edit.
+  const edits = (useContext(GraphActionsContext)?.edit ?? null) !== null;
+  const interactions = useMemo(
+    () => new Map(graph.nodes.map((node) => [node.id, cardInteraction(node, texts.get(node.id)?.title ?? "", editing, { stepLinkInThread, edits })])),
+    [graph, texts, editing, stepLinkInThread, edits],
+  );
   const geometries = useMemo(() => {
     const byNode = new Map<string, CardGeometry>();
     for (const node of graph.nodes) {
@@ -80,21 +87,21 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
       const interaction = interactions.get(node.id);
       if (!(isExpandable(node) && node.expanded) && text !== undefined && interaction !== undefined) {
         // Each card is wide enough for its kind, chips and port names (R4).
-        const words = cardWords(node, text, states.get(node.id) ?? null, interaction.marks, interaction.canOpen, t);
+        const words = cardWords(node, text, states.get(node.id) ?? null, interaction, t);
         byNode.set(node.id, cardGeometry(node, { density, open: opened.has(node.id), words }));
       }
     }
     return byNode;
   }, [graph, texts, interactions, states, density, opened, t]);
-  const boxes = useMemo(() => layoutWorkflowGraph(graph, (node) => geometries.get(node.id) ?? { width: 0, height: 0 }), [graph, geometries]);
+  const boxes = useMemo(() => layoutWorkflowGraph(graph, (node) => geometries.get(node.id) ?? { width: 0, height: 0 }, orientation), [graph, geometries, orientation]);
   const routes = useMemo(
     () =>
       edgeRoutes(graph, boxes, (node) => {
         const geometry = geometries.get(node.id);
         const box = boxes.get(node.id);
         return geometry !== undefined ? geometry : { anchors: box === undefined ? new Map() : frameAnchors(node, box.width, box.height), thenY: THEN_Y };
-      }),
-    [graph, boxes, geometries],
+      }, orientation),
+    [graph, boxes, geometries, orientation],
   );
   const detailContexts = useMemo(() => detailContextsOf(graph, catalogue, opened), [graph, catalogue, opened]);
   const { nodes, edges } = useMemo(
@@ -111,10 +118,10 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
           frameAnchors: geometry === null && box !== undefined ? frameAnchors(node, box.width, box.height) : null,
           open: opened.has(node.id),
           details: detailContexts.get(node.id) ?? null,
-          interaction: interactions.get(node.id) ?? cardInteraction(node, editing, stepLinkInThread),
+          interaction: interactions.get(node.id) ?? cardInteraction(node, text.title, editing, { stepLinkInThread, edits }),
         };
       }),
-    [graph, boxes, routes, geometries, texts, interactions, states, t, cardLines, opened, detailContexts, editing, stepLinkInThread],
+    [graph, boxes, routes, geometries, texts, interactions, states, t, cardLines, opened, detailContexts, editing, stepLinkInThread, edits],
   );
   // In the editor React Flow moves a dragged card in its own state. A new layout replaces
   // it before the next paint, never during a drag; the read view draws the layout as it is.
@@ -157,7 +164,7 @@ function GraphCanvas({ graph, catalogue, states, className, sizing, density: cho
   // A content-sized canvas grows with the graph, so its height follows an opened card:
   // only the page-sized canvas's height is the window's.
   // Which nodes are shown, not their order: a step moved in the editor keeps the view.
-  const fitKey = `${graph.nodes.map((node) => node.id).sort().join("\n")}|${density}|${String(canvasWidth)}x${sizing === "page" ? String(canvasHeight) : ""}`;
+  const fitKey = `${graph.nodes.map((node) => node.id).sort().join("\n")}|${density}|${orientation}|${String(canvasWidth)}x${sizing === "page" ? String(canvasHeight) : ""}`;
   const openLatest = useRef(open);
   useLayoutEffect(() => {
     openLatest.current = open;

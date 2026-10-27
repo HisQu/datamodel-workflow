@@ -53,8 +53,8 @@
       "process": "Prozess: Prompts, Schritte, Workflows"
     },
     "curation": {
-      "dialogTitle": "Was {{name}} kuratiert",
       "edit": "Kuratierung…",
+      "editorTitle": "Was {{name}} kuratiert",
       "everyKind": "Jede Art von Element",
       "hint": "Wer kuratiert, nimmt Änderungen an jedem Element der hier gewählten Arten an.",
       "kinds": "Arten von Elementen",
@@ -77,6 +77,36 @@
       "latestRelease": "Neueste Veröffentlichung",
       "title": "Exportieren"
     },
+    "groups": {
+      "add": "Aufnehmen",
+      "andMore_one": "und {{count}} weitere Person",
+      "andMore_other": "und {{count}} weitere",
+      "chooseGroup": "Gruppe wählen …",
+      "choosePerson": "Person wählen …",
+      "create": "Anlegen",
+      "delete": "Gruppe löschen",
+      "deleteExplained": "Ihre Mitglieder verlieren die Rolle, die sie ihnen hier gab. Die Berechtigungshistorie behält, was sie innehatte.",
+      "deleteTitle": "Die Gruppe {{name}} löschen?",
+      "giveRole": "Rolle geben",
+      "giveRoleTo": "Einer Gruppe eine Rolle geben",
+      "group": "Gruppe",
+      "hint": "Die Rolle einer Gruppe gilt für alle in ihr und in den Gruppen darin. Eine Person hat die stärkste Rolle, die ihr ihre Mitgliedschaft oder eine Gruppe gibt.",
+      "members": "Mitglieder",
+      "newGroup": "Neue Gruppe für dieses Projekt",
+      "newGroupHint": "Die Administration legt Gruppen für die ganze Installation an; dieses Projekt kann eigene Gruppen haben.",
+      "noCandidates": "Keine weiteren Gruppen zur Wahl",
+      "noMembers": "Noch ist niemand in dieser Gruppe.",
+      "noRole": "Keine Rolle",
+      "nobody": "Noch niemand",
+      "nobodyToAdd": "Alle Mitglieder sind darin",
+      "none": "Noch hat keine Gruppe eine Rolle in diesem Projekt.",
+      "people": "Personen, für die sie gilt",
+      "projectGroup": "Gruppe dieses Projekts",
+      "putIn": "Jemanden in {{group}} aufnehmen",
+      "roleOf": "Rolle der Gruppe {{name}}",
+      "takeOut": "{{name}} herausnehmen",
+      "title": "Gruppen"
+    },
     "members": {
       "actions": "Aktionen",
       "curates": "Kuratiert",
@@ -89,6 +119,10 @@
       "role": "Rolle",
       "roleOf": "Rolle von {{name}}",
       "title": "Mitglieder und Rollen"
+    },
+    "memories": {
+      "hint": "Was aus einer Projekterinnerung wird, die ein Agent speichert. Wer Projekterinnerungen behalten, bearbeiten und bestätigen darf, legen die Regeln oben fest; ihre persönlichen Erinnerungen stellt jede Person in ihrem Profil ein.",
+      "title": "Erinnerungen"
     },
     "otherKind": "eine andere Art von Element",
     "planned": {
@@ -108,13 +142,20 @@
       "hint": "Wie dieses Projekt Änderungen prüft. Jede Änderung einer Regel braucht eine Begründung, und der Verlauf der Berechtigungen hält sie fest.",
       "kindOfChange": "Art der Änderung",
       "lastChange": "{{rule}}: geändert von {{name}}, {{at}}: „{{reason}}“",
+      "memoryApproveRolesHint": "Eine vorgeschlagene Projekterinnerung in ihrem Erinnerungs-Thread bestätigen oder verwerfen. Standardmäßig mitwirkende Personen und die Projektadministration.",
+      "memoryEditRolesHint": "Eine Projekterinnerung, die jemand anderes behalten hat, bearbeiten, zurückziehen, wiederherstellen oder löschen; wer sie behalten hat, darf das immer. Standardmäßig nur die Projektadministration.",
+      "memoryKeepRolesHint": "Eine Projekterinnerung lenkt die Agenten aller Mitglieder. Jede Erinnerung wird in einem eigenen kleinen Thread behalten. Standardmäßig darf das jedes Mitglied.",
       "mergeRulesHint": "Ob die eigene Freigabe der Autorin oder des Autors zum Zusammenführen reicht, nach Art der Änderung und Rolle. Heute gilt nur die Zeile für Werkzeuge; die anderen gelten, sobald Reviews die Arten von Änderungen unterscheiden.",
       "names": {
+        "memory_approve_roles": "Wer Projekterinnerungen bestätigen darf",
+        "memory_edit_roles": "Wer jede Projekterinnerung bearbeiten darf",
+        "memory_keep_roles": "Wer Projekterinnerungen behalten darf",
         "merge_rules": "Wer die eigene Änderung zusammenführen darf",
         "new_member_role": "Neue Mitglieder kommen hinzu als",
         "personal_skills_in_shared_threads": "Persönliche Skills in geteilten Threads",
         "pinning_projects": "Projekte, die diese Bibliothek festlegen dürfen",
-        "publish_to_researchspace": "Veröffentlichungen in ResearchSpace zeigen"
+        "publish_to_researchspace": "Veröffentlichungen in ResearchSpace zeigen",
+        "release_roles": "Wer Veröffentlichungen erstellen darf"
       },
       "newMemberRoleHint": "Vorausgewählt, wenn jemand hinzugefügt oder eingeladen wird.",
       "personalSkillsHint": "Wer einen Thread hostet, darf persönliche Skills auch in einem mit anderen geteilten Thread nutzen. Wirkt, sobald es persönliche Skills gibt.",
@@ -123,6 +164,7 @@
       "pinningProjectsHint": "Aus: Wer diese Bibliothek lesen kann, darf sie in jedem Projekt festlegen, in dem er oder sie Änderungen vorschlagen darf. An: Nur die hier aufgeführten Projekte dürfen einen Pin hinzufügen oder auf eine andere Version setzen. Bestehende Pins behalten ihre Version und funktionieren weiter.",
       "pinningProjectsOnly": "Nur die hier aufgeführten Projekte dürfen dieses Projekt als Bibliothek festlegen",
       "publishToResearchSpaceHint": "Veröffentlichungen lassen sich dann in das ResearchSpace der Installation bringen, wo das Projekt eigene Graphen und Seiten bekommt. Ausschalten nimmt die Seiten des Projekts heraus; seine veröffentlichten Graphen bleiben. Gilt, sobald die Administration ResearchSpace verbunden hat.",
+      "releaseRolesHint": "Eine Veröffentlichung macht die angenommenen Ergebnisse zur nächsten Version des Datensatzes des Projekts; dieselben Personen dürfen sie veröffentlichen. Standardmäßig darf das nur die Projektadministration.",
       "title": "Regeln"
     },
     "selfMerge": {

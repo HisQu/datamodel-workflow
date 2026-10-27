@@ -12,7 +12,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.domain.change_sets import ChangeSetState
+from dmw.content.domain.change_sets import (
+    CHANGE_SET_STATE_MACHINE,
+    ChangeSetEvent,
+    ChangeSetState,
+)
 from dmw.content.project.item_kinds import ItemLocation
 from dmw.content.reviews.model import (
     ReviewDecision,
@@ -50,6 +54,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.reviews.review_requests import ReviewRequestService
     from dmw.content.services.versions.version_labels import VersionLabelService
+    from dmw.kernel.fencing import FencingToken
     from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
@@ -121,6 +126,7 @@ class ReviewService:
                 conflict_check,
                 open_candidate_count=await open_candidate_count(self._context, change_set_id),
             ),
+            subject=await records.review_subjects.find(change_set_id),
         )
 
     async def decide(  # noqa: PLR0913 - one decision, by keyword
@@ -190,20 +196,27 @@ class ReviewService:
         reviewer_grants: tuple[str, ...] = (),
         second_reviewer_required: bool = True,
         release: ReleaseNote | None = None,
+        fence: FencingToken | None = None,
     ) -> ReviewView:
         """Merge exactly `reviewed_head` if every touched item is covered (R-2), the model
         at it is logically consistent (Q-40), and with an acknowledgement of whatever else
         is open there (R-3). Executable items need a curator other than the change set's
-        authors where `content.reviews` says so. Nothing is written otherwise."""
-        record = await self._change_sets.change_set(change_set_id)
-        if record.state is ChangeSetState.MERGED:
+        authors where `content.reviews` says so. Nothing is written otherwise. A `fence`
+        older than one admitted for the change set is refused (ADR-0026-D5)."""
+
+        async def merged_view() -> ReviewView:
             return await self.review_view(
                 change_set_id,
                 caller_covered=covered_items,
                 caller=actor,
                 second_reviewer_required=second_reviewer_required,
             )
-        await self._current(change_set_id, reviewed_head)
+
+        record = await self._change_sets.change_set(change_set_id)
+        if record.state is ChangeSetState.MERGED:
+            return await merged_view()
+        await self._change_sets.require_effect_fence(change_set_id, fence)
+        record = await self._current(change_set_id, reviewed_head)
         self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
         decisions = await self._context.records.review_decisions.list_for(change_set_id)
         # A recorded merge decision is durable intent. Git and the state record can
@@ -222,13 +235,80 @@ class ReviewService:
                 reviewed_head=reviewed_head,
                 actor=pending.reviewer,
                 reason=pending.comment,
+                fence=fence,
             )
-            return await self.review_view(
-                change_set_id,
-                caller_covered=covered_items,
-                caller=actor,
-                second_reviewer_required=second_reviewer_required,
-            )
+            return await merged_view()
+        acknowledged = await self._admitted(
+            record,
+            reviewed_head=reviewed_head,
+            covered_items=covered_items,
+            acknowledgement=acknowledgement,
+            actor=actor,
+            second_reviewer_required=second_reviewer_required,
+            release=release,
+        )
+        await self._change_sets.require_effect_fence(change_set_id, fence)
+        await self._record(
+            change_set_id,
+            kind=ReviewDecisionKind.MERGE,
+            head=reviewed_head,
+            covered_items=covered_items,
+            comment=reason,
+            actor=actor,
+            acknowledgement=acknowledged,
+            reviewer_grants=reviewer_grants,
+            release=release,
+        )
+        await self._change_sets.merge_change_set(
+            change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason, fence=fence
+        )
+        await self._review_requests.settle_by_decision(change_set_id, actor)
+        return await merged_view()
+
+    async def merge_admission(  # noqa: PLR0913 - one merge request, by keyword
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        reviewed_head: GitObjectId,
+        covered_items: frozenset[ItemLocation],
+        acknowledgement: AcknowledgementRequest | None,
+        reason: str,
+        actor: UserId,
+        second_reviewer_required: bool = True,
+        release: ReleaseNote | None = None,
+    ) -> None:
+        """Raise what `merge` would refuse with, writing nothing. A curator asks to merge
+        in a Thread's review step with this; the merge step then runs `merge`, which asks
+        again (ADR-0026-D2, D7)."""
+        record = await self._current(change_set_id, reviewed_head)
+        self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
+        await self._admitted(
+            record,
+            reviewed_head=reviewed_head,
+            covered_items=covered_items,
+            acknowledgement=acknowledgement,
+            actor=actor,
+            second_reviewer_required=second_reviewer_required,
+            release=release,
+        )
+
+    async def _admitted(  # noqa: PLR0913 - one merge request, by keyword
+        self,
+        record: ChangeSetRecord,
+        *,
+        reviewed_head: GitObjectId,
+        covered_items: frozenset[ItemLocation],
+        acknowledgement: AcknowledgementRequest | None,
+        actor: UserId,
+        second_reviewer_required: bool,
+        release: ReleaseNote | None,
+    ) -> MergeAcknowledgement | None:
+        """The merge rules on `reviewed_head`: the change set may merge in its state, every
+        touched item is covered (R-2), the model is consistent (Q-40), bumps name modified
+        items only (ADR-0033), and whatever else is open is acknowledged (R-3)."""
+        CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.MERGE)
+        change_set_id = record.change_set_id
+        decisions = await self._context.records.review_decisions.list_for(change_set_id)
         touched = await self._project_change_sets.touched_items(change_set_id)
         restrictions = await self._restrictions(
             change_set_id, second_reviewer_required=second_reviewer_required
@@ -244,29 +324,8 @@ class ReviewService:
             raise _approvals_missing(uncovered, restrictions=restrictions)
         await require_consistent(self._context, change_set_id, reviewed_head)
         await self._version_labels.require_confirmable(change_set_id, reviewed_head, release)
-        acknowledged = await checked_acknowledgement(
+        return await checked_acknowledgement(
             self._context, change_set_id, reviewed_head, acknowledgement
-        )
-        await self._record(
-            change_set_id,
-            kind=ReviewDecisionKind.MERGE,
-            head=reviewed_head,
-            covered_items=covered_items,
-            comment=reason,
-            actor=actor,
-            acknowledgement=acknowledged,
-            reviewer_grants=reviewer_grants,
-            release=release,
-        )
-        await self._change_sets.merge_change_set(
-            change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason
-        )
-        await self._review_requests.settle_by_decision(change_set_id, actor)
-        return await self.review_view(
-            change_set_id,
-            caller_covered=covered_items,
-            caller=actor,
-            second_reviewer_required=second_reviewer_required,
         )
 
     async def list_reviews(  # noqa: PLR0913 - one listing, by keyword
@@ -345,6 +404,7 @@ class ReviewService:
                 for decision in decisions
             ),
             last_decision_at=decisions[-1].at if decisions else None,
+            subject=await records.review_subjects.find(change_set_id),
         )
 
     async def _restrictions(

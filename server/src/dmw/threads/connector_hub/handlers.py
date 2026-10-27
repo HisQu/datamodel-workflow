@@ -186,7 +186,7 @@ class MessageHandlers:
             turn_text = str(turn.turn_id)
             if turn_text in running:
                 if turn.state is TurnState.DISPATCHED:
-                    await self._move(turn, TurnEvent.ACCEPTED, {"accepted_at": parts.now()})
+                    await self.accept(turn)
                 elif turn.state is TurnState.CANCELLING:
                     await parts.hub.send_cancel_again(connection, turn.turn_id)
             elif turn_text in pending:
@@ -230,11 +230,19 @@ class MessageHandlers:
 
     # ------------------------------------------------------------ turns
 
+    async def accept(self, turn: TurnRecord) -> TurnRecord | None:
+        """A `dispatched` turn is running: on `turn.accepted`, or on a first tool call from
+        its own agent session (mcp-endpoint.md, step 2). `None` if another task moved it
+        first."""
+        accepted = await self._move(turn, TurnEvent.ACCEPTED, {"accepted_at": self._parts.now()})
+        if accepted is not None:
+            await self._parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+        return accepted
+
     async def _accepted(self, connection: ConnectorConnection, turn_id: TurnId) -> None:
         turn = await self._turn_of(connection, turn_id)
         if turn is not None and turn.state is TurnState.DISPATCHED:
-            await self._move(turn, TurnEvent.ACCEPTED, {"accepted_at": self._parts.now()})
-            await self._parts.events.publish(ThreadStateChanged(thread_id=turn.thread_id))
+            await self.accept(turn)
 
     async def _rejected(
         self, connection: ConnectorConnection, message: TurnRejectedMessage
@@ -274,7 +282,7 @@ class MessageHandlers:
                     await self._interrupted(turn)
             case _:
                 if turn.state is TurnState.DISPATCHED:
-                    await self._move(turn, TurnEvent.ACCEPTED, {"accepted_at": self._parts.now()})
+                    await self.accept(turn)
 
     async def _progress(
         self, connection: ConnectorConnection, message: TurnProgressMessage

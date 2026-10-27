@@ -484,3 +484,26 @@ a fact that did not happen.
 The approvers say who, the reason says why; both are recorded. Who may merge their own
 change is a project permission setting (Johannes, D3); it does not change the reason
 requirement.
+
+## As built: reviews are answered in Threads (ADR-0026 slice 2, P3, 2026-10-27)
+
+A change set's review is a step of a Workflow run in a Thread
+([threads.md](threads.md#as-built-change-set-reviews-in-threads-adr-0026-slice-2-p3-2026-10-27)).
+The rules here stay module B's: decisions on exact heads (R-1), coverage and four eyes
+(R-2), consistency and acknowledgements (R-3). What changed in B:
+
+- `merge_admission` runs the merge's own checks without writing, so a Thread's merge answer
+  is refused for the same reasons as a merge; `merge` asks the change set's state machine
+  first and records no merge decision it cannot carry out.
+- Each change set has at most one review subject, the Thread step that decides it. The
+  review view and every review-list row name it.
+- `REVIEW_OUTCOMES` names the transitions that are a review's outcome; B publishes
+  `ChangeSetOutcomeRecorded` for them.
+- The decide and merge routes act through the review subject's step where one exists.
+- A merge run by a Thread's built-in step carries its claim's fencing token (ADR-0026-D5,
+  2026-10-27). The change set keeps the newest token admitted for an effect on it
+  (`effect_fence`). The step has it admitted before A's coverage is asked. `merge`
+  refuses an older token with `content_version_conflict` (`reason: stale_fencing_token`)
+  before it records the decision and before the Git merge. The record's write,
+  conditional on its revision, refuses it after. Merges a person asks for through the
+  routes carry no token.

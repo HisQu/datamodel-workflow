@@ -5,6 +5,7 @@ import type { DatasetVersionSummary } from "../../../api/knowledgeData/knowledge
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ReleaseChecksPanel from "./ReleaseChecksPanel";
+import AppButton from "../../../ui/buttons/AppButton";
 
 /**
  * A version's release checks (D4): whether it was checked as a whole, and on request the
@@ -19,9 +20,9 @@ export default function VersionChecks({ datasetId, version }: { datasetId: strin
   }
   return (
     <div className="space-y-1">
-      <button type="button" className="app-link text-xs" aria-expanded={open} onClick={() => { setOpen(!open); }}>
+      <AppButton variant="ghost" size="xs" aria-expanded={open} onClick={() => { setOpen(!open); }}>
         {open ? t("data.releaseChecks.hide") : t("data.releaseChecks.show", { status: t(`data.releaseChecks.status.${version.checksStatus}`), version: version.checkedAgainst ?? "" })}
-      </button>
+      </AppButton>
       {open ? <LoadedChecks datasetId={datasetId} number={version.number} /> : null}
     </div>
   );

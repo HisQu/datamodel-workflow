@@ -222,6 +222,23 @@
   outline-offset: -2px;
 }
 
+/* While the workspace shows, the window never scrolls (F45, WA-10): the body holds every
+   overlay placed in it and clips them, so nothing makes the document taller than the window. */
+html:has(.app-workspace),
+html:has(.app-workspace) body {
+  height: 100%;
+}
+
+/* The root's own overflow keeps the body's from passing to the window, so the body clips. */
+html:has(.app-workspace) {
+  overflow: hidden;
+}
+
+html:has(.app-workspace) body {
+  position: relative;
+  overflow: clip;
+}
+
 /* The split view's second pane (web-app.md WA-10). */
 .app-side-page-pane {
   border-color: var(--app-border-strong);

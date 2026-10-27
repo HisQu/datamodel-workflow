@@ -27,7 +27,7 @@ process_graphs_router = APIRouter(tags=["process graph"])
     responses={
         **CONTENT_READ_RESPONSES,
         200: {
-            "description": "Canonical N-Triples in the vocabulary dmw-process@1.",
+            "description": "Canonical N-Triples in the vocabulary dmw-process@2.",
             "content": {N_TRIPLES: {}, TURTLE: {}},
         },
     },

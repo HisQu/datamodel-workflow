@@ -81,6 +81,17 @@
         "title": "AcceptHostOfferBody",
         "type": "object"
       },
+      "AcceptedInstanceDataSelector": {
+        "additionalProperties": false,
+        "description": "The project's accepted instance data as it is when the step runs: of each lineage\nits accepted head, as canonical N-Triples `text`, for a tool input. The results read\nare recorded, so the run names exactly what it rendered.",
+        "properties": {
+          "kind": {"const": "accepted_instance_data", "title": "Kind", "type": "string"},
+          "version": {"const": 1, "title": "Version", "type": "integer"}
+        },
+        "required": ["kind", "version"],
+        "title": "AcceptedInstanceDataSelector",
+        "type": "object"
+      },
       "AcceptedInvitationBody": {
         "additionalProperties": false,
         "properties": {
@@ -208,6 +219,10 @@
           "review_change",
           "read_repository",
           "push_repository",
+          "make_release",
+          "keep_project_memory",
+          "edit_project_memory",
+          "approve_project_memory",
           "manage_server_keys"
         ],
         "title": "Action",
@@ -414,7 +429,7 @@
         "type": "object"
       },
       "AgentMemoryPolicy": {
-        "description": "What becomes of a memory an agent saves, per project and scope (MEM-2).\nBuilt provisionally, awaiting acceptance.",
+        "description": "What becomes of a memory an agent saves (MEM-2): for project scope the project's\nsetting, for personal scope the host's own (ADR-0031 D5). Built provisionally,\nawaiting acceptance.",
         "enum": ["keep", "confirm", "off"],
         "title": "AgentMemoryPolicy",
         "type": "string"
@@ -939,6 +954,15 @@
         "title": "ApprovalPageReport",
         "type": "object"
       },
+      "ApproveHostRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"}
+        },
+        "required": ["expected_last_entry_number"],
+        "title": "ApproveHostRequestBody",
+        "type": "object"
+      },
       "ArtifactContent": {
         "additionalProperties": false,
         "properties": {
@@ -979,6 +1003,77 @@
         "enum": ["text/markdown", "application/json"],
         "title": "ArtifactMediaType",
         "type": "string"
+      },
+      "AskedInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "accepts": {
+            "description": "One or more data types: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Accepts",
+            "type": "array"
+          },
+          "default": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The step's default; `null` if it has none."
+          },
+          "description": {"title": "Description", "type": "string"},
+          "destination": {
+            "description": "`<flat step key>.<input>`: where a value for it goes.",
+            "title": "Destination",
+            "type": "string"
+          },
+          "label": {"title": "Label", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "required": {"title": "Required", "type": "boolean"},
+          "step_key": {
+            "description": "The step the value goes to.",
+            "title": "Step Key",
+            "type": "string"
+          },
+          "takes_item": {
+            "description": "It takes a value and one item version: a version reference picked from the library fills it, and the server reads the item it names (F38).",
+            "title": "Takes Item",
+            "type": "boolean"
+          },
+          "takes_value": {
+            "description": "A run's value can fill it: a tool parameter or a slot a placeholder or tool input reads. A binding takes the Thread's.",
+            "title": "Takes Value",
+            "type": "boolean"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The value from its source; `null` from the context, a wire, or missing."
+          },
+          "value_source": {
+            "$ref": "#/components/schemas/ValueSource",
+            "description": "`wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
+          },
+          "wired_from": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WireBody"},
+              {"type": "null"}
+            ],
+            "description": "The earlier step and part it is wired to; `null` if it is not."
+          }
+        },
+        "required": [
+          "name",
+          "accepts",
+          "required",
+          "default",
+          "label",
+          "description",
+          "value_source",
+          "value",
+          "wired_from",
+          "takes_value",
+          "takes_item",
+          "step_key",
+          "destination"
+        ],
+        "title": "AskedInputBody",
+        "type": "object"
       },
       "AtLeastOneSolutionExpectedResult": {
         "additionalProperties": false,
@@ -1027,27 +1122,32 @@
           {"$ref": "#/components/schemas/SystemAuthor"}
         ]
       },
-      "AvailableKind": {
+      "AuthorizationBody": {
         "additionalProperties": false,
-        "description": "A kind at hand: what a Thread starts from, or a value an earlier step gave.",
         "properties": {
-          "item_kind": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectItemKind"},
-              {"type": "null"}
-            ]
-          },
-          "kind": {"$ref": "#/components/schemas/DataKind"},
-          "segment_type": {
-            "anyOf": [
-              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Segment Type"
+          "authorization_url": {
+            "description": "Send the browser here.",
+            "title": "Authorization Url",
+            "type": "string"
           }
         },
-        "required": ["kind"],
-        "title": "AvailableKind",
+        "required": ["authorization_url"],
+        "title": "AuthorizationBody",
+        "type": "object"
+      },
+      "AvatarBody": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Version"
+          }
+        },
+        "required": ["version"],
+        "title": "AvatarBody",
         "type": "object"
       },
       "BatchBody": {
@@ -2335,6 +2435,38 @@
         "title": "ChangeSetResult",
         "type": "object"
       },
+      "ChangeSetReviewAnswer": {
+        "additionalProperties": false,
+        "description": "A curator's answer to a `review_change_set` step (ADR-0026-D2), recorded after\nmodule B recorded the decision. The answer's `result` is the change set at the head it\nwas made on. An approval leaves the step waiting for the other curators; a merge, a\nsend-back or a scrap settles it.",
+        "properties": {
+          "acknowledgement": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MergeAcknowledgementAnswer"},
+              {"type": "null"}
+            ],
+            "description": "For a merge: what the curator acknowledged; the merge step passes it to module B."
+          },
+          "decision": {"$ref": "#/components/schemas/ReviewDecisionKind"},
+          "release": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReleaseAnswer"},
+              {"type": "null"}
+            ],
+            "description": "For a merge: its release note, if the curator wrote one."
+          },
+          "send_back_to": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a send-back: the step whose output was reviewed; it becomes due again, on request.",
+            "title": "Send Back To"
+          }
+        },
+        "required": ["decision"],
+        "title": "ChangeSetReviewAnswer",
+        "type": "object"
+      },
       "ChangeSetState": {
         "enum": ["open", "sent_back", "merged", "scrapped"],
         "title": "ChangeSetState",
@@ -2771,6 +2903,14 @@
             "type": "string"
           },
           "corpus_id": {"title": "Corpus Id", "type": "string"},
+          "external_connection_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Your connection (ADR-0035) to fetch a private repository with. You consent to copying it for the project's members; null for a public repository.",
+            "title": "External Connection Id"
+          },
           "interval_seconds": {
             "anyOf": [
               {"minimum": 1, "type": "integer"},
@@ -2781,7 +2921,7 @@
           },
           "policy": {"$ref": "#/components/schemas/UpdatePolicy", "default": "automatic"},
           "remote": {
-            "description": "A public https:// address.",
+            "description": "An https:// address; a private one needs `external_connection_id`.",
             "maxLength": 2000,
             "minLength": 1,
             "title": "Remote",
@@ -3045,6 +3185,25 @@
         "title": "CompetencyQuestionsSelector",
         "type": "object"
       },
+      "CompletedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "return_to": {"title": "Return To", "type": "string"}
+        },
+        "required": ["return_to"],
+        "title": "CompletedBody",
+        "type": "object"
+      },
+      "CompletionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {"maxLength": 500, "minLength": 1, "title": "Code", "type": "string"},
+          "state": {"maxLength": 200, "minLength": 1, "title": "State", "type": "string"}
+        },
+        "required": ["state", "code"],
+        "title": "CompletionBody",
+        "type": "object"
+      },
       "ConflictCheckBody": {
         "additionalProperties": false,
         "properties": {
@@ -3160,6 +3319,21 @@
         "enum": ["conflict", "check", "info"],
         "title": "ConflictLevel",
         "type": "string"
+      },
+      "ConnectBody": {
+        "additionalProperties": false,
+        "properties": {
+          "return_to": {
+            "description": "The web app path to come back to once the provider has answered.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Return To",
+            "type": "string"
+          }
+        },
+        "required": ["return_to"],
+        "title": "ConnectBody",
+        "type": "object"
       },
       "ConnectionBody": {
         "additionalProperties": false,
@@ -3362,6 +3536,11 @@
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
           "device": {"$ref": "#/components/schemas/DeviceBody"},
+          "hosted_by_server": {
+            "description": "The 'DMW server' host a key-use grant paired (ADR-0023, PR-1), not a PC. Its turns run only on server keys an administrator granted.",
+            "title": "Hosted By Server",
+            "type": "boolean"
+          },
           "paired_at": {"format": "date-time", "title": "Paired At", "type": "string"},
           "revoked_at": {
             "anyOf": [
@@ -3381,7 +3560,8 @@
           "device",
           "paired_at",
           "revoked_at",
-          "status"
+          "status",
+          "hosted_by_server"
         ],
         "title": "ConnectorListItemBody",
         "type": "object"
@@ -3402,6 +3582,27 @@
         "required": ["origin"],
         "title": "ConnectorServerAddressBody",
         "type": "object"
+      },
+      "ConnectorSetupGuideBody": {
+        "additionalProperties": false,
+        "properties": {
+          "changed_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Changed At"
+          },
+          "state": {"$ref": "#/components/schemas/ConnectorSetupGuideState"}
+        },
+        "required": ["state", "changed_at"],
+        "title": "ConnectorSetupGuideBody",
+        "type": "object"
+      },
+      "ConnectorSetupGuideState": {
+        "enum": ["not_introduced", "active", "dismissed"],
+        "title": "ConnectorSetupGuideState",
+        "type": "string"
       },
       "ConnectorStatusBody": {
         "additionalProperties": false,
@@ -4040,14 +4241,6 @@
         "title": "CuratorAssignmentBody",
         "type": "object"
       },
-      "DataKind": {
-        "anyOf": [
-          {"$ref": "#/components/schemas/ValueKind"},
-          {"$ref": "#/components/schemas/SubjectDataKind"},
-          {"$ref": "#/components/schemas/RouteDataKind"},
-          {"$ref": "#/components/schemas/ScalarDataKind"}
-        ]
-      },
       "DatasetBody": {
         "additionalProperties": false,
         "properties": {
@@ -4378,60 +4571,49 @@
       "DeclaredInputBody": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "description": "One or more data types: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Accepts",
+            "type": "array"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
           },
           "description": {"title": "Description", "type": "string"},
-          "item_kind": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `item`: the item kind it takes; `null`: any.",
-            "title": "Item Kind"
-          },
-          "kinds": {
-            "description": "One or more: it takes a value of any of them.",
-            "items": {"$ref": "#/components/schemas/DataKind"},
-            "title": "Kinds",
-            "type": "array"
-          },
           "label": {"title": "Label", "type": "string"},
           "name": {"title": "Name", "type": "string"},
-          "required": {"title": "Required", "type": "boolean"},
-          "segment_type": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `segment`: the segment type it takes; `null`: any.",
-            "title": "Segment Type"
-          }
+          "required": {"title": "Required", "type": "boolean"}
         },
-        "required": ["name", "kinds", "required", "default", "label", "description"],
+        "required": ["name", "accepts", "required", "default", "label", "description"],
         "title": "DeclaredInputBody",
         "type": "object"
       },
       "DeclaredOutputBody": {
         "additionalProperties": false,
         "properties": {
-          "item_kinds": {
-            "description": "With `item` or `change_set`: the item kinds it may hold; empty: any.",
-            "items": {"type": "string"},
-            "title": "Item Kinds",
+          "name": {"title": "Name", "type": "string"},
+          "produces": {
+            "description": "One or more data types: it gives one of them.",
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Produces",
             "type": "array"
-          },
-          "kind": {"$ref": "#/components/schemas/DataKind"},
-          "name": {"title": "Name", "type": "string"}
+          }
         },
-        "required": ["name", "kind"],
+        "required": ["name", "produces"],
         "title": "DeclaredOutputBody",
         "type": "object"
       },
       "DeclaredWorkflowInputBody": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "description": "One or more data types: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Accepts",
+            "type": "array"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
@@ -4442,33 +4624,19 @@
             "title": "Destination",
             "type": "string"
           },
-          "item_kind": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `item`: the item kind it takes; `null`: any.",
-            "title": "Item Kind"
-          },
-          "kinds": {
-            "description": "One or more: it takes a value of any of them.",
-            "items": {"$ref": "#/components/schemas/DataKind"},
-            "title": "Kinds",
-            "type": "array"
-          },
           "label": {"title": "Label", "type": "string"},
           "name": {"title": "Name", "type": "string"},
-          "required": {"title": "Required", "type": "boolean"},
-          "segment_type": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `segment`: the segment type it takes; `null`: any.",
-            "title": "Segment Type"
-          }
+          "required": {"title": "Required", "type": "boolean"}
         },
-        "required": ["name", "kinds", "required", "default", "label", "description", "destination"],
+        "required": [
+          "name",
+          "accepts",
+          "required",
+          "default",
+          "label",
+          "description",
+          "destination"
+        ],
         "title": "DeclaredWorkflowInputBody",
         "type": "object"
       },
@@ -4675,6 +4843,11 @@
       "DisabledReasonBody": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Accepts",
+            "type": "array"
+          },
           "code": {"$ref": "#/components/schemas/DisabledCode"},
           "input": {
             "anyOf": [
@@ -4683,14 +4856,28 @@
             ],
             "title": "Input"
           },
-          "kinds": {
-            "items": {"$ref": "#/components/schemas/DataKind"},
-            "title": "Kinds",
-            "type": "array"
+          "source": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ValueSource"},
+              {"type": "null"}
+            ],
+            "description": "For `invalid_value`: where the value came from."
           }
         },
-        "required": ["code", "input", "kinds"],
+        "required": ["code", "input", "accepts"],
         "title": "DisabledReasonBody",
+        "type": "object"
+      },
+      "DisconnectedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "remote_revocation": {
+            "$ref": "#/components/schemas/RemoteRevocation",
+            "description": "Stopped here in any case; whether the provider also withdrew it."
+          }
+        },
+        "required": ["remote_revocation"],
+        "title": "DisconnectedBody",
         "type": "object"
       },
       "DiscussionBody": {
@@ -4877,6 +5064,23 @@
         "title": "EarlierResultsSelector",
         "type": "object"
       },
+      "EditMemoryBody": {
+        "additionalProperties": false,
+        "description": "New wording for a memory, from its Thread or the Workflow view that uses it.",
+        "properties": {
+          "note": {
+            "anyOf": [
+              {"maxLength": 1000, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Note"
+          },
+          "title": {"maxLength": 120, "minLength": 1, "title": "Title", "type": "string"}
+        },
+        "required": ["title"],
+        "title": "EditMemoryBody",
+        "type": "object"
+      },
       "EmailLinkConfirmationBody": {
         "additionalProperties": false,
         "properties": {
@@ -4939,6 +5143,7 @@
             "human_input": "#/components/schemas/HumanInputPayload",
             "human_step_requested": "#/components/schemas/HumanStepRequestedPayload",
             "message": "#/components/schemas/MessagePayload",
+            "outcome_notice": "#/components/schemas/OutcomeNoticePayload",
             "problem": "#/components/schemas/ProblemPayload",
             "settings_changed": "#/components/schemas/SettingsChangedPayload",
             "step_output": "#/components/schemas/StepOutputPayload",
@@ -4969,7 +5174,8 @@
           {"$ref": "#/components/schemas/HostChangedPayload"},
           {"$ref": "#/components/schemas/HostingChangedPayload"},
           {"$ref": "#/components/schemas/ForkOfferedPayload"},
-          {"$ref": "#/components/schemas/ProblemPayload"}
+          {"$ref": "#/components/schemas/ProblemPayload"},
+          {"$ref": "#/components/schemas/OutcomeNoticePayload"}
         ]
       },
       "EnumParameter": {
@@ -5220,6 +5426,34 @@
       },
       "ExportTargetKind": {
         "enum": ["graph_store", "directory"],
+        "type": "string"
+      },
+      "ExternalConnectionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "account_login": {
+            "description": "The provider's name for the connected account.",
+            "title": "Account Login",
+            "type": "string"
+          },
+          "connected_at": {"format": "date-time", "title": "Connected At", "type": "string"},
+          "id": {"title": "Id", "type": "string"},
+          "remote_revocation": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RemoteRevocation"},
+              {"type": "null"}
+            ],
+            "description": "What the provider answered to the last disconnect; null before one."
+          },
+          "state": {"$ref": "#/components/schemas/ExternalConnectionState"}
+        },
+        "required": ["id", "account_login", "state", "connected_at", "remote_revocation"],
+        "title": "ExternalConnectionBody",
+        "type": "object"
+      },
+      "ExternalConnectionState": {
+        "enum": ["active", "needs_reconnect", "revoked"],
+        "title": "ExternalConnectionState",
         "type": "string"
       },
       "ExtractionBody": {
@@ -5966,6 +6200,44 @@
         "title": "GitTokenRequestBody",
         "type": "object"
       },
+      "GivenType": {
+        "additionalProperties": false,
+        "properties": {
+          "holds": {
+            "default": [],
+            "items": {
+              "maxLength": 2000,
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Holds",
+            "type": "array"
+          },
+          "many": {"default": false, "title": "Many", "type": "boolean"},
+          "segment_type": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Segment Type"
+          },
+          "types": {
+            "items": {
+              "maxLength": 2000,
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 21,
+            "minItems": 1,
+            "title": "Types",
+            "type": "array"
+          }
+        },
+        "required": ["types"],
+        "title": "GivenType",
+        "type": "object"
+      },
       "GrantBody": {
         "additionalProperties": false,
         "properties": {
@@ -6211,6 +6483,123 @@
         "title": "GraphReceipt",
         "type": "object"
       },
+      "GroupBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The installation group it sits in.",
+            "title": "Parent Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project of a project group; None for an installation group.",
+            "title": "Project Id"
+          }
+        },
+        "required": ["group_id", "name", "project_id", "parent_id"],
+        "title": "GroupBody",
+        "type": "object"
+      },
+      "GroupChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {"title": "Name", "type": "string"},
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "required": ["name", "parent_id"],
+        "title": "GroupChangeBody",
+        "type": "object"
+      },
+      "GroupCreationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {"title": "Name", "type": "string"},
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "required": ["name"],
+        "title": "GroupCreationBody",
+        "type": "object"
+      },
+      "GroupMemberBody": {
+        "additionalProperties": false,
+        "properties": {
+          "user_id": {"title": "User Id", "type": "string"}
+        },
+        "required": ["user_id"],
+        "title": "GroupMemberBody",
+        "type": "object"
+      },
+      "GroupPersonBody": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {"title": "Display Name", "type": "string"},
+          "user_id": {"title": "User Id", "type": "string"}
+        },
+        "required": ["user_id", "display_name"],
+        "title": "GroupPersonBody",
+        "type": "object"
+      },
+      "GroupRoleBody": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {"$ref": "#/components/schemas/ProjectRole"}
+        },
+        "required": ["role"],
+        "title": "GroupRoleBody",
+        "type": "object"
+      },
+      "GroupWithMembersBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "members": {
+            "items": {"$ref": "#/components/schemas/GroupPersonBody"},
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The installation group it sits in.",
+            "title": "Parent Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project of a project group; None for an installation group.",
+            "title": "Project Id"
+          }
+        },
+        "required": ["group_id", "name", "project_id", "parent_id", "members"],
+        "title": "GroupWithMembersBody",
+        "type": "object"
+      },
       "GtaComponent": {
         "description": "The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,\nGit commit and the digest of its locked environment, so a turn names what ran it.",
         "properties": {
@@ -6421,6 +6810,16 @@
         "title": "HistoryEntryBody",
         "type": "object"
       },
+      "HistoryGroupBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "name": {"title": "Name", "type": "string"}
+        },
+        "required": ["group_id", "name"],
+        "title": "HistoryGroupBody",
+        "type": "object"
+      },
       "HostChangedPayload": {
         "additionalProperties": false,
         "properties": {
@@ -6458,9 +6857,26 @@
         "type": "object"
       },
       "HostOfferState": {
-        "enum": ["pending", "accepted", "declined", "withdrawn", "expired"],
+        "description": "A hand-off of the host role (T-9): `from_user` gives it, `to_user` takes it. Open in\none of two ways: the host offered it (`pending`, the taker decides) or the taker asked\nfor it (`requested`, the host decides).",
+        "enum": ["pending", "requested", "accepted", "declined", "withdrawn", "expired"],
         "title": "HostOfferState",
         "type": "string"
+      },
+      "HostRequestBody": {
+        "additionalProperties": false,
+        "description": "Ask for the host role (F55): the online connector of yours the Thread would run on, and\nthe settings it would run with once approved (left out: as they are).",
+        "properties": {
+          "connector_id": {"title": "Connector Id", "type": "string"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ThreadSettings"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": ["connector_id"],
+        "title": "HostRequestBody",
+        "type": "object"
       },
       "HostedSourceBody": {
         "additionalProperties": false,
@@ -6482,6 +6898,11 @@
           "name": {"title": "Name", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
           "repository_id": {"title": "Repository Id", "type": "string"},
+          "upstream_private": {
+            "description": "Fetched through a person's external connection (ADR-0035).",
+            "title": "Upstream Private",
+            "type": "boolean"
+          },
           "upstream_remote": {
             "anyOf": [
               {"type": "string"},
@@ -6499,7 +6920,8 @@
           "created_at",
           "archived_at",
           "clone_path",
-          "upstream_remote"
+          "upstream_remote",
+          "upstream_private"
         ],
         "title": "HostedSourceBody",
         "type": "object"
@@ -6541,6 +6963,39 @@
         ],
         "title": "HostingReason",
         "type": "string"
+      },
+      "HtmlPageBody": {
+        "additionalProperties": false,
+        "properties": {
+          "content_version": {"title": "Content Version", "type": "string"},
+          "entry_number": {"title": "Entry Number", "type": "integer"},
+          "output": {"title": "Output", "type": "string"},
+          "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
+          "sha256": {"title": "Sha256", "type": "string"},
+          "size_bytes": {"title": "Size Bytes", "type": "integer"},
+          "thread_id": {"title": "Thread Id", "type": "string"},
+          "title": {"title": "Title", "type": "string"},
+          "workflow": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": [
+          "thread_id",
+          "entry_number",
+          "output",
+          "title",
+          "content_version",
+          "workflow",
+          "sha256",
+          "size_bytes",
+          "recorded_at"
+        ],
+        "title": "HtmlPageBody",
+        "type": "object"
       },
       "HumanGeneration": {
         "additionalProperties": false,
@@ -6594,9 +7049,21 @@
             ],
             "title": "Comment"
           },
+          "memory": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/KeepMemoryBody"},
+              {"type": "null"}
+            ]
+          },
           "result": {
             "anyOf": [
               {"$ref": "#/components/schemas/StructuredOutput"},
+              {"type": "null"}
+            ]
+          },
+          "review": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReviewAnswerBody"},
               {"type": "null"}
             ]
           },
@@ -6630,13 +7097,26 @@
             ],
             "title": "Comment"
           },
+          "ends_workflow": {
+            "default": false,
+            "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5, built provisionally).",
+            "title": "Ends Workflow",
+            "type": "boolean"
+          },
           "kind": {"const": "human_input", "title": "Kind", "type": "string"},
           "result": {
             "anyOf": [
               {"$ref": "#/components/schemas/StructuredOutput"},
               {"type": "null"}
             ],
-            "description": "For `review_output`: the confirmed or edited result."
+            "description": "For `review_output`: the confirmed or edited result. For `review_change_set`: the\nchange set at the reviewed head."
+          },
+          "review": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ChangeSetReviewAnswer"},
+              {"type": "null"}
+            ],
+            "description": "For `review_change_set`: the curator's decision; absent for every other response."
           }
         },
         "required": ["kind", "answers_entry", "comment", "choice", "result"],
@@ -6647,6 +7127,11 @@
         "discriminator": {
           "mapping": {
             "choice": "#/components/schemas/ChoiceResponse",
+            "keep_memory": "#/components/schemas/KeepMemoryResponse",
+            "propose_change": "#/components/schemas/ProposeChangeResponse",
+            "release_part": "#/components/schemas/ReleasePartResponse",
+            "review_change_set": "#/components/schemas/ReviewChangeSetResponse",
+            "review_memory": "#/components/schemas/ReviewMemoryResponse",
             "review_output": "#/components/schemas/ReviewOutputResponse",
             "text": "#/components/schemas/TextResponse",
             "workspace_file": "#/components/schemas/WorkspaceFileResponse"
@@ -6657,7 +7142,12 @@
           {"$ref": "#/components/schemas/TextResponse"},
           {"$ref": "#/components/schemas/ChoiceResponse"},
           {"$ref": "#/components/schemas/ReviewOutputResponse"},
-          {"$ref": "#/components/schemas/WorkspaceFileResponse"}
+          {"$ref": "#/components/schemas/WorkspaceFileResponse"},
+          {"$ref": "#/components/schemas/ReviewChangeSetResponse"},
+          {"$ref": "#/components/schemas/ProposeChangeResponse"},
+          {"$ref": "#/components/schemas/ReleasePartResponse"},
+          {"$ref": "#/components/schemas/KeepMemoryResponse"},
+          {"$ref": "#/components/schemas/ReviewMemoryResponse"}
         ]
       },
       "HumanStepDefinition": {
@@ -7156,7 +7646,7 @@
       },
       "IncomingHostOfferBody": {
         "additionalProperties": false,
-        "description": "An offer of the host role made to the signed-in user, with what it is about.",
+        "description": "What waits for the signed-in user to decide, with what it is about: an offer of the\nhost role made to them (`pending`), or a request for their role (`requested`, F55).",
         "properties": {
           "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
           "from_display_name": {"title": "From Display Name", "type": "string"},
@@ -7166,6 +7656,7 @@
           "state": {"$ref": "#/components/schemas/HostOfferState"},
           "thread_id": {"title": "Thread Id", "type": "string"},
           "thread_title": {"title": "Thread Title", "type": "string"},
+          "to_display_name": {"title": "To Display Name", "type": "string"},
           "to_user": {"title": "To User", "type": "string"}
         },
         "required": [
@@ -7177,7 +7668,8 @@
           "expires_at",
           "project_id",
           "thread_title",
-          "from_display_name"
+          "from_display_name",
+          "to_display_name"
         ],
         "title": "IncomingHostOfferBody",
         "type": "object"
@@ -7215,21 +7707,15 @@
       "InputDeclaration": {
         "additionalProperties": false,
         "properties": {
-          "default": {"$ref": "#/components/schemas/JsonValue"},
-          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
-          "item_kind": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectItemKind"},
-              {"type": "null"}
-            ]
-          },
-          "kinds": {
-            "items": {"$ref": "#/components/schemas/DataKind"},
+          "accepts": {
+            "items": {"$ref": "#/components/schemas/TypeRef"},
             "maxItems": 10,
             "minItems": 1,
-            "title": "Kinds",
+            "title": "Accepts",
             "type": "array"
           },
+          "default": {"$ref": "#/components/schemas/JsonValue"},
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "label": {"$ref": "#/components/schemas/ItemName"},
           "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"},
           "parameter": {
@@ -7238,16 +7724,9 @@
               {"type": "null"}
             ]
           },
-          "required": {"title": "Required", "type": "boolean"},
-          "segment_type": {
-            "anyOf": [
-              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Segment Type"
-          }
+          "required": {"title": "Required", "type": "boolean"}
         },
-        "required": ["name", "kinds", "required", "label", "description"],
+        "required": ["name", "accepts", "required", "label", "description"],
         "title": "InputDeclaration",
         "type": "object"
       },
@@ -8247,6 +8726,23 @@
         "title": "KeepMemoryBody",
         "type": "object"
       },
+      "KeepMemoryResponse": {
+        "additionalProperties": false,
+        "description": "The participant keeps the passages the step's inputs name as a memory, with a title,\nan optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,\nawaiting acceptance). Module C creates it through its memories service; the part\n`result` names the memory. A memory active at once ends the Workflow; a proposed one\nwaits for the review step after it.",
+        "properties": {
+          "kind": {"const": "keep_memory", "title": "Kind", "type": "string"},
+          "origin": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Origin"
+          }
+        },
+        "required": ["kind"],
+        "title": "KeepMemoryResponse",
+        "type": "object"
+      },
       "KeptInputChange": {
         "additionalProperties": false,
         "description": "A step the fork keeps read an item that has another version at the fork's content\nversion (`threads.fork_notes`): a quiet note, never a reason to run the step again.",
@@ -8737,9 +9233,32 @@
         "title": "MemoryAction",
         "type": "string"
       },
+      "MemoryAttachmentBody": {
+        "additionalProperties": false,
+        "properties": {
+          "step_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Step Key"
+          },
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "step_key"],
+        "title": "MemoryAttachmentBody",
+        "type": "object"
+      },
       "MemoryBody": {
         "additionalProperties": false,
         "properties": {
+          "attached_to": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MemoryAttachmentBody"},
+              {"type": "null"}
+            ],
+            "description": "Where it was kept from: a Thread, and its step if one. List a Thread's memories with `?attached_to=<thread id>`."
+          },
           "confirmed_by": {
             "anyOf": [
               {"type": "string"},
@@ -8748,6 +9267,14 @@
             "title": "Confirmed By"
           },
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
+          "kept_in": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The memory's own small Thread, a run of \"Keep a memory\" (ADR-0031 D5); none for memories kept before it existed.",
+            "title": "Kept In"
+          },
           "last_used_at": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -8826,6 +9353,8 @@
           "stale_since",
           "retired_at",
           "sources",
+          "kept_in",
+          "attached_to",
           "may_change",
           "may_confirm"
         ],
@@ -8852,10 +9381,9 @@
       "MemoryPolicyBody": {
         "additionalProperties": false,
         "properties": {
-          "personal": {"$ref": "#/components/schemas/AgentMemoryPolicy"},
           "project": {"$ref": "#/components/schemas/AgentMemoryPolicy"}
         },
-        "required": ["personal", "project"],
+        "required": ["project"],
         "title": "MemoryPolicyBody",
         "type": "object"
       },
@@ -8863,10 +9391,9 @@
         "additionalProperties": false,
         "properties": {
           "may_change": {"title": "May Change", "type": "boolean"},
-          "personal": {"$ref": "#/components/schemas/AgentMemoryPolicy"},
           "project": {"$ref": "#/components/schemas/AgentMemoryPolicy"}
         },
-        "required": ["personal", "project", "may_change"],
+        "required": ["project", "may_change"],
         "title": "MemoryPolicyViewBody",
         "type": "object"
       },
@@ -8923,6 +9450,30 @@
           {"$ref": "#/components/schemas/AgentMention"},
           {"$ref": "#/components/schemas/EntryMention"}
         ]
+      },
+      "MergeAcknowledgementAnswer": {
+        "additionalProperties": false,
+        "description": "What the curator asking to merge saw and accepts as open (reviews.md R-3).",
+        "properties": {
+          "check_run_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Check Run Id"
+          },
+          "conflict_check_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Conflict Check Id"
+          },
+          "note": {"minLength": 1, "title": "Note", "type": "string"}
+        },
+        "required": ["check_run_id", "conflict_check_id", "note"],
+        "title": "MergeAcknowledgementAnswer",
+        "type": "object"
       },
       "MergeFactsBody": {
         "additionalProperties": false,
@@ -9085,7 +9636,7 @@
             "title": "Interval Seconds"
           },
           "remote": {
-            "description": "A public https:// address.",
+            "description": "An https:// address. A private one keeps the connection it was imported with while the address stays the same.",
             "maxLength": 2000,
             "minLength": 1,
             "title": "Remote",
@@ -9516,6 +10067,28 @@
         "title": "OriginKind",
         "type": "string"
       },
+      "OutcomeNoticePayload": {
+        "additionalProperties": false,
+        "description": "What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent\nback, scrapped or merged, by whom and why, as module B recorded it. Written once per\noutcome; the Thread's header shows the latest.",
+        "properties": {
+          "by": {"title": "By", "type": "string"},
+          "change_set_id": {"title": "Change Set Id", "type": "string"},
+          "kind": {"const": "outcome_notice", "title": "Kind", "type": "string"},
+          "merged_head": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "For a merge: the change set head that was merged.",
+            "title": "Merged Head"
+          },
+          "outcome": {"$ref": "#/components/schemas/ChangeSetEvent"},
+          "reason": {"title": "Reason", "type": "string"}
+        },
+        "required": ["kind", "change_set_id", "outcome", "by", "reason"],
+        "title": "OutcomeNoticePayload",
+        "type": "object"
+      },
       "OutputContract": {
         "discriminator": {
           "mapping": {
@@ -9536,17 +10109,16 @@
       "OutputDeclaration": {
         "additionalProperties": false,
         "properties": {
-          "item_kinds": {
-            "default": [],
-            "items": {"$ref": "#/components/schemas/ProjectItemKind"},
-            "maxItems": 20,
-            "title": "Item Kinds",
+          "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"},
+          "produces": {
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Produces",
             "type": "array"
-          },
-          "kind": {"$ref": "#/components/schemas/DataKind"},
-          "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"}
+          }
         },
-        "required": ["name", "kind"],
+        "required": ["name", "produces"],
         "title": "OutputDeclaration",
         "type": "object"
       },
@@ -9650,7 +10222,10 @@
           "membership_revoked",
           "curation_granted",
           "curation_revoked",
-          "project_settings_changed"
+          "project_settings_changed",
+          "group_role_granted",
+          "group_role_changed",
+          "group_role_revoked"
         ],
         "title": "PermissionChange",
         "type": "string"
@@ -9684,6 +10259,13 @@
             ],
             "description": "For a rule record: the rules it set or changed.",
             "title": "Changed Rules"
+          },
+          "group": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/HistoryGroupBody"},
+              {"type": "null"}
+            ],
+            "description": "For a group's role (F18): the group and its name then."
           },
           "id": {"title": "Id", "type": "string"},
           "item_id": {
@@ -9818,6 +10400,12 @@
         "title": "PersonalLayerRecord",
         "type": "object"
       },
+      "PersonalMemoryPolicy": {
+        "description": "What becomes of a memory the person's agent saves in personal scope (memory.md\nMEM-2). Module C reads it for each such save.",
+        "enum": ["keep", "confirm", "off"],
+        "title": "PersonalMemoryPolicy",
+        "type": "string"
+      },
       "PersonalPlugin": {
         "properties": {
           "loaded": {"title": "Loaded", "type": "boolean"},
@@ -9886,6 +10474,22 @@
         },
         "required": ["version"],
         "title": "PinnedItemSelector",
+        "type": "object"
+      },
+      "PlaceThreadBody": {
+        "additionalProperties": false,
+        "properties": {
+          "event": {"$ref": "#/components/schemas/PlacementEvent"},
+          "snoozed_until": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Snoozed Until"
+          }
+        },
+        "required": ["event"],
+        "title": "PlaceThreadBody",
         "type": "object"
       },
       "PlaceholderSource": {
@@ -9960,6 +10564,16 @@
         "title": "PlaceholderUse",
         "type": "object"
       },
+      "PlacementEvent": {
+        "enum": ["settle", "unsettle", "snooze", "wake", "thread_asked"],
+        "title": "PlacementEvent",
+        "type": "string"
+      },
+      "PlacementState": {
+        "enum": ["active", "settled", "snoozed", "woke"],
+        "title": "PlacementState",
+        "type": "string"
+      },
       "PlanBatchBody": {
         "additionalProperties": false,
         "properties": {
@@ -10019,6 +10633,65 @@
         },
         "required": ["kind", "reference"],
         "title": "PlanBatchSource",
+        "type": "object"
+      },
+      "PlannedInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "accepts": {
+            "description": "One or more data types: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Accepts",
+            "type": "array"
+          },
+          "default": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The step's default; `null` if it has none."
+          },
+          "description": {"title": "Description", "type": "string"},
+          "label": {"title": "Label", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "required": {"title": "Required", "type": "boolean"},
+          "takes_item": {
+            "description": "It takes a value and one item version: a version reference picked from the library fills it, and the server reads the item it names (F38).",
+            "title": "Takes Item",
+            "type": "boolean"
+          },
+          "takes_value": {
+            "description": "A run's value can fill it: a tool parameter or a slot a placeholder or tool input reads. A binding takes the Thread's.",
+            "title": "Takes Value",
+            "type": "boolean"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The value from its source; `null` from the context, a wire, or missing."
+          },
+          "value_source": {
+            "$ref": "#/components/schemas/ValueSource",
+            "description": "`wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
+          },
+          "wired_from": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WireBody"},
+              {"type": "null"}
+            ],
+            "description": "The earlier step and part it is wired to; `null` if it is not."
+          }
+        },
+        "required": [
+          "name",
+          "accepts",
+          "required",
+          "default",
+          "label",
+          "description",
+          "value_source",
+          "value",
+          "wired_from",
+          "takes_value",
+          "takes_item"
+        ],
+        "title": "PlannedInputBody",
         "type": "object"
       },
       "Platform": {
@@ -10086,14 +10759,14 @@
         "additionalProperties": false,
         "properties": {
           "available": {
-            "description": "What it starts from, such as `[{kind: document}]`; empty: nothing.",
-            "items": {"$ref": "#/components/schemas/AvailableKind"},
+            "description": "What it starts from, each with its classes, such as `[{types: ['https://w3id.org/hisqu/dmw/process#Document']}]`; empty: nothing.",
+            "items": {"$ref": "#/components/schemas/GivenType"},
             "title": "Available",
             "type": "array"
           },
           "values": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
-            "description": "This run's values, by exposed input name.",
+            "description": "This run's values, by exposed input name, or by destination (`<flat step key>.<input>`) for a step input the start asks for (`asked`).",
             "title": "Values",
             "type": "object"
           },
@@ -10107,10 +10780,10 @@
           },
           "wanted_output": {
             "anyOf": [
-              {"$ref": "#/components/schemas/WantedOutput"},
+              {"$ref": "#/components/schemas/TypeRef"},
               {"type": "null"}
             ],
-            "description": "What it wants made, such as `{kind: corpus_import}`."
+            "description": "What it wants made, such as `{type: 'https://w3id.org/hisqu/dmw/process#CorpusImport'}`."
           },
           "workflow": {
             "anyOf": [
@@ -10127,6 +10800,12 @@
       "PreparedInputBody": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "description": "One or more data types: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Accepts",
+            "type": "array"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
@@ -10137,31 +10816,9 @@
             "title": "Destination",
             "type": "string"
           },
-          "item_kind": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `item`: the item kind it takes; `null`: any.",
-            "title": "Item Kind"
-          },
-          "kinds": {
-            "description": "One or more: it takes a value of any of them.",
-            "items": {"$ref": "#/components/schemas/DataKind"},
-            "title": "Kinds",
-            "type": "array"
-          },
           "label": {"title": "Label", "type": "string"},
           "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
-          "segment_type": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `segment`: the segment type it takes; `null`: any.",
-            "title": "Segment Type"
-          },
           "value": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The value from its source; `null` from the context."
@@ -10170,7 +10827,7 @@
         },
         "required": [
           "name",
-          "kinds",
+          "accepts",
           "required",
           "default",
           "label",
@@ -10185,6 +10842,12 @@
       "PreparedWorkflowBody": {
         "additionalProperties": false,
         "properties": {
+          "asked": {
+            "description": "The step inputs no exposed input fills that the start asks for, by destination: a required one nothing fills, or one given a value.",
+            "items": {"$ref": "#/components/schemas/AskedInputBody"},
+            "title": "Asked",
+            "type": "array"
+          },
           "description": {"title": "Description", "type": "string"},
           "disabled_reasons": {
             "items": {"$ref": "#/components/schemas/DisabledReasonBody"},
@@ -10193,7 +10856,7 @@
           },
           "form_schema": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
-            "description": "The start form as JSON Schema 2020-12; DMW's kinds are `x-dmw-kinds`.",
+            "description": "The start form as JSON Schema 2020-12; DMW's data types are `x-dmw-types`.",
             "title": "Form Schema",
             "type": "object"
           },
@@ -10211,7 +10874,13 @@
           },
           "name": {"title": "Name", "type": "string"},
           "ready": {"title": "Ready", "type": "boolean"},
-          "reference": {"title": "Reference", "type": "string"}
+          "reference": {"title": "Reference", "type": "string"},
+          "steps": {
+            "description": "Each step's plan before anything ran: which step fills which input, what it waits for, and what it asks for on their behalf.",
+            "items": {"$ref": "#/components/schemas/StepPlanBody"},
+            "title": "Steps",
+            "type": "array"
+          }
         },
         "required": [
           "reference",
@@ -10221,6 +10890,8 @@
           "ready",
           "disabled_reasons",
           "inputs",
+          "steps",
+          "asked",
           "form_schema"
         ],
         "title": "PreparedWorkflowBody",
@@ -10672,6 +11343,59 @@
         "title": "ProjectCreationBody",
         "type": "object"
       },
+      "ProjectGroupBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "members": {
+            "description": "The people put into the group themselves.",
+            "items": {"$ref": "#/components/schemas/GroupPersonBody"},
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The installation group it sits in.",
+            "title": "Parent Id"
+          },
+          "people_reached": {
+            "description": "Everyone the role reaches: the members and those of the groups inside it.",
+            "items": {"$ref": "#/components/schemas/GroupPersonBody"},
+            "title": "People Reached",
+            "type": "array"
+          },
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project of a project group; None for an installation group.",
+            "title": "Project Id"
+          },
+          "role": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRole"},
+              {"type": "null"}
+            ],
+            "description": "None: one of the project's own groups that holds no role yet."
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "project_id",
+          "parent_id",
+          "role",
+          "members",
+          "people_reached"
+        ],
+        "title": "ProjectGroupBody",
+        "type": "object"
+      },
       "ProjectItemEntryBody": {
         "additionalProperties": false,
         "properties": {
@@ -10783,7 +11507,11 @@
           "merge_rules",
           "personal_skills_in_shared_threads",
           "publish_to_researchspace",
-          "pinning_projects"
+          "pinning_projects",
+          "release_roles",
+          "memory_keep_roles",
+          "memory_edit_roles",
+          "memory_approve_roles"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -10792,6 +11520,24 @@
         "additionalProperties": false,
         "description": "A project's rules, or the rules a new project starts with.",
         "properties": {
+          "memory_approve_roles": {
+            "description": "The project roles that may confirm or discard proposed project memories (built provisionally).",
+            "items": {"$ref": "#/components/schemas/ProjectRole"},
+            "title": "Memory Approve Roles",
+            "type": "array"
+          },
+          "memory_edit_roles": {
+            "description": "The project roles that may edit, retire, restore and delete any project memory; its owner always may (built provisionally).",
+            "items": {"$ref": "#/components/schemas/ProjectRole"},
+            "title": "Memory Edit Roles",
+            "type": "array"
+          },
+          "memory_keep_roles": {
+            "description": "The project roles that may keep project memories (ADR-0031 D5, built provisionally).",
+            "items": {"$ref": "#/components/schemas/ProjectRole"},
+            "title": "Memory Keep Roles",
+            "type": "array"
+          },
           "merge_rules": {
             "additionalProperties": {"$ref": "#/components/schemas/MergeRuleBody"},
             "description": "One rule per kind of change (ADR-0028).",
@@ -10815,14 +11561,24 @@
             "description": "If the project is a library, the IDs of the projects that may pin it (JD-2); None: every project, by whoever can read the library.",
             "title": "Pinning Projects"
           },
-          "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"}
+          "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"},
+          "release_roles": {
+            "description": "The project roles that may make releases (F17, built provisionally).",
+            "items": {"$ref": "#/components/schemas/ProjectRole"},
+            "title": "Release Roles",
+            "type": "array"
+          }
         },
         "required": [
           "new_member_role",
           "merge_rules",
           "personal_skills_in_shared_threads",
           "publish_to_researchspace",
-          "pinning_projects"
+          "pinning_projects",
+          "release_roles",
+          "memory_keep_roles",
+          "memory_edit_roles",
+          "memory_approve_roles"
         ],
         "title": "ProjectRulesBody",
         "type": "object"
@@ -10937,6 +11693,16 @@
         "title": "ProposeCandidateBody",
         "type": "object"
       },
+      "ProposeChangeResponse": {
+        "additionalProperties": false,
+        "description": "The participant edits in the step's view, today's form or editor, and answers with\nthe change set they saved (ADR-0031 D2, built provisionally, awaiting acceptance). The\npart `result` is that change set; the review step after it decides it.",
+        "properties": {
+          "kind": {"const": "propose_change", "title": "Kind", "type": "string"}
+        },
+        "required": ["kind"],
+        "title": "ProposeChangeResponse",
+        "type": "object"
+      },
       "ProposeOutput": {
         "additionalProperties": false,
         "description": "Propose output `output` in a change set when the run completes.",
@@ -10975,6 +11741,12 @@
         "title": "ProviderContact",
         "type": "string"
       },
+      "ProviderOff": {
+        "description": "Why a provider's connections are off; shown to people as a sentence of the web app.",
+        "enum": ["not_configured", "secret_unreadable", "vault_off"],
+        "title": "ProviderOff",
+        "type": "string"
+      },
       "ProviderRouteState": {
         "description": "What GTA last saw of a route's key and account (`routes.status`, ADR-0020).",
         "enum": ["ok", "invalid_key", "insufficient_credits", "rate_limited", "unavailable"],
@@ -11001,6 +11773,37 @@
         },
         "required": ["state", "observed_at", "retry_after_seconds"],
         "title": "ProviderRouteStatus",
+        "type": "object"
+      },
+      "ProviderStatusBody": {
+        "additionalProperties": false,
+        "properties": {
+          "connection": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ExternalConnectionBody"},
+              {"type": "null"}
+            ]
+          },
+          "display_name": {"title": "Display Name", "type": "string"},
+          "installation_url": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Where to install DMW's App on repositories; null if not needed or unknown.",
+            "title": "Installation Url"
+          },
+          "off": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProviderOff"},
+              {"type": "null"}
+            ],
+            "description": "Why connecting is not possible; null if it is."
+          },
+          "provider": {"title": "Provider", "type": "string"}
+        },
+        "required": ["provider", "display_name", "off", "connection", "installation_url"],
+        "title": "ProviderStatusBody",
         "type": "object"
       },
       "Publication": {
@@ -11510,6 +12313,28 @@
         "title": "RegistrationStatusBody",
         "type": "object"
       },
+      "ReleaseAnswer": {
+        "additionalProperties": false,
+        "description": "The changelog line and the size of the change a merge records (v1's publish dialog).",
+        "properties": {
+          "item_bumps": {
+            "additionalProperties": {"$ref": "#/components/schemas/VersionBump"},
+            "description": "By item ID, the bump the curator confirmed for a modified item (ADR-0033 D3).",
+            "title": "Item Bumps",
+            "type": "object"
+          },
+          "note": {"title": "Note", "type": "string"},
+          "version_bump": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/VersionBump"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": ["note", "version_bump"],
+        "title": "ReleaseAnswer",
+        "type": "object"
+      },
       "ReleaseBody": {
         "additionalProperties": false,
         "description": "One release of the project: a dataset version, with its newest publication.",
@@ -11627,6 +12452,30 @@
         "title": "ReleaseListBody",
         "type": "object"
       },
+      "ReleasePart": {
+        "description": "The parts of a release, one person step each, as the release dialog's pages were.",
+        "enum": ["what", "metadata", "where"],
+        "title": "ReleasePart",
+        "type": "string"
+      },
+      "ReleasePartResponse": {
+        "additionalProperties": false,
+        "description": "The participant fills one part of a release (ADR-0026 slice 3b, Johannes 27 Oct): the\nstep's view is that part's form, and the answer's `result` is the whole\n`release_request` with this part filled. Every part after the first reads the request so\nfar from the input `input` and keeps what it holds.",
+        "properties": {
+          "input": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Input"
+          },
+          "kind": {"const": "release_part", "title": "Kind", "type": "string"},
+          "part": {"$ref": "#/components/schemas/ReleasePart"}
+        },
+        "required": ["kind", "part"],
+        "title": "ReleasePartResponse",
+        "type": "object"
+      },
       "ReleaseRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -11656,6 +12505,12 @@
         "required": ["metadata", "members", "expected_latest_version"],
         "title": "ReleaseRequestBody",
         "type": "object"
+      },
+      "RemoteRevocation": {
+        "description": "What the provider said to a revocation; recorded apart from the local stop (D8).",
+        "enum": ["revoked", "failed", "unsupported"],
+        "title": "RemoteRevocation",
+        "type": "string"
       },
       "RemoveItemBody": {
         "additionalProperties": false,
@@ -11752,6 +12607,74 @@
           "clone_path"
         ],
         "title": "RepositoryBody",
+        "type": "object"
+      },
+      "RepositoryCheckBody": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The connection to import with, when the outcome is `ready`.",
+            "title": "Connection Id"
+          },
+          "installation_url": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Installation Url"
+          },
+          "outcome": {"$ref": "#/components/schemas/RepositoryCheckOutcome"},
+          "provider": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Provider"
+          },
+          "provider_name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The provider as people know it (`GitHub`).",
+            "title": "Provider Name"
+          },
+          "repository": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "`owner/name` on the provider.",
+            "title": "Repository"
+          }
+        },
+        "required": [
+          "outcome",
+          "provider",
+          "provider_name",
+          "connection_id",
+          "repository",
+          "installation_url"
+        ],
+        "title": "RepositoryCheckBody",
+        "type": "object"
+      },
+      "RepositoryCheckOutcome": {
+        "enum": ["public", "ready", "connect", "reconnect", "not_visible", "not_configured"],
+        "title": "RepositoryCheckOutcome",
+        "type": "string"
+      },
+      "RepositoryCheckRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "remote": {"maxLength": 2000, "minLength": 1, "title": "Remote", "type": "string"}
+        },
+        "required": ["remote"],
+        "title": "RepositoryCheckRequestBody",
         "type": "object"
       },
       "RepositoryCreationBody": {
@@ -12164,6 +13087,40 @@
         "title": "RetainedStep",
         "type": "object"
       },
+      "ReviewAnswerBody": {
+        "additionalProperties": false,
+        "description": "A curator's answer to a `review_change_set` step (ADR-0026-D2).",
+        "properties": {
+          "acknowledgement": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MergeAcknowledgementAnswer"},
+              {"type": "null"}
+            ]
+          },
+          "decision": {"$ref": "#/components/schemas/ReviewDecisionKind"},
+          "release": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReleaseAnswer"},
+              {"type": "null"}
+            ]
+          },
+          "reviewed_head": {"title": "Reviewed Head", "type": "string"}
+        },
+        "required": ["decision", "reviewed_head"],
+        "title": "ReviewAnswerBody",
+        "type": "object"
+      },
+      "ReviewChangeSetResponse": {
+        "additionalProperties": false,
+        "description": "Curators review the change set the input `input` names (ADR-0026-D2): each answers\napprove, request changes, scrap or merge on its exact head, through module B's review\nrules. The step settles on a merge, a send-back or a scrap; a send-back makes the step\nthat produced the change set due again.",
+        "properties": {
+          "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
+          "kind": {"const": "review_change_set", "title": "Kind", "type": "string"}
+        },
+        "required": ["kind", "input"],
+        "title": "ReviewChangeSetResponse",
+        "type": "object"
+      },
       "ReviewDecisionKind": {
         "enum": ["approve", "request_changes", "scrap", "merge"],
         "title": "ReviewDecisionKind",
@@ -12235,6 +13192,12 @@
             ],
             "title": "Last Decision At"
           },
+          "review_subject": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReviewSubjectBody"},
+              {"type": "null"}
+            ]
+          },
           "touched_count": {"title": "Touched Count", "type": "integer"},
           "uncovered_count": {"title": "Uncovered Count", "type": "integer"}
         },
@@ -12280,6 +13243,17 @@
         },
         "required": ["reviewer", "unit_key", "verdict", "comment_id", "head", "current", "at"],
         "title": "ReviewMarkBody",
+        "type": "object"
+      },
+      "ReviewMemoryResponse": {
+        "additionalProperties": false,
+        "description": "A participant who may approve confirms or discards the proposed memory the input\n`input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or\n`discard`, applied through module C's memories service.",
+        "properties": {
+          "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
+          "kind": {"const": "review_memory", "title": "Kind", "type": "string"}
+        },
+        "required": ["kind", "input"],
+        "title": "ReviewMemoryResponse",
         "type": "object"
       },
       "ReviewOutputResponse": {
@@ -12334,6 +13308,17 @@
         "enum": ["open", "done", "declined", "withdrawn"],
         "title": "ReviewRequestState",
         "type": "string"
+      },
+      "ReviewSubjectBody": {
+        "additionalProperties": false,
+        "description": "The Thread step that decides the change set: its review is answered there.",
+        "properties": {
+          "step_key": {"title": "Step Key", "type": "string"},
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "step_key"],
+        "title": "ReviewSubjectBody",
+        "type": "object"
       },
       "ReviewSummaryBody": {
         "additionalProperties": false,
@@ -12435,6 +13420,12 @@
           },
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
           "review": {"$ref": "#/components/schemas/ChangeSetViewBody"},
+          "review_subject": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReviewSubjectBody"},
+              {"type": "null"}
+            ]
+          },
           "summary": {"$ref": "#/components/schemas/ReviewSummaryBody"}
         },
         "required": ["review", "conflict_check", "decisions", "summary", "open_findings"],
@@ -12476,11 +13467,6 @@
         "description": "The batch route's provider status, as the connector last reported it (Q-93).",
         "enum": ["usable", "rate_limited", "blocked"],
         "title": "RouteCondition",
-        "type": "string"
-      },
-      "RouteDataKind": {
-        "enum": ["model"],
-        "title": "RouteDataKind",
         "type": "string"
       },
       "RouteKind": {
@@ -12676,12 +13662,6 @@
         "required": ["change_set", "steps"],
         "title": "SavedWorkflowBody",
         "type": "object"
-      },
-      "ScalarDataKind": {
-        "description": "The types of tool parameters (P-2): `tools.py` names its parameter models by them.",
-        "enum": ["string", "integer", "number", "boolean", "enum"],
-        "title": "ScalarDataKind",
-        "type": "string"
       },
       "ScopeBatchSource": {
         "additionalProperties": false,
@@ -13084,6 +14064,7 @@
       "Selector": {
         "discriminator": {
           "mapping": {
+            "accepted_instance_data": "#/components/schemas/AcceptedInstanceDataSelector",
             "competency_questions": "#/components/schemas/CompetencyQuestionsSelector",
             "earlier_results": "#/components/schemas/EarlierResultsSelector",
             "few_shot_examples": "#/components/schemas/FewShotExamplesSelector",
@@ -13105,7 +14086,8 @@
           {"$ref": "#/components/schemas/FewShotExamplesSelector"},
           {"$ref": "#/components/schemas/SourceScopeSelector"},
           {"$ref": "#/components/schemas/SourceVersionSelector"},
-          {"$ref": "#/components/schemas/EarlierResultsSelector"}
+          {"$ref": "#/components/schemas/EarlierResultsSelector"},
+          {"$ref": "#/components/schemas/AcceptedInstanceDataSelector"}
         ]
       },
       "SelectorKind": {
@@ -13118,7 +14100,8 @@
           "few_shot_examples",
           "source_scope",
           "source_version",
-          "earlier_results"
+          "earlier_results",
+          "accepted_instance_data"
         ],
         "title": "SelectorKind",
         "type": "string"
@@ -13797,6 +14780,22 @@
         "title": "SplitRule",
         "type": "object"
       },
+      "StartPreparationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "Values as a start would give them: by exposed input name, or by destination for a step input the start asks for.",
+            "title": "Input Values",
+            "type": "object"
+          },
+          "workflow": {"maxLength": 200, "minLength": 3, "title": "Workflow", "type": "string"}
+        },
+        "required": ["workflow", "bindings"],
+        "title": "StartPreparationBody",
+        "type": "object"
+      },
       "StartThreadBody": {
         "additionalProperties": false,
         "properties": {
@@ -13805,6 +14804,12 @@
             "pattern": "^[A-Za-z0-9_.:-]{1,100}$",
             "title": "Client Request Id",
             "type": "string"
+          },
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "Values for the Workflow's inputs, by exposed input name, or by destination (`<flat step key>.<input>`) for a step input the start asks for (ADR-0032 D7). Each step takes its own when it runs. Checked as `prepare` checks them; a missing one is not refused.",
+            "title": "Input Values",
+            "type": "object"
           },
           "settings": {
             "anyOf": [
@@ -14049,6 +15054,86 @@
         "title": "StepOutputPayload",
         "type": "object"
       },
+      "StepPlanBody": {
+        "additionalProperties": false,
+        "properties": {
+          "asked": {
+            "description": "The required inputs nothing fills of the steps it waits for, recursively: asked here, each passed to the step that takes it.",
+            "items": {"$ref": "#/components/schemas/AskedInputBody"},
+            "title": "Asked",
+            "type": "array"
+          },
+          "inputs": {
+            "items": {"$ref": "#/components/schemas/PlannedInputBody"},
+            "title": "Inputs",
+            "type": "array"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "prompt": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "An agent step's prewritten prompt, where it was read: a step's plan in a Thread, or `prepare` for the Workflow it names.",
+            "title": "Prompt"
+          },
+          "ready": {
+            "description": "It can run now: it waits for no step and lacks nothing.",
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "reasons": {
+            "description": "Why it cannot run, apart from waiting.",
+            "items": {"$ref": "#/components/schemas/DisabledReasonBody"},
+            "title": "Reasons",
+            "type": "array"
+          },
+          "step_key": {"title": "Step Key", "type": "string"},
+          "step_kind": {
+            "enum": ["agent", "human", "tool"],
+            "title": "Step Kind",
+            "type": "string"
+          },
+          "waits_for": {
+            "description": "The earlier steps that fill its pending inputs when they run, in order.",
+            "items": {"type": "string"},
+            "title": "Waits For",
+            "type": "array"
+          }
+        },
+        "required": [
+          "step_key",
+          "name",
+          "step_kind",
+          "ready",
+          "waits_for",
+          "reasons",
+          "inputs",
+          "asked"
+        ],
+        "title": "StepPlanBody",
+        "type": "object"
+      },
+      "StepPlansBody": {
+        "additionalProperties": false,
+        "properties": {
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "A run's values for `step_key`'s inputs, by name, as the step run would send them: the plans say what they would fill.",
+            "title": "Input Values",
+            "type": "object"
+          },
+          "step_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Step Key"
+          }
+        },
+        "title": "StepPlansBody",
+        "type": "object"
+      },
       "StepProgressState": {
         "enum": ["not_due", "due", "in_progress", "done", "failed", "skipped"],
         "title": "StepProgressState",
@@ -14159,12 +15244,6 @@
         "required": ["key", "workflow", "role"],
         "title": "SubWorkflowUse",
         "type": "object"
-      },
-      "SubjectDataKind": {
-        "description": "What a Thread works on: its bindings, which selectors read (W-5, ADR-0032 D1).",
-        "enum": ["document", "segment", "document_set", "corpus"],
-        "title": "SubjectDataKind",
-        "type": "string"
       },
       "SubjectKind": {
         "enum": ["change_set", "item", "ontology_term", "thread_entry", "collection_version"],
@@ -14898,6 +15977,12 @@
             "type": "array"
           },
           "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
+          "latest_outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/OutcomeNoticePayload"},
+              {"type": "null"}
+            ]
+          },
           "open_human_step_entry": {
             "anyOf": [
               {"type": "integer"},
@@ -15083,6 +16168,44 @@
         "title": "ThreadListing",
         "type": "object"
       },
+      "ThreadPlacementBody": {
+        "additionalProperties": false,
+        "properties": {
+          "settled_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Settled At"
+          },
+          "snoozed_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Snoozed At"
+          },
+          "snoozed_until": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Snoozed Until"
+          },
+          "state": {"$ref": "#/components/schemas/PlacementState"},
+          "thread_id": {"title": "Thread Id", "type": "string"},
+          "woke_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Woke At"
+          }
+        },
+        "required": ["thread_id", "state", "settled_at", "snoozed_at", "snoozed_until", "woke_at"],
+        "title": "ThreadPlacementBody",
+        "type": "object"
+      },
       "ThreadSettings": {
         "additionalProperties": false,
         "description": "The host's settings of one Thread.",
@@ -15210,6 +16333,13 @@
         "properties": {
           "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
           "host": {"title": "Host", "type": "string"},
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
+            "maxProperties": 60,
+            "title": "Input Values",
+            "type": "object"
+          },
           "kind": {"const": "thread_started", "title": "Kind", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
           "settings": {"$ref": "#/components/schemas/ThreadSettings"},
@@ -16700,6 +17830,39 @@
         "title": "TurnUsage",
         "type": "object"
       },
+      "TypeRef": {
+        "additionalProperties": false,
+        "properties": {
+          "holds": {
+            "default": [],
+            "items": {
+              "maxLength": 2000,
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Holds",
+            "type": "array"
+          },
+          "many": {"default": false, "title": "Many", "type": "boolean"},
+          "segment_type": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Segment Type"
+          },
+          "type": {
+            "maxLength": 2000,
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": ["type"],
+        "title": "TypeRef",
+        "type": "object"
+      },
       "UnionScope": {
         "additionalProperties": false,
         "properties": {
@@ -17117,9 +18280,20 @@
       "UserPreferencesBody": {
         "additionalProperties": false,
         "properties": {
-          "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"}
+          "open_help_in_new_tab": {"title": "Open Help In New Tab", "type": "boolean"},
+          "personal_memory_policy": {
+            "$ref": "#/components/schemas/PersonalMemoryPolicy",
+            "description": "What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved."
+          },
+          "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"},
+          "workflow_graph_layout": {"$ref": "#/components/schemas/WorkflowGraphLayout"}
         },
-        "required": ["workflow_graph_density"],
+        "required": [
+          "workflow_graph_density",
+          "personal_memory_policy",
+          "workflow_graph_layout",
+          "open_help_in_new_tab"
+        ],
         "title": "UserPreferencesBody",
         "type": "object"
       },
@@ -17127,9 +18301,28 @@
         "additionalProperties": false,
         "description": "The settings to change; a setting left out stays as it is.",
         "properties": {
+          "open_help_in_new_tab": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "title": "Open Help In New Tab"
+          },
+          "personal_memory_policy": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PersonalMemoryPolicy"},
+              {"type": "null"}
+            ]
+          },
           "workflow_graph_density": {
             "anyOf": [
               {"$ref": "#/components/schemas/WorkflowGraphDensity"},
+              {"type": "null"}
+            ]
+          },
+          "workflow_graph_layout": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WorkflowGraphLayout"},
               {"type": "null"}
             ]
           }
@@ -17173,13 +18366,24 @@
           "derived",
           "workspace_file",
           "corpus_import",
-          "source_version"
+          "source_version",
+          "release_request",
+          "release",
+          "html_page"
         ],
         "title": "ValueKind",
         "type": "string"
       },
       "ValueSource": {
-        "enum": ["run_value", "context", "workflow_default", "step_default", "missing"],
+        "enum": [
+          "run_value",
+          "wired_output",
+          "context",
+          "workflow_default",
+          "step_default",
+          "wired_pending",
+          "missing"
+        ],
         "title": "ValueSource",
         "type": "string"
       },
@@ -17361,19 +18565,18 @@
         "title": "VersionsUsed",
         "type": "object"
       },
-      "WantedOutput": {
+      "WireBody": {
         "additionalProperties": false,
         "properties": {
-          "item_kind": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectItemKind"},
-              {"type": "null"}
-            ]
-          },
-          "kind": {"$ref": "#/components/schemas/DataKind"}
+          "part": {"description": "Its output part.", "title": "Part", "type": "string"},
+          "step_key": {
+            "description": "The flat key of the earlier step.",
+            "title": "Step Key",
+            "type": "string"
+          }
         },
-        "required": ["kind"],
-        "title": "WantedOutput",
+        "required": ["step_key", "part"],
+        "title": "WireBody",
         "type": "object"
       },
       "WorkflowActionBody": {
@@ -17448,6 +18651,12 @@
             ]
           },
           "name": {"$ref": "#/components/schemas/ItemName"},
+          "purpose": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WorkflowPurpose"},
+              {"type": "null"}
+            ]
+          },
           "steps": {
             "items": {"$ref": "#/components/schemas/WorkflowStep"},
             "maxItems": 1000,
@@ -17569,9 +18778,22 @@
         "title": "WorkflowGraphDensity",
         "type": "string"
       },
+      "WorkflowGraphLayout": {
+        "description": "Which way the Workflow graph runs (frontend decision F59).",
+        "enum": ["horizontal", "vertical"],
+        "title": "WorkflowGraphLayout",
+        "type": "string"
+      },
       "WorkflowInputDeclaration": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Accepts",
+            "type": "array"
+          },
           "default": {"$ref": "#/components/schemas/JsonValue"},
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "destination": {
@@ -17579,19 +18801,6 @@
             "minLength": 3,
             "title": "Destination",
             "type": "string"
-          },
-          "item_kind": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectItemKind"},
-              {"type": "null"}
-            ]
-          },
-          "kinds": {
-            "items": {"$ref": "#/components/schemas/DataKind"},
-            "maxItems": 10,
-            "minItems": 1,
-            "title": "Kinds",
-            "type": "array"
           },
           "label": {"$ref": "#/components/schemas/ItemName"},
           "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"},
@@ -17601,16 +18810,9 @@
               {"type": "null"}
             ]
           },
-          "required": {"title": "Required", "type": "boolean"},
-          "segment_type": {
-            "anyOf": [
-              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Segment Type"
-          }
+          "required": {"title": "Required", "type": "boolean"}
         },
-        "required": ["name", "kinds", "required", "label", "description", "destination"],
+        "required": ["name", "accepts", "required", "label", "description", "destination"],
         "title": "WorkflowInputDeclaration",
         "type": "object"
       },
@@ -17644,6 +18846,13 @@
             "items": {"$ref": "#/components/schemas/DeclaredOutputBody"},
             "title": "Outputs",
             "type": "array"
+          },
+          "purpose": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WorkflowPurpose"},
+              {"type": "null"}
+            ],
+            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory` or `review_memories` (ADR-0031 D3, built provisionally); none for every other Workflow."
           },
           "reads_source_version": {
             "description": "A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.",
@@ -17697,6 +18906,12 @@
         "required": ["entry", "start"],
         "title": "WorkflowPickBody",
         "type": "object"
+      },
+      "WorkflowPurpose": {
+        "description": "The job a shipped Workflow does, so the web app finds it without knowing its name or\nID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these\nWorkflows explicitly; built provisionally, awaiting acceptance).",
+        "enum": ["edit_item", "keep_memory", "review_memories"],
+        "title": "WorkflowPurpose",
+        "type": "string"
       },
       "WorkflowRole": {
         "enum": ["main", "input"],
@@ -17976,6 +19191,209 @@
         "tags": ["accounts"]
       }
     },
+    "/api/accounts/connector-setup": {
+      "get": {
+        "operationId": "read_connector_setup_guide_api_accounts_connector_setup_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorSetupGuideBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Your connector setup guide's state",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/connector-setup/dismiss": {
+      "post": {
+        "operationId": "dismiss_connector_setup_guide_api_accounts_connector_setup_dismiss_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorSetupGuideBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: the guide is not in a state that allows it."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Put the guide away (Not now): not_introduced or active → dismissed",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/connector-setup/introduce": {
+      "post": {
+        "operationId": "introduce_connector_setup_guide_api_accounts_connector_setup_introduce_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorSetupGuideBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: the guide is not in a state that allows it."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The guide opened for the first time: not_introduced → active",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/connector-setup/resume": {
+      "post": {
+        "operationId": "resume_connector_setup_guide_api_accounts_connector_setup_resume_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorSetupGuideBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: the guide is not in a state that allows it."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Bring the guide back: dismissed → active",
+        "tags": ["accounts"]
+      }
+    },
     "/api/accounts/email-verifications": {
       "post": {
         "operationId": "request_email_verification_api_accounts_email_verifications_post",
@@ -18171,6 +19589,459 @@
         },
         "summary": "Create the first administrator with the configured setup token, once",
         "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/groups": {
+      "get": {
+        "operationId": "list_installation_groups_api_accounts_groups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/GroupWithMembersBody"},
+                  "title": "Response List Installation Groups Api Accounts Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The installation's groups with their members (administrators)",
+        "tags": ["projects"]
+      },
+      "post": {
+        "operationId": "create_installation_group_api_accounts_groups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupCreationBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/GroupBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Create an installation group, at the top or inside another (administrators)",
+        "tags": ["projects"]
+      }
+    },
+    "/api/accounts/groups/{group_id}": {
+      "delete": {
+        "operationId": "delete_group_api_accounts_groups__group_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Remove a group, its members and the roles projects give it",
+        "tags": ["projects"]
+      },
+      "put": {
+        "operationId": "change_group_api_accounts_groups__group_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupChangeBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/GroupBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rename a group, or move an installation group",
+        "tags": ["projects"]
+      }
+    },
+    "/api/accounts/groups/{group_id}/members": {
+      "post": {
+        "operationId": "add_group_member_api_accounts_groups__group_id__members_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupMemberBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Put a person into a group",
+        "tags": ["projects"]
+      }
+    },
+    "/api/accounts/groups/{group_id}/members/{user_id}": {
+      "delete": {
+        "operationId": "remove_group_member_api_accounts_groups__group_id__members__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {"title": "User Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Take a person out of a group",
+        "tags": ["projects"]
       }
     },
     "/api/accounts/installation-settings": {
@@ -18961,6 +20832,421 @@
         "tags": ["accounts"]
       }
     },
+    "/api/accounts/users/me/avatar": {
+      "delete": {
+        "operationId": "remove_avatar_api_accounts_users_me_avatar_delete",
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Remove your picture",
+        "tags": ["accounts"]
+      },
+      "put": {
+        "operationId": "replace_avatar_api_accounts_users_me_avatar_put",
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {"format": "binary", "type": "string"}
+            },
+            "image/png": {
+              "schema": {"format": "binary", "type": "string"}
+            },
+            "image/webp": {
+              "schema": {"format": "binary", "type": "string"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AvatarBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`: above 2 MB."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: not a PNG, JPEG or WebP image."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Set your picture: PNG, JPEG or WebP, at most 2 MB",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/users/me/external-connections": {
+      "get": {
+        "operationId": "list_external_connections_api_accounts_users_me_external_connections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/ProviderStatusBody"},
+                  "title": "Response List External Connections Api Accounts Users Me External Connections Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Your connections to outside services",
+        "tags": ["external connections"]
+      }
+    },
+    "/api/accounts/users/me/external-connections/repository-checks": {
+      "post": {
+        "operationId": "check_repository_api_accounts_users_me_external_connections_repository_checks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RepositoryCheckRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RepositoryCheckBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What a Cloud import of this repository needs from you",
+        "tags": ["external connections"]
+      }
+    },
+    "/api/accounts/users/me/external-connections/{connection_id}": {
+      "delete": {
+        "operationId": "disconnect_api_accounts_users_me_external_connections__connection_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {"title": "Connection Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DisconnectedBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Disconnect: stop here at once, then withdraw it at the provider",
+        "tags": ["external connections"]
+      }
+    },
+    "/api/accounts/users/me/external-connections/{provider}/authorization": {
+      "post": {
+        "operationId": "begin_connect_api_accounts_users_me_external_connections__provider__authorization_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {"title": "Provider", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ConnectBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AuthorizationBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Start connecting: where to send the browser",
+        "tags": ["external connections"]
+      }
+    },
+    "/api/accounts/users/me/external-connections/{provider}/completion": {
+      "post": {
+        "operationId": "complete_connect_api_accounts_users_me_external_connections__provider__completion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {"title": "Provider", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/CompletionBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/CompletedBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Finish connecting with what the provider sent back",
+        "tags": ["external connections"]
+      }
+    },
     "/api/accounts/users/me/preferences": {
       "get": {
         "operationId": "read_preferences_api_accounts_users_me_preferences_get",
@@ -19001,7 +21287,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Your view settings",
+        "summary": "Your own settings",
         "tags": ["accounts"]
       },
       "patch": {
@@ -19059,7 +21345,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Change some of your view settings",
+        "summary": "Change some of your own settings",
         "tags": ["accounts"]
       }
     },
@@ -19358,6 +21644,147 @@
           }
         },
         "summary": "Approve a registration; its owner gets a mail and can sign in",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/users/{user_id}/avatar": {
+      "get": {
+        "operationId": "read_avatar_api_accounts_users__user_id__avatar_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {"title": "User Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AvatarBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Which picture a person has, if any",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/users/{user_id}/avatar/picture": {
+      "get": {
+        "operationId": "read_avatar_picture_api_accounts_users__user_id__avatar_picture_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {"title": "User Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {}
+            },
+            "description": "The picture."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: the person has none."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A person's picture; kept for good when `version` names the current one",
         "tags": ["accounts"]
       }
     },
@@ -26602,7 +29029,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Host offers made to you that you can still accept, oldest first",
+        "summary": "Host offers made to you, and requests for your role, still open, oldest first",
         "tags": ["threads"]
       }
     },
@@ -26702,6 +29129,102 @@
         "tags": ["threads"]
       }
     },
+    "/api/host-offers/{offer_id}/approve": {
+      "post": {
+        "operationId": "approve_host_request_api_host_offers__offer_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {"title": "Offer Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ApproveHostRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ThreadBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Approve a request for your host role: the asker takes it over (host only)",
+        "tags": ["threads"]
+      }
+    },
     "/api/host-offers/{offer_id}/decline": {
       "post": {
         "operationId": "decline_host_offer_api_host_offers__offer_id__decline_post",
@@ -26786,7 +29309,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Decline the host role",
+        "summary": "Decline the host role offered to you, or a request for your role",
         "tags": ["threads"]
       }
     },
@@ -26874,7 +29397,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Withdraw your host offer",
+        "summary": "Withdraw your host offer or your request for the host role",
         "tags": ["threads"]
       }
     },
@@ -29678,7 +32201,7 @@
               "application/n-triples": {},
               "text/turtle": {}
             },
-            "description": "Canonical N-Triples in the vocabulary dmw-process@1."
+            "description": "Canonical N-Triples in the vocabulary dmw-process@2."
           },
           "400": {
             "content": {
@@ -31119,6 +33642,533 @@
         "tags": ["git host"]
       }
     },
+    "/api/projects/{project_id}/grantable-groups": {
+      "get": {
+        "operationId": "list_grantable_groups_api_projects__project_id__grantable_groups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/GroupBody"},
+                  "title": "Response List Grantable Groups Api Projects  Project Id  Grantable Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The groups the project could give a role (for those who manage members)",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/groups": {
+      "get": {
+        "operationId": "list_project_groups_api_projects__project_id__groups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/ProjectGroupBody"},
+                  "title": "Response List Project Groups Api Projects  Project Id  Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The groups the project gives a role, and its own groups",
+        "tags": ["projects"]
+      },
+      "post": {
+        "operationId": "create_project_group_api_projects__project_id__groups_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupCreationBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/GroupBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Create one of the project's own groups",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/groups/{group_id}/role": {
+      "delete": {
+        "operationId": "take_group_role_api_projects__project_id__groups__group_id__role_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Take a group's role in the project away",
+        "tags": ["projects"]
+      },
+      "put": {
+        "operationId": "give_group_role_api_projects__project_id__groups__group_id__role_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupRoleBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Give a group a role in the project, or change it",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/html-pages": {
+      "get": {
+        "operationId": "list_html_pages_api_projects__project_id__html_pages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "content_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 200, "minLength": 3, "type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Content Version"
+            }
+          },
+          {
+            "description": "Only pages a Thread of this Workflow version made.",
+            "in": "query",
+            "name": "workflow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 200, "minLength": 3, "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only pages a Thread of this Workflow version made.",
+              "title": "Workflow"
+            }
+          },
+          {
+            "description": "Only pages of this tool output.",
+            "in": "query",
+            "name": "output",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 100, "minLength": 1, "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only pages of this tool output.",
+              "title": "Output"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {"default": 20, "minimum": 1, "title": "Limit", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/HtmlPageBody"},
+                  "title": "Response List Html Pages Api Projects  Project Id  Html Pages Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The HTML pages the project's tool turns rendered, newest first",
+        "tags": ["threads"]
+      }
+    },
     "/api/projects/{project_id}/issues": {
       "get": {
         "operationId": "list_issues_api_projects__project_id__issues_get",
@@ -32042,6 +35092,34 @@
               ],
               "title": "Scope"
             }
+          },
+          {
+            "description": "Only the memories kept from this Thread, with their own Threads.",
+            "in": "query",
+            "name": "attached_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only the memories kept from this Thread, with their own Threads.",
+              "title": "Attached To"
+            }
+          },
+          {
+            "description": "Only the memory this Thread keeps: a memory's own Thread.",
+            "in": "query",
+            "name": "kept_in",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only the memory this Thread keeps: a memory's own Thread.",
+              "title": "Kept In"
+            }
           }
         ],
         "responses": {
@@ -32196,7 +35274,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Keep a memory: a title, an optional note and the exact passages it rests on",
+        "summary": "Keep a memory outside a Thread (API clients): it gets its own small Thread",
         "tags": ["memories"]
       }
     },
@@ -32373,6 +35451,179 @@
         },
         "summary": "Delete a memory now; its Thread passages stay",
         "tags": ["memories"]
+      },
+      "get": {
+        "operationId": "read_memory_api_projects__project_id__memories__memory_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {"title": "Memory Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/MemoryBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "One memory with its passages: a project one for every reader, a personal one for its owner",
+        "tags": ["memories"]
+      },
+      "patch": {
+        "operationId": "edit_memory_api_projects__project_id__memories__memory_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {"title": "Memory Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/EditMemoryBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/MemoryBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Edit a memory's title and note, from its Thread or a Workflow view",
+        "tags": ["memories"]
       }
     },
     "/api/projects/{project_id}/memories/{memory_id}/{action}": {
@@ -32540,7 +35791,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "What becomes of a memory an agent saves, per scope",
+        "summary": "What becomes of a project memory an agent saves in this project",
         "tags": ["memories"]
       },
       "put": {
@@ -33756,6 +37007,79 @@
         "tags": ["git host"]
       }
     },
+    "/api/projects/{project_id}/thread-placements": {
+      "get": {
+        "operationId": "list_thread_placements_api_projects__project_id__thread_placements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/ThreadPlacementBody"},
+                  "title": "Response List Thread Placements Api Projects  Project Id  Thread Placements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The Threads you settled or snoozed in this project; the others are active",
+        "tags": ["threads"]
+      }
+    },
     "/api/projects/{project_id}/threads": {
       "get": {
         "operationId": "list_threads_api_projects__project_id__threads_get",
@@ -34022,6 +37346,83 @@
           }
         },
         "summary": "Import a recorded Thread as a saved example run (again: the same Thread)",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/threads/start-preparation": {
+      "post": {
+        "operationId": "prepare_start_api_projects__project_id__threads_start_preparation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/StartPreparationBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PreparedWorkflowBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What a start on these bindings with these values gives the Workflow and each of its steps: the start form, each step's plan and what the start asks for; writes nothing",
         "tags": ["threads"]
       }
     },
@@ -36328,6 +39729,79 @@
         "tags": ["threads"]
       }
     },
+    "/api/threads/{thread_id}/entries/{entry_number}/html-page": {
+      "get": {
+        "operationId": "read_html_page_api_threads__thread_id__entries__entry_number__html_page_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "entry_number",
+            "required": true,
+            "schema": {"title": "Entry Number", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {}
+            },
+            "description": "The page."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The HTML page an output entry names, to be shown in a sandboxed frame",
+        "tags": ["threads"]
+      }
+    },
     "/api/threads/{thread_id}/entries/{entry}/knowledge-data": {
       "post": {
         "operationId": "record_thread_output_api_threads__thread_id__entries__entry__knowledge_data_post",
@@ -37019,7 +40493,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Your pending host offers in this Thread, to withdraw one",
+        "summary": "Your open host offers and requests in this Thread, to withdraw one",
         "tags": ["threads"]
       },
       "post": {
@@ -37114,6 +40588,102 @@
           }
         },
         "summary": "Offer the host role to a participant (host only)",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/host-requests": {
+      "post": {
+        "operationId": "request_host_api_threads__thread_id__host_requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/HostRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HostOfferBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask the host for their role, to run the Thread on your connector (Take over)",
         "tags": ["threads"]
       }
     },
@@ -37306,6 +40876,102 @@
           }
         },
         "summary": "Post a message; the agent answers when the policy says so",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/placement": {
+      "post": {
+        "operationId": "place_thread_api_threads__thread_id__placement_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PlaceThreadBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ThreadPlacementBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Settle, un-settle, snooze or wake a Thread in your own list",
         "tags": ["threads"]
       }
     },
@@ -37566,6 +41232,87 @@
           }
         },
         "summary": "Replace settings and bindings, conditional on the last entry seen (host only)",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/step-plans": {
+      "post": {
+        "operationId": "read_step_plans_api_threads__thread_id__step_plans_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/StepPlansBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/StepPlanBody"},
+                  "title": "Response Read Step Plans Api Threads  Thread Id  Step Plans Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Each step of the Thread's Workflow with what has run, and a run's values for one step if given: where each input's value comes from, which steps it waits for, and what it asks for on their behalf; writes nothing",
         "tags": ["threads"]
       }
     },

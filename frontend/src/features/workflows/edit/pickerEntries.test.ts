@@ -1,32 +1,37 @@
 import { describe, expect, it } from "vitest";
 import i18n from "../../../i18n";
-import type { DataKind, ListedStep, WorkflowSummary } from "../../../api/content/workflowsApi";
+import type { DataTypeRef, ListedStep, WorkflowSummary } from "../../../api/content/workflowsApi";
 import { pickerGroups, searchPicker } from "./pickerEntries";
 import type { PickerItems } from "./pickerItems";
 
 const english = i18n.getFixedT("en");
 
-function step(name: string, library: string | null, input: DataKind, output: DataKind): ListedStep {
+const type = (name: string, many = false): DataTypeRef => ({ type: `https://w3id.org/hisqu/dmw/process#${name}`, many, segmentType: null, holds: [] });
+const TEXT = type("Text");
+const TEXT_UNITS = type("TextUnit", true);
+const ANNOTATIONS = type("Annotation", true);
+
+function step(name: string, library: string | null, input: DataTypeRef, output: DataTypeRef): ListedStep {
   return {
     reference: `${name.toLowerCase().replaceAll(" ", "-")}@1`,
     name,
     description: "",
     stepKind: "agent",
     library,
-    inputs: [{ name: "subject", kinds: [input], required: true, defaultValue: null, label: "Subject", description: "", segmentType: null, itemKind: null }],
-    outputs: [{ name: "result", kind: output }],
+    inputs: [{ name: "subject", accepts: [input], required: true, defaultValue: null, label: "Subject", description: "" }],
+    outputs: [{ name: "result", produces: [output] }],
   };
 }
 
-const workflow = (reference: string, name: string): WorkflowSummary => ({ reference, name, description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true });
+const workflow = (reference: string, name: string): WorkflowSummary => ({ reference, name, description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputKinds: [], purpose: null });
 
 // Fictional: one own step, two from a pinned library, one proposed, and two Workflows.
 const ITEMS: PickerItems = {
   steps: [
-    { ...step("Review claims", "fictional-library", "annotations", "annotations"), proposedIn: null },
-    { ...step("Expand abbreviations", null, "text", "text_units"), proposedIn: null },
-    { ...step("Annotate entries", "fictional-library", "text_units", "annotations"), proposedIn: null },
-    { ...step("Expand abbreviations", null, "text", "text_units"), reference: "expand-abbreviations@2", proposedIn: { changeSetId: "cs-1", title: "Better expansion" } },
+    { ...step("Review claims", "fictional-library", ANNOTATIONS, ANNOTATIONS), proposedIn: null },
+    { ...step("Expand abbreviations", null, TEXT, TEXT_UNITS), proposedIn: null },
+    { ...step("Annotate entries", "fictional-library", TEXT_UNITS, ANNOTATIONS), proposedIn: null },
+    { ...step("Expand abbreviations", null, TEXT, TEXT_UNITS), reference: "expand-abbreviations@2", proposedIn: { changeSetId: "cs-1", title: "Better expansion" } },
   ],
   workflows: [
     { ...workflow("self@3", "The edited Workflow"), proposedIn: null },
@@ -46,7 +51,7 @@ describe("the step picker's entries", () => {
   });
 
   it("finds a step by a type it takes or gives, in words", () => {
-    const found = searchPicker(pickerGroups(ITEMS, "self"), "text units", english);
+    const found = searchPicker(pickerGroups(ITEMS, "self"), "text unit", english);
     expect(found.flatMap((group) => group.entries.map((entry) => entry.item.reference))).toEqual(["expand-abbreviations@1", "expand-abbreviations@2", "annotate-entries@1"]);
   });
 });

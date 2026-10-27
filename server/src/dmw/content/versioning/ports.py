@@ -242,6 +242,20 @@ class CommitSummary:
     committed_at: datetime
 
 
+class UnreadableReferencesError(DmwError):
+    """`CONTENT_STORE_FAILED`: refs stored on disk that the store cannot read, so it cannot
+    list them. libgit2 on Windows cannot read a ref whose path passes MAX_PATH; its listing
+    stops there without an error. `references` names the unreadable refs."""
+
+    def __init__(self, references: Sequence[str]) -> None:
+        super().__init__(
+            ErrorCode.CONTENT_STORE_FAILED,
+            "The version store cannot read every reference, so it cannot list them.",
+            details={"operation": "list references", "unreadable_references": list(references)},
+        )
+        self.references = tuple(references)
+
+
 class VersionStore(Protocol):
     """One open Git repository."""
 
@@ -267,7 +281,8 @@ class VersionStore(Protocol):
         ...
 
     def list_references(self, prefix: str) -> dict[ReferenceName, GitObjectId]:
-        """Every direct ref whose name starts with `prefix`, such as `refs/heads/`."""
+        """Every direct ref whose name starts with `prefix`, such as `refs/heads/`. Complete
+        or not at all: `UnreadableReferencesError` if a ref under `prefix` cannot be read."""
         ...
 
     def read_file(self, commit: GitObjectId, path: RepositoryPath) -> StoredFile | None: ...

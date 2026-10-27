@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { kindsText } from "../graph/nodeText";
+import { kindsText } from "../inputCards/typeWords";
 import { Link } from "react-router";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";

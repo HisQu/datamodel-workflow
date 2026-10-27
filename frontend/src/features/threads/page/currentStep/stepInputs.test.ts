@@ -1,48 +1,36 @@
-import { expect, it } from "vitest";
-import type { OutputPartReference, StepSummary } from "../../../../api/content/processDefinitions";
-import type { StepProgressState } from "../../../../api/threads/threadDecoders";
-import { inputsOfStep, missingInputs } from "./stepInputs";
-import type { StepInWorkflow } from "./stepUses";
+import { describe, expect, it } from "vitest";
+import type { PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
+import { stepInputs } from "./stepInputs";
 
-/** "review" inside the sub-workflow step "prepare": its progress key is `prepare.review`. */
-function agentStep(bindings: Readonly<Record<string, OutputPartReference>>, reads: StepSummary["selectorReads"]): StepInWorkflow {
-  const definition = {
-    kind: "agent",
-    name: "Review claims",
-    description: "",
-    inputs: { claims: { accepts: ["annotations"], required: true }, notes: { accepts: ["text"], required: false } },
-  } as unknown as StepSummary["definition"];
-  return {
-    kind: "step",
-    stepKey: "review",
-    progressKey: "prepare.review",
-    inWorkflow: "sub-workflow@1",
-    start: "automatic",
-    bindings,
-    producers: Object.fromEntries(Object.entries(bindings).map(([slot, bound]) => [slot, { fromStep: `prepare.${bound.fromStep}`, part: bound.part }])),
-    step: { reference: "review@1", name: "Review claims", description: "", kind: "agent", tool: null, selectorReads: reads, proposes: null, definition },
-  } as unknown as StepInWorkflow;
-}
+const TEXT = { type: "https://w3id.org/hisqu/dmw/process#Text", many: false, segmentType: null, holds: [] };
+const missingNotes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false };
+const optionalTone: PlannedInput = { ...missingNotes, name: "tone", label: "Tone", required: false };
+const base: StepPlan = {
+  stepKey: "draft",
+  name: "Draft",
+  stepKind: "agent",
+  ready: false,
+  waitsFor: [],
+  reasons: [{ code: "missing_input", input: "notes", accepts: [TEXT] }, { code: "invalid_value", input: "tone", accepts: [TEXT] }],
+  inputs: [missingNotes, optionalTone],
+  asked: [],
+  prompt: "Draft from {notes}.",
+};
 
-const SUBJECT_READ = { input: "document", selector: { kind: "subject_text" }, targets: [] } as unknown as StepSummary["selectorReads"][number];
-const facts = (threadHasSubject: boolean, progress: Record<string, StepProgressState> = {}) => ({ threadHasSubject, progressOf: (key: string) => progress[key] });
+describe("stepInputs (F56)", () => {
+  it("asks what nothing fills, folds the rest, and says only the reasons the question does not", () => {
+    const split = stepInputs(base, base);
+    expect(split.asked.map((input) => input.name)).toEqual(["notes"]);
+    expect(split.folded.map((input) => input.name)).toEqual(["tone"]);
+    // The prompt is filled; an optional input nothing fills is not.
+    expect(split.filledCount).toBe(1);
+    expect(split.otherReasons.map((reason) => reason.code)).toEqual(["invalid_value"]);
+  });
 
-it("names where each input comes from: an earlier result (by its progress key), the document, or nothing", () => {
-  const inputs = inputsOfStep(agentStep({ claims: { fromStep: "extract", part: "annotations" } }, [SUBJECT_READ]), facts(true, { "prepare.extract": "done" }));
-  expect(inputs.map((input) => [input.name, input.source])).toEqual([
-    ["claims", { kind: "result", fromStep: "prepare.extract", part: "annotations" }],
-    ["notes", { kind: "notSet" }],
-    ["document", { kind: "document" }],
-  ]);
-  expect(missingInputs(inputs)).toEqual([]);
-});
-
-it("finds the required inputs nothing fills: an unwired slot, and a document the Thread lacks", () => {
-  const inputs = inputsOfStep(agentStep({}, [SUBJECT_READ]), facts(false));
-  expect(missingInputs(inputs).map((input) => input.name)).toEqual(["claims", "document"]);
-});
-
-it("counts a slot wired to a skipped step as missing: a skip makes no output", () => {
-  const inputs = inputsOfStep(agentStep({ claims: { fromStep: "extract", part: "annotations" } }, []), facts(true, { "prepare.extract": "skipped" }));
-  expect(missingInputs(inputs).map((input) => input.name)).toEqual(["claims"]);
+  it("keeps an answered input where it was asked while the person types, with the plan's new value", () => {
+    const answered: StepPlan = { ...base, ready: true, reasons: [], inputs: [{ ...missingNotes, source: "run_value", value: "Fictional notes." }, optionalTone] };
+    const split = stepInputs(base, answered);
+    expect(split.asked).toEqual([{ ...missingNotes, source: "run_value", value: "Fictional notes." }]);
+    expect(split.folded.map((input) => input.name)).toEqual(["tone"]);
+  });
 });

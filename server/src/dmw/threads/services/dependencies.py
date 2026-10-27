@@ -30,6 +30,11 @@ class HubControl(Protocol):
 
     async def dispatch_thread(self, thread_id: ThreadId) -> None: ...
 
+    async def accept_turn(self, turn: TurnRecord) -> TurnRecord | None:
+        """Move a `dispatched` turn to `running`, as `turn.accepted` does; `None` if
+        another task moved it first."""
+        ...
+
     async def cancel_turn(self, turn: TurnRecord) -> None: ...
 
     async def close_thread_sessions(
@@ -47,6 +52,7 @@ class ThreadsPolicy:
     maximum_message_characters: int
     maximum_entries_per_page: int
     host_offer_lifetime: timedelta
+    host_request_lifetime: timedelta
     default_reply_tools: tuple[str, ...]
     """The DMW tools a new Thread's reply turns may call (memory.md MEM-3)."""
 

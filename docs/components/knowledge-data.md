@@ -469,8 +469,17 @@ A release is a dataset version (K-5); only the place and the steps change.
   series**. The first release creates the project's dataset; every later one is its next
   version. A project that already has several datasets (made before F2) continues the one
   changed most recently; the others stay listed and readable.
-- **The button.** "Veröffentlichen…" / "Release…" at the top right of the Ontology page,
-  for members who may `propose_change`. It opens one dialog in three steps:
+- **The button.** "Veröffentlichen…" / "Release…" at the top right of the Data model page and
+  in the project settings' Export section, for members who may `make_release` (F17). It
+  opens the Thread view in preparation (WA-11) for the library Workflow "Release the
+  knowledge data", beside the page; no modal. The Workflow is also run from the Workflows
+  page and the Threads page like any other (Johannes, 27 Oct: "we will make release a thread
+  step … reachable from the datamodel page, the projects page and as the workflow itself
+  from the workflows or thread pages",
+  [his words](../sources/johannes-intent-2026-10-26.md#answers-to-the-morning-decisions-27-oct-morning)).
+  Its steps are the dialog's three, as person steps whose view is that part's form
+  (`release_part` responses; each answers with the whole `release_request`, its own part
+  filled):
   1. **What.** The data model version, the newest preselected, any merged one selectable;
      the release is checked against it (D4). The accepted results, the newest accepted
      revision of each lineage preselected (the picker of K-5).
@@ -480,9 +489,11 @@ A release is a dataset version (K-5); only the place and the steps change.
      and the project publishes to it; otherwise unavailable, with the reason and, for
      project administrators, the way to the project setting. QLever and NRESE are not on
      screen: the store behind ResearchSpace is system design (K-13).
-  After "Veröffentlichen", the dialog shows the checks and, once made, the release with its
-  **file download** (N-Quads, TriG) and the ResearchSpace state. The download stays (decided 26 Oct,
-  late evening).
+  Then **Review the release** (`review_output`, confirm only), and the built-in steps
+  `builtin:release_dataset@1` (checks, then freezes) and `builtin:export_release@1`
+  (ResearchSpace, if asked). Both run as the person who confirmed, after module A answers
+  `make_release` again; a refused release fails its step with the check report. The
+  release, with its **file download** (N-Quads, TriG), is on the Releases tab.
 - **Server.** `POST /projects/{p}/releases` takes the metadata, the members, the model
   version (`model_version`, a commit on the project content's `main`; empty: the newest)
   and `expected_latest_version` (0 for the first release). It checks the members first; a
@@ -491,12 +502,12 @@ A release is a dataset version (K-5); only the place and the steps change.
   It returns the release. It replaces the routes that created an empty dataset, changed its
   metadata and added a version (`POST /projects/{p}/datasets`, `PATCH /datasets/{d}`,
   `POST /datasets/{d}/versions`), which are gone, with the service operations only they used.
-- **ADR-0026 slice 3.** The dialog's steps map onto its built-in steps: what is checked and
-  released (`check_release`, then `release_dataset`), then where it goes (`export_release`).
-  The service entry points carry those names; each is idempotent by ADR-0026's key
-  (release: dataset, expected latest version, members; export: release and target) and
-  records who asked, when, which release and the outcome. *Built provisionally, awaiting
-  ADR-0026 slice 3: routes become step adapters, then are removed.*
+- **ADR-0026 slice 3b, as built (27 Oct).** The built-in steps call the service entry points
+  of the same names; each is idempotent by ADR-0026's key (release: dataset, expected latest
+  version, members; export: release and target), so the server runs either again after a
+  stop. `check_release` runs inside `release_dataset`; it is no step of its own yet. The
+  release routes stay for API clients until ADR-0026-Q8 is settled; the web app no longer
+  calls `POST /projects/{p}/releases`.
 - **Sidebar.** The Ontology sidebar lists **Releases** below the model versions, newest
   first: number, title, time and the ResearchSpace state. Each links to the release page
   `/ontology/releases/{d}#version-{n}`, which shows the metadata, each version's checks,
@@ -539,7 +550,7 @@ configuration and restarted it by hand (`docs/demo/mvp3/README.md`, `scripts/dem
   configuration is the composition of every live project's folder. Two projects that would
   install different pages for the same resource (a shared class or term IRI) are refused
   by name, not overwritten (open point below).
-- **Publishing.** `POST /datasets/{d}/versions/{n}/researchspace` (`propose_change`; the
+- **Publishing.** `POST /datasets/{d}/versions/{n}/researchspace` (`make_release`, F17; the
   project must publish to ResearchSpace) runs one **publication**, recorded in
   `data_researchspace_publications` with a state machine (States and lifecycle):
   1. *exporting:* the version is pushed to the export target (K-7, with its guard and
@@ -652,7 +663,8 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 |---|---|
 | `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/versions/{n}` · `…/package` · `…/exports` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
 | `POST /knowledge-data/extractions/{t}/{n}/decisions` | `review_change` on the label list item (its curator, FR-ACCESS-3; Q-75) |
-| `POST …/versions/{n}/exports` · `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `propose_change` (Q-76) |
+| `POST …/versions/{n}/exports` | `propose_change` (Q-76) |
+| `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `make_release`: the roles the project's rule `release_roles` names, by default project administrators (F17, built provisionally, awaiting acceptance; accounts.md ST-1) |
 | `GET /projects/{p}/releases` (each release with its newest publication and whether it is live) · `GET /projects/{p}/knowledge-data/researchspace` · `GET /knowledge-data/researchspace` | `read_project` (the last: any signed-in user) |
 | `POST /threads/{t}/entries/{n}/knowledge-data` | `propose_change` in the Thread's project |
 

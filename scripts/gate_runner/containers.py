@@ -21,6 +21,7 @@ from .common import (
     CPU_LIMIT,
     MEMORY_LIMIT,
     MONGOD_MEMORY_LIMIT,
+    MONGOD_WIRED_TIGER_CACHE_GB,
     READY_TIMEOUT_SECONDS,
     GateError,
     capture,
@@ -186,6 +187,8 @@ def start_mongo(docker: str, gate_run: GateRun, image: str, snapshot: Path) -> s
             image,
             *mongo_search.MONGOD_COMMAND,
             *mongo_search.IN_MEMORY_OPLOG,
+            "--wiredTigerCacheSizeGB",
+            MONGOD_WIRED_TIGER_CACHE_GB,
         ],
         snapshot,
     )

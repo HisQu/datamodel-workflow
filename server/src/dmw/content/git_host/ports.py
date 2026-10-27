@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from contextlib import AbstractAsyncContextManager
 
     from dmw.content.domain.collections import CollectionKind, CollectionRecord
     from dmw.content.git_host.model import (
@@ -25,9 +26,25 @@ if TYPE_CHECKING:
         PushResult,
         RefUpdated,
         RefUpdateRequest,
+        UpstreamLease,
     )
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
+
+
+class UpstreamCredentials(Protocol):
+    """Credentials for mirrors of private repositories, from module A's external
+    connections (ADR-0035 D5). B imports nothing of A; the composition root adapts it."""
+
+    async def lease(self, *, project_id: ProjectId, binding: str, remote: str) -> UpstreamLease:
+        """A credential for fetching `remote` into a source of `project_id` now, or
+        `PERMISSION_DENIED` (`rule` says why) / `DEPENDENCY_UNAVAILABLE`."""
+        ...
+
+    def publishing(self, lease: UpstreamLease) -> AbstractAsyncContextManager[bool]:
+        """Whether the lease's grant still holds, kept so until the block ends: B admits
+        and publishes what it fetched inside it, and a revocation waits for that."""
+        ...
 
 
 class RepositoryHost(Protocol):
@@ -59,11 +76,13 @@ class RepositoryHost(Protocol):
         ...
 
     async def references(self, repository_id: CollectionId) -> dict[str, GitObjectId]:
-        """The visible branches (`refs/heads/...`) and their heads."""
+        """The visible branches (`refs/heads/...`) and their heads. All or none:
+        `UnreadableReferencesError` if the store cannot read one of them."""
         ...
 
     async def configure_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
-        """Set or clear the pull mirror of a `source` repository."""
+        """Set or clear the pull mirror of a `source` repository. A private upstream's
+        credential binding stays while the remote stays the same."""
         ...
 
     async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult:
@@ -75,5 +94,6 @@ class RepositoryHost(Protocol):
         self, repository_id: CollectionId, cursor: int, limit: int
     ) -> list[RefUpdated]:
         """`ref_updated` events after `cursor` (0 for all), oldest first. At least once,
-        ordered per ref, replayable after a restart."""
+        ordered per ref, replayable after a restart. While the store cannot read every ref,
+        the recorded events come without reconciling lost movements."""
         ...

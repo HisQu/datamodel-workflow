@@ -1,4 +1,4 @@
-import { useImperativeHandle, useState, type ReactNode, type Ref } from "react";
+import { useContext, useImperativeHandle, useState, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -8,6 +8,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
 import { commitToChangeSet, type ChangeSetChoice, type CommitBuilder } from "../../changeSets/changeSetChoice";
+import { ChangeSetStepContext } from "./changeSetStep";
 import type { DraftSaveHandle } from "./draftGuardContext";
 
 interface AddToChangeSetProps {
@@ -29,10 +30,13 @@ interface AddToChangeSetProps {
 
 /**
  * The end of every form (AU-1, AU-3): the draft goes into a new change set or one of the
- * user's open ones, for curators to review. Nothing is written to `main`.
+ * user's open ones, for curators to review. Nothing is written to `main`. Shown as an "Edit
+ * an item" step's view, saving also answers the step, whose review tail decides the change
+ * set in this Thread (ADR-0031 D2).
  */
 export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, blockedBy, onAdded, notice, initialChangeSetId = null }: AddToChangeSetProps) {
   const { t } = useTranslation();
+  const step = useContext(ChangeSetStepContext);
   const [choice, setChoice] = useState<ChangeSetChoice>(initialChangeSetId === null ? { kind: "new", title: defaultTitle } : { kind: "existing", changeSetId: initialChangeSetId });
   const [added, setAdded] = useState<string | null>(null);
   const submission = useSubmission();
@@ -50,6 +54,7 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
           setAdded(changeSetId);
           setChoice({ kind: "existing", changeSetId });
           await onAdded(changeSetId);
+          await step?.answer(changeSetId);
           resolve(true);
         } catch (error) {
           resolve(false);
@@ -77,7 +82,7 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} compact={true} /> : null}
       {added !== null && submission.state.status === "succeeded" ? (
         <StatusMessage tone="success" title={t("authoring.changeSet.added")}>
-          <Link to={appPaths.review(added)} className="app-link underline">{t("authoring.changeSet.openReview")}</Link>
+          {step === null ? <Link to={appPaths.review(added)} className="app-link underline">{t("authoring.changeSet.openReview")}</Link> : <p>{t("authoring.changeSet.reviewedHere")}</p>}
         </StatusMessage>
       ) : null}
       <AppButton variant="primary" size="sm" disabled={blockedBy !== null || sending || (shownChoice.kind === "new" && shownChoice.title.trim() === "")} onClick={() => { void add(); }}>

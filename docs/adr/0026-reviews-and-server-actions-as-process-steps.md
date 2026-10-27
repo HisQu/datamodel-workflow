@@ -199,6 +199,45 @@ Extend tool turns; do not build a second job system.
   connector. A merge runs after the curator's explicit request without their PC online;
   authority is checked again when the effect starts (decided with D1).
 
+**As built: claims (27 Oct, after Johannes accepted the safety fixes).** Slice 2b first
+claimed a built-in turn with a conditional move to `dispatched` and recovered it only at
+startup. A built-in turn now has a real claim:
+- **Claim.** Claiming a queued built-in turn sets a fencing token, taken from one counter
+  in MongoDB and so larger than any before it, and a lease
+  (`threads.tools.builtin_lease_seconds`, 30). Nothing waits for it.
+- **Lease.** The holder renews the lease a third of the lease apart while the tool runs,
+  and confirms it before it records the result. A holder whose claim was taken over
+  records nothing, and its run is cancelled.
+- **Takeover.** An expired lease is taken over by one process at its next sweep, every
+  few seconds and at startup, with a newer token. Recovery is unchanged: finish from the
+  recorded result or outputs, run again where the owner reconciles, otherwise
+  `turn_interrupted`. Each takeover runs in the background, so a long recovery holds up
+  no sweep. After a crash a step resumes within about the lease time.
+- **Merge fence.** Module B keeps the newest admitted token on the change set
+  (`effect_fence`). The merge step has B admit its token before A's authority is asked.
+  `ReviewService.merge` refuses an older token before it writes the decision and before
+  the Git merge, and the record's write, conditional on its revision, refuses it after.
+- **Cancel.** A cancel moves the turn to `cancelling` but leaves the claim with its
+  holder, which finishes and records the turn.
+- **What stays open.** A token check and the write it guards are atomic only on the same
+  document. Three writes sit in other stores, each a few milliseconds after its check:
+  - the Git merge;
+  - B's merge-decision insert;
+  - C's result entry in the Thread log.
+
+  A holder that stalls inside one of these gaps for longer than the whole lease can
+  still write once after a takeover:
+  - a merge of the head the curator asked for, which B's record catches up at the next
+    merge call;
+  - a merge decision that is durable intent;
+  - the turn's result, if it lands first (a result is recorded once).
+
+  Closing the gaps needs MongoDB transactions. The installed replica set has them, but
+  light mode and the persistence port do not. That decision is open, for Johannes.
+- **Other built-in tools** (batch, memory cleanup) are not reconciled by an owner. After
+  a takeover they are recorded interrupted, and a holder that is still alive is cancelled
+  when its renewal fails.
+
 ### ADR-0026-D6 · Pages become views over steps
 
 - **Reviews page:** lists the open curator review and acceptance requests the user can
@@ -253,7 +292,7 @@ tests. Design estimates, not measured throughput.
 |---|---|---|---:|
 | **1 · Annotation review** | The participant's `review_output` answer is what is proposed; skip and batch rules; stable proposal keys (E-01, E-04). Remaining: the v1 span editor in the step with the UTF-16 to code-point offset conversion (D20); Johannes's acceptance of D2 removes “provisional”. | built provisionally on `wt/review-proposal` (`a0300d47`, `367a9114`, `98198cae`); editor on `wt/annotation-view` | 1–2 left |
 | **2 · Model and process change sets** | 2a `review_change_set` response kind, several curators, send-back loop (2–3). 2b `merge_change_set@1` on the tool-turn path with claims, reusing B's merge intent (1–2). 2c review subjects, ensured review Threads, `outcome_notice`, reconciliation (2–3). 2d Reviews page as a view; routes as adapters; ratchet checks (2–3). 2e [ADR-0028]'s self-merge policy (2–3). 2f library Workflow versions with the review tail (modelling, questions, shapes, improve this process, review a change set); E-03 origin and E-08 exact head; spec updates (1–2). | designed | 10–16 |
-| **3 · Data** | 3a `decide_results` acceptance step at the end of extraction and “Correct knowledge data”; ensured acceptance subjects (2–3). 3b `check_release@1` and `release_dataset@1` and the “Release the knowledge data” Workflow, on D4's checks (2–3). 3c `export_release@1` with the existing guard (1–2). 3d corpus updates: impact, per-result decisions, corpus merge and carry-forward with durable progress (6–10). | D4's checks being built on `wt/release-checks` (no commits yet) | 11–18 |
+| **3 · Data** | 3a `decide_results` acceptance step at the end of extraction and “Correct knowledge data”; ensured acceptance subjects (2–3). 3b `check_release@1` and `release_dataset@1` and the “Release the knowledge data” Workflow, on D4's checks (2–3). 3c `export_release@1` with the existing guard (1–2). 3d corpus updates: impact, per-result decisions, corpus merge and carry-forward with durable progress (6–10). | 3b built 2026-10-27 on `wt/release-workflow`: the Workflow "Release the knowledge data" with `release_dataset@1` and `export_release@1` (3c's export step with it); `check_release` runs inside the release, not yet as its own step; Q7 answered by Johannes ("release a thread step", 27 Oct) | 11–18 |
 
 Slice 2 comes before 3 because 3 reuses its step-command pattern, review subjects and
 outcome notices; one owner should build both. Inside slice 3, the per-result decision

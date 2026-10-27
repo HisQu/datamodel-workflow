@@ -1,17 +1,22 @@
-"""What fits: which steps and Workflows the kinds at hand can feed, and whether a Workflow's
+"""What fits: which steps and Workflows the types at hand can feed, and whether a Workflow's
 inputs have their values (ADR-0032 D3, D4, D7; built provisionally, awaiting acceptance).
-The one place these rules are written; the process service applies them (`prepare`) and
-Thread preparation checks and resolves a step run's input values with `step_values`. Pure.
+The one place these rules are written; the process service applies them (`prepare`).
+Each step input's own source, wiring included, is `input_sources.py`'s. Pure.
 
-- **Context inputs** take only what a Thread is bound to: a subject, a corpus, a source
-  version or a model route. They are filled by the kinds at hand, never typed into a form.
-- **Eligibility.** A Workflow can start from a context when the kinds at hand fill every
+- **Types (D1, D7).** Something at hand fills an input when one of its classes is a
+  subclass of a type the input accepts in the closure's type model, a single value or
+  many only where the input takes many, of the segment type and holding only the item
+  classes the input names. An output gives a wanted type directly, or as a change set that
+  may hold it (a proposal).
+- **Context inputs** take only Thread bindings: a corpus entry, a corpus, a source version
+  or a model route. They are filled by what is at hand, never typed into a form.
+- **Eligibility.** A Workflow can start from a context when what is at hand fills every
   required context input. Started from something (`available` not empty), it must also
-  take at least one of those kinds: starting from a document offers the Workflows that take
-  one (F28). With a wanted output, one of its outputs must give it.
+  take at least one of those: starting from a document offers the Workflows that take one
+  (F28). With a wanted output, one of its outputs must give it.
 - **Value sources (D4, without presets):** this run's value, else the context, else the
   Workflow's default, else the step's default. An input with none is missing.
-- **Reasons** are codes with the input and kinds they concern; the web app words them.
+- **Reasons** are codes with the input and types they concern; the web app words them.
 """
 
 from __future__ import annotations
@@ -21,14 +26,17 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.corpus.source_scopes import SegmentType
+from dmw.content.process.datatypes.base_types import (
+    REPRESENTATIONS,
+    BaseType,
+    parameter_base,
+)
+from dmw.content.process.datatypes.type_model import item_class
+from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import (
-    InputTarget,
-    input_target,
-    value_inputs,
+    takes_only_bindings,
 )
-from dmw.content.process.definition_values import DefinitionModel
 from dmw.content.process.flattening import KEY_SEPARATOR
 from dmw.content.process.tools import (
     BooleanParameter,
@@ -38,54 +46,35 @@ from dmw.content.process.tools import (
     ToolParameter,
     parameter_value_problem,
 )
-from dmw.content.process.value_kinds import (
-    DataKind,
-    RouteDataKind,
-    ScalarDataKind,
-    SubjectDataKind,
-    ValueKind,
-    tool_value_kinds,
-    value_problems,
-)
+from dmw.content.process.value_kinds import ItemValue, ValueKind, value_problems
 from dmw.content.process.workflows import WorkflowContent
-from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.kernel.errors import DmwError
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from pydantic import JsonValue
 
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.declarations.model import (
         InputDeclaration,
         OutputDeclaration,
         WorkflowInputDeclaration,
     )
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
-    from dmw.content.process.steps import StepDefinition
-
-CONTEXT_KINDS: Final[frozenset[DataKind]] = frozenset(
-    {*SubjectDataKind, *RouteDataKind, ValueKind.SOURCE_VERSION}
-)
-
-
-class AvailableKind(DefinitionModel):
-    """A kind at hand: what a Thread starts from, or a value an earlier step gave."""
-
-    kind: DataKind
-    segment_type: SegmentType | None = None
-    item_kind: ProjectItemKind | None = None
-
-
-class WantedOutput(DefinitionModel):
-    kind: DataKind
-    item_kind: ProjectItemKind | None = None
 
 
 class ValueSource(StrEnum):
     RUN_VALUE = "run_value"
+    WIRED_OUTPUT = "wired_output"
+    """The output of the earlier step the input is wired to."""
     CONTEXT = "context"
     WORKFLOW_DEFAULT = "workflow_default"
     STEP_DEFAULT = "step_default"
+    WIRED_PENDING = "wired_pending"
+    """The earlier step the input is wired to has not run: it fills the input when it does
+    (Johannes, 27 Oct, point 8)."""
     MISSING = "missing"
 
 
@@ -93,11 +82,11 @@ class DisabledCode(StrEnum):
     """Why Run is disabled."""
 
     MISSING_CONTEXT = "missing_context"
-    """A required context input the kinds at hand do not fill: "Needs a document"."""
+    """A required context input nothing at hand fills: "Needs a document"."""
     MISSING_INPUT = "missing_input"
     """A required input with no value from any source."""
     INVALID_VALUE = "invalid_value"
-    """This run's value does not fit the input's kinds."""
+    """A value does not fit the input's types."""
     UNKNOWN_INPUT = "unknown_input"
     """A value names no input of the Workflow."""
     DOES_NOT_RESOLVE = "does_not_resolve"
@@ -111,7 +100,7 @@ class DisabledCode(StrEnum):
 class DisabledReason:
     code: DisabledCode
     input: str | None
-    kinds: tuple[DataKind, ...]
+    accepts: tuple[TypeRef, ...]
     source: ValueSource | None = None
     """For `invalid_value`: where the value that does not fit came from."""
 
@@ -136,104 +125,121 @@ class Readiness:
         return not self.reasons
 
 
-def is_context_input(declaration: InputDeclaration) -> bool:
-    return all(kind in CONTEXT_KINDS for kind in declaration.kinds)
+def is_context_input(declaration: InputDeclaration, types: TypeModel) -> bool:
+    return takes_only_bindings(declaration, types)
 
 
-def fills(available: AvailableKind, declaration: InputDeclaration) -> bool:
-    """Whether a kind at hand fills the input; a segment must be of the type it names, an
-    item of the item kind it names."""
-    if available.kind not in declaration.kinds:
+def fills(given: GivenType, wanted: TypeRef, types: TypeModel) -> bool:
+    """Whether something at hand fills a type reference (D7): one of its classes is a data
+    type that extends the wanted one, many only where many is taken, of the segment type the
+    reference names, and, of a change set, holding only item classes the reference names. A
+    class with no single base, or none, fills nothing and is filled by nothing."""
+    if types.base_of(wanted.type) is None or not any(
+        types.base_of(iri) is not None and types.is_a(iri, wanted.type) for iri in given.types
+    ):
         return False
-    if available.kind is SubjectDataKind.SEGMENT and declaration.segment_type is not None:
-        return available.segment_type == declaration.segment_type
-    if available.kind is ValueKind.ITEM and declaration.item_kind is not None:
-        return available.item_kind == declaration.item_kind
+    if given.many and not wanted.many:
+        return False
+    if wanted.segment_type is not None and given.segment_type != wanted.segment_type:
+        return False
+    if wanted.holds and given.holds:
+        return all(any(types.is_a(held, kind) for kind in wanted.holds) for held in given.holds)
     return True
 
 
-def filled(available: Iterable[AvailableKind], declaration: InputDeclaration) -> bool:
-    return any(fills(kind, declaration) for kind in available)
+def filled(available: Iterable[GivenType], declaration: InputDeclaration, types: TypeModel) -> bool:
+    return any(
+        fills(given, reference, types) for given in available for reference in declaration.accepts
+    )
 
 
-def gives(outputs: Iterable[OutputDeclaration], wanted: WantedOutput) -> bool:
-    """Whether an output gives the wanted kind. An item of a kind is also given by a change
-    set that may hold such items (a proposal)."""
+def gives(outputs: Iterable[OutputDeclaration], wanted: TypeRef, types: TypeModel) -> bool:
+    """Whether an output may give the wanted type: directly, or as a change set that may
+    hold an item of it (a proposal), which also answers for a subclass or a superclass of
+    what it may hold: a change set of Workflows may propose a review Workflow."""
+    wants_item = types.is_a(wanted.type, BaseType.ITEM_VERSION.value)
     for output in outputs:
-        if output.kind == wanted.kind and (
-            wanted.item_kind is None or wanted.item_kind in output.item_kinds
-        ):
-            return True
-        if (
-            wanted.kind is ValueKind.ITEM
-            and wanted.item_kind is not None
-            and output.kind is ValueKind.CHANGE_SET
-            and wanted.item_kind in output.item_kinds
-        ):
-            return True
+        for produced in output.produces:
+            if fills(GivenType.of(produced), wanted, types):
+                return True
+            if (
+                wants_item
+                and types.base_of(produced.type) is BaseType.CHANGE_SET
+                and any(
+                    types.is_a(held, wanted.type) or types.is_a(wanted.type, held)
+                    for held in produced.holds
+                )
+            ):
+                return True
     return False
 
 
 def step_fits(
     inputs: Iterable[InputDeclaration],
     outputs: Iterable[OutputDeclaration],
-    available: tuple[AvailableKind, ...],
-    wanted: WantedOutput | None,
+    available: tuple[GivenType, ...],
+    wanted: TypeRef | None,
+    types: TypeModel,
 ) -> bool:
-    """Whether the kinds at hand fill every required input of a step that has no default,
+    """Whether what is at hand fills every required input of a step that has no default,
     and the step gives the wanted output (F33, F37)."""
     needed = [item for item in inputs if item.required and item.default is None]
-    return all(filled(available, item) for item in needed) and (
-        wanted is None or gives(outputs, wanted)
+    return all(filled(available, item, types) for item in needed) and (
+        wanted is None or gives(outputs, wanted, types)
     )
 
 
 def workflow_eligible(
     inputs: tuple[WorkflowInputDeclaration, ...],
     outputs: Iterable[OutputDeclaration],
-    available: tuple[AvailableKind, ...],
-    wanted: WantedOutput | None,
+    available: tuple[GivenType, ...],
+    wanted: TypeRef | None,
+    types: TypeModel,
 ) -> bool:
-    """Whether a Workflow can start from the kinds at hand (D3, F28)."""
-    context = [item for item in inputs if is_context_input(item)]
-    if any(item.required and not filled(available, item) for item in context):
+    """Whether a Workflow can start from what is at hand (D3, F28)."""
+    context = [item for item in inputs if is_context_input(item, types)]
+    if any(item.required and not filled(available, item, types) for item in context):
         return False
-    if available and not any(filled(available, item) for item in inputs):
+    if available and not any(filled(available, item, types) for item in inputs):
         return False
-    return wanted is None or gives(outputs, wanted)
+    return wanted is None or gives(outputs, wanted, types)
 
 
-def readiness(
+def readiness(  # noqa: PLR0913 - the type model by keyword
     inputs: tuple[WorkflowInputDeclaration, ...],
-    available: tuple[AvailableKind, ...],
+    available: tuple[GivenType, ...],
     values: Mapping[str, JsonValue],
     step_defaults: Mapping[str, JsonValue],
     workflow_defaults: Mapping[str, JsonValue],
+    *,
+    types: TypeModel,
 ) -> Readiness:
     """Each input's value and its source, and why Run is disabled. `step_defaults` and
     `workflow_defaults`: the step's and the Workflows' default of each destination
     (`<flat step key>.<input>`) that has one, the latter from `workflow_defaults_by_destination`."""
     prepared: list[PreparedInput] = []
     reasons = [
-        DisabledReason(code=DisabledCode.UNKNOWN_INPUT, input=name, kinds=())
+        DisabledReason(code=DisabledCode.UNKNOWN_INPUT, input=name, accepts=())
         for name in values
         if name not in {item.name for item in inputs}
     ]
     for declaration in inputs:
-        source, value = _value_of(declaration, available, values, step_defaults, workflow_defaults)
-        _, default = _default_of(
+        source, value = _value_of(
+            declaration, available, values, step_defaults, workflow_defaults, types=types
+        )
+        _, default = default_of(
             workflow_defaults.get(declaration.destination),
             step_defaults.get(declaration.destination),
         )
         prepared.append(
             PreparedInput(declaration=declaration, source=source, value=value, default=default)
         )
-        if source in _GIVEN_SOURCES and not value_fits(declaration, value):
+        if source in GIVEN_SOURCES and not value_fits(declaration, value, types):
             reasons.append(_reason(DisabledCode.INVALID_VALUE, declaration, source))
         elif source is ValueSource.MISSING and declaration.required:
             code = (
                 DisabledCode.MISSING_CONTEXT
-                if is_context_input(declaration)
+                if is_context_input(declaration, types)
                 else DisabledCode.MISSING_INPUT
             )
             reasons.append(_reason(code, declaration))
@@ -241,25 +247,27 @@ def readiness(
 
 
 def unresolved() -> DisabledReason:
-    return DisabledReason(code=DisabledCode.DOES_NOT_RESOLVE, input=None, kinds=())
+    return DisabledReason(code=DisabledCode.DOES_NOT_RESOLVE, input=None, accepts=())
 
 
-def _value_of(
+def _value_of(  # noqa: PLR0913 - the type model by keyword
     declaration: WorkflowInputDeclaration,
-    available: tuple[AvailableKind, ...],
+    available: tuple[GivenType, ...],
     values: Mapping[str, JsonValue],
     step_defaults: Mapping[str, JsonValue],
     workflow_defaults: Mapping[str, JsonValue],
+    *,
+    types: TypeModel,
 ) -> tuple[ValueSource, JsonValue]:
     if declaration.name in values:
         return ValueSource.RUN_VALUE, values[declaration.name]
-    if filled(available, declaration):
+    if filled(available, declaration, types):
         return ValueSource.CONTEXT, None
     destination = declaration.destination
-    return _default_of(workflow_defaults.get(destination), step_defaults.get(destination))
+    return default_of(workflow_defaults.get(destination), step_defaults.get(destination))
 
 
-def _default_of(
+def default_of(
     workflow_default: JsonValue, step_default: JsonValue
 ) -> tuple[ValueSource, JsonValue]:
     """The default that applies without a run value: the Workflow's, else the step's."""
@@ -273,75 +281,15 @@ def _default_of(
 def _reason(
     code: DisabledCode, declaration: InputDeclaration, source: ValueSource | None = None
 ) -> DisabledReason:
-    return DisabledReason(code=code, input=declaration.name, kinds=declaration.kinds, source=source)
+    return DisabledReason(
+        code=code, input=declaration.name, accepts=declaration.accepts, source=source
+    )
 
 
-_GIVEN_SOURCES: Final = frozenset(
+GIVEN_SOURCES: Final = frozenset(
     {ValueSource.RUN_VALUE, ValueSource.WORKFLOW_DEFAULT, ValueSource.STEP_DEFAULT}
 )
-"""The sources that give a value, which must fit the input's kinds."""
-
-
-@dataclass(frozen=True, slots=True)
-class StepValues:
-    """A step run's input values, checked and resolved (D4, without presets)."""
-
-    values: Mapping[str, JsonValue]
-    """Each slot a value fills: this run's value, else the Workflow's default, else the
-    step's default; a slot an entry or the wiring fills, or with none of these, is left
-    out."""
-    sources: Mapping[str, ValueSource]
-    """Where each of `values` came from."""
-    problems: tuple[DisabledReason, ...]
-
-
-def step_values(
-    definition: StepDefinition,
-    inputs: tuple[InputDeclaration, ...],
-    values: Mapping[str, JsonValue],
-    *,
-    filled_otherwise: frozenset[str],
-    workflow_defaults: Mapping[str, JsonValue],
-) -> StepValues:
-    """A step run's values against the step's declared inputs. Problems: a value for no
-    input or for one no value fills, a value that does not fit, whether this run's or a
-    default (`source` names which), and a required slot that
-    neither a value, `filled_otherwise` (the slots an entry or the Workflow's wiring
-    fills) nor a default fills. `workflow_defaults`: the Workflow's default of each of
-    this step's inputs (`workflow_defaults_at`)."""
-    declared = {item.name: item for item in inputs}
-    takes_values = value_inputs(definition)
-    problems: list[DisabledReason] = []
-    for name in values:
-        declaration = declared.get(name)
-        if declaration is None:
-            problems.append(DisabledReason(code=DisabledCode.UNKNOWN_INPUT, input=name, kinds=()))
-        elif name not in takes_values:
-            problems.append(_reason(DisabledCode.NOT_A_VALUE_INPUT, declaration))
-    resolved: dict[str, JsonValue] = {}
-    sources: dict[str, ValueSource] = {}
-    for declaration in inputs:
-        name = declaration.name
-        if input_target(definition, declaration) is not InputTarget.SLOT:
-            continue
-        if name in values:
-            source, value = ValueSource.RUN_VALUE, values[name]
-        elif name in filled_otherwise:
-            continue
-        else:
-            source, value = _default_of(workflow_defaults.get(name), declaration.default)
-        if source is not ValueSource.MISSING and name in takes_values:
-            if not value_fits(declaration, value):
-                problems.append(_reason(DisabledCode.INVALID_VALUE, declaration, source))
-            resolved[name] = value
-            sources[name] = source
-        elif source is ValueSource.MISSING and declaration.required:
-            problems.append(_reason(DisabledCode.MISSING_INPUT, declaration))
-    return StepValues(
-        values=MappingProxyType(resolved),
-        sources=MappingProxyType(sources),
-        problems=tuple(problems),
-    )
+"""The sources that give a value, which must fit the input's types."""
 
 
 def workflow_defaults_at(
@@ -386,38 +334,101 @@ def workflow_defaults_by_destination(
     )
 
 
-def value_fits(declaration: InputDeclaration, value: JsonValue) -> bool:
-    """Whether a value given for the input fits one of its kinds: a scalar that fits its
-    tool parameter's contract (`tools.parameter_value_problem`, P-2), a value of a value
-    kind, or a reference text for a context kind."""
-    return any(_fits_kind(kind, declaration, value) for kind in declaration.kinds)
+def value_fits(declaration: InputDeclaration, value: JsonValue, types: TypeModel) -> bool:
+    """Whether a value given for the input fits one of its types, by the type's base
+    (`datatypes/base_types.py`): a scalar that fits its tool parameter's contract
+    (`tools.parameter_value_problem`, P-2), a value its value kind's adapter takes, an item
+    of a kind of the type, or a reference text for a binding or a change set. A type that
+    takes many takes a list, each value checked; the list is what the step receives."""
+    return any(
+        _fits_type(reference, declaration, value, types) for reference in declaration.accepts
+    )
 
 
-def _fits_kind(kind: DataKind, declaration: InputDeclaration, value: JsonValue) -> bool:
-    if isinstance(kind, ScalarDataKind):
-        parameter = scalar_parameter(declaration, kind)
-        return parameter is not None and parameter_value_problem(parameter, value) is None
-    if isinstance(kind, ValueKind) and kind in tool_value_kinds():
-        return not value_problems(kind, value)
-    # A context kind, or a value DMW makes itself (`change_set`): a reference text.
+def picked_reference(
+    declaration: InputDeclaration, value: JsonValue, types: TypeModel
+) -> VersionRef | None:
+    """The version reference a person picked for an input of an item type, where the value
+    does not fit as given: the server reads the item it names before the step runs, and
+    refuses one it cannot find (F38). A plan counts it as given; `None` for any other
+    value."""
+    if not isinstance(value, str) or not takes_one_item(declaration, types):
+        return None
+    if value_fits(declaration, value, types):
+        return None
+    try:
+        return VersionRef.parse(value)
+    except DmwError:
+        return None
+
+
+def takes_one_item(declaration: InputDeclaration, types: TypeModel) -> bool:
+    """Whether the input takes one item version: one of its types has the item base
+    (`ItemVersion`, or a class that extends it, such as a Workflow)."""
+    return any(
+        not reference.many
+        and (base := types.base_of(reference.type)) is not None
+        and REPRESENTATIONS[base].value_kind is ValueKind.ITEM
+        for reference in declaration.accepts
+    )
+
+
+def _fits_type(
+    reference: TypeRef, declaration: InputDeclaration, value: JsonValue, types: TypeModel
+) -> bool:
+    base = types.base_of(reference.type)
+    if base is None:
+        return False
+    if reference.many:
+        return isinstance(value, list) and all(
+            _fits_base(base, reference, declaration, element, types) for element in value
+        )
+    return _fits_base(base, reference, declaration, value, types)
+
+
+def _fits_base(
+    base: BaseType,
+    reference: TypeRef,
+    declaration: InputDeclaration,
+    value: JsonValue,
+    types: TypeModel,
+) -> bool:
+    held = REPRESENTATIONS[base]
+    parameter = scalar_parameter(declaration, base)
+    if parameter is not None:
+        return parameter_value_problem(parameter, value) is None
+    if held.value_kind is ValueKind.ITEM:
+        return _fits_item(reference, value, types)
+    if held.value_kind is not None:
+        return not value_problems(held.value_kind, [value] if held.listed else value)
+    # A binding, or a change set DMW makes itself: a reference text.
     return isinstance(value, str) and bool(value)
 
 
-def scalar_parameter(declaration: InputDeclaration, kind: ScalarDataKind) -> ToolParameter | None:
-    """The contract a scalar of `kind` must fit: the input's tool parameter of that type,
-    else a plain parameter of the type; `None` for an `enum` without one, which has no
-    values."""
+def _fits_item(reference: TypeRef, value: JsonValue, types: TypeModel) -> bool:
+    """An item value whose kind's class is the type or extends it. An input of a project
+    subtype (P-18 `types`) is filled by what is at hand (`fills`), not by a value: its
+    classes need the version read."""
+    if value_problems(ValueKind.ITEM, value):
+        return False
+    return types.is_a(item_class(ItemValue.model_validate(value).kind), reference.type)
+
+
+def scalar_parameter(declaration: InputDeclaration, base: BaseType) -> ToolParameter | None:
+    """The contract a scalar of `base` must fit: the input's tool parameter when its type
+    has that base, else a plain parameter of the base; `None` for a base no parameter
+    type has."""
     parameter = declaration.parameter
-    if parameter is not None and ScalarDataKind(parameter.type) is kind:
+    if parameter is not None and parameter_base(parameter.type) is base:
         return parameter
-    return _PLAIN_PARAMETERS.get(kind)
+    return _PLAIN_PARAMETERS.get(base)
 
 
-_PLAIN_PARAMETERS: Final[Mapping[ScalarDataKind, ToolParameter]] = MappingProxyType(
+_PLAIN_PARAMETERS: Final[Mapping[BaseType, ToolParameter]] = MappingProxyType(
     {
-        ScalarDataKind.BOOLEAN: BooleanParameter(type="boolean"),
-        ScalarDataKind.INTEGER: IntegerParameter(type="integer"),
-        ScalarDataKind.NUMBER: NumberParameter(type="number"),
-        ScalarDataKind.STRING: StringParameter(type="string"),
+        BaseType.BOOLEAN: BooleanParameter(type="boolean"),
+        BaseType.INTEGER: IntegerParameter(type="integer"),
+        BaseType.NUMBER: NumberParameter(type="number"),
+        BaseType.TEXT: StringParameter(type="string"),
     }
 )

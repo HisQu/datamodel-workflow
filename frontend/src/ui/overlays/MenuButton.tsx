@@ -24,6 +24,8 @@ export interface MenuItem {
   readonly icon?: ReactNode;
   readonly disabled?: boolean;
   readonly rowAction?: MenuRowAction;
+  /** Extra classes for the entry, such as a highlight that shows where something lives. */
+  readonly className?: string;
 }
 
 export interface MenuSection {
@@ -221,11 +223,11 @@ function MenuRow({ item, stopProps, choose, close }: MenuRowProps) {
   return (
     <div role="none" className="group flex items-center">
       {action.kind === "open" ? (
-        <a {...stopProps(item.id)} href={action.href} target="_blank" rel="noopener" className={ITEM_CLASS} onClick={() => { close(); }}>
+        <a {...stopProps(item.id)} href={action.href} target="_blank" rel="noopener" className={classNames(ITEM_CLASS, item.className)} onClick={() => { close(); }}>
           {content}
         </a>
       ) : (
-        <button {...stopProps(item.id)} type="button" disabled={item.disabled} className={ITEM_CLASS} onClick={() => { choose(action.onSelect); }}>
+        <button {...stopProps(item.id)} type="button" disabled={item.disabled} className={classNames(ITEM_CLASS, item.className)} onClick={() => { choose(action.onSelect); }}>
           {content}
         </button>
       )}

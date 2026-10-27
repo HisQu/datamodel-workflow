@@ -13,9 +13,10 @@ export interface SidePaneFrame {
  * the second pane's route, and the address carries it as `split`.
  *
  * The owner's state leads, the address follows: a link inside the main pane names only that
- * pane's path, and the owner adds `split` back. Only `closed` closes the split. A new
- * `split` in the address (Back, a pasted link, swap) opens or replaces the second pane; the
- * path the frame reported itself never reloads it.
+ * pane's path, and the owner adds `split` back. Only the owner's closing navigation closes
+ * the split: it carries the close with it, so a draft guard that stops it leaves the split
+ * as it was. A new `split` in the address (Back, a pasted link, swap) opens or replaces the
+ * second pane; the path the frame reported itself never reloads it.
  */
 export interface SplitState {
   readonly side: AppPath | null;
@@ -29,11 +30,10 @@ export interface SplitState {
 }
 
 export type SplitEvent =
-  /** The address's `split` differs from the one last read. */
-  | { readonly type: "addressRead"; readonly side: AppPath | null }
+  /** The address's `split` differs from the one last read; `closing` when the owner's close navigated there. */
+  | { readonly type: "addressRead"; readonly side: AppPath | null; readonly closing: boolean }
   /** The frame went to `path` by itself: a link, its Back button, a command it was sent. */
   | { readonly type: "frameReported"; readonly path: AppPath }
-  | { readonly type: "closed" }
   | { readonly type: "activated"; readonly pane: PaneId };
 
 export function initialSplitState(addressSide: AppPath | null): SplitState {
@@ -51,8 +51,8 @@ export function nextSplitState(state: SplitState, event: SplitEvent): SplitState
     case "addressRead": {
       const { side } = event;
       if (side === null) {
-        // A link in the main pane dropped `split`; the owner writes it back.
-        return { ...state, addressSide: null };
+        // The owner's close, or a link in the main pane that dropped `split`, which the owner writes back.
+        return event.closing ? { side: null, addressSide: null, reported: null, frame: null, active: "main" } : { ...state, addressSide: null };
       }
       if (side === state.reported && state.frame !== null) {
         return { ...state, side, addressSide: side };
@@ -63,9 +63,6 @@ export function nextSplitState(state: SplitState, event: SplitEvent): SplitState
       return state.side === null || state.frame === null
         ? state
         : { ...state, side: event.path, reported: event.path, frame: state.frame.running ? state.frame : { ...state.frame, running: true } };
-    case "closed":
-      // `addressSide` stays until the address drops `split`, so the old address can't reopen it.
-      return { ...state, side: null, reported: null, frame: null, active: "main" };
     case "activated":
       return state.active === event.pane || (event.pane === "side" && state.side === null) ? state : { ...state, active: event.pane };
   }

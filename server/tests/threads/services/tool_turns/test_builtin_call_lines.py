@@ -33,6 +33,13 @@ def test_builtin_output_has_a_single_line_in_each_language(tool: str) -> None:
         "report": output({"status": "pass"}, ValueKind.CHECK_REPORT),
         "plan": output({"content": {"content": {"units": ["fictional-unit"]}}}),
         "assembly": output({"content": {"content": {"complete": True}}}),
+        "publication": output(
+            "Release 2 stays in DMW: it was not asked to go to ResearchSpace.", ValueKind.TEXT
+        ),
+        "release": output(
+            {"dataset_id": "fictional-dataset", "version": 2, "title": "Fictional"},
+            ValueKind.RELEASE,
+        ),
     }
     line = builtin_call_line(tool, outputs)
     assert line is not None

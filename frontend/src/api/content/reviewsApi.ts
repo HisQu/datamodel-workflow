@@ -1,15 +1,15 @@
-import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readObject, readString } from "../http/jsonDecoding";
-import { readReview, readReviewListEntry, type Review, type ReviewListEntry } from "./reviewDecoders";
+import { jsonBody, requestJson } from "../http/httpClient";
+import { readObject, readString } from "../http/jsonDecoding";
+import { readReview, type Review } from "./reviewDecoders";
 import type { VersionBump } from "./versionDecoders";
 
 /**
  * Reviews of change sets (`docs/components/reviews.md`): read one, decide on exactly the
- * head the curator saw, merge with an acknowledgement of what is open, and list them.
+ * head the curator saw, and merge with an acknowledgement of what is open. Lists come with
+ * the inbox (`reviewCollaborationApi`).
  * Every write names the head, so a decision on a head that moved is refused as stale.
  */
 
-export type ReviewListView = "open" | "to_review" | "merged";
 export type DecisionRequestKind = "approve" | "request_changes" | "scrap";
 
 export interface MergeAcknowledgement {
@@ -92,15 +92,3 @@ export function resubmitChangeSet(changeSetId: string, reason: string): Promise<
   });
 }
 
-export function listReviews(
-  projectId: string,
-  view: ReviewListView,
-  signal?: AbortSignal,
-): Promise<readonly ReviewListEntry[]> {
-  return requestJson({
-    method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/reviews`, { view }),
-    signal,
-    decodeResponse: (body) => readArray(body, "reviews", readReviewListEntry),
-  });
-}

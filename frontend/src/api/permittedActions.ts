@@ -20,6 +20,10 @@ const PERMITTED_ACTIONS = enumMembers<PermittedAction>({
   review_change: true,
   read_repository: true,
   push_repository: true,
+  make_release: true,
+  keep_project_memory: true,
+  edit_project_memory: true,
+  approve_project_memory: true,
   manage_server_keys: true,
   manage_installation: true,
 });

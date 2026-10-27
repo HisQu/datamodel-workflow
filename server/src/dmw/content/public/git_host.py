@@ -9,7 +9,9 @@ from dmw.content.git_host.model import (
     Pusher,
     RefOrigin,
     RefUpdated,
+    UpstreamLease,
 )
+from dmw.content.git_host.ports import UpstreamCredentials
 from dmw.content.git_host.smart_http import GitHttpAnswer, GitHttpRequest, GitSmartHttp
 from dmw.content.git_host.source_connections import (
     ConnectionState,
@@ -70,6 +72,8 @@ __all__ = [
     "UpdateRequest",
     "UpdateRequestState",
     "UploadedFile",
+    "UpstreamCredentials",
+    "UpstreamLease",
     "WorkspaceService",
     "WorkspaceView",
     "device_branch",

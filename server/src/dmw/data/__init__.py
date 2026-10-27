@@ -93,7 +93,7 @@ from dmw.data.knowledge.researchspace.ports import (
 )
 from dmw.data.knowledge.researchspace.service import PublishingView
 from dmw.data.knowledge.services.datasets import DatasetView, VersionRequest
-from dmw.data.knowledge.services.extractions import RecordedExtraction
+from dmw.data.knowledge.services.extractions import AcceptedInstanceData, RecordedExtraction
 from dmw.data.knowledge.services.releases import ReleaseView
 from dmw.data.knowledge.store.ports import SolutionTable
 from dmw.data.module import DataModule, build_check_engine, open_data_module
@@ -102,6 +102,7 @@ from dmw.data.native_workers import NativeComponentUnavailableError, NativeThrea
 __all__ = [
     "DATA_CURATABLE_ITEM_KINDS",
     "KNOWLEDGE_DATA_CURATION_KIND",
+    "AcceptedInstanceData",
     "Admission",
     "AdmissionState",
     "AgentGeneration",

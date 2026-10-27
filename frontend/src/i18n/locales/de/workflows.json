@@ -49,6 +49,13 @@
       "other": "Kürzung {{method}}@{{version}}."
     },
     "contextWindow": "Braucht einen Kontext von {{count}} Tokens.",
+    "find": {
+      "button": "Artefakt finden…",
+      "search": "Artefakte durchsuchen",
+      "unused": "Kein Schritt dieses Workflows liest oder schreibt es.",
+      "usedBy_one": "Genutzt von Schritt {{steps}}.",
+      "usedBy_other": "Genutzt von den Schritten {{steps}}."
+    },
     "from": "aus {{step}}.{{part}}",
     "grantedWithSkills": "mit Skills",
     "intro": "Je Schritt: was er liest und schreibt, wie, und was in den Kontext eines Agenten gelangt. Größen gelten für die neueste Inhaltsversion; Tokens sind geschätzt, mit 4 Zeichen je Token.",
@@ -78,6 +85,7 @@
     },
     "loading": "Was die Schritte lesen, wird ermittelt…",
     "names": {
+      "accepted_instance_data": "Die angenommenen Instanzdaten des Projekts",
       "competency_questions": "Kompetenzfragen",
       "few_shot_examples": "Few-shot-Beispiele",
       "ontology_terms": "Ontologiebegriffe",
@@ -116,6 +124,7 @@
       "corpus": "Korpus",
       "earlier_step": "Früherer Schritt",
       "examples": "Beispiele",
+      "knowledge_data": "Wissensdaten",
       "label_list": "Labelliste",
       "model": "Datenmodell",
       "process_items": "Prozesselemente",
@@ -172,7 +181,6 @@
   },
   "details": {
     "after": "{{start}}, nach Schritt {{step}}",
-    "askNamed": "Den Agenten zu {{name}} fragen",
     "budget": "Höchstens {{count, number}} Eingabe-Tokens.",
     "capabilities": {
       "reasoning": "Reasoning",
@@ -183,9 +191,7 @@
     "contextWindow": "einen Kontext von {{count, number}} Tokens",
     "corpus": "das Korpus",
     "earlierResults": "frühere Ergebnisse dieses Threads",
-    "edit": "Bearbeiten …",
     "editNamed": "{{name}} bearbeiten",
-    "editsProposed": "Änderungen werden als Änderungssatz zur Prüfung vorgeschlagen.",
     "entry": "Der bearbeitete Eintrag",
     "fromStep": "aus Schritt {{step}}, {{part}}",
     "givesAnnotations": {
@@ -335,26 +341,33 @@
     "new": "Etwas Neues anlegen",
     "newHint": "Ein Schritt, Skill, Artefakt oder eine Labelliste öffnet sein Formular; ein Workflow, Prompt oder Werkzeug wird mit dem Agenten geschrieben. Jedes wird in einem Änderungssatz zur Prüfung vorgeschlagen."
   },
+  "inputCard": {"edit": "Bearbeiten", "version": "Version {{version}}"},
+  "layout": {
+    "help": {
+      "horizontal": "Die Hauptlinie von links nach rechts, ihre Eingaben darüber",
+      "vertical": "Die Hauptlinie links von oben nach unten, ihre Eingaben daneben: für Telefone und die geteilte Ansicht"
+    },
+    "options": {"horizontal": "Waagerecht", "vertical": "Senkrecht"}
+  },
   "legend": {
     "help": "Was jedes Zeichen bedeutet",
     "label": "Was die Zeichen bedeuten",
     "meanings": {
-      "dataType": "Was der Anschluss nimmt oder gibt, etwa Text oder Annotationen, in Worten. „Typ nicht deklariert“ heißt: Die Definition des Schritts nennt keinen.",
-      "optional": "Der Schritt kann ohne Wert für diese Eingabe laufen.",
+      "inputNeed": "Durchgezogener Rand: Ein Wert muss vorliegen, bevor der Schritt läuft; ein Standardwert kann ihn liefern. Gepunktet: Der Schritt läuft auch ohne.",
       "passesResult": "Die Ausgabe eines früheren Schritts füllt diese Eingabe. Die Linie trägt einen Wert.",
+      "portLabel": "Wofür der Anschluss da ist, dann in Worten, was er nimmt oder gibt, etwa Text oder Annotationen. „Typ nicht deklariert“: Die Definition des Schritts nennt keinen.",
       "readsSaved": "Eine gespeicherte oder vorbereitete Eingabe aus der Reihe darüber füllt diese Eingabe. Auch das sind Daten.",
-      "required": "Ein Wert muss vorliegen, bevor der Schritt laufen kann. Ein Standardwert kann ihn liefern.",
       "then": "Dieser Schritt folgt auf jenen. Die Linie übergibt keinen Wert.",
       "unused": "Nichts in diesem Workflow nutzt diese Ausgabe. Die Ausgabe fehlt nicht, und der Schritt ist nicht optional.",
       "waitsForRun": "Dieser Schritt startet erst, wenn Sie Ausführen wählen. Seine Datenlinien behalten ihren eigenen Stil."
     },
-    "rule": "Kreise sind Anschlüsse. Pfeile zeigen die Richtung. Kreuzungen verbinden nicht. Laufzustände tragen beschriftete Abzeichen.",
+    "portSample": "corpus · Text",
+    "rule": "Kreise sind Anschlüsse. Pfeile zeigen die Richtung. Kreuzungen verbinden nicht.",
     "samples": {
-      "dataType": "Datentyp",
-      "optional": "Optionale Eingabe",
+      "inputNeed": "Erforderliche, optionale Eingabe",
       "passesResult": "Übergibt ein Ergebnis",
+      "portLabel": "Name · Datentyp",
       "readsSaved": "Liest eine gespeicherte Eingabe",
-      "required": "Erforderliche Eingabe",
       "then": "Dann",
       "unused": "Ausgabe später nicht genutzt",
       "waitsForRun": "Wartet auf Ausführen"
@@ -372,17 +385,43 @@
     "builtInTool": "Eingebautes Werkzeug {{tool}}",
     "collapse": "Zuklappen",
     "collapseNamed": "{{name}} zuklappen",
-    "dataKinds": {
-      "boolean": "Ja oder nein",
-      "corpus": "Korpus",
-      "document": "Dokument",
-      "document_set": "Dokumentmenge",
-      "enum": "Einer von festen Werten",
-      "integer": "Ganzzahl",
-      "model": "Modell",
-      "number": "Zahl",
-      "segment": "Segment",
-      "string": "Textwert"
+    "dataTypes": {
+      "AgentStep": "Agentenschritt",
+      "Annotation": "Annotation",
+      "Artifact": "Artefakt",
+      "Boolean": "Ja oder nein",
+      "ChangeSet": "Änderungssatz",
+      "CheckReport": "Prüfbericht",
+      "Choice": "Auswahl",
+      "Corpus": "Korpus",
+      "CorpusEntry": "Korpuseintrag",
+      "CorpusImport": "Korpusimport",
+      "DerivedData": "Abgeleitete Daten",
+      "Document": "Dokument",
+      "ExtractionResult": "Extrahierte Instanzdaten",
+      "HtmlPage": "HTML-Seite",
+      "HumanStep": "Personenschritt",
+      "Integer": "Ganzzahl",
+      "ItemVersion": "Element",
+      "LabelList": "Labelliste",
+      "ModelRoute": "Modell",
+      "Number": "Zahl",
+      "OntologyModule": "Ontologiemodul",
+      "Prompt": "Prompt",
+      "RankedReference": "Gewichteter Verweis",
+      "Release": "Veröffentlichung",
+      "ReleaseRequest": "Veröffentlichungsanfrage",
+      "Segment": "Segment",
+      "Skill": "Skill",
+      "SourceVersion": "Quellversion",
+      "Step": "Schritt",
+      "TermCard": "Begriffskarte",
+      "Text": "Text",
+      "TextUnit": "Texteinheit",
+      "Tool": "Werkzeug",
+      "ToolStep": "Werkzeugschritt",
+      "Workflow": "Workflow",
+      "WorkspaceFile": "Arbeitsbereichsdatei"
     },
     "expand": "Aufklappen",
     "expandNamed": "{{name}} aufklappen",
@@ -402,11 +441,16 @@
       "fewShot_other": "Höchstens {{count}} Beispiele",
       "instanceData": "Schreibt Instanzdaten zur Prüfung",
       "itemWhole": "Wird ganz gelesen",
+      "keepMemory": "Eine Person behält die Passagen als Erinnerung",
       "labels_one": "{{count}} Label",
       "labels_other": "{{count}} Labels",
+      "proposeChange": "Bearbeiten und als Änderungssatz speichern",
       "questions_one": "{{count}} Frage",
       "questions_other": "{{count}} Fragen",
+      "releasePart": "Füllt die Veröffentlichung aus: {{part}}",
       "review": "Korrigieren und bestätigen, Kommentar optional",
+      "reviewChangeSet": "Kuratierende entscheiden über den Änderungssatz",
+      "reviewMemory": "Wer bestätigen darf, bestätigt oder verwirft die Erinnerung",
       "reviewWithComment": "Korrigieren und bestätigen, mit Kommentar",
       "subWorkflow_one": "{{count}} Schritt: {{steps}}",
       "subWorkflow_other": "{{count}} Schritte: {{steps}}",
@@ -445,6 +489,7 @@
     "openProducerThreadNamed": "Thread öffnen, der {{name}} erstellt hat",
     "port": {
       "empty": "(leer)",
+      "many": "Mehrere: {{type}}",
       "needs": {
         "optional": "Optional",
         "required": "Erforderlich",
@@ -459,6 +504,11 @@
       "used": "ein späterer Schritt nutzt sie"
     },
     "projectTool": "Projektwerkzeug",
+    "releaseParts": {
+      "metadata": "Titel, Lizenz und Beschreibung",
+      "what": "was hineinkommt",
+      "where": "wohin sie geht"
+    },
     "results": {
       "annotations": "Annotationen",
       "change_set": "Änderungssatz",

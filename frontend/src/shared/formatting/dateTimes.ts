@@ -6,6 +6,11 @@ export function formatDateTime(isoText: string, language: string | undefined): s
   return formatIso(isoText, language, { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** Weekday and time, for moments within the next days (when a snoozed Thread wakes, F44). */
+export function formatWeekdayTime(isoText: string, language: string | undefined): string {
+  return formatIso(isoText, language, { weekday: "short", hour: "numeric", minute: "2-digit" });
+}
+
 /** The day only, for facts whose time of day does not matter (when a capability was observed). */
 export function formatDate(isoText: string, language: string | undefined): string {
   return formatIso(isoText, language, { dateStyle: "medium" });

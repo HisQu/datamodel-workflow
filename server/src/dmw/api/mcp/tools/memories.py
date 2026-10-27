@@ -21,7 +21,7 @@ from dmw.api.mcp.tool_framework import (
 )
 from dmw.kernel.ids import MemoryId
 from dmw.kernel.refs import ThreadEntryRef
-from dmw.threads import MemoryDraft, MemoryScope, SourceDraft
+from dmw.threads import MemoryAttachment, MemoryDraft, MemoryScope, SourceDraft
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
@@ -210,7 +210,8 @@ class SaveMemory(TypedTool[SaveMemoryInput]):
         "again, never secrets. Depending on the project it is kept at once or waits for a "
         "person."
     )
-    action: ClassVar[Action | None] = Action.COMMENT
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+    """The memories service decides by scope: the project's keep rule, or reading."""
     call_line: ClassVar[CallLine | None] = CallLine(
         en="Saved a memory → {state:status}",
         de="Erinnerung gespeichert → {state:status}",
@@ -263,7 +264,13 @@ class SaveMemory(TypedTool[SaveMemoryInput]):
             ),
             reason=arguments.reason,
             replaces=MemoryId.parse(arguments.replaces) if arguments.replaces else None,
+            attached_to=MemoryAttachment(
+                thread_id=context.loaded.thread.thread_id,
+                step_key=context.active.request.step_key,
+            ),
         )
+        # Its own small Thread: a proposal waits there for a person (ADR-0031 D5).
+        memory = await context.threads.memory_threads.ensure_keep_thread(memory)
         return ToolResult(
             output=SaveMemoryOutput(memory_id=str(memory.memory_id), state=memory.state.value),
             recorded_arguments={

@@ -29,6 +29,7 @@ from dmw.content.process.definition_values import (
     KeyName,
     LocalName,
     VersionRefText,
+    is_unset,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.requirements import (
@@ -286,8 +287,77 @@ class WorkspaceFileResponse(DefinitionModel):
     """The file name must end with one of these, compared without case."""
 
 
+class ReviewChangeSetResponse(DefinitionModel):
+    """Curators review the change set the input `input` names (ADR-0026-D2): each answers
+    approve, request changes, scrap or merge on its exact head, through module B's review
+    rules. The step settles on a merge, a send-back or a scrap; a send-back makes the step
+    that produced the change set due again."""
+
+    kind: Literal["review_change_set"]
+    input: KeyName
+
+
+class ProposeChangeResponse(DefinitionModel):
+    """The participant edits in the step's view, today's form or editor, and answers with
+    the change set they saved (ADR-0031 D2, built provisionally, awaiting acceptance). The
+    part `result` is that change set; the review step after it decides it."""
+
+    kind: Literal["propose_change"]
+
+
+class ReleasePart(StrEnum):
+    """The parts of a release, one person step each, as the release dialog's pages were."""
+
+    WHAT = "what"
+    """The model version and the accepted results."""
+    METADATA = "metadata"
+    WHERE = "where"
+    """Whether the release goes to the installation's ResearchSpace."""
+
+
+class ReleasePartResponse(DefinitionModel):
+    """The participant fills one part of a release (ADR-0026 slice 3b, Johannes 27 Oct): the
+    step's view is that part's form, and the answer's `result` is the whole
+    `release_request` with this part filled. Every part after the first reads the request so
+    far from the input `input` and keeps what it holds."""
+
+    kind: Literal["release_part"]
+    part: ReleasePart
+    input: KeyName | None = None
+
+
+class KeepMemoryResponse(DefinitionModel):
+    """The participant keeps the passages the step's inputs name as a memory, with a title,
+    an optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,
+    awaiting acceptance). Module C creates it through its memories service; the part
+    `result` names the memory. A memory active at once ends the Workflow; a proposed one
+    waits for the review step after it."""
+
+    kind: Literal["keep_memory"]
+    origin: KeyName | None = Field(default=None, exclude_if=is_unset)
+    """The input that names where the memory is kept from: a Thread ID, with `/<step key>`
+    when it is kept from a step. `None`: no origin is recorded."""
+
+
+class ReviewMemoryResponse(DefinitionModel):
+    """A participant who may approve confirms or discards the proposed memory the input
+    `input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or
+    `discard`, applied through module C's memories service."""
+
+    kind: Literal["review_memory"]
+    input: KeyName
+
+
 type HumanResponse = Annotated[
-    TextResponse | ChoiceResponse | ReviewOutputResponse | WorkspaceFileResponse,
+    TextResponse
+    | ChoiceResponse
+    | ReviewOutputResponse
+    | WorkspaceFileResponse
+    | ReviewChangeSetResponse
+    | ProposeChangeResponse
+    | ReleasePartResponse
+    | KeepMemoryResponse
+    | ReviewMemoryResponse,
     Field(discriminator="kind"),
 ]
 
@@ -311,11 +381,45 @@ class HumanStepDefinition(DefinitionModel):
 
     @model_validator(mode="after")
     def _reviewed_input_is_declared(self) -> Self:
-        if (
-            isinstance(self.response, ReviewOutputResponse)
-            and self.response.input not in self.inputs
+        response = self.response
+        if isinstance(response, ReleasePartResponse):
+            return self._release_input_is_declared(response)
+        named = (
+            response.origin
+            if isinstance(response, KeepMemoryResponse)
+            else response.input
+            if isinstance(
+                response, ReviewOutputResponse | ReviewChangeSetResponse | ReviewMemoryResponse
+            )
+            else None
+        )
+        if named is None:
+            return self
+        slot = self.inputs.get(named)
+        if slot is None:
+            message = f"{response.kind} reads input '{named}', which is not declared"
+            raise ValueError(message)
+        if isinstance(response, ReviewChangeSetResponse) and tuple(slot.accepts) != (
+            ValueKind.CHANGE_SET,
         ):
-            message = f"review_output reads input '{self.response.input}', which is not declared"
+            message = (
+                f"review_change_set reads input '{response.input}', which must accept change_set"
+            )
+            raise ValueError(message)
+        return self
+
+    def _release_input_is_declared(self, response: ReleasePartResponse) -> Self:
+        if response.part is ReleasePart.WHAT:
+            if response.input is not None:
+                message = "release_part 'what' starts the release, so it reads no input"
+                raise ValueError(message)
+            return self
+        slot = self.inputs.get(response.input) if response.input is not None else None
+        if slot is None or tuple(slot.accepts) != (ValueKind.RELEASE_REQUEST,):
+            message = (
+                f"release_part '{response.part.value}' reads the release so far from an input "
+                "that accepts release_request"
+            )
             raise ValueError(message)
         return self
 
@@ -328,8 +432,21 @@ class HumanStepDefinition(DefinitionModel):
             parts[OutputPartName.CHOICE.value] = frozenset({ValueKind.CHOICE})
         elif isinstance(self.response, ReviewOutputResponse):
             parts[OutputPartName.RESULT.value] = frozenset(self.inputs[self.response.input].accepts)
+        elif isinstance(self.response, ReviewChangeSetResponse):
+            # The decision, and the change set at the head it was made on.
+            parts[OutputPartName.CHOICE.value] = frozenset({ValueKind.CHOICE})
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.CHANGE_SET})
         elif isinstance(self.response, WorkspaceFileResponse):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.WORKSPACE_FILE})
+        elif isinstance(self.response, ProposeChangeResponse):
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.CHANGE_SET})
+        elif isinstance(self.response, ReleasePartResponse):
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.RELEASE_REQUEST})
+        elif isinstance(self.response, KeepMemoryResponse):
+            # SEAM(types-ontology): the memory's ID as text until ADR-0032 reserves `Memory`.
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.TEXT})
+        elif isinstance(self.response, ReviewMemoryResponse):
+            parts[OutputPartName.CHOICE.value] = frozenset({ValueKind.CHOICE})
         return MappingProxyType(parts)
 
 

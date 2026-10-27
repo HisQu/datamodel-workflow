@@ -8,18 +8,14 @@ and the kind of each output, and a Workflow binds a part to a slot only if the k
 Where each kind goes when a tool step produces it is explicit (`OUTPUT_DESTINATIONS`,
 Q-43): values stay in the Thread log, content annotations and proposed items go into
 change sets of project content, a corpus import goes into a change set of the Thread's
-corpus (Q-30), and derived data stays on the host's PC with only its manifest in the log.
-Agent steps keep their routes (W-6; extraction annotations go to module D through the
-knowledge handoff).
+corpus (Q-30), derived data stays on the host's PC with only its manifest in the log, and
+an HTML page stays in the log, its uploaded file kept by module C. Agent steps keep their
+routes (W-6; extraction annotations go to module D through the knowledge handoff).
 
-`DataKind` is ADR-0032's one closed set of what a step or Workflow input or output can be
-(D1; built provisionally, awaiting acceptance). It is `ValueKind` together with three
-small groups of other things an input names: the subjects a Thread is bound to, a model
-route, and the scalars of tool parameters. They stay apart from `ValueKind`, not as new
-members of it, because they are no values a step part holds: a subject is a binding a
-selector reads, and a scalar is a tool parameter (P-2). So a slot or a tool output still
-names only a `ValueKind`, and the type checker keeps it that way. No member of one group
-renames a member of another; `item` is `ValueKind.ITEM`. Adding a kind is a change here.
+A value kind is a stored short name: slots and tools name what they take and give by it,
+and Thread log values record it. What a step or Workflow input or output can be is an open
+data type of the process vocabulary (ADR-0032 D1); each value kind means one of its base
+types (`datatypes/base_types.py`), and the adapters here check those bases' values.
 """
 
 from __future__ import annotations
@@ -40,6 +36,7 @@ from pydantic import (
 
 from dmw.content.domain.segmentation import SegmentationConfiguration
 from dmw.content.process.definition_values import DefinitionModel, VersionRefText
+from dmw.content.process.release_values import ReleaseRequestValue, ReleaseValue
 from dmw.content.project.item_kinds import ProjectItemKind
 
 if TYPE_CHECKING:
@@ -82,44 +79,14 @@ class ValueKind(StrEnum):
     """One commit of a hosted source, `<collection id>@<commit>`, with the paths a tool
     reads. The connector materialises exactly that commit's selected files and checks the
     commit ID before the run (ADR-0022)."""
-
-
-class SubjectDataKind(StrEnum):
-    """What a Thread works on: its bindings, which selectors read (W-5, ADR-0032 D1)."""
-
-    DOCUMENT = "document"
-    SEGMENT = "segment"
-    """A segment of a document; an input may name the segment type it takes."""
-    DOCUMENT_SET = "document_set"
-    """Several entries of the bound corpus: the Thread's selection (W-15)."""
-    CORPUS = "corpus"
-    """The bound corpus version as a whole."""
-
-
-class RouteDataKind(StrEnum):
-    MODEL = "model"
-    """An agent or API route (F32)."""
-
-
-class ScalarDataKind(StrEnum):
-    """The types of tool parameters (P-2): `tools.py` names its parameter models by them."""
-
-    STRING = "string"
-    INTEGER = "integer"
-    NUMBER = "number"
-    BOOLEAN = "boolean"
-    ENUM = "enum"
-
-
-type DataKind = ValueKind | SubjectDataKind | RouteDataKind | ScalarDataKind
-"""What an input or output of a step or Workflow can be (ADR-0032 D1)."""
-
-DATA_KIND_GROUPS: Final = (ValueKind, SubjectDataKind, RouteDataKind, ScalarDataKind)
-
-
-def data_kinds() -> tuple[DataKind, ...]:
-    """Every data kind, group by group."""
-    return tuple(kind for group in DATA_KIND_GROUPS for kind in group)
+    RELEASE_REQUEST = "release_request"
+    """What a release is made of, filled step by step (`release_values.py`, ADR-0026 slice
+    3b): the model version and the accepted results, then the metadata, then where it goes."""
+    RELEASE = "release"
+    """A dataset version a release step made: `{dataset_id, version, title}`."""
+    HTML_PAGE = "html_page"
+    """A static HTML page a tool rendered, as an uploaded file the server keeps with the
+    output: `{title, page}`. The web app shows it only in a sandboxed frame."""
 
 
 class OutputDestination(StrEnum):
@@ -154,6 +121,9 @@ OUTPUT_DESTINATIONS: Final[Mapping[ValueKind, OutputDestination]] = MappingProxy
         ValueKind.WORKSPACE_FILE: OutputDestination.THREAD_LOG,
         ValueKind.CORPUS_IMPORT: OutputDestination.CORPUS_CHANGE_SET,
         ValueKind.SOURCE_VERSION: OutputDestination.THREAD_LOG,
+        ValueKind.RELEASE_REQUEST: OutputDestination.THREAD_LOG,
+        ValueKind.RELEASE: OutputDestination.THREAD_LOG,
+        ValueKind.HTML_PAGE: OutputDestination.THREAD_LOG,
     }
 )
 """For tool step outputs. An `item` output a step `propose`s goes to a change set instead
@@ -273,6 +243,14 @@ class CorpusImportValue(DefinitionModel):
     """A new segmentation for the corpus with this import, or `None` to keep its own."""
 
 
+class HtmlPageValue(DefinitionModel):
+    """A page a tool rendered for people to read, such as a viewer's snapshot of data."""
+
+    title: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    page: UploadedFile
+    """One self-contained UTF-8 HTML document."""
+
+
 @dataclass(frozen=True, slots=True)
 class ValueUpload:
     """A kind whose bulk is a file the connector uploads (P-7): the tool writes
@@ -284,7 +262,10 @@ class ValueUpload:
 
 
 UPLOADED_VALUE_KINDS: Final[Mapping[ValueKind, ValueUpload]] = MappingProxyType(
-    {ValueKind.CORPUS_IMPORT: ValueUpload(field="documents", media_type="application/x-ndjson")}
+    {
+        ValueKind.CORPUS_IMPORT: ValueUpload(field="documents", media_type="application/x-ndjson"),
+        ValueKind.HTML_PAGE: ValueUpload(field="page", media_type="text/html"),
+    }
 )
 
 
@@ -308,6 +289,9 @@ _VALUE_ADAPTERS: Final[Mapping[ValueKind, TypeAdapter[object]]] = MappingProxyTy
         ValueKind.DERIVED: TypeAdapter(DerivedDataReference),
         ValueKind.WORKSPACE_FILE: TypeAdapter(WorkspaceFileValue),
         ValueKind.CORPUS_IMPORT: TypeAdapter(CorpusImportValue),
+        ValueKind.RELEASE_REQUEST: TypeAdapter(ReleaseRequestValue),
+        ValueKind.RELEASE: TypeAdapter(ReleaseValue),
+        ValueKind.HTML_PAGE: TypeAdapter(HtmlPageValue),
     }
 )
 """`change_set` values are made by DMW itself (`propose_change_set`, a step's `propose`);

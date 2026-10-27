@@ -52,7 +52,7 @@
     },
     "corpusMoved": "Das Korpus hat eine neuere Version als die, für die dieser Import geplant wurde; er kann nicht übernommen werden. Verwirf ihn und führe den Import erneut aus.",
     "counts": "{{added}} added | {{modified}} changed | {{removed}} removed | {{unchanged}} unchanged",
-    "decision": "Deine Entscheidung als Kuratorin oder Kurator des Korpus",
+    "decision": "Ihre Entscheidung als Kuratorin oder Kurator des Korpus",
     "diffContext": "{{prefix}} unchanged characters before; {{suffix}} after",
     "documentText": "Whole document text",
     "documents_one": "{{count}} Dokument",

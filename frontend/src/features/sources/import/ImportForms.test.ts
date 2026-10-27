@@ -14,21 +14,26 @@ import ImportForms from "./ImportForms";
 import LocalImportForm from "./LocalImportForm";
 
 const corpus = { corpusId: "corpus", name: "Fictional plays", latestVersion: { collectionId: "corpus", commit: "v1" }, segmentation: {} };
-const fixture = vi.hoisted(() => ({ permissions: new Set<string>() }));
+const fixture = vi.hoisted(() => ({ permissions: new Set<string>(), repository: "public" }));
 vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({ selectedProjectId: "project" }),
   chosenProjectPermits: (_projects: unknown, action: string) => fixture.permissions.has(action),
 }));
+// The field's help link opens help as Personal preferences say; their defaults will do.
+vi.mock("../../profile/preferences/userPreferences", async () => {
+  const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
+  return { useUserPreferences: () => ({ preferences: DEFAULT_USER_PREFERENCES }) };
+});
 vi.mock("../corpus/corpusSelectionContext", () => ({
   useCorpusSelection: () => ({ corpora: { status: "loaded", value: [corpus] }, selectedCorpus: corpus, selectCorpus: vi.fn(), reloadCorpora: vi.fn() }),
 }));
 vi.mock("../../../api/content/workflowsApi", () => ({
   gainNewProjectLibraries: vi.fn(() => Promise.resolve("content@v")),
   listWorkflows: vi.fn(() => Promise.resolve({ version: "content@v", workflows: [
-    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true },
+    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputKinds: [] },
     // Listed first, as an older library converter is; the project's bindings don't name it.
-    { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false },
-    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true },
+    { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false, outputKinds: [] },
+    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, outputKinds: [] },
   ] })),
 }));
 vi.mock("../../workflows/data/processCatalogue", () => ({
@@ -45,7 +50,7 @@ vi.mock("../connections/sourceConnectionsApi", () => ({
   listSourceConnections: vi.fn(() => Promise.resolve([{
     connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "c".repeat(40), upstreamAt: null, imported: null, importedAt: null,
       requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }] },
-    thread: { state: "live", connectorOnline: true },
+    thread: { status: "working", connectorOnline: true },
   }])),
   requestSourceUpdate: vi.fn(() => Promise.resolve()),
 }));
@@ -53,6 +58,13 @@ vi.mock("../../../api/content/hostingApi", () => ({
   readUploadWorkflow: vi.fn(() => Promise.resolve(null)),
   uploadDocuments: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: true, commit: "c".repeat(40), fileCount: 2 })),
   importFromCloud: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "letters", connectionId: "connection" })),
+}));
+vi.mock("../../../api/externalConnectionsApi", () => ({
+  beginConnect: vi.fn(() => Promise.resolve("https://github.example.invalid/login/oauth/authorize")),
+  checkRepository: vi.fn(() => Promise.resolve({
+    outcome: fixture.repository, provider: "github", providerName: "GitHub",
+    connectionId: fixture.repository === "ready" ? "connection-gh" : null, repository: "team/letters", installationUrl: null,
+  })),
 }));
 vi.mock("../../../api/content/corporaApi", () => ({
   createCorpus: vi.fn(),
@@ -110,6 +122,7 @@ function tarNames(archive: Blob): Promise<string[]> {
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   fixture.permissions = new Set(["propose_change", "manage_curators"]);
+  fixture.repository = "public";
   vi.clearAllMocks();
   await i18n.changeLanguage("en");
   host = document.createElement("div");
@@ -201,7 +214,7 @@ describe("Cloud", () => {
     await click("Connect and run the import");
 
     expect(hostingApi.importFromCloud).toHaveBeenCalledWith("project", {
-      remote: "https://example.invalid/team/letters.git", corpusId: "corpus", policy: "automatic", branch: "main", intervalSeconds: 86_400, workflow: "ingest@pinned",
+      remote: "https://example.invalid/team/letters.git", corpusId: "corpus", policy: "automatic", branch: "main", intervalSeconds: 86_400, workflow: "ingest@pinned", externalConnectionId: null,
     });
     expect(connectionsApi.requestSourceUpdate).toHaveBeenCalledWith(expect.objectContaining({ sourceId: "source", connectionId: "connection" }));
     expect(document.body.textContent).toContain("“letters” now updates “Fictional plays”.");
@@ -218,6 +231,50 @@ describe("Cloud", () => {
     await click("Connect and run the import");
 
     expect(connectionsApi.requestSourceUpdate).toHaveBeenCalledWith(expect.objectContaining({ sourceId: "source", connectionId: "connection" }));
+  });
+});
+
+describe("Cloud, private repository (ADR-0035)", () => {
+  it("imports through the person's connection only once they consent to sharing it", async () => {
+    fixture.repository = "ready";
+    await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    await type("Repository address", "https://github.com/team/letters.git");
+
+    await click("Connect and run the import");
+    expect(hostingApi.importFromCloud).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Confirm that you may share the private repository first.");
+
+    const consent = [...document.body.querySelectorAll("input[type=checkbox]")].find((input) => input.closest("label")?.textContent.includes("I may share it with them."));
+    if (!(consent instanceof HTMLInputElement)) throw new Error("Missing the consent");
+    await act(async () => { consent.click(); await Promise.resolve(); });
+    await click("Connect and run the import");
+
+    expect(hostingApi.importFromCloud).toHaveBeenCalledWith("project", expect.objectContaining({ remote: "https://github.com/team/letters.git", externalConnectionId: "connection-gh" }));
+  });
+
+  it("asks the server again once the App is installed, instead of keeping the old answer", async () => {
+    fixture.repository = "not_visible";
+    await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    await type("Repository address", "https://github.com/team/letters.git");
+    await click("Connect and run the import");
+    expect(document.body.textContent).toContain("Install DMW's App on the repository first.");
+
+    fixture.repository = "ready";
+    await click("Check again");
+
+    expect(document.body.textContent).toContain("I may share it with them.");
+  });
+
+  it("offers to connect GitHub, and imports nothing, while the person has no connection", async () => {
+    fixture.repository = "connect";
+    await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
+    await type("Repository address", "https://github.com/team/letters.git");
+
+    await click("Connect and run the import");
+
+    expect(hostingApi.importFromCloud).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("team/letters is private or does not exist. Connect GitHub");
+    expect([...document.body.querySelectorAll("button")].some((button) => button.textContent === "Connect GitHub")).toBe(true);
   });
 });
 

@@ -5,16 +5,42 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.accounts import Action, ProjectResource, SecretToken, TokenScope, TokenScopeFilter
+from dmw.accounts import (
+    Action,
+    PersonalMemoryPolicy,
+    ProjectResource,
+    SecretToken,
+    TokenScope,
+    TokenScopeFilter,
+)
+from dmw.api.routes.content.dependencies import ContentCaller
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
-from dmw.threads import AuthenticatedConnectorIdentity, IssuedSessionToken, ToolUploadGrant
+from dmw.threads import (
+    AuthenticatedConnectorIdentity,
+    CuratorStanding,
+    IssuedSessionToken,
+    MemoryRights,
+    PersonalMemoryPolicyName,
+    ToolUploadGrant,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping
+    from collections.abc import Collection, Mapping, Sequence
     from datetime import timedelta
 
     from dmw.accounts import AccountsModule, ScopedTokenGrant
+    from dmw.content import ContentModule
+    from dmw.content.public.project import ItemLocation
+    from dmw.content.public.reviews import ReviewDecisionKind
+    from dmw.data import (
+        DatasetId,
+        DatasetMetadata,
+        DatasetVersion,
+        KnowledgeData,
+        Publication,
+        VersionRequest,
+    )
     from dmw.kernel.ids import AgentSessionKey, ProjectId, ThreadId, UserId
 
 THREAD_AGENT_SESSION_SCOPE: Final = "thread_agent_session"
@@ -24,18 +50,113 @@ TOOL_OUTPUT_UPLOAD_SCOPE: Final = "tool_output_upload"
 
 
 @final
-class AccountsMemoryCleanupPermission:
-    """The catalogue's `manage_members` rule, checked afresh for each cleanup tool."""
+class AccountsMemoryPermissions:
+    """Module A's memory actions and rules for one person, asked afresh for each memory
+    operation and cleanup tool (ADR-0031 D5): one `permitted_actions` call reads the
+    project's memory rules. A disabled or unknown user may do nothing, and their agents
+    may not save personal memories."""
 
     __slots__ = ("_accounts",)
 
     def __init__(self, accounts: AccountsModule) -> None:
         self._accounts = accounts
 
-    async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool:
+    async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights:
+        principal = await self._accounts.users.active_principal(user)
+        actions = (
+            await self._accounts.access.permitted_actions(principal, ProjectResource(project_id))
+            if principal is not None
+            else frozenset()
+        )
+        return MemoryRights(
+            read=Action.READ_PROJECT in actions,
+            keep=Action.KEEP_PROJECT_MEMORY in actions,
+            edit=Action.EDIT_PROJECT_MEMORY in actions,
+            approve=Action.APPROVE_PROJECT_MEMORY in actions,
+            administer=Action.MANAGE_MEMBERS in actions,
+        )
+
+    async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
+        principal = await self._accounts.users.active_principal(user)
+        if principal is None:
+            return "off"
+        match (await self._accounts.preferences.read(principal)).personal_memory_policy:
+            case PersonalMemoryPolicy.KEEP:
+                return "keep"
+            case PersonalMemoryPolicy.CONFIRM:
+                return "confirm"
+            case PersonalMemoryPolicy.OFF:
+                return "off"
+
+
+@final
+class AccountsReleasePermission:
+    """`make_release` (F17), checked afresh when a release Workflow's release or publication
+    runs, for the person who confirmed it while they are still active."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def may_make_release(self, project_id: ProjectId, actor: UserId) -> bool:
         principal = await self._accounts.users.active_principal(actor)
         return principal is not None and await self._accounts.access.can(
-            principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
+            principal, Action.MAKE_RELEASE, ProjectResource(project_id)
+        )
+
+
+@final
+class KnowledgeDataReleases:
+    """Module D's releases and ResearchSpace publishing, for the release Workflow's built-in
+    steps: the same services the release routes call."""
+
+    __slots__ = ("_knowledge",)
+
+    def __init__(self, knowledge: KnowledgeData) -> None:
+        self._knowledge = knowledge
+
+    async def release_dataset(
+        self, project_id: ProjectId, *, metadata: DatasetMetadata, request: VersionRequest
+    ) -> DatasetVersion:
+        return await self._knowledge.releases.release_dataset(
+            project_id, metadata=metadata, request=request
+        )
+
+    async def version(self, dataset_id: DatasetId, number: int) -> DatasetVersion:
+        return await self._knowledge.datasets.version(dataset_id, number)
+
+    async def export_release(self, version: DatasetVersion, actor: UserId) -> Publication:
+        return await self._knowledge.researchspace.export_release(version, actor)
+
+
+@final
+class AccountsChangeSetCuration:
+    """The review routes' own answers (`ContentCaller`), for the acting curator while they
+    are still active: a Thread's review step decides with the same coverage as a route."""
+
+    __slots__ = ("_accounts", "_content")
+
+    def __init__(self, accounts: AccountsModule, content: ContentModule) -> None:
+        self._accounts = accounts
+        self._content = content
+
+    async def standing(
+        self,
+        project_id: ProjectId,
+        actor: UserId,
+        touched: Sequence[ItemLocation],
+        decision: ReviewDecisionKind,
+    ) -> CuratorStanding:
+        principal = await self._accounts.users.active_principal(actor)
+        if principal is None:
+            raise DmwError(ErrorCode.PERMISSION_DENIED, "The acting account is not active.")
+        caller = ContentCaller(principal=principal, accounts=self._accounts, content=self._content)
+        covered = await caller.covered_for_decision(project_id, touched, decision)
+        return CuratorStanding(
+            covered_items=covered,
+            grants=await caller.curation_grants_for(project_id, tuple(covered)),
+            second_reviewer_required=await caller.second_reviewer_required(project_id),
         )
 
 

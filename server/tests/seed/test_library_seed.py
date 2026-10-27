@@ -230,7 +230,7 @@ async def test_the_library_process_shapes_find_no_violation_in_a_seed(
     try:
         report = await engine.run_checks(
             CheckRequest(
-                model=(RdfGraphSource(name="dmw-process@1", turtle=DMWP.turtle),),
+                model=(RdfGraphSource(name="dmw-process@2", turtle=DMWP.turtle),),
                 data=(RdfGraphSource(name="process graph", turtle=graph),),
                 shapes_checks=(ShapesCheck("DMW process shapes", shapes, InferenceMode.NONE),),
                 competency_question_checks=(),

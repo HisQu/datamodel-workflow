@@ -1,0 +1,167 @@
+import { enumMembers, type ApiSchema } from "../apiSchema";
+import { readTypeRef, type DataTypeRef } from "./workflowsApi";
+import { JsonContractError, readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+
+/**
+ * Module B's answer to "where does each step input's value come from" (ADR-0032 D4, D7;
+ * Johannes, 27 Oct, point 8; built provisionally, awaiting acceptance): a step's plan, which
+ * `prepare` gives before a start and a Thread's step plans give while it runs. The web app
+ * renders these and decides none of them.
+ */
+
+export type ValueSource = ApiSchema<"ValueSource">;
+export type DisabledCode = ApiSchema<"DisabledCode">;
+
+export const VALUE_SOURCES = enumMembers<ValueSource>({
+  run_value: true,
+  wired_output: true,
+  context: true,
+  workflow_default: true,
+  step_default: true,
+  wired_pending: true,
+  missing: true,
+});
+export const DISABLED_CODES = enumMembers<DisabledCode>({
+  missing_context: true,
+  missing_input: true,
+  invalid_value: true,
+  unknown_input: true,
+  does_not_resolve: true,
+  not_a_value_input: true,
+});
+const STEP_KINDS = enumMembers<StepPlan["stepKind"]>({ agent: true, human: true, tool: true });
+
+export interface DisabledReason {
+  readonly code: DisabledCode;
+  /** The input it concerns: a name, or a destination `<step key>.<input>`; `null` for the Workflow. */
+  readonly input: string | null;
+  /** The data types of the input it concerns. */
+  readonly accepts: readonly DataTypeRef[];
+}
+
+export interface PlannedInput {
+  readonly name: string;
+  readonly label: string;
+  readonly description: string;
+  /** The data types it accepts: a value of any of them (ADR-0032 D1). */
+  readonly accepts: readonly DataTypeRef[];
+  readonly required: boolean;
+  readonly source: ValueSource;
+  /** The value from its source, a wired step's output as a preview; `null` from the context, a pending wire, or when missing. */
+  readonly value: unknown;
+  /** The default that applies when nothing more specific fills it. */
+  readonly default: unknown;
+  /** The earlier step and part it is wired to. With a default source, that step ran and gave nothing. */
+  readonly wiredFrom: { readonly stepKey: string; readonly part: string } | null;
+  /** A run's value can fill it. */
+  readonly takesValue: boolean;
+  /** It takes one library item: a reference picked from the library fills it, and the server reads the item (F38). */
+  readonly takesItem: boolean;
+}
+
+/** A required input of a step this one waits for, asked here: its value goes to `stepKey`. */
+export interface AskedInput extends PlannedInput {
+  readonly stepKey: string;
+  /** `<step key>.<input>`: the key its value is sent under. */
+  readonly destination: string;
+}
+
+/** A Workflow input a start fills; `destination` is the step input it goes to. */
+export interface ExposedInput extends PlannedInput {
+  readonly destination: string;
+}
+
+export interface StepPlan {
+  readonly stepKey: string;
+  readonly name: string;
+  readonly stepKind: "agent" | "human" | "tool";
+  /** It can run now: it waits for no step and lacks nothing. */
+  readonly ready: boolean;
+  /** The earlier steps that fill its pending inputs when they run, in order. */
+  readonly waitsFor: readonly string[];
+  /** Why it cannot run, apart from waiting. */
+  readonly reasons: readonly DisabledReason[];
+  readonly inputs: readonly PlannedInput[];
+  /** What the steps it waits for lack, through the chain: asked here. */
+  readonly asked: readonly AskedInput[];
+  /** An agent step's prewritten prompt, where the server read it (F56). */
+  readonly prompt: string | null;
+}
+
+/** The Workflow prepared for one start: its exposed inputs, its steps' plans and what the start asks for. */
+export interface PreparedWorkflow {
+  readonly reference: string;
+  readonly ready: boolean;
+  readonly reasons: readonly DisabledReason[];
+  /** The Workflow's exposed inputs, with their sources; a value for one is sent under its `name`. */
+  readonly inputs: readonly ExposedInput[];
+  readonly steps: readonly StepPlan[];
+  /** Step inputs no exposed input fills that the start asks for, sent by destination. */
+  readonly asked: readonly AskedInput[];
+}
+
+export function readPreparedWorkflow(object: JsonObject): PreparedWorkflow {
+  return {
+    reference: readString(object, "reference"),
+    ready: readBoolean(object, "ready"),
+    reasons: readArray(object["disabled_reasons"], "disabled reasons", readReason),
+    inputs: readArray(object["inputs"], "prepared inputs", (item) => {
+      const input = readObject(item, "prepared input");
+      return { ...readPlannedInput(input), destination: readString(input, "destination") };
+    }),
+    steps: readArray(object["steps"], "step plans", readStepPlan),
+    asked: readArray(object["asked"], "asked inputs", readAskedInput),
+  };
+}
+
+export function readStepPlan(value: unknown): StepPlan {
+  const object = readObject(value, "step plan");
+  return {
+    stepKey: readString(object, "step_key"),
+    name: readString(object, "name"),
+    stepKind: readOneOf(object, "step_kind", STEP_KINDS),
+    ready: readBoolean(object, "ready"),
+    waitsFor: readArray(object["waits_for"], "waits_for", (item) => readText(item, "waits_for")),
+    reasons: readArray(object["reasons"], "reasons", readReason),
+    inputs: readArray(object["inputs"], "planned inputs", (item) => readPlannedInput(readObject(item, "planned input"))),
+    asked: readArray(object["asked"], "asked inputs", readAskedInput),
+    prompt: object["prompt"] === undefined ? null : readNullableString(object, "prompt"),
+  };
+}
+
+function readReason(value: unknown): DisabledReason {
+  const object = readObject(value, "disabled reason");
+  return {
+    code: readOneOf(object, "code", DISABLED_CODES),
+    input: readNullableString(object, "input"),
+    accepts: readArray(object["accepts"], "accepted types", readTypeRef),
+  };
+}
+
+/** A prepared Workflow input has no `wired_from` or `takes_value`: it is filled at the start. */
+function readPlannedInput(object: JsonObject): PlannedInput {
+  const wire = object["wired_from"] === undefined || object["wired_from"] === null ? null : readObject(object["wired_from"], "wired_from");
+  return {
+    name: readString(object, "name"),
+    label: readString(object, "label"),
+    description: readString(object, "description"),
+    accepts: readArray(object["accepts"], "accepted types", readTypeRef),
+    required: readBoolean(object, "required"),
+    source: readOneOf(object, "value_source", VALUE_SOURCES),
+    value: object["value"] ?? null,
+    default: object["default"] ?? null,
+    wiredFrom: wire === null ? null : { stepKey: readString(wire, "step_key"), part: readString(wire, "part") },
+    takesValue: object["takes_value"] === undefined ? true : readBoolean(object, "takes_value"),
+    takesItem: object["takes_item"] === undefined ? false : readBoolean(object, "takes_item"),
+  };
+}
+
+function readAskedInput(value: unknown): AskedInput {
+  const object = readObject(value, "asked input");
+  return { ...readPlannedInput(object), stepKey: readString(object, "step_key"), destination: readString(object, "destination") };
+}
+
+function readText(value: unknown, context: string): string {
+  if (typeof value !== "string") throw new JsonContractError(`Expected each of ${context} to be a string.`);
+  return value;
+}

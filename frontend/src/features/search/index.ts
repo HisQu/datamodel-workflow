@@ -9,12 +9,14 @@
  * <CorpusSearch projectId={projectId} onSelectHit={(hit) => { openDocument(hit.document, hit.segmentPath); }} />
  * ```
  *
- * The library's artifacts tab uses the same query field and syntax help through
- * `useArtifactSearch`, `ArtifactSearchControls` and `ArtifactResultList`.
+ * `LibraryPicker` searches the library's items in the same syntax, filtered by kind or
+ * artifact type, where an item is chosen (F38): it hands the pick to its host:
+ *
+ * ```tsx
+ * <LibraryPicker projectId={projectId} kinds={ARTIFACTS} buttonLabel={t("…")} searchLabel={t("…")} onPick={(item) => { use(item.reference); }} />
+ * ```
  */
 export { default as CorpusSearch, type CorpusSearchProps } from "./corpus/CorpusSearch";
 export type { CorpusSearchHit } from "../../api/content/searchApi";
-export { useArtifactSearch, type ArtifactSearch } from "./library/useArtifactSearch";
-export { default as ArtifactSearchControls } from "./library/ArtifactSearchControls";
-export { default as ArtifactResultList } from "./library/ArtifactResultList";
-export { default as LibraryHitDetail } from "./library/LibraryHitDetail";
+export type { LibrarySearchItem } from "../../api/content/searchApi";
+export { default as LibraryPicker } from "./picker/LibraryPicker";

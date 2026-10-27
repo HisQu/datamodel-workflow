@@ -18,7 +18,6 @@ export function toolCallLinks(payload: ToolCallPayload, threadId: string | undef
       let link: ToolCallLink | null = null;
       if (key === "change_set_id" && typeof child === "string") link = { label: child, href: appPaths.review(child) };
       if (key === "output_entry" && threadId !== undefined && typeof child === "number" && Number.isSafeInteger(child) && child > 0) link = { label: `#${String(child)}`, href: appPaths.thread(threadId, child) };
-      if (key === "memory_id" && typeof child === "string") link = { label: child, href: appPaths.memories() };
       if (link !== null) links.set(link.href + link.label, link);
       visit(child);
     }

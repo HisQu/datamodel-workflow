@@ -6,20 +6,25 @@ reconnect is the same subscription, so the list comes again and nothing is misse
 
 Each project's sends are serialised, and each line is read from the database inside that
 order, so a later message never carries an older line than an earlier one. A line equal
-to the one last sent on a connection is not sent again.
+to the one last sent on a connection is not sent again. A person's placements changing
+(`thread_placements_changed`) goes to that person's connections only, in the same order.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.threads.live.messages import ThreadListedMessage, ThreadListMessage
+from dmw.threads.live.messages import (
+    ThreadListedMessage,
+    ThreadListMessage,
+    ThreadPlacementsChangedMessage,
+)
 from dmw.threads.services.thread_log.locks import KeyedLocks
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Sequence
 
-    from dmw.kernel.ids import ProjectId, ThreadId
+    from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.live.hub import LiveConnection
     from dmw.threads.live.messages import LiveModel
     from dmw.threads.services.thread_reads.reads import ThreadReads
@@ -74,3 +79,21 @@ class ProjectFeed:
                         type="thread_listed", project_id=str(project_id), thread=listing
                     ),
                 )
+
+    async def placements_changed(
+        self,
+        connections: Sequence[LiveConnection],
+        project_id: ProjectId,
+        user_ids: Sequence[UserId],
+    ) -> None:
+        """Tell these people's connections following the project that their placements moved."""
+        people = set(user_ids)
+        async with self._locks.held(project_id):
+            for connection in connections:
+                if connection.user_id in people and project_id in connection.projects:
+                    await self._send(
+                        connection,
+                        ThreadPlacementsChangedMessage(
+                            type="thread_placements_changed", project_id=str(project_id)
+                        ),
+                    )

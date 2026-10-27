@@ -23,10 +23,14 @@ export interface PaneSettings {
 /** The settings the second pane's own pages may change: the main window's owners take them over. */
 export type PanePreferences = Pick<PaneSettings, "projectId" | "language" | "theme">;
 
-/** What removes or replaces the second pane: its draft guard is asked first. */
-export type LeaveRequest = "close" | "swap";
+/**
+ * What removes or replaces the second pane's page: its draft guard is asked first. `close`
+ * keeps the main pane; `keepSide` closes the split and moves the second pane's route into
+ * the main pane (F53).
+ */
+export type LeaveRequest = "close" | "keepSide" | "swap";
 
-const isLeaveRequest = (value: unknown): value is LeaveRequest => value === "close" || value === "swap";
+const isLeaveRequest = (value: unknown): value is LeaveRequest => value === "close" || value === "keepSide" || value === "swap";
 
 /** From the second pane to the main window. */
 export type SidePaneMessage =

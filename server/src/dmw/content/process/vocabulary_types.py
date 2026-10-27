@@ -119,7 +119,7 @@ def type_problem(iri: str, accepted: frozenset[str], classes: ClassParents) -> s
         )
     if iri not in classes:
         return "No class of the project's model at this version has this IRI."
-    reached = _ancestors(iri, classes)
+    reached = ancestors(iri, classes)
     wrong_kind = sorted((reached & STEP_KIND_CLASSES) - accepted)
     if wrong_kind:
         return f"The class extends {_curie(wrong_kind[0])}, which is another kind of item."
@@ -129,7 +129,7 @@ def type_problem(iri: str, accepted: frozenset[str], classes: ClassParents) -> s
     return None
 
 
-def _ancestors(iri: str, classes: ClassParents) -> frozenset[str]:
+def ancestors(iri: str, classes: ClassParents) -> frozenset[str]:
     seen: set[str] = set()
     pending = list(classes.get(iri, ()))
     while pending:

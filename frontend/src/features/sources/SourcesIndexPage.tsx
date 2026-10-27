@@ -8,6 +8,7 @@ import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
 import SourceConnections from "./connections/SourceConnections";
 import { useImportPreparation } from "./import/useImportPreparation";
+import AppButton from "../../ui/buttons/AppButton";
 
 /**
  * `/documents` with no document open: says what to do next (UX-3) and lists the connected
@@ -43,7 +44,7 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
     nextStep = (
       <StatusMessage tone="info" title={t("sources.index.noCorpusTitle")}>
         {startImport !== null ? (
-          <button type="button" className="app-link underline" onClick={startImport}>{t("sources.index.noCorpusAction")}</button>
+          <AppButton variant="primary" size="sm" onClick={startImport}>{t("sources.index.noCorpusAction")}</AppButton>
         ) : (
           <p>{t("sources.index.noCorpusAskSomeone")}</p>
         )}
@@ -55,7 +56,7 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
       <p className="app-text-muted text-sm">
         {t("sources.index.intro")}
         {sidebar === null || sidebar.isOpen ? null : (
-          <> <button type="button" className="app-link underline" onClick={sidebar.open}>{t("sources.index.openList")}</button></>
+          <> <AppButton variant="secondary" size="xs" onClick={sidebar.open}>{t("sources.index.openList")}</AppButton></>
         )}
       </p>
     );

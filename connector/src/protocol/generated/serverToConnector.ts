@@ -400,7 +400,10 @@ export type ValueKind =
   | "derived"
   | "workspace_file"
   | "corpus_import"
-  | "source_version";
+  | "source_version"
+  | "release_request"
+  | "release"
+  | "html_page";
 /**
  * The heap limit (`--max-old-space-size`).
  */

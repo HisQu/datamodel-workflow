@@ -157,13 +157,15 @@ per-entry guideline filter (`legacy/pipelines/NER/src/ner/scripts/prompt_creatio
 **As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D1, D2;
 2026-10-27, awaiting acceptance).** Slots keep `{accepts, required}` and selectors stay how
 a step reads bound data. A step version may also store `declared_inputs`
-(`{name, kinds, required, default, label, description, segment_type?, item_kind?}`) and
-`declared_outputs` (`{name, kind}`). An old version gets them derived on read, so its bytes
-and version stay as they are. Each slot is an input with the kinds it accepts. A
-`subject_text` read is the input `subject`: a document or segment, with the segment type
-when it renders one type, and a document set when it renders the selection. The kinds are
-one closed set, `DataKind` (`content/process/value_kinds.py`): `ValueKind` plus subjects, a
-model route and tool scalars. A step run may give values for its declared inputs; a value
+(`{name, accepts, required, default, label, description}`) and `declared_outputs`
+(`{name, produces}`). `accepts` and `produces` are type references, `{type, many?,
+segment_type?, holds?}`, whose `type` is a class under `dmwp:Data` of the process vocabulary
+or of the project's pinned ontology modules (ADR-0032 D1 as revised on 27 Oct;
+`content/process/datatypes/`). An old version gets them derived on read, so its bytes and
+version stay as they are. Each slot is an input with the types its stored value kinds mean
+(`annotations` is `Annotation`, many). A `subject_text` read is the input `subject`: a
+document or a segment, with the segment type when it renders one type, and several corpus
+entries when it renders the selection. A step run may give values for its declared inputs; a value
 fills the slot its placeholder reads (`content/process/declarations/`).
 
 ### W-5 · Definitions pin definitions; data is bound at run time
@@ -214,6 +216,8 @@ Every step output has named **parts**; later steps bind to a part (W-7).
 | human | `comment` | `text` | the participant's comment, if any |
 | human | `choice` | `choice` | for `choice` responses |
 | human | `result` | as the reviewed input | for `review_output` responses: the edited or confirmed result |
+| human | `choice`, `result` | `choice`, `change_set` | for `review_change_set` responses: the curators' settling decision, and the change set at the head it was made on (ADR-0026 slice 2a) |
+| human | `result` | `change_set` | for `propose_change` responses: the change set the person saved in the step's form (ADR-0031 D2, built provisionally) |
 
 `OutputContract` of an agent step:
 
@@ -265,7 +269,13 @@ Wiring still checks the part's kinds, not the declaration.
 | `input_bindings` | map slot → `{"from_step": key, "part": part name}` | wires the step's inputs to earlier steps' output parts |
 
 - Validation on save: keys unique; every `from_step` names an *earlier* key; the bound
-  part's kind is accepted by the slot; every required slot is bound.
+  part's kind is accepted by the slot; every required slot is bound, or given by a person:
+  the Workflow declares it as an input (`declared_inputs`, destination `<step key>.<slot>`).
+  An unbound required slot the Workflow does not declare is refused. DMW asks for a
+  person-given input where it is needed: at its step, which does not start by itself until
+  then, or recursively at a step waiting for it; the start may give it too. (Amended,
+  accepted by Johannes, 27 Oct, after lunch: option B,
+  [his words](../sources/johannes-intent-2026-10-27-frontend.md).)
 - Data edges for a graph view (FR-UI-4, V1-S14) are derived from `input_bindings`; the
   order is the sequence.
 - **Room for graphs:** a later `structure` kind `graph` adds explicit edges and branch
@@ -287,6 +297,31 @@ service answers what fits (`compatible_processes`, `prepare`): eligible Workflow
 input's value and source (run value, context, Workflow default, step default), readiness,
 reason codes and a JSON Schema start form. Having every input defaulted never changes a
 step's `start`.
+
+**As built provisionally: defaults and wiring ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md)
+D4, D7; Johannes, 27 Oct, point 8 of [the morning decisions](../sources/johannes-intent-2026-10-26.md);
+awaiting acceptance).** Module B plans each step (`process/declarations/input_sources.py`),
+before a start and while a Thread runs. Each input gets a source, the most specific first:
+
+1. this run's value;
+2. the output of the earlier step it is wired to (`wired_output`);
+3. for a binding, the Thread's context;
+4. while the wired step has not run, that step (`wired_pending`: "Filled by ‹step› when it
+   runs");
+5. the Workflow's default;
+6. the step's default.
+
+A default also fills a wired input whose step ran and gave nothing. A step waits for the
+steps that fill its pending inputs. The required inputs that nothing fills of those steps,
+and of the steps they wait for, are asked at the step that waits (recursively, each step
+visited once, so a cycle ends). A start takes values by exposed name or by destination. It
+stores them in `thread_started`, and each step run takes its own as this run's values. Tool
+steps take run values for their parameters and slots. A plan prefills what has a value
+(F56): a wired input shows a preview of the output its step gave, and an agent step shows
+its prewritten prompt (in a Thread's plans, and in `prepare` for the Workflow it names). The
+web app renders the start's and the Thread's step plans (`POST
+/projects/{id}/threads/start-preparation`; `POST /threads/{id}/step-plans`, which also takes
+a run's draft values, so Run follows module B's answer for them) and decides none of it.
  · NER-like annotation and OPA-like proposal are two configurations
 
 FR-WF-1's acceptance criterion. Both use the format above and no step-specific code.

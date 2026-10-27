@@ -30,6 +30,7 @@ if TYPE_CHECKING:
         ReviewMark,
         ReviewRequest,
         ReviewRequestId,
+        ReviewSubject,
         TermCandidate,
     )
     from dmw.content.public.versioning import ChangeSetRecord, ChangeSetState, CollectionRecord
@@ -360,6 +361,17 @@ class InMemoryReviewRequestRecords:
         self.requests[request.request_id] = request
 
 
+class InMemoryReviewSubjectRecords:
+    def __init__(self) -> None:
+        self.subjects: dict[ChangeSetId, ReviewSubject] = {}
+
+    async def claim(self, subject: ReviewSubject) -> ReviewSubject:
+        return self.subjects.setdefault(subject.change_set_id, subject)
+
+    async def find(self, change_set_id: ChangeSetId) -> ReviewSubject | None:
+        return self.subjects.get(change_set_id)
+
+
 class InMemoryContentRecords:
     def __init__(self) -> None:
         self._collections = InMemoryCollectionRecords()
@@ -374,6 +386,7 @@ class InMemoryContentRecords:
         self._term_candidates = InMemoryTermCandidateRecords()
         self._review_marks = InMemoryReviewMarkRecords()
         self._review_requests = InMemoryReviewRequestRecords()
+        self._review_subjects = InMemoryReviewSubjectRecords()
 
     @property
     def collections(self) -> InMemoryCollectionRecords:
@@ -410,6 +423,10 @@ class InMemoryContentRecords:
     @property
     def review_requests(self) -> InMemoryReviewRequestRecords:
         return self._review_requests
+
+    @property
+    def review_subjects(self) -> InMemoryReviewSubjectRecords:
+        return self._review_subjects
 
     @property
     def comments(self) -> InMemoryCommentRecords:

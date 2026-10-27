@@ -4,17 +4,21 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { usePaneQuery, useWorkspace } from "../../../shell/workspace";
 import IconButton from "../../../ui/buttons/IconButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import { runOnOwnConnector } from "../hosting/automaticHosting";
 import { readPreparationAddress } from "./intentAddress";
 import AuthorPreparation from "./author/AuthorPreparation";
 import ForkPreparation from "./fork/ForkPreparation";
 import ImportPreparation from "./import/ImportPreparation";
+import ReleasePreparation from "./release/ReleasePreparation";
+import MemoryPreparation from "./memory/MemoryPreparation";
 import RunPreparation from "./run/RunPreparation";
 import type { ThreadIntent } from "./threadIntent";
 
 /**
  * `/threads/new?intent=…`: the Thread view in preparation (WA-11, F31). The work's setup sits
  * in the Thread pane, beside its context; opening it calls no model and creates nothing.
- * Start replaces this view with the new Thread in the same pane; Close goes back.
+ * Start replaces this view with the new Thread in the same pane, and the new Thread, yours,
+ * runs on your connector (F55); Close goes back.
  */
 export default function ThreadPreparationPage() {
   const { t } = useTranslation();
@@ -32,7 +36,11 @@ export default function ThreadPreparationPage() {
     );
   }
   const { intent, requestKey } = address;
-  const opened = (threadId: string) => { workspace.open(appPaths.thread(threadId)); };
+  const opened = (threadId: string) => {
+    // Not awaited: a Thread that can't run without your choice stays saved, and its hosting line asks.
+    runOnOwnConnector(threadId).catch(() => undefined);
+    workspace.open(appPaths.thread(threadId));
+  };
   const close = () => {
     // Beside its context, closing the pane shows the context alone; otherwise go back to it.
     if (workspace.pane === "side") {
@@ -71,9 +79,12 @@ function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent
       return <AuthorPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
     case "fork":
       return <ForkPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
-    case "batch":
+    case "release":
+      return <ReleasePreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
     case "memory":
-      // Each kind's view comes with the package that moves its start here (plan §2).
+      return <MemoryPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
+    case "batch":
+      // Its view comes with the package that moves its start here (plan §2).
       return (
         <StatusMessage tone="info" title={t("threads.prepare.notYetTitle")}>
           <p>{t("threads.prepare.notYetBody")}</p>

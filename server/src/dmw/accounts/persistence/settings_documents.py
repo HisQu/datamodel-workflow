@@ -32,6 +32,20 @@ class ProjectSettingsDocument(StoredDocument):
     """Absent from records made before the rule existed: off."""
     pinning_projects: list[uuid.UUID] | None = None
     """Absent from records made before the rule existed: off, every project may pin."""
+    release_roles: list[ProjectRole] = Field(
+        default_factory=lambda: [ProjectRole.PROJECT_ADMINISTRATOR]
+    )
+    """Absent from records made before the rule existed: project administrators (F17)."""
+    memory_keep_roles: list[ProjectRole] = Field(default_factory=lambda: list(ProjectRole))
+    """Absent from records made before the rule existed: every member, as `comment` allowed."""
+    memory_edit_roles: list[ProjectRole] = Field(
+        default_factory=lambda: [ProjectRole.PROJECT_ADMINISTRATOR]
+    )
+    """Absent from older records: project administrators, as before."""
+    memory_approve_roles: list[ProjectRole] = Field(
+        default_factory=lambda: [ProjectRole.CONTRIBUTOR, ProjectRole.PROJECT_ADMINISTRATOR]
+    )
+    """Absent from older records: the roles with `propose_change`, as before."""
 
     @classmethod
     def of(cls, settings: ProjectSettings) -> Self:
@@ -48,6 +62,10 @@ class ProjectSettingsDocument(StoredDocument):
             pinning_projects=None
             if settings.pinning_projects is None
             else sorted(project.value for project in settings.pinning_projects),
+            release_roles=sorted(settings.release_roles),
+            memory_keep_roles=sorted(settings.memory_keep_roles),
+            memory_edit_roles=sorted(settings.memory_edit_roles),
+            memory_approve_roles=sorted(settings.memory_approve_roles),
         )
 
     def domain(self) -> ProjectSettings:
@@ -64,6 +82,10 @@ class ProjectSettingsDocument(StoredDocument):
             pinning_projects=None
             if self.pinning_projects is None
             else frozenset(ProjectId(project) for project in self.pinning_projects),
+            release_roles=frozenset(self.release_roles),
+            memory_keep_roles=frozenset(self.memory_keep_roles),
+            memory_edit_roles=frozenset(self.memory_edit_roles),
+            memory_approve_roles=frozenset(self.memory_approve_roles),
         )
 
 

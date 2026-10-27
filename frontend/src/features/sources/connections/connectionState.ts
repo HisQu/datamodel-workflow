@@ -1,10 +1,11 @@
 import type { SourceConnection } from "./sourceConnectionsApi";
-import type { ThreadState } from "../../../api/threads/threadDecoders";
+import type { ThreadDisplayStatus } from "../../threads/status/threadStatus";
 
-export type UpdateStatus = "up_to_date" | "update_available" | "pending" | "waiting_for_host" | "running" | "proposed" | "failed";
+export type UpdateStatus = "up_to_date" | "update_available" | "pending" | "waiting_for_host" | "running" | "waiting_for_you" | "proposed" | "failed";
 
 export interface UpdateThread {
-  readonly state: ThreadState;
+  /** The update Thread's one status, as the Thread list shows it: a failed step or a waiting human step counts. */
+  readonly status: ThreadDisplayStatus;
   readonly connectorOnline: boolean;
 }
 
@@ -20,8 +21,18 @@ export function connectionStatus(connection: SourceConnection, thread: UpdateThr
   if (request === null) return partial || connection.policy === "on_demand" ? "update_available" : "pending";
   if (request.state === "pending") return "pending";
   if (request.state === "failed" || request.state === "proposed") return request.state;
-  if (thread?.state === "closed") return "failed";
-  if (thread?.state === "live") return "running";
-  if (thread?.state === "saved" && !thread.connectorOnline) return "waiting_for_host";
-  return "pending";
+  switch (thread?.status) {
+    case "closed":
+    case "failed":
+      return "failed";
+    case "input":
+      return "waiting_for_you";
+    case "working":
+    case "live":
+      return "running";
+    case "saved":
+      return thread.connectorOnline ? "pending" : "waiting_for_host";
+    case undefined:
+      return "pending";
+  }
 }

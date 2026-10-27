@@ -49,6 +49,13 @@
       "other": "Compaction {{method}}@{{version}}."
     },
     "contextWindow": "Needs a context window of {{count}} tokens.",
+    "find": {
+      "button": "Find an artifact…",
+      "search": "Search artifacts",
+      "unused": "No step of this Workflow reads or writes it.",
+      "usedBy_one": "Used by step {{steps}}.",
+      "usedBy_other": "Used by steps {{steps}}."
+    },
     "from": "from {{step}}.{{part}}",
     "grantedWithSkills": "with skills",
     "intro": "Per step: what it reads and writes, how, and what enters an agent's context. Sizes are at the latest content version; tokens are estimates at 4 characters a token.",
@@ -78,6 +85,7 @@
     },
     "loading": "Reading what the steps read…",
     "names": {
+      "accepted_instance_data": "The project's accepted instance data",
       "competency_questions": "Competency questions",
       "few_shot_examples": "Few-shot examples",
       "ontology_terms": "Ontology terms",
@@ -116,6 +124,7 @@
       "corpus": "Corpus",
       "earlier_step": "Earlier step",
       "examples": "Examples",
+      "knowledge_data": "Knowledge data",
       "label_list": "Label list",
       "model": "Data model",
       "process_items": "Process items",
@@ -172,7 +181,6 @@
   },
   "details": {
     "after": "{{start}}, after step {{step}}",
-    "askNamed": "Ask the agent about {{name}}",
     "budget": "At most {{count, number}} input tokens.",
     "capabilities": {
       "reasoning": "reasoning",
@@ -183,9 +191,7 @@
     "contextWindow": "a {{count, number}}-token context",
     "corpus": "the corpus",
     "earlierResults": "earlier results of this Thread",
-    "edit": "Edit…",
     "editNamed": "Edit {{name}}",
-    "editsProposed": "Edits are proposed as a change set for review.",
     "entry": "The entry being worked on",
     "fromStep": "from step {{step}}, {{part}}",
     "givesAnnotations": {
@@ -335,26 +341,33 @@
     "new": "Make something new",
     "newHint": "A step, skill, artifact or label list opens its form; a Workflow, prompt or tool is written with the agent. Each is proposed in a change set for review."
   },
+  "inputCard": {"edit": "Edit", "version": "Version {{version}}"},
+  "layout": {
+    "help": {
+      "horizontal": "The main line left to right, its inputs above it",
+      "vertical": "The main line top to bottom on the left, its inputs beside it: for phones and the split view"
+    },
+    "options": {"horizontal": "Horizontal", "vertical": "Vertical"}
+  },
   "legend": {
     "help": "What each mark means",
     "label": "What the marks mean",
     "meanings": {
-      "dataType": "What the port takes or gives, such as Text or Annotations, in words. \"Type not declared\" means the step's definition names none.",
-      "optional": "The step can run without a value for this input.",
+      "inputNeed": "Solid outline: a value must be there before the step runs; a default can provide it. Dotted: the step can run without one.",
       "passesResult": "An earlier step's output fills this input. The line carries a value.",
+      "portLabel": "What the port is for, then what it takes or gives in words, such as Text or Annotations. “Type not declared”: the step's definition names none.",
       "readsSaved": "A saved or prepared input from the band above fills this input. It is still data.",
-      "required": "A value must be there before the step can run. A default can provide it.",
       "then": "This step follows that step. The line passes no value.",
       "unused": "Nothing in this Workflow uses this output. The output is not missing, and the step is not optional.",
       "waitsForRun": "This step starts only when you choose Run. Its data lines keep their own style."
     },
-    "rule": "Circles are ports. Arrows show direction. Crossings do not connect. Run states use labelled badges.",
+    "portSample": "corpus · Text",
+    "rule": "Circles are ports. Arrows show direction. Crossings do not connect.",
     "samples": {
-      "dataType": "Data type",
-      "optional": "Optional input",
+      "inputNeed": "Required, optional input",
       "passesResult": "Passes a result",
+      "portLabel": "Name · data type",
       "readsSaved": "Reads a saved input",
-      "required": "Required input",
       "then": "Then",
       "unused": "Output not used later",
       "waitsForRun": "Waits for Run"
@@ -372,17 +385,43 @@
     "builtInTool": "Built-in tool {{tool}}",
     "collapse": "Collapse",
     "collapseNamed": "Collapse {{name}}",
-    "dataKinds": {
-      "boolean": "Yes or no",
-      "corpus": "Corpus",
-      "document": "Document",
-      "document_set": "Document set",
-      "enum": "One of set values",
-      "integer": "Whole number",
-      "model": "Model",
-      "number": "Number",
-      "segment": "Segment",
-      "string": "Text value"
+    "dataTypes": {
+      "AgentStep": "Agent step",
+      "Annotation": "Annotation",
+      "Artifact": "Artifact",
+      "Boolean": "Yes or no",
+      "ChangeSet": "Change set",
+      "CheckReport": "Check report",
+      "Choice": "Choice",
+      "Corpus": "Corpus",
+      "CorpusEntry": "Corpus entry",
+      "CorpusImport": "Corpus import",
+      "DerivedData": "Derived data",
+      "Document": "Document",
+      "ExtractionResult": "Extracted instance data",
+      "HtmlPage": "HTML page",
+      "HumanStep": "Person step",
+      "Integer": "Whole number",
+      "ItemVersion": "Item",
+      "LabelList": "Label list",
+      "ModelRoute": "Model",
+      "Number": "Number",
+      "OntologyModule": "Ontology module",
+      "Prompt": "Prompt",
+      "RankedReference": "Ranked reference",
+      "Release": "Release",
+      "ReleaseRequest": "Release request",
+      "Segment": "Segment",
+      "Skill": "Skill",
+      "SourceVersion": "Source version",
+      "Step": "Step",
+      "TermCard": "Term card",
+      "Text": "Text",
+      "TextUnit": "Text unit",
+      "Tool": "Tool",
+      "ToolStep": "Tool step",
+      "Workflow": "Workflow",
+      "WorkspaceFile": "Workspace file"
     },
     "expand": "Expand",
     "expandNamed": "Expand {{name}}",
@@ -399,11 +438,16 @@
       "fewShot_other": "At most {{count}} examples",
       "instanceData": "Writes instance data for review",
       "itemWhole": "Read whole",
+      "keepMemory": "A person keeps the passages as a memory",
       "labels_one": "{{count}} label",
       "labels_other": "{{count}} labels",
+      "proposeChange": "Edit and save a change set",
       "questions_one": "{{count}} question",
       "questions_other": "{{count}} questions",
+      "releasePart": "Fills in the release: {{part}}",
       "review": "Correct and confirm, comment optional",
+      "reviewChangeSet": "Curators decide the change set",
+      "reviewMemory": "Someone who may approve confirms or discards the memory",
       "reviewWithComment": "Correct and confirm, with a comment",
       "subWorkflow_one": "{{count}} step: {{steps}}",
       "subWorkflow_other": "{{count}} steps: {{steps}}",
@@ -442,6 +486,7 @@
     "openProducerThreadNamed": "Open the Thread that made {{name}}",
     "port": {
       "empty": "(empty)",
+      "many": "Several: {{type}}",
       "needs": {
         "optional": "Optional",
         "required": "Required",
@@ -456,6 +501,11 @@
       "used": "a later step uses it"
     },
     "projectTool": "Project tool",
+    "releaseParts": {
+      "metadata": "title, licence and description",
+      "what": "what goes in",
+      "where": "where it goes"
+    },
     "results": {
       "annotations": "annotations",
       "change_set": "change set",

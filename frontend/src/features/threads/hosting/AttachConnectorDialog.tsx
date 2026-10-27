@@ -1,12 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { attachConnector } from "../../../api/threads/threadHostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { changeThreadSettings } from "../data/settingsChanges";
 import { useThreadContext } from "../page/threadPageContext";
+import { applyHostingChoice } from "./automaticHosting";
 import HostingChoiceForm from "./HostingChoiceForm";
-import { settingsWithChoice, type HostingChoice } from "./routeChoices";
+import type { HostingChoice } from "./routeChoices";
 
 interface AttachConnectorDialogProps {
   lastEntryNumber: number;
@@ -20,17 +19,13 @@ interface AttachConnectorDialogProps {
 export default function AttachConnectorDialog({ lastEntryNumber, onClose }: AttachConnectorDialogProps) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
+  // The view's overview, at the number the host saw (T-1).
+  const thread = { ...overview, lastEntryNumber };
   const { state, submit } = useSubmission();
 
   const apply = (choice: HostingChoice) => {
     submit(async () => {
-      const changed = settingsWithChoice(overview.settings, choice);
-      if (changed !== null) {
-        await changeThreadSettings(threadId, lastEntryNumber, changed, overview.bindings);
-      }
-      if (overview.attachedConnector !== choice.connectorId || overview.state !== "live") {
-        await attachConnector(threadId, choice.connectorId);
-      }
+      await applyHostingChoice(thread, choice);
       onClose();
     });
   };

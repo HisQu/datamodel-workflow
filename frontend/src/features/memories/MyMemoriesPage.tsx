@@ -7,7 +7,8 @@ import ProjectMemories from "./ProjectMemories";
 /**
  * `/profile/memories`: the memories only the signed-in user may read, in the chosen project:
  * what they kept for themselves and what their agents saved for them (memory.md MEM-7,
- * personal scope). Shared memories are on the Memories page.
+ * personal scope; WA-8). Project memories are reached from the Threads they were kept from
+ * and their own small Threads (ADR-0031 D5).
  */
 export default function MyMemoriesPage() {
   const { t } = useTranslation();
@@ -22,7 +23,6 @@ export default function MyMemoriesPage() {
         <p className="app-text-muted max-w-prose text-sm">
           {projectName === null ? t("memories.mine.explanation") : t("memories.mine.explanationInProject", { project: projectName })}
         </p>
-        <Link to={appPaths.memories()} className="app-action-link inline-block text-sm font-semibold">{t("memories.mine.sharedLink")}</Link>
       </header>
       {projectId === null ? (
         <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>

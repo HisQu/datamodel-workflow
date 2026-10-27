@@ -18,6 +18,8 @@ Owner: DMW server.
     - **`adapters/`** Adapters of the module's own ports: Argon2id password hashing and the system clock.
     - **`domain/`** The domain of accounts and projects: typed values, records, state machines and the permission rules. Pure: no I/O, no clock, no randomness except token issuing.
     - **`email/`** Outgoing mail of accounts: messages, texts and the background outbox.
+    - **`external_connections/`** External connections (ADR-0035, built provisionally, awaiting acceptance): a person's connections to outside services such as GitHub, behind the exchangeable `ExternalProvider` port, kept apart from DMW's own accounts and sessions; their tokens sealed by the server's vault; and the leases a mirror fetches a bound private repository with.
+      - **`github/`** The GitHub App adapter of external connections (ADR-0035 D4): the App's JWT, installation tokens for one repository each, and a person's user tokens.
     - **`persistence/`** Repositories of accounts and projects over the kernel's `DocumentCollection` port.
     - **`services/`** Use cases of accounts and projects. Each takes the acting `Principal` and checks its permission through `AccessControl` before it reads or writes anything else.
   - **`api/`** The HTTP API: the FastAPI application over the modules.
@@ -48,6 +50,7 @@ Owner: DMW server.
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
     - **`persistence/`** Project content's app records, the part kept in MongoDB rather than Git: their ports, and adapters over the kernel's `DocumentCollection` port.
     - **`process/`** Process definitions: prompts, label lists, steps and Workflows (workflows.md).
+      - **`datatypes/`** Data types: open classes over the base types the runtime holds (ADR-0032 D1).
       - **`declarations/`** Typed inputs and outputs of steps and Workflows (ADR-0032 D2, D3, D7).
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
       - **`graph/`** The process graph: the DMW process vocabulary and the graph of a content version (process-governance.md PG-1, PG-2).
@@ -82,6 +85,7 @@ Owner: DMW server.
     - **`config/`** The one configuration of the DMW server (NFR-13, NFR-14, architecture §7).
     - **`json_forms/`** The JSON forms DMW writes (Q-133), the only code that calls `json.dumps`:
     - **`persistence/`** The persistence port: the app-record database connection, behind a small interface.
+    - **`secret_vault/`** The one secret vault of the server: secrets DMW must open again, sealed with AES-256-GCM under a key-encryption key kept outside MongoDB (ADR-0023 PR-2; ADR-0035 for external connections). Every module that stores such a secret seals it here; none keeps a copy of the construction.
   - **`seeding/`** Seeding: load a seed's processes into a project (`dmw-seed-processes`).
   - **`threads/`** Threads (module C). Spec: docs/components/threads.md. *Owner: C Threads.*
     - **`batches/`** Batch runs: one Workflow over many documents or segments, one child Thread each, on the starter's own connector (FR-WF-5, UC-8, C-3; workflows.md, As built: batch runs).
@@ -127,10 +131,10 @@ Owner: Web app.
 - **`projects/`** The chosen project and everything about one project (web-app.md WA-5): its context, the project menu in the top bar (`menu/`), all projects (`list/`), creating one (`create/`), and a project's settings (`settings/`): members, roles and curations, rules and defaults, and the permission history.
 - **`serverStatus/`** The top-bar indicator of whether the server is reachable: it polls the server's readiness check (connected, database down, unreachable).
 - **`session/`** The browser session: its state machine and React provider (who is signed in, the CSRF token, permissions).
-- **`shared/`** Non-visual helpers shared across features: formatting, loading, references and IDs, the route table (`routing/`), the state-machine engine, local storage, and the line and field diffs (`diff/`).
+- **`shared/`** Non-visual helpers shared across features: formatting, loading, references and IDs, a stable text hash (`hashing/`), the route table (`routing/`), the state-machine engine, local storage, and the line and field diffs (`diff/`).
 - **`shell/`** The app shell: the one top bar, the sections and each pane's sidebar. `workspace/` is the workspace owner (web-app.md WA-10): it places every page, holds the split view and is the only code that writes layout state. Features import it through `workspace/index.ts`. Layout primitives for pages are in `ui/layout/`.
 - **`theme/`** The theme provider and context, and all CSS: tokens, base styles and the themes.
-- **`ui/`** Reusable presentational components: buttons, content renderers, controls, feedback, form fields and sections (`forms/`), layout primitives, overlays and Tailwind class constants. Which job each one owns, and the lint check that keeps hand-built copies out, is in `../../shared-components.json`.
+- **`ui/`** Reusable presentational components: a person's avatar (`avatars/`, its generated default in `avatars/generated/`), buttons, content renderers, controls, feedback, form fields and sections (`forms/`), layout primitives, overlays and Tailwind class constants. Which job each one owns, and the lint check that keeps hand-built copies out, is in `../../shared-components.json`.
 
 ### Connector: `connector/src/`
 
@@ -214,6 +218,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `mongodb-driver-behind-persistence-port` | forbidden | The MongoDB driver is used only behind the persistence port |
 | `argon2-behind-password-hasher-port` | forbidden | argon2-cffi is used only by the accounts password hasher adapter |
 | `cryptography-behind-signature-verifier` | forbidden | cryptography is used only by the accounts signature verifier adapter |
+| `oauth-libraries-behind-external-connections` | forbidden | Authlib and joserfc are used only by external connections' OAuth mechanics and the GitHub App's JWT |
 | `pygit2-behind-versioning-and-hosting-adapters` | forbidden | pygit2 is used only by the content versioning store and the hosting mirror |
 | `sqlite-behind-corpus-search` | forbidden | sqlite3 is used only by corpus search and frozen source manifest adapters |
 | `re2-behind-boundary-patterns` | forbidden | google-re2 is used only by the segment boundary patterns and Threads' secret screening |

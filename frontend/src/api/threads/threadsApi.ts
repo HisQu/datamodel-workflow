@@ -1,4 +1,5 @@
 import type { ApiSchema } from "../apiSchema";
+import { readPreparedWorkflow, readStepPlan, type PreparedWorkflow, type StepPlan } from "../content/stepPlans";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
 import { readThreadBindings, readThreadEntry, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
@@ -97,6 +98,12 @@ export interface StartThreadRequest {
   readonly workflow: string | null;
   readonly bindings: ThreadBindings;
   readonly clientRequestId: string;
+  /**
+   * Values for the Workflow's inputs, by exposed name or by destination `<step key>.<input>`
+   * (ADR-0032 D7, built provisionally): each step takes its own when it runs. Sent only
+   * when not empty.
+   */
+  readonly inputValues?: Readonly<Record<string, unknown>>;
 }
 
 /** Start a Thread with the server's default settings; the host picks a route on attach. */
@@ -111,8 +118,56 @@ export function startThread(request: StartThreadRequest): Promise<ThreadOverview
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(request.projectId)}/threads`,
-    body: jsonBody({ ...body, bindings: { ...body.bindings, selection: request.bindings.selection?.length ? request.bindings.selection : undefined, context_outputs: request.bindings.context_outputs?.length ? request.bindings.context_outputs : undefined } }),
+    body: jsonBody({
+      ...body,
+      bindings: { ...body.bindings, selection: request.bindings.selection?.length ? request.bindings.selection : undefined, context_outputs: request.bindings.context_outputs?.length ? request.bindings.context_outputs : undefined },
+      input_values: request.inputValues !== undefined && Object.keys(request.inputValues).length > 0 ? request.inputValues : undefined,
+    }),
     decodeResponse: decodeThreadOverview,
+  });
+}
+
+export interface StartPreparation {
+  readonly projectId: string;
+  /** The Workflow `VersionRef` the start runs. */
+  readonly workflow: string;
+  readonly bindings: ThreadBindings;
+  /** Values as the start would give them: by exposed input name, or by destination `<step key>.<input>`. */
+  readonly inputValues: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * What a start on these bindings with these values gives the Workflow and each of its steps,
+ * as the server prepares it (ADR-0032 D7, built provisionally): the start form, each step's
+ * plan and what the start asks for. Writes nothing.
+ */
+export function prepareStart(request: StartPreparation, signal?: AbortSignal): Promise<PreparedWorkflow> {
+  return requestJson({
+    method: "POST",
+    path: `/projects/${encodeURIComponent(request.projectId)}/threads/start-preparation`,
+    body: jsonBody({ workflow: request.workflow, bindings: request.bindings, input_values: request.inputValues }),
+    signal,
+    decodeResponse: (body) => readPreparedWorkflow(readObject(body, "prepared workflow")),
+  });
+}
+
+/** A run's values for one step's inputs, by name, as its run would send them. */
+export interface StepRunDraft {
+  readonly stepKey: string;
+  readonly values: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * Each step of the Thread's Workflow with what has run, as module B plans it (ADR-0032 D7),
+ * and with a run's draft values for one step when given; empty for a free Thread. Writes nothing.
+ */
+export function readStepPlans(threadId: string, draft: StepRunDraft | null, signal?: AbortSignal): Promise<readonly StepPlan[]> {
+  return requestJson({
+    method: "POST",
+    path: threadPath(threadId, "/step-plans"),
+    body: jsonBody(draft === null ? {} : { step_key: draft.stepKey, input_values: draft.values }),
+    signal,
+    decodeResponse: (body) => readArray(body, "step plans", readStepPlan),
   });
 }
 
@@ -282,6 +337,8 @@ export interface HumanInputRequest {
   readonly result: ApiSchema<"HumanInputBody">["result"];
   /** For `workspace_file` responses: the file's path in the host's workspace (Q-81). */
   readonly workspaceFile?: string | null;
+  /** For `keep_memory` responses: the memory the person keeps (ADR-0031 D5). */
+  readonly memory?: ApiSchema<"KeepMemoryBody"> | null;
   readonly clientRequestId: string;
 }
 
@@ -292,6 +349,7 @@ export function answerHumanStep(threadId: string, request: HumanInputRequest): P
     choice: request.choice,
     result: request.result,
     workspace_file: request.workspaceFile ?? null,
+    memory: request.memory ?? null,
     client_request_id: request.clientRequestId,
   } satisfies ApiSchema<"HumanInputBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/human-inputs"), body: jsonBody(body), decodeResponse: readThreadEntry });

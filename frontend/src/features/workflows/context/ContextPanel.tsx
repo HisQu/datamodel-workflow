@@ -1,5 +1,10 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { itemIdOf } from "../../../api/content/processDefinitions";
+import type { ItemKind } from "../../../api/content/reviewDecoders";
+import { appPaths } from "../../../shared/routing/appPaths";
+import { LibraryPicker, type LibrarySearchItem } from "../../search";
 import type { ResourceKind, AccessMode } from "./resourceAccess";
 import type { ContextEntry } from "./contextEntries";
 import StepContextDetails from "./StepContextDetails";
@@ -26,13 +31,15 @@ const RESOURCES: readonly ResourceKind[] = [
  * shows, what it reads and writes, how, and what enters an agent's context; with a legend
  * of the properties (workflows.md, As built: resources and context). It is where the
  * Workflow's steps and resources are reached from (F36, I-9): each step and each item read
- * links to its page.
+ * links to its page, and Find an artifact searches the library and says which steps use the
+ * one found (F38).
  */
-export default function ContextPanel({ entries }: { entries: readonly ContextEntry[] }) {
+export default function ContextPanel({ projectId, entries }: { projectId: string; entries: readonly ContextEntry[] }) {
   const { t } = useTranslation();
   return (
     <aside className="app-card app-context-panel space-y-3 overflow-y-auto p-3" aria-label={t("workflows.context.panelLabel")}>
       <p className="app-text-muted text-xs">{t("workflows.context.intro")}</p>
+      <FindArtifact projectId={projectId} entries={entries} />
       <ContextLegend />
       <ol className="space-y-2">
         {entries.map((entry) => (
@@ -56,6 +63,34 @@ export default function ContextPanel({ entries }: { entries: readonly ContextEnt
       </ol>
     </aside>
   );
+}
+
+const ARTIFACTS: readonly ItemKind[] = ["artifact"];
+
+/** An artifact found with the library search, and the steps of this Workflow that read or write it. */
+function FindArtifact({ projectId, entries }: { projectId: string; entries: readonly ContextEntry[] }) {
+  const { t } = useTranslation();
+  const [found, setFound] = useState<LibrarySearchItem | null>(null);
+  const users = found === null ? [] : entries.filter((entry) => usesItem(entry, itemIdOf(found.reference)));
+  return (
+    <section className="space-y-1">
+      <LibraryPicker projectId={projectId} kinds={ARTIFACTS} buttonLabel={t("workflows.context.find.button")} searchLabel={t("workflows.context.find.search")} onPick={setFound} />
+      {found === null ? null : (
+        <p className="text-xs" aria-live="polite">
+          <Link to={appPaths.item(found.reference)} className="app-link font-semibold underline">{found.name}</Link>
+          {": "}
+          {users.length === 0
+            ? t("workflows.context.find.unused")
+            : t("workflows.context.find.usedBy", { count: users.length, steps: users.map((entry) => `${entry.number} ${entry.name}`).join(", ") })}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function usesItem(entry: ContextEntry, itemId: string): boolean {
+  const accesses = entry.context === null ? [] : [...entry.context.reads, ...entry.context.writes];
+  return accesses.some((access) => access.reference !== null && itemIdOf(access.reference) === itemId);
 }
 
 function ContextLegend() {

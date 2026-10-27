@@ -17,7 +17,7 @@ from tests.api.routes.data.test_instance_data_routes import (
     api_world,
 )
 from tests.api.routes.threads.test_threads_routes import _rpc, _started_turn, _tool
-from tests.api.threads_setup import message, receive_until
+from tests.api.threads_setup import accept_turn, message, receive_until
 from tests.support import at, each
 from tests.threads.fictional_threads import finished_payload
 
@@ -42,9 +42,7 @@ def test_library_extraction_records_a_review_with_stable_individuals(api_world: 
         start = next_start
         assert at(start, "step_key") == "extract"
         token = str(at(start, "mcp", "token"))
-        connector.send_text(
-            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
-        )
+        accept_turn(connector, start)
         tools = _rpc(world, token, "tools/list")
         names = {str(at(tool, "name")) for tool in each(tools, "result", "tools")}
         assert "submit_instance_data" in names

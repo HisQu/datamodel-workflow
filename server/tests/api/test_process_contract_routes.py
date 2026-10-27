@@ -88,16 +88,19 @@ def _list_steps(client: TestClient) -> None:
     assert at(library_step, "inputs") == [
         {
             "name": "draft",
-            "kinds": ["text", "annotations"],
+            "accepts": [
+                {"type": "https://w3id.org/hisqu/dmw/process#Text"},
+                {"type": "https://w3id.org/hisqu/dmw/process#Annotation", "many": True},
+            ],
             "required": True,
             "default": None,
             "label": "Draft",
             "description": "",
-            "segment_type": None,
-            "item_kind": None,
         }
     ]
-    assert at(library_step, "outputs") == [{"name": "comment", "kind": "text", "item_kinds": []}]
+    assert at(library_step, "outputs") == [
+        {"name": "comment", "produces": [{"type": "https://w3id.org/hisqu/dmw/process#Text"}]}
+    ]
     filtered = client.get(
         f"/api/projects/{project_id}/content/steps", params={"query": "our"}, headers=reader
     )
@@ -108,14 +111,17 @@ def _list_steps(client: TestClient) -> None:
 
     prepared = client.post(
         f"/api/projects/{project_id}/content/prepare",
-        json={"available": [{"kind": "document"}], "values": {}},
+        json={
+            "available": [{"types": ["https://w3id.org/hisqu/dmw/process#Document"]}],
+            "values": {},
+        },
         headers=reader,
     )
     assert prepared.status_code == 200, prepared.text
     assert prepared.json()["workflows"] == []
     refused = client.post(
         f"/api/projects/{project_id}/content/prepare",
-        json={"available": [{"kind": "page"}]},
+        json={"available": [{"types": ["page"]}]},
         headers=reader,
     )
     assert refused.status_code == 422, refused.text

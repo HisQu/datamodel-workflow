@@ -1,9 +1,72 @@
 {
   "accountRole": "Kontorolle",
   "accountRoles": {"administrator": "Administration", "member": "Mitglied"},
+  "avatar": {
+    "cancel": "Abbrechen",
+    "change": "Bild ändern",
+    "choose": "Bild auswählen",
+    "cropArea": "Der sichtbare Teil Ihres Bildes",
+    "cropHint": "Ziehen Sie das Bild oder nutzen Sie die Pfeiltasten, um den sichtbaren Teil zu wählen.",
+    "hint": "Erscheint überall, wo Ihr Name steht. Ohne Bild steht dort ein Muster, das für Sie erzeugt wurde.",
+    "loading": "Bild wird geöffnet …",
+    "remove": "Bild entfernen",
+    "save": "Bild speichern",
+    "title": "Bild",
+    "unreadable": "Diese Datei ist kein Bild, das Ihr Browser öffnen kann.",
+    "zoom": "Zoom"
+  },
+  "connections": {
+    "callback": {
+      "back": "Zurück zu Ihrem Profil",
+      "denied": "Nichts wurde verbunden: Die Freigabe wurde abgebrochen oder kam nicht vollständig zurück.",
+      "title": "Verbinden",
+      "working": "Die Verbindung wird abgeschlossen …"
+    },
+    "connect": "Mit {{provider}} verbinden",
+    "connectAgain": "Erneut mit {{provider}} verbinden",
+    "connectedAs": "Verbunden als {{login}}.",
+    "disconnect": "Trennen",
+    "disconnectHint": "Trennen wirkt sofort: Quellen, die Sie darüber importiert haben, werden nicht mehr abgerufen. Was DMW schon kopiert hat, bleibt.",
+    "disconnected": {
+      "failed": "In DMW getrennt. {{provider}} hat es nicht bestätigt; ziehen Sie DMWs App in Ihren {{provider}}-Einstellungen unter „Applications“ zurück.",
+      "revoked": "Getrennt. Auch {{provider}} hat DMWs Zugriff zurückgezogen.",
+      "unsupported": "In DMW getrennt. Ziehen Sie DMWs Zugriff auch in Ihren {{provider}}-Einstellungen zurück."
+    },
+    "hint": "DMW darf lesen, was Sie in einem anderen Dienst freigeben, etwa ein privates GitHub-Repository. Eine Verbindung gehört nur Ihnen und ist keine Anmeldung bei DMW.",
+    "install": "DMWs App in Repositorys installieren",
+    "installHint": "DMW liest nur die Repositorys, in denen Sie seine App installieren, und liest sie nur.",
+    "needsReconnect": "{{provider}} nimmt diese Verbindung nicht mehr an. Verbinden Sie sich erneut, damit weiter abgerufen wird, was Sie darüber importiert haben.",
+    "notConnected": "Nicht verbunden.",
+    "off": {
+      "not_configured": "{{provider}}-Verbindung nicht eingerichtet.",
+      "secret_unreadable": "{{provider}}-Verbindung nicht eingerichtet: Der Server kann ihre Geheimnisse nicht lesen. Sagen Sie es Ihrer Administration.",
+      "vault_off": "{{provider}}-Verbindung nicht eingerichtet: Dem Server fehlt der Schlüssel, um Tokens verschlüsselt aufzubewahren. Sagen Sie es Ihrer Administration."
+    },
+    "title": "Verbindungen"
+  },
   "displayName": "Name",
   "email": "E-Mail",
+  "helpView": {
+    "newTab": "Hilfe in einem neuen Tab öffnen",
+    "newTabDescription": "Die Hilfe öffnet sich neben der App, und „?“ in der Hilfe schließt sie. Ausgeschaltet ersetzt die Hilfe die Seite, und „?“ bringt Sie zurück.",
+    "title": "Hilfe"
+  },
   "logout": "Abmelden",
+  "memories": {
+    "personalPolicy": "Erinnerungen, die Ihre Agenten nur für Sie speichern",
+    "policies": {
+      "confirm": "Auf meine Bestätigung warten",
+      "keep": "Sofort behalten",
+      "off": "Agenten nicht speichern lassen"
+    },
+    "policyHelp": {
+      "confirm": "Jede wartet in ihrem Erinnerungs-Thread, bis Sie sie bestätigen oder verwerfen.",
+      "keep": "Die Erinnerung eines Agenten ist sofort aktiv; Sie können sie weiterhin zurückziehen.",
+      "off": "Agenten können die Erinnerungen, die Sie selbst behalten, weiterhin lesen."
+    },
+    "saved": "Wird mit Ihrem Konto gespeichert, für jedes Projekt.",
+    "title": "Erinnerungen"
+  },
   "notifySignUps": "E-Mail bei neuen Registrierungen (wenn für diese Installation aktiviert)",
   "pages": {
     "account": "Konto",
@@ -34,6 +97,7 @@
   "title": "Profil",
   "workflowView": {
     "density": "Wie viel jede Karte zeigt",
+    "layout": "Wie der Graph verläuft",
     "saved": "Mit Ihrem Konto gespeichert, also auf jedem Gerät gleich.",
     "title": "Workflow-Graph"
   }

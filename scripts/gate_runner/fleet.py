@@ -88,11 +88,15 @@ TARGETS: Final = {
     # search package (P6: 0.6 GiB measured in the gate's stack, capped at 1 GiB): 17; plus 1 GiB
     # for mongod's own 3 GiB limit, since its in-memory oplog as mongot's replica set pushed it past
     # 2 GiB (dmw-gate-56d1202c, OOM-killed, 27 Oct 2026; 6.8 GB peak rise until then): 18.
+    # Lowered to 15 on 27 Oct 2026: the fleet admits a job only when its ask is at most the
+    # available memory minus 6.3 GB (a 10% headroom), so 18 never started on this PC with 21.4 GB
+    # available (dmw-gate-this-pc-301cd314-262a). The measured peak rise is 12.3 GB with mongod at
+    # 3 GiB (dmw-gate-this-pc-bd66aece-891d), plus 2 GB for mongod's 5 GiB limit: about 14.3.
     "this-pc": Target(
         kind="dmw.gate-local",
         where="this PC",
         cores=8,
-        ram_gb=18,
+        ram_gb=15,
         est_min=10,
         linux=sys.platform != "win32",
     ),

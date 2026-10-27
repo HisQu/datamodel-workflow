@@ -23,6 +23,10 @@ export interface CloudImportInput {
   /** `null`: fetched only when someone asks. */
   readonly intervalSeconds: number | null;
   readonly workflow: string;
+  /** The person's external connection a private repository is read through (ADR-0035);
+   * `null` for a public one. Importing with it is their consent to copy the repository
+   * for the project's members. */
+  readonly externalConnectionId: string | null;
 }
 
 export interface SourceUpload extends ImportedSource {
@@ -44,7 +48,7 @@ export function importFromCloud(projectId: string, input: CloudImportInput): Pro
   return requestJson({
     method: "POST",
     path: `/projects/${encodeURIComponent(projectId)}/source-imports`,
-    body: jsonBody({ remote: input.remote, corpus_id: input.corpusId, policy: input.policy, branch: input.branch, interval_seconds: input.intervalSeconds, workflow: input.workflow }),
+    body: jsonBody({ remote: input.remote, corpus_id: input.corpusId, policy: input.policy, branch: input.branch, interval_seconds: input.intervalSeconds, workflow: input.workflow, external_connection_id: input.externalConnectionId }),
     decodeResponse: readImportedSource,
   });
 }

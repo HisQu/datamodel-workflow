@@ -189,7 +189,8 @@ function readValue(object: JsonObject, member: string): CapabilityValue {
   throw new JsonContractError(`Expected "${member}" to be a boolean, a number or a string.`);
 }
 
-function decodeRoute(route: JsonObject): AgentRoute | ApiKeyRoute {
+/** A turn route as the server spells it; also how a remembered route is read back (`automaticHosting`). */
+export function decodeRoute(route: JsonObject): AgentRoute | ApiKeyRoute {
   if (readOneOf(route, "kind", ROUTE_KINDS) === "agent") {
     return { kind: "agent", agent_id: readString(route, "agent_id"), model_id: readNullableString(route, "model_id") };
   }

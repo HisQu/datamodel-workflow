@@ -28,7 +28,15 @@ export interface WorkflowSummary {
   readonly readsSourceVersion: boolean;
   /** The project runs it: one of its own, or a library Workflow its bindings name; pickers offer these first. */
   readonly runsInProject: boolean;
+  /** The kinds of what it exports (ADR-0032 D3), so a view can offer the Workflows that make what it needs. */
+  readonly outputKinds: readonly string[];
+  /** The job a shipped Workflow does, so the app finds it without its name or ID (ADR-0031 D3); `null` for any other. */
+  readonly purpose: WorkflowPurpose | null;
 }
+
+export type WorkflowPurpose = ApiSchema<"WorkflowPurpose">;
+
+const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, keep_memory: true, review_memories: true });
 
 /** The project's model versions, newest first. */
 export function listContentVersions(projectId: string, signal?: AbortSignal): Promise<readonly ContentVersion[]> {
@@ -83,6 +91,8 @@ export function listWorkflows(projectId: string, commit: string | null, signal?:
             stepCount: readInteger(workflow, "step_count"),
             readsSourceVersion: readBoolean(workflow, "reads_source_version"),
             runsInProject: readBoolean(workflow, "runs_in_project"),
+            outputKinds: readArray(workflow["outputs"], "Workflow outputs", (output) => readString(readObject(output, "Workflow output"), "kind")),
+            purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),
           };
         }),
       };
@@ -109,54 +119,52 @@ export interface ListedStep {
   readonly outputs: readonly ListedStepOutput[];
 }
 
-/** A kind of data a step takes or gives (ADR-0032): a value kind, a subject, a model or a scalar. */
-export type DataKind = ApiSchema<"DataKind">;
-
-/** Every data kind; the ones that are not value kinds have their words in `workflows.node.dataKinds`. */
-export const DATA_KINDS = enumMembers<DataKind>({
-  text: true,
-  choice: true,
-  annotations: true,
-  instance_data: true,
-  change_set: true,
-  text_units: true,
-  item: true,
-  item_refs: true,
-  term_cards: true,
-  check_report: true,
-  derived: true,
-  workspace_file: true,
-  corpus_import: true,
-  source_version: true,
-  document: true,
-  segment: true,
-  document_set: true,
-  corpus: true,
-  model: true,
-  string: true,
-  integer: true,
-  number: true,
-  boolean: true,
-  enum: true,
-});
+/**
+ * A data type a step takes or gives (ADR-0032 D1): a class of the process vocabulary or of
+ * the project's pinned ontology modules, its cardinality, the segment type a segment takes,
+ * and the item classes a change set may hold.
+ */
+export interface DataTypeRef {
+  readonly type: string;
+  readonly many: boolean;
+  readonly segmentType: string | null;
+  readonly holds: readonly string[];
+}
 
 /** One declared input slot (W-4) and what fills it by default. */
 export interface ListedStepInput {
   readonly name: string;
-  /** The kinds it accepts: a value of any of them. */
-  readonly kinds: readonly DataKind[];
+  /** The data types it accepts: a value of any of them. */
+  readonly accepts: readonly DataTypeRef[];
   readonly required: boolean;
   /** Its default value as JSON; `null` without one. */
   readonly defaultValue: unknown;
   readonly label: string;
   readonly description: string;
-  readonly segmentType: string | null;
-  readonly itemKind: string | null;
 }
 
 export interface ListedStepOutput {
   readonly name: string;
-  readonly kind: DataKind;
+  /** The data types it may give: one of them. */
+  readonly produces: readonly DataTypeRef[];
+}
+
+/** The process vocabulary's namespace: the core data types are classes in it (ADR-0032 D1). */
+export const PROCESS_NAMESPACE = "https://w3id.org/hisqu/dmw/process#";
+
+/** A core data type's name, such as `Boolean`; `null` for a type a project or library defines. */
+export function coreTypeName(reference: DataTypeRef): string | null {
+  return reference.type.startsWith(PROCESS_NAMESPACE) ? reference.type.slice(PROCESS_NAMESPACE.length) : null;
+}
+
+export function readTypeRef(value: unknown): DataTypeRef {
+  const reference = readObject(value, "data type");
+  return {
+    type: readString(reference, "type"),
+    many: reference["many"] === true,
+    segmentType: readOptionalString(reference, "segment_type") ?? null,
+    holds: reference["holds"] === undefined ? [] : readArray(reference["holds"], "held classes", (held) => readString({ held }, "held")),
+  };
 }
 
 const STEP_KINDS = ["agent", "human", "tool"] as const;
@@ -190,18 +198,16 @@ export function decodeStepListing(body: unknown): StepListing {
           const input = readObject(value, "step input");
           return {
             name: readString(input, "name"),
-            kinds: readArray(input["kinds"], "accepted kinds", (kind) => readOneOf({ kind }, "kind", DATA_KINDS)),
+            accepts: readArray(input["accepts"], "accepted types", readTypeRef),
             required: readBoolean(input, "required"),
             defaultValue: input["default"] ?? null,
             label: readString(input, "label"),
             description: readString(input, "description"),
-            segmentType: readOptionalString(input, "segment_type") ?? null,
-            itemKind: readOptionalString(input, "item_kind") ?? null,
           };
         }),
         outputs: readArray(step["outputs"], "step outputs", (value) => {
           const output = readObject(value, "step output");
-          return { name: readString(output, "name"), kind: readOneOf(output, "kind", DATA_KINDS) };
+          return { name: readString(output, "name"), produces: readArray(output["produces"], "produced types", readTypeRef) };
         }),
       };
     }),

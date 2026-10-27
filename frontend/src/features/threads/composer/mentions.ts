@@ -25,11 +25,12 @@ export function addressesAgent(text: string, agentMention: string): boolean {
 }
 
 /**
- * The mentions to send with `text`: the agent when addressed, every picked member whose
- * `@name` is still in the text, and every entry reference, each once.
+ * The mentions to send with `text`: the agent when the message goes to it ("Message to:
+ * agent", F56) or names it, every picked member whose `@name` is still in the text, and
+ * every entry reference, each once.
  */
-export function mentionsOf(text: string, pickedMembers: readonly MemberCandidate[], agentMention: string): Mention[] {
-  const mentions: Mention[] = addressesAgent(text, agentMention) ? [{ kind: "agent" }] : [];
+export function mentionsOf(text: string, pickedMembers: readonly MemberCandidate[], agentMention: string, toAgent = false): Mention[] {
+  const mentions: Mention[] = toAgent || addressesAgent(text, agentMention) ? [{ kind: "agent" }] : [];
   const users = new Set<string>();
   for (const member of pickedMembers) {
     if (!users.has(member.userId) && text.includes(memberMentionText(member))) {

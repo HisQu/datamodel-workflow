@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
 from dmw.api.companion_proposals import CompanionProposals, run_companion_deliveries
 from dmw.api.companion_revocations import run_companion_revocation_retries
-from dmw.api.content_ports import AccountsProjectCurators
+from dmw.api.content_ports import AccountsProjectCurators, AccountsUpstreamCredentials
 from dmw.api.git_access import AccountsGitAccess
 from dmw.api.health import health_router
 from dmw.api.knowledge_impact import KnowledgeImpact
@@ -43,12 +43,15 @@ from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.security_headers import SecurityHeadersMiddleware
 from dmw.api.server_keys_ports import AccountsServerHostAccounts
 from dmw.api.threads_ports import (
+    AccountsChangeSetCuration,
     AccountsConnectorIdentity,
     AccountsLibraryPinPermission,
-    AccountsMemoryCleanupPermission,
+    AccountsMemoryPermissions,
     AccountsParticipantDirectory,
+    AccountsReleasePermission,
     AccountsSessionTokens,
     AccountsToolUploadTokens,
+    KnowledgeDataReleases,
 )
 from dmw.api.workspace_notifier import WorkspaceNotifier, run_workspace_sweeps
 from dmw.content import build_content_module
@@ -57,6 +60,7 @@ from dmw.data import DATA_CURATABLE_ITEM_KINDS, open_data_module
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from dmw.kernel.secret_vault import open_vault
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads import ServerKeys, ThreadsStepCatalogue, build_threads_module
 
@@ -71,8 +75,8 @@ if TYPE_CHECKING:
 API_TITLE: Final = "DMW server"
 DISTRIBUTION_NAME: Final = "dmw"
 MAINTENANCE_INTERVAL_SECONDS: Final = 2.0
-"""How often the connector hub sweeps (grace, orphans, re-sends, queued turns), and batch
-runs pause, resume and start items."""
+"""How often the connector hub sweeps (grace, orphans, re-sends, queued turns), built-in
+turns whose lease ran out are taken over, and batch runs pause, resume and start items."""
 EMAIL_SHUTDOWN_GRACE_SECONDS: Final = 5.0
 """How long shutdown waits for mails still being sent."""
 
@@ -97,6 +101,7 @@ async def run_threads_in_background(
                 await threads.recover()
                 recovered = True
             await threads.maintenance.sweep()
+            await threads.runner.take_over_server_turns()
             await threads.batches.scheduler.sweep()
             await threads.source_updates.sweep()
         except DmwError as error:
@@ -142,9 +147,12 @@ def create_app(settings: DmwSettings) -> FastAPI:
             ) as data,
         ):
             events = EventBus()
+            # One vault for every module that seals secrets (dmw.kernel.secret_vault).
+            vault = open_vault(settings.vault)
             accounts = build_accounts_module(
                 connection,
                 settings.accounts,
+                vault=vault.vault,
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
                 events=events,
@@ -161,6 +169,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 step_catalogue=ThreadsStepCatalogue(),
                 iri_base=settings.data.identifiers.iri_base,
                 project_curators=AccountsProjectCurators(accounts),
+                events=events,
+                upstream_credentials=AccountsUpstreamCredentials(accounts),
             )
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))
@@ -185,10 +195,16 @@ def create_app(settings: DmwSettings) -> FastAPI:
                     ),
                 ),
                 participants=AccountsParticipantDirectory(accounts),
-                memory_cleanup_permission=AccountsMemoryCleanupPermission(accounts),
+                memory_permissions=AccountsMemoryPermissions(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
+                change_set_curation=AccountsChangeSetCuration(accounts, content),
+                # The release Workflow's built-in steps act through D, as A permits (K-12).
+                releases=KnowledgeDataReleases(data.knowledge),
+                release_permission=AccountsReleasePermission(accounts),
                 # Module C hands Thread outputs that are data to D (K-2).
                 knowledge=data.knowledge.extractions,
+                # Tool steps read D's accepted instance data (`accepted_instance_data@1`).
+                accepted_instance_data=data.knowledge.extractions,
                 now=clock.now,
                 server_version=version(DISTRIBUTION_NAME),
             )
@@ -196,6 +212,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
             server_keys = ServerKeys(
                 connection,
                 settings.threads.server_keys,
+                vault=vault,
                 threads=threads,
                 accounts=AccountsServerHostAccounts(accounts),
                 server_version=version(DISTRIBUTION_NAME),

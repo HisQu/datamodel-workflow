@@ -22,9 +22,9 @@
     "frameTitle": "Seite neben der Hauptseite",
     "open": "Eine zweite Seite neben dieser öffnen",
     "question": {
-      "single": "Nein, hier öffnen",
-      "title": "In geteilter Ansicht öffnen?",
-      "yes": "Ja"
+      "beside": "Daneben öffnen",
+      "here": "Hier öffnen",
+      "title": "In geteilter Ansicht öffnen?"
     },
     "resize": "Breite der beiden Seiten ändern",
     "swap": "Die beiden Seiten tauschen",

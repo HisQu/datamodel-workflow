@@ -4,8 +4,9 @@ never written to Git or the database.
 Bounded least-recently-used tables, safe across worker threads: each item version's quads
 by its `VersionRef` (a new commit rebuilds only changed items), each content version's
 finished bytes by its `CollectionVersionRef` and whatever else went into them (the
-curators, the library versions), and each content version's bindings (PG-5), which every
-selector resolution and process check reads.
+curators, the library versions), each content version's bindings (PG-5), which every
+selector resolution and process check reads, and each content version's type model, the
+data types of its pinned closure (ADR-0032 D1).
 """
 
 from __future__ import annotations
@@ -17,12 +18,14 @@ from typing import TYPE_CHECKING, Final, cast, final
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable
 
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.kernel.rdf import Quad
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 MAXIMUM_CACHED_ITEM_VERSIONS: Final = 20_000
 MAXIMUM_CACHED_GRAPHS: Final = 64
 MAXIMUM_CACHED_BINDINGS: Final = 512
+MAXIMUM_CACHED_TYPE_MODELS: Final = 64
 
 
 @final
@@ -50,7 +53,7 @@ class _BoundedCache[KeyT: Hashable, ValueT]:
 
 @final
 class ProcessGraphCache:
-    __slots__ = ("_bindings", "_graphs", "_versions")
+    __slots__ = ("_bindings", "_graphs", "_type_models", "_versions")
 
     def __init__(
         self,
@@ -66,6 +69,9 @@ class ProcessGraphCache:
         )
         self._bindings: _BoundedCache[CollectionVersionRef, object] = _BoundedCache(
             MAXIMUM_CACHED_BINDINGS
+        )
+        self._type_models: _BoundedCache[CollectionVersionRef, TypeModel] = _BoundedCache(
+            MAXIMUM_CACHED_TYPE_MODELS
         )
 
     def version_quads(
@@ -83,3 +89,9 @@ class ProcessGraphCache:
     ) -> BindingsT:
         """A content version's bindings; content versions are immutable, so never stale."""
         return cast("BindingsT", self._bindings.get_or_build(reference, build))
+
+    def type_model(
+        self, reference: CollectionVersionRef, build: Callable[[], TypeModel]
+    ) -> TypeModel:
+        """A content version's type model: its pins are part of it, so never stale."""
+        return self._type_models.get_or_build(reference, build)

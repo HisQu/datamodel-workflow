@@ -14,6 +14,7 @@ vi.mock("../session/sessionContext", () => ({
     signOut: fixture.signOut,
   }),
 }));
+vi.mock("../ui/avatars/avatarVersions", () => ({ useAvatarVersion: () => null }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -47,7 +48,7 @@ describe("the account menu", () => {
   it("opens and closes on the avatar, with whose account it is and the decided items", async () => {
     await render();
     expect(avatar().getAttribute("aria-label")).toBe("Account menu of Ada Fictional");
-    expect(avatar().textContent).toBe("AF");
+    expect(avatar().querySelector(".app-avatar > svg")).not.toBeNull();
 
     await act(async () => { avatar().click(); await Promise.resolve(); });
     expect(avatar().getAttribute("aria-expanded")).toBe("true");

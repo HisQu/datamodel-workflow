@@ -9,7 +9,12 @@ import type { StepProgressState } from "../../../../api/threads/threadDecoders";
  */
 export type CurrentStepState = "needsInput" | "ready" | "waitingForYou" | "running" | "failed";
 
-export const CURRENT_STEP_STATES: readonly CurrentStepState[] = ["needsInput", "ready", "waitingForYou", "running", "failed"];
+/**
+ * The states the current step names in a chip (F56). Ready says itself by Run, and Needs
+ * input by its question, so neither competes with the Thread's "Input" (F54).
+ */
+export const LABELLED_STEP_STATES = ["waitingForYou", "running", "failed"] as const satisfies readonly CurrentStepState[];
+export type LabelledStepState = (typeof LABELLED_STEP_STATES)[number];
 
 export interface CurrentStep {
   readonly stepKey: string;
@@ -69,4 +74,17 @@ export function stepFocus(facts: StepFocusFacts): StepFocus {
     .filter((stepKey) => { const state = stateOf(stepKey); return state !== undefined && !SETTLED.has(state); })
     .map((stepKey) => ({ stepKey, start: facts.startOf(stepKey) }));
   return { current, upcoming, total: order.length };
+}
+
+/**
+ * The current step as its changed values leave it (ADR-0032 D7): while values are changed,
+ * a Ready or Needs input step is what module B's plan for those values says, Ready only with
+ * no reason left; `pending` while that answer has not come, so Run waits for it.
+ */
+export function withDraft(current: CurrentStep | null, drafting: boolean, draftReasons: number | null): { readonly current: CurrentStep | null; readonly pending: boolean } {
+  if (current === null || !drafting || (current.state !== "ready" && current.state !== "needsInput")) {
+    return { current, pending: false };
+  }
+  if (draftReasons === null) return { current, pending: true };
+  return { current: { ...current, state: draftReasons === 0 ? "ready" : "needsInput" }, pending: false };
 }

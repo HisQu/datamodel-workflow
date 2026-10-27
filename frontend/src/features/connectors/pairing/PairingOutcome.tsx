@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
 import type { PairingState } from "./pairingFlow";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 type FinishedPairingState = Extract<PairingState, { status: "approved" | "denied" | "alreadyClosed" }>;
 
@@ -28,9 +28,14 @@ export default function PairingOutcome({ state, onEnterOtherCode }: PairingOutco
       <ConnectorDeviceDetails device={state.authorization.device} />
       <div className="flex flex-wrap items-center gap-3">
         {paired ? (
-          <Link to={appPaths.profileConnectors()} className="app-action-link text-sm font-semibold">
-            {t("connectors.pairing.showConnectors")}
-          </Link>
+          <>
+            <ButtonLink to={appPaths.connectorSetup()} variant="primary">
+              {t("connectors.setup.continue")}
+            </ButtonLink>
+            <ButtonLink to={appPaths.profileConnectors()}>
+              {t("connectors.pairing.showConnectors")}
+            </ButtonLink>
+          </>
         ) : null}
         <AppButton type="button" variant="secondary" size="sm" onClick={onEnterOtherCode}>
           {t("connectors.pairing.otherCode")}

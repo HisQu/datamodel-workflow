@@ -45,7 +45,7 @@ async def test_cleanup_turn_checks_the_acting_user_before_changing_memories(
         knowledge=world.knowledge,
         now=world.clock.now,
         server_version="0.1.0-test",
-        memory_cleanup_permission=permission,
+        memory_permissions=permission,
     )
     memories = world.threads.memories.memories
     cleanup = world.threads.memories.cleanup
@@ -62,6 +62,7 @@ async def test_cleanup_turn_checks_the_acting_user_before_changing_memories(
         await cleanup.retire_stale(world.project_id, grace_days=30)
         world.clock.advance(timedelta(days=31))
     before = [await memories.visible(memory.memory_id, world.host) for memory in (kept, proposal)]
+    permission.calls = 0  # keeping and saving asked too; count the cleanup's question
 
     items = Proposal(world)
     step = await items.add(

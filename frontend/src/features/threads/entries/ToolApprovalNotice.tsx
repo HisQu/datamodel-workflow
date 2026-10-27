@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
-import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import CopyReference from "../../../ui/content/CopyReference";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { shortReference } from "../../../shared/references/shortReferences";
 import type { ToolApproval } from "./toolApproval";
 import { useApprovalPage } from "./useApprovalPage";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 interface ToolApprovalNoticeProps {
   approval: ToolApproval;
@@ -41,9 +41,9 @@ export default function ToolApprovalNotice({ approval, onRetry, hostConnectorId 
         <p>{t("threads.toolApproval.message")}</p>
         {approvalPageUrl === null ? null : (
           <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <a href={approvalPageUrl} target="_blank" rel="noopener" referrerPolicy="origin" className={buttonClassName("primary", "sm")}>
+            <ButtonLink href={approvalPageUrl} target="_blank" rel="noopener" referrerPolicy="origin" variant="primary">
               {t("threads.toolApproval.approveOnThisPc")}
-            </a>
+            </ButtonLink>
             <span>{t("threads.toolApproval.pageHint")}</span>
           </p>
         )}
@@ -51,10 +51,11 @@ export default function ToolApprovalNotice({ approval, onRetry, hostConnectorId 
           {t("threads.toolApproval.version", { tool: approval.toolName, version: shortReference("version", approval.toolReference) })}
           <CopyReference value={approval.toolReference} label={t("threads.toolApproval.copyVersion")} />
         </p>
-        <p className="mt-3 text-xs font-semibold">{t("threads.toolApproval.inCheckout")}</p>
-        <Command text={approval.approveCommand} />
-        <p className="mt-2 text-xs">{t("threads.toolApproval.withoutJust")}</p>
+        <p className="mt-3 text-xs font-semibold">{t("threads.toolApproval.inTerminal")}</p>
         <Command text={approval.connectorCommand} />
+        <p className="mt-2 text-xs">{t("threads.toolApproval.withConfig")}</p>
+        <p className="mt-2 text-xs">{t("threads.toolApproval.inCheckout")}</p>
+        <Command text={approval.approveCommand} />
         <p className="mt-3 text-xs">{t("threads.toolApproval.answer")}</p>
         {onRetry === null ? (
           <p className="app-text-muted mt-2 text-xs">{t("threads.toolApproval.retryByHost")}</p>

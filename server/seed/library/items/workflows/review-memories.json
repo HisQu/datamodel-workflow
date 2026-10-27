@@ -1,0 +1,34 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Text"}
+      ],
+      "default": null,
+      "description": "The ID of the proposed memory to review.",
+      "destination": "review.memory",
+      "label": "Memory",
+      "name": "memory",
+      "required": true
+    }
+  ],
+  "derived_from": null,
+  "description": "A member who may approve memories confirms or discards a proposed memory (ADR-0031 D5).",
+  "exports": {
+    "decision": {"from_step": "review", "part": "choice"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a17d13-e68d-74dd-9105-661365e150cf",
+  "name": "Review memories",
+  "purpose": "review_memories",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "review",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a17d13-e087-7305-8655-0764b6c33b76@0618de75f7e3453d3b1733241317c1fe71804fa3"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}

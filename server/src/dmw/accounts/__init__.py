@@ -13,11 +13,23 @@ it; the API checks permissions before calling them.
 
 from dmw.accounts.adapters.recording_email_sender import RecordingEmailSender
 from dmw.accounts.adapters.system_clock import SystemClock
+from dmw.accounts.domain.avatars import (
+    AVATAR_LIMIT_TEXT,
+    AVATAR_MAXIMUM_BYTES,
+    AvatarMediaType,
+    AvatarPicture,
+    avatar_too_large,
+)
 from dmw.accounts.domain.companion_links import (
     CompanionActorAlias,
     CompanionActorLink,
     CompanionAppId,
     CompanionLinkState,
+)
+from dmw.accounts.domain.connector_setup_guide import (
+    ConnectorSetupGuide,
+    ConnectorSetupGuideEvent,
+    ConnectorSetupGuideState,
 )
 from dmw.accounts.domain.connectors import (
     ConnectorDevice,
@@ -36,9 +48,11 @@ from dmw.accounts.domain.credentials import (
     csrf_token_for,
     csrf_token_matches,
 )
+from dmw.accounts.domain.groups import Group, GroupName
 from dmw.accounts.domain.identifiers import (
     CuratorAssignmentId,
     DeviceAuthorizationId,
+    GroupId,
     InvitationId,
     PermissionEventId,
     ScopedTokenId,
@@ -65,6 +79,7 @@ from dmw.accounts.domain.permission_history import (
     ProjectPermissions,
 )
 from dmw.accounts.domain.permissions import (
+    RULED_ACTIONS,
     Action,
     InstallationResource,
     ItemResource,
@@ -76,9 +91,11 @@ from dmw.accounts.domain.permissions import (
     can,
 )
 from dmw.accounts.domain.preferences import (
+    PersonalMemoryPolicy,
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
+    WorkflowGraphLayout,
 )
 from dmw.accounts.domain.project_settings import MergeRule, ProjectRuleName, ProjectSettings
 from dmw.accounts.domain.projects import (
@@ -104,6 +121,22 @@ from dmw.accounts.domain.values import (
     ProjectName,
 )
 from dmw.accounts.email.messages import EmailTemplate, RenderedEmail
+from dmw.accounts.external_connections import ExternalConnections
+from dmw.accounts.external_connections.model import (
+    ExternalConnection,
+    ExternalConnectionId,
+    ExternalConnectionState,
+    ProviderOff,
+    RemoteRevocation,
+    RepositoryBindingId,
+    RepositoryLease,
+)
+from dmw.accounts.external_connections.service import (
+    ProviderStatus,
+    RepositoryCheck,
+    RepositoryCheckOutcome,
+    provider_display_name,
+)
 from dmw.accounts.persistence.permission_events import AccountPermissionEvent
 from dmw.accounts.ports import Clock, EmailSender, OidcEngine
 from dmw.accounts.services.companion_identity import (
@@ -124,6 +157,7 @@ from dmw.accounts.services.connector_pairing import (
     StartedDeviceAuthorization,
 )
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
+from dmw.accounts.services.groups import GroupService, GroupView, ProjectGroup
 from dmw.accounts.services.invitations import AcceptedInvitation, IssuedInvitation
 from dmw.accounts.services.module import AccountsModule, build_accounts_module
 from dmw.accounts.services.project_settings import ProjectRules, RuleChange
@@ -142,7 +176,10 @@ from dmw.accounts.services.sessions import (
 )
 
 __all__ = [
+    "AVATAR_LIMIT_TEXT",
+    "AVATAR_MAXIMUM_BYTES",
     "REASON_MAXIMUM_LENGTH",
+    "RULED_ACTIONS",
     "SIGN_IN_PAGE",
     "AcceptedInvitation",
     "AccountPermissionEvent",
@@ -153,6 +190,8 @@ __all__ = [
     "Action",
     "AuthenticatedConnector",
     "AuthenticatedSession",
+    "AvatarMediaType",
+    "AvatarPicture",
     "ClientAddress",
     "Clock",
     "CompanionActorAlias",
@@ -168,6 +207,9 @@ __all__ = [
     "ConnectorDeviceState",
     "ConnectorPairingService",
     "ConnectorPolicy",
+    "ConnectorSetupGuide",
+    "ConnectorSetupGuideEvent",
+    "ConnectorSetupGuideState",
     "CurationGrant",
     "CurationScope",
     "CuratorAssignment",
@@ -183,6 +225,15 @@ __all__ = [
     "EmailAddress",
     "EmailSender",
     "EmailTemplate",
+    "ExternalConnection",
+    "ExternalConnectionId",
+    "ExternalConnectionState",
+    "ExternalConnections",
+    "Group",
+    "GroupId",
+    "GroupName",
+    "GroupService",
+    "GroupView",
     "HeldCuration",
     "InstallationResource",
     "InstallationSettingName",
@@ -207,9 +258,11 @@ __all__ = [
     "PermissionChange",
     "PermissionEvent",
     "PermissionEventId",
+    "PersonalMemoryPolicy",
     "Principal",
     "Project",
     "ProjectAccess",
+    "ProjectGroup",
     "ProjectMember",
     "ProjectName",
     "ProjectOverview",
@@ -219,10 +272,17 @@ __all__ = [
     "ProjectRuleName",
     "ProjectRules",
     "ProjectSettings",
+    "ProviderOff",
+    "ProviderStatus",
     "RecordingEmailSender",
     "Registration",
     "RegistrationStatus",
+    "RemoteRevocation",
     "RenderedEmail",
+    "RepositoryBindingId",
+    "RepositoryCheck",
+    "RepositoryCheckOutcome",
+    "RepositoryLease",
     "ResolvedCompanionActor",
     "Resource",
     "RuleChange",
@@ -246,9 +306,12 @@ __all__ = [
     "UserPreferences",
     "UserPreferencesChange",
     "WorkflowGraphDensity",
+    "WorkflowGraphLayout",
+    "avatar_too_large",
     "build_accounts_module",
     "can",
     "connector_signing_input",
     "csrf_token_for",
     "csrf_token_matches",
+    "provider_display_name",
 ]

@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as corporaApi from "../../../api/content/corporaApi";
+import * as searchApi from "../../../api/content/searchApi";
 import * as sourcesApi from "../../../api/content/sourcesApi";
+import { TYPING_PAUSE_MILLISECONDS } from "../../../shared/loading/afterTypingPause";
 import "../../../i18n";
 import CorpusSelectionProvider from "../corpus/CorpusSelectionProvider";
 import SourcesSidebar from "./SourcesSidebar";
@@ -24,12 +26,24 @@ vi.mock("../../../api/content/sourcesApi", () => ({
   })),
   pickRandomDocument: vi.fn(),
 }));
+vi.mock("../../../api/content/searchApi", async (original) => ({
+  ...await original(),
+  readSearchEngine: vi.fn(() => Promise.resolve({ engine: "sqlite_fts5", features: [] })),
+  searchCorpora: vi.fn(),
+}));
 
 let host: HTMLDivElement;
 let root: Root;
 
-async function render() {
-  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(CorpusSelectionProvider, null, createElement(SourcesSidebar)))); await Promise.resolve(); });
+let shownPath = "";
+function PathProbe() {
+  const { pathname } = useLocation();
+  useEffect(() => { shownPath = pathname; }, [pathname]);
+  return null;
+}
+
+async function render(start = "/documents") {
+  await act(async () => { root.render(createElement(MemoryRouter, { initialEntries: [start] }, createElement(CorpusSelectionProvider, null, createElement(SourcesSidebar), createElement(PathProbe)))); await Promise.resolve(); });
   await act(async () => { await Promise.resolve(); });
 }
 const loadedCorpora = () => vi.mocked(sourcesApi.listSourceDocuments).mock.calls.map(([query]) => query.corpusVersion.collectionId);
@@ -65,6 +79,30 @@ describe("Documents sidebar with several corpora", () => {
     expect(loadedCorpora()).toEqual(["letters"]);
   });
 
+  // Spec: F41: previous, random and next sit at the very top of the sidebar, once, for the corpus worked in.
+  it("puts one set of previous, random and next above everything else, for the corpus worked in", async () => {
+    window.localStorage.setItem("dmw.selectedCorpus.project", "plays");
+    await render();
+    const sidebar = host.firstElementChild;
+    const randomButtons = [...host.querySelectorAll("button")].filter((button) => button.textContent === "Random");
+    expect(randomButtons).toHaveLength(1);
+    expect(sidebar?.firstElementChild?.contains(randomButtons[0] ?? null)).toBe(true);
+    expect(loadedCorpora().filter((corpus) => corpus === "plays")).toHaveLength(1);
+  });
+
+  // Spec: F41 with Sol S1 and S4: the open document's corpus is the one browsed, however it was opened,
+  // and only in this pane: the stored choice both split panes share stays as it was.
+  it("browses the open document's corpus, not the one remembered, without rewriting the shared choice", async () => {
+    window.localStorage.setItem("dmw.selectedCorpus.project", "letters");
+    await render("/documents/plays-1@d1");
+    await act(async () => { await Promise.resolve(); });
+    // Opening a document writes nothing shared; using the buttons is working in that corpus.
+    expect(window.localStorage.getItem("dmw.selectedCorpus.project")).toBe("letters");
+    const random = [...host.querySelectorAll("button")].find((button) => button.textContent === "Random");
+    await act(async () => { random?.click(); await Promise.resolve(); });
+    expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[0]).toEqual({ collectionId: "plays", commit: "v1" });
+  });
+
   // Spec: F20 with WA-10's split view, whose panes are separate windows sharing one stored choice.
   it("keeps the other pane's choice when this one hides a corpus", async () => {
     await render();
@@ -84,5 +122,39 @@ describe("Documents sidebar with several corpora", () => {
     const before = vi.mocked(corporaApi.listCorpora).mock.calls.length;
     await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: "dmw.corporaChanged.project" })); await Promise.resolve(); });
     expect(vi.mocked(corporaApi.listCorpora).mock.calls.length).toBe(before + 1);
+  });
+
+  // Spec: F20, F31: the one search sits in the Documents sidebar, over the corpora switched on, and a hit opens its document.
+  it("searches the shown corpora from the sidebar and opens a hit", async () => {
+    const hit = { corpusVersion: { collectionId: "letters", commit: "v1" }, document: { documentId: "letters-1", version: "d1" }, segmentPath: null, documentKey: "letters 1", snippet: "a [charter]" };
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [hit] });
+    window.localStorage.setItem("dmw.hiddenCorpora.project", JSON.stringify(["plays"]));
+    await render();
+    const field = host.querySelector<HTMLInputElement>("input[type=search]");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "charter");
+      field?.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise((resolve) => { setTimeout(resolve, TYPING_PAUSE_MILLISECONDS + 50); });
+    });
+    expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "charter", scope: { corpusIds: ["letters"] } });
+    const row = [...host.querySelectorAll<HTMLButtonElement>("li button")].find((button) => button.textContent.includes("charter"));
+    await act(async () => { row?.click(); await Promise.resolve(); });
+    expect(shownPath).toBe("/documents/letters-1@d1");
+  });
+
+  // Spec: F20 with WA-12: the search follows the sidebar's corpora, also one an import in the other pane just made.
+  it("searches a corpus the other pane just imported", async () => {
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, hits: [] });
+    window.localStorage.setItem("dmw.hiddenCorpora.project", JSON.stringify(["letters", "plays"]));
+    await render();
+    vi.mocked(corporaApi.listCorpora).mockResolvedValueOnce([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays"), corpusOf("charters", "Fictional charters")]);
+    await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: "dmw.corporaChanged.project" })); await Promise.resolve(); });
+    const field = host.querySelector<HTMLInputElement>("input[type=search]");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "charter");
+      field?.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise((resolve) => { setTimeout(resolve, TYPING_PAUSE_MILLISECONDS + 50); });
+    });
+    expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ scope: { corpusIds: ["charters"] } });
   });
 });

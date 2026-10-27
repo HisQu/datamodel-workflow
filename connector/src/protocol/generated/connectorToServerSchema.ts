@@ -2232,7 +2232,10 @@ export const connectorToServerSchema: object = {
         "derived",
         "workspace_file",
         "corpus_import",
-        "source_version"
+        "source_version",
+        "release_request",
+        "release",
+        "html_page"
       ],
       "title": "ValueKind",
       "type": "string"

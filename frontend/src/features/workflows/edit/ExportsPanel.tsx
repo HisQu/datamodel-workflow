@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { kindsText } from "../graph/nodeText";
+import { kindsText } from "../inputCards/typeWords";
 import { useTranslation } from "react-i18next";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import AppButton from "../../../ui/buttons/AppButton";

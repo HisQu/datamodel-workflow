@@ -1,9 +1,72 @@
 {
   "accountRole": "Account role",
   "accountRoles": {"administrator": "Administrator", "member": "Member"},
+  "avatar": {
+    "cancel": "Cancel",
+    "change": "Change picture",
+    "choose": "Choose a picture",
+    "cropArea": "The part of your picture that shows",
+    "cropHint": "Drag the picture, or use the arrow keys, to choose the part that shows.",
+    "hint": "Shown wherever your name is. Without one, a pattern made for you stands in.",
+    "loading": "Opening the picture…",
+    "remove": "Remove picture",
+    "save": "Save picture",
+    "title": "Picture",
+    "unreadable": "This file isn't a picture your browser can open.",
+    "zoom": "Zoom"
+  },
+  "connections": {
+    "callback": {
+      "back": "Back to your profile",
+      "denied": "Nothing was connected: the authorization was cancelled or did not come back complete.",
+      "title": "Connecting",
+      "working": "Finishing the connection…"
+    },
+    "connect": "Connect {{provider}}",
+    "connectAgain": "Connect {{provider}} again",
+    "connectedAs": "Connected as {{login}}.",
+    "disconnect": "Disconnect",
+    "disconnectHint": "Disconnecting stops it at once: sources you imported through it are not fetched any more. What DMW has already copied stays.",
+    "disconnected": {
+      "failed": "Disconnected in DMW. {{provider}} did not confirm, so withdraw DMW's App in your {{provider}} settings under Applications.",
+      "revoked": "Disconnected. {{provider}} has withdrawn DMW's access too.",
+      "unsupported": "Disconnected in DMW. Withdraw DMW's access in your {{provider}} settings as well."
+    },
+    "hint": "Let DMW read what you allow in an outside service, such as a private GitHub repository. A connection is yours alone and is not a way to sign in to DMW.",
+    "install": "Install DMW's App on repositories",
+    "installHint": "DMW reads only the repositories you install its App on, and only reads them.",
+    "needsReconnect": "{{provider}} no longer accepts this connection. Connect again to keep fetching what you imported through it.",
+    "notConnected": "Not connected.",
+    "off": {
+      "not_configured": "{{provider}} connection not configured.",
+      "secret_unreadable": "{{provider}} connection not configured: the server cannot read its secrets. Tell your administrator.",
+      "vault_off": "{{provider}} connection not configured: the server has no key to keep tokens encrypted. Tell your administrator."
+    },
+    "title": "Connections"
+  },
   "displayName": "Name",
   "email": "Email",
+  "helpView": {
+    "newTab": "Open help in a new tab",
+    "newTabDescription": "Help opens beside the app, and “?” in the help closes it. When off, help takes the place of the page, and “?” brings you back.",
+    "title": "Help"
+  },
   "logout": "Sign out",
+  "memories": {
+    "personalPolicy": "Memories your agents save for you alone",
+    "policies": {
+      "confirm": "Wait for my confirmation",
+      "keep": "Keep them at once",
+      "off": "Don't let agents save them"
+    },
+    "policyHelp": {
+      "confirm": "Each one waits in its memory Thread until you confirm or discard it.",
+      "keep": "An agent's memory is active right away; you can still retire it.",
+      "off": "Agents can still read the memories you keep yourself."
+    },
+    "saved": "Kept with your account, for every project.",
+    "title": "Memories"
+  },
   "notifySignUps": "Email me when someone signs up (when enabled for this installation)",
   "pages": {
     "account": "Account",
@@ -34,6 +97,7 @@
   "title": "Profile",
   "workflowView": {
     "density": "How much each card shows",
+    "layout": "Which way the graph runs",
     "saved": "Saved with your account, so it is the same on every device.",
     "title": "Workflow graph"
   }

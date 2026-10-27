@@ -11,33 +11,32 @@ describe("the split view's state (WA-10)", () => {
   });
 
   it("keeps the second pane when a link in the main pane drops `split`", () => {
-    const open = run(initialSplitState(null), { type: "addressRead", side: "/documents" });
-    const afterLink = run(open, { type: "addressRead", side: null });
+    const open = run(initialSplitState(null), { type: "addressRead", side: "/documents", closing: false });
+    const afterLink = run(open, { type: "addressRead", side: null, closing: false });
     expect(afterLink.side).toBe("/documents");
     expect(afterLink.frame).toBe(open.frame);
   });
 
   it("never reloads the frame for a path it reported itself", () => {
     const open = run(initialSplitState("/documents"), { type: "frameReported", path: "/documents" });
-    const moved = run(open, { type: "frameReported", path: "/documents/d1@v1" }, { type: "addressRead", side: "/documents/d1@v1" });
+    const moved = run(open, { type: "frameReported", path: "/documents/d1@v1" }, { type: "addressRead", side: "/documents/d1@v1", closing: false });
     expect(moved.side).toBe("/documents/d1@v1");
     expect(moved.frame).toEqual({ key: 0, source: "/documents", running: true });
   });
 
   it("loads the frame afresh for a new `split`: Back, a pasted link, swap", () => {
     const open = run(initialSplitState("/documents"), { type: "frameReported", path: "/documents" });
-    const swapped = run(open, { type: "addressRead", side: "/threads/t1" });
+    const swapped = run(open, { type: "addressRead", side: "/threads/t1", closing: false });
     expect(swapped.frame).toEqual({ key: 1, source: "/threads/t1", running: false });
   });
 
-  it("closes only on `closed`, and the old address can't reopen it", () => {
-    const open = run(initialSplitState("/documents"), { type: "activated", pane: "side" });
-    const closed = run(open, { type: "closed" });
-    expect(closed).toMatchObject({ side: null, frame: null, active: "main" });
-    // The render before the address drops `split` still has the old one: nothing changes.
-    expect(closed.addressSide).toBe("/documents");
-    expect(run(closed, { type: "addressRead", side: null }).side).toBeNull();
+  // Spec: WA-10, F53: only the owner's closing navigation closes the split; a stopped one changes nothing.
+  it("closes only when the owner's closing navigation arrives, and then for good", () => {
+    const open = run(initialSplitState("/documents"), { type: "activated", pane: "side" }, { type: "frameReported", path: "/documents" });
+    const closed = run(open, { type: "addressRead", side: null, closing: true });
+    expect(closed).toMatchObject({ side: null, addressSide: null, frame: null, active: "main" });
     expect(run(closed, { type: "frameReported", path: "/documents" }).side).toBeNull();
+    expect(run(closed, { type: "activated", pane: "side" }).active).toBe("main");
   });
 
   it("makes the side pane active only while it is open", () => {

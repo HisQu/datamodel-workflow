@@ -77,6 +77,16 @@ export function splitAddress(mainPath: string, sidePath: string | null): string 
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+/** The history state of the owner's closing navigation: reading it, the split closes (F53). */
+const SPLIT_CLOSING_STATE = { dmwSplitClosing: true } as const;
+
+export const splitClosingState = (): typeof SPLIT_CLOSING_STATE => SPLIT_CLOSING_STATE;
+
+/** Whether a location's history state is the owner's close. */
+export function isSplitClosing(state: unknown): boolean {
+  return typeof state === "object" && state !== null && (state as Partial<typeof SPLIT_CLOSING_STATE>).dmwSplitClosing === true;
+}
+
 /** What opens beside a page by default: the sources, or the ontology beside the sources. */
 export function defaultSidePath(mainPathname: string): string {
   const sources = ROUTE_PATTERNS.sources;

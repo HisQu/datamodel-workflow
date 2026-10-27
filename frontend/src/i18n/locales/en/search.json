@@ -1,10 +1,4 @@
 {
-  "artifacts": {
-    "allTypes": "All types",
-    "field": "Search artifacts",
-    "mainOnly": "Search and type filter show the library at main. Your proposed artifacts are in the full list.",
-    "type": "Type"
-  },
   "corpora": {
     "all": "All corpora are searched. Untick one to leave it out.",
     "field": "Search the documents",
@@ -12,6 +6,13 @@
     "noneTicked": "Tick at least one corpus to search."
   },
   "fuzzyRefused": "Fuzzy words such as word~1 need the full search. This installation runs the light search. Remove the ~ and search again.",
+  "library": {
+    "artifactTypes": "Artifact types",
+    "everything": "Everything",
+    "filter": "Show",
+    "kinds": "Kinds",
+    "mainOnly": "Shows the library at main. Proposed items appear once merged."
+  },
   "noHits": "Nothing found.",
   "searching": "Searching…",
   "showMore": "Show more",

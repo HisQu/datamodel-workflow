@@ -1,14 +1,20 @@
 """Rules of a Workflow definition, checked with the other cross-item rules
 (`definition_rules.py`; W-12, workflows.md invariant 4): its steps and sub-workflows resolve,
-every bound slot exists and accepts the bound part's kind, every required slot is bound,
-exports name existing parts, nesting stays within `maximum_workflow_depth`, and the reviews
-of an annotation result proposed to content form one chain (threads.md, As built: fork
-continuation and reruns)."""
+every bound slot exists and accepts the bound part's kind, every required slot is bound or
+asked of a person, exports name existing parts, nesting stays within
+`maximum_workflow_depth`, and the reviews of an annotation result proposed to content form
+one chain (threads.md, As built: fork continuation and reruns).
+
+A required slot nothing binds is given by a person when the Workflow declares an input for it
+(`declared_inputs`, destination `<step key>.<slot>`): its step asks for it when it is due, and
+a step waiting for it asks too. An undeclared one is refused (W-7 as amended, option B,
+accepted by Johannes, 27 Oct)."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.definition_context import DefinitionContext, DefinitionProblem, pinned
 from dmw.content.process.flattening import flatten_workflow, step_part_kinds
 from dmw.content.process.steps import (
@@ -35,6 +41,7 @@ def workflow_problems(
     problems: list[DefinitionProblem] = []
     parts_by_key: dict[str, dict[str, frozenset[ValueKind]]] = {}
     definitions: list[tuple[StepUse, str, StepDefinition]] = []
+    exposed = frozenset(declaration.destination for declaration in workflow.declared_inputs or ())
     for index, use in enumerate(workflow.steps):
         use_path = f"{path}.steps.{index}"
         if isinstance(use, SubWorkflowUse):
@@ -46,6 +53,12 @@ def workflow_problems(
         if resolved is None:
             continue
         definition, parts = resolved
+        problems.extend(
+            DefinitionProblem(
+                f"{use_path}.input_bindings", f"Required input '{slot}' is not bound."
+            )
+            for slot in _unfilled_required_slots(use, definition, exposed)
+        )
         definitions.append((use, use_path, definition))
         if parts is not None:
             parts_by_key[use.key] = parts
@@ -146,13 +159,23 @@ def _step_use_problems(
                     f"The input accepts none of the kinds of part '{binding.part}'.",
                 )
             )
-    problems.extend(
-        DefinitionProblem(f"{use_path}.input_bindings", f"Required input '{slot}' is not bound.")
-        for slot, input_slot in sorted(slots.items())
-        if input_slot.required and slot not in use.input_bindings
-    )
     parts = step_part_kinds(definition, context.read, context.catalogue)
     return definition, (dict(parts) if parts is not None else None)
+
+
+def _unfilled_required_slots(
+    use: StepUse, definition: StepDefinition, exposed: frozenset[str]
+) -> list[str]:
+    """The required slots of a step use that no binding and no declared input of the
+    Workflow fills; `exposed` holds those inputs' destinations. A declared input fills its
+    slot as a binding does, and each run gives the value."""
+    return [
+        slot
+        for slot, input_slot in sorted(definition.slots().items())
+        if input_slot.required
+        and slot not in use.input_bindings
+        and f"{use.key}{DESTINATION_SEPARATOR}{slot}" not in exposed
+    ]
 
 
 def _sub_workflow_parts(

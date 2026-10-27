@@ -13,6 +13,7 @@ function offer(offerId: string, expiresAt: string): IncomingHostOffer {
     projectId: "0192f0c6-0000-7000-8000-0000000000p1",
     threadTitle: "Annotate the fictional entry",
     fromDisplayName: "Ada Fictional",
+    toDisplayName: "Bo Fictional",
   };
 }
 

@@ -71,6 +71,31 @@ def check_step() -> StepContent:
     )
 
 
+def merge_step() -> StepContent:
+    return tool_step(
+        "builtin:merge_change_set@1",
+        name="Merge the change set",
+        inputs={"change_set": {"source": "input", "input": "change_set"}},
+        input_slots={"change_set": {"accepts": ["change_set"], "required": True}},
+    )
+
+
+def change_set_review_step() -> StepContent:
+    return StepContent.model_validate(
+        {
+            "kind": "step",
+            "definition": {
+                "kind": "human",
+                "name": "Review the change set",
+                "description": "",
+                "instructions": "Review the fictional change set.",
+                "inputs": {"change_set": {"accepts": ["change_set"], "required": True}},
+                "response": {"kind": "review_change_set", "input": "change_set"},
+            },
+        }
+    )
+
+
 def workflow(steps: list[JsonValue]) -> WorkflowContent:
     return WorkflowContent.model_validate(
         {

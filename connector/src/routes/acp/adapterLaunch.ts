@@ -2,14 +2,14 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
+import { claudeAdapter, codexAdapter } from "../../config/agentCatalogue.js";
 import type { AgentConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { AgentSetupKind } from "../../protocol/messages.js";
 import { resolveCommand } from "../../childProcess/commandResolution.js";
 import { childEnvironment, setEnvironmentValue } from "../../childProcess/environment.js";
 import type { ProcessLaunch } from "../../childProcess/processTree.js";
 
-export const claudeAdapter = "@agentclientprotocol/claude-agent-acp";
-export const codexAdapter = "@agentclientprotocol/codex-acp";
+export { claudeAdapter, codexAdapter };
 
 /** The configuration folder variable of the pinned adapters (CN-3, Q-46). */
 const knownProfileVariables: Readonly<Record<string, string>> = {

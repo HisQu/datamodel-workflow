@@ -19,18 +19,6 @@ reason = "SB-21, Run on many documents. Keeps its dialog until the orchestrator 
 
 [[sites]]
 rule = "work-start-modal"
-path = "frontend/src/features/knowledgeData/releases/ReleaseDialog.tsx"
-count = 1
-reason = "ADR-0026 D6: a release starts a Thread. P3."
-
-[[sites]]
-rule = "work-start-modal"
-path = "frontend/src/features/memories/keep/KeepMemoryDialog.tsx"
-count = 1
-reason = "SB-18, Keep as memory. P3."
-
-[[sites]]
-rule = "work-start-modal"
 path = "frontend/src/features/ontology/proposals/ProposeTermEditDialog.tsx"
 count = 1
 reason = "SB-17, a term edit proposed in a modal. P3."
@@ -52,12 +40,6 @@ rule = "work-start-modal"
 path = "frontend/src/features/workflows/edit/WorkflowEditor.tsx"
 count = 1
 reason = "SB-12, the step form in a modal. P4."
-
-[[sites]]
-rule = "work-start-modal"
-path = "frontend/src/projects/settings/members/CurationDialog.tsx"
-count = 1
-reason = "A settings form, not work, but it blocks the app ('get rid of as many popups as possible'); inline in the members table. P9."
 
 # thread-start: a Thread, fork or batch started outside threads.prepare (WA-11).
 

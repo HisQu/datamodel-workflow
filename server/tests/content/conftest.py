@@ -12,6 +12,7 @@ import pytest_asyncio
 
 from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.data import build_check_engine, open_data_module
+from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.in_memory_records import InMemoryContentRecords
@@ -58,9 +59,15 @@ def content_records() -> InMemoryContentRecords:
     return InMemoryContentRecords()
 
 
+@pytest.fixture
+def content_events() -> EventBus:
+    """The bus the content module publishes on (ADR-0026-D4)."""
+    return EventBus()
+
+
 @pytest_asyncio.fixture
 async def content_module(
-    settings: DmwSettings, content_records: InMemoryContentRecords
+    settings: DmwSettings, content_records: InMemoryContentRecords, content_events: EventBus
 ) -> AsyncIterator[ContentModule]:
     check_engine = build_check_engine(settings.data.checks)
     check_engine.start()
@@ -75,6 +82,7 @@ async def content_module(
             iri_base=settings.data.identifiers.iri_base,
             project_curators=FixedProjectCurators(),
             now=lambda: datetime.now(UTC),
+            events=content_events,
         )
     finally:
         await check_engine.stop()

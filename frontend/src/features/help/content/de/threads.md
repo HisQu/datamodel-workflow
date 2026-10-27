@@ -1,0 +1,77 @@
+# Threads
+
+Ein **Thread** ist ein Stück Arbeit, gezeigt als Chat, der laufend gespeichert wird: ein Lauf
+eines Workflows oder ein freies Gespräch mit dem Agenten. Auch jede Bearbeitung, jedes Review
+und jede Erinnerung läuft in einem Thread; die Thread-Liste ist daher Ihr Eingang für alles,
+was auf Sie wartet.
+
+## Einen Thread starten {#start}
+
+Starten Sie ihn von einem Dokument, von einem Workflow (**Diesen Workflow ausführen…**) oder
+unter **Threads**. Die Thread-Ansicht öffnet sich in Vorbereitung:
+
+1. Wählen Sie einen Workflow, oder keinen für ein freies Gespräch.
+2. Prüfen Sie die Eingaben, etwa das Dokument oder die Labelliste.
+3. Wählen Sie **Starten**.
+
+Das Öffnen der Ansicht ruft kein Modell auf und legt nichts an. Das tut erst **Starten**.
+
+## Live schalten {#go-live}
+
+Ein neuer Thread ist **gespeichert**: Menschen können lesen und schreiben, aber kein Agent
+läuft. Wählen Sie **Live schalten …**, Ihren Connector, den Agenten (Claude Code oder Codex)
+und ein Berechtigungsprofil, dann **Live schalten**. Sie sind nun der **Host**: Ihr Connector
+führt den Agenten für alle in diesem Thread aus.
+
+Gehen Sie offline, ist der Thread wieder gespeichert. Andere können ihn weiter lesen und
+abzweigen.
+
+> [!NOTE/Wenn eine Fähigkeit unbekannt ist]
+> DMW sagt vielleicht, dass niemand gesagt hat, ob dieses Modell etwas kann, etwa wie viel
+> Text es auf einmal liest. Die Turns laufen trotzdem. Wenn Ihr Team es weiß, wählen Sie
+> **… für dieses Projekt festhalten…** und halten es in einem Capability-Override fest;
+> Kuratoren prüfen ihn wie jede Änderung. Ein Thread behält die Versionen, mit denen er
+> begann; ein neuer Thread nutzt die Angabe.
+
+## Schritte und Ihre Prüfung {#steps}
+
+Die Schritte eines Workflows laufen der Reihe nach. Ein **Agentenschritt** gibt dem Agenten
+eine Aufgabe; ein **Werkzeugschritt** führt ein geprüftes Programm aus; ein
+**Personenschritt** bittet Sie, zu antworten, zu prüfen oder zu entscheiden. Jedes Werkzeug,
+das der Agent nutzt, erscheint als Zeile, und sein Ergebnis listet, was es erzeugt hat.
+
+Lesen Sie bei jedem Personenschritt die Arbeit des Agenten, kommentieren Sie, wenn das Team
+etwas wissen sollte, und bestätigen Sie. Sie müssen dem Workflow nie folgen: Schreiben Sie
+frei, **überspringen** Sie einen Schritt, oder führen Sie ihn erneut aus.
+
+Was Sie bestätigen, wird ein Änderungssatz, ein Vorschlag, der [geprüft](/help/reviews) wird,
+bevor er zählt.
+
+## Im Thread schreiben {#messages}
+
+Schreiben Sie in das Nachrichtenfeld unten. Standardmäßig antwortet der Agent nur, wenn Sie
+ihn ansprechen: Beginnen Sie mit `@agent`. Ohne das lesen nur Menschen Ihre Nachricht. Der
+Schalter **Agent antwortet: wenn angesprochen / auf jede Nachricht** ändert das für den
+Thread.
+
+Unter jeder Antwort zeigt **Details** das Modell, seinen Verbrauch und die Kosten, soweit der
+Anbieter sie meldet.
+
+## Abzweigen und übergeben {#fork}
+
+- **Abzweigen** kopiert einen Thread bis zu einem gewählten Eintrag, damit Sie allein
+  weitermachen: mit anderen Schritten oder auf den neuesten Inhalts- und Workflow-Versionen.
+  Nichts läuft von selbst erneut; Sie wählen, welche Schritte noch einmal laufen. Das
+  Original bleibt, wie es ist.
+- **Mehr → Übergeben …** gibt den Thread an eine Kollegin oder einen Kollegen: Übergeben Sie
+  die Host-Rolle, dann läuft der Agent auf deren PC, oder bieten Sie eine eigene Abzweigung
+  an.
+
+## Threads wiederfinden {#find}
+
+**Threads** listet die Threads des Projekts mit ihrem Zustand: *Live*, *Gespeichert*,
+*Wartet auf Sie*. **Wartet auf Sie** enthält die Schritte, die Sie beantworten können,
+Reviews eingeschlossen. Die Suche findet Titel und Einträge.
+
+Jeder Eintrag hat eine Nummer wie `#8`. **Referenz kopieren** gibt einen Link darauf, den Sie
+in einen anderen Thread einfügen können.

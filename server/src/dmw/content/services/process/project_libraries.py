@@ -33,7 +33,7 @@ from dmw.content.process.bindings import (
 )
 from dmw.content.project.bindings_edits import bindings_changes
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind, item_paths
-from dmw.content.project.project_repository import read_item_version
+from dmw.content.project.project_repository import ontology_module_files, read_item_version
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.process_repository import (
     MAXIMUM_REVIEWED_HISTORY,
@@ -203,6 +203,18 @@ class SearchedModules:
             if found is not None:
                 return found
         return None
+
+    def ontology_module_files(self) -> Iterator[bytes]:
+        """The ontology module files of the content version, then of each library version it
+        pins: the model of its pinned closure, where its data types come from (ADR-0032
+        D1, ADR-0029 V-c)."""
+        version, store = self.own
+        yield from ontology_module_files(store, version.commit).values()
+        for library, library_store in self._libraries():
+            files = _library_read(
+                library, ontology_module_files, library_store, library.version.commit
+            )
+            yield from files.values()
 
     def _libraries(self) -> Iterator[tuple[LibraryVersion, VersionStore]]:
         """The pinned libraries opened so far, then the next ones as they are asked for."""

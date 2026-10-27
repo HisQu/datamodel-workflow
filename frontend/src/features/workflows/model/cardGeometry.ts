@@ -23,7 +23,7 @@ export const CARD = {
   border: 1,
   paddingTop: 8,
   paddingX: 12,
-  /** Number, kind, chips and the chevron. */
+  /** Number, kind, chips, Edit and the chevron. */
   header: 20,
   titleGap: 4,
   titleLine: 18,
@@ -60,7 +60,7 @@ export const CARD = {
     item: 100,
     unreadable: 80,
   },
-  /** The row of actions under the open card's settings. */
+  /** The row of links above an open artifact card's settings: the Workflow and Thread that made it. */
   actions: 40,
   /**
    * The words a card must not cut: its kind and chips in the header, its port names in the
@@ -74,7 +74,7 @@ export const CARD = {
     chipCharacterWidth: 5.8,
     /** A chip's border and padding, and the gap before it. */
     chip: 20,
-    /** The chevron, and the gap before it. */
+    /** The chevron, and the gap before it; the Edit button takes as much. */
     chevron: 28,
     /** Between a row's two names. */
     rowGap: 16,
@@ -110,7 +110,7 @@ export interface BottomDot {
 export interface CardGeometry {
   readonly width: number;
   readonly height: number;
-  /** One: number, kind, chips and chevron in a line. Two: the chips on a line of their own. */
+  /** One: number, kind, chips, Edit and chevron in a line. Two: the chips on a line of their own. */
   readonly headerLines: 1 | 2;
   /** How many lines the key fact takes; 0 when the card shows none. */
   readonly factLines: number;
@@ -120,7 +120,7 @@ export interface CardGeometry {
   readonly right: readonly PortRow[];
   readonly tabs: readonly PortTab[];
   readonly bottom: readonly BottomDot[];
-  /** The open card's settings block; `null` while closed. */
+  /** The open card's settings block, its row of links included; `null` while closed. */
   readonly details: { readonly top: number; readonly height: number } | null;
   /** Where each port's edge ends or starts, by port ID, relative to the card's top left. */
   readonly anchors: ReadonlyMap<string, Point>;
@@ -140,6 +140,8 @@ export interface CardWords {
   readonly header: number;
   readonly chips: readonly number[];
   readonly chevron: boolean;
+  /** Its Edit button stands in the header (F51). */
+  readonly edit?: boolean;
   /** Each port's words, purpose and type, by port ID. */
   readonly ports: ReadonlyMap<string, number>;
 }
@@ -173,9 +175,10 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
   const portsTop = rows === 0 ? null : body + CARD.portsGap;
   const rowY = (index: number) => (portsTop ?? 0) + CARD.portsInset + CARD.portRow * index + CARD.portRow / 2;
   const contentBottom = portsTop === null ? body : portsTop + CARD.portsInset + CARD.portRow * rows + CARD.portsBottom;
-  const detailsHeight = options.open ? CARD.details[detailsKind(node)] : 0;
+  // Only an artifact has links above its settings (the Workflow and Thread that made it); Edit is in the header.
+  const detailsHeight = options.open ? CARD.details[detailsKind(node)] + (node.kind === "artifact" ? CARD.actions : 0) : 0;
   const details = options.open ? { top: contentBottom + CARD.portsBottom, height: detailsHeight } : null;
-  const height = details === null ? contentBottom + CARD.paddingBottom + CARD.border : details.top + details.height + CARD.actions + CARD.border;
+  const height = details === null ? contentBottom + CARD.paddingBottom + CARD.border : details.top + details.height + CARD.border;
 
   const anchors = new Map<string, Point>();
   const name = (port: GraphPort) => (options.words?.ports.get(port.id) ?? port.name.length) * CARD.words.characterWidth;
@@ -205,7 +208,7 @@ export function cardGeometry(node: GraphNode, options: CardOptions): CardGeometr
  */
 function wordsNeed(words: CardWords, left: readonly GraphPort[], right: readonly GraphPort[], widest: number): { width: number; headerLines: 1 | 2 } {
   const { characterWidth, chipCharacterWidth, chip, chevron, rowGap } = CARD.words;
-  const kindLine = 2 * CARD.paddingX + words.header * characterWidth + (words.chevron ? chevron : 0);
+  const kindLine = 2 * CARD.paddingX + words.header * characterWidth + (words.chevron ? chevron : 0) + (words.edit === true ? chevron : 0);
   const chips = words.chips.reduce((sum, chars) => sum + chars * chipCharacterWidth + chip, 0);
   const oneLine = kindLine + chips;
   const headerLines = oneLine <= widest ? 1 : 2;

@@ -1,10 +1,4 @@
 {
-  "artifacts": {
-    "allTypes": "Alle Typen",
-    "field": "Artefakte durchsuchen",
-    "mainOnly": "Suche und Typfilter zeigen die Bibliothek auf main. Ihre vorgeschlagenen Artefakte stehen in der vollen Liste.",
-    "type": "Typ"
-  },
   "corpora": {
     "all": "Alle Korpora werden durchsucht. Entfernen Sie einen Haken, um ein Korpus auszulassen.",
     "field": "Dokumente durchsuchen",
@@ -12,6 +6,13 @@
     "noneTicked": "Wählen Sie mindestens ein Korpus zum Suchen."
   },
   "fuzzyRefused": "Unscharfe Wörter wie wort~1 brauchen die volle Suche. Diese Installation nutzt die leichte Suche. Entfernen Sie das ~ und suchen Sie noch einmal.",
+  "library": {
+    "artifactTypes": "Artefakttypen",
+    "everything": "Alles",
+    "filter": "Zeigen",
+    "kinds": "Arten",
+    "mainOnly": "Zeigt die Bibliothek auf main. Vorgeschlagene Elemente erscheinen nach dem Zusammenführen."
+  },
   "noHits": "Nichts gefunden.",
   "searching": "Suche läuft…",
   "showMore": "Mehr zeigen",

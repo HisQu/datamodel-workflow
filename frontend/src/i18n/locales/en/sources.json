@@ -17,7 +17,8 @@
       "running": "Update Thread running",
       "up_to_date": "Up to date",
       "update_available": "Update available",
-      "waiting_for_host": "Waiting for the host's connector to come online"
+      "waiting_for_host": "Waiting for the host's connector to come online",
+      "waiting_for_you": "Update waits for you"
     },
     "title": "Source connections",
     "updateNow": "Update now",
@@ -49,7 +50,10 @@
     "asJsonLines": "A JSON Lines file is imported directly, as a new corpus version.",
     "blockers": {
       "chooseFiles": "Choose a file or a folder first.",
+      "connectRepository": "Connect to the repository's host first.",
+      "consentPrivate": "Confirm that you may share the private repository first.",
       "enterRemote": "Give the repository's address first.",
+      "installApp": "Install DMW's App on the repository first.",
       "nameCorpus": "Name the corpus first.",
       "noContentYet": "This project has no content yet, so no import Workflow. Add the DMW library to start it the way new projects start, with “Ingest text documents”.",
       "noImportWorkflow": "This project has no import Workflow. New projects get “Ingest text documents” from the DMW library; pin the library in this project's bindings to have it here. A JSON Lines file imports without one.",
@@ -72,8 +76,21 @@
         "automatic": "Each new commit is imported in a Thread.",
         "on_demand": "New commits wait until someone asks for them."
       },
+      "private": {
+        "checkAgain": "Check again",
+        "checking": "Checking the repository…",
+        "connect": "{{repository}} is private or does not exist. Connect {{provider}} so DMW can read it, then import again.",
+        "connectAction": "Connect {{provider}}",
+        "consent": "Everyone in this project may read what DMW copies from it, with its history. I may share it with them.",
+        "installAction": "Install DMW's App",
+        "not_configured": "If {{repository}} is private: {{provider}} connection not configured. A public repository imports as usual.",
+        "not_visible": "Your {{provider}} connection cannot see {{repository}}. Install DMW's App on it, or check the address.",
+        "ready": "{{repository}} is private. DMW reads it through your {{provider}} connection.",
+        "reconnect": "Your {{provider}} connection needs to be made again before DMW can read {{repository}}.",
+        "reconnectAction": "Connect {{provider}} again"
+      },
       "remote": "Repository address",
-      "remoteHint": "A public https:// address; DMW only reads from it. Private repositories can't be fetched yet.",
+      "remoteHint": "An https:// address; DMW only reads from it. A private GitHub repository is read through your own GitHub connection.",
       "submit": "Connect and run the import",
       "working": "Connecting and fetching… A large repository may take several minutes."
     },

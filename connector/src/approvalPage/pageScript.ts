@@ -94,8 +94,8 @@ function renderLocked(problem) {
 
 function header() {
   return el("header", {},
-    el("h1", {}, "Tool approvals on this PC"),
-    el("p", { class: "lock" }, el("strong", {}, "Only you, at this PC, decide what runs here."), " The DMW server and the web app cannot approve a tool; they can only ask."),
+    el("h1", {}, "DMW on this PC"),
+    el("p", { class: "lock" }, el("strong", {}, "Only you, at this PC, decide what runs here."), " The DMW server and the web app cannot approve a tool or connect an agent; they can only ask."),
   );
 }
 
@@ -159,6 +159,35 @@ function ruleSection(view) {
     view.mode === "never" ? el("p", { class: "notice problem" }, "Consent is turned off on this PC (mode = \\"never\\"): every reviewed tool runs without asking.") : null];
 }
 
+const agentStateText = { off: "Off", ready: "Ready", not_installed: "Not installed", not_logged_in: "Sign-in needed", failed: "Not working" };
+
+/** One agent: its state, and connecting it here, never in connector.toml (F49). */
+function agentRow(agent) {
+  const name = agent.title || agent.agent_id;
+  const id = agent.agent_id;
+  const turn = (enabled) => el("button", { class: enabled ? "approve" : "later", type: "button", onclick: () => act("/api/agents/enabled", { agent_id: id, enabled }, name + (enabled ? " is on." : " is off. Threads no longer start turns on it here.")) }, enabled ? "Turn on" : "Turn off");
+  const canSignIn = agent.state === "not_logged_in" || agent.state === "failed";
+  return el("tr", {},
+    el("td", {}, el("strong", {}, name), agent.title && agent.title !== id ? el("div", { class: "ref" }, id) : null),
+    el("td", {}, el("span", { class: "agent-" + agent.state }, agent.signing_in ? "Signing in…" : agentStateText[agent.state] || agent.state),
+      agent.state !== "ready" && agent.state !== "off" && agent.detail ? el("div", { class: "note" }, agent.detail) : null,
+      agent.state !== "ready" && agent.state !== "off" && agent.hint ? el("div", { class: "note" }, agent.hint) : null),
+    el("td", {}, el("div", { class: "actions" },
+      canSignIn && !agent.signing_in ? el("button", { class: "approve", type: "button", onclick: () => act("/api/agents/sign-in", { agent_id: id }, "Finish signing in to " + name + " in the browser window that opened.") }, "Sign in") : null,
+      agent.state === "off" ? turn(true) : turn(false),
+    )),
+  );
+}
+
+function agentsSection(view) {
+  if (!view.agents || view.agents.length === 0) return null;
+  return [el("h2", { id: "agents" }, "Agents on this PC"),
+    el("p", {}, "Each agent signs in with its own account, only for DMW. Your other setups of it stay as they are."),
+    el("table", { class: "answers" }, el("tbody", {}, view.agents.map(agentRow)))];
+}
+
+let scrolledToHash = false;
+
 function render(view) {
   lastShown = JSON.stringify(view);
   if (notice && Date.now() > notice.until) notice = null;
@@ -172,10 +201,16 @@ function render(view) {
     waiting.map(waitingSlip),
     aside > 0 ? el("p", {}, aside + " set aside for later. ", el("button", { class: "later", type: "button", onclick: () => { setAside.clear(); refresh(true); } }, "Show them")) : null,
     view.libraries.length > 0 ? [el("h2", {}, "Library versions"), view.libraries.map(librarySlip)] : null,
+    agentsSection(view),
     ruleSection(view),
     el("h2", {}, "Your answers"),
     view.answers.length === 0 ? el("p", { class: "empty" }, "No answers yet.") : el("table", { class: "answers" }, el("tbody", {}, view.answers.map(answerRow))),
   );
+  // The web app's "Connect on this PC" opens #agents; go there once.
+  if (!scrolledToHash && location.hash === "#agents") {
+    scrolledToHash = true;
+    document.getElementById("agents")?.scrollIntoView();
+  }
 }
 
 start();

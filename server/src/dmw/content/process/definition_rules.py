@@ -12,8 +12,8 @@
 - Selector kinds and versions, compaction methods and tool names exist (the catalogue),
   and a structured output has a listed tool that submits it.
 - A Workflow's steps and sub-workflows resolve; every bound slot exists and accepts the
-  bound part's kind; every required slot is bound (invariant 4); exports name existing
-  parts; nesting stays within `maximum_workflow_depth`.
+  bound part's kind; every required slot is bound or declared as given by a person (W-7,
+  option B); exports name existing parts; nesting stays within `maximum_workflow_depth`.
 - A skill's bundled tools pin tools and its bundled artifacts resolve to artifacts.
 
 All problems are collected and reported together as `definition_invalid`, each with its

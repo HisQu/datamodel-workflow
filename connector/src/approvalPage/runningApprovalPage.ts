@@ -1,6 +1,7 @@
 import type { ToolConsentConfiguration } from "../config/generated/connectorConfiguration.js";
 import type { Logger } from "../logging/logger.js";
 import type { ToolConsentStore } from "../tools/consent/consentStore.js";
+import type { AgentControl } from "./agentControl.js";
 import { ApprovalPageServer } from "./approvalPageServer.js";
 import { Throttle } from "./pageAccess.js";
 import { openInBrowser, removePageAddress, writePageAddress } from "./pageAddress.js";
@@ -31,6 +32,7 @@ export async function startApprovalPage(
   logger: Logger,
   say: (line: string) => void,
   open: (url: string) => void = openInBrowser,
+  agents?: AgentControl,
 ): Promise<RunningApprovalPage> {
   if (!settings.page.enabled) return noPage;
   let page: ApprovalPageServer;
@@ -40,6 +42,7 @@ export async function startApprovalPage(
       settings,
       webAppOrigin,
       logger: logger.child({ component: "approval_page" }),
+      ...(agents === undefined ? {} : { agents }),
       onSignInLinkRequested: (link) => {
         say(`Sign-in link for the tool approval page (one use, 10 minutes): ${link}`);
         // `never` means the link is only printed: no browser opens, asked or not.
@@ -55,7 +58,7 @@ export async function startApprovalPage(
   }
   writePageAddress(serverDirectory, page.url);
   logger.log("info", "approval_page_listening", { url: page.url });
-  say(`Tool approvals on this PC: ${page.url} (sign in with the link printed when a tool waits, or \`dmw-connector tools page\`).`);
+  say(`Tool approvals and agents on this PC: ${page.url} (sign in with the link printed when a tool waits, or \`dmw-connector tools page\`).`);
   const unprompted = new Throttle(unpromptedOpenIntervalMilliseconds);
   return {
     url: page.url,

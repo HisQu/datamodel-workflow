@@ -21,7 +21,8 @@ def test_the_namespace_is_fixed_and_not_under_an_installation_base() -> None:
 def test_the_file_names_its_release() -> None:
     text = DMWP.turtle.decode()
     assert f'owl:versionInfo "{PROCESS_VOCABULARY_VERSION}"' in text
-    assert "owl:versionIRI <https://w3id.org/hisqu/dmw/process/1>" in text
+    assert "owl:versionIRI <https://w3id.org/hisqu/dmw/process/2>" in text
+    assert "owl:priorVersion <https://w3id.org/hisqu/dmw/process/1>" in text
 
 
 def test_a_declared_term_is_an_iri_in_the_namespace() -> None:

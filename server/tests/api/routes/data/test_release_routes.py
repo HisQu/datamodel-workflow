@@ -1,5 +1,6 @@
 """Releases and the ResearchSpace setting over HTTP (knowledge-data.md K-12, K-13): the
-first release creates the project's dataset, the release list names it; publishing is a
+first release creates the project's dataset, the release list names it; who may release is
+a project rule (F17); publishing is a
 project rule of module A that module D reads, and an installation without a ResearchSpace
 says so.
 The publication itself is tested with fake adapters (tests/data/knowledge). Fictional data
@@ -96,3 +97,32 @@ def test_publishing_is_a_project_rule_module_d_reads(api_world: ApiWorld) -> Non
     assert ok(client.get(researchspace, headers=contributor))["publishes"] is True
     status = ok(client.get("/api/knowledge-data/researchspace", headers=contributor))
     assert (status["available"], status["status"]) == (False, None)
+
+
+def test_only_the_roles_the_rules_name_make_releases(api_world: ApiWorld) -> None:
+    """F17 (built provisionally): by default only project administrators release; the
+    project's Rules can let contributors do it, with a reason."""
+    world = api_world
+    client = world.client
+    source, _, _ = curated(world)
+    contributor, _ = member(
+        world,
+        "cy.releaser@example.invalid",
+        {"project_id": world.project_id, "role": "contributor"},
+    )
+    releases = f"/api/projects/{world.project_id}/releases"
+    request = {"metadata": METADATA, "members": [source], "expected_latest_version": 0}
+    settings = f"/api/projects/{world.project_id}/settings"
+    rules = at(ok(client.get(settings, headers=contributor)), "rules")
+    assert isinstance(rules, dict)
+    assert rules["release_roles"] == ["project_administrator"]
+
+    refused = client.post(releases, headers=contributor, json=request)
+    assert refused.json()["code"] == "permission_denied"
+    assert refused.json()["details"]["action"] == "make_release"
+
+    roles = ["contributor", "project_administrator"]
+    change = {"rules": {**rules, "release_roles": roles}, "reason": "Fictional demo."}
+    ok(client.put(settings, headers=world.headers, json=change))
+    released = ok(client.post(releases, headers=contributor, json=request), 201)
+    assert at(released, "version", "number") == 1

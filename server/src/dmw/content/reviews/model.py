@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRunId
     from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.reviews.subjects import ReviewSubject
     from dmw.content.versions.semantic_versions import VersionBump
     from dmw.kernel.checks import CheckStatus
     from dmw.kernel.ids import ChangeSetId, ItemId, UserId
@@ -54,6 +55,9 @@ _EVENT_OF_DECISION: Final[Mapping[ReviewDecisionKind, ChangeSetEvent]] = Mapping
         ReviewDecisionKind.MERGE: ChangeSetEvent.MERGE,
     }
 )
+REVIEW_OUTCOMES: Final = frozenset(_EVENT_OF_DECISION.values())
+"""The change-set transitions that are a review's outcome: sent back, scrapped, merged
+(ADR-0026-D4)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,6 +162,8 @@ class ReviewView:
     """Every decision, newest first."""
     summary: ReviewSummary
     open_findings: OpenFindings
+    subject: ReviewSubject | None = None
+    """The Thread step that decides it, where its review is answered (ADR-0026-D3)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,3 +194,5 @@ class ReviewListEntry:
     caller_covered: frozenset[ItemLocation]
     caller_approved_head: bool
     last_decision_at: datetime | None
+    subject: ReviewSubject | None = None
+    """The Thread step that decides it, where its review is answered (ADR-0026-D3)."""

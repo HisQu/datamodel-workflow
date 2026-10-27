@@ -10,6 +10,20 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.accounts.external_connections.records import (
+    EXTERNAL_BINDING_INDEXES,
+    EXTERNAL_BINDINGS_COLLECTION_NAME,
+    EXTERNAL_CONNECT_ATTEMPT_INDEXES,
+    EXTERNAL_CONNECT_ATTEMPTS_COLLECTION_NAME,
+    EXTERNAL_CONNECTION_INDEXES,
+    EXTERNAL_CONNECTIONS_COLLECTION_NAME,
+    ExternalConnectionRecords,
+)
+from dmw.accounts.persistence.avatars import (
+    AVATAR_INDEXES,
+    AVATARS_COLLECTION_NAME,
+    AvatarRepository,
+)
 from dmw.accounts.persistence.companion_links import (
     COMPANION_LINK_INDEXES,
     COMPANION_LINKS_COLLECTION_NAME,
@@ -35,6 +49,17 @@ from dmw.accounts.persistence.email_tokens import (
     EMAIL_TOKEN_INDEXES,
     EMAIL_TOKENS_COLLECTION_NAME,
     EmailTokenRepository,
+)
+from dmw.accounts.persistence.groups import (
+    GROUP_GRANT_INDEXES,
+    GROUP_GRANTS_COLLECTION_NAME,
+    GROUP_INDEXES,
+    GROUP_MEMBER_INDEXES,
+    GROUP_MEMBERS_COLLECTION_NAME,
+    GROUPS_COLLECTION_NAME,
+    GroupGrantRepository,
+    GroupMemberRepository,
+    GroupRepository,
 )
 from dmw.accounts.persistence.invitations import (
     INVITATION_INDEXES,
@@ -84,6 +109,13 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
     (PERMISSION_EVENTS_COLLECTION_NAME, PERMISSION_EVENT_INDEXES),
     (COMPANION_LINKS_COLLECTION_NAME, COMPANION_LINK_INDEXES),
     (COMPANION_REVOCATIONS_COLLECTION_NAME, COMPANION_REVOCATION_INDEXES),
+    (AVATARS_COLLECTION_NAME, AVATAR_INDEXES),
+    (GROUPS_COLLECTION_NAME, GROUP_INDEXES),
+    (GROUP_MEMBERS_COLLECTION_NAME, GROUP_MEMBER_INDEXES),
+    (GROUP_GRANTS_COLLECTION_NAME, GROUP_GRANT_INDEXES),
+    (EXTERNAL_CONNECTIONS_COLLECTION_NAME, EXTERNAL_CONNECTION_INDEXES),
+    (EXTERNAL_BINDINGS_COLLECTION_NAME, EXTERNAL_BINDING_INDEXES),
+    (EXTERNAL_CONNECT_ATTEMPTS_COLLECTION_NAME, EXTERNAL_CONNECT_ATTEMPT_INDEXES),
 )
 
 ACCOUNTS_COLLECTION_NAMES: Final = tuple(name for name, _ in _COLLECTION_INDEXES)
@@ -97,12 +129,17 @@ class AccountsStorage:
         "_collections",
         "_ready",
         "_ready_lock",
+        "avatars",
         "companion_links",
         "companion_revocations",
         "connector_devices",
         "curator_assignments",
         "device_authorizations",
         "email_tokens",
+        "external_connections",
+        "group_grants",
+        "group_members",
+        "groups",
         "invitations",
         "memberships",
         "permission_events",
@@ -148,6 +185,19 @@ class AccountsStorage:
         )
         self.companion_revocations: Final = CompanionRevocationRepository(
             self._collections[COMPANION_REVOCATIONS_COLLECTION_NAME]
+        )
+        self.avatars: Final = AvatarRepository(self._collections[AVATARS_COLLECTION_NAME])
+        self.groups: Final = GroupRepository(self._collections[GROUPS_COLLECTION_NAME])
+        self.group_members: Final = GroupMemberRepository(
+            self._collections[GROUP_MEMBERS_COLLECTION_NAME]
+        )
+        self.group_grants: Final = GroupGrantRepository(
+            self._collections[GROUP_GRANTS_COLLECTION_NAME]
+        )
+        self.external_connections: Final = ExternalConnectionRecords(
+            self._collections[EXTERNAL_CONNECTIONS_COLLECTION_NAME],
+            self._collections[EXTERNAL_BINDINGS_COLLECTION_NAME],
+            self._collections[EXTERNAL_CONNECT_ATTEMPTS_COLLECTION_NAME],
         )
         self._ready = False
         self._ready_lock: Final = asyncio.Lock()

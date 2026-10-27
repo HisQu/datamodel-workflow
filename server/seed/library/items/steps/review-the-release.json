@@ -1,0 +1,15 @@
+{
+  "description": "A person who may make releases checks the whole request before DMW checks and makes the release.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "release": {
+      "accepts": ["release_request"],
+      "required": true
+    }
+  },
+  "instructions": "Check the release as a whole: the model version, the results, the metadata and where it goes. **Confirm** to release it as you; DMW then checks it against the model's shapes and refuses it with a report if a check fails. To change a part, start the release again.",
+  "item_id": "01a17c97-5fc0-75e7-8343-9a4b71906c56",
+  "kind": "human",
+  "name": "Review the release",
+  "response": {"comment": "optional", "input": "release", "kind": "review_output"}
+}

@@ -46,6 +46,11 @@ class PersonBody(ResponseBody):
     display_name: str | None = Field(description="None if the account no longer exists.")
 
 
+class HistoryGroupBody(ResponseBody):
+    group_id: str
+    name: str
+
+
 class PermissionEventBody(ResponseBody):
     id: str
     change: PermissionChange
@@ -62,6 +67,9 @@ class PermissionEventBody(ResponseBody):
     )
     reason: str | None = Field(
         description="Why the rules were changed; empty for a project's first rules."
+    )
+    group: HistoryGroupBody | None = Field(
+        default=None, description="For a group's role (F18): the group and its name then."
     )
 
 
@@ -182,7 +190,9 @@ def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionE
         id=str(event.id),
         change=event.change,
         user=person_body(event.user_id, names) if event.user_id is not None else None,
-        role=event.membership.role if event.membership is not None else None,
+        role=event.membership.role
+        if event.membership is not None
+        else (event.group.role if event.group is not None else None),
         assignment_id=str(curation.assignment_id) if curation is not None else None,
         item_kind=curation.scope.item_kind.name if curation is not None else None,
         item_id=(
@@ -195,4 +205,7 @@ def _event_body(event: PermissionEvent, names: dict[UserId, str]) -> PermissionE
         reconstructed=event.reconstructed,
         changed_rules=sorted(settings.changed) if settings is not None else None,
         reason=settings.reason if settings is not None else None,
+        group=HistoryGroupBody(group_id=str(event.group.group_id), name=event.group.group_name)
+        if event.group is not None
+        else None,
     )

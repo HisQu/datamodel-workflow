@@ -16,7 +16,7 @@ function questions(reads: readonly Questions[]): SelectionGraphNode {
   if (first === undefined) {
     throw new Error("a selection has a read");
   }
-  return { id: "selection:competency_questions:", parentId: null, band: "input", depth: 0, ports: [], kind: "selection", selector: first, reads, item: null, count: 4, expandable: false, expanded: false };
+  return { id: "selection:competency_questions:", parentId: null, band: "input", depth: 0, ports: [], kind: "selection", version: null, selector: first, reads, item: null, count: 4, expandable: false, expanded: false };
 }
 
 const withSparql: Questions = { kind: "competency_questions", version: 1, tags: [], include_sparql: true };
@@ -31,6 +31,19 @@ describe("nodeText", () => {
     expect(nodeText(questions([withSparql, withoutSparql]), null, t).fact).toBe('workflows.node.facts.questions{"count":4}');
   });
 
+  it("words a source as an input card (F61): its type in the process vocabulary, then its version and origin", () => {
+    const english = i18n.getFixedT("en");
+    const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set());
+    const words = (id: string) => {
+      const node = graph.nodes.find((candidate) => candidate.id === id);
+      if (node === undefined) throw new Error(`the fixture has ${id}`);
+      const { kind, fact } = nodeText(node, null, english);
+      return { kind, fact };
+    };
+    expect(words("artifact:role:corpus_description")).toEqual({ kind: "Artifact", fact: "Version 1.0.0 · Made by hand" });
+    expect(words("selection:label_list:role:label_list")).toEqual({ kind: "Label list", fact: "Version 2.1.0 · 14 labels, with guidelines, examples that match the entry" });
+  });
+
   it("writes an annotation property's name out", () => {
     expect(propertyName("http://example.invalid/petitions#triggerPhrase")).toBe("trigger phrase");
     expect(propertyName("http://www.w3.org/2004/02/skos/core#editorialNote")).toBe("editorial note");
@@ -39,7 +52,7 @@ describe("nodeText", () => {
 
 describe("port words (F40)", () => {
   const english = i18n.getFixedT("en");
-  const port = (overrides: Partial<GraphPort>): GraphPort => ({ id: "in:claims", direction: "input", name: "candidate_claims", side: "left", kinds: ["annotations"], need: "required", connected: true, bindable: true, ...overrides });
+  const port = (overrides: Partial<GraphPort>): GraphPort => ({ id: "in:claims", direction: "input", name: "candidate_claims", side: "left", kinds: ["annotations"], need: "required", connected: true, reads: null, bindable: true, ...overrides });
   const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set());
   const step = graph.nodes.find((node) => node.kind === "step");
   if (step === undefined) {

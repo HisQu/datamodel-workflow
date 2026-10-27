@@ -18,6 +18,7 @@ export function termUsedFinding(itemId: string, level: ConflictFinding["level"])
 
 export function fictionalReview(overrides: Partial<Review> = {}): Review {
   return {
+    reviewSubject: null,
     changeSet: {
       changeSetId: "cs",
       projectId: "p",

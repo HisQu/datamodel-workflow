@@ -52,6 +52,21 @@ class Action(StrEnum):
     provisionally, awaiting acceptance)."""
     PUSH_REPOSITORY = "push_repository"
     """Push branches to them; the push policy of module B then decides which refs move."""
+    MAKE_RELEASE = "make_release"
+    """Release the project's accepted results as its dataset's next version (F17, built
+    provisionally, awaiting acceptance). The project's rule `release_roles` names the roles
+    that may; by default only project administrators."""
+    KEEP_PROJECT_MEMORY = "keep_project_memory"
+    """Keep a memory in the project's shared scope (memory.md MEM-2; ADR-0031 D5, built
+    provisionally, awaiting acceptance). The project's rule `memory_keep_roles` names the
+    roles that may; by default every member, as `comment` allowed before."""
+    EDIT_PROJECT_MEMORY = "edit_project_memory"
+    """Edit, retire, restore and delete any project memory, not only one's own (rule
+    `memory_edit_roles`; by default project administrators, built provisionally)."""
+    APPROVE_PROJECT_MEMORY = "approve_project_memory"
+    """Confirm or discard a proposed project memory (rule `memory_approve_roles`; by default
+    the roles that may propose changes, as `propose_change` allowed before; built
+    provisionally)."""
     MANAGE_SERVER_KEYS = "manage_server_keys"
     """Add and revoke server keys; grant, change, suspend and revoke key use (ADR-0023,
     built provisionally). Account administrators only."""
@@ -106,12 +121,16 @@ class MemberPermissions:
 
 @dataclass(frozen=True, slots=True)
 class ProjectAccess:
-    """What a principal holds in one project: a role if a member, and curation scopes."""
+    """What a principal holds in one project: a role if a member, and curation scopes; and,
+    for an action the project's rules govern, the roles those rules name."""
 
     project_id: ProjectId
     user_id: UserId
     role: ProjectRole | None
     curation_scopes: frozenset[CurationScope]
+    rule_roles: Mapping[Action, frozenset[ProjectRole]] | None = None
+    """For each action the project's rules govern (`RULED_ACTIONS`), the roles its rule
+    names; read only for those actions."""
 
 
 ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
@@ -126,6 +145,10 @@ ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
         Action.MANAGE_PROJECT_SETTINGS: ResourceKind.PROJECT,
         Action.READ_REPOSITORY: ResourceKind.PROJECT,
         Action.PUSH_REPOSITORY: ResourceKind.PROJECT,
+        Action.MAKE_RELEASE: ResourceKind.PROJECT,
+        Action.KEEP_PROJECT_MEMORY: ResourceKind.PROJECT,
+        Action.EDIT_PROJECT_MEMORY: ResourceKind.PROJECT,
+        Action.APPROVE_PROJECT_MEMORY: ResourceKind.PROJECT,
         Action.REVIEW_CHANGE: ResourceKind.ITEM,
         Action.MANAGE_SERVER_KEYS: ResourceKind.INSTALLATION,
         Action.MANAGE_INSTALLATION: ResourceKind.INSTALLATION,
@@ -142,7 +165,18 @@ PROJECT_ROLE_ACTIONS: Final[Mapping[ProjectRole, frozenset[Action]]] = MappingPr
         | {Action.MANAGE_MEMBERS, Action.MANAGE_CURATORS, Action.MANAGE_PROJECT_SETTINGS},
     }
 )
-"""Project actions by project role. Reviewing is not a role: it needs a curation scope."""
+"""Project actions by project role. Reviewing is not a role: it needs a curation scope.
+The ruled actions are not in the table: the project's rules name their roles."""
+
+RULED_ACTIONS: Final = frozenset(
+    {
+        Action.MAKE_RELEASE,
+        Action.KEEP_PROJECT_MEMORY,
+        Action.EDIT_PROJECT_MEMORY,
+        Action.APPROVE_PROJECT_MEMORY,
+    }
+)
+"""Project actions whose roles one of the project's rules names (F17; ADR-0031 D5)."""
 
 ADMINISTRATOR_PROJECT_ACTIONS: Final = frozenset(
     {
@@ -199,7 +233,11 @@ def can(
             if is_administrator and action in ADMINISTRATOR_PROJECT_ACTIONS:
                 return True
             role = project_access.role if project_access is not None else None
-            return role is not None and action in PROJECT_ROLE_ACTIONS[role]
+            if role is None:
+                return False
+            if action in RULED_ACTIONS:
+                return role in _rule_roles(project_access, action)
+            return action in PROJECT_ROLE_ACTIONS[role]
         case ItemResource(item_kind=item_kind, item_id=item_id):
             return (
                 project_access is not None
@@ -250,6 +288,17 @@ def _check_question(
         raise _defect(reason="A project resource needs the principal's project access.")
     if project_access.project_id != project_id or project_access.user_id != principal.user_id:
         raise _defect(reason="The project access belongs to another project or user.")
+
+
+def _rule_roles(project_access: ProjectAccess | None, action: Action) -> frozenset[ProjectRole]:
+    roles = (
+        project_access.rule_roles.get(action)
+        if project_access is not None and project_access.rule_roles is not None
+        else None
+    )
+    if roles is None:
+        raise _defect(reason=f"'{action.value}' needs the roles of the project's rule for it.")
+    return roles
 
 
 def _defect(*, reason: str) -> DmwError:

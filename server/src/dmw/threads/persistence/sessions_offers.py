@@ -14,11 +14,13 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.lifecycles import (
     AGENT_SESSION_STATE_MACHINE,
     HOST_OFFER_STATE_MACHINE,
+    OPEN_HOST_OFFER_STATES,
     AgentSessionEvent,
     AgentSessionState,
     HostOfferEvent,
     HostOfferState,
 )
+from dmw.threads.domain.settings import ThreadSettings
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.turns import AgentSetupKind
 
@@ -156,10 +158,12 @@ class StoredHostOffer(StoredDocument):
     expires_at: datetime
     decided_at: datetime | None
     connector_id: uuid.UUID | None
+    settings: ThreadSettings | None = None
+    """A request's settings to run with once approved: the asker's route and profile (F55)."""
 
     def observed_state(self, now: datetime) -> HostOfferState:
-        if self.stored_state is HostOfferState.PENDING and now >= self.expires_at:
-            return HOST_OFFER_STATE_MACHINE.apply(HostOfferState.PENDING, HostOfferEvent.EXPIRE)
+        if self.stored_state in OPEN_HOST_OFFER_STATES and now >= self.expires_at:
+            return HOST_OFFER_STATE_MACHINE.apply(self.stored_state, HostOfferEvent.EXPIRE)
         return self.stored_state
 
 
@@ -184,6 +188,14 @@ class HostOfferRepository:
                         ("expires_at", SortDirection.ASCENDING),
                     ),
                 ),
+                IndexDefinition(
+                    name="host_requested",
+                    keys=(
+                        ("from_user", SortDirection.ASCENDING),
+                        ("stored_state", SortDirection.ASCENDING),
+                        ("expires_at", SortDirection.ASCENDING),
+                    ),
+                ),
             ]
         )
 
@@ -198,15 +210,17 @@ class HostOfferRepository:
         self,
         offer_id: HostOfferId,
         *,
+        source: HostOfferState,
         target: HostOfferState,
         now: datetime,
         connector_id: ConnectorId | None,
     ) -> bool:
-        """Decide a pending, unexpired offer; False if it was decided or expired first."""
+        """Decide an open, unexpired offer or request still in `source`; False if it was
+        decided or expired first."""
         return await self._collection.update_one(
             {
                 "_id": offer_id.value,
-                "stored_state": HostOfferState.PENDING.value,
+                "stored_state": source.value,
                 "expires_at": {"$gt": now},
             },
             {
@@ -231,11 +245,34 @@ class HostOfferRepository:
         )
         return [StoredHostOffer.from_document(document) for document in found]
 
-    async def pending_of_thread(self, thread_id: ThreadId, now: datetime) -> list[StoredHostOffer]:
+    async def reopen(
+        self, offer_id: HostOfferId, *, decided: HostOfferState, source: HostOfferState
+    ) -> bool:
+        """Undo a decision whose hand-off could not be written, so it can be decided again."""
+        return await self._collection.update_one(
+            {"_id": offer_id.value, "stored_state": decided.value},
+            {"$set": {"stored_state": source.value, "decided_at": None}},
+        )
+
+    async def requested_from(self, host: UserId, now: datetime) -> list[StoredHostOffer]:
+        """Requests for `host`'s role that they can still approve, oldest first."""
+        found = await self._collection.find_many(
+            {
+                "from_user": host.value,
+                "stored_state": HostOfferState.REQUESTED.value,
+                "expires_at": {"$gt": now},
+            },
+            sort=[("created_at", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [StoredHostOffer.from_document(document) for document in found]
+
+    async def open_of_thread(self, thread_id: ThreadId, now: datetime) -> list[StoredHostOffer]:
+        """The Thread's open, unexpired offers and requests, oldest first."""
         found = await self._collection.find_many(
             {
                 "thread_id": thread_id.value,
-                "stored_state": HostOfferState.PENDING.value,
+                "stored_state": {"$in": [state.value for state in OPEN_HOST_OFFER_STATES]},
                 "expires_at": {"$gt": now},
             },
             sort=[("created_at", SortDirection.ASCENDING)],

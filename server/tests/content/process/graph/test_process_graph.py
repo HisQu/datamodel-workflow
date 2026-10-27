@@ -13,6 +13,10 @@ from dmw.content.corpus.import_input import ImportMode
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.bindings import BINDINGS_SCHEMA, ModuleKind
+from dmw.content.process.datatypes.base_types import BaseType
+from dmw.content.process.datatypes.type_model import core_types
+from dmw.content.process.datatypes.type_refs import TypeRef
+from dmw.content.process.declarations.model import InputDeclaration
 from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
@@ -126,6 +130,20 @@ def _fictional_versions() -> list[ProcessItemVersion]:
             )
         }
     )
+    passage = InputDeclaration(
+        name="passage",
+        accepts=(TypeRef(type=BaseType.SEGMENT.value, segment_type="paragraph"),),
+        required=True,
+        label="Passage",
+        description="",
+    )
+    segment_typed = proposing.content.model_copy(
+        update={
+            "definition": proposing.content.definition.model_copy(
+                update={"declared_inputs": (passage,)}
+            )
+        }
+    )
     versions.extend(
         ProcessItemVersion(
             reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId(blob * 40)),
@@ -133,6 +151,7 @@ def _fictional_versions() -> list[ProcessItemVersion]:
         )
         for blob, content in (
             ("8", every_kind),
+            ("a", segment_typed),
             ("9", corpus_import),
             ("e", _derived(seed)),
             ("f", _annotation_set()),
@@ -335,14 +354,19 @@ def test_every_written_term_is_declared_and_every_declared_term_is_written() -> 
     )
     written = set(_NAMESPACE_TERM.findall((graph + context).decode()))
     assert written <= DMWP.declared, written - DMWP.declared
-    expected = DMWP.declared - DMWP.abstract - set(DMWP.reserved)
+    # A data type is written where a port takes or gives it, which the seed need not do for
+    # every base; `test_data_types.py` ties the bases to the vocabulary instead.
+    data_types = {
+        name for name in DMWP.declared if core_types().is_data_type(DMWP.term(name).value)
+    }
+    expected = DMWP.declared - DMWP.abstract - set(DMWP.reserved) - data_types
     assert expected <= written, sorted(expected - written)
 
 
 @pytest.mark.asyncio
 async def test_the_graph_conforms_to_the_vocabulary_shapes(settings: DmwSettings) -> None:
     graph = _with_library()
-    vocabulary = RdfGraphSource(name="dmw-process@1", turtle=DMWP.turtle)
+    vocabulary = RdfGraphSource(name="dmw-process@2", turtle=DMWP.turtle)
     engine = build_check_engine(settings.data.checks)
     engine.start()
     try:
@@ -350,7 +374,7 @@ async def test_the_graph_conforms_to_the_vocabulary_shapes(settings: DmwSettings
             CheckRequest(
                 model=(vocabulary,),
                 data=(RdfGraphSource(name="process graph", turtle=graph),),
-                shapes_checks=(ShapesCheck("dmw-process@1", vocabulary, InferenceMode.NONE),),
+                shapes_checks=(ShapesCheck("dmw-process@2", vocabulary, InferenceMode.NONE),),
                 competency_question_checks=(),
                 run_consistency_checks=False,
             )

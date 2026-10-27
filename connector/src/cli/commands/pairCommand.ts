@@ -1,6 +1,7 @@
 import os from "node:os";
 
 import { openInBrowser } from "../../approvalPage/pageAddress.js";
+import { ConfigurationWriter } from "../../config/configurationWriter.js";
 import type { ToolApprovalPageConfiguration } from "../../config/generated/connectorConfiguration.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { serverDataDirectory } from "../../config/paths.js";
@@ -44,10 +45,11 @@ export async function pairCommand(
     case "paired":
       context.logger.log("info", "paired", { connector_id: outcome.record.connector_id });
       printLine(`Paired. Connector ID ${outcome.record.connector_id}.`);
-      if (!context.configuration.servers.some((server) => parseServerOrigin(server.origin) === origin)) {
-        printLine(`Add this to ${context.paths.configurationFile}:`);
-        printLine(`[[servers]]\norigin = "${origin}"`);
+      // The connector records its own server (F57): nothing to add by hand.
+      if (new ConfigurationWriter(context.paths.configurationFile).addServer(origin) === "changed") {
+        printLine(`Saved ${origin} in ${context.paths.configurationFile}.`);
       }
+      printLine("Start it with: dmw-connector run");
       return 0;
     case "denied":
       printLine("The pairing was denied in the browser.");

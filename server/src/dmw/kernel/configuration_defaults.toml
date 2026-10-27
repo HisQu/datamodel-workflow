@@ -33,6 +33,14 @@ connect_timeout_milliseconds = 2000
 # One of: debug, info, warning, error.
 level = "info"
 
+# The server's one secret vault: secrets DMW must open again (server keys, external
+# connections) are sealed with AES-256-GCM under this key-encryption key. It is 32 random
+# bytes, base64, in a file outside MongoDB (a Docker secret or a 0600 file); the setting
+# names only the path. Empty: the vault is off, and so is every feature that needs it.
+[vault]
+key_encryption_key_file = ""
+previous_key_encryption_key_files = []
+
 # One section per module. Each milestone adds its own settings here.
 
 # Accounts and projects (module A). See docs/components/accounts.md.
@@ -141,6 +149,11 @@ new_member_role = "contributor"
 personal_skills_in_shared_threads = true
 # F5: releases may go to the installation's ResearchSpace ([data.researchspace]).
 publish_to_researchspace = false
+# F17: the project roles that may make releases (built provisionally, awaiting acceptance).
+release_roles = ["project_administrator"]
+memory_keep_roles = ["reader", "contributor", "project_administrator"]
+memory_edit_roles = ["project_administrator"]
+memory_approve_roles = ["contributor", "project_administrator"]
 
 [accounts.project_defaults.merge_rules]
 editorial = { contributor = "allowed", project_administrator = "allowed" }
@@ -163,6 +176,26 @@ issuer = ""
 # A failed revocation of an engine session (after a disable) is tried again this often.
 revocation_retry_seconds = 60
 apps = []
+
+# People's connections to outside services (ADR-0035). They are not logins: DMW's accounts
+# and sessions stay as they are. Tokens are sealed in [vault]; without it, connections are off.
+[accounts.external_connections]
+# How long a started "Connect GitHub" may take until GitHub sends the person back.
+connect_attempt_lifetime_seconds = 600
+
+# The installation's GitHub App (ADR-0035, appendix: how to register and install it). Off
+# until app_id, client_id and both secret files are set. The secrets are files (a Docker
+# secret or a file only the server's user can read), never values in this configuration:
+# the App's private key (.pem) and its client secret. The App's callback URL is
+# <threads.connector_hub.public_origin>/connections/github/callback.
+[accounts.external_connections.github]
+app_id = ""
+client_id = ""
+private_key_file = ""
+client_secret_file = ""
+web_url = "https://github.com"
+api_url = "https://api.github.com"
+request_timeout_seconds = 20
 
 # Project content (module B). See docs/components/content.md.
 [content]
@@ -369,6 +402,8 @@ maximum_entries_per_page = 200
 # Entries a browser gets on subscribing; more must be paged over HTTP.
 maximum_backfill_entries = 1000
 host_offer_lifetime_hours = 24
+# A request for the host role (Take over) waits this long for the host; then DMW offers a fork.
+host_request_lifetime_minutes = 10
 # An operator's file of capability overrides for every Thread of this installation, in the
 # shape of a capability_overrides item's entries ([[overrides]] with route_kind,
 # route_match, model_match, key, value, note). Empty: none (capabilities.md CAP-1).
@@ -406,6 +441,10 @@ maximum_inline_input_bytes = 262144
 maximum_inline_output_bytes = 262144
 # Wall time of a tool run where neither the tool nor the step sets one.
 default_tool_timeout_seconds = 300
+# A built-in turn (checks, merge) is claimed with a lease its holder renews while it runs.
+# After a crash, another process (or the restarted one) takes the turn over once the
+# lease has run out, at the next sweep: at most this long plus a few seconds.
+builtin_lease_seconds = 30
 # Outputs too large for a frame (a corpus import) are uploaded by the connector with a
 # per-turn token: PUT <public origin><upload_path>/<turn id>/<output>. They are kept in
 # upload_directory until the turn's result is recorded. 67108864 = 64 MiB, the size of
@@ -442,7 +481,6 @@ pause_after_consecutive_failures = 3
 # administrator can change them per project.
 [threads.memories]
 enabled = true
-personal_agent_policy = "keep"
 project_agent_policy = "confirm"
 maximum_span_characters = 4000
 maximum_active_memories_per_project = 500
@@ -457,11 +495,9 @@ proposal_expiry_days = 14
 retention_days = 30
 
 # Server keys: model turns on administrator-held API keys (ADR-0023, provider-routes.md).
-# Off until key_encryption_key_file is set. GTA runs from gta_requirement through
+# Off until [vault] key_encryption_key_file is set. GTA runs from gta_requirement through
 # `uv tool run` unless gta_command names another command.
 [threads.server_keys]
-key_encryption_key_file = ""
-previous_key_encryption_key_files = []
 gta_command = []
 gta_requirement = "gta[anthropic,kisski] @ git+ssh://git@github.com/HisQu/GTA.git@8844849ed7807a2411b704af8674fcc0135e4a29"
 gta_exclude_newer = "2026-10-20T00:00:00Z"

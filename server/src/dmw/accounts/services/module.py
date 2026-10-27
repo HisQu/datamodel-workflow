@@ -16,15 +16,20 @@ from dmw.accounts.domain.companion_links import CompanionAppId
 from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.domain.installation_settings import InstallationSettings
 from dmw.accounts.email.outbox import EmailOutbox
+from dmw.accounts.external_connections import ExternalConnections, build_external_connections
 from dmw.accounts.persistence.storage import AccountsStorage
 from dmw.accounts.services.access_control import AccessControl
+from dmw.accounts.services.avatars import AvatarService
 from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
 from dmw.accounts.services.companion_login import CompanionLoginService
 from dmw.accounts.services.connector_authentication import ConnectorAuthenticationService
 from dmw.accounts.services.connector_pairing import ConnectorPairingService, ConnectorPolicy
+from dmw.accounts.services.connector_setup_guide import ConnectorSetupGuideService
 from dmw.accounts.services.curators import CuratorService
 from dmw.accounts.services.email_links import EmailTokenIssuer, WebAppLinks
 from dmw.accounts.services.first_administrator import FirstAdministratorService
+from dmw.accounts.services.group_access import GroupAccess
+from dmw.accounts.services.groups import GroupService
 from dmw.accounts.services.installation_settings import (
     InstallationSettingsService,
     InstalledSettings,
@@ -38,6 +43,7 @@ from dmw.accounts.services.project_settings import ProjectSettingsService
 from dmw.accounts.services.projects import ProjectService
 from dmw.accounts.services.registration import RegistrationService
 from dmw.accounts.services.request_throttle import RequestThrottle
+from dmw.accounts.services.rules_in_force import RulesInForce
 from dmw.accounts.services.scoped_tokens import ScopedTokenService
 from dmw.accounts.services.seed_accounts import SeedAccountService
 from dmw.accounts.services.sessions import PasswordIdentityProvider, SessionService
@@ -59,6 +65,7 @@ if TYPE_CHECKING:
     )
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.kernel.secret_vault import KeyVault
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -81,9 +88,15 @@ class AccountsModule:
     seed_accounts: SeedAccountService
     preferences: UserPreferencesService
     """Each user's own view settings."""
+    connector_setup_guide: ConnectorSetupGuideService
+    """Each user's own guided connector setup state (onboarding.md OB-2)."""
+    avatars: AvatarService
+    """People's pictures (F14)."""
     projects: ProjectService
     members: MemberService
     curators: CuratorService
+    groups: GroupService
+    """Permission groups and the roles projects give them (F18, built provisionally)."""
     permission_history: PermissionHistoryService
     project_settings: ProjectSettingsService
     """The project's rules, with history and a reason per change (ST-1)."""
@@ -105,6 +118,8 @@ class AccountsModule:
     """Which account each companion app's subject is (ADR-0024). Needs no engine."""
     companion_login: CompanionLoginService | None
     """The sign-in bridge's login and consent; None while no engine is configured."""
+    external_connections: ExternalConnections
+    """People's connections to outside services such as GitHub (ADR-0035, provisional)."""
 
 
 def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
@@ -117,6 +132,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     email_sender: EmailSender | None = None,
     oidc_engine: OidcEngine | None = None,
     curatable_item_kinds: frozenset[ItemKindName],
+    vault: KeyVault | None = None,
 ) -> AccountsModule:
     """The module over MongoDB. `connector_hub` holds the pairing and connector
     authentication settings (`[threads.connector_hub]`), which module A enforces; its
@@ -124,7 +140,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     `events`. `email_sender` replaces the configured adapter (tests).
     `oidc_engine` replaces the configured Hydra adapter (tests). `curatable_item_kinds` are
     the kinds module B's items have (A never interprets them); a project's creator curates
-    them where the installation's `creator_curates` is set."""
+    them where the installation's `creator_curates` is set. `vault` is the server's one
+    secret vault; without it external connections are off."""
     storage = AccountsStorage(connection)
     signatures = Ed25519SignatureVerifier()
     connector_policy = ConnectorPolicy(
@@ -141,15 +158,20 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     installed = InstalledSettings(
         storage.permission_events, clock, InstallationSettings.from_configuration(settings)
     )
-    access = AccessControl(storage.memberships, storage.curator_assignments, installed)
+    rules = RulesInForce(storage.permission_events, clock, installed)
+    group_access = GroupAccess(storage.groups, storage.group_members, storage.group_grants)
+    access = AccessControl(
+        storage.memberships, storage.curator_assignments, installed, rules, group_access
+    )
     history = PermissionHistoryService(storage=storage, access=access, clock=clock)
     curators = CuratorService(storage=storage, access=access, clock=clock, history=history)
     project_settings = ProjectSettingsService(
         storage=storage,
         access=access,
-        clock=clock,
         history=history,
         installed=installed,
+        rules=rules,
+        group_access=group_access,
         curatable_kinds=curatable_item_kinds,
         events=events,
     )
@@ -266,6 +288,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             companion_revoker=companion_login.user_disabled if companion_login else None,
         ),
         preferences=UserPreferencesService(users=storage.users),
+        connector_setup_guide=ConnectorSetupGuideService(users=storage.users, clock=clock),
+        avatars=AvatarService(avatars=storage.avatars, clock=clock),
         projects=ProjectService(
             storage=storage,
             access=access,
@@ -274,6 +298,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             curators=curators,
             installed=installed,
             rules=project_settings,
+            group_access=group_access,
             curatable_kinds=curatable_item_kinds,
         ),
         members=MemberService(
@@ -284,6 +309,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             suggestion_throttle=_suggestion_throttle(settings.member_suggestions, clock),
         ),
         curators=curators,
+        groups=GroupService(storage=storage, access=access, clock=clock, history=history),
         permission_history=history,
         project_settings=project_settings,
         installation_settings=InstallationSettingsService(
@@ -314,6 +340,15 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         connector_policy=connector_policy,
         companion_identity=companion_identity,
         companion_login=companion_login,
+        external_connections=build_external_connections(
+            settings.external_connections,
+            public_origin=connector_hub.public_origin,
+            vault=vault,
+            records=storage.external_connections,
+            access=access,
+            users=storage.users,
+            clock=clock,
+        ),
     )
 
 

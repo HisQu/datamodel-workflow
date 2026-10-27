@@ -7,11 +7,13 @@ the stored shape and the live-socket shape (threads.md T-17); nothing is defined
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.api.routes.threads.memory_bodies import KeepMemoryBody
+from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
     AgentSetupKind,
     ForkPreview,
@@ -20,7 +22,11 @@ from dmw.threads import (
     ImportedExample,
     KeptInputChange,
     Mention,
+    MergeAcknowledgementAnswer,
     OpenHostOffer,
+    OutcomeNoticePayload,
+    ReleaseAnswer,
+    ReviewAnswer,
     SearchHit,
     StepProgressState,
     StoredHostOffer,
@@ -35,6 +41,9 @@ from dmw.threads import (
     TurnState,
     WorkflowEventKind,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 ClientKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.:-]{1,100}$")]
 """The client's idempotency key: a retry with the same key returns the first result."""
@@ -57,6 +66,32 @@ class StartThreadBody(_Body):
     settings: ThreadSettings | None
     """None takes the defaults: the host picks a route before the agent can run."""
     client_request_id: ClientKey
+    input_values: dict[str, JsonValue] = Field(
+        default_factory=dict,
+        description="Values for the Workflow's inputs, by exposed input name, or by "
+        "destination (`<flat step key>.<input>`) for a step input the start asks for "
+        "(ADR-0032 D7). Each step takes its own when it runs. Checked as `prepare` checks "
+        "them; a missing one is not refused.",
+    )
+
+
+class StartPreparationBody(_Body):
+    workflow: VersionRefText
+    bindings: ThreadBindings
+    input_values: dict[str, JsonValue] = Field(
+        default_factory=dict,
+        description="Values as a start would give them: by exposed input name, or by "
+        "destination for a step input the start asks for.",
+    )
+
+
+class StepPlansBody(_Body):
+    step_key: str | None = None
+    input_values: dict[str, JsonValue] = Field(
+        default_factory=dict,
+        description="A run's values for `step_key`'s inputs, by name, as the step run would "
+        "send them: the plans say what they would fill.",
+    )
 
 
 class PostMessageBody(_Body):
@@ -82,6 +117,27 @@ class RequestTurnBody(_Body):
     agent-profiles.md AP-6)."""
 
 
+class ReviewAnswerBody(_Body):
+    """A curator's answer to a `review_change_set` step (ADR-0026-D2)."""
+
+    decision: ReviewDecisionKind
+    reviewed_head: str
+    """The head the curator saw; anything newer is stale."""
+    acknowledgement: MergeAcknowledgementAnswer | None = None
+    """For a merge: required when checks fail, did not run, or conflicts were found (R-3)."""
+    release: ReleaseAnswer | None = None
+    """For a merge: a changelog line and how big the change is."""
+
+    def answer(self, comment: str | None) -> ReviewAnswer:
+        return ReviewAnswer(
+            decision=self.decision,
+            reviewed_head=GitObjectId.parse(self.reviewed_head),
+            comment=comment or "",
+            acknowledgement=self.acknowledgement,
+            release=self.release,
+        )
+
+
 class HumanInputBody(_Body):
     answers_entry: int
     comment: str | None = None
@@ -90,6 +146,12 @@ class HumanInputBody(_Body):
     workspace_file: str | None = None
     """For a `workspace_file` response: the file's path in the host's workspace, with `/`.
     The server records it as the step's `result`."""
+    review: ReviewAnswerBody | None = None
+    """For a `review_change_set` response: the curator's decision; `comment` is its reason."""
+    memory: KeepMemoryBody | None = None
+    """For a `keep_memory` response: the memory kept, through the memories service; the
+    server records its ID as the step's `result` (ADR-0031 D5). A `review_memory` response
+    is answered with `choice` `confirm` or `discard`."""
     client_request_id: ClientKey
 
 
@@ -220,6 +282,18 @@ class AcceptHostOfferBody(_Body):
     expected_last_entry_number: int
 
 
+class HostRequestBody(_Body):
+    """Ask for the host role (F55): the online connector of yours the Thread would run on, and
+    the settings it would run with once approved (left out: as they are)."""
+
+    connector_id: str
+    settings: ThreadSettings | None = None
+
+
+class ApproveHostRequestBody(_Body):
+    expected_last_entry_number: int
+
+
 class ForkOfferRequestBody(_Body):
     to_user: str
     at_entry: int
@@ -269,6 +343,9 @@ class ThreadBody(_Body):
     kept_input_changes: list[KeptInputChange] = Field(default_factory=list)
     """Steps the Thread kept at its fork that read an item which has a newer version now,
     until they run again: a quiet note on the kept result."""
+    latest_outcome: OutcomeNoticePayload | None = None
+    """What became of the latest change set the Thread proposed or reviews: sent back,
+    scrapped or merged (ADR-0026-D4)."""
 
     @classmethod
     def of(cls, overview: ThreadOverview) -> Self:
@@ -309,6 +386,7 @@ class ThreadBody(_Body):
             agent_mention=overview.agent_mention,
             imported_example=overview.imported_example,
             kept_input_changes=list(view.kept_input_changes),
+            latest_outcome=view.latest_outcome,
         )
 
 
@@ -360,19 +438,23 @@ class HostOfferBody(_Body):
 
 
 class IncomingHostOfferBody(HostOfferBody):
-    """An offer of the host role made to the signed-in user, with what it is about."""
+    """What waits for the signed-in user to decide, with what it is about: an offer of the
+    host role made to them (`pending`), or a request for their role (`requested`, F55)."""
 
     project_id: str
     thread_title: str
     from_display_name: str
+    to_display_name: str
 
     @classmethod
-    def of_open(cls, open_offer: OpenHostOffer, from_display_name: str, now: datetime) -> Self:
+    def of_open(cls, open_offer: OpenHostOffer, names: Mapping[str, str], now: datetime) -> Self:
+        offer = open_offer.offer
         return cls(
-            **HostOfferBody.of(open_offer.offer, now).model_dump(),
+            **HostOfferBody.of(offer, now).model_dump(),
             project_id=str(open_offer.thread.project_id),
             thread_title=open_offer.thread.title,
-            from_display_name=from_display_name,
+            from_display_name=names.get(str(offer.from_user), ""),
+            to_display_name=names.get(str(offer.to_user), ""),
         )
 
 

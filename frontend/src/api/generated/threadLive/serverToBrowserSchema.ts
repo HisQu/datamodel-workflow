@@ -217,6 +217,11 @@ export const serverToBrowserSchema: object = {
       "title": "CapabilitySource",
       "type": "string"
     },
+    "ChangeSetEvent": {
+      "enum": ["send_back", "resubmit", "merge", "scrap", "reopen"],
+      "title": "ChangeSetEvent",
+      "type": "string"
+    },
     "ChangeSetResult": {
       "additionalProperties": false,
       "properties": {
@@ -233,6 +238,41 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["output_kind", "change_set_id", "head"],
       "title": "ChangeSetResult",
+      "type": "object"
+    },
+    "ChangeSetReviewAnswer": {
+      "additionalProperties": false,
+      "description": "A curator's answer to a `review_change_set` step (ADR-0026-D2), recorded after\nmodule B recorded the decision. The answer's `result` is the change set at the head it\nwas made on. An approval leaves the step waiting for the other curators; a merge, a\nsend-back or a scrap settles it.",
+      "properties": {
+        "acknowledgement": {
+          "anyOf": [
+            {"$ref": "#/$defs/MergeAcknowledgementAnswer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For a merge: what the curator acknowledged; the merge step passes it to module B."
+        },
+        "decision": {"$ref": "#/$defs/ReviewDecisionKind"},
+        "release": {
+          "anyOf": [
+            {"$ref": "#/$defs/ReleaseAnswer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For a merge: its release note, if the curator wrote one."
+        },
+        "send_back_to": {
+          "anyOf": [
+            {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For a send-back: the step whose output was reviewed; it becomes due again, on request.",
+          "title": "Send Back To"
+        }
+      },
+      "required": ["decision"],
+      "title": "ChangeSetReviewAnswer",
       "type": "object"
     },
     "CompactionReport": {
@@ -347,7 +387,8 @@ export const serverToBrowserSchema: object = {
         {"$ref": "#/$defs/HostChangedPayload"},
         {"$ref": "#/$defs/HostingChangedPayload"},
         {"$ref": "#/$defs/ForkOfferedPayload"},
-        {"$ref": "#/$defs/ProblemPayload"}
+        {"$ref": "#/$defs/ProblemPayload"},
+        {"$ref": "#/$defs/OutcomeNoticePayload"}
       ]
     },
     "ExpectedOutput": {
@@ -582,13 +623,27 @@ export const serverToBrowserSchema: object = {
           ],
           "title": "Comment"
         },
+        "ends_workflow": {
+          "default": false,
+          "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5, built provisionally).",
+          "title": "Ends Workflow",
+          "type": "boolean"
+        },
         "kind": {"const": "human_input", "title": "Kind", "type": "string"},
         "result": {
           "anyOf": [
             {"$ref": "#/$defs/StructuredOutput"},
             {"type": "null"}
           ],
-          "description": "For `review_output`: the confirmed or edited result."
+          "description": "For `review_output`: the confirmed or edited result. For `review_change_set`: the\nchange set at the reviewed head."
+        },
+        "review": {
+          "anyOf": [
+            {"$ref": "#/$defs/ChangeSetReviewAnswer"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For `review_change_set`: the curator's decision; absent for every other response."
         }
       },
       "required": ["kind", "answers_entry", "comment", "choice", "result"],
@@ -845,6 +900,30 @@ export const serverToBrowserSchema: object = {
         {"$ref": "#/$defs/EntryMention"}
       ]
     },
+    "MergeAcknowledgementAnswer": {
+      "additionalProperties": false,
+      "description": "What the curator asking to merge saw and accepts as open (reviews.md R-3).",
+      "properties": {
+        "check_run_id": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Check Run Id"
+        },
+        "conflict_check_id": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Conflict Check Id"
+        },
+        "note": {"minLength": 1, "title": "Note", "type": "string"}
+      },
+      "required": ["check_run_id", "conflict_check_id", "note"],
+      "title": "MergeAcknowledgementAnswer",
+      "type": "object"
+    },
     "MessageDeltaEvent": {
       "properties": {
         "kind": {"const": "message_delta", "title": "Kind", "type": "string"},
@@ -898,6 +977,29 @@ export const serverToBrowserSchema: object = {
       },
       "required": ["turn_id", "state", "turn_kind", "step_key"],
       "title": "OpenTurnState",
+      "type": "object"
+    },
+    "OutcomeNoticePayload": {
+      "additionalProperties": false,
+      "description": "What became of a change set this Thread proposed or reviews (ADR-0026-D4): sent\nback, scrapped or merged, by whom and why, as module B recorded it. Written once per\noutcome; the Thread's header shows the latest.",
+      "properties": {
+        "by": {"title": "By", "type": "string"},
+        "change_set_id": {"title": "Change Set Id", "type": "string"},
+        "kind": {"const": "outcome_notice", "title": "Kind", "type": "string"},
+        "merged_head": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "For a merge: the change set head that was merged.",
+          "title": "Merged Head"
+        },
+        "outcome": {"$ref": "#/$defs/ChangeSetEvent"},
+        "reason": {"title": "Reason", "type": "string"}
+      },
+      "required": ["kind", "change_set_id", "outcome", "by", "reason"],
+      "title": "OutcomeNoticePayload",
       "type": "object"
     },
     "OutputKind": {
@@ -1228,6 +1330,28 @@ export const serverToBrowserSchema: object = {
       "title": "RecordedProblem",
       "type": "object"
     },
+    "ReleaseAnswer": {
+      "additionalProperties": false,
+      "description": "The changelog line and the size of the change a merge records (v1's publish dialog).",
+      "properties": {
+        "item_bumps": {
+          "additionalProperties": {"$ref": "#/$defs/VersionBump"},
+          "description": "By item ID, the bump the curator confirmed for a modified item (ADR-0033 D3).",
+          "title": "Item Bumps",
+          "type": "object"
+        },
+        "note": {"title": "Note", "type": "string"},
+        "version_bump": {
+          "anyOf": [
+            {"$ref": "#/$defs/VersionBump"},
+            {"type": "null"}
+          ]
+        }
+      },
+      "required": ["note", "version_bump"],
+      "title": "ReleaseAnswer",
+      "type": "object"
+    },
     "RequirementBasis": {
       "additionalProperties": false,
       "properties": {
@@ -1383,6 +1507,11 @@ export const serverToBrowserSchema: object = {
       "required": ["step_key", "state"],
       "title": "RetainedStep",
       "type": "object"
+    },
+    "ReviewDecisionKind": {
+      "enum": ["approve", "request_changes", "scrap", "merge"],
+      "title": "ReviewDecisionKind",
+      "type": "string"
     },
     "RouteKind": {
       "enum": ["agent", "api_key"],
@@ -1612,6 +1741,17 @@ export const serverToBrowserSchema: object = {
       "title": "ThreadListing",
       "type": "object"
     },
+    "ThreadPlacementsChangedMessage": {
+      "additionalProperties": false,
+      "description": "The person's settled and snoozed Threads in a followed project changed (F44); read\nthem again: `GET /projects/{p}/thread-placements`.",
+      "properties": {
+        "project_id": {"title": "Project Id", "type": "string"},
+        "type": {"const": "thread_placements_changed", "title": "Type", "type": "string"}
+      },
+      "required": ["type", "project_id"],
+      "title": "ThreadPlacementsChangedMessage",
+      "type": "object"
+    },
     "ThreadSettings": {
       "additionalProperties": false,
       "description": "The host's settings of one Thread.",
@@ -1718,6 +1858,13 @@ export const serverToBrowserSchema: object = {
       "properties": {
         "bindings": {"$ref": "#/$defs/ThreadBindings"},
         "host": {"title": "Host", "type": "string"},
+        "input_values": {
+          "additionalProperties": {"$ref": "#/$defs/JsonValue"},
+          "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
+          "maxProperties": 60,
+          "title": "Input Values",
+          "type": "object"
+        },
         "kind": {"const": "thread_started", "title": "Kind", "type": "string"},
         "project_id": {"title": "Project Id", "type": "string"},
         "settings": {"$ref": "#/$defs/ThreadSettings"},
@@ -3046,9 +3193,18 @@ export const serverToBrowserSchema: object = {
         "derived",
         "workspace_file",
         "corpus_import",
-        "source_version"
+        "source_version",
+        "release_request",
+        "release",
+        "html_page"
       ],
       "title": "ValueKind",
+      "type": "string"
+    },
+    "VersionBump": {
+      "description": "How big a merged change is (semver.org), least to most.",
+      "enum": ["patch", "minor", "major"],
+      "title": "VersionBump",
       "type": "string"
     },
     "VersionsUsed": {
@@ -3188,6 +3344,7 @@ export const serverToBrowserSchema: object = {
     {"$ref": "#/$defs/TurnSnapshotMessage"},
     {"$ref": "#/$defs/ThreadListMessage"},
     {"$ref": "#/$defs/ThreadListedMessage"},
+    {"$ref": "#/$defs/ThreadPlacementsChangedMessage"},
     {"$ref": "#/$defs/LiveErrorMessage"}
   ],
   "title": "ServerToBrowserMessage"

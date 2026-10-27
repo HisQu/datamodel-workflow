@@ -34,7 +34,7 @@ from tests.api.library_extraction import bind_library, connected_connector, extr
 from tests.api.routes.data.knowledge_world import member as _member
 from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok, _statement
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
-from tests.api.threads_setup import SERVER_ORIGIN, message, receive_until
+from tests.api.threads_setup import SERVER_ORIGIN, accept_turn, message, receive_until
 from tests.content.mongo_support import (
     KNOWLEDGE_TEST_DATABASE_PREFIX,
     drop_test_database,
@@ -292,9 +292,7 @@ def build_capture_world(api: ApiWorld, library_project_id: str) -> CaptureWorld:
         next_start = receive_until(connector, "turn.start")["payload"]
         assert isinstance(next_start, dict)
         start = next_start
-        connector.send_text(
-            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
-        )
+        accept_turn(connector, start)
         submitted = _tool(
             api,
             str(at(start, "mcp", "token")),

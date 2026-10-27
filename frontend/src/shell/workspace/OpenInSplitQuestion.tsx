@@ -7,23 +7,20 @@ interface OpenInSplitQuestionProps {
 }
 
 /**
- * The one question when a page would open beside another with the split closed (F31; WA-10;
- * interpretation I-5): Yes opens the split view, × opens the page here, in the single view,
- * and Escape or a click outside cancels the action.
+ * The one question when a page would open beside another with the split closed (F31, F42;
+ * WA-10): two buttons say what they do, "Open here" and "Open beside". ×, Escape and a click
+ * outside cancel the action.
  */
 export default function OpenInSplitQuestion({ answer }: OpenInSplitQuestionProps) {
   const { t } = useTranslation();
   return (
-    <ModalShell
-      title={t("shell.split.question.title")}
-      onClose={answer.single}
-      onDismiss={answer.cancel}
-      closeLabel={t("shell.split.question.single")}
-      size="md"
-    >
+    <ModalShell title={t("shell.split.question.title")} onClose={answer.cancel} closeOnOutsideClick size="md">
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <AppButton type="button" variant="secondary" onClick={answer.single}>
+          {t("shell.split.question.here")}
+        </AppButton>
         <AppButton type="button" variant="primary" onClick={answer.split}>
-          {t("shell.split.question.yes")}
+          {t("shell.split.question.beside")}
         </AppButton>
       </div>
     </ModalShell>

@@ -176,9 +176,11 @@ import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
   install and fetch nothing.
 
 **As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D1, D2;
-2026-10-27, awaiting acceptance).** The parameter types are `DataKind`'s scalars
-(`string`, `integer`, `number`, `boolean`, `enum`). A tool step's declarations derive each
-parameter of its pinned tool as an input of that scalar kind, kept apart from its slots.
+2026-10-27, revised the same day, awaiting acceptance).** The parameter types (`string`,
+`integer`, `number`, `boolean`, `enum`) mean the base data types `Text`, `Integer`,
+`Number` and `Boolean`; an `enum` is text its values constrain. A tool step's declarations
+derive each parameter of its pinned tool as an input of that type, kept apart from its
+slots.
 Its default is the step's value, else the tool's; it is required only with neither. A tool
 step's run takes no input values yet; the header format is unchanged.
 
@@ -731,7 +733,9 @@ manifests are retained for reproducible reads; failed builds remove their partia
 `[content]`: `maximum_skill_description_characters` (200), `maximum_tool_file_bytes`
 (262144), `maximum_workflow_depth` (3). `[threads.tools]`:
 `maximum_inline_input_bytes` (262144), `maximum_inline_output_bytes` (262144),
-`default_tool_timeout_seconds` (300). `[threads.mcp_endpoint]`: `auth_cache_seconds` (30).
+`default_tool_timeout_seconds` (300), `builtin_lease_seconds` (30; a built-in turn's
+claim, [threads.md T-11](threads.md#t-11--resume-never-repeats-paid-calls-fr-wf-6)).
+`[threads.mcp_endpoint]`: `auth_cache_seconds` (30).
 Connector: `[limits] maximum_concurrent_tool_runs` (2), `[cache] maximum_megabytes`
 (2048), `[agents.<name>] skills_directory`, `[permission_profiles.<name>] item_tools`.
 

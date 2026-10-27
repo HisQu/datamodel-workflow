@@ -19,11 +19,10 @@ from typing import TYPE_CHECKING, final
 
 from dmw.content.public.process import (
     AgentStepDefinition,
-    FewShotExamplesSelector,
     InputSource,
-    RankedExamples,
     SelectorSource,
     SessionMode,
+    step_declarations,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
@@ -38,7 +37,7 @@ from dmw.threads.domain.turn_entries import (
     VersionsUsed,
 )
 from dmw.threads.preparation.compaction import compact
-from dmw.threads.preparation.few_shot_examples import Ranking
+from dmw.threads.preparation.few_shot_examples import ranking_for
 from dmw.threads.preparation.preamble import history_preamble, pending_messages_block
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
 from dmw.threads.preparation.turn_inputs import (
@@ -46,9 +45,7 @@ from dmw.threads.preparation.turn_inputs import (
     expected_output,
     fitted_values,
     input_text,
-    missing_input,
     render_template,
-    slot_value,
     turn_note,
 )
 from dmw.threads.preparation.turn_policy import (
@@ -192,11 +189,16 @@ class TurnBuilder:
             blocks.extend(await self._fresh_session_blocks(view, path, plan, names))
         if body.prompt_block is not None:
             blocks.append(body.prompt_block)
-        if plan.covers:
+        # A curator's send-back comment is input to the step it sent back to (ADR-0026 Q6).
+        sent_back = (
+            view.sent_back_comments.get(plan.step_key) if plan.step_key is not None else None
+        )
+        handed_over = (*plan.covers, sent_back) if sent_back is not None else plan.covers
+        if handed_over:
             blocks.append(
                 InputBlock(
                     purpose=InputPurpose.PENDING_MESSAGES,
-                    text=pending_messages_block(plan.covers, names),
+                    text=pending_messages_block(handed_over, names),
                 )
             )
         blocks.append(
@@ -273,7 +275,14 @@ class TurnBuilder:
     ) -> _TurnBody:
         step_reference = self._step_reference(outline, plan)
         step = await self._agent_step(step_reference)
-        values = await fitted_values(self._content, step, plan, view, outline)
+        values = await fitted_values(
+            self._content,
+            step,
+            step_declarations(step, None).inputs,
+            plan,
+            view=view,
+            outline=outline,
+        )
         plan = replace(plan, input_values=values)
         prompt_reference = VersionRef.parse(step.prompt)
         template = (await self._content.process_items.open_prompt(prompt_reference)).template()
@@ -426,7 +435,7 @@ class TurnBuilder:
         context = InputContext(view=view, outline=outline, path=path, plan=plan)
         for name, source in step.placeholders.items():
             if isinstance(source, SelectorSource):
-                ranking = _ranking(context, step, source)
+                ranking = ranking_for(context, step, source)
                 rendered = await self._selectors.render(
                     source.selector, view.bindings, subject, ranking
                 )
@@ -475,24 +484,3 @@ class TurnBuilder:
                     "setting": "threads.maximum_turn_input_bytes",
                 },
             )
-
-
-def _ranking(
-    context: InputContext, step: AgentStepDefinition, source: SelectorSource
-) -> Ranking | None:
-    """The ranking a `few_shot_examples` selector's ranked source reads from its input
-    slot; `None` for other selectors, or when an optional slot has no output yet."""
-    selector = source.selector
-    if not isinstance(selector, FewShotExamplesSelector) or not isinstance(
-        selector.examples, RankedExamples
-    ):
-        return None
-    slot = selector.examples.input
-    bound = slot_value(context, slot)
-    if bound is None:
-        declared = step.inputs.get(slot)
-        if declared is not None and declared.required:
-            raise missing_input(slot, "A required input of the step has no output yet.")
-        return None
-    kind, value, entry = bound
-    return Ranking(kind=kind, value=value, entry=entry)

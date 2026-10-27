@@ -26,8 +26,8 @@ interface ProcessViewProps {
   /** How tall the graph's canvas is (`WorkflowCanvas`). */
   canvas: CanvasSizing;
   /**
-   * The project the view works in: the context map reads its content, and Ask the agent
-   * starts there. Without it the view offers neither.
+   * The project the view works in: the context map reads its content, and a card's Edit
+   * opens its edit Thread there. Without it the view offers neither.
    */
   contextProjectId?: string | null;
 }
@@ -48,6 +48,7 @@ export default function ProcessView({ process, display, onDisplayChange, progres
   const { t } = useTranslation();
   const { preferences, status } = useUserPreferences();
   const density = preferences.workflowGraphDensity;
+  const orientation = preferences.workflowGraphLayout;
   const allExpandable = useMemo(() => expandableNodeIds(process.workflow, process.catalogue), [process]);
   const [expandedByUser, setExpandedByUser] = useState<ReadonlySet<string> | null>(null);
   // Until the user opens or closes an input, the density decides: all open when detailed.
@@ -69,11 +70,11 @@ export default function ProcessView({ process, display, onDisplayChange, progres
   const toggleCard = useCallback((nodeId: string) => {
     setOpened((current) => toggled(current, nodeId));
   }, []);
-  const askAgent = useMemo(
+  const edit = useMemo(
     () => (contextProjectId === null ? null : (item: ItemAtVersion) => { preparation.prepare(editIntent(contextProjectId, item, here)); }),
     [contextProjectId, preparation, here],
   );
-  const actions = useMemo<GraphActions>(() => ({ toggle, toggleCard, stepLinkInThread, askAgent }), [toggle, toggleCard, stepLinkInThread, askAgent]);
+  const actions = useMemo<GraphActions>(() => ({ toggle, toggleCard, stepLinkInThread, edit }), [toggle, toggleCard, stepLinkInThread, edit]);
   const allOpen = allExpandable.size > 0 && [...allExpandable].every((id) => expanded.has(id));
 
   return (
@@ -125,9 +126,9 @@ export default function ProcessView({ process, display, onDisplayChange, progres
         {display === "graph" ? (
           <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
             {showContext && contextProjectId !== null ? (
-              <ContextGraphView projectId={contextProjectId} process={process} graph={graph} states={states} canvas={canvas} density={density} opened={opened} stepLinkInThread={stepLinkInThread} />
+              <ContextGraphView projectId={contextProjectId} process={process} graph={graph} states={states} canvas={canvas} density={density} orientation={orientation} opened={opened} stepLinkInThread={stepLinkInThread} />
             ) : (
-              <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} stepLinkInThread={stepLinkInThread} />
+              <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} orientation={orientation} opened={opened} stepLinkInThread={stepLinkInThread} />
             )}
           </Suspense>
         ) : (

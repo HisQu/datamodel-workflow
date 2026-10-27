@@ -15,6 +15,7 @@ from dmw.content.public.process import (
     StepStart,
     WorkflowRole,
 )
+from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.ids import CollectionId, ConnectorId, ItemId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
@@ -28,6 +29,7 @@ from dmw.threads import (
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     AgentMention,
+    ChangeSetReviewAnswer,
     ForkOriginPayload,
     HostingChange,
     HostingChangedPayload,
@@ -49,6 +51,7 @@ from dmw.threads.domain.entries import (
 )
 from dmw.threads.domain.path_types import OutlineStep, WorkflowOutline
 from dmw.threads.domain.turn_entries import (
+    ChangeSetResult,
     ExpectedOutput,
     OutputKind,
     RecordedProblem,
@@ -71,6 +74,8 @@ from dmw.threads.protocol.turns import (
 )
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.threads.domain.entries import Author, EntryPayload
     from dmw.threads.domain.turn_entries import StructuredOutput
 
@@ -155,7 +160,9 @@ class LogBuilder:
         )
         return number
 
-    def started(self, *, workflow: bool) -> LogBuilder:
+    def started(
+        self, *, workflow: bool, input_values: dict[str, JsonValue] | None = None
+    ) -> LogBuilder:
         self._add(
             ThreadStartedPayload(
                 kind="thread_started",
@@ -165,6 +172,7 @@ class LogBuilder:
                 bindings=BINDINGS,
                 workflow=str(WORKFLOW) if workflow else None,
                 settings=settings(),
+                input_values=input_values or {},
             )
         )
         return self
@@ -382,6 +390,49 @@ class LogBuilder:
                 ),
             ),
             SYSTEM_AUTHOR,
+        )
+
+    def change_set_review(self, step_key: str, change_set: ChangeSetResult) -> int:
+        """A `review_change_set` request whose input `change_set` shows `change_set`."""
+        return self._add(
+            HumanStepRequestedPayload(
+                kind="human_step_requested",
+                step_key=step_key,
+                step=str(OUTLINE.steps[1].step),
+                instructions="Review the fictional change set.",
+                inputs=(
+                    HumanStepInput(
+                        slot="change_set",
+                        from_entry=None,
+                        part=OutputPartName.RESULT,
+                        text="",
+                        value=change_set,
+                    ),
+                ),
+                response={"kind": "review_change_set", "input": "change_set"},
+            ),
+            SYSTEM_AUTHOR,
+        )
+
+    def curator_answered(
+        self,
+        request_entry: int,
+        decision: ReviewDecisionKind,
+        change_set: ChangeSetResult,
+        *,
+        by: UserId = OTHER,
+        send_back_to: str | None = None,
+    ) -> int:
+        return self._add(
+            HumanInputPayload(
+                kind="human_input",
+                answers_entry=request_entry,
+                comment=None if decision is ReviewDecisionKind.APPROVE else "Fictional reason.",
+                choice=None,
+                result=change_set,
+                review=ChangeSetReviewAnswer(decision=decision, send_back_to=send_back_to),
+            ),
+            user_author(by),
         )
 
     def answered(self, request_entry: int, result: StructuredOutput | None = None) -> int:

@@ -14,7 +14,12 @@ from dmw.kernel.capability_vocabulary import CapabilityDefinition, CapabilityVoc
 from dmw.kernel.config.accounts import AccountsSettings
 from dmw.kernel.config.content import CapabilitySetting, ContentSettings
 from dmw.kernel.config.data import DataSettings
-from dmw.kernel.config.server import LoggingSettings, MongoSettings, ServerSettings
+from dmw.kernel.config.server import (
+    LoggingSettings,
+    MongoSettings,
+    ServerSettings,
+    VaultSettings,
+)
 from dmw.kernel.config.threads import ThreadsSettings
 from dmw.kernel.errors import DmwError, ErrorCode
 
@@ -54,6 +59,7 @@ class DmwSettings(BaseSettings):
     server: ServerSettings
     mongo: MongoSettings
     logging: LoggingSettings
+    vault: VaultSettings
     accounts: AccountsSettings
     content: ContentSettings
     threads: ThreadsSettings

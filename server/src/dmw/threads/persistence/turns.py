@@ -5,6 +5,11 @@ The log says what was requested and what came back; this record says where deliv
 stands. It moves only along the turn state machine, by conditional updates on its current
 state, so two tasks can never both move it. Startup completes a record whose
 `turn_finished` entry exists.
+
+A built-in turn is claimed with a lease and a fencing token (ADR-0026-D5): the claim sets
+`lease_token` and `lease_expires_at`, its holder renews the lease while it runs, and once
+it has run out another process may take the turn over with a newer token. Tokens come from
+one counter in `threads_claim_tokens`, so they grow across turns and processes.
 """
 
 from __future__ import annotations
@@ -17,6 +22,7 @@ from typing import TYPE_CHECKING, Final, final
 from pydantic import Field
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.fencing import FencingToken
 from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -31,6 +37,10 @@ if TYPE_CHECKING:
     from dmw.threads.domain.lifecycles import TurnEvent
 
 TURNS_COLLECTION_NAME: Final = "threads_turns"
+CLAIM_TOKENS_COLLECTION_NAME: Final = "threads_claim_tokens"
+_BUILTIN_TURN_TOKENS: Final = "built_in_turns"
+_CLAIMED_STATES: Final = [TurnState.DISPATCHED.value, TurnState.CANCELLING.value]
+"""A built-in turn's claim holds until its result is recorded; a cancel lets it finish."""
 
 
 class StoredTurn(StoredDocument):
@@ -55,6 +65,10 @@ class StoredTurn(StoredDocument):
     finished_entry: int | None
     cancel_reason: str | None
     updated_at: datetime
+    lease_token: int | None = None
+    """A built-in turn's fencing token, from its newest claim."""
+    lease_expires_at: datetime | None = None
+    """When a built-in turn's claim runs out unless its holder renews it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +90,8 @@ class TurnRecord:
     finished_entry: int | None
     cancel_reason: str | None
     updated_at: datetime
+    lease_token: FencingToken | None
+    lease_expires_at: datetime | None
 
     @classmethod
     def of(cls, stored: StoredTurn) -> TurnRecord:
@@ -101,15 +117,22 @@ class TurnRecord:
             finished_entry=stored.finished_entry,
             cancel_reason=stored.cancel_reason,
             updated_at=stored.updated_at,
+            lease_token=(
+                FencingToken(stored.lease_token) if stored.lease_token is not None else None
+            ),
+            lease_expires_at=stored.lease_expires_at,
         )
 
 
 @final
 class TurnRepository:
-    __slots__ = ("_collection",)
+    __slots__ = ("_collection", "_tokens")
 
     def __init__(self, connection: DatabaseConnection) -> None:
         self._collection: DocumentCollection = connection.document_collection(TURNS_COLLECTION_NAME)
+        self._tokens: DocumentCollection = connection.document_collection(
+            CLAIM_TOKENS_COLLECTION_NAME
+        )
 
     async def ensure_indexes(self) -> None:
         await self._collection.ensure_indexes(
@@ -127,6 +150,8 @@ class TurnRepository:
                 ),
             ]
         )
+        # The counter exists before the first claim; a second process finds it.
+        await self._tokens.insert_one({"_id": _BUILTIN_TURN_TOKENS, "last": 0})
 
     async def insert(self, stored: StoredTurn) -> TurnRecord:
         """Insert the record, or return the existing one: a turn ID is inserted once."""
@@ -157,6 +182,66 @@ class TurnRepository:
             {"$set": {"state": target.value, "updated_at": now, **(changes or {})}},
         )
         return TurnRecord.of(StoredTurn.from_document(updated)) if updated is not None else None
+
+    async def next_fencing_token(self) -> FencingToken:
+        """A token larger than every one handed out before, by any process."""
+        counter = await self._tokens.find_one_and_update(
+            {"_id": _BUILTIN_TURN_TOKENS}, {"$inc": {"last": 1}}
+        )
+        if counter is None:
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "The claim token counter is missing.")
+        last = counter["last"]
+        if not isinstance(last, int):
+            raise DmwError(ErrorCode.STORED_DATA_INVALID, "The claim token counter is invalid.")
+        return FencingToken(last)
+
+    async def take_over_lease(
+        self, turn: TurnRecord, *, token: FencingToken, expires_at: datetime, now: datetime
+    ) -> TurnRecord | None:
+        """Claim a built-in turn whose lease ran out, if no one else did since `turn` was
+        read; `None` otherwise. It keeps its state, `cancelling` included."""
+        updated = await self._collection.find_one_and_update(
+            {
+                "_id": turn.turn_id.value,
+                "state": {"$in": _CLAIMED_STATES},
+                "runs_on_server": True,
+                "lease_token": turn.lease_token.value if turn.lease_token is not None else None,
+                **_lease_run_out(now),
+            },
+            {
+                "$set": {
+                    "lease_token": token.value,
+                    "lease_expires_at": expires_at,
+                    "updated_at": now,
+                }
+            },
+        )
+        return TurnRecord.of(StoredTurn.from_document(updated)) if updated is not None else None
+
+    async def renew_lease(
+        self, turn_id: TurnId, *, token: FencingToken, expires_at: datetime, now: datetime
+    ) -> TurnRecord | None:
+        """Extend the lease if `token` still holds it, and return the record as it is now
+        (a cancel may have moved it); `None` once another claim holds it."""
+        updated = await self._collection.find_one_and_update(
+            {"_id": turn_id.value, "state": {"$in": _CLAIMED_STATES}, "lease_token": token.value},
+            {"$set": {"lease_expires_at": expires_at, "updated_at": now}},
+        )
+        return TurnRecord.of(StoredTurn.from_document(updated)) if updated is not None else None
+
+    async def list_expired_leases(self, now: datetime) -> list[TurnRecord]:
+        """Built-in turns claimed and not finished whose lease has run out, or that were
+        claimed before leases existed."""
+        found = await self._collection.find_many(
+            {
+                "state": {"$in": _CLAIMED_STATES},
+                "runs_on_server": True,
+                **_lease_run_out(now),
+            },
+            sort=[("created_at", SortDirection.ASCENDING)],
+            limit=None,
+        )
+        return [TurnRecord.of(StoredTurn.from_document(document)) for document in found]
 
     async def update_details(
         self, turn_id: TurnId, changes: dict[str, object], now: datetime
@@ -203,3 +288,8 @@ class TurnRepository:
             limit=None,
         )
         return [TurnRecord.of(StoredTurn.from_document(document)) for document in found]
+
+
+def _lease_run_out(now: datetime) -> dict[str, object]:
+    """Matches a claim whose lease ended by `now`, or one made before leases existed."""
+    return {"$or": [{"lease_expires_at": None}, {"lease_expires_at": {"$lte": now}}]}

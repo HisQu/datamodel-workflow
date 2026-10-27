@@ -34,6 +34,10 @@ from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     CLEANUP_TOOLS,
     cleanup_interface,
 )
+from dmw.threads.preparation.step_catalogue.release_catalogue import (
+    RELEASE_DESCRIPTIONS,
+    RELEASE_TOOLS,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -148,6 +152,7 @@ SELECTOR_VERSIONS: Final[Mapping[SelectorKind, frozenset[int]]] = MappingProxyTy
         SelectorKind.SOURCE_SCOPE: frozenset({1}),
         SelectorKind.SOURCE_VERSION: frozenset({1}),
         SelectorKind.EARLIER_RESULTS: frozenset({1}),
+        SelectorKind.ACCEPTED_INSTANCE_DATA: frozenset({1}),
     }
 )
 """The versions `rendering.py` and `few_shot_examples.py` render as text."""
@@ -162,6 +167,7 @@ SELECTOR_VALUE_KINDS: Final[Mapping[tuple[SelectorKind, int], ValueKind]] = Mapp
         (SelectorKind.ONTOLOGY_TERMS, 3): ValueKind.TERM_CARDS,
         (SelectorKind.ITEM, 1): ValueKind.ITEM,
         (SelectorKind.FEW_SHOT_EXAMPLES, 1): ValueKind.TEXT_UNITS,
+        (SelectorKind.ACCEPTED_INSTANCE_DATA, 1): ValueKind.TEXT,
     }
 )
 """The value each selector version renders for a tool input (`selector_values.py`)."""
@@ -169,6 +175,9 @@ SELECTOR_VALUE_KINDS: Final[Mapping[tuple[SelectorKind, int], ValueKind]] = Mapp
 RUN_CHECKS: Final = BuiltinToolRef(name="run_checks", version=1)
 CHECKED_CHANGE_SET_INPUT: Final = "change_set"
 CHECK_REPORT_OUTPUT: Final = "report"
+MERGE_CHANGE_SET: Final = BuiltinToolRef(name="merge_change_set", version=1)
+MERGED_CHANGE_SET_INPUT: Final = "change_set"
+MERGE_OUTPUT: Final = "merged"
 
 BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
     {
@@ -187,20 +196,43 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
             model_use=ModelUse.NONE,
             limits=None,
         ),
+        MERGE_CHANGE_SET: ToolInterface(
+            inputs=MappingProxyType(
+                {
+                    MERGED_CHANGE_SET_INPUT: ToolInput(
+                        accepts=(ValueKind.CHANGE_SET,),
+                        required=True,
+                        description=(
+                            "A curator's merge answer of a review step: the change set at the "
+                            "head they asked to merge."
+                        ),
+                    )
+                }
+            ),
+            parameters=MappingProxyType({}),
+            outputs=MappingProxyType({MERGE_OUTPUT: ValueKind.TEXT}),
+            model_use=ModelUse.NONE,
+            limits=None,
+        ),
         **BATCH_TOOLS,
         **{reference: cleanup_interface(tool) for reference, tool in CLEANUP_TOOLS.items()},
+        **RELEASE_TOOLS,
     }
 )
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
-classes over a change-set head, through D's check contract; and the four stateless steps of
-the memory cleanup (memory.md MEM-6)."""
+classes over a change-set head, through D's check contract; the merge of a change set; the
+four stateless steps of the memory cleanup (memory.md MEM-6); and the release and its
+publication (ADR-0026 slice 3b)."""
 
 BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyType(
     {
         RUN_CHECKS: "Run the project's checks (shapes, competency questions, consistency and "
         "unsatisfiable classes) on a change set's head, and report the results.",
+        MERGE_CHANGE_SET: "Merge the change set a curator asked to merge in the review step "
+        "before it, as that curator, after module B checks the merge rules again (ADR-0026-D2).",
         **BATCH_DESCRIPTIONS,
         **{reference: tool.description for reference, tool in CLEANUP_TOOLS.items()},
+        **RELEASE_DESCRIPTIONS,
     }
 )
 

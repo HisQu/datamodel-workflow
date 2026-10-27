@@ -52,10 +52,14 @@ from dmw.threads.domain.capability_basis import (
 )
 from dmw.threads.domain.entries import (
     AgentMention,
+    ChangeSetReviewAnswer,
     CorrectionBase,
     EntryMention,
     KeptInputChange,
     Mention,
+    MergeAcknowledgementAnswer,
+    OutcomeNoticePayload,
+    ReleaseAnswer,
     ThreadEntry,
     UserMention,
     WorkflowEventKind,
@@ -65,6 +69,12 @@ from dmw.threads.domain.lifecycles import (
     StepProgressState,
     ThreadState,
     TurnState,
+)
+from dmw.threads.domain.placements import (
+    PERSON_PLACEMENT_EVENTS,
+    PlacementEvent,
+    PlacementState,
+    ThreadPlacement,
 )
 from dmw.threads.domain.recordings import ImportedExample, RecordedThread
 from dmw.threads.domain.settings import AnsweringPolicy, ThreadBindings, ThreadSettings
@@ -98,27 +108,34 @@ from dmw.threads.memories import (
     AgentMemoryPolicy,
     CleanupReport,
     Memory,
-    MemoryActor,
+    MemoryAttachment,
     MemoryDraft,
     MemoryEvent,
     MemoryReading,
     MemoryScope,
     MemoryState,
     OriginKind,
-    ProjectMemoryPolicy,
     ResolvedSource,
     SourceDraft,
     ThreadMemories,
+    may_change,
+    may_confirm,
 )
 from dmw.threads.module import ThreadsModule, build_threads_module
+from dmw.threads.persistence.html_pages import HtmlPageListing
 from dmw.threads.persistence.sessions_offers import StoredHostOffer
 from dmw.threads.persistence.threads import ThreadRecord
 from dmw.threads.persistence.turns import TurnRecord
 from dmw.threads.ports import (
     AuthenticatedConnectorIdentity,
+    ChangeSetCuration,
     ConnectorIdentity,
+    CuratorStanding,
     IssuedSessionToken,
+    MemoryPermissions,
+    MemoryRights,
     ParticipantDirectory,
+    PersonalMemoryPolicyName,
     SessionTokens,
     ToolUploadGrant,
     ToolUploadTokens,
@@ -164,12 +181,14 @@ from dmw.threads.services.output_checks.instance_data_submission import (
     EvidenceDraft,
     StatementDraft,
 )
+from dmw.threads.services.thread_actions.change_set_reviews import ReviewAnswer
 from dmw.threads.services.thread_actions.fork_planning import ForkPreview, ForkRequest
 from dmw.threads.services.thread_actions.imports import (
     RecordingProvenance,
     ThreadImportRequest,
     ThreadImports,
 )
+from dmw.threads.services.thread_actions.memory_answers import KeepMemoryAnswer, PassageAnswer
 from dmw.threads.services.thread_actions.offers import OpenHostOffer
 from dmw.threads.services.thread_reads.reads import (
     ConnectorStatus,
@@ -186,6 +205,7 @@ from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, Workfl
 
 __all__ = [
     "DMW_TOOLS",
+    "PERSON_PLACEMENT_EVENTS",
     "WEBSOCKET_SUBPROTOCOL",
     "ActiveTurn",
     "AgentMemoryPolicy",
@@ -214,7 +234,9 @@ __all__ = [
     "CapabilityClaim",
     "CapabilityReport",
     "CapabilitySource",
+    "ChangeSetCuration",
     "ChangeSetResult",
+    "ChangeSetReviewAnswer",
     "ChunkState",
     "CleanupReport",
     "CloseCode",
@@ -224,6 +246,7 @@ __all__ = [
     "ConnectorSocket",
     "ConnectorStatus",
     "CorrectionBase",
+    "CuratorStanding",
     "EntryMention",
     "EvidenceDraft",
     "ForkPreview",
@@ -235,6 +258,7 @@ __all__ = [
     "GrantState",
     "GrantTermsRequest",
     "HostOfferState",
+    "HtmlPageListing",
     "HumanStepHandling",
     "ImportedExample",
     "InstanceDataSet",
@@ -242,6 +266,7 @@ __all__ = [
     "InstanceStatement",
     "IssuedSessionToken",
     "ItemProblem",
+    "KeepMemoryAnswer",
     "KeptInputChange",
     "KeyState",
     "KnowledgeDataIntake",
@@ -250,28 +275,37 @@ __all__ = [
     "LiveErrorMessage",
     "LoadedThread",
     "Memory",
-    "MemoryActor",
+    "MemoryAttachment",
     "MemoryDraft",
     "MemoryEvent",
+    "MemoryPermissions",
     "MemoryReading",
+    "MemoryRights",
     "MemoryScope",
     "MemoryState",
     "Mention",
+    "MergeAcknowledgementAnswer",
     "MountPolicy",
     "OnlineConnector",
     "OpenHostOffer",
     "OriginKind",
+    "OutcomeNoticePayload",
     "ParticipantDirectory",
+    "PassageAnswer",
     "PauseReason",
-    "ProjectMemoryPolicy",
+    "PersonalMemoryPolicyName",
+    "PlacementEvent",
+    "PlacementState",
     "ReceivedFrame",
     "RecordedThread",
     "RecordingProvenance",
+    "ReleaseAnswer",
     "RequirementBasis",
     "RequirementEvaluation",
     "RequirementOutcome",
     "ResolvedCapability",
     "ResolvedSource",
+    "ReviewAnswer",
     "RouteCapabilities",
     "RouteCondition",
     "RouteOption",
@@ -305,6 +339,7 @@ __all__ = [
     "ThreadListing",
     "ThreadMemories",
     "ThreadOverview",
+    "ThreadPlacement",
     "ThreadRecord",
     "ThreadSettings",
     "ThreadState",
@@ -340,6 +375,8 @@ __all__ = [
     "build_threads_module",
     "fill_call_line",
     "found_call_line",
+    "may_change",
+    "may_confirm",
     "write_connector_protocol_schemas",
     "write_thread_live_schemas",
 ]

@@ -405,3 +405,25 @@ newly prepared text: not what a continued session holds, nor tool schemas, tool 
 or room for the answer. Unknown warns on the turn as above; a known window that is smaller
 blocks, as for steps. Route options cannot know a reply's input before it is prepared, so
 **Go live…** shows no context gap for replies.
+
+### Asked where the model is picked (F39, 2026-10-27)
+
+Johannes decided on 27 Oct ([decisions-frontend.md F39](../decisions-frontend.md#f39--model-capabilities-fetched-kept-with-the-models-and-a-connect-button)):
+where a model's context size is unknown, DMW asks for it where the model is picked and saves
+the answer as a reviewed project setting. Facts about one PC stay in its connector.
+
+- **Where.** The go-live form (`HostingChoiceForm`) shows `ContextSizeField`
+  (`frontend/src/features/connectors/models/`) under the chosen model's facts, while no source
+  decided `context_tokens` (`decided` is `null` in the route options).
+- **Never a guess.** The field starts empty. An agent's own estimate (the D17 hint) is shown
+  beside it and never saved on its own. Only a positive whole number can be proposed.
+- **One write path.** The answer becomes a new `capability_overrides` item with one entry
+  (route kind, the route's identity, the model ID or `*`, `context_tokens`, the number, and
+  where the person read it), saved through the same `itemEditAt` and `AddToChangeSet` as the
+  overrides form (CAP-4). A curator reviews it; it applies from its merge on.
+- **Still to route (to the go-live form's owner):** `assertableGaps`
+  (`features/threads/hosting/capabilityFacts.ts`) still offers an "assert" link for an unknown
+  `context_tokens`, which opens the overrides form prefilled with the step's *requirement*
+  (such as 32,000), not the model's size: a second way to answer, and a guessed value. Proposed:
+  `assertableGaps` leaves out `context_tokens`, which `ContextSizeField` now asks for; whether
+  the link stays for other keys follows the Library's Capabilities tab going (F39).

@@ -88,6 +88,12 @@
       "use": "Tabs for views with a panel, or SegmentedControl for a filter, mode or kind (src/ui/navigation/)"
     },
     {
+      "id": "button-look",
+      "owners": ["ui/buttons/"],
+      "selectors": ["CallExpression[callee.name='buttonClassName']"],
+      "use": "AppButton for an action, ButtonLink (src/ui/buttons/) for a call to action that goes to another page or a download (F48: a link goes somewhere, a button does something)"
+    },
+    {
       "id": "dialog",
       "owners": ["ui/overlays/ModalShell.tsx"],
       "selectors": [

@@ -7,12 +7,13 @@ import { CARD, THEN_Y } from "../model/cardGeometry";
 import type { GraphNode } from "../model/workflowGraph";
 import type { CardNameAction } from "./cardInteraction";
 import type { ProcessFlowNode } from "./flowElements";
-import { ArtifactLinksOf, CardChevron, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "./NodeControls";
+import { ArtifactLinksOf, CardChevron, EditButton, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "./NodeControls";
 import { FramePorts, NodePorts, ThenHandles } from "./NodePorts";
+import { stepKindOf } from "./stepKind";
+import { CardMetaLine, CardTypeLabel } from "../inputCards/CardParts";
 
-// The settings block loads with the first card or frame opened.
+// The settings block loads with the first card opened.
 const CardDetails = lazy(() => import("./CardDetails"));
-const FrameActions = lazy(() => import("./CardDetails").then((module) => ({ default: module.FrameActions })));
 
 /**
  * The two node types of the Workflow graph (P-14), in the read view and the editor alike
@@ -20,12 +21,14 @@ const FrameActions = lazy(() => import("./CardDetails").then((module) => ({ defa
  * and one key fact, with its named ports around it; its chevron opens its settings in
  * place, or opens an input that holds steps into a frame whose own steps React Flow draws
  * inside it. Inputs have a dashed border; optional steps (started on request) a dotted one
- * and a chip. Collapsed, a card is one link to what it names. In the editor its name
+ * and a chip. Viewing comes first (F51): clicked anywhere, a closed card opens in place; an
+ * open card's name links to what it names; Edit, on every card that names an item, opens
+ * the edit Thread on it. In the editor its name
  * selects the step for the inspector, and it carries the editor's marks: selected,
  * changed, and how many problems it has.
  */
 
-/** Number, kind, chips and chevron; when they don't fit the card (`headerLines`), the chips go on a second line. */
+/** Number, kind, chips, Edit and chevron; when they don't fit the card (`headerLines`), the chips go on a second line. */
 function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 | 2 }) {
   const { t } = useTranslation();
   const { node, state, text, open, interaction } = data;
@@ -33,7 +36,7 @@ function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 |
   const kind = (
     <>
       {text.number === null ? null : <StepNumber number={text.number} />}
-      <span className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" title={text.kind}>{text.kind}</span>
+      <CardTypeLabel type={text.kind} className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" />
     </>
   );
   const chips = (
@@ -44,7 +47,12 @@ function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 |
       {marks !== null && marks.problemCount > 0 ? <span className="app-error-text shrink-0 text-[11px] font-semibold">{t("workflows.edit.problemChip", { count: marks.problemCount })}</span> : null}
     </>
   );
-  const chevron = interaction.canOpen ? <CardChevron node={node} title={text.title} open={open} /> : null;
+  const chevron = (
+    <>
+      {interaction.edit === null ? null : <EditButton item={interaction.edit} title={text.title} />}
+      {interaction.canOpen ? <CardChevron node={node} title={text.title} open={open} stretched={!open && interaction.name.kind === "open"} /> : null}
+    </>
+  );
   if (lines === 2) {
     return (
       <>
@@ -65,12 +73,13 @@ function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 |
   );
 }
 
-/** The card's name, as its action says: it opens what the card names, selects the step, or is plain. */
+/** The card's name, as its action says: open, it links to what the card names; it selects the step, or is plain. */
 function CardName({ node, title, open, action }: { node: GraphNode; title: string; open: boolean; action: CardNameAction }) {
   const { t } = useTranslation();
   switch (action.kind) {
     case "open":
-      return <NodeTitle node={node} title={title} stretched={!open} className="app-flow-card-title line-clamp-2" />;
+      // Closed, the whole card opens it in place (its chevron, stretched); open, its name leads on.
+      return open ? <NodeTitle node={node} title={title} className="app-flow-card-title line-clamp-2" /> : <span className="app-title app-flow-card-title line-clamp-2 block font-semibold" title={title}>{title}</span>;
     case "label":
       return <span className="app-title app-flow-card-title line-clamp-2 block font-semibold" title={title}>{title}</span>;
     case "select":
@@ -95,6 +104,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
     return null;
   }
   const factLines = Math.min(geometry.factLines, 2);
+  const stepKind = stepKindOf(node);
   const doesLines = geometry.factLines - factLines;
   return (
     <>
@@ -102,6 +112,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
         className={classNames(
           "app-card app-flow-card h-full w-full",
           node.band === "input" ? "app-flow-input" : "",
+          stepKind === null ? "" : `app-flow-step-${stepKind}`,
           text.optional === null ? "" : "app-flow-optional",
           data.state === "in_progress" ? "app-flow-running" : "",
           open ? "app-flow-open" : "",
@@ -113,9 +124,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
           <CardHeader data={data} lines={geometry.headerLines} />
           <CardName node={node} title={text.title} open={open} action={data.interaction.name} />
           {factLines === 0 || text.fact === null ? null : (
-            <p className="app-flow-card-fact" style={{ height: factLines * CARD.factLine, WebkitLineClamp: factLines }} title={text.fact}>
-              {text.fact}
-            </p>
+            <CardMetaLine text={text.fact} className="app-flow-card-fact" style={{ height: factLines * CARD.factLine, WebkitLineClamp: factLines }} />
           )}
           {doesLines === 0 || text.does === null ? null : (
             <p className="app-flow-card-fact app-flow-card-does" style={{ height: doesLines * CARD.factLine, WebkitLineClamp: doesLines }} title={text.does}>
@@ -126,7 +135,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
         {geometry.portsTop === null ? null : <span className="app-flow-ports-rule" style={{ top: geometry.portsTop }} aria-hidden="true" />}
         {geometry.details === null || details === null ? null : (
           <Suspense fallback={null}>
-            <CardDetails node={node} title={text.title} context={details} style={{ top: geometry.details.top, height: geometry.details.height + CARD.actions }} />
+            <CardDetails node={node} title={text.title} context={details} style={{ top: geometry.details.top, height: geometry.details.height }} />
           </Suspense>
         )}
       </div>
@@ -143,19 +152,15 @@ export function ProcessFrame({ data, width }: NodeProps<ProcessFlowNode>) {
         {/* Kind and state above, so the title has the frame's full width (frameHeader). */}
         <span className="flex h-5 items-center gap-1.5">
           {text.number === null ? null : <StepNumber number={text.number} />}
-          <span className="app-text-muted min-w-0 flex-1 truncate text-xs">{text.kind}</span>
+          <CardTypeLabel type={text.kind} className="app-text-muted min-w-0 flex-1 truncate text-xs" />
           {node.kind === "artifact" ? <ArtifactLinksOf node={node} title={text.title} /> : null}
-          <Suspense fallback={null}>
-            <FrameActions node={node} title={text.title} />
-          </Suspense>
+          {data.interaction.edit === null ? null : <EditButton item={data.interaction.edit} title={text.title} />}
           {state === null ? null : <StepStateChip state={state} />}
           <CardChevron node={node} title={text.title} open={true} />
         </span>
         <NodeTitle node={node} title={text.title} className="line-clamp-2 text-sm leading-snug" />
         {text.fact === null ? null : (
-          <span className="app-text-muted min-w-0 truncate text-xs" title={text.fact}>
-            {text.fact}
-          </span>
+          <CardMetaLine text={text.fact} className="app-text-muted min-w-0 truncate text-xs" />
         )}
       </div>
       <ThenHandles width={width ?? 0} y={THEN_Y} />

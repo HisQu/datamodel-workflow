@@ -9,6 +9,8 @@ import WaitingForApprovalPage from "../features/auth/WaitingForApprovalPage";
 import VerifyEmailPage from "../features/auth/VerifyEmailPage";
 import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
+import ConnectionCallbackPage from "../features/profile/connections/ConnectionCallbackPage";
+import ConnectorSetupPage from "../features/connectors/setup/ConnectorSetupPage";
 import InstancesTab from "../features/knowledgeData/extractions/InstancesTab";
 import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
 import ReleasesTab from "../features/knowledgeData/releases/ReleasesTab";
@@ -16,12 +18,13 @@ import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import ChecksTab from "../features/ontology/checks/ChecksTab";
+import RegestsTab from "../features/ontology/regests/RegestsTab";
 import ModelTab from "../features/ontology/model/ModelTab";
 import AccountsPage from "../features/administration/AccountsPage";
 import AdministrationLayout from "../features/administration/AdministrationLayout";
+import GroupsPage from "../features/administration/GroupsPage";
 import InstallationSettingsPage from "../features/administration/InstallationSettingsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
-import MemoriesPage from "../features/memories/MemoriesPage";
 import MyMemoriesPage from "../features/memories/MyMemoriesPage";
 import ImportProposalPage from "../features/importProposals/ImportProposalPage";
 import ItemPage from "../features/items/ItemPage";
@@ -33,8 +36,8 @@ import ItemEditPage from "../features/processAuthoring/ItemEditPage";
 import NewStepPage from "../features/processAuthoring/steps/NewStepPage";
 import ProfilePage from "../features/profile/ProfilePage";
 import { helpHandle } from "../features/help/helpArticles";
+import LegacyGuideRedirect from "../features/help/LegacyGuideRedirect";
 import ServerKeysPage from "../features/serverKeys/ServerKeysPage";
-import ReviewsIndexPage from "../features/reviews/list/ReviewsIndexPage";
 import ReviewPage from "../features/reviews/page/ReviewPage";
 import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
 import SourcesIndexPage from "../features/sources/SourcesIndexPage";
@@ -51,9 +54,14 @@ import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
 import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import IssueReportPage from "../features/issueReports/IssueReportPage";
 import LegacySectionRedirect from "./LegacySectionRedirect";
+import PaneRedirect from "./PaneRedirect";
 import NotFoundPage from "./NotFoundPage";
 import RequireSession from "./RequireSession";
 import RouteErrorPage from "./RouteErrorPage";
+
+async function loadHelpCenter() {
+  return { Component: (await import("../features/help/view/HelpCenterPage")).default };
+}
 
 /** The route tree. Paths come from `ROUTE_PATTERNS` only. */
 export const APP_ROUTES: RouteObject[] = [
@@ -69,6 +77,10 @@ export const APP_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.forgotPassword, element: <ForgotPasswordPage /> },
       { path: ROUTE_PATTERNS.resetPassword, element: <ResetPasswordPage /> },
       { path: ROUTE_PATTERNS.register, element: <RegisterPage /> },
+      // The help center (WA-6) is open without signing in, and loads only when opened.
+      { path: ROUTE_PATTERNS.help, lazy: loadHelpCenter },
+      { path: ROUTE_PATTERNS.helpPage, lazy: loadHelpCenter },
+      { path: ROUTE_PATTERNS.legacyGuide, element: <LegacyGuideRedirect /> },
       {
         element: <RequireSession />,
         children: [
@@ -95,11 +107,14 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
                   { path: ROUTE_PATTERNS.ontologyChecks, element: <ChecksTab />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.ontologyChecksVersion, element: <ChecksTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.regests, element: <RegestsTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.regestsVersion, element: <RegestsTab />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.releases, element: <ReleasesTab />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
                 ],
               },
-              { path: ROUTE_PATTERNS.memories, element: <MemoriesPage />, handle: helpHandle("memories") },
+              // The Memories page went: memories are kept in their own Threads (ADR-0031 D5).
+              { path: ROUTE_PATTERNS.memories, element: <PaneRedirect to={ROUTE_PATTERNS.profileMemories} /> },
               { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage />, handle: helpHandle("threads") },
               { path: ROUTE_PATTERNS.threadPreparation, element: <ThreadPreparationPage />, handle: helpHandle("threads") },
               { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
@@ -113,7 +128,8 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage />, handle: helpHandle("workflows") },
               { path: ROUTE_PATTERNS.newCapabilityOverrides, element: <NewCapabilityOverridesPage />, handle: helpHandle("workflows") },
               { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage />, handle: helpHandle("workflows") },
-              { path: ROUTE_PATTERNS.reviews, element: <ReviewsIndexPage />, handle: helpHandle("reviews") },
+              // The Reviews page went: the Threads list is the inbox (ADR-0031 D4).
+              { path: ROUTE_PATTERNS.reviews, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
               { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: helpHandle("reviews") },
               { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
               { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: helpHandle("workflows") },
@@ -132,10 +148,13 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
+                  { path: ROUTE_PATTERNS.administrationGroups, element: <GroupsPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },
                 ],
               },
               { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: helpHandle("connectors") },
+              { path: ROUTE_PATTERNS.connectionCallback, element: <ConnectionCallbackPage />, handle: helpHandle("profile") },
+              { path: ROUTE_PATTERNS.connectorSetup, element: <ConnectorSetupPage />, handle: helpHandle("connectors") },
               { path: "*", element: <NotFoundPage /> },
             ],
           },

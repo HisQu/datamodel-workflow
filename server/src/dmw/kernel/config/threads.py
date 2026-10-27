@@ -79,9 +79,9 @@ class MemorySettings(SettingsSection):
     """Memories: notes and verbatim Thread passages kept at hand (memory.md MEM-9)."""
 
     enabled: bool
-    personal_agent_policy: AgentMemoryPolicyName
-    """What becomes of a personal memory an agent saves, unless the project says otherwise."""
     project_agent_policy: AgentMemoryPolicyName
+    """What becomes of a project memory an agent saves, unless the project says otherwise.
+    Personal memories follow each person's own setting in their profile (ADR-0031 D5)."""
     maximum_span_characters: PositiveInt
     maximum_active_memories_per_project: PositiveInt
     maximum_active_personal_memories: PositiveInt
@@ -107,6 +107,9 @@ class ToolRunSettings(SettingsSection):
     maximum_scope_units: PositiveInt = 200_000
     maximum_inline_output_bytes: PositiveInt
     default_tool_timeout_seconds: PositiveInt
+    builtin_lease_seconds: int = Field(ge=3)
+    """A built-in turn's claim (ADR-0026-D5): its holder renews it while the tool runs; after
+    a stop, another process takes the turn over once it runs out."""
     upload_path: str = Field(pattern=r"^/[a-z0-9/_-]*[a-z0-9]$")
     upload_directory: str = Field(min_length=1)
     maximum_upload_bytes: PositiveInt
@@ -129,13 +132,9 @@ class TrialGrantSettings(SettingsSection):
 
 
 class ServerKeysSettings(SettingsSection):
-    """Server keys and server hosts (ADR-0023, provider-routes.md, Configuration)."""
+    """Server keys and server hosts (ADR-0023, provider-routes.md, Configuration). They seal
+    their keys in the server's vault (`[vault]`); without it they are off."""
 
-    key_encryption_key_file: str
-    """The active key-encryption key: 32 random bytes, base64, in a file outside MongoDB.
-    Empty: server keys are off."""
-    previous_key_encryption_key_files: tuple[str, ...]
-    """Older key-encryption keys that still open what they sealed."""
     gta_command: tuple[str, ...]
     """A command that runs GTA, `serve --stdio` appended. Empty: the pinned GTA through
     `uv tool run --from <gta_requirement>`."""
@@ -181,6 +180,9 @@ class ThreadsSettings(SettingsSection):
     maximum_entries_per_page: PositiveInt
     maximum_backfill_entries: PositiveInt
     host_offer_lifetime_hours: PositiveInt
+    host_request_lifetime_minutes: PositiveInt
+    """How long a request for the host role waits for the host before the asker is offered a
+    fork instead (F55)."""
     secret_patterns: tuple[SecretPatternSetting, ...]
     capability_overrides_file: str
     """An operator's TOML file of capability overrides for the installation (CAP-1);

@@ -1,0 +1,15 @@
+{
+  "description": "A person edits one item version in its editor and saves the change for review.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "item": {
+      "accepts": ["text"],
+      "required": true
+    }
+  },
+  "instructions": "Edit the item in the form below and save. Saving puts your change into a change set you wrote, or one of your open ones, and answers this step with it. Nothing changes until a curator merges it in the review step that follows.",
+  "item_id": "01a17d13-e087-7305-8655-0760fb18f6e8",
+  "kind": "human",
+  "name": "Edit the item",
+  "response": {"kind": "propose_change"}
+}

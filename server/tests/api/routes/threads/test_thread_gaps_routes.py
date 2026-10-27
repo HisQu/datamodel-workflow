@@ -233,3 +233,51 @@ def test_the_fork_preview_shows_the_fork_and_writes_nothing(api_world: ApiWorld)
     assert isinstance(before, dict)
     assert isinstance(after, dict)
     assert after["last_entry_number"] == before["last_entry_number"]
+
+
+def test_settling_and_snoozing_place_a_thread_in_the_callers_list_only(
+    api_world: ApiWorld,
+) -> None:
+    """F44: settling and snoozing are the caller's own; another member's list stays as it
+    was. Moves outside the placement's state machine and a snooze into the past are refused."""
+    world = api_world
+    _, recipient_headers = _recipient(world)
+    place = f"/api/threads/{world.thread_id}/placement"
+    placements = f"/api/projects/{world.project_id}/thread-placements"
+
+    settled = _ok(world, "POST", place, world.headers, json={"event": "settle"})
+    assert at(settled, "state") == "settled"
+    (listed,) = each(_ok(world, "GET", placements, world.headers))
+    assert at(listed, "thread_id") == world.thread_id
+    assert _ok(world, "GET", placements, recipient_headers) == []
+
+    snooze_again = world.client.post(
+        place,
+        headers=world.headers,
+        json={"event": "snooze", "snoozed_until": "2099-01-01T09:00:00Z"},
+    )
+    assert snooze_again.status_code == 409
+    assert snooze_again.json()["code"] == "illegal_state_transition"
+    _ok(world, "POST", place, world.headers, json={"event": "unsettle"})
+    assert _ok(world, "GET", placements, world.headers) == []
+
+    past = world.client.post(
+        place,
+        headers=world.headers,
+        json={"event": "snooze", "snoozed_until": "2001-01-01T09:00:00Z"},
+    )
+    assert past.status_code == 422
+    snoozed = _ok(
+        world,
+        "POST",
+        place,
+        recipient_headers,
+        json={"event": "snooze", "snoozed_until": "2099-01-01T09:00:00Z"},
+    )
+    assert at(snoozed, "state") == "snoozed"
+    assert at(snoozed, "snoozed_until") == "2099-01-01T09:00:00Z"
+    assert _ok(world, "GET", placements, world.headers) == []
+    _ok(world, "POST", place, recipient_headers, json={"event": "wake"})
+    assert _ok(world, "GET", placements, recipient_headers) == []
+    only_the_log = world.client.post(place, headers=world.headers, json={"event": "thread_asked"})
+    assert only_the_log.status_code == 422

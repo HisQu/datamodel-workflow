@@ -8,6 +8,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from dmw.content.public.process import FORK_POINT_STEP, OutputPartName, ValueKind
+from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.answering import UncoveredMessage
@@ -19,6 +20,7 @@ from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
     MessagePayload,
+    OutcomeNoticePayload,
     ProblemPayload,
     SettingsChangedPayload,
     ThreadStartedPayload,
@@ -26,6 +28,7 @@ from dmw.threads.domain.entries import (
     WorkflowEventKind,
     WorkflowEventPayload,
 )
+from dmw.threads.domain.human_answers import answer_outputs
 from dmw.threads.domain.lifecycles import (
     StepProgressEvent,
     ThreadEvent,
@@ -85,6 +88,9 @@ class _Fold:
     """Step key → the notes the path's latest fork recorded for it, until the step runs
     again (`fork_notes`)."""
     """Human step requests a rerun withdrew (`supersedes`)."""
+    latest_outcome: OutcomeNoticePayload | None = None
+    sent_back: dict[str, UncoveredMessage] = field(default_factory=dict)
+    """Step key → the curator's comment of the latest send-back to it, until it runs again."""
     results_by_entry: dict[int, PartOutput] = field(default_factory=dict)
     """Each structured result by its output entry and, for an agent turn, by the turn's
     result entry too: what a fork at that entry binds as `@fork_point` (W-11)."""
@@ -146,6 +152,8 @@ class _Fold:
             case ProblemPayload():
                 if payload.concerns.candidate is not None:
                     self.blocked.add(payload.concerns.candidate)
+            case OutcomeNoticePayload():
+                self.latest_outcome = payload
             case _:
                 pass
         self.header.last_number = entry.number
@@ -164,6 +172,7 @@ class _Fold:
             bindings=payload.bindings,
             workflow=payload.workflow,
             workflow_active=payload.workflow is not None,
+            start_values=MappingProxyType(dict(payload.input_values)),
         )
         self.progress.reset(payload.workflow)
         self.progress.start(own=own)
@@ -199,6 +208,8 @@ class _Fold:
         header.bindings = payload.bindings
         header.workflow = payload.workflow
         header.workflow_active = payload.workflow is not None
+        if not same_workflow:
+            header.start_values = MappingProxyType({})
         if payload.retained_steps is not None:
             # The recorded continuation; the fork's completion is its own (T-10).
             header.open_human_step = None
@@ -239,6 +250,7 @@ class _Fold:
         turn_id, step_key = payload.turn_id, payload.step_key
         if step_key is not None:
             self.kept_notes.pop(step_key, None)  # its kept result is being replaced
+            self.sent_back.pop(step_key, None)  # this turn's input carries it
         turn_kind, covers = (
             (payload.turn_kind, payload.covers)
             if isinstance(payload, TurnRequestedPayload)
@@ -365,25 +377,32 @@ class _Fold:
                 ErrorCode.THREAD_LOG_INVALID, "A human input answers no open human step."
             )
         key = open_step.step_key
-        if payload.comment is not None:
-            self.outputs[(key, OutputPartName.COMMENT)] = PartOutput(
-                entry=entry.number, kind=ValueKind.TEXT, text=payload.comment, structured=None
-            )
-        if payload.choice is not None:
-            self.outputs[(key, OutputPartName.CHOICE)] = PartOutput(
-                entry=entry.number, kind=ValueKind.CHOICE, text=payload.choice, structured=None
-            )
-        if payload.result is not None:
-            result = PartOutput(
-                entry=entry.number,
-                kind=output_value_kind(payload.result),
-                text=None,
-                structured=payload.result,
-            )
-            self.outputs[(key, OutputPartName.RESULT)] = result
+        review = payload.review
+        if review is not None and not review.settles_step:
+            return  # one curator's approval: the step waits for the others (ADR-0026-D2)
+        answered = answer_outputs(entry.number, payload)
+        self.outputs.update({(key, part): output for part, output in answered.items()})
+        if (result := answered.get(OutputPartName.RESULT)) is not None:
             self.results_by_entry[entry.number] = result
         header.open_human_step = None
-        self.progress.settled(key, StepProgressEvent.OUTPUT_RECORDED, own=own)
+        if payload.ends_workflow:
+            self.progress.completes_here(key)
+            return
+        match review.decision if review is not None else None:
+            case ReviewDecisionKind.REQUEST_CHANGES:
+                target = review.send_back_to if review else None
+                self.progress.sent_back(key, target)
+                if target is not None and payload.comment and isinstance(entry.author, UserAuthor):
+                    self.sent_back[target] = UncoveredMessage(
+                        number=entry.number,
+                        author_user_id=entry.author.user_id,
+                        text=payload.comment,
+                        addresses_agent=True,
+                    )
+            case ReviewDecisionKind.SCRAP:
+                self.progress.ended_here(key)
+            case _:
+                self.progress.settled(key, StepProgressEvent.OUTPUT_RECORDED, own=own)
 
     def _workflow_event(self, payload: WorkflowEventPayload, *, own: bool) -> None:
         self.blocked.clear()
@@ -404,6 +423,7 @@ class _Fold:
             case WorkflowEventKind.STARTED:
                 header.workflow = payload.workflow
                 header.workflow_active = True
+                header.start_values = MappingProxyType({})
                 self.progress.reset(payload.workflow)
                 self.progress.start(own=own)
             case _:
@@ -453,6 +473,7 @@ class _Fold:
             bindings=header.bindings,
             workflow=header.workflow,
             workflow_active=header.workflow_active,
+            start_values=header.start_values,
             workflow_completed=self.progress.completed,
             open_turn=header.open_turn,
             open_human_step=header.open_human_step,
@@ -465,4 +486,6 @@ class _Fold:
             kept_input_changes=tuple(
                 change for changes in self.kept_notes.values() for change in changes
             ),
+            latest_outcome=self.latest_outcome,
+            sent_back_comments=MappingProxyType(dict(self.sent_back)),
         )

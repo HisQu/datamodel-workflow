@@ -5,8 +5,10 @@ import { useNavigate } from "react-router";
 import { useSession } from "../session/sessionContext";
 import { sessionPermits } from "../session/sessionMachine";
 import { appPaths } from "../shared/routing/appPaths";
-import InitialsAvatar from "../ui/avatars/InitialsAvatar";
+import { useConnectorSetupGlow } from "../features/connectors/setup/useConnectorSetup";
+import PersonAvatar from "../ui/avatars/PersonAvatar";
 import MenuButton, { type MenuSection } from "../ui/overlays/MenuButton";
+import { classNames } from "../ui/styles/classNames";
 
 /**
  * The account menu (F14, option A; `.local/ux-review/profile-menu/report.md` PM-3, PM-6):
@@ -20,6 +22,8 @@ export default function AccountMenu({ className }: { className?: string }) {
   const navigate = useNavigate();
   const { session, signOut } = useSession();
   const { requestClose } = useContext(DraftGuardContext);
+  // F32: while the setup guide waits for this PC's connector, its entry and the avatar glow.
+  const glow = useConnectorSetupGlow();
   if (session.status !== "signedIn") return null;
   const { account } = session.session;
   const go = (path: string) => () => { void navigate(path); };
@@ -29,7 +33,7 @@ export default function AccountMenu({ className }: { className?: string }) {
       items: [
         { id: "profile", label: t("shell.account.profile"), action: { kind: "select", onSelect: go(appPaths.profile()) } },
         { id: "preferences", label: t("shell.account.preferences"), action: { kind: "select", onSelect: go(appPaths.profilePreferences()) } },
-        { id: "connectors", label: t("shell.account.connectors"), action: { kind: "select", onSelect: go(appPaths.profileConnectors()) } },
+        { id: "connectors", label: t("shell.account.connectors"), action: { kind: "select", onSelect: go(appPaths.profileConnectors()) }, className: glow ? "app-connector-glow" : undefined },
       ],
     },
     {
@@ -57,7 +61,7 @@ export default function AccountMenu({ className }: { className?: string }) {
       sections={sections}
       header={
         <div className="flex items-center gap-3 px-3 py-2.5">
-          <InitialsAvatar name={account.displayName} />
+          <PersonAvatar userId={account.userId} name={account.displayName} />
           <div className="min-w-0">
             <p className="app-title truncate text-sm font-semibold">{account.displayName}</p>
             <p className="app-text-muted break-all text-xs">{account.email}</p>
@@ -65,9 +69,9 @@ export default function AccountMenu({ className }: { className?: string }) {
         </div>
       }
       renderTrigger={(trigger) => (
-        <button {...trigger} type="button" className="app-topbar-action rounded-full p-0.5 focus:outline-none focus:ring-2 focus:ring-white"
+        <button {...trigger} type="button" className={classNames("app-topbar-action rounded-full p-0.5 focus:outline-none focus:ring-2 focus:ring-white", glow && "app-connector-glow")}
           aria-label={t("shell.account.open", { name: account.displayName })} title={account.displayName}>
-          <InitialsAvatar name={account.displayName} />
+          <PersonAvatar userId={account.userId} name={account.displayName} />
         </button>
       )}
     />

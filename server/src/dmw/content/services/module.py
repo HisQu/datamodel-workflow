@@ -61,6 +61,7 @@ from dmw.content.services.reviews.review_inbox import ReviewInboxService
 from dmw.content.services.reviews.review_marks import ReviewMarkService
 from dmw.content.services.reviews.review_presence import ReviewPresenceService
 from dmw.content.services.reviews.review_requests import ReviewRequestService
+from dmw.content.services.reviews.review_subjects import ReviewSubjectService
 from dmw.content.services.reviews.reviews import ReviewService
 from dmw.content.services.versions.version_labels import VersionLabelService
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
@@ -72,6 +73,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from dmw.content.git_host.ports import UpstreamCredentials
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
@@ -80,6 +82,7 @@ if TYPE_CHECKING:
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import ConflictRuleSettings, ContentSettings
+    from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 _MONGO_DATETIME_MICROSECONDS_PER_MILLISECOND = 1000
@@ -130,6 +133,8 @@ class ContentModule:
     """Review units and per-unit marks (curation-ui.md CU-2, CU-5)."""
     review_requests: ReviewRequestService
     """Asking a named person to look at a change set (curation-ui.md CU-10)."""
+    review_subjects: ReviewSubjectService
+    """Which Thread step decides each change set (ADR-0026-D3)."""
     review_inbox: ReviewInboxService
     """What waits for a person in review (curation-ui.md CU-10, Q-124)."""
     review_presence: ReviewPresenceService
@@ -161,12 +166,15 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     step_catalogue: StepCatalogue,
     iri_base: str,
     project_curators: ProjectCurators,
+    events: EventBus | None = None,
+    upstream_credentials: UpstreamCredentials | None = None,
 ) -> ContentModule:
     """The module over pygit2 repositories, MongoDB records and the configured search,
     checking change sets with `check_engine` (module D's) and definitions against
     `step_catalogue` (module C's), both injected so B imports neither. `iri_base` is
     `data.identifiers.iri_base`, the base of the IRIs the process graph writes, and
-    `project_curators` (module A's) the curators it names. Does no I/O."""
+    `project_curators` (module A's) the curators it names; `upstream_credentials` (A's
+    external connections) lets mirrors fetch private repositories. Does no I/O."""
     logs = RefEventLogs(durable=settings.synchronise_writes_to_disk)
     provider = Pygit2VersionStoreProvider(
         root_directory=settings.repositories_root_directory,
@@ -186,6 +194,8 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
         iri_base=iri_base,
         project_curators=project_curators,
         now=_utc_now,
+        events=events,
+        upstream_credentials=upstream_credentials,
     )
 
 
@@ -232,6 +242,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     project_curators: ProjectCurators,
     now: Callable[[], datetime],
     ref_event_logs: RefEventLogs | None = None,
+    events: EventBus | None = None,
+    upstream_credentials: UpstreamCredentials | None = None,
 ) -> ContentModule:
     """The module over any adapters, for tests and other compositions. `ref_event_logs`
     are the ones the provider's stores write to; without them the host rebuilds events
@@ -288,6 +300,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         instance_iris=InstanceIris(iri_base),
         project_curators=project_curators,
         now=now,
+        events=events,
     )
     change_sets = ChangeSetService(context)
     project_content = ProjectContentService(context)
@@ -334,6 +347,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         main_branch_name=settings.main_branch_name,
         now=now,
         allow_local_mirrors=settings.hosting.allow_local_mirrors,
+        upstream_credentials=upstream_credentials,
     )
     corpora = CorpusService(context)
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
@@ -368,6 +382,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         candidates=candidates,
         review_marks=review_marks,
         review_requests=review_requests,
+        review_subjects=ReviewSubjectService(context),
         review_inbox=ReviewInboxService(
             context,
             reviews=reviews,

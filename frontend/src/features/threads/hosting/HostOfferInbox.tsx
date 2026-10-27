@@ -6,8 +6,10 @@ import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { openHostOffers, useHostOfferInbox } from "./incomingHostOffers";
 
 /**
- * Host offers made to the user, at the top of the Threads sidebar (Q-60). Each opens the
- * offer, where the user accepts with a connector or declines. Nothing shows without offers.
+ * What waits for the user to decide, at the top of the Threads sidebar (Q-60): host offers
+ * made to them, each opening the offer to take it over or decline; and requests for their
+ * role (F55), each opening the Thread, whose hosting line hands it over or declines. Nothing
+ * shows without either.
  */
 export default function HostOfferInbox() {
   const { t, i18n } = useTranslation();
@@ -24,9 +26,15 @@ export default function HostOfferInbox() {
       <ul className="space-y-1">
         {offers.map((offer) => (
           <li key={offer.offerId} className="text-xs">
-            <Link to={appPaths.threadHostOffer(offer.threadId, offer.offerId)} className="app-action-link block">
-              {t("threads.inbox.hostOffer", { from: offer.fromDisplayName, title: offer.threadTitle })}
-            </Link>
+            {offer.state === "requested" ? (
+              <Link to={appPaths.thread(offer.threadId)} className="app-action-link block">
+                {t("threads.inbox.hostRequest", { from: offer.toDisplayName, title: offer.threadTitle })}
+              </Link>
+            ) : (
+              <Link to={appPaths.threadHostOffer(offer.threadId, offer.offerId)} className="app-action-link block">
+                {t("threads.inbox.hostOffer", { from: offer.fromDisplayName, title: offer.threadTitle })}
+              </Link>
+            )}
             <span className="app-text-muted block text-[11px]">
               {t("threads.inbox.expires", { expires: formatDateTime(offer.expiresAt, i18n.resolvedLanguage) })}
             </span>

@@ -90,11 +90,11 @@
       "title": "Kein zulässiger Bestandteil"
     },
     "dataset_version_conflict": {
-      "message": "Inzwischen hat jemand eine Version dieses Datensatzes angelegt. Lade ihn neu und versuche es noch einmal.",
+      "message": "Inzwischen hat jemand eine Version dieses Datensatzes angelegt. Laden Sie ihn neu und versuchen Sie es noch einmal.",
       "title": "Eine andere Version kam zuerst"
     },
     "dataset_version_unchecked": {
-      "message": "Diese Version wurde nicht als Ganzes geprüft und kann daher nicht exportiert werden. Lege eine neue Version mit denselben Ergebnissen an, um sie zu prüfen.",
+      "message": "Diese Version wurde nicht als Ganzes geprüft und kann daher nicht exportiert werden. Legen Sie eine neue Version mit denselben Ergebnissen an, um sie zu prüfen.",
       "title": "Version nicht geprüft"
     },
     "definition_invalid": {
@@ -138,8 +138,8 @@
       "title": "Anmeldung fehlgeschlagen"
     },
     "invalid_fork_point": {
-      "message": "Eine Abzweigung kann nicht mitten in einem laufenden Zug beginnen. Zweigen Sie bei einer Nachricht oder einem fertigen Ergebnis ab.",
-      "title": "Hier kann nicht abgezweigt werden"
+      "message": "Ein Fork kann nicht mitten in einem laufenden Zug beginnen. Forken Sie bei einer Nachricht oder einem fertigen Ergebnis.",
+      "title": "Hier kann nicht geforkt werden"
     },
     "invalid_identifier": {
       "message": "Der Link oder die Eingabe enthält eine ID in einer Form, die DMW nicht verwendet. Prüfen Sie sie und versuchen Sie es erneut.",
@@ -223,15 +223,15 @@
       "title": "Nicht gefunden"
     },
     "review_acknowledgement_required": {
-      "message": "In dieser Version schlagen Prüfungen fehl oder Konflikte sind offen. Setze die Bestätigung und begründe, warum das Übernehmen richtig ist.",
-      "title": "Offene Befunde brauchen deine Bestätigung"
+      "message": "In dieser Version schlagen Prüfungen fehl oder Konflikte sind offen. Setzen Sie die Bestätigung und begründen Sie, warum das Übernehmen richtig ist.",
+      "title": "Offene Befunde brauchen Ihre Bestätigung"
     },
     "review_approvals_missing": {
       "message": "Jedes geänderte Element braucht in dieser Version die Freigabe einer seiner Kuratorinnen oder Kuratoren, bevor es übernommen werden kann.",
       "title": "Freigaben fehlen"
     },
     "review_decision_stale": {
-      "message": "Seit du ihn geöffnet hast, wurde etwas hinzugefügt oder neu geprüft. Lade neu, sieh dir die neue Version an und entscheide erneut.",
+      "message": "Seit Sie ihn geöffnet haben, wurde etwas hinzugefügt oder neu geprüft. Laden Sie neu, sehen Sie sich die neue Version an und entscheiden Sie erneut.",
       "title": "Der Änderungssatz hat sich geändert"
     },
     "route_not_found": {
@@ -255,7 +255,7 @@
       "title": "Gespeicherter Inhalt ist nicht lesbar"
     },
     "stored_data_invalid": {
-      "message": "DMW gibt diese Daten nicht aus, weil sie nicht mehr zu ihrer aufgezeichneten Prüfsumme passen. Melde das einer Administratorin oder einem Administrator.",
+      "message": "DMW gibt diese Daten nicht aus, weil sie nicht mehr zu ihrer aufgezeichneten Prüfsumme passen. Melden Sie das einer Administratorin oder einem Administrator.",
       "title": "Gespeicherte Daten sind beschädigt"
     },
     "thread_busy": {

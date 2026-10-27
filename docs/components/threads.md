@@ -239,6 +239,18 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
   sessions and makes the Thread live on the new connector, whose first turn is `fresh`.
   Acceptance is required because the agent will run on the recipient's PC, subscription
   and workspace. Offers can be declined, withdrawn or expire.
+- **Ask for the host role** (F55, "Take over"; Johannes, 27 Oct): a participant asks while
+  the Thread is open, naming the online connector of theirs it would run on and the settings
+  it would run with. The request waits in the host's inbox; the host approves with one
+  click, the same hand-off runs on that connector (it must still be online), and the asker's
+  settings follow as the new host's change, before the runner advances, so no turn runs on
+  the old host's route. The asker sees the confirmation before asking.
+  The host may decline and the asker withdraw. Unanswered, it expires after
+  `host_request_lifetime_minutes`, and the asker is offered a fork instead; on a saved
+  Thread, whose host may be away, the fork is offered at once beside asking (Q-19: picking up
+  "is a fork"). Asking again while a request is open returns that request. A hand-off whose
+  `host_changed` cannot be appended (the log moved on) undoes its decision, so the offer or
+  request can be decided again; any other failure leaves it decided.
 - **Offer a fork:** the host appends `fork_offered`. The recipient forks at that entry in
   one action; their `fork_origin` names the offer.
 - Every turn records its connector and permission profile name (never local paths), so
@@ -270,6 +282,8 @@ provider ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journ
 |---|---|
 | Server stops after `turn_requested`, before dispatch | The turn is `queued`; it is dispatched when the host's connector is online. |
 | Server stops after dispatch, before storing `turn.accepted` | It re-sends `turn.start` with the same turn ID; the connector answers with the turn's state instead of starting it again. |
+| The agent calls a tool before the hub has stored `turn.accepted` | The call, from the turn's own agent session, is the turn's acceptance ([mcp-endpoint.md, step 2](mcp-endpoint.md#handling-one-tool-call)); any other session is refused. |
+| A server process stops or stalls while it runs a built-in turn | The turn's claim has a lease (`threads.tools.builtin_lease_seconds`, 30) that its holder renews while it runs. Once it runs out, the next sweep of any process (every few seconds, and at startup) takes the turn over with a newer fencing token and recovers it: finished from its recorded result or outputs, run again where the effect's owner reconciles it (the checks, the merge), otherwise `turn_interrupted`. The effect's owner refuses the stalled holder's older token; module B does for a merge ([ADR-0026-D5](../adr/0026-reviews-and-server-actions-as-process-steps.md#adr-0026-d5--durable-execution-and-restart)). |
 | Connection lost during a turn | The connector goes on, keeps the result, and delivers it on reconnect; delivery is idempotent. |
 | Connector stops during a turn | On restart its journal reports the turn `failed`, `turn_interrupted`, `provider_contact: possible`. |
 | Connector never returns | After `turn_orphan_timeout_seconds`: `failed`, `connector_lost`, `provider_contact: possible`. |
@@ -326,6 +340,8 @@ Built in M6: `dmw.threads.knowledge_recording` folds the log into module D's
   details (architecture §3 row 7). Message schema: `schema/thread-live/` (T-17).
 - The hub listens to the kernel event `ThreadEntryAppended`. In one process that is
   in-process; several processes later need MongoDB change streams behind the same port.
+  Built-in turns do not rely on one process: each is claimed with a lease and a fencing
+  token ([T-11](#t-11--resume-never-repeats-paid-calls-fr-wf-6)).
 
 ### T-16 · Secrets never enter the log (NFR-6)
 
@@ -412,8 +428,11 @@ reopens the later steps and withdraws a waiting human request after it (the reru
 request entry names it in `supersedes`), and a fork keeps steps as they were
 ([As built: fork continuation and reruns](#as-built-fork-continuation-and-reruns-2026-10-26)).
 
-Host offer: `pending → accepted | declined | withdrawn | expired` (expiry observed, as in
-module A).
+Host offer, both ways (T-9): `pending → accepted | declined | withdrawn | expired` for an
+offer, which its recipient accepts or declines and the host withdraws; `requested → accepted |
+declined | withdrawn | expired` for a request, which the host approves or declines and the
+asker withdraws. `from_user` gives the role, `to_user` takes it. Expiry is observed, as in
+module A.
 
 ## Provided interface
 
@@ -432,7 +451,7 @@ types in its signatures. Errors are `DmwError`; "not found" is `resource_not_fou
 | `threads.workflow_action` | thread, action, step key, expected last entry → entry | `thread_log_conflict`, `illegal_state_transition` | no |
 | `threads.attach` · `detach` · `close` · `reopen` | thread, connector, actor → `ThreadView` | `connector_offline`, `thread_busy`, `illegal_state_transition` | yes |
 | `threads.fork` | thread, entry, title, overrides, actor → `ThreadView` | `invalid_fork_point` | by client key |
-| `hosting.offer_host` · `accept_offer` · `decline_offer` · `withdraw_offer` · `offer_fork` | offer or thread, connector, actor | `thread_busy`, `illegal_state_transition` | no |
+| `hosting.offer_host` · `accept_offer` · `request_host` · `approve_request` · `decline_offer` · `withdraw_offer` · `offer_fork` | offer or thread, connector, actor | `thread_busy`, `illegal_state_transition`, `connector_offline` | no; `request_host` returns the open request |
 | `threads.read_path` · `read_entries` · `list_threads` · `thread_view` | thread, after, limit, filters | not found | yes |
 | `search.search_threads` | projects readable by actor, query, limit → hits | `invalid_value` | yes |
 | `provenance.turn_provenance` | turn → `TurnProvenance` | not found | yes |
@@ -444,10 +463,10 @@ partly open (Q-42); the proposal:
 
 | Route | Needs |
 |---|---|
-| `POST /projects/{p}/threads` · `POST /threads/{t}/fork` · attach, detach, accept offer | `propose_change` (hosting runs an agent that may propose changes) |
+| `POST /projects/{p}/threads` · `POST /threads/{t}/fork` · attach, detach, accept offer, `POST /threads/{t}/host-requests` | `propose_change` (hosting runs an agent that may propose changes) |
 | `GET /projects/{p}/threads` · `GET /threads/{t}` · `…/path?after=` · `GET /search/threads` | `read_project` |
 | `POST /threads/{t}/messages` · `…/human-inputs` · `…/turns` · `…/turns/{u}/cancel` | `comment`, plus T-8's rule (only the host while saved) |
-| `PATCH /threads/{t}/settings` · `…/workflow-actions` · `…/host-offers` · `…/fork-offers` · `…/close` · `…/reopen` | the host (close also project administrators) |
+| `PATCH /threads/{t}/settings` · `…/workflow-actions` · `…/host-offers` · `…/fork-offers` · `…/close` · `…/reopen` · `POST /host-offers/{o}/approve` | the host (close also project administrators) |
 | `GET /threads/live` (WebSocket) | `read_project` per subscribed Thread |
 
 New error codes (kernel registry): `thread_log_conflict` (409), `idempotency_key_conflict`
@@ -504,6 +523,7 @@ in [connector-protocol.md](connector-protocol.md#configuration) and
 | `maximum_turn_input_bytes` | 2097152 (2 MiB) | ≥ 1, below the protocol frame limit |
 | `maximum_entries_per_page`, `maximum_backfill_entries` | 200, 1000 | ≥ 1 |
 | `host_offer_lifetime_hours` | 24 | ≥ 1 |
+| `host_request_lifetime_minutes` | 10 | ≥ 1; then the asker is offered a fork (F55) |
 | `secret_patterns` | API key, DMW token and private-key patterns (RE2) | list |
 | `capability_overrides_file` | empty (none) | an operator's TOML file of `[[overrides]]` in the shape of `capability_overrides` entries (capabilities.md) |
 | `[threads.preparation] estimated_characters_per_token` | 4 | ≥ 1 |
@@ -693,10 +713,13 @@ open, or differs, it is listed here.
   inside that order, so lines never go back; an unchanged line is not sent again. A
   reconnect subscribes again and gets the list again. Project subscriptions count towards
   `maximum_subscriptions_per_connection`. An error names the `project_id`.
-- **Host offers (Q-60).** `GET /host-offers` lists the pending, unexpired offers made to
-  the caller, with the Thread's title, project and the offerer's display name, leaving out
-  projects the caller cannot read. `GET /threads/{t}/host-offers` lists the caller's own
-  pending offers in that Thread, to withdraw one after a reload. No entry is appended for an
+- **Host offers (Q-60).** `GET /host-offers` lists what waits for the caller to decide,
+  unexpired: offers made to them (`pending`) and requests for their role (`requested`, F55),
+  with the Thread's title, project and both display names, leaving out projects the caller
+  cannot read. The web app polls it, so it is the host's notification of a request.
+  `GET /threads/{t}/host-offers` lists the caller's own open offers and requests in that
+  Thread, to withdraw one after a reload. `POST /threads/{t}/host-requests` asks;
+  `POST /host-offers/{o}/approve` approves; decline and withdraw serve both ways. No entry is appended for an
   offer: T-2 has no host-offer kind, so that part of Q-60 waits for Johannes.
 - **Route options (Q-63).** `GET /threads/{t}/route-options?connector_id=` takes each
   route the caller's connector reported (each agent with its default model and each listed
@@ -707,6 +730,43 @@ open, or differs, it is listed here.
   check; unknown counts as missing (Q-45 option (a)).
 - **Agent mention (Q-64).** `GET /threads/{t}` names `agent_mention`.
 - **Connectors (Q-57, Q-65).** See [connector-protocol.md](connector-protocol.md#as-built-in-m3-server).
+
+## As built: settling and snoozing Threads (F44, 2026-10-27)
+
+As in T3 Code, a person can settle (archive) a Thread or snooze it until a chosen time; a
+snoozed Thread wakes with a "Woke" badge. The placement is the person's own: the Thread, its
+log and the other participants' lists don't change.
+
+- **State machine.** `thread_placement` (`threads/domain/placements.py`): `active` →
+  `settle` → `settled` → `unsettle` → `active`; `active`, `snoozed` or `woke` → `snooze` (a time
+  after now) → `snoozed`; `snoozed` or `woke` → `wake` → `active`; `snoozed` or `woke` → `settle`
+  → `settled`; `snoozed` → `thread_asked` → `woke`. Other moves are `illegal_state_transition`;
+  a missing or past time is `invalid_value`. People send the first four; `thread_asked` only
+  comes from the log, and the route refuses it.
+- **Early wake.** On each appended entry, module C wakes every person's snooze of that Thread
+  that began before it, when the entry asks for a person step or a turn failed
+  (`wakes_snoozes`); finished work keeps it snoozed. A conditional update per snooze, so a
+  settle or wake written meanwhile stays. Recorded, not read from the list's status, so
+  answering the Thread doesn't undo the badge (Sol round 1, S2).
+- **Live notice.** Every placement write, a person's or an early wake, publishes
+  `ThreadPlacementChanged` after it is stored. The live hub's project feed sends those people's
+  sockets that follow the project `thread_placements_changed` (no payload beyond the project),
+  in the project's order with the list lines, and the browser reads its placements again. It
+  does so after each `thread_list` too, as a reconnect may have missed a notice. No reader
+  depends on the order of the bus's handlers (Sol round 3, S5).
+- **Storage.** `threads_placements` holds one record per person and Thread while it is settled,
+  snoozed or woke, with `snoozed_at`, `snoozed_until` and `woke_at`; an active Thread has none.
+- **Routes.** `GET /projects/{p}/thread-placements` lists the caller's settled and snoozed
+  Threads; `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`. Both
+  need `read_project`.
+- **Woke** in the web app (`features/threads/list/inboxPlacement.ts`): a `woke` placement, or a
+  snooze whose time has come (that can't be undone). The list reads the placements again on
+  the live notice. Opening a woke Thread from the list wakes it, which ends the
+  badge. Snoozed and settled Threads sit in their own sections under the list; Snooze asks
+  until when in a dialog, and a relative choice counts from the click.
+- **Snooze choices** follow T3 Code: in 1 hour, in 3 hours, this evening at 18:00 while that is
+  over an hour away, tomorrow at 9:00, next Monday at 9:00 unless that is tomorrow, or a time of
+  one's own.
 
 ## As built: segment subjects (2026-10-20)
 
@@ -1091,3 +1151,73 @@ Code: `threads/domain/fork_continuation.py` (the rule), `threads/domain/path_pro
    is outside this package, so the behaviour here is unchanged.
 3. **Review branches (the Sol review's design limit 2).** Refused for now (above); a rule
    for which branch proposes, or how branches converge, is Johannes's.
+
+## As built: change-set reviews in Threads (ADR-0026 slice 2, P3, 2026-10-27)
+
+Built on `wt/p3-work-in-threads`. ADR-0026 is accepted; the parts from ADR-0031 are built
+provisionally, awaiting acceptance.
+
+- **Curators answer a review step.** A human step with the response `review_change_set`
+  reviews the change set its input names. Each curator answers on the head they saw:
+  approve, request changes, scrap or merge (`human-inputs` with `review`). Module A's
+  coverage comes through the port `ChangeSetCuration`, whose adapter uses the review
+  routes' own rule. Module B records the decision first; the answer entry follows, on a
+  freshly read head where the request still waits. An approval leaves the step waiting for
+  the other curators. A merge is admitted by B's `merge_admission`, the same rules as the
+  merge, and settles the step. A send-back makes the step that produced the change set due
+  again, on request, and hands its comment to that step's next turn. A scrap settles the
+  step; nothing after it becomes due. Curators answer while the Thread is saved.
+- **The merge is a step.** `builtin:merge_change_set@1` merges, through
+  `ReviewService.merge`, the change set its input names, as the curator whose merge answer
+  that input was read from, after A answers their coverage again. Its output is the head B
+  merged. A built-in turn is claimed with a lease and a fencing token (safety locks,
+  2026-10-27). Once a lease runs out, after a stop or a stall, any process takes the turn
+  over and finishes it from the outputs it recorded, runs it again when its effect's
+  owner reconciles it (the checks, the merge), or records `turn_interrupted` (T-11). The
+  merge step has B admit its token before A is asked, so B refuses a stalled holder's
+  merge even when the new holder was refused.
+- **One review subject.** Module B records which Thread step decides each change set; the
+  first review step requested for it claims it. Answers and merges from any other Thread,
+  a fork included, are refused with the review Thread named. Reviews and inbox rows name
+  it (ADR-0031 D4).
+- **Outcomes.** B publishes `ChangeSetOutcomeRecorded` for a send-back, a scrap or a merge.
+  Each origin Thread and the review Thread gets one `outcome_notice` entry per outcome,
+  read from B's history; startup reconciles open Threads. The Thread shows its
+  `latest_outcome`; "completed" keeps its execution meaning.
+- **Routes as adapters.** Where a review subject exists, the decide and merge routes answer
+  through that step. Change sets made outside any Workflow are still decided directly until
+  ensured review Threads exist.
+- **Edit steps** (ADR-0031 D2). A human step with the response `propose_change` takes the
+  change set the person saved in today's form: the Thread's project content, open, at its
+  head, written by them and reviewed in no other Thread. The review tail decides it.
+
+Not yet: ensured review Threads (ADR-0032 D3's start inputs), the write-route ratchet (D6)
+and the self-merge policy (2e).
+
+## As built: edits and memories as Workflows (ADR-0031 D2, D5, 2026-10-27)
+
+Built provisionally, awaiting acceptance.
+
+- **Human steps take values** (ADR-0032 D7, extended). A run of a human step may pass
+  values for its declared inputs, fitted by `fitted_values` like an agent step's: this
+  run's value, else the Workflow's default, else the step's. The `human_step_requested`
+  entry freezes each as an input with `from_entry: null` and a `value`
+  (`turn_inputs.human_step_inputs`, `Runner.human_step_draft(loaded, plan)`). A value for
+  no declared input, or a required input with nothing to fill it, is refused as a field
+  problem of `input_values`. A declared Workflow input whose destination is a required slot
+  now counts as filling it, as a binding does (W-7 invariant 4 widened; module B,
+  `workflow_rules.py`). No connector is needed: a human step is never dispatched.
+- **Library Workflows** ([memory.md MEM-2](memory.md#mem-2--who-creates-a-memory-people-and-agents-in-workflows-adr-0031-d5)):
+  "Edit an item" (`edit` on request: a `propose_change` person step with the required
+  input `item`, an exact `VersionRef` as text; then the review tail, `review_change_set` on
+  `edit.result` and `builtin:merge_change_set@1`); "Keep a memory"; "Review memories". A
+  Workflow's `purpose` marks each for the web app (ADR-0031 D3).
+- **Memory steps.** A `keep_memory` answer carries the memory (`memory` in the human input
+  body) and is written through the memories service; a `review_memory` answer is `choice`
+  `confirm` or `discard`. A `human_input` entry with `ends_workflow` settles its step and
+  skips every later one, so the Workflow completes (a memory kept at once needs no
+  review).
+- **Each memory's own Thread.** A memory kept in a keep run names that Thread (`kept_in`)
+  and the origin its `origin` input names (`attached_to`). A memory kept by an agent's
+  `save_memory` or the HTTP keep route gets a "Review memories" run of its own, started by
+  its owner: a proposal waits in its review step, an active one has it skipped.

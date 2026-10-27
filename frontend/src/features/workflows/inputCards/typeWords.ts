@@ -1,0 +1,52 @@
+import type { TFunction } from "i18next";
+import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
+import { PROCESS_NAMESPACE, type DataTypeRef } from "../../../api/content/workflowsApi";
+import type { SourceItemKind } from "../model/graphSources";
+
+/**
+ * Types in words, the one wording for every card, port, plan and editor (F40, F61; ADR-0032
+ * D1): a data type by its class, a kind of item by its class in the process vocabulary,
+ * and the value kinds older definitions name.
+ */
+
+/** Value kinds in words, as `portType` says them: as a Thread names them. */
+export function kindsText(kinds: readonly ValueKind[], t: TFunction): string {
+  return unionText(
+    kinds.map((kind) => t(`threads.toolTurn.valueKinds.${kind}`)),
+    t,
+  );
+}
+
+/**
+ * Data types in words (ADR-0032 D1): a core type by its word, a project's type by its
+ * class name; "several …" where it takes or gives many.
+ */
+export function typesText(types: readonly DataTypeRef[], t: TFunction): string {
+  return unionText(
+    types.map((reference) => {
+      const name = reference.type.slice(Math.max(reference.type.lastIndexOf("#"), reference.type.lastIndexOf("/")) + 1);
+      const word = reference.type.startsWith(PROCESS_NAMESPACE) ? t(`workflows.node.dataTypes.${name}`, { defaultValue: spaced(name) }) : spaced(name);
+      return reference.many ? t("workflows.node.port.many", { type: word }) : word;
+    }),
+    t,
+  );
+}
+
+function unionText(words: readonly string[], t: TFunction): string {
+  const last = words.at(-1);
+  if (last === undefined) {
+    return t("workflows.node.port.typeNotDeclared");
+  }
+  return words.length === 1 ? last : t("workflows.node.port.typeUnion", { kinds: words.slice(0, -1).join(", "), last });
+}
+
+/** A kind of item in words, as the review and the library name it: each is a class of the process vocabulary. */
+export function itemTypeText({ kind, many }: SourceItemKind, t: TFunction): string {
+  const word = t(`reviews.kinds.${kind}`, { defaultValue: spaced(kind) });
+  return many ? t("workflows.node.port.many", { type: word }) : word;
+}
+
+/** `review_comment` → "review comment". */
+export function spaced(name: string): string {
+  return name.replaceAll("_", " ");
+}

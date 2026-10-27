@@ -4,12 +4,14 @@ import { isTurnOpen } from "../composer/answeringState";
 
 /**
  * One status per Thread, as the Thread list and the page header show it (FR-UI-3; T3 Code's
- * Thread list shows one badge per Thread, `pingdotgg/t3code`). Folded from the overview and
- * what arrived live; pure, so the order of precedence is tested in one place.
+ * Thread list shows one badge per Thread, `pingdotgg/t3code`). The states T3 Code also has
+ * carry its names (F54): Working, Input (a person's answer is awaited), Failed; Live, Saved
+ * and Closed are DMW's own. Folded from the overview and what arrived live; pure, so the
+ * order of precedence is tested in one place.
  */
-export type ThreadDisplayStatus = "closed" | "working" | "waitingForHuman" | "failed" | "live" | "saved";
+export type ThreadDisplayStatus = "closed" | "working" | "input" | "failed" | "live" | "saved";
 
-export const THREAD_DISPLAY_STATUSES: readonly ThreadDisplayStatus[] = ["closed", "working", "waitingForHuman", "failed", "live", "saved"];
+export const THREAD_DISPLAY_STATUSES: readonly ThreadDisplayStatus[] = ["closed", "working", "input", "failed", "live", "saved"];
 
 export interface ThreadStatusFacts {
   readonly state: ThreadState;
@@ -37,7 +39,7 @@ export function threadDisplayStatus(facts: ThreadStatusFacts): ThreadDisplayStat
     return "working";
   }
   if (facts.openHumanStepEntry !== null) {
-    return "waitingForHuman";
+    return "input";
   }
   if (facts.lastTurnFailed || facts.stepFailed) {
     return "failed";
@@ -87,7 +89,9 @@ export function openHumanStepEntry(fromOverview: number | null, entries: readonl
     if (payload.kind === "human_step_requested") {
       open = entry.number;
       openStepKey = payload.step_key;
-    } else if (payload.kind === "human_input" && payload.answers_entry === open) {
+    } else if (payload.kind === "human_input" && payload.answers_entry === open && payload.review?.decision !== "approve") {
+      // One curator's approval leaves the review step waiting for the others (ADR-0026 D2,
+      // as the server's fold reads it: `ChangeSetReviewAnswer.settles_step`).
       open = null;
     } else if (open !== null && supersededBy(payload) === open) {
       open = null;

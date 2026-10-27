@@ -1,4 +1,4 @@
-"""The DMW process vocabulary, `dmw-process@1` (process-governance.md PG-1).
+"""The DMW process vocabulary, `dmw-process@2` (process-governance.md PG-1).
 
 `dmw-process.ttl` next to this module is the meta-model's single source of truth. This
 module owns its namespace, the one constant `PROCESS_NAMESPACE`: the file's `dmwp:` prefix
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 PROCESS_NAMESPACE: Final = "https://w3id.org/hisqu/dmw/process#"
 PROCESS_VOCABULARY_PREFIX: Final = "dmwp"
-PROCESS_VOCABULARY_VERSION: Final = "dmw-process@1"
+PROCESS_VOCABULARY_VERSION: Final = "dmw-process@2"
 VOCABULARY_FILE: Final = "dmw-process.ttl"
 _MAXIMUM_VOCABULARY_TRIPLES: Final = 5000
 _RDF_TYPE: Final = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"

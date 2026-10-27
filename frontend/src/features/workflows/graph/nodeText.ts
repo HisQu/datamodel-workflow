@@ -1,11 +1,11 @@
 import type { TFunction } from "i18next";
-import { VALUE_KINDS } from "../../../api/content/authoring/selectorDecoders";
 import { builtInToolName } from "../../../api/content/processDefinitions";
-import type { DataKind } from "../../../api/content/workflowsApi";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
 import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
-import type { GraphNode, GraphPort, SelectionGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
+import type { GraphNode, GraphPort, SelectionGraphNode, SourceGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
+import { inputCardMeta, sourceCardFacts } from "../inputCards/inputCardFacts";
+import { itemTypeText, kindsText, spaced } from "../inputCards/typeWords";
 
 /**
  * The words for one graph node, shared by the graph, the list view and the editor so all
@@ -64,21 +64,11 @@ export function portLabel(node: GraphNode, port: GraphPort, t: TFunction): strin
 
 /**
  * A port's data type as visible text (F40, R-10): one kind, a union as "Text or
- * Annotations", and "Type not declared" where the definition names none. Never guessed.
+ * Annotations", and "Type not declared" where the definition names none. Never guessed. An
+ * input a source fills says what it reads, as the source's card does (F61).
  */
 export function portType(port: GraphPort, t: TFunction): string {
-  return kindsText(port.kinds, t);
-}
-
-/** Data kinds in words, as `portType` says them: a value kind as a Thread names it, any other by its own words. */
-export function kindsText(kinds: readonly DataKind[], t: TFunction): string {
-  const valueKinds: readonly string[] = VALUE_KINDS;
-  const words = kinds.map((kind) => t(valueKinds.includes(kind) ? `threads.toolTurn.valueKinds.${kind}` : `workflows.node.dataKinds.${kind}`));
-  const last = words.at(-1);
-  if (last === undefined) {
-    return t("workflows.node.port.typeNotDeclared");
-  }
-  return words.length === 1 ? last : t("workflows.node.port.typeUnion", { kinds: words.slice(0, -1).join(", "), last });
+  return port.reads === null ? kindsText(port.kinds, t) : itemTypeText(port.reads, t);
 }
 
 /**
@@ -146,14 +136,21 @@ function parts(node: GraphNode, t: TFunction): Pick<NodeText, "title" | "kind" |
         does: node.workflow.description === "" ? null : node.workflow.description,
       };
     case "artifact":
-      return { title: node.artifact.name, kind: t("workflows.node.kinds.artifact"), fact: artifactOrigin(node, t), does: null };
+      return sourceParts(node, node.artifact.name, null, t);
     case "selection":
-      return { title: selectionTitle(node, t), kind: t(`workflows.node.selectors.${node.selector.kind}`), fact: selectionFact(node, t), does: null };
+      return sourceParts(node, selectionTitle(node, t), selectionFact(node, t), t);
     case "terms":
-      return { title: termsTitle(node, t), kind: t("workflows.node.kinds.terms"), fact: termsFact(node, t), does: null };
+      return sourceParts(node, termsTitle(node, t), termsFact(node, t), t);
     case "item":
-      return { title: node.item.name, kind: t(`reviews.kinds.${node.item.kind}`, { defaultValue: spaced(node.item.kind) }), fact: t("workflows.node.facts.itemWhole"), does: null };
+      return sourceParts(node, node.item.name, null, t);
   }
+}
+
+/** An input card (F61): its type as its kind, then its version and origin before what it holds. */
+function sourceParts(node: SourceGraphNode, title: string, holds: string | null, t: TFunction): Pick<NodeText, "title" | "kind" | "fact" | "does"> {
+  const facts = sourceCardFacts(node, title, t);
+  const fact = [inputCardMeta(facts, t), holds].filter((part) => part !== null).join(" · ");
+  return { title, kind: facts.type, fact: fact === "" ? null : fact, does: null };
 }
 
 /** What a step writes and where it goes, how a person answers, or which tool runs. */
@@ -190,6 +187,16 @@ export function humanResponseFact(response: HumanStepDefinition["response"], t: 
       return t("workflows.node.facts.workspaceFile", { suffixes: response.suffixes.join(", ") });
     case "text":
       return t("workflows.node.facts.answer");
+    case "propose_change":
+      return t("workflows.node.facts.proposeChange");
+    case "review_change_set":
+      return t("workflows.node.facts.reviewChangeSet");
+    case "release_part":
+      return t("workflows.node.facts.releasePart", { part: t(`workflows.node.releaseParts.${response.part}`) });
+    case "keep_memory":
+      return t("workflows.node.facts.keepMemory");
+    case "review_memory":
+      return t("workflows.node.facts.reviewMemory");
   }
 }
 
@@ -198,15 +205,6 @@ export function toolFact(reference: string, node: StepGraphNode, t: TFunction): 
   const model = t(`workflows.context.card.model.${node.tool?.modelUse ?? "unknown"}`);
   const builtIn = builtInToolName(reference);
   return builtIn === null ? t("workflows.node.facts.tool", { tool: node.tool?.name ?? t("workflows.node.projectTool"), model }) : t("workflows.node.facts.builtInTool", { tool: builtIn, model });
-}
-
-function artifactOrigin(node: Extract<GraphNode, { kind: "artifact" }>, t: TFunction): string {
-  const { madeBy } = node.artifact;
-  if (madeBy !== null) {
-    return t("workflows.node.madeBy", { workflow: node.producer?.name ?? madeBy.workflow });
-  }
-  // The Workflow that builds it, written out; the settings say this version was made by hand.
-  return node.producedBy === "declared" && node.producer !== null ? t("workflows.node.madeBy", { workflow: node.producer.name }) : t("workflows.node.madeByHand");
 }
 
 function selectionTitle(node: SelectionGraphNode, t: TFunction): string {
@@ -220,21 +218,22 @@ function selectionTitle(node: SelectionGraphNode, t: TFunction): string {
  * What the source holds, and the settings every step reading it shares: a label list's
  * labels, read with guidelines and which examples; the questions, with or without SPARQL.
  */
-function selectionFact(node: SelectionGraphNode, t: TFunction): string {
+function selectionFact(node: SelectionGraphNode, t: TFunction): string | null {
   const { selector } = node;
   switch (selector.kind) {
     case "label_list": {
       const what = [node.count === null ? null : t("workflows.node.facts.labels", { count: node.count }), labelListReadNote(onlyOfKind(node.reads, "label_list"), t)].filter((part) => part !== null && part !== "");
-      return what.length === 0 ? t("workflows.node.selectors.label_list") : what.join(", ");
+      return what.length === 0 ? null : what.join(", ");
     }
     case "competency_questions": {
       const sparql = sparqlNote(onlyOfKind(node.reads, "competency_questions"), t);
       const questions = selector.tags.length > 0 ? t("workflows.node.facts.taggedQuestions", { tags: selector.tags.join(", ") }) : node.count === null ? null : t("workflows.node.facts.questions", { count: node.count });
-      return [questions, sparql].filter((part) => part !== null).join(", ");
+      const what = [questions, sparql].filter((part) => part !== null);
+      return what.length === 0 ? null : what.join(", ");
     }
     case "few_shot_examples": {
       const maximum = shared(onlyOfKind(node.reads, "few_shot_examples").map((read) => read.maximum_examples));
-      return maximum === null ? t("workflows.node.selectors.few_shot_examples") : t("workflows.node.facts.fewShot", { count: maximum });
+      return maximum === null ? null : t("workflows.node.facts.fewShot", { count: maximum });
     }
   }
 }
@@ -271,7 +270,7 @@ function termsTitle(node: TermsGraphNode, t: TFunction): string {
 }
 
 /** The properties every read shows with each term: their names, or the item that names them. */
-function termsFact(node: TermsGraphNode, t: TFunction): string {
+function termsFact(node: TermsGraphNode, t: TFunction): string | null {
   const properties = shared(node.reads.map((read) => read.annotation_properties.join("\n")));
   if (properties !== null && properties !== "") {
     return t("workflows.node.facts.termProperties", { properties: properties.split("\n").map(propertyName).join(", ") });
@@ -280,16 +279,11 @@ function termsFact(node: TermsGraphNode, t: TFunction): string {
     return t("workflows.node.facts.termPropertiesFrom", { item: node.propertiesFrom });
   }
   const render = shared(node.reads.map((read) => read.render));
-  return render === null ? t("workflows.node.kinds.terms") : t(`workflows.node.facts.termRender.${render}`);
+  return render === null ? null : t(`workflows.node.facts.termRender.${render}`);
 }
 
 /** `http://example.invalid/petitions#triggerPhrase` → "trigger phrase". */
 export function propertyName(iri: string): string {
   const local = iri.split(/[#/]/).at(-1) ?? iri;
   return local.replace(/([a-z])([A-Z])/g, "$1 $2").replaceAll("_", " ").toLowerCase();
-}
-
-/** `review_comment` → "review comment". */
-function spaced(name: string): string {
-  return name.replaceAll("_", " ");
 }

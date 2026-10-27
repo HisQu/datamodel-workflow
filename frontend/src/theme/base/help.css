@@ -1,0 +1,75 @@
+/* The help center (web-app.md WA-6): its search field in the top bar, its reading column and
+   its callouts. Only the app's tokens, so every theme applies. */
+
+.help-search-input {
+  border: var(--app-border-width) solid color-mix(in srgb, var(--app-text-inverse) 28%, transparent);
+  background: color-mix(in srgb, var(--app-text-inverse) 14%, transparent);
+  color: var(--app-text-inverse);
+}
+
+.help-search-input::placeholder {
+  color: color-mix(in srgb, var(--app-text-inverse) 75%, transparent);
+}
+
+.help-search-input:focus {
+  outline: none;
+  border-color: var(--app-focus-ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-focus-ring) 45%, transparent);
+}
+
+/* The reading column: body text at full contrast, headings as text, sections clear of the top bar. */
+.help-article :where(p, li, td) {
+  color: var(--app-text) !important;
+}
+
+.help-article :where(h2, h3) {
+  scroll-margin-top: 5rem;
+}
+
+.help-article code::before,
+.help-article code::after {
+  content: none;
+}
+
+.help-article :where(h1, h2, h3) a {
+  color: inherit !important;
+  text-decoration: none;
+}
+
+/* Callouts: `> [!NOTE/Title]`, `[!TIP/…]`, `[!WARNING/…]` (remark-github-blockquote-alert). */
+.help-article .markdown-alert {
+  --help-callout-accent: var(--app-info);
+  margin: 1.5em 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--help-callout-accent);
+  border-radius: var(--app-radius-md);
+  background: var(--help-callout-soft, var(--app-info-soft));
+}
+
+.help-article .markdown-alert > :last-child {
+  margin-bottom: 0;
+}
+
+.help-article .markdown-alert-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+  color: var(--help-callout-accent) !important;
+}
+
+.help-article .markdown-alert-title svg {
+  fill: currentColor;
+}
+
+.help-article .markdown-alert-tip {
+  --help-callout-accent: var(--app-success);
+  --help-callout-soft: var(--app-success-soft);
+}
+
+.help-article .markdown-alert-warning,
+.help-article .markdown-alert-caution {
+  --help-callout-accent: var(--app-warning-text, var(--app-warning));
+  --help-callout-soft: var(--app-warning-soft);
+}

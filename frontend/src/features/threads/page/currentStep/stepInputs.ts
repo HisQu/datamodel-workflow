@@ -1,77 +1,51 @@
-import type { SelectorKind } from "../../../../api/content/authoring/selectorDecoders";
-import type { StepDefinition } from "../../../../api/content/authoring/stepDecoders";
-import type { ApiSchema } from "../../../../api/apiSchema";
-import type { StepProgressState } from "../../../../api/threads/threadDecoders";
-import type { StepInWorkflow } from "./stepUses";
-
-type InputSlot = ApiSchema<"InputSlot">;
+import type { DisabledReason, PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
+import { coreTypeName } from "../../../../api/content/workflowsApi";
 
 /**
- * Where an input's value comes from (R-5): an earlier step's result, the Thread's document,
- * the project's content through a selector, the step's own setting, or nowhere yet.
+ * What the current step asks and what it folds away (F56), from module B's plan (ADR-0032
+ * D7): the inputs a person still has to give are its question, and so is the entry when the
+ * Thread works on none ("Which entry?"); everything the plan fills, from an earlier step, a
+ * default or the Thread, folds under "Filled automatically". Pure, so the split is tested in
+ * one place; the plan decides, this only sorts.
  */
-export type InputSource =
-  /** `fromStep` is the producer's progress key. */
-  | { readonly kind: "result"; readonly fromStep: string; readonly part: string }
-  /** Wired to a step that settled without the result, as a skipped one does (R-6: a skip makes no output). */
-  | { readonly kind: "noResult"; readonly fromStep: string }
-  | { readonly kind: "document" }
-  | { readonly kind: "project"; readonly selector: SelectorKind }
-  | { readonly kind: "stepSetting"; readonly value: unknown }
-  | { readonly kind: "missing" }
-  | { readonly kind: "notSet" };
+export interface StepInputs {
+  /** Required inputs nothing fills that a run's value can fill: asked, in the plan's order. */
+  readonly asked: readonly PlannedInput[];
+  /** The step reads the entry the Thread works on, and it works on none: asked as "Which entry?". */
+  readonly entry: PlannedInput | null;
+  /** Inputs with a value or a source, and optional ones nothing fills: folded. */
+  readonly folded: readonly PlannedInput[];
+  /** How many of the folded ones, the prompt included, have a value. */
+  readonly filledCount: number;
+  /** Why else it cannot run, such as a value that does not fit: said in one line. */
+  readonly otherReasons: readonly DisabledReason[];
+}
 
-export interface StepInput {
-  /** The slot, placeholder or parameter name. */
-  readonly name: string;
-  /** The value kinds it takes; empty where the definition names none (a placeholder, a parameter). */
-  readonly kinds: readonly string[];
-  readonly required: boolean;
-  readonly source: InputSource;
+/** The entry a Thread works on: a document or a segment of one (ADR-0032 D1). */
+const ENTRY_TYPES: ReadonlySet<string> = new Set(["CorpusEntry", "Document", "Segment"]);
+
+function readsEntry(input: PlannedInput): boolean {
+  return input.accepts.some((reference) => ENTRY_TYPES.has(coreTypeName(reference) ?? ""));
 }
 
 /**
- * The current step's inputs from today's declarations (W-4 slots, selectors, P-2 parameters),
- * so the person sees what goes in and why Run waits. Built provisionally: once P4's `prepare`
- * (ADR-0032 D7) answers readiness, its inputs and disabled reasons replace this reading.
+ * `base` sorts: the plan before this attempt's values, so an input stays where the person
+ * answers it while they type. `current` gives the values: the plan for the values given.
  */
-export interface InputFacts {
-  readonly threadHasSubject: boolean;
-  /** The runner's state of a step by progress key (T-7). */
-  readonly progressOf: (progressKey: string) => StepProgressState | undefined;
-}
-
-export function inputsOfStep(step: StepInWorkflow, facts: InputFacts): readonly StepInput[] {
-  if (step.step === null) {
-    return [];
-  }
-  const definition = step.step.definition;
-  const slots = Object.entries(slotsOf(definition)).map(([name, slot]): StepInput => {
-    const producer = step.bindings[name] === undefined ? undefined : step.producers[name];
-    const source: InputSource =
-      producer === undefined
-        ? { kind: slot.required ? "missing" : "notSet" }
-        : facts.progressOf(producer.fromStep) === "skipped"
-          ? { kind: "noResult", fromStep: producer.fromStep }
-          : { kind: "result", fromStep: producer.fromStep, part: producer.part };
-    return { name, kinds: slot.accepts, required: slot.required, source };
-  });
-  const reads = step.step.selectorReads.map((read): StepInput => {
-    const subject = read.selector.kind === "subject_text";
-    const source: InputSource = !subject ? { kind: "project", selector: read.selector.kind } : facts.threadHasSubject ? { kind: "document" } : { kind: "missing" };
-    return { name: read.input, kinds: [], required: true, source };
-  });
-  const parameters = definition.kind === "tool"
-    ? Object.entries(definition.parameters).map(([name, value]): StepInput => ({ name, kinds: [], required: false, source: { kind: "stepSetting", value } }))
-    : [];
-  return [...slots, ...reads, ...parameters];
-}
-
-function slotsOf(definition: StepDefinition): Readonly<Record<string, InputSlot>> {
-  return definition.kind === "tool" ? definition.input_slots : definition.inputs;
-}
-
-/** The required inputs nothing fills: why Run waits ("Needs input"). */
-export function missingInputs(inputs: readonly StepInput[]): readonly StepInput[] {
-  return inputs.filter((input) => input.source.kind === "missing" || (input.required && input.source.kind === "noResult"));
+export function stepInputs(base: StepPlan, current: StepPlan): StepInputs {
+  const isAsked = (input: PlannedInput) => input.required && input.source === "missing" && input.takesValue;
+  const isEntry = (input: PlannedInput) => input.source === "missing" && !input.takesValue && readsEntry(input);
+  const askedNames = new Set(base.inputs.filter(isAsked).map((input) => input.name));
+  const entryNames = new Set(base.inputs.filter(isEntry).map((input) => input.name));
+  const asked = current.inputs.filter((input) => askedNames.has(input.name));
+  const folded = current.inputs.filter((input) => !askedNames.has(input.name) && !entryNames.has(input.name));
+  const answered = (reason: DisabledReason) =>
+    (reason.code === "missing_input" && reason.input !== null && askedNames.has(reason.input)) || (reason.code === "missing_context" && reason.input !== null && entryNames.has(reason.input));
+  return {
+    asked,
+    entry: current.inputs.find((input) => entryNames.has(input.name)) ?? null,
+    folded,
+    filledCount: folded.filter((input) => input.source !== "missing").length + (current.prompt === null ? 0 : 1),
+    otherReasons: current.reasons.filter((reason) => !answered(reason)),
+  };
 }

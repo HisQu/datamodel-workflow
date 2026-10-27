@@ -56,7 +56,7 @@ describe("thread display status", () => {
   });
 
   it("shows a waiting human step before a failure", () => {
-    expect(threadDisplayStatus({ ...IDLE_LIVE, openHumanStepEntry: 7, lastTurnFailed: true })).toBe("waitingForHuman");
+    expect(threadDisplayStatus({ ...IDLE_LIVE, openHumanStepEntry: 7, lastTurnFailed: true })).toBe("input");
     expect(threadDisplayStatus({ ...IDLE_LIVE, lastTurnFailed: true })).toBe("failed");
     expect(threadDisplayStatus({ ...IDLE_LIVE, state: "saved", stepFailed: true })).toBe("failed");
   });
@@ -67,6 +67,13 @@ describe("thread display status", () => {
     expect(openHumanStepEntry(4, [humanInput(5, 4)])).toBeNull();
     expect(openHumanStepEntry(4, [entry(5, { kind: "workflow_event", event: "skipped", step_key: "other", workflow: null })])).toBe(4);
     expect(openHumanStepEntry(4, [entry(5, { kind: "workflow_event", event: "left", step_key: null, workflow: null })])).toBeNull();
+  });
+
+  it("keeps a review step waiting after one curator's approval, until a settling answer (ADR-0026 D2)", () => {
+    const answer = (number: number, decision: "approve" | "merge") =>
+      entry(number, { kind: "human_input", answers_entry: 4, comment: null, choice: null, result: null, review: { decision, acknowledgement: null, release: null, send_back_to: null } } as never);
+    expect(openHumanStepEntry(null, [humanStep(4), answer(5, "approve")])).toBe(4);
+    expect(openHumanStepEntry(null, [humanStep(4), answer(5, "approve"), answer(6, "merge")])).toBeNull();
   });
 
   it("counts the latest finished turn", () => {
@@ -93,7 +100,7 @@ describe("thread display status", () => {
     };
     expect(threadDisplayStatus(listedStatusFacts(listed))).toBe("working");
     expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "failed" } }))).toBe("failed");
-    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: null, openHumanStepEntry: 6 }))).toBe("waitingForHuman");
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: null, openHumanStepEntry: 6 }))).toBe("input");
   });
 });
 

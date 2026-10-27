@@ -24,7 +24,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
       selectedProjectId === null ? noProject() : readProject(selectedProjectId, signal),
     [selectedProjectId],
   );
-  const { state: selectedProjectState } = useLoad(loadSelectedProject);
+  const { state: selectedProjectState, refresh: refreshSelectedProject } = useLoad(loadSelectedProject);
 
   const selectProject = useCallback((projectId: string) => {
     writeStoredString(SELECTED_PROJECT_STORAGE_KEY, projectId);
@@ -41,8 +41,8 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         selectedProject = selectedProjectState;
       }
     }
-    return { projects, selectedProjectId, selectedProject, selectProject, reloadProjects };
-  }, [projects, selectedProjectId, selectedProjectState, selectProject, reloadProjects]);
+    return { projects, selectedProjectId, selectedProject, selectProject, reloadProjects, refreshSelectedProject };
+  }, [projects, selectedProjectId, selectedProjectState, selectProject, reloadProjects, refreshSelectedProject]);
 
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
 }

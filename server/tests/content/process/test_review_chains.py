@@ -10,6 +10,9 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.process.datatypes.type_refs import TypeRef
+from dmw.content.process.declarations.model import WorkflowInputDeclaration
+from dmw.content.process.value_kinds import ValueKind
 from tests.content.process.test_process_item_checks import (
     LABEL_LIST,
     _agent_step,
@@ -144,3 +147,26 @@ def test_results_for_knowledge_data_may_be_reviewed_twice() -> None:
         _use("other_review", REVIEW, reviews="annotate"),
     ]
     assert _problems(steps, destination="knowledge_data") == set()
+
+
+def test_a_required_slot_nothing_binds_is_valid_only_when_a_person_is_asked_for_it() -> None:
+    """W-7 invariant 4 as amended (Johannes, 27 Oct, point 8; built provisionally with
+    ADR-0032, awaiting acceptance): the Workflow declares the input, so its step asks."""
+    unbound = _workflow([_use("review", REVIEW)])
+    assert _paths(unbound, _repository("content_change_set")) == {"content.steps.0.input_bindings"}
+
+    asked = unbound.model_copy(
+        update={
+            "declared_inputs": (
+                WorkflowInputDeclaration(
+                    name="annotations",
+                    accepts=(TypeRef.of_stored(ValueKind.ANNOTATIONS),),
+                    required=True,
+                    label="Annotations",
+                    description="The fictional annotations a person brings.",
+                    destination="review.annotations",
+                ),
+            )
+        }
+    )
+    assert _paths(asked, _repository("content_change_set")) == set()

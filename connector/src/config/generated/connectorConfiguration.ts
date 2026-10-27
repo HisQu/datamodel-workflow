@@ -72,6 +72,10 @@ export interface AgentConfiguration {
    */
   command?: [string, ...string[]];
   /**
+   * Off: the connector neither probes nor reports this agent, and runs no turn with it. Built-in agents are on unless turned off (F49).
+   */
+  enabled?: boolean;
+  /**
    * Explicit non-secret environment values for this agent. Override passthrough; dedicated profile isolation wins.
    */
   env?: {

@@ -8,11 +8,17 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
+from dmw.accounts.domain.connector_setup_guide import (
+    ConnectorSetupGuide,
+    ConnectorSetupGuideState,
+)
 from dmw.accounts.domain.credentials import PasswordHash
 from dmw.accounts.domain.preferences import (
+    PersonalMemoryPolicy,
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
+    WorkflowGraphLayout,
 )
 from dmw.accounts.domain.users import (
     INITIAL_CREDENTIAL_GENERATION,
@@ -52,9 +58,27 @@ class _PreferencesDocument(StoredDocument):
     """The user's own view settings; each one added later reads as its default."""
 
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
+    personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.KEEP
+    workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
+    open_help_in_new_tab: bool = True
 
     def domain(self) -> UserPreferences:
-        return UserPreferences(workflow_graph_density=self.workflow_graph_density)
+        return UserPreferences(
+            workflow_graph_density=self.workflow_graph_density,
+            personal_memory_policy=self.personal_memory_policy,
+            workflow_graph_layout=self.workflow_graph_layout,
+            open_help_in_new_tab=self.open_help_in_new_tab,
+        )
+
+
+class _ConnectorSetupGuideDocument(StoredDocument):
+    """The guided connector setup's stored state (onboarding.md OB-2)."""
+
+    state: ConnectorSetupGuideState = ConnectorSetupGuideState.NOT_INTRODUCED
+    changed_at: datetime | None = None
+
+    def domain(self) -> ConnectorSetupGuide:
+        return ConnectorSetupGuide(state=self.state, changed_at=self.changed_at)
 
 
 class _UserDocument(StoredDocument):
@@ -74,6 +98,8 @@ class _UserDocument(StoredDocument):
     credential_generation: int = INITIAL_CREDENTIAL_GENERATION
     # Added with the Workflow graph's density; older records have none and read as defaults.
     preferences: _PreferencesDocument = _PreferencesDocument()
+    # Added with the guided connector setup; older records have not met it.
+    connector_setup_guide: _ConnectorSetupGuideDocument = _ConnectorSetupGuideDocument()
 
 
 def _user_from(document: _UserDocument) -> User:
@@ -104,6 +130,14 @@ def _at_generation(generation: int) -> Document:
     if generation == INITIAL_CREDENTIAL_GENERATION:
         return {"credential_generation": {"$in": [INITIAL_CREDENTIAL_GENERATION, None]}}
     return {"credential_generation": generation}
+
+
+def _in_guide_state(state: ConnectorSetupGuideState) -> Document:
+    """The filter for a user whose guide is in `state`. Records written before the guide
+    existed have none: they have not met it."""
+    if state is ConnectorSetupGuideState.NOT_INTRODUCED:
+        return {"connector_setup_guide.state": {"$in": [state.value, None]}}
+    return {"connector_setup_guide.state": state.value}
 
 
 def _next_generation() -> Document:
@@ -324,9 +358,40 @@ class UserRepository:
         fields: dict[str, object] = {}
         if change.workflow_graph_density is not None:
             fields["preferences.workflow_graph_density"] = change.workflow_graph_density.value
+        if change.personal_memory_policy is not None:
+            fields["preferences.personal_memory_policy"] = change.personal_memory_policy.value
+        if change.workflow_graph_layout is not None:
+            fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
+        if change.open_help_in_new_tab is not None:
+            fields["preferences.open_help_in_new_tab"] = change.open_help_in_new_tab
         if not fields:
             return await self.preferences_of(user_id)
         document = await self._collection.find_one_and_update(
             {"_id": user_id.value}, {"$set": fields}
         )
         return _UserDocument.from_document(document).preferences.domain() if document else None
+
+    async def connector_setup_guide_of(self, user_id: UserId) -> ConnectorSetupGuide | None:
+        """The guide's stored state; None if there is no such user."""
+        document = await self._collection.find_one({"_id": user_id.value})
+        if document is None:
+            return None
+        return _UserDocument.from_document(document).connector_setup_guide.domain()
+
+    async def change_connector_setup_guide(
+        self,
+        user_id: UserId,
+        *,
+        expected: ConnectorSetupGuideState,
+        target: ConnectorSetupGuideState,
+        at: datetime,
+    ) -> ConnectorSetupGuide | None:
+        """Move the guide from `expected` to `target` in one conditional write; None if the
+        user's guide is not in `expected` now, or there is no such user."""
+        document = await self._collection.find_one_and_update(
+            {"_id": user_id.value, **_in_guide_state(expected)},
+            {"$set": {"connector_setup_guide": {"state": target.value, "changed_at": at}}},
+        )
+        if document is None:
+            return None
+        return _UserDocument.from_document(document).connector_setup_guide.domain()

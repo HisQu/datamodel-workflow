@@ -175,6 +175,11 @@ export interface ProcessCatalogue {
    * the catalogue could not be read.
    */
   readonly selectorValueKinds: ReadonlyMap<string, ValueKind | null>;
+  /**
+   * The readable version (ADR-0033, such as `1.2.0`) of each item the Workflow reads, by
+   * `VersionRef`, where it has one. Empty without a project or when it could not be read.
+   */
+  readonly versions: ReadonlyMap<string, string>;
 }
 
 /** The key of a selector version in `selectorValueKinds`: `<kind>@<version>`. */

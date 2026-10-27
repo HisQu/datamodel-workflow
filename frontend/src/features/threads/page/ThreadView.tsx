@@ -4,6 +4,8 @@ import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import Composer from "../composer/Composer";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
+import ThreadMemories from "../../memories/ThreadMemories";
+import { agentMemorySave } from "../../memories/agentSave";
 import { useMemberNames } from "../data/useMemberNames";
 import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
@@ -23,6 +25,7 @@ import { useStepRunner } from "./useStepRunner";
 import CurrentStep from "./currentStep/CurrentStep";
 import UpcomingSteps from "./currentStep/UpcomingSteps";
 import { useStepFocus } from "./currentStep/useStepFocus";
+import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** A Workflow left or completed has no current step. */
@@ -92,14 +95,17 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   }, [client, threadId, highlightedEntry, base, loadingEarlier, live]);
 
   const superseded = useMemo(() => supersededRequests(entries), [entries]);
+  // A memory an agent saves here shows in the Thread's memories at once (ADR-0031 D5).
+  const memorySaves = useMemo(() => entries.filter((entry) => entry.payload.kind === "tool_call" && agentMemorySave(entry.payload) !== null).length, [entries]);
   const followsWorkflow = overview.workflow !== null;
+  const plans = useStepPlans(threadId, lastEntryNumber, followsWorkflow);
   const focus = useStepFocus({
     process: loadedProcess,
     progress: overview.workflowActive && !overview.workflowCompleted ? facts.workflowProgress : NO_PROGRESS,
     entries,
     runningStep: openTurn?.stepKey ?? null,
     openHumanStepEntry: facts.openHumanStepEntry,
-    threadHasSubject: overview.bindings.subject !== null,
+    plans,
   });
   const context: ThreadContextValue = {
     threadId,
@@ -127,15 +133,15 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
         {hostOfferId === null ? null : <HostOfferPanel offerId={hostOfferId} lastEntryNumber={lastEntryNumber} />}
         <ThreadHeader
           status={threadDisplayStatus(facts)}
-          connectorOnline={live?.state?.connector_online ?? overview.connectorOnline}
           lastEntryNumber={lastEntryNumber}
-          actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} />}
+          actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
         <div className="flex-1">
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>
         {followsWorkflow ? <CurrentStep focus={focus} progress={facts.workflowProgress} runner={runner} /> : null}
-        <KeepAsMemory projectId={overview.projectId} entries={entries} />
+        <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} />
+        <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} />
         <div className="sticky bottom-0 z-10 pb-2">
           <Composer
             facts={{
@@ -148,10 +154,9 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
               openTurnState: openTurn === null ? undefined : openTurn.state,
             }}
             members={members}
-            lastEntryNumber={lastEntryNumber}
             onFork={() => { forkAt(lastEntryNumber); }}
           />
-          {followsWorkflow ? <UpcomingSteps upcoming={focus.upcoming} /> : null}
+          {followsWorkflow ? <UpcomingSteps upcoming={focus.upcoming} plans={focus.plans} /> : null}
         </div>
       </div>
     </ThreadContext.Provider>

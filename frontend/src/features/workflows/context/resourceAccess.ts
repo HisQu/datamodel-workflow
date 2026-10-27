@@ -11,7 +11,7 @@ import type { OutputPartReference } from "../../../api/content/processDefinition
  */
 
 /** What a step reads or writes. The DMW tools' resources plus what selectors and inputs read. */
-export type ResourceKind = ToolResource | "examples" | "artifact" | "workspace_files" | "label_list" | "earlier_step";
+export type ResourceKind = ToolResource | "examples" | "artifact" | "workspace_files" | "label_list" | "earlier_step" | "knowledge_data";
 
 /**
  * `whole`: rendered into the context in full; `selection`: a selector picks part of it,
@@ -86,6 +86,8 @@ function selectorAccess(via: string, selector: Selector, sources: ReadSources): 
   switch (selector.kind) {
     case "earlier_results":
       return [access("earlier_step", "earlier_results", "step_input", [], NO_SIZE)];
+    case "accepted_instance_data":
+      return [access("knowledge_data", "accepted_instance_data", "whole", [], NO_SIZE)];
     case "subject_text":
       return [
         access("corpus", "subject", "whole", [

@@ -1,7 +1,16 @@
+import type { KeyboardEvent } from "react";
 import Field from "../../../ui/forms/Field";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import SearchSyntaxHelp, { type FuzzySupport } from "./SearchSyntaxHelp";
+
+/** A field that drives a result list as a combobox (WAI-ARIA APG): it keeps the focus and names the active option. */
+export interface ComboboxWiring {
+  readonly listId: string;
+  /** `undefined` while the list has no options. */
+  readonly activeOptionId: string | undefined;
+  readonly onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+}
 
 interface SearchQueryFieldProps {
   query: string;
@@ -9,10 +18,11 @@ interface SearchQueryFieldProps {
   fuzzy: FuzzySupport;
   /** What the field searches, read by screen readers and shown as the placeholder. */
   label: string;
+  combobox?: ComboboxWiring | undefined;
 }
 
 /** A query in DMW's search syntax, with the syntax help beneath it. */
-export default function SearchQueryField({ query, onQueryChange, fuzzy, label }: SearchQueryFieldProps) {
+export default function SearchQueryField({ query, onQueryChange, fuzzy, label, combobox }: SearchQueryFieldProps) {
   return (
     <div className="space-y-1">
       <Field labelHidden label={label}>
@@ -24,6 +34,15 @@ export default function SearchQueryField({ query, onQueryChange, fuzzy, label }:
             placeholder={label}
             className={classNames(FORM_CONTROL_CLASS, "text-sm")}
             onChange={(event) => { onQueryChange(event.target.value); }}
+            {...(combobox === undefined ? {} : {
+              role: "combobox",
+              autoFocus: true,
+              "aria-autocomplete": "list" as const,
+              "aria-expanded": true,
+              "aria-controls": combobox.listId,
+              "aria-activedescendant": combobox.activeOptionId,
+              onKeyDown: combobox.onKeyDown,
+            })}
           />
         )}
       </Field>

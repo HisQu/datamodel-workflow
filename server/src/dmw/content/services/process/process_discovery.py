@@ -56,9 +56,10 @@ class ProcessDiscoveryService:
         schemas: Sequence[str] | None = None,
         limit: int = 20,
     ) -> tuple[FoundItem, ...]:
-        """The library search (F38): process items matching `query` in DMW's one search
-        syntax, optionally only of `kinds` and, for artifacts, of the content `schemas`.
-        A blank query lists those items by name, so a filter by type works without words."""
+        """The library search (F38): items matching `query` in DMW's one search syntax, of
+        `kinds` (any item kind named, as an item selector may read any) or, without
+        `kinds`, the process items; for artifacts, optionally of the content `schemas`. A
+        blank query lists those items by name, so a filter by type works without words."""
         self._context.checked_page_size(limit)
         maximum = self._context.maximum_search_query_characters
         parsed = parse_search_query(query) if len(query) <= maximum else None
@@ -72,8 +73,7 @@ class ProcessDiscoveryService:
         items = (
             item
             for item in index.items
-            if item.kind.is_process_definition
-            and (kinds is None or item.kind in kinds)
+            if (item.kind.is_process_definition if kinds is None else item.kind in kinds)
             and (schemas is None or item.details.get("schema") in schemas)
         )
         if parsed is None:

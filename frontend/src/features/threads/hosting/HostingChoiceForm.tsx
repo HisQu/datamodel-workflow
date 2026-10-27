@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { listRouteOptions } from "../../../api/threads/routeOptions";
 import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
@@ -10,6 +9,8 @@ import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import PairCommand from "../../connectors/PairCommand";
+import ContextSizeField from "../../connectors/models/ContextSizeField";
+import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import FallbackRoutesField from "./FallbackRoutesField";
 import HostPaysSwitch from "./HostPaysSwitch";
 import RefreshFactsButton from "./RefreshFactsButton";
@@ -19,6 +20,7 @@ import { routeFitSuffix } from "./routeFitText";
 import { hasOnlyDefaultReplyTools, onlineConnectors, opensWorkspaceToTools, optionOf, replyLacksTools, routeChoicesOf, routeFitOf, routeOf, sameRoute, suggestedProfile, type HostingChoice, type TurnRoute } from "./routeChoices";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
@@ -37,6 +39,15 @@ interface HostingChoiceFormProps {
  * can be chosen and how to pair one.
  */
 export default function HostingChoiceForm(props: HostingChoiceFormProps) {
+  return (
+    <div className="space-y-4">
+      <ConnectorSetupButton />
+      <HostingChoices {...props} />
+    </div>
+  );
+}
+
+function HostingChoices(props: HostingChoiceFormProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listConnectors(signal), []);
   const { state, reload } = useLoad(load);
@@ -55,9 +66,9 @@ export default function HostingChoiceForm(props: HostingChoiceFormProps) {
             <PairCommand className="mt-2" />
           )}
         </StatusMessage>
-        <div className="flex flex-wrap gap-3 text-sm">
-          <Link to={appPaths.connectorPairing()} className="app-action-link font-semibold">{t("threads.hosting.pairLink")}</Link>
-          <Link to={appPaths.profileConnectors()} className="app-action-link">{t("threads.hosting.connectorsLink")}</Link>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink to={appPaths.connectorPairing()} variant="primary" size="xs">{t("threads.hosting.pairLink")}</ButtonLink>
+          <ButtonLink to={appPaths.profileConnectors()} size="xs">{t("threads.hosting.connectorsLink")}</ButtonLink>
           <AppButton variant="secondary" size="xs" onClick={reload}>{t("threads.hosting.checkAgain")}</AppButton>
         </div>
       </div>
@@ -174,6 +185,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
       <RouteCapabilityDetails option={optionOf(options, route)} />
+      <ContextSizeField option={optionOf(options, route)} />
       {optionsState.status === "loaded" ? (
         <RefreshFactsButton connectorId={connector.connectorId} route={route} reportReceivedAt={optionsState.value.reportReceivedAt} onReload={reloadOptions} />
       ) : null}

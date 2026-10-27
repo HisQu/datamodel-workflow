@@ -16,6 +16,8 @@ from dmw.content.public.process import (
     HumanStepDefinition,
     ReviewOutputResponse,
     ToolStepDefinition,
+    ValueSource,
+    WiringFacts,
     WorkspaceFileResponse,
 )
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
@@ -32,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import FlatStep
+    from dmw.content.public.process import FlatStep, StepPlan
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import StepKind
 
@@ -91,8 +93,15 @@ class OutlineReader:
         flat = await self._content.process_items.flatten_workflow(
             reference, CollectionVersionRef.parse(content_version)
         )
+        plans = await self._content.process_contracts.step_plans(
+            CollectionVersionRef.parse(content_version), reference, WiringFacts()
+        )
+        asked = {plan.key: _asks_person(plan) for plan in plans}
         outline = WorkflowOutline(
-            workflow=reference, steps=tuple(_outline_step(step) for step in flat.steps)
+            workflow=reference,
+            steps=tuple(
+                _outline_step(step, asked.get(step.key, frozenset())) for step in flat.steps
+            ),
         )
         self._cache[key] = outline
         while len(self._cache) > CACHED_OUTLINES:
@@ -100,7 +109,16 @@ class OutlineReader:
         return outline
 
 
-def _outline_step(step: FlatStep) -> OutlineStep:
+def _asks_person(plan: StepPlan) -> frozenset[str]:
+    """The required inputs a person gives: before anything ran, nothing fills them."""
+    return frozenset(
+        item.declaration.name
+        for item in plan.inputs
+        if item.source is ValueSource.MISSING and item.takes_value and item.declaration.required
+    )
+
+
+def _outline_step(step: FlatStep, asks_person: frozenset[str] = frozenset()) -> OutlineStep:
     definition = step.definition
     kind: StepKind
     match definition:
@@ -130,4 +148,5 @@ def _outline_step(step: FlatStep) -> OutlineStep:
             and isinstance(definition.response, ReviewOutputResponse)
             else None
         ),
+        asks_person=asks_person,
     )

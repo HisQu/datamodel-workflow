@@ -1,14 +1,16 @@
 import { useMemo } from "react";
+import type { StepPlan } from "../../../../api/content/stepPlans";
 import type { ThreadEntry } from "../../../../api/threads/liveMessages";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
 import type { LoadedProcess } from "../../../workflows/data/processCatalogue";
 import { stepFocus, type StepFocus } from "./stepFocus";
-import { inputsOfStep, missingInputs } from "./stepInputs";
 import { stepsInWorkflow, type StepInWorkflow } from "./stepUses";
 
 export interface StepFocusView extends StepFocus {
   /** The Workflow's steps by progress key; empty while the Workflow is unread. */
   readonly steps: ReadonlyMap<string, StepInWorkflow>;
+  /** Each step's plan by progress key, as module B gives it (ADR-0032 D7); empty while unread. */
+  readonly plans: ReadonlyMap<string, StepPlan>;
   /** The open person step's request, when the log holds it. */
   readonly waitingRequest: ThreadEntry | null;
 }
@@ -19,13 +21,13 @@ interface StepFocusInput {
   readonly entries: readonly ThreadEntry[];
   readonly runningStep: string | null;
   readonly openHumanStepEntry: number | null;
-  readonly threadHasSubject: boolean;
+  readonly plans: ReadonlyMap<string, StepPlan>;
 }
 
 const NO_STEPS: ReadonlyMap<string, StepInWorkflow> = new Map();
 
-/** The current step and the upcoming ones, from the runner's progress and the Workflow's declarations. */
-export function useStepFocus({ process, progress, entries, runningStep, openHumanStepEntry, threadHasSubject }: StepFocusInput): StepFocusView {
+/** The current step and the upcoming ones, from the runner's progress and module B's step plans. */
+export function useStepFocus({ process, progress, entries, runningStep, openHumanStepEntry, plans }: StepFocusInput): StepFocusView {
   const steps = useMemo(() => (process === null ? NO_STEPS : stepsInWorkflow(process)), [process]);
   const waitingRequest = useMemo(
     () => (openHumanStepEntry === null ? null : entries.find((entry) => entry.number === openHumanStepEntry && entry.payload.kind === "human_step_requested") ?? null),
@@ -37,12 +39,10 @@ export function useStepFocus({ process, progress, entries, runningStep, openHuma
       progress,
       runningStep,
       waitingStep,
-      lacksInput: (stepKey) => {
-        const step = steps.get(stepKey);
-        return step !== undefined && missingInputs(inputsOfStep(step, { threadHasSubject, progressOf: (key) => progress[key] })).length > 0;
-      },
+      // Run waits while module B names a reason: a required input with no value, or one that does not fit.
+      lacksInput: (stepKey) => (plans.get(stepKey)?.reasons.length ?? 0) > 0,
       startOf: (stepKey) => steps.get(stepKey)?.start ?? null,
     });
-    return { ...focus, steps, waitingRequest };
-  }, [progress, runningStep, waitingRequest, steps, threadHasSubject]);
+    return { ...focus, steps, plans, waitingRequest };
+  }, [progress, runningStep, waitingRequest, steps, plans]);
 }

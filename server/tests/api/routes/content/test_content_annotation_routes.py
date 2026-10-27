@@ -17,6 +17,7 @@ from tests.api.threads_setup import (
     ENTRY,
     SERVER_ORIGIN,
     ApiWorld,
+    accept_turn,
     build_api_world,
     connected_connector,
     message,
@@ -93,9 +94,7 @@ def test_segment_annotation_artifact_keeps_subject_provenance_and_document_offse
     world.thread_body = started.json()
     with connected_connector(world) as connector:
         start = _started_turn(world, connector)
-        connector.send_text(
-            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
-        )
+        accept_turn(connector, start)
         accepted = _tool(
             world,
             str(at(start, "mcp", "token")),
