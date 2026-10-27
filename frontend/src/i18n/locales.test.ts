@@ -24,9 +24,8 @@ import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus
 import { CURRENT_STEP_STATES } from "../features/threads/page/currentStep/stepFocus";
 import { STEP_KINDS } from "../api/content/processItemsApi";
 import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay";
-import { VALUE_KINDS } from "../features/threads/entries/toolValues";
 import { REVIEWED_TEXT_FIELD_NAMES } from "../features/reviews/diff/textFields";
-import { SELECTOR_KINDS } from "../api/content/authoring/selectorDecoders";
+import { SELECTOR_KINDS, VALUE_KINDS } from "../api/content/authoring/selectorDecoders";
 import { ITEM_KINDS } from "../api/content/reviewDecoders";
 import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from "../features/processAuthoring/steps/stepDefinitions";
 import { LIBRARY_TABS } from "../features/workflows/library/libraryTabs";
