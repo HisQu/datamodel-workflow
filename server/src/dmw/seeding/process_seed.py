@@ -189,7 +189,8 @@ class ProcessSeed:
     """Every kind in `items/` and `prepared/`, loaded or not: what the seed has and what a
     demo on it makes live, so the user can merge both. Also `capability_overrides`: an
     agent may not report what a step requires, such as its context size, and the host then
-    asserts it for the project in a reviewed override (capabilities.md CAP-3)."""
+    asserts it for the project in a reviewed override (capabilities.md CAP-3). And the kinds
+    of its retired items, whose removal the loader merges."""
     saved_runs: tuple[SavedRun | ChangeSetHistory, ...] = ()
     """Finished example Threads, and curator change sets, imported after the items, in
     order."""
@@ -252,6 +253,7 @@ def read_process_seed(
         if corpus_directory.is_dir()
         else None,
         curated_kinds=_kinds_in((*items_directories, prepared))
+        | {retired.kind for retired in manifest.retired}
         | {ProjectItemKind.CAPABILITY_OVERRIDES},
         saved_runs=() if without_saved_runs else _saved_runs(directory, manifest),
         history=history,

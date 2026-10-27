@@ -83,6 +83,7 @@ def test_every_start_installs_it_and_every_new_project_pins_it(tmp_path: Path) -
             unpinned = {**bindings, "content": {**stored, "libraries": {}}}
             unpinned.pop("format")
             unpinned.pop("item_id")
+            unpinned["kind"] = "artifact"
             refused = client.post(
                 f"/api/projects/{project_id}/content/change-sets",
                 headers=member,
@@ -177,7 +178,7 @@ def _library_seed(directory: Path, *, with_tool: bool = False) -> Path:
         (seed / "items" / "tools").mkdir()
         shutil.copyfile(_TOOL, seed / "items" / "tools" / _TOOL.name)
     else:
-        retired = {"retired": [{"kind": "tool", "item_id": _TOOL_ID}]}
+        retired = {"format": "dmw-seed/2", "retired": [{"kind": "tool", "item_id": _TOOL_ID}]}
         (seed / "seed.json").write_bytes(readable_json_bytes(retired))
     files = {
         "library-bindings.json": {
