@@ -1,5 +1,7 @@
 import type { TFunction } from "i18next";
+import { VALUE_KINDS } from "../../../api/content/authoring/selectorDecoders";
 import { builtInToolName } from "../../../api/content/processDefinitions";
+import type { DataKind } from "../../../api/content/workflowsApi";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
 import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
@@ -29,8 +31,8 @@ export function nodeText(node: GraphNode, state: StepProgressState | null, t: TF
   const { title, kind, fact, does } = parts(node, t);
   const number = node.kind === "step" || node.kind === "sub_workflow" ? node.number : null;
   const optional = node.kind === "step" && node.start === "on_request" ? t("workflows.node.onRequest") : null;
-  const inputs = node.ports.filter((port) => port.direction === "input").map((port) => portLabel(node, port, t));
-  const outputs = node.ports.filter((port) => port.direction === "output" && port.name !== "out").map((port) => portLabel(node, port, t));
+  const inputs = node.ports.filter((port) => port.direction === "input").map((port) => portSpoken(node, port, t));
+  const outputs = node.ports.filter((port) => port.direction === "output" && port.name !== "out").map((port) => portSpoken(node, port, t));
   const sentence = [
     number === null ? null : t("workflows.node.number", { number }),
     `${kind}: ${title}`,
@@ -60,17 +62,70 @@ export function portLabel(node: GraphNode, port: GraphPort, t: TFunction): strin
   return spaced(port.name);
 }
 
-/** A port's tooltip: what flows through it, and whether the step needs it. */
-export function portTooltip(node: GraphNode, port: GraphPort, t: TFunction): string {
-  const name = portLabel(node, port, t);
-  const kinds = port.kinds.map((kind) => t(`threads.toolTurn.valueKinds.${kind}`)).join(", ");
-  if (port.direction === "input") {
-    const need = port.required ? t("workflows.node.port.required") : t("workflows.node.port.optional");
-    const filled = port.connected ? need : `${need}; ${t("workflows.node.port.unfilled")}`;
-    return kinds === "" ? `${name}: ${filled}` : t("workflows.node.port.takes", { name, kinds, need: filled });
+/**
+ * A port's data type as visible text (F40, R-10): one kind, a union as "Text or
+ * Annotations", and "Type not declared" where the definition names none. Never guessed.
+ */
+export function portType(port: GraphPort, t: TFunction): string {
+  return kindsText(port.kinds, t);
+}
+
+/** Data kinds in words, as `portType` says them: a value kind as a Thread names it, any other by its own words. */
+export function kindsText(kinds: readonly DataKind[], t: TFunction): string {
+  const valueKinds: readonly string[] = VALUE_KINDS;
+  const words = kinds.map((kind) => t(valueKinds.includes(kind) ? `threads.toolTurn.valueKinds.${kind}` : `workflows.node.dataKinds.${kind}`));
+  const last = words.at(-1);
+  if (last === undefined) {
+    return t("workflows.node.port.typeNotDeclared");
   }
-  const used = port.connected ? t("workflows.node.port.used") : t("workflows.node.port.unused");
-  return kinds === "" ? `${name}: ${used}` : t("workflows.node.port.gives", { name, kinds, used });
+  return words.length === 1 ? last : t("workflows.node.port.typeUnion", { kinds: words.slice(0, -1).join(", "), last });
+}
+
+/**
+ * What a port's card shows: its purpose and its type, "Candidate claims · Annotations".
+ * A step's result that is named by its type says it once, as its type.
+ */
+export function portWords(node: GraphNode, port: GraphPort, t: TFunction): { readonly purpose: string; readonly type: string | null } {
+  const purpose = portLabel(node, port, t);
+  const type = portType(port, t);
+  // "annotations · Annotations" says it once, as the type.
+  return purpose.toLocaleLowerCase() === type.toLocaleLowerCase() ? { purpose: type, type: null } : { purpose, type };
+}
+
+/** The words of a port's need: Required, Optional, or not declared; `null` for an output. */
+export function portNeed(port: GraphPort, t: TFunction): string | null {
+  return port.need === null ? null : t(`workflows.node.port.needs.${port.need}`);
+}
+
+/** A port in the card's spoken sentence: "Candidate claims · Annotations, required". */
+function portSpoken(node: GraphNode, port: GraphPort, t: TFunction): string {
+  const { purpose, type } = portWords(node, port, t);
+  const need = portNeed(port, t);
+  return [type === null ? purpose : `${purpose} · ${type}`, need].filter((part) => part !== null).join(", ");
+}
+
+/**
+ * What a port's words do not show: whether the step needs an input and whether an edge
+ * fills it, or whether a later step uses an output. In a Thread, a port's connection
+ * state ("Missing", "Waiting for step 2") is a further fact the Thread view adds.
+ */
+export function portFacts(port: GraphPort, t: TFunction): string {
+  if (port.direction === "input") {
+    return [portNeed(port, t), port.connected ? null : t("workflows.node.port.unfilled")].filter((part) => part !== null).join("; ");
+  }
+  return t(port.connected ? "workflows.node.port.used" : "workflows.node.port.unused");
+}
+
+/** A port's tooltip: its purpose and type, then its facts. */
+export function portTooltip(node: GraphNode, port: GraphPort, t: TFunction): string {
+  const { purpose, type } = portWords(node, port, t);
+  return `${type === null ? purpose : `${purpose} · ${type}`}; ${portFacts(port, t)}`;
+}
+
+/** How many characters a port's words take on its card, for the card's width (`cardWords`). */
+export function portWordsLength(node: GraphNode, port: GraphPort, t: TFunction): number {
+  const { purpose, type } = portWords(node, port, t);
+  return type === null ? purpose.length : purpose.length + 3 + type.length;
 }
 
 function parts(node: GraphNode, t: TFunction): Pick<NodeText, "title" | "kind" | "fact" | "does"> {

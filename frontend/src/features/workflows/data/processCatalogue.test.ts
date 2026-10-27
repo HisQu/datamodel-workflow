@@ -46,6 +46,7 @@ function fixtureReader(reads: string[], { guideline = GUIDELINE, roles = new Map
     findRoleBindings: () => Promise.resolve(roles),
     listWorkflows: () => Promise.resolve(WORKFLOWS.map((workflow) => workflow.reference)),
     readBuiltInTools: () => Promise.resolve(new Map(TOOLS.filter((tool) => tool.reference === RUN_CHECKS).map((tool) => [tool.reference, tool]))),
+    readSelectorValueKinds: () => Promise.resolve(new Map([["label_list@1", null]])),
     countItemsByKind: () => Promise.resolve(new Map([["competency_question", 4]])),
   };
 }

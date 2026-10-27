@@ -245,13 +245,8 @@
     "unnamed": "unnamed"
   },
   "library": {
-    "empty": "This project has none yet.",
-    "filter": "Filter by name",
-    "intro": "The project's process: Workflows, the steps they run, and the prompts, tools, skills and artifacts the steps use. Every item is versioned; changes go through a change set that curators review.",
-    "loading": "Loading the library…",
     "new": {
       "artifacts": "New artifact",
-      "capabilities": "New capability overrides",
       "labelLists": "New label list…",
       "prompts": "New prompt with the agent…",
       "skills": "New skill",
@@ -259,9 +254,6 @@
       "tools": "New tool with the agent…",
       "workflows": "New Workflow with the agent…"
     },
-    "noMatch": "Nothing matches the filter.",
-    "proposed": "proposed",
-    "proposedIn": "In your open change set “{{title}}”",
     "tabs": {
       "artifacts": "Artifacts",
       "capabilities": "Capabilities",

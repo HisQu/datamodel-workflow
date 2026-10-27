@@ -245,13 +245,8 @@
     "unnamed": "unbenannt"
   },
   "library": {
-    "empty": "Dieses Projekt hat noch keine.",
-    "filter": "Nach Namen filtern",
-    "intro": "Der Prozess des Projekts: Workflows, die Schritte, die sie ausführen, und die Prompts, Werkzeuge, Skills und Artefakte, die die Schritte nutzen. Jedes Element ist versioniert; Änderungen gehen über ein Änderungspaket, das Kuratorinnen und Kuratoren prüfen.",
-    "loading": "Bibliothek wird geladen…",
     "new": {
       "artifacts": "Neues Artefakt",
-      "capabilities": "Neue Capability-Overrides",
       "labelLists": "Neue Labelliste…",
       "prompts": "Neuer Prompt mit dem Agenten…",
       "skills": "Neuer Skill",
@@ -259,9 +254,6 @@
       "tools": "Neues Werkzeug mit dem Agenten…",
       "workflows": "Neuer Workflow mit dem Agenten…"
     },
-    "noMatch": "Nichts passt zum Filter.",
-    "proposed": "vorgeschlagen",
-    "proposedIn": "In Ihrem offenen Änderungspaket „{{title}}“",
     "tabs": {
       "artifacts": "Artefakte",
       "capabilities": "Fähigkeiten",

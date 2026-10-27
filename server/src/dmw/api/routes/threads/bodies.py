@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import (
@@ -71,6 +71,11 @@ class RequestTurnBody(_Body):
     step: VersionRefText | None = None
     """A step version run ad hoc, instead of a step key of the Workflow."""
     input_entries: dict[str, int] = Field(default_factory=dict)
+    input_values: dict[str, JsonValue] = Field(
+        default_factory=dict,
+        description="Values for the step's declared inputs, by input name (ADR-0032 D7): "
+        "each fills the input slot a placeholder reads, instead of an entry's output.",
+    )
     client_request_id: ClientKey
     agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
     """`dmw_only`: run this turn without the host's own agent setup ("Try with DMW only",

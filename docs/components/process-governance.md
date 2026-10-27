@@ -155,6 +155,15 @@ The namespace follows Q-77. Shapes items name `dmwp:` terms, so a per-installati
 namespace would make library shapes non-portable between installations; this strengthens
 Q-77's option (b).
 
+**As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D6's terms;
+2026-10-27, awaiting acceptance).** A step or Workflow version `wfdesc:hasInput` and
+`wfdesc:hasOutput` its declared or derived inputs and outputs. Each is a `dmwp:Port` typed
+`wfdesc:Input` or `wfdesc:Output`, with `dmwp:dataKind`, `dmwp:required`,
+`dmwp:defaultValue` and, for a Workflow input, `dmwp:destination`. `dmwp:valueKind` is a
+subproperty of `dmwp:dataKind` and written with it. Binding inputs are not
+`p-plan:hasInputVar`, so PG-3's slot-wiring shapes see only slots. What needs pins
+resolved is written with the content version (PG-2). D6's shapes come after acceptance.
+
 ### PG-2 · The process graph is derived per content version
 
 `process_graph(items, library versions, vocabulary, iri base, curators) → N-Triples` is a

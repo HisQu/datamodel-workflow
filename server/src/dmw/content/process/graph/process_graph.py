@@ -6,7 +6,8 @@ same bytes. Derived data, never stored as truth; the service caches it.
 
 Each version's own triples come from `item_triples.py` (cached per blob by the caller);
 this adds what depends on the content version: the module every item is in, the curators
-of its kind, and the pinned closure of library items (PG-5) with their modules. The
+of its kind, the pinned closure of library items (PG-5) with their modules, and the
+declared inputs and outputs that need pins resolved (`declaration_triples.py`). The
 project's own module is a `dmwp:Library` if its bindings say so, else a `dmwp:Project`;
 a module it pins is a `dmwp:Library`, and the project `dmwp:dependsOn` that version. The
 change context names the item versions a change set touches, so shapes tell new problems
@@ -25,6 +26,7 @@ from dmw.content.process.bindings import (
     module_of,
     project_bindings_of,
 )
+from dmw.content.process.graph.declaration_triples import pinned_declaration_statements
 from dmw.content.process.graph.item_triples import item_version_quads
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.kernel.rdf import Quad, canonical_n_triples
@@ -90,6 +92,14 @@ def process_graph(
     quads.extend(
         Quad(module, DMWP.term("dependsOn"), iris.collection_version(pinned), graph)
         for pinned in _pinned_libraries(graph_input.versions)
+    )
+    closure = (
+        *graph_input.versions,
+        *(version for library in graph_input.libraries for version in library.versions),
+    )
+    quads.extend(
+        Quad(subject, predicate, object_, graph)
+        for subject, predicate, object_ in pinned_declaration_statements(closure, iris)
     )
     return canonical_n_triples(quads)
 

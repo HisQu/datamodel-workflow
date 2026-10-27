@@ -211,6 +211,7 @@ async def request_turn(thread_id: str, body: RequestTurnBody, caller: Caller) ->
         step_key=body.step_key,
         step=VersionRef.parse(body.step) if body.step is not None else None,
         input_entries=body.input_entries,
+        input_values=body.input_values,
         client_key=body.client_request_id,
         actor=caller.principal.user_id,
         agent_setup=body.agent_setup,

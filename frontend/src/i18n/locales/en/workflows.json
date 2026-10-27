@@ -139,6 +139,8 @@
     },
     "skills_one": "{{count}} skill, read on demand",
     "skills_other": "{{count}} skills, read on demand",
+    "stepPage": "The step's definition",
+    "stepPageNamed": "Open the step {{name}}",
     "toggle": "Resources and context",
     "tool": {
       "builtIn": "Built-in tool {{tool}}, run by the server.",
@@ -205,6 +207,7 @@
       "mayCall": "May call",
       "prompt": "Prompt",
       "reads": "Reads",
+      "skills": "Skills",
       "starts": "Starts",
       "tool": "Tool",
       "version": "Version",
@@ -212,13 +215,7 @@
     },
     "list": "{{first}} and {{last}}",
     "needs": "Needs {{needs}}.",
-    "open": "Open",
-    "openNamed": "Open {{name}}",
-    "openOntology": "Open the ontology",
-    "openOntologyNamed": "Open the ontology that {{name}} reads",
     "openPrompt": "Open the prompt",
-    "openStep": "Open the step",
-    "openStepNamed": "Open the step {{name}}",
     "promptVersion": "prompt {{version}}",
     "proposes": "proposes “{{name}}” for review",
     "render": {"numbered_segments": "in numbered segments", "plain": "as plain text"},
@@ -229,8 +226,8 @@
       "thread": "Thread session: earlier turns stay in its context."
     },
     "shortenedFirst": "Shortened first: {{inputs}}.",
-    "skills_one": "{{count}} skill.",
-    "skills_other": "{{count}} skills.",
+    "skillNumbered": "Skill {{number}}",
+    "skillUse": {"offered": "offered", "requested": "requested"},
     "start": {"automatic": "Automatically", "on_request": "On request"},
     "stepVersion": "step version {{version}}",
     "termFilter": {
@@ -277,11 +274,19 @@
     "nothingToAdd": "The draft has no changes yet.",
     "open": "Edit",
     "openSubWorkflow": "Open the sub-workflow",
-    "palette": "Palette",
-    "paletteFilter": "Filter steps and Workflows",
     "paletteHint": "Drag onto the main row or the inputs lane above it, or use the buttons. A Workflow becomes a sub-workflow.",
-    "paletteSteps": "Steps",
-    "paletteWorkflows": "Workflows",
+    "picker": {
+      "empty": "There are no steps to add yet.",
+      "gives": "Gives",
+      "groups": {"own": "This project", "workflows": "Workflows, as sub-workflows"},
+      "library": "Library: {{name}}",
+      "loading": "Reading the steps this project can use…",
+      "noMatch": "No step matches the search.",
+      "nothing": "nothing",
+      "search": "Search by name or type",
+      "takes": "Takes",
+      "title": "Add a step"
+    },
     "problemChip_one": "{{count}} problem",
     "problemChip_other": "{{count}} problems",
     "problemsNotice": "The draft has problems. It can still go into a change set as work in progress; the review shows them.",
@@ -325,17 +330,39 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out"
   },
+  "index": {
+    "intro": "Choose a Workflow in the sidebar. Its view shows the steps it runs; Resources and context there shows what each step reads, with links to the prompts, label lists and artifacts.",
+    "new": "Make something new",
+    "newHint": "A step, skill, artifact or label list opens its form; a Workflow, prompt or tool is written with the agent. Each is proposed in a change set for review."
+  },
   "legend": {
-    "label": "What the lines mean",
-    "onRequest": "Dotted: runs only when someone starts it",
-    "read": "Read from the project, or prepared beforehand",
-    "stepResult": "An earlier step's result, into the input it fills",
-    "then": "Then: runs next, nothing passed"
+    "help": "What each mark means",
+    "label": "What the marks mean",
+    "meanings": {
+      "dataType": "What the port takes or gives, such as Text or Annotations, in words. \"Type not declared\" means the step's definition names none.",
+      "optional": "The step can run without a value for this input.",
+      "passesResult": "An earlier step's output fills this input. The line carries a value.",
+      "readsSaved": "A saved or prepared input from the band above fills this input. It is still data.",
+      "required": "A value must be there before the step can run. A default can provide it.",
+      "then": "This step follows that step. The line passes no value.",
+      "unused": "Nothing in this Workflow uses this output. The output is not missing, and the step is not optional.",
+      "waitsForRun": "This step starts only when you choose Run. Its data lines keep their own style."
+    },
+    "rule": "Circles are ports. Arrows show direction. Crossings do not connect. Run states use labelled badges.",
+    "samples": {
+      "dataType": "Data type",
+      "optional": "Optional input",
+      "passesResult": "Passes a result",
+      "readsSaved": "Reads a saved input",
+      "required": "Required input",
+      "then": "Then",
+      "unused": "Output not used later",
+      "waitsForRun": "Waits for Run"
+    }
   },
   "library": {
     "empty": "This project has no Workflows yet. Save one from a Thread, or propose one in a change set.",
     "filter": "Filter Workflows",
-    "intro": "Workflows and the steps, prompts and tools they use.",
     "loading": "Loading Workflows…",
     "noMatch": "No Workflow matches the filter."
   },
@@ -345,6 +372,18 @@
     "builtInTool": "Built-in tool {{tool}}",
     "collapse": "Collapse",
     "collapseNamed": "Collapse {{name}}",
+    "dataKinds": {
+      "boolean": "Yes or no",
+      "corpus": "Corpus",
+      "document": "Document",
+      "document_set": "Document set",
+      "enum": "One of set values",
+      "integer": "Whole number",
+      "model": "Model",
+      "number": "Number",
+      "segment": "Segment",
+      "string": "Text value"
+    },
     "expand": "Expand",
     "expandNamed": "Expand {{name}}",
     "facts": {
@@ -396,17 +435,22 @@
     "madeBy": "Made by “{{workflow}}”",
     "madeByHand": "Made by hand",
     "number": "Step {{number}}",
-    "onRequest": "On request",
+    "onRequest": "Waits for Run",
     "openProducer": "Workflow",
     "openProducerNamed": "Open the Workflow that makes {{name}}",
     "openProducerThread": "Thread",
     "openProducerThreadNamed": "Open the Thread that made {{name}}",
     "port": {
       "empty": "(empty)",
-      "gives": "{{name}}: gives {{kinds}}; {{used}}",
+      "needs": {
+        "optional": "Optional",
+        "required": "Required",
+        "undeclared": "Not declared whether required"
+      },
       "optional": "optional",
       "required": "required",
-      "takes": "{{name}}: takes {{kinds}}; {{need}}",
+      "typeNotDeclared": "Type not declared",
+      "typeUnion": "{{kinds}} or {{last}}",
       "unfilled": "nothing fills it",
       "unused": "no later step uses it",
       "used": "a later step uses it"

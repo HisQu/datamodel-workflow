@@ -46,11 +46,6 @@ from dmw.content.services.process.project_libraries import (
 )
 from dmw.content.services.process.run_versions import flatten_in, run_reads, run_versions
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
-from dmw.content.services.process.workflow_listing import (
-    WorkflowListing,
-    WorkflowListingEntry,
-    workflow_entries,
-)
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
@@ -364,37 +359,6 @@ class ProcessItemService(ItemResolution):
         """The library version `content_version` pins that holds this tool version, with
         every tool file it holds (connector.md TA-2); `None` for a project's own tool."""
         return await tool_library_of(self._context, self._libraries, content_version, reference)
-
-    async def list_workflows(
-        self, version: CollectionVersionRef, *, text_filter: str | None
-    ) -> WorkflowListing:
-        """The Workflows of a model version whose name or description contains the
-        filter, ignoring case."""
-        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
-        needle = text_filter.casefold().strip() if text_filter else ""
-        libraries = await self._libraries.library_versions(version)
-        modules = ((version, None), *((pin.version, pin.project_id) for pin in libraries))
-        own_bindings = await self._libraries.bindings(version)
-        named = frozenset(() if own_bindings is None else own_bindings.bindings.workflows)
-
-        def read_listing() -> WorkflowListing:
-            # Pins resolve as a run at this version resolves them, library Workflows too.
-            searched = searched_modules(self._context, version)
-            entries: list[WorkflowListingEntry] = []
-            for module_version, library in modules:
-                entries.extend(
-                    workflow_entries(
-                        self._context,
-                        searched,
-                        module_version,
-                        library,
-                        needle=needle,
-                        named=named,
-                    )
-                )
-            return WorkflowListing(version=version, workflows=tuple(entries))
-
-        return await in_worker_thread(read_listing)
 
     async def capability_overrides(
         self, version: CollectionVersionRef

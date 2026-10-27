@@ -2628,6 +2628,14 @@
           "title": "Input Digest",
           "type": "string"
         },
+        "input_values": {
+          "description": "This run's values for the step's declared inputs (ADR-0032 D7), frozen with the\nturn; each is rendered into the prompt block, so `input_digest` covers it. Absent when\nthere are none, so earlier turns keep their bytes.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/$defs/JsonValue"}
+          },
+          "title": "Input Values",
+          "type": "object"
+        },
         "kind": {"const": "turn_requested", "title": "Kind", "type": "string"},
         "limits": {"$ref": "#/$defs/TurnLimits"},
         "next_route": {
