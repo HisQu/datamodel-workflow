@@ -248,14 +248,17 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
 
     def steps(*, only_mongo: bool, tests: list[str] | None) -> list[str]:
         arguments = argparse.Namespace(only_mongo=only_mongo, tests=tests)
+        exclusions = dict(gate.OPT_IN_EXCLUSIONS)
+        if only_mongo:
+            exclusions[gate.EXCHANGE_TEST] = "host constraint: no NRESE image"
         result: list[str] = gate.plan(
             arguments,
-            "abc1234",
-            gate.ROOT / ".local" / "gate-2",
             gate_run,
             "mongo@sha256:x",
             "dmw-nrese:t",
             pytest_command,
+            exclusions,
+            with_exchange=not only_mongo,
         )
         return result
 
@@ -263,7 +266,6 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     limited = " | ".join(steps(only_mongo=True, tests=["tests/a.py"]))
 
     assert "just check" in full
-    assert "in .local/gate-2" in full
     assert "dmw-gate-0000abcd-mongo" in full
     assert "project dmw-gate-0000abcd-exchange" in full
     assert "remove exactly what carries dmw-gate-0000abcd" in full
@@ -273,6 +275,7 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     assert "disposable MongoDB" in limited
     for name, reason in gate.OPT_IN_EXCLUSIONS.items():
         assert f"exclude {name}: {reason}" in full
+    assert f"exclude {gate.EXCHANGE_TEST}: host constraint: no NRESE image" in limited
 
 
 # Spec: finding 1 requires cleanup after readiness failure and preserves both failures.
@@ -302,13 +305,13 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     monkeypatch.setattr(gate, "remove_run", remove_run)
     with pytest.raises(gate.GateError) as caught:
         gate.test_against_databases(
-            argparse.Namespace(only_mongo=False),
             tmp_path,
             ["pytest"],
             gate.Exchange("Q", "N", (), "fictional"),
             "mongo",
             "nrese",
             gate_run,
+            with_exchange=True,
         )
     assert "MongoDB was not ready" in str(caught.value)
     assert "compose cleanup failed" in str(caught.value)
@@ -326,7 +329,7 @@ def test_mongo_readiness_fails_at_once_when_the_container_stopped(
             return subprocess.CompletedProcess(argv, 0, "true\n" if running else "false\n", "")
         return subprocess.CompletedProcess(argv, 1, "", "MongoServerSelectionError")
 
-    monkeypatch.setattr(gate.subprocess, "run", docker)
+    monkeypatch.setattr(gate, "capture", docker)
     if running:
         assert gate.mongo_ready("docker", "dmw-gate-0000abcd-mongo") is False
     else:
@@ -334,47 +337,21 @@ def test_mongo_readiness_fails_at_once_when_the_container_stopped(
             gate.mongo_ready("docker", "dmw-gate-0000abcd-mongo")
 
 
-# Spec: docs-pass brief requires snapshot commands to sync their own environments,
-# even when UV_NO_SYNC is inherited or supplied explicitly; host commands retain it.
-@pytest.mark.filterwarnings("ignore:unclosed file:ResourceWarning")
-@pytest.mark.filterwarnings("ignore::pytest.PytestUnraisableExceptionWarning")
-@pytest.mark.parametrize("gate", ["common"], indirect=True)
-@pytest.mark.parametrize("explicit_env", [False, True])
-@pytest.mark.parametrize("in_snapshot", [False, True])
-def test_snapshot_commands_allow_uv_sync(
-    gate: ModuleType,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    *,
-    explicit_env: bool,
-    in_snapshot: bool,
-) -> None:
-    monkeypatch.setattr(gate, "ROOT", tmp_path)
-    monkeypatch.setenv("UV_NO_SYNC", "1")
-    cwd = tmp_path / ".local" / "gate" / "server" if in_snapshot else tmp_path
-    cwd.mkdir(parents=True, exist_ok=True)
-    environment = dict(os.environ) if explicit_env else None
-    result = gate.run(
-        [sys.executable, "-c", "import os; print(os.environ.get('UV_NO_SYNC', 'missing'))"],
-        cwd,
-        environment,
-        quiet=True,
-    )
-    assert result.strip() == ("missing" if in_snapshot else "1")
-    assert os.environ["UV_NO_SYNC"] == "1"
-    if environment is not None:
-        assert environment["UV_NO_SYNC"] == "1"
-
-
-@pytest.mark.parametrize("gate", ["common"], indirect=True)
-def test_every_snapshot_slot_counts_as_a_snapshot(
+# Spec: docs-pass brief: the snapshot syncs its own environments even when the host sets
+# UV_NO_SYNC; the gate runs uv only in the snapshot, so it drops the flag for its whole run.
+@pytest.mark.parametrize("gate", ["cli"], indirect=True)
+def test_the_gate_runs_without_the_hosts_no_sync_flag(
     gate: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    seen: list[str | None] = []
+    monkeypatch.setenv("UV_NO_SYNC", "1")
     monkeypatch.setattr(gate, "ROOT", tmp_path)
-    local = tmp_path / ".local"
 
-    for inside in ("gate", "gate/server", "gate-2/server", "gate-13"):
-        assert gate.in_snapshot(local / inside), inside
-    for outside in ("", "gate-kept", "gate.lock", "gate-x", "wt/gate"):
-        assert not gate.in_snapshot(local / outside), outside
-    assert not gate.in_snapshot(tmp_path)
+    def gate_body(*_args: object) -> int:
+        seen.append(os.environ.get("UV_NO_SYNC"))
+        return 0
+
+    monkeypatch.setattr(gate, "gate", gate_body)
+
+    assert gate.local_gate(argparse.Namespace(fleet_job=False, gta_from_fleet_input=False)) == 0
+    assert seen == [None]

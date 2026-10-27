@@ -14,6 +14,7 @@ installed with sudo or as a system package, and no shell profile or anyone's PAT
 | `bin/` | links to `uv`, `uvx`, `node`, `npm`, `npx`, `just`, and `python`/`python3` (uv's own Python) |
 | `python/` | the Python versions.toml names, installed by uv (never the host's `python3`) |
 | `uv-cache/`, `npm-cache/`, `uv-tools/`, `xdg-cache/`, `xdg-data/` | caches that DMW jobs write |
+| `gate-snapshots/` | `just gate`'s snapshot slots in fleet jobs, with their installed packages (scripts/gate_runner/fleet.py); `prune` leaves them |
 
 CI, the local setup and the fleet use the same versions; `just check` fails when a copy disagrees
 with versions.toml. To change one, edit versions.toml with the checksum from the release's own

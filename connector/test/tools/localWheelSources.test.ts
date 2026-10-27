@@ -16,7 +16,8 @@ describe.skipIf(!uvIsInstalled())("internal wheels cannot be replaced by index n
     const index = path.join(folder, "simple");
     const packageIndex = path.join(index, "embedding");
     fs.mkdirSync(local); fs.mkdirSync(packageIndex, { recursive: true });
-    const python = execFileSync("uv", ["python", "find", "--system", "3.12"], { encoding: "utf8", windowsHide: true }).trim();
+    // Any Python zips the fixture wheels; a fleet host has only the pinned one, managed by uv.
+    const python = execFileSync("uv", ["python", "find", "--system"], { encoding: "utf8", windowsHide: true }).trim();
     const makeWheel = (directory: string, name: string, marker: string, requirement = "") => {
       const file = path.join(directory, `${name}-0.5.0-py3-none-any.whl`);
       const script = `import sys, zipfile

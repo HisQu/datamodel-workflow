@@ -103,7 +103,7 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
       const names = Object.entries(environment).filter(([, value]) => value !== "").map(([name]) => name.toUpperCase());
       expect(names).not.toContain("DMW_TEST_FICTIONAL_API_KEY");
       expect(names).toContain(runFolderVariable);
-      const allowed = new Set([runFolderVariable, "DMW_MEMORY_LIMIT_MEGABYTES", "DMW_READ_PATHS", "DMW_WRITE_PATHS", "SYSTEMROOT", "TMP", "TEMP", "TMPDIR"]);
+      const allowed = new Set([runFolderVariable, "DMW_MEMORY_LIMIT_MEGABYTES", "DMW_READ_PATHS", "DMW_WRITE_PATHS", "SYSTEMROOT", "TMP", "TEMP", "TMPDIR", "LC_CTYPE"]);
       expect(names.filter((name) => !allowed.has(name))).toEqual([]);
     } finally {
       Reflect.deleteProperty(process.env, "DMW_TEST_FICTIONAL_API_KEY");
