@@ -446,3 +446,10 @@ either button, your current run continues as a branch":
 ## Hand over for the night (F11 to F40)
 
 > if no more questions please hand all the work off at the DMW Opus Orchestration agent and she can work through the night getting all of that done, and asking you in case something wasn't clear yet verbatim to come back to my initial wording and handling interpretations, no more questions during the night, i can't input on anything let her know that and i ll catch up in the morning wit you all!
+
+## The search engine is the companion's call (F31)
+
+On "Still open: only the search engine. The benchmark is still running … I'll bring you the
+numbers. Once you've chosen, I'll pass that on as well.":
+
+> And you can handle that with your subagent and make sa decision i trust you

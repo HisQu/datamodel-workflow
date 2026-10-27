@@ -880,6 +880,9 @@ MongoDB's built-in `$text` index needs no extra process but has no fuzzy matchin
 `$search` with `mongot` on the RG corpus: build time, size, memory, latency, quality, features,
 operations. The engine is decided after it.
 
+**Delegated (27 Oct).** He leaves the engine choice to the companion, decided on the benchmark.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-search-engine-is-the-companions-call-f31)
+
 **Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F32 · The connector: onboarding, a visible state, and cloud models only with permission
