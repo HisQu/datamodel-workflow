@@ -170,7 +170,7 @@ def test_a_project_seed_loads_into_a_fresh_installation(tmp_path: Path) -> None:
     """From an empty database: the server installs the DMW library while a project seed with
     its own bindings, which pin no library yet, loads into a project it made meanwhile; the
     seed then pins the DMW library itself (the RG seed's path, `just seed-rg-full`)."""
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with _installing(settings, tmp_path) as client:
             first, administrator, _, _ = _project_with_reader(client)
@@ -197,14 +197,14 @@ def test_a_project_seed_loads_into_a_fresh_installation(tmp_path: Path) -> None:
                 library["id"]: _latest(client, administrator, str(library["id"]))
             }
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def test_a_project_starts_as_its_creator_asked_after_a_restart(tmp_path: Path) -> None:
     """A start that ends before the library has loaded forgets nothing: at the next start, a
     project whose creator asked for the library starts with it on their behalf; one made
     empty stays empty (ADR-0037 D2)."""
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         # A start that never publishes a library, as one stopped during the load.
         with TestClient(application.create_app(settings)) as client:
@@ -224,7 +224,7 @@ def test_a_project_starts_as_its_creator_asked_after_a_restart(tmp_path: Path) -
             }
             assert _pins(client, administrator, made_empty) is None
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _project_seed(directory: Path) -> Path:
