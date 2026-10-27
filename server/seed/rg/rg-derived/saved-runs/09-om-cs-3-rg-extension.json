@@ -15,6 +15,9 @@
           "operation": "create"
         }
       ],
+      "library_pins": [
+        {"after": "01a15b43-52ee-7088-93ad-21fdd37f15ab", "library": "DMW library"}
+      ],
       "merge_reason": null,
       "merged": false,
       "recorded_change_set_id": "01a15b79-26a5-760a-92a5-6d5d620d67f1",

@@ -75,6 +75,9 @@
           "operation": "create"
         }
       ],
+      "library_pins": [
+        {"after": "01a15888-b441-759c-81c8-9bf60913a897", "library": "DMW library"}
+      ],
       "merge_reason": "The seed rg/items, loaded by dmw-seed-processes.",
       "merged": true,
       "recorded_change_set_id": "01a15888-b441-759c-81c8-9bf60913a897",
@@ -91,6 +94,9 @@
           "kind": "artifact",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a15888-b441-759c-81c8-9bf60913a897", "library": "DMW library"}
       ],
       "merge_reason": "Guideline rebuilt from the RG core label list and the core ontology 0.1.0.",
       "merged": true,
@@ -109,6 +115,9 @@
           "operation": "create"
         }
       ],
+      "library_pins": [
+        {"after": "01a15888-b441-759c-81c8-9bf60913a897", "library": "DMW library"}
+      ],
       "merge_reason": "The vendor documents 200,000 tokens; Claude Code does not report it.",
       "merged": true,
       "recorded_change_set_id": "01a15888-c471-7387-a9df-fa9fd2f6710d",
@@ -125,6 +134,9 @@
           "kind": "capability_overrides",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a15888-b441-759c-81c8-9bf60913a897", "library": "DMW library"}
       ],
       "merge_reason": "Overrides match the agent's own name (@agentclientprotocol/claude-agent-acp), not the connector's ID for it.",
       "merged": true,
@@ -161,6 +173,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a15888-b441-759c-81c8-9bf60913a897", "library": "DMW library"}
+      ],
       "merge_reason": "Merged as the first RG modelling example. Note for the ontology team: hasParticipation is widened from events to states; Petition, Death, Vacancy, hasDate and locatedIn are new and need review against the historians' taxonomy.",
       "merged": true,
       "recorded_change_set_id": "01a15888-ca51-749a-999b-14cf348b867f",
@@ -178,6 +193,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a15888-b441-759c-81c8-9bf60913a897", "library": "DMW library"}
+      ],
       "merge_reason": "Project configuration: Codex's context size from its own model catalogue; needed for steps that require context_tokens.",
       "merged": true,
       "recorded_change_set_id": "01a1588c-1c28-7185-a46a-905fea8993dd",
@@ -194,6 +212,9 @@
           "kind": "artifact",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a15896-7256-77d4-a1be-7d341870a7cf", "library": "DMW library"}
       ],
       "merge_reason": "Task 0 of the RG campaign: reuse-first dmw-authoring, Process modelling conventions (GW-0), module guidance. Audited by the curator against campaign.md.",
       "merged": true,
@@ -218,6 +239,9 @@
           "operation": "create"
         }
       ],
+      "library_pins": [
+        {"after": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87", "library": "DMW library"}
+      ],
       "merge_reason": "First task, part A: corpus context and term properties as bound project data; neutral generic prompts. Audited against campaign.md.",
       "merged": true,
       "recorded_change_set_id": "01a158b0-3cd7-73f6-a7f1-a7fce1edfa87",
@@ -235,6 +259,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a158ba-27ee-72aa-aa4f-c91c13977c86", "library": "DMW library"}
+      ],
       "merge_reason": "Corpus description describes the corpus, not the sample the author read.",
       "merged": true,
       "recorded_change_set_id": "01a158bb-4984-745e-935e-96d98e9b0603",
@@ -251,6 +278,9 @@
           "kind": "artifact",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a158ba-27ee-72aa-aa4f-c91c13977c86", "library": "DMW library"}
       ],
       "merge_reason": "Guideline rebuilt by the binding-driven renderer.",
       "merged": true,
@@ -287,6 +317,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a158ba-27ee-72aa-aa4f-c91c13977c86", "library": "DMW library"}
+      ],
       "merge_reason": "Withdraw the historical modelling run of RG 6 10600302: its document changed in the reviewed source update (RG_data 335bd2dc); the campaign re-models from the core on the new text.",
       "merged": true,
       "recorded_change_set_id": "01a158c2-c850-74f7-a3c0-be5ad35b6e8d",
@@ -303,6 +336,9 @@
           "kind": "artifact",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a158ba-27ee-72aa-aa4f-c91c13977c86", "library": "DMW library"}
       ],
       "merge_reason": "Corpus description: notices within a regest after the source update.",
       "merged": true,
@@ -326,6 +362,9 @@
           "kind": "artifact",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
       ],
       "merge_reason": "Term candidates before the proposal: core terms and the historians' taxonomy (reference only), verified by digest.",
       "merged": true,
@@ -361,6 +400,9 @@
           "kind": "ontology_module",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
       ],
       "merge_reason": "Modelling RG 3 10300058 (new source): first core extension of the campaign, audited.",
       "merged": true,
@@ -488,6 +530,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
+      ],
       "merge_reason": "Modelling RG 5 10500240 (new source), rebased on entry 1's terms, audited.",
       "merged": true,
       "recorded_change_set_id": "01a15917-81b0-7269-a690-bb27125c4665",
@@ -553,6 +598,9 @@
           "kind": "competency_question",
           "operation": "create"
         }
+      ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
       ],
       "merge_reason": "Competency-question run (held back until the prompts were binding-driven): one general question merged.",
       "merged": true,
@@ -666,6 +714,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
+      ],
       "merge_reason": "Modelling RG 7 10700441 (new source), rebased; one naming item open for review.",
       "merged": true,
       "recorded_change_set_id": "01a1591f-6215-75f1-9b13-1f982963a503",
@@ -756,6 +807,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
+      ],
       "merge_reason": "Modelling RG 9 10905046 (new source), rebased; one naming item open for review.",
       "merged": true,
       "recorded_change_set_id": "01a1592a-fc1f-754c-bed3-a017fc68c1d4",
@@ -832,6 +886,9 @@
           "operation": "create"
         }
       ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
+      ],
       "merge_reason": "Starter example set: modelling (four entries, new source).",
       "merged": true,
       "recorded_change_set_id": "01a15930-b472-769b-9dd4-f6db73a2a9f9",
@@ -848,6 +905,9 @@
           "kind": "artifact",
           "operation": "create"
         }
+      ],
+      "library_pins": [
+        {"after": "01a158ba-27ee-72aa-aa4f-c91c13977c86", "library": "DMW library"}
       ],
       "merge_reason": "Reviewed annotations of a starter example entry (new source).",
       "merged": true,
@@ -866,6 +926,9 @@
           "operation": "create"
         }
       ],
+      "library_pins": [
+        {"after": "01a158ba-27ee-72aa-aa4f-c91c13977c86", "library": "DMW library"}
+      ],
       "merge_reason": "Reviewed annotations of a starter example entry (new source).",
       "merged": true,
       "recorded_change_set_id": "01a158e2-12e4-70c9-bbd3-186c46fe073d",
@@ -883,6 +946,9 @@
           "operation": "create"
         }
       ],
+      "library_pins": [
+        {"after": "01a158ba-27ee-72aa-aa4f-c91c13977c86", "library": "DMW library"}
+      ],
       "merge_reason": "Reviewed annotations of a starter example entry (new source).",
       "merged": true,
       "recorded_change_set_id": "01a158e3-7317-77e0-85bb-4d83c45b51e0",
@@ -899,6 +965,9 @@
           "kind": "artifact",
           "operation": "create"
         }
+      ],
+      "library_pins": [
+        {"after": "01a158ba-27ee-72aa-aa4f-c91c13977c86", "library": "DMW library"}
       ],
       "merge_reason": "Reviewed annotations of a starter example entry (new source).",
       "merged": true,
@@ -941,6 +1010,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
+      ],
       "merge_reason": "Rename two classes before anything else references them.",
       "merged": true,
       "recorded_change_set_id": "01a1597f-765e-73a1-9b0e-563eb99c05b0",
@@ -957,6 +1029,9 @@
           "kind": "label_list",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a15988-8574-73ca-953e-b668325bdebb", "library": "DMW library"}
       ],
       "merge_reason": "Labels for the classes merged today, so the guideline shows their trigger forms.",
       "merged": true,
@@ -975,6 +1050,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a15988-8574-73ca-953e-b668325bdebb", "library": "DMW library"}
+      ],
       "merge_reason": "Guideline with trigger examples for the merged classes.",
       "merged": true,
       "recorded_change_set_id": "01a15990-f728-7227-9f66-7aca0af06003",
@@ -992,6 +1070,9 @@
           "operation": "create"
         }
       ],
+      "library_pins": [
+        {"after": "01a15988-8574-73ca-953e-b668325bdebb", "library": "DMW library"}
+      ],
       "merge_reason": "First RG shapes (the semantic gate, ADR-0021).",
       "merged": true,
       "recorded_change_set_id": "01a1598c-b680-752b-9a76-66a323fe65d0",
@@ -1008,6 +1089,9 @@
           "kind": "artifact",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a1599f-b9b2-73ec-aa88-6ae6a025f846", "library": "DMW library"}
       ],
       "merge_reason": "Term candidates: each reference vocabulary's own trigger properties.",
       "merged": true,

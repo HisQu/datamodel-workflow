@@ -165,7 +165,7 @@ def _intangibles_case(every: int | None) -> ParityCase:
 @cache
 def _rg_core_history() -> dict[str, tuple[str, bytes]]:
     """Each item of the first RG history file at its last version: kind and bytes."""
-    history = json.loads((RG / "rg-derived" / "history" / "2b8326c0d4ba.json").read_bytes())
+    history = json.loads((RG / "rg-derived" / "history" / "01-2b8326c0d4ba.json").read_bytes())
     current: dict[str, tuple[str, bytes]] = {}
     for change_set in history["change_sets"]:
         for item in change_set["items"]:

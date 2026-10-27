@@ -9,6 +9,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a15888-b441-759c-81c8-9bf60913a897", "library": "DMW library"}
+      ],
       "merge_reason": "Guideline rebuilt from the RG core label list and the core ontology 0.1.0.",
       "merged": true,
       "recorded_change_set_id": "01a15818-df7c-71c8-a10e-a012895484c9",

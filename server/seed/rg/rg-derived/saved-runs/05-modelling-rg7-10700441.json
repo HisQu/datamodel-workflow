@@ -75,6 +75,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
+      ],
       "merge_reason": null,
       "merged": false,
       "recorded_change_set_id": "01a158fc-62a3-7238-96c6-b62f106f28ee",
@@ -212,6 +215,9 @@
           "kind": "ontology_module",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a158e4-8b4f-72ba-bf04-85f49da29fba", "library": "DMW library"}
       ],
       "merge_reason": "Modelling RG 7 10700441 (new source), rebased; one naming item open for review.",
       "merged": true,

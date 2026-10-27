@@ -45,6 +45,9 @@
           "operation": "create"
         }
       ],
+      "library_pins": [
+        {"after": "01a15b43-52ee-7088-93ad-21fdd37f15ab", "library": "DMW library"}
+      ],
       "merge_reason": "OM-CS-1 of the RG ontology move: Daniel Motz's six module files at d084bada, unchanged (triples equal the files, 1,908 in all), pinned in Upstream ontology modules and bound to upstream_modules. All checks pass; no AL finding on pinned terms (OMQ-8). OMQ-1 (a), decided provisionally 2026-10-20 by the orchestrator, awaiting Johannes.",
       "merged": true,
       "recorded_change_set_id": "01a15b45-df95-75d1-b69f-7ecb6382276e",
@@ -61,6 +64,9 @@
           "kind": "ontology_module",
           "operation": "create"
         }
+      ],
+      "library_pins": [
+        {"after": "01a15b43-52ee-7088-93ad-21fdd37f15ab", "library": "DMW library"}
       ],
       "merge_reason": "OM-CS-2 of the RG ontology move: the bridge keeps the 59 old-core terms readable, deprecated and mapped (32 equivalences, 44 replacements; 6 held for OMQ-7). Declares no class or property; consistent under OWL 2 RL. OMQ-11 (a), decided provisionally 2026-10-20 by the orchestrator, awaiting Johannes.",
       "merged": true,
@@ -91,6 +97,9 @@
           "operation": "replace"
         }
       ],
+      "library_pins": [
+        {"after": "01a15b43-52ee-7088-93ad-21fdd37f15ab", "library": "DMW library"}
+      ],
       "merge_reason": "OM-CS-4, first part, of the RG ontology move: the trigger role is skos:altLabel (OMQ-5 (a)), with the old rg:stringInRG and rg:stringInRGX kept until OM-CS-7; examples and notes add RGO's IAO usage example and skos:scopeNote. 15 of the 30 labels repointed onto FCO and RGO per the mapping, keys kept; 15 keep their old term until the RG extension (OMQ-3) and OMQ-7 are decided. Conventions rewritten for FCO, FCX and RGO and Daniel's extraction guide. Decided provisionally 2026-10-20 by the orchestrator, awaiting Johannes.",
       "merged": true,
       "recorded_change_set_id": "01a15b4f-6ee7-77fd-9a31-2136e89d9d46",
@@ -107,6 +116,9 @@
           "kind": "artifact",
           "operation": "replace"
         }
+      ],
+      "library_pins": [
+        {"after": "01a15b43-52ee-7088-93ad-21fdd37f15ab", "library": "DMW library"}
       ],
       "merge_reason": "OM-CS-4 follow-up: the RG modelling conventions name the dmwt: namespace of the alignment annotations; the OM-CS-3 agent had to ask for it.",
       "merged": true,
