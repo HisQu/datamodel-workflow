@@ -11,7 +11,7 @@ run at that version reads them (PG-5). The rules of what fits are in
 - `prepare(intent)`: the eligible Workflows, each with its inputs, their values and value
   sources (D4, without presets), its readiness, the reasons Run is disabled, and its start
   form as JSON Schema (F28, F31). A Workflow the intent names is prepared even when it is
-  not eligible, so its reasons say why.
+  not eligible, so its reasons say why, but only one the project can use at the version.
 """
 
 from __future__ import annotations
@@ -29,7 +29,6 @@ from dmw.content.process.declarations.fitting import (
 )
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
-from dmw.content.process.workflows import WorkflowContent
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.process_listing import (
     ListedModule,
@@ -40,10 +39,8 @@ from dmw.content.services.process.process_listing import (
     WorkflowListingEntry,
     step_entries,
     workflow_entries,
-    workflow_entry,
 )
 from dmw.content.services.process.project_libraries import searched_modules
-from dmw.content.services.process.run_versions import definition_reader
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -172,27 +169,18 @@ class ProcessContractService:
     async def _workflow_entry(
         self, version: CollectionVersionRef, reference: VersionRef
     ) -> WorkflowListingEntry:
-        """A Workflow version as the project reads it at `version`: one it lists, or one
-        its pins reach, such as a Thread's bound version."""
+        """The named Workflow version, only if the project can use it at `version`: one of
+        its own or of the library versions it pins there, as `list_workflows` lists them.
+        Anything else, such as a library's draft or later version, is not found."""
         listing = await self.list_workflows(version, text_filter=None)
         listed = next((entry for entry in listing.workflows if entry.reference == reference), None)
-        if listed is not None:
-            return listed
-
-        def read_entry() -> WorkflowListingEntry:
-            searched = searched_modules(self._context, version)
-            workflow = definition_reader(searched, self._context.item_files)(reference)
-            if not isinstance(workflow, WorkflowContent):
-                raise DmwError(
-                    ErrorCode.RESOURCE_NOT_FOUND,
-                    "No Workflow version this project can use matches this reference.",
-                    details={"resource_kind": "workflow", "reference": str(reference)},
-                )
-            return workflow_entry(
-                self._context, searched, reference, workflow, library=None, runs_in_project=True
+        if listed is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "No Workflow version this project can use matches this reference.",
+                details={"resource_kind": "workflow", "reference": str(reference)},
             )
-
-        return await in_worker_thread(read_entry)
+        return listed
 
     async def _scope(self, version: CollectionVersionRef) -> ListingScope:
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)

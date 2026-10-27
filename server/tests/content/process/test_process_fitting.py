@@ -23,9 +23,14 @@ from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.model import OutputDeclaration, WorkflowInputDeclaration
 from dmw.content.process.value_kinds import ScalarDataKind, SubjectDataKind, ValueKind
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.public.project import CreateItem
 from dmw.content.services.process.process_contracts import PrepareIntent
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import UserId
 from dmw.kernel.refs import VersionRef
+from tests.content.fictional_definitions import new_reference
 from tests.content.process.test_project_libraries import fictional_library, pinning_project
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -141,3 +146,36 @@ async def test_prepare_offers_a_library_workflow_from_a_document(
     assert (await contracts.prepare(intent((), None))).workflows == ()
     (picked,) = (await contracts.prepare(intent((), flow))).workflows
     assert [reason.code for reason in picked.readiness.reasons] == [DisabledCode.MISSING_CONTEXT]
+
+
+@pytest.mark.asyncio
+async def test_prepare_names_no_workflow_of_a_library_draft(
+    content_module: ContentModule,
+) -> None:
+    """A reader of the project must not see a Workflow the library stores after the pinned
+    commit, here a draft, through `prepare` (JD-2, M-3)."""
+    library, version, _annotate, flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, version)
+    latest = await content_module.project_content.latest_version(project)
+    pinned_flow = await content_module.process_items.open_workflow(VersionRef.parse(flow))
+    draft_flow = pinned_flow.model_copy(update={"name": "Fictional draft Workflow"})
+    draft = await content_module.project_change_sets.propose_change_set(
+        project_id=library,
+        title="Fictional draft",
+        edits=[CreateItem(draft_flow)],
+        actor=UserId.generate(),
+        admit_pins=admit_any_pins,
+    )
+    drafted = new_reference(draft, ProjectItemKind.WORKFLOW, draft_flow.name)
+
+    with pytest.raises(DmwError) as refused:
+        await content_module.process_contracts.prepare(
+            PrepareIntent(
+                version=latest,
+                available=(),
+                wanted_output=None,
+                workflow=VersionRef.parse(drafted),
+                values={},
+            )
+        )
+    assert refused.value.code is ErrorCode.RESOURCE_NOT_FOUND
