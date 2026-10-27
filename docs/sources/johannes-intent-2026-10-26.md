@@ -919,3 +919,30 @@ On the assessment's "how you could have saved time" table (GTA for provider loop
 > Can you check if we not already had that covered with v1, so i don'T redo thigns we had already   (on the GitHub App and the signing key)
 >
 > ok   (on keeping the old demo Threads settled)
+
+
+## Answers to the open-decisions list (27 Oct, evening)
+
+> (StepUse keeps its identifier, label "workflow step") take recommendation yes
+>
+> (example cut-off a–d) yes
+>
+> (installation self-merge) i would think we self merge on top of it in our own namespace for that project right, we don'T just add to the same namespace. How do we currently manage and support modualr ontologies, the latest work on v1. already covered that, would be good if its not lost
+>
+> (ADR-0032 accepted; "Shown as Document; only Annual report fits") Yes :)
+>
+> (roadmap order) not sure what that means? explain!
+>
+> (FR-MODEL-6: DMW forms plus agents for editing, Protégé for viewing, no round trip) yes
+>
+> (full reasoning) i hope we do thevalidation pipeline in the end through reasoning and then shacl right? What is the state there? what workflows have we built and what do we support? What woudl Robot do here for us?
+>
+> (uncertainty after the MVP, specified now) ye after the MCP and specified is fine, what would that actually be for us? I think there is many approaches for this an its hard to do directly so we will need more research on that front
+>
+> (SSSOM) What does that mean?
+>
+> (rights and identifiers) Ok how does that look?
+>
+> (ledger session tomorrow) ok
+>
+> (reuse v1's GitHub App) Uff i don'T know what v1s hisqu app is?! explai nthis
