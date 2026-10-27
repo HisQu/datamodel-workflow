@@ -967,3 +967,48 @@ On whether Claude Code and Codex keep coming bundled with the connector:
 On the test-database lifecycle package (one launcher, reuse instead of re-create, fleet admission, stopgaps retired on evidence; RM-3 probe first), right after the next batch:
 
 > yes go
+
+
+## Roadmap, storage, agent download, decision register, vocabulary (27 Oct, late evening)
+
+On phase 1 after the waste package (one owner per fact, generated API contracts, the official MCP library, model calls through GTA):
+
+> yes
+
+On keeping MongoDB with no migration now and separating storage code later, step by step:
+
+> I would have expected we still have a DBConnectorAPI package like the old one that had its own repo even, so that its a clean separation
+>
+> -> can we do that now already? After all it follows the modular design patterns we need, and we should be making this possible without split brain where logic sits at two places at once, by having it jsut be a clean interface to the MongoDB API once, no repeated structural setups of how the data looks like
+>
+> Can you give me some inisghts of what actually lives in the MongoDB today and what not. And explain why and what, and also check if there is thigns that should be better put to the mongoDB and thigns taht should come out of it instead, based on the overal system architecture
+
+On the bundled agent programs downloading only when the person presses Download:
+
+> Yes, it should come at the same place as the connector and be an opt out, so people can opt out of downloading it with the connector, does that make sense? Maybe even detecting if they already installed them beforehand to set the right default to not download then isntead (only if that is feasable, jsut check so we can make it as easy as possible for non tech savy users)
+
+On dropping the unmerged decision register of 26 Oct:
+
+> Yes drop it now that we have Lords, we jsut make sure the agnets itself know that Lords Command exists
+
+On going through the process vocabulary rework:
+
+> I can do it with the DMW Grillign agent now in 10 minutes or so
+
+
+## Lords Command: DMW runs its own, on a shared core (27 Oct, late evening)
+
+On DMW's Lords setup being installed and run by OWL-RS's lane:
+
+> i did not setup lords, i asked you to have your own lords setup, why are you sharing one wit hOWL RS i sasked to learn from her not use her lords setup. Is that not clean? Please explain
+
+> no you don't build your own. its just Lords as a repo as a tooling thing, you can download and set up yourself, nk?
+> explain how this works for you now and why this is not as requested, check where the intent was missmatched
+
+On one private stack file holding every project's part:
+
+> Ok that s a major design flaw. i Suspected a core that is shared and each project has its own namespace and workspace separate on top not leaking into the other workspaces, so they can make their own rules. Can you make sure that is getting set up?
+
+On the editor-tools rule:
+
+> I mean it should not be a hard rule, after all it should only prevent problems so it must be moe a rule of thumb that is guiding rather than restricting

@@ -734,3 +734,30 @@ instead.":
 On the orchestrator's note that the next demo (batches 6 and 7) is ready until 23:00 Berlin:
 
 > we ll do that tmr mornign i am tired sorry you can tell it to shut it down for now if its not alreadyh appened i ll wait until the other work has been folded in
+
+## The vocabulary rework: review the whole file against the standards (27 Oct, late evening)
+
+On the first vocabulary question ("What is a "Port", and how does it connect to the outside
+vocabularies?", options A to C):
+
+> let me know if i can review the Demo with you
+>
+> because the vocabulariy thign is a bit weird i would like to just review the ttl file, reviewing thigns only on their own is a bit weird, i don'T know what vocabularies are out there, what alrady agreed upon standard vocabularie s are there in the ontology world for these kidns of strctures and what do we align to, what would be the industry standard way for such a tool like we have
+
+## Demo round 3 (27 Oct, late evening): the project list (F62 onward)
+
+With a screenshot of the Projects page (DMW, RG library marked "Current", RG; New project…):
+
+> also what is the differenceb etween RG library and RG
+
+On the companion's claim "Our own is right, as long as it stays small. No existing vocabulary covers what makes DMW DMW: versioned, reviewed library items; pins on exact versions; lifecycle states (Draft through Withdrawn); project bindings; change sets; our data kinds, such as text units, term cards and documents with segments.":
+
+> Is that so? So there is no such thing out there? I think we sent off some esearch earlier on this and there are plenty of tools that do something similar, just so i know those tools and what vocabularies there are can you check for those research reports (they must have gone to the DMW orchestrator some time around 17:30-18:35 or so in between there)
+
+On "A Workflow is a plan. A Thread's run is an event, prov:Activity, with what was used, who did it and when. The file rightly has no run classes. When DMW exports what a Thread actually did, it uses PROV-O directly (prov:used, prov:wasGeneratedBy, prov:wasAssociatedWith) rather than inventing its own terms.":
+
+> Is that correct? Compare the two in nature more intensly, is a Thread not a multitude of activities, or does one activity split into multiple, a Thread is an instantiated plan in my mind, i don'T really get your saying here, is a workflow really the same as a plan? is that some subclass property here or how is the conenction you make
+
+On "A reusable definition versus its place in a workflow (P-Plan, CWL). A step definition is reused, and a "workflow step" places it at one position in one Workflow. We already separate them (Step versus StepUse); the labels just need to say so.":
+
+> And steps, do they count also Tool steps, or just human or agent steps, what is a step exactly in our case, is that not an activity?
