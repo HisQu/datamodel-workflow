@@ -837,3 +837,12 @@ On Q-OS-4, contested reference items:
 On Q-OS-5, accepted examples as a signal:
 
 > I would say so yes, but also with the cut off deprecation way for older versions or not renewed examples like we had in v1, ask me about it if you don'Ät udnerstand what i mean
+
+
+## Step back: Sol insights and less code (27 Oct, evening)
+
+> i feel like you should take a more general approach and let sol reviewers give you insights where you can actualyl improve instead of pushign more and more on top, we need to go back to waht we learned about the process take a big inhale, exhale and look at the Lords Commands stack to remidn us that we actually want to strive for less complicated code not fixing thigns by adding more
+
+> we have our own memories and so on on Lords Command no?
+
+> Backbone for Skills and Memories
