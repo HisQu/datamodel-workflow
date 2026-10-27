@@ -22,6 +22,8 @@ import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../
 import { useCorpusSelection } from "../../sources/corpus/corpusSelectionContext";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { versionLabel } from "../data/versionLabels";
+import { labelOf, useVersionLabels } from "../../versions/labels/useVersionLabels";
+import { versionOptionText } from "../../versions/labels/versionText";
 import { BESIDE_SOURCE_QUERY } from "../beside/besidePanes";
 import EntriesSection from "./EntriesSection";
 import { entryBindings } from "./entrySelection";
@@ -75,6 +77,8 @@ function StartThreadForm({ projectId, subject, workflow, onClose, entries, onEnt
   const loadVersions = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
   const { state: versions, reload } = useLoad(loadVersions);
   const [chosenCommit, setChosenCommit] = useState<string | null>(null);
+  // The project content's labels in place of commits (ADR-0033 D1); P2's start view replaces this dialog.
+  const labels = useVersionLabels(projectId, { itemVersions: [], collectionVersions: versions.status === "loaded" ? versions.value.map((version) => version.reference) : [] });
 
   if (versions.status !== "loaded") return <LoadStatus state={versions} loadingLabel={t("threads.start.loadingVersions")} onRetry={reload} />;
   const newest = versions.value[0];
@@ -87,11 +91,15 @@ function StartThreadForm({ projectId, subject, workflow, onClose, entries, onEnt
       <Field label={t("threads.start.modelVersion")}>
         {(control) => (
           <select {...control} className={FORM_SELECT_CLASS} value={commit} onChange={(event) => { setChosenCommit(event.target.value); }}>
-            {versions.value.map((version, index) => (
-              <option key={version.commit} value={version.commit}>
-                {versionLabel(version, index === 0 ? [t("threads.start.newest")] : [], i18n.resolvedLanguage)}
-              </option>
-            ))}
+            {versions.value.map((version, index) => {
+              const tags = index === 0 ? [t("threads.start.newest")] : [];
+              const label = labelOf(labels, version.reference);
+              return (
+                <option key={version.commit} value={version.commit}>
+                  {label === null ? versionLabel(version, tags, i18n.resolvedLanguage) : versionOptionText(t, null, label, tags, i18n.resolvedLanguage)}
+                </option>
+              );
+            })}
           </select>
         )}
       </Field>

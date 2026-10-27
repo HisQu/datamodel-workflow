@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Review } from "../../../api/content/reviewDecoders";
+import { NO_CHANGED_BUMPS } from "../../versions/merge/versionConfirmation";
 import { actionAvailable, actionReady, offeredActions, primaryAction } from "./decisionRules";
 import { fictionalReview } from "./reviewFixtures";
 import { INITIAL_REVIEW_PAGE_STATE, reviewPageReducer } from "./reviewPageState";
 
 const loaded = reviewPageReducer(INITIAL_REVIEW_PAGE_STATE, { type: "headLoaded", head: "h1" });
 const acknowledged = reviewPageReducer(loaded, { type: "acknowledgementChanged", acknowledged: true });
-const typed = (comment: string, note = "") => ({ comment, note, releaseNote: "", versionBump: null });
+const typed = (comment: string, note = "") => ({ comment, note, changeLine: "", bumps: NO_CHANGED_BUMPS });
 
 function inState(state: Review["changeSet"]["state"], overrides: Partial<Review> = {}): Review {
   const review = fictionalReview(overrides);

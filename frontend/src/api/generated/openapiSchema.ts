@@ -11922,6 +11922,13 @@ export interface components {
             reasons: components["schemas"]["ChangeReason"][];
             /** Removed */
             removed: boolean;
+            /**
+             * Versions By Bump
+             * @description What each choice the person merging may make would give; empty for a new or removed item.
+             */
+            versions_by_bump: {
+                [key: string]: string;
+            };
         };
         /**
          * SubjectRendering

@@ -13572,7 +13572,14 @@
             "title": "Reasons",
             "type": "array"
           },
-          "removed": {"title": "Removed", "type": "boolean"}
+          "removed": {"title": "Removed", "type": "boolean"},
+          "versions_by_bump": {
+            "additionalProperties": {"type": "string"},
+            "description": "What each choice the person merging may make would give; empty for a new or removed item.",
+            "propertyNames": {"$ref": "#/components/schemas/VersionBump"},
+            "title": "Versions By Bump",
+            "type": "object"
+          }
         },
         "required": [
           "item_id",
@@ -13580,6 +13587,7 @@
           "current",
           "proposed",
           "bump",
+          "versions_by_bump",
           "reasons",
           "may_change_method",
           "removed"

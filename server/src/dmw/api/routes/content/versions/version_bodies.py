@@ -78,6 +78,10 @@ class SubjectPlanBody(_Body):
     current: str | None = Field(description="None for a new item, which starts at 1.0.0.")
     proposed: str | None
     bump: VersionBump | None = Field(description="None for a new or removed item.")
+    versions_by_bump: dict[VersionBump, str] = Field(
+        description="What each choice the person merging may make would give; empty for a "
+        "new or removed item."
+    )
     reasons: list[ChangeReason]
     may_change_method: bool = Field(
         description="Proposed as minor, but major if it changes what the item does."
@@ -93,6 +97,11 @@ class SubjectPlanBody(_Body):
             current=str(plan.current) if plan.current is not None else None,
             proposed=str(proposed) if proposed is not None else None,
             bump=plan.proposal.bump if plan.proposal is not None else None,
+            versions_by_bump=(
+                {bump: str(plan.current.after(bump)) for bump in VersionBump}
+                if plan.current is not None and plan.proposal is not None
+                else {}
+            ),
             reasons=list(plan.proposal.reasons) if plan.proposal is not None else [],
             may_change_method=plan.proposal is not None and plan.proposal.may_change_method,
             removed=plan.removed,

@@ -11,6 +11,7 @@ import {
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
 import { readHistoricalReview, type HistoricalReview } from "./historicalReview";
+import { readItemBumps, readNullableVersionBump, type VersionBump } from "./versionDecoders";
 
 /**
  * The review of a change set as the server sends it (`server/src/dmw/api/routes/content/
@@ -175,9 +176,11 @@ export interface Decision {
   readonly coveredItems: readonly ItemLocation[];
   readonly comment: string;
   readonly acknowledgementNote: string | null;
-  /** For a merge: its release note and version bump, if the curator gave them. */
-  readonly releaseNote: string;
-  readonly versionBump: string | null;
+  /** For a merge: the change line and the bumps the person merging confirmed (ADR-0033 D3). */
+  readonly changeLine: string;
+  /** For the project content as a whole. */
+  readonly versionBump: VersionBump | null;
+  readonly itemBumps: Readonly<Record<string, VersionBump>>;
   /** For a merge: who approved the merged head before it; empty when the merge was the only approval. */
   readonly mergeApprovers: readonly string[] | null;
   readonly at: string;
@@ -375,8 +378,9 @@ function readDecision(value: unknown): Decision {
     coveredItems: readArray(decision["covered_items"], "covered items", readItemLocation),
     comment: readString(decision, "comment"),
     acknowledgementNote: acknowledgement === null ? null : readString(acknowledgement, "note"),
-    releaseNote: typeof decision["release_note"] === "string" ? decision["release_note"] : "",
-    versionBump: typeof decision["version_bump"] === "string" ? decision["version_bump"] : null,
+    changeLine: typeof decision["release_note"] === "string" ? decision["release_note"] : "",
+    versionBump: readNullableVersionBump(decision, "version_bump"),
+    itemBumps: readItemBumps(decision, "item_bumps"),
     mergeApprovers: decision["merge_approvers"] == null ? null : readStringList(decision, "merge_approvers"),
     at: readString(decision, "at"),
   };

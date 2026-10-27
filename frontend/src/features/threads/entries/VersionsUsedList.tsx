@@ -1,54 +1,64 @@
 import { useTranslation } from "react-i18next";
 import type { TurnUsage, VersionsUsed } from "../../../api/threads/liveMessages";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
+import BoundVersions from "../../versions/labels/BoundVersions";
+import { useThreadContext } from "../page/threadPageContext";
 
 /**
  * The exact versions a turn used (threads.md T-4 `versions_used`; FR-THREAD-5, NFR-16):
- * Workflow, step, prompt, data bindings, what each placeholder read, and the server. Shown
- * as references, never as resolved names, so what is shown is what can be reproduced.
+ * Workflow, step, prompt, data bindings, what each placeholder read, and the server. The
+ * Workflow, content and corpus versions read by their labels (ADR-0033 D1); their exact
+ * references stay copyable under Details, so what is shown is what can be reproduced.
  */
 export default function VersionsUsedList({ versions }: { versions: VersionsUsed }) {
   const { t } = useTranslation();
+  const { overview, workflowName } = useThreadContext();
   const rows: [string, string | null][] = [
-    ["workflow", versions.workflow],
-    ["step", versions.step],
-    ["prompt", versions.prompt],
-    ["contentVersion", versions.content_version],
-    ["corpusVersion", versions.corpus_version],
     ["subject", versions.subject],
     ["agentInstructions", versions.agent_instructions],
     ["historyPreamble", versions.history_preamble],
     ["serverVersion", versions.server_version],
   ];
   return (
-    <dl className="space-y-1 text-xs">
-      {rows
-        .filter((row): row is [string, string] => row[1] !== null)
-        .map(([name, value]) => (
-          <DefinitionListItem key={name} term={t(`threads.versions.${name}`)} valueClassName="break-all font-mono">
-            {value}
+    <div className="space-y-1 text-xs">
+      <BoundVersions
+        projectId={overview.projectId}
+        // The Thread's own Workflow by name; another (a fork's origin) by what it is.
+        workflow={versions.workflow === null ? null : { reference: versions.workflow, name: versions.workflow === overview.workflow ? workflowName : null }}
+        contentVersion={versions.content_version}
+        corpusVersion={versions.corpus_version}
+        step={versions.step}
+        prompt={versions.prompt}
+      />
+      <dl className="space-y-1">
+        {rows
+          .filter((row): row is [string, string] => row[1] !== null)
+          .map(([name, value]) => (
+            <DefinitionListItem key={name} term={t(`threads.versions.${name}`)} valueClassName="break-all font-mono">
+              {value}
+            </DefinitionListItem>
+          ))}
+        {versions.input_entries.length === 0 ? null : (
+          <DefinitionListItem term={t("threads.versions.inputEntries")} valueClassName="font-mono">
+            {versions.input_entries.map((number) => `#${String(number)}`).join(", ")}
+          </DefinitionListItem>
+        )}
+        {versions.placeholders.map((placeholder) => (
+          <DefinitionListItem key={placeholder.placeholder} term={`{${placeholder.placeholder}}`} valueClassName="break-all font-mono">
+            {placeholder.selector_kind === null
+              ? placeholder.source
+              : `${placeholder.selector_kind}@${String(placeholder.selector_version ?? "")}`}
+            {placeholder.references_read.length === 0 ? null : ` → ${placeholder.references_read.join(", ")}`}
+            {placeholder.reduction_level > 0 ? ` (${t("threads.versions.reduced", { level: placeholder.reduction_level })})` : null}
           </DefinitionListItem>
         ))}
-      {versions.input_entries.length === 0 ? null : (
-        <DefinitionListItem term={t("threads.versions.inputEntries")} valueClassName="font-mono">
-          {versions.input_entries.map((number) => `#${String(number)}`).join(", ")}
-        </DefinitionListItem>
-      )}
-      {versions.placeholders.map((placeholder) => (
-        <DefinitionListItem key={placeholder.placeholder} term={`{${placeholder.placeholder}}`} valueClassName="break-all font-mono">
-          {placeholder.selector_kind === null
-            ? placeholder.source
-            : `${placeholder.selector_kind}@${String(placeholder.selector_version ?? "")}`}
-          {placeholder.references_read.length === 0 ? null : ` → ${placeholder.references_read.join(", ")}`}
-          {placeholder.reduction_level > 0 ? ` (${t("threads.versions.reduced", { level: placeholder.reduction_level })})` : null}
-        </DefinitionListItem>
-      ))}
-      {versions.compaction === null ? null : (
-        <DefinitionListItem term={t("threads.versions.compaction")} valueClassName="font-mono">
-          {`${versions.compaction.method}@${String(versions.compaction.version)}: ${String(versions.compaction.estimated_tokens_before)} → ${String(versions.compaction.estimated_tokens_after)}`}
-        </DefinitionListItem>
-      )}
-    </dl>
+        {versions.compaction === null ? null : (
+          <DefinitionListItem term={t("threads.versions.compaction")} valueClassName="font-mono">
+            {`${versions.compaction.method}@${String(versions.compaction.version)}: ${String(versions.compaction.estimated_tokens_before)} → ${String(versions.compaction.estimated_tokens_after)}`}
+          </DefinitionListItem>
+        )}
+      </dl>
+    </div>
   );
 }
 
