@@ -465,3 +465,35 @@ engine, which each installation can switch on":
 He added:
 
 > We can later switch the search out but i want to let simeon handle it he is the expert
+
+## Demo feedback round (27 Oct, morning): sidebar buttons, the split question, a clean demo, settling Threads, the split scroll bug (F41 to F45)
+
+> Next demo issue feedback round:
+
+With a screenshot of the Documents sidebar (Document ID, Search the documents, Import, the
+corpus "Repertorium Germanicum", then ← Random → circled, with an arrow to the top of the
+sidebar):
+
+> Please move these buttons to the top of the sidebar
+
+With a screenshot of the dialog "Open in split view? Yes shows it beside this page; × opens it
+here instead." with a Yes button and ×:
+
+> I think this can be a better layout, just make the buttons say what they do, not necessary to have an X the close thing of this dialogue should cancel it, its a bit bad now, that the X is the No option, maybe bad spec on my part
+> -> clicking outside of the window should also close and cancel the operation
+
+With a screenshot of the Threads list (testmodelling, Draft competency questions…, Ready A:
+unchanged 10100001, Update Repertorium Germanicum to…, Ready A: changed 10600001, Build the
+annotation guideline):
+
+> For these tests i would prefer a clean setup next time, so please clean up after this round. Not now. Just before next demo build so the current old threads are gone
+>
+> And i would like to 'settle' (archive) threads, so that i can settle them just like the design works in T3 code, and snooze as well, where they wake up after some time again with the Woke bade just like T3 code
+
+With a screenshot of the split view (a Thread on the left, the Documents list on the right),
+scrolled so the whole page moved and the panes end halfway down the window:
+
+> found a bug in the split view interface, where you can scroll right side not individually but the whole page and scroll away from the rendered area
+> -> please do a proper fix
+>
+> Guide me now first after writing these down to the design round doc of this round, how to find the connector, am iconnected?

@@ -1250,6 +1250,63 @@ components as the canvas. The card title links to the step; Edit is visible with
 
 **Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
+## F41 · Previous, random and next at the very top of the Documents sidebar
+
+**At stake.** After batch 5 the buttons sit below Document ID, the search, Import and the corpus
+name, above the document count.
+
+**Decision (27 Oct, demo round).** Move them to the top of the sidebar, above everything else.
+This refines F35 (they belong in the sidebar, not on the page).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-feedback-round-27-oct-morning-sidebar-buttons-the-split-question-a-clean-demo-settling-threads-the-split-scroll-bug-f41-to-f45)
+
+**Passed on.** No.
+
+## F42 · The split question: buttons that say what they do, and × cancels
+
+**At stake.** The dialog reads "Open in split view? Yes shows it beside this page; × opens it here
+instead." with a Yes button, so × means "open here". That followed F31's spec ("if not we just
+start the thread in their mono view").
+
+**Decision (27 Oct, demo round).** He corrects his own spec: both choices are buttons named for
+what they do (for example "Open beside" and "Open here"); × closes the dialog and cancels the
+action; a click outside the dialog cancels too. Supersedes F31's "× starts in the single view".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-feedback-round-27-oct-morning-sidebar-buttons-the-split-question-a-clean-demo-settling-threads-the-split-scroll-bug-f41-to-f45)
+
+**Passed on.** No.
+
+## F43 · A clean demo before the next build
+
+**Decision (27 Oct, demo round).** Before the next demo build, not now: clean up so the old test
+Threads (testmodelling, Draft competency questions…, Ready A …, Update Repertorium Germanicum
+to…, Build the annotation guideline …) are gone, and the demo starts clean.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-feedback-round-27-oct-morning-sidebar-buttons-the-split-question-a-clean-demo-settling-threads-the-split-scroll-bug-f41-to-f45)
+
+**Passed on.** No.
+
+## F44 · Settle and snooze Threads, as in T3 Code
+
+**Decision (27 Oct, demo round).** Threads can be settled (archived), as T3 Code does it, and
+snoozed: a snoozed Thread wakes again after a chosen time and shows a "Woke" badge, as in T3 Code.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-feedback-round-27-oct-morning-sidebar-buttons-the-split-question-a-clean-demo-settling-threads-the-split-scroll-bug-f41-to-f45)
+**Reference:** T3 Code's own model: a settled thread leaves the active list and can be listed
+again; a snoozed thread wakes early only when it asks for something or fails, and completed runs
+keep it snoozed (the T3 thread-list tool's description in this session).
+
+**Passed on.** No.
+
+## F45 · Split view: each pane scrolls on its own
+
+**At stake.** In split view the whole page scrolls instead of the pane under the pointer, so the
+panes scroll away and leave the lower half of the window empty (his screenshot of a Thread beside
+the Documents list).
+
+**Decision (27 Oct, demo round).** A proper fix: each pane scrolls on its own, the page itself
+doesn't scroll, and nothing can be scrolled out of view. It belongs to the one workspace owner of
+F34 (the shell's layout), not to each page.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#demo-feedback-round-27-oct-morning-sidebar-buttons-the-split-question-a-clean-demo-settling-threads-the-split-scroll-bug-f41-to-f45)
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
