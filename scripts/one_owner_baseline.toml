@@ -151,6 +151,12 @@ reason = "A settings form, not work, but it blocks the app ('get rid of as many 
 
 [[sites]]
 rule = "thread-start"
+path = "frontend/src/features/batches/BatchPage.tsx"
+count = 1
+reason = "SB-21: Start on a planned batch's page, through the same call as pause, resume and cancel. Stays with StartBatchDialog until the orchestrator Workflow exists (WA-11)."
+
+[[sites]]
+rule = "thread-start"
 path = "frontend/src/features/batches/StartBatchDialog.tsx"
 count = 2
 reason = "SB-21: plans the batch and starts it. Stays with its dialog until the orchestrator Workflow exists (WA-11)."

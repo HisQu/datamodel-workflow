@@ -74,9 +74,11 @@ _BESIDE_KEY: Final = _query_key("beside")
 _BESIDE_FOLDER_IMPORT: Final = _import_of(r"""beside/[^"']+""")
 _SPLIT_KEY: Final = _query_key("split")
 _MODAL_IMPORT: Final = _import_of("ModalShell")
-# A call, not the declaration in `api/`. A batch starts when it is planned and when started.
+# A call, not the declaration in `api/`. A batch starts when it is planned and when started,
+# with "start" or with a control chosen at run time.
 _WORK_START_CALL: Final = re.compile(
-    r"""(?<!function )\b(?:startThread|forkThread|planBatch)\(|\bcontrolBatch\([^)]*["']start["']"""
+    r"""(?<!function )\b(?:startThread|forkThread|planBatch)\("""
+    r"""|\bcontrolBatch\([^)]*(?:["']start["']|,\s*[A-Za-z_$][\w$]*\s*\))"""
 )
 
 

@@ -133,12 +133,13 @@ _WORKSPACE_WITNESSES: Final = {
                 "    const planned = await planBatch({\n"
             ),
             "features/threads/start/StartThreadDialog.tsx": _START,
+            "features/batches/BatchPage.tsx": "      await controlBatch(batch.batchId, action);\n",
         },
         {
             "api/threads/threadsApi.ts": (
                 "export function startThread(request: StartThreadRequest): Promise<Thread> {\n"
             ),
-            "features/batches/BatchPage.tsx": "      await controlBatch(batch.batchId, action);\n",
+            "features/batches/BatchControls.tsx": '      await controlBatch(batchId, "pause");\n',
             "features/threads/prepare/startPrepared.ts": _START,
         },
     ),
