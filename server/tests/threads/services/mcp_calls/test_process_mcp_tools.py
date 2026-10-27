@@ -7,6 +7,7 @@ Fictional data only."""
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -188,7 +189,7 @@ async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: Worl
         "read_skill",
         "read_skill_file",
     ], "a step with skills may always read them (P-10), though it names only its own tools"
-    await world.threads.tool_support.check_tool(context.active, "read_skill")
+    await world.threads.tool_support.check_tool(context.active, "read_skill", "fictional-token")
 
     listed = await ListSkills().run(context, ListSkillsInput())
     assert listed.output.model_dump()["skills"] == [
@@ -208,6 +209,22 @@ async def test_an_agent_turn_lists_and_reads_its_skills_and_no_other(world: Worl
     with pytest.raises(DmwError) as refused:
         await ReadSkill().run(context, ReadSkillInput(name="guideline-lookup"))
     assert refused.value.code is ErrorCode.TOOL_NOT_ALLOWED
+
+
+async def test_a_token_may_make_its_calls_per_minute_and_no_more(world: World) -> None:
+    """`calls_per_minute_per_token` (mcp-endpoint.md): counted per token, in a window of
+    one minute; another token, or the same one a minute later, is admitted."""
+    context, _loaded, _skill = await _context(world)
+    tools = world.threads.tool_support
+    for _call in range(world.threads.settings.mcp_endpoint.calls_per_minute_per_token):
+        await tools.check_tool(context.active, "read_skill", "fictional-token-a")
+
+    with pytest.raises(DmwError) as refused:
+        await tools.check_tool(context.active, "read_skill", "fictional-token-a")
+    assert refused.value.code is ErrorCode.RATE_LIMITED
+    await tools.check_tool(context.active, "read_skill", "fictional-token-b")
+    world.clock.advance(timedelta(minutes=1))
+    await tools.check_tool(context.active, "read_skill", "fictional-token-a")
 
 
 async def test_a_step_a_participant_starts_may_call_its_tools(world: World) -> None:
