@@ -283,7 +283,7 @@ provider ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journ
 | Server stops after `turn_requested`, before dispatch | The turn is `queued`; it is dispatched when the host's connector is online. |
 | Server stops after dispatch, before storing `turn.accepted` | It re-sends `turn.start` with the same turn ID; the connector answers with the turn's state instead of starting it again. |
 | The agent calls a tool before the hub has stored `turn.accepted` | The call, from the turn's own agent session, is the turn's acceptance ([mcp-endpoint.md, step 2](mcp-endpoint.md#handling-one-tool-call)); any other session is refused. |
-| A server process stops or stalls while it runs a built-in turn | The turn's claim has a lease (`threads.tools.builtin_lease_seconds`, 30) that its holder renews while it runs. Once it runs out, the next sweep of any process (every few seconds, and at startup) takes the turn over with a newer fencing token and recovers it: finished from its recorded result or outputs, run again where the effect's owner reconciles it (the checks, the merge), otherwise `turn_interrupted`. The effect's owner refuses the stalled holder's older token; module B does for a merge ([ADR-0026-D5](../adr/0026-reviews-and-server-actions-as-process-steps.md#adr-0026-d5--durable-execution-and-restart)). |
+| A server process stops or stalls while it runs a built-in turn | The turn's claim has a lease (`threads.tools.builtin_lease_seconds`, 30) that its holder renews while it runs. Once it runs out, the next sweep of any process (every few seconds, and at startup) takes the turn over with a newer fencing token and recovers it: finished from its recorded result or outputs, run again where the effect's owner reconciles it (the checks, the merge), otherwise `turn_interrupted`. The effect's owner refuses the stalled holder's older token; module B does for a merge ([ADR-0026-D5](../adr/0026-reviews-and-server-actions-as-process-steps.md#adr-0026-d5--durable-execution-and-restart)). A tool turn's result is first kept on the turn's record, in one write conditional on the claim's token, and its entries are written from it; so the stalled holder cannot record its result either ([option A](../adr/0026-reviews-and-server-actions-as-process-steps.md#6-option-a-accepted-by-johannes-2026-10-27)). |
 | Connection lost during a turn | The connector goes on, keeps the result, and delivers it on reconnect; delivery is idempotent. |
 | Connector stops during a turn | On restart its journal reports the turn `failed`, `turn_interrupted`, `provider_contact: possible`. |
 | Connector never returns | After `turn_orphan_timeout_seconds`: `failed`, `connector_lost`, `provider_contact: possible`. |
@@ -1175,15 +1175,21 @@ provisionally, awaiting acceptance.
   over and finishes it from the outputs it recorded, runs it again when its effect's
   owner reconciles it (the checks, the merge), or records `turn_interrupted` (T-11). The
   merge step has B admit its token before A is asked, so B refuses a stalled holder's
-  merge even when the new holder was refused.
+  merge even when the new holder was refused. B writes the merge decision into the change
+  set's record, conditional on its revision, which admitting a newer token changes; a
+  stalled holder therefore records no merge intent (option A, 2026-10-27).
 - **One review subject.** Module B records which Thread step decides each change set; the
   first review step requested for it claims it. Answers and merges from any other Thread,
   a fork included, are refused with the review Thread named. Reviews and inbox rows name
   it (ADR-0031 D4).
 - **Outcomes.** B publishes `ChangeSetOutcomeRecorded` for a send-back, a scrap or a merge.
   Each origin Thread and the review Thread gets one `outcome_notice` entry per outcome,
-  read from B's history; startup reconciles open Threads. The Thread shows its
-  `latest_outcome`; "completed" keeps its execution meaning.
+  read from B's history. B also saves each outcome, and each decision a curator's answer
+  carried, in the change set's outbox, in the same write; C confirms them once they are in
+  its Threads. Every process sweeps the outbox at startup and each maintenance round, so a
+  stop between B's write and C's entry loses nothing. Startup still reconciles open
+  Threads, for outcomes recorded before the outbox (ADR-0026, option A). The Thread shows
+  its `latest_outcome`; "completed" keeps its execution meaning.
 - **Routes as adapters.** Where a review subject exists, the decide and merge routes answer
   through that step. Change sets made outside any Workflow are still decided directly until
   ensured review Threads exist.
