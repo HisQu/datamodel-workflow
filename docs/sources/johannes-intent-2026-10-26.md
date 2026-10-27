@@ -651,3 +651,59 @@ texts):
 >
 > Yes go ahead fix those places and raise an issue mark it not with coauthorship but raised with AI, if it not already
 > exists
+
+## ADR-0032's four questions, transactions, GitHub, the connector, avatars (27 Oct, afternoon)
+
+> my decisions on the tiems:
+> > ADR-0032: four questions on the open types
+>
+> Q1: yes, and we shoudl follow industry standard here where possible and make design fleixble, modular for the
+> components in use
+>
+> Q2: yes, annual report in my view is a type of document, so some sort of subclass of that, we can use the underlying
+> ontology to have those classes be the guidance, so if no specific view for some input exists we can still wire the
+> above class input for that when necessary until the respective element gets designed. But we must make sure that DMW
+> expanding skills know of the underlying datamodel and also can design all the necessary tooling to integrate into the
+> DMW so it becomes a flexible management tool for such things. CHeck what the industry standard other tools in the
+> field do with a SOL subagent to see if you find good flexible ideas that fit our design concept
+>
+> Q3: Not sure what the implications here are, what do you mean by this decision, i would accept that these are data and
+> used as data. A workflow run is a thread that's also something that can be taken as data but we must make sure that
+> provenance is clean and we don't allow mutating existing stuff in this sense. maybe? We must discuss maybe
+>
+> Q4: yes ofc, the ontology is used exactly for this and we can use the DMW even to make that inside the DMW :D The DMW
+> being the project itself, remember? Not sure if that's set up yet, especially as it seems that the connector parts are
+> broken
+>
+> > Safety locks: close the last tiny gap with database transactions?
+> > Recommend (a).
+>
+> if its not too much work and we need to check what gaps we accepted with ADR 0026 again, cuz i am not sure what the
+> implications are now long term
+>
+> > GitHub connection: who owns a connection? Recommend: personal now; project-owned for shared sources like `RG_data`,
+> > once the repository owners agree.
+>
+> Agree
+>
+> (Screenshot of the "DMW Connector Setup" installer.)
+>
+> the dmw connector installed
+> but i would like some more obvious tray icon that is easier to identify to be the connector of the DMW that has some
+> kinda the element of the DMW symbol coloured based on status
+>
+> Not sure where we stand on the conenctor front
+>
+> > Avatar seed: the account ID, or the name plus the ID? Recommend: ID only
+>
+> Yes
+>
+> > Going live automatically (F55)
+>
+> Yes
+>
+> > W-7 invariant 4
+>
+> Yes as recommended and discussed
+>
+> Any other open questions i missed?
