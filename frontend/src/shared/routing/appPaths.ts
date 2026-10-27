@@ -53,10 +53,14 @@ export const ROUTE_PATTERNS = {
   /** Addresses from before the section was renamed, `/sources` itself included; they
    * redirect to Documents. */
   legacySources: "/sources/*",
-  ontology: "/ontology",
-  ontologyVersion: "/ontology/:ontologyVersion",
-  ontologyTerm: "/ontology/:ontologyVersion/terms/:termIri",
-  release: "/ontology/releases/:datasetId",
+  /** The Data model section (F19, WA-10); the code keeps its older name "ontology" (I-10). */
+  ontology: "/data-model",
+  ontologyVersion: "/data-model/:ontologyVersion",
+  ontologyTerm: "/data-model/:ontologyVersion/terms/:termIri",
+  release: "/data-model/releases/:datasetId",
+  /** Addresses from before the section was renamed, `/ontology` itself included; they
+   * redirect to the Data model. */
+  legacyOntology: "/ontology/*",
   memories: "/memories",
   threads: "/threads",
   /** The Thread view in preparation: work about to start (web-app.md WA-11). */
@@ -79,6 +83,8 @@ export const ROUTE_PATTERNS = {
   itemEdit: "/items/:itemReference/edit",
   data: "/data",
   extraction: "/data/extractions/:threadId/:entry",
+  /** "Report a problem" (F13): opened beside the page it is about, never listed in a navigation. */
+  issueReport: "/report-a-problem",
 } as const;
 
 /** Where the app opens after sign-in, and for `/` once signed in. */
@@ -98,6 +104,9 @@ export const PREPARATION_INTENT_PARAMETER = "intent";
 
 /** The idempotency key of the preparation's Start, made once per `threads.prepare` call. */
 export const PREPARATION_REQUEST_PARAMETER = "request";
+
+/** The request reference a problem report starts from. */
+export const ISSUE_REPORT_REFERENCE_PARAMETER = "reference";
 
 /** The query parameter of the pairing page that carries the user code. */
 export const PAIRING_USER_CODE_PARAMETER = "user_code";
@@ -212,6 +221,11 @@ export const appPaths = {
   release: (datasetId: string, number?: number) =>
     `${ROUTE_PATTERNS.ontology}/releases/${encodePathSegment(datasetId)}${number === undefined ? "" : `#version-${String(number)}`}`,
   /** An extraction result, named by the Thread entry that holds its output. */
+  /** "Report a problem", with the reference of the error it is about. */
+  issueReport: (reference: string | null) =>
+    reference === null
+      ? ROUTE_PATTERNS.issueReport
+      : `${ROUTE_PATTERNS.issueReport}?${new URLSearchParams({ [ISSUE_REPORT_REFERENCE_PARAMETER]: reference }).toString()}`,
   extraction: (threadId: string, entry: number) =>
     `${ROUTE_PATTERNS.data}/extractions/${encodePathSegment(threadId)}/${String(entry)}`,
 } as const;
@@ -233,10 +247,18 @@ function encodePathSegment(text: string): string {
   return encodeURIComponent(text).replaceAll("%40", VERSION_SEPARATOR);
 }
 
-const LEGACY_SOURCES_PREFIX = "/sources";
+/** The sections that were renamed: the old first path segment, and where it lives now. */
+const RENAMED_SECTIONS: readonly (readonly [string, string])[] = [
+  ["/sources", ROUTE_PATTERNS.sources],
+  ["/ontology", ROUTE_PATTERNS.ontology],
+];
 
-/** Where an address from before the Documents rename now lives, with its query and fragment. */
-export function documentsPathOfLegacy(pathname: string, search: string, hash: string): string {
-  const rest = pathname.startsWith(LEGACY_SOURCES_PREFIX) ? pathname.slice(LEGACY_SOURCES_PREFIX.length) : "";
-  return `${ROUTE_PATTERNS.sources}${rest}${search}${hash}`;
+/** Where an address from before a section's rename now lives, with the rest of its path, its query and its fragment. */
+export function pathOfRenamedSection(pathname: string, search: string, hash: string): string {
+  const renamed = RENAMED_SECTIONS.find(([old]) => pathname === old || pathname.startsWith(`${old}/`));
+  if (renamed === undefined) {
+    return `${HOME_PATH}${search}${hash}`;
+  }
+  const [old, current] = renamed;
+  return `${current}${pathname.slice(old.length)}${search}${hash}`;
 }

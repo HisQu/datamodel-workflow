@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router";
 import UnsavedDraftGuard from "../features/processAuthoring/draft/UnsavedDraftGuard";
@@ -16,6 +16,7 @@ import { useSidebarOpen } from "./sidebarLayout";
 import TopBar from "./TopBar";
 import { isSidePane } from "./workspace/frameBridge";
 import OpenInSplitQuestion from "./workspace/OpenInSplitQuestion";
+import { PaneSidebarContext } from "./workspace/paneSidebar";
 import SidePaneFrame from "./workspace/SidePaneFrame";
 import { useSidebarLayout } from "./workspace/sidebarLayoutPreference";
 import { useSidePaneBridge } from "./workspace/useSidePaneBridge";
@@ -39,10 +40,8 @@ export default function AppShell() {
         <SourceDocumentProvider>
           <CorpusSelectionProvider>
             <ThreadLiveProvider>
-              <IssueReportProvider>
-                {/* One guard for unsaved drafts over the pages and the top bar: leaving through the account menu asks too. */}
-                <UnsavedDraftGuard>{IN_SIDE_PANE ? <SidePaneLayout /> : <MainLayout />}</UnsavedDraftGuard>
-              </IssueReportProvider>
+              {/* One guard for unsaved drafts over the pages and the top bar: leaving through the account menu asks too. */}
+              <UnsavedDraftGuard>{IN_SIDE_PANE ? <SidePaneLayout /> : <MainLayout />}</UnsavedDraftGuard>
             </ThreadLiveProvider>
           </CorpusSelectionProvider>
         </SourceDocumentProvider>
@@ -65,32 +64,34 @@ function MainLayout() {
 
   return (
     <WorkspaceContext.Provider value={owner.binding}>
-      <div className="app-shell flex h-screen flex-col overflow-hidden">
-        <TopBar owner={owner} />
-        <div className="min-h-0 flex-1">
-          <ResizableSplitPane
-            storageKey="dmw.split.app"
-            ariaLabel={t("shell.split.resize")}
-            defaultLeftWidth={55}
-            minLeftWidth={25}
-            maxLeftWidth={75}
-            minLeftPaneSize="320px"
-            className="h-full"
-            leftPaneClassName={classNames("min-h-0", narrowHides("main") && "hidden", outlined("main") && "app-pane-active")}
-            rightPaneClassName={classNames("app-side-page-pane min-h-0 border-l", narrowHides("side") && "hidden", outlined("side") && "app-pane-active")}
-            rightShown={splitOpen}
-            left={
-              <PaneLayout
-                inSidePane={false}
-                sidebarAllowed={sidebarLayout === "eachPane" || !splitOpen || active === "main"}
-                onActivate={activateMain}
-              />
-            }
-            right={<SidePaneFrame frame={frame} frameRef={owner.frameRef} />}
-          />
+      <IssueReportProvider>
+        <div className="app-shell flex h-screen flex-col overflow-hidden">
+          <TopBar owner={owner} />
+          <div className="min-h-0 flex-1">
+            <ResizableSplitPane
+              storageKey="dmw.split.app"
+              ariaLabel={t("shell.split.resize")}
+              defaultLeftWidth={55}
+              minLeftWidth={25}
+              maxLeftWidth={75}
+              minLeftPaneSize="320px"
+              className="h-full"
+              leftPaneClassName={classNames("min-h-0", narrowHides("main") && "hidden", outlined("main") && "app-pane-active")}
+              rightPaneClassName={classNames("app-side-page-pane min-h-0 border-l", narrowHides("side") && "hidden", outlined("side") && "app-pane-active")}
+              rightShown={splitOpen}
+              left={
+                <PaneLayout
+                  inSidePane={false}
+                  sidebarAllowed={sidebarLayout === "eachPane" || !splitOpen || active === "main"}
+                  onActivate={activateMain}
+                />
+              }
+              right={<SidePaneFrame frame={frame} frameRef={owner.frameRef} />}
+            />
+          </div>
         </div>
-      </div>
-      {owner.question === null ? null : <OpenInSplitQuestion answer={owner.answer} />}
+        {owner.question === null ? null : <OpenInSplitQuestion answer={owner.answer} />}
+      </IssueReportProvider>
     </WorkspaceContext.Provider>
   );
 }
@@ -102,9 +103,11 @@ function SidePaneLayout() {
   const active = bridge.settings?.active ?? false;
   return (
     <WorkspaceContext.Provider value={bridge.binding}>
-      <div className="app-shell h-screen overflow-hidden">
-        <PaneLayout inSidePane sidebarAllowed={sidebarLayout === "eachPane" || active} onActivate={null} />
-      </div>
+      <IssueReportProvider>
+        <div className="app-shell h-screen overflow-hidden">
+          <PaneLayout inSidePane sidebarAllowed={sidebarLayout === "eachPane" || active} onActivate={null} />
+        </div>
+      </IssueReportProvider>
     </WorkspaceContext.Provider>
   );
 }
@@ -123,6 +126,7 @@ function PaneLayout({ inSidePane, sidebarAllowed, onActivate }: PaneLayoutProps)
   const paneRef = useRef<HTMLDivElement>(null);
   // Pages outside the sections (projects, items, the profile) and sections without a sidebar have nothing for it.
   const section = sidebarSectionOfPath(location.pathname);
+  const paneSidebar = useMemo(() => ({ isOpen: sidebarOpen, open: () => { setSidebarOpen(true); } }), [sidebarOpen, setSidebarOpen]);
 
   useEffect(() => {
     const pane = paneRef.current;
@@ -141,7 +145,9 @@ function PaneLayout({ inSidePane, sidebarAllowed, onActivate }: PaneLayoutProps)
     <div ref={paneRef} className="flex h-full min-h-0">
       {section === null || !sidebarAllowed ? null : <Sidebar open={sidebarOpen} section={section} onOpenChange={setSidebarOpen} />}
       <main className="app-main min-h-0 min-w-0 flex-1 overflow-auto px-6 [container-type:inline-size]">
-        <Outlet />
+        <PaneSidebarContext.Provider value={paneSidebar}>
+          <Outlet />
+        </PaneSidebarContext.Provider>
       </main>
     </div>
   );

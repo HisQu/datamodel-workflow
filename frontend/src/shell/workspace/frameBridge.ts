@@ -20,6 +20,14 @@ export interface PaneSettings {
   readonly active: boolean;
 }
 
+/** The settings the second pane's own pages may change: the main window's owners take them over. */
+export type PanePreferences = Pick<PaneSettings, "projectId" | "language" | "theme">;
+
+/** What removes or replaces the second pane: its draft guard is asked first. */
+export type LeaveRequest = "close" | "swap";
+
+const isLeaveRequest = (value: unknown): value is LeaveRequest => value === "close" || value === "swap";
+
 /** From the second pane to the main window. */
 export type SidePaneMessage =
   | { readonly type: "dmw.pane.location"; readonly path: AppPath }
@@ -27,12 +35,17 @@ export type SidePaneMessage =
   /** `open(route, beside)` or `split.open(route)` from the second pane: the main pane shows `route`. */
   | { readonly type: "dmw.pane.openBeside"; readonly route: AppPath }
   | { readonly type: "dmw.pane.close" }
-  | { readonly type: "dmw.pane.swap" };
+  | { readonly type: "dmw.pane.swap" }
+  /** A page in the second pane changed a setting, such as the theme in Personal preferences. */
+  | { readonly type: "dmw.pane.preferences"; readonly preferences: PanePreferences }
+  /** The second pane's draft guard let it go: no unsaved draft, or the user chose. */
+  | { readonly type: "dmw.pane.leaveConfirmed"; readonly request: LeaveRequest };
 
 /** From the main window to the second pane. */
 export type MainPaneMessage =
   | { readonly type: "dmw.pane.navigate"; readonly path: AppPath }
-  | { readonly type: "dmw.pane.settings"; readonly settings: PaneSettings };
+  | { readonly type: "dmw.pane.settings"; readonly settings: PaneSettings }
+  | { readonly type: "dmw.pane.confirmLeave"; readonly request: LeaveRequest };
 
 /** Whether this window is the split view's second pane. */
 export function isSidePane(): boolean {
@@ -63,6 +76,14 @@ export function readSidePaneMessage(data: unknown): SidePaneMessage | null {
     case "dmw.pane.close":
     case "dmw.pane.swap":
       return { type: message["type"] };
+    case "dmw.pane.preferences": {
+      const preferences = readPreferences(fieldsOf(message["preferences"]));
+      return preferences === null ? null : { type: "dmw.pane.preferences", preferences };
+    }
+    case "dmw.pane.leaveConfirmed": {
+      const request = message["request"];
+      return isLeaveRequest(request) ? { type: "dmw.pane.leaveConfirmed", request } : null;
+    }
     default:
       return null;
   }
@@ -71,6 +92,10 @@ export function readSidePaneMessage(data: unknown): SidePaneMessage | null {
 /** A message from the main window, or `null` for anything else. */
 export function readMainPaneMessage(data: unknown): MainPaneMessage | null {
   const message = fieldsOf(data);
+  if (message?.["type"] === "dmw.pane.confirmLeave") {
+    const request = message["request"];
+    return isLeaveRequest(request) ? { type: "dmw.pane.confirmLeave", request } : null;
+  }
   if (message?.["type"] === "dmw.pane.navigate") {
     const path = appPathOf(message["path"]);
     return path === null ? null : { type: "dmw.pane.navigate", path };
@@ -79,10 +104,22 @@ export function readMainPaneMessage(data: unknown): MainPaneMessage | null {
   if (message?.["type"] !== "dmw.pane.settings" || settings === null) {
     return null;
   }
-  const { projectId, language, theme, sidebarLayout, active } = settings;
-  const layout = SIDEBAR_LAYOUTS.find((candidate) => candidate === sidebarLayout);
-  if ((projectId !== null && typeof projectId !== "string") || typeof language !== "string" || typeof theme !== "string" || layout === undefined || typeof active !== "boolean") {
+  const preferences = readPreferences(settings);
+  const layout = SIDEBAR_LAYOUTS.find((candidate) => candidate === settings["sidebarLayout"]);
+  const active = settings["active"];
+  if (preferences === null || layout === undefined || typeof active !== "boolean") {
     return null;
   }
-  return { type: "dmw.pane.settings", settings: { projectId, language, theme, sidebarLayout: layout, active } };
+  return { type: "dmw.pane.settings", settings: { ...preferences, sidebarLayout: layout, active } };
+}
+
+function readPreferences(fields: Fields | null): PanePreferences | null {
+  if (fields === null) {
+    return null;
+  }
+  const { projectId, language, theme } = fields;
+  if ((projectId !== null && typeof projectId !== "string") || typeof language !== "string" || typeof theme !== "string") {
+    return null;
+  }
+  return { projectId, language, theme };
 }

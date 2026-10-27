@@ -23,7 +23,7 @@ describe("old beside links (WA-10)", () => {
     expect(translateLegacyLink(at("/threads/t1?beside=ontology&ontologyVersion=c9&term=https%3A%2F%2Fx.org%2FT&pane=relations#12"))).toEqual({
       kind: "pair",
       main: "/threads/t1#12",
-      side: "/ontology/c9/terms/https%3A%2F%2Fx.org%2FT?pane=relations",
+      side: "/data-model/c9/terms/https%3A%2F%2Fx.org%2FT?pane=relations",
     });
   });
 
@@ -31,6 +31,10 @@ describe("old beside links (WA-10)", () => {
     expect(translateLegacyLink(at("/threads/t1?beside=source#4"))).toEqual({ kind: "subjectOfThread", main: "/threads/t1#4", threadId: "t1" });
     expect(subjectRoute("d1@v1#chapter.2")).toBe("/documents/d1@v1#chapter.2");
     expect(subjectRoute(null)).toBeNull();
+  });
+
+  it("survives a malformed Thread address", () => {
+    expect(() => translateLegacyLink(at("/threads/%E0%A4%A?beside=source#4"))).not.toThrow();
   });
 
   it("keeps a `split` the address already has", () => {
