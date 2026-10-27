@@ -1339,7 +1339,8 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) a library is readable by every signed-in user of the server; (b) a library's administrators list the projects that may pin it; (c) a library's members only, so a project's pinners must also be library members.
 - **Input:** (a) is simplest and suits a shared HisQu library; (b) keeps control with the library's owners at the cost of one list; (c) mixes membership with reuse.
 - **Proposal:** (b), with (a) as a per-library switch for public libraries.
-- **Status:** open. Built provisionally (lane B, 2026-10-20, [process-governance.md](components/process-governance.md)): pinning a library needs read access to it, enforced on the HTTP propose and commit routes (not yet on MCP `propose_change_set`); members of a pinning project reach its items through the project; a library item's own page still needs library membership.
+- **Johannes (2026-10-26, JD-2):** "if thigns you bring into a project are visible to everyone then thats fine i think -> that you can pin the libraries that are under your access anyways -> (b) sounds clunky, but we migth just make that configurable setting for the permission system anyways" ([statement](sources/johannes-intent-2026-10-26.md#docker-build-cache-jd-1-jd-2-jd-3-and-gta-access)).
+- **Status:** decided (JD-2): whoever can read a library may pin it into a project they can change; everything pinned into a project is visible to its members, libraries reached through a pinned library included; (b) is a library's project rule `pinning_projects`, off by default. Built ([process-governance.md, As built](components/process-governance.md); [accounts.md ST-2](components/accounts.md#st-2--what-is-applied-today-and-the-seams)): one admission in module A for the HTTP routes and MCP; only pins an edit adds or moves are admitted, so pins in place keep working.
 
 ### Q-99 · Does retiring an item stop Threads that are already running
 

@@ -63,6 +63,10 @@ class ProjectRulesBody(RequestBody):
     )
     personal_skills_in_shared_threads: bool
     publish_to_researchspace: bool
+    pinning_projects: list[str] | None = Field(
+        description="If the project is a library, the IDs of the projects that may pin it "
+        "(JD-2); None: every project, by whoever can read the library."
+    )
 
     @model_validator(mode="after")
     def _every_kind_has_a_rule(self) -> Self:
@@ -83,6 +87,9 @@ class ProjectRulesBody(RequestBody):
             },
             personal_skills_in_shared_threads=settings.personal_skills_in_shared_threads,
             publish_to_researchspace=settings.publish_to_researchspace,
+            pinning_projects=None
+            if settings.pinning_projects is None
+            else sorted(str(project) for project in settings.pinning_projects),
         )
 
     def domain(self) -> ProjectSettings:
@@ -96,6 +103,9 @@ class ProjectRulesBody(RequestBody):
             },
             personal_skills_in_shared_threads=self.personal_skills_in_shared_threads,
             publish_to_researchspace=self.publish_to_researchspace,
+            pinning_projects=None
+            if self.pinning_projects is None
+            else frozenset(ProjectId.parse(project) for project in self.pinning_projects),
         )
 
 

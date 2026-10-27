@@ -8,6 +8,8 @@ libraries a proposal pins and checking those pins all read it from here:
 - `bindings_after(stored, edits)`: the bindings of the tree once the edits apply to the
   stored bindings artifact, and the edits that would leave a second one (a project has
   at most one).
+- `pins_written(stored, edits)`: the libraries the edits pin anew or at another version
+  than the stored bindings do; pinning those is what module A admits (JD-2).
 
 Pure.
 """
@@ -27,7 +29,7 @@ if TYPE_CHECKING:
 
     from dmw.content.process.bindings import BindingsAt, ProjectBindings
     from dmw.content.project.edit_operations import ItemEdit
-    from dmw.kernel.ids import ItemId
+    from dmw.kernel.ids import ItemId, ProjectId
 
 SECOND_BINDINGS: Final = (
     f"A project has at most one {BINDINGS_SCHEMA} artifact; remove or replace the other one "
@@ -85,3 +87,16 @@ def bindings_after(stored: BindingsAt | None, edits: Sequence[ItemEdit]) -> Bind
         return BindingsAfter(next((bindings for _, bindings in held.values()), None), ())
     second = tuple(index for index, _ in held.values() if index is not None)
     return BindingsAfter(None, second)
+
+
+def pins_written(stored: ProjectBindings | None, edits: Sequence[ItemEdit]) -> frozenset[ProjectId]:
+    """The libraries any bindings the edits write pin anew, or at another version than
+    `stored` does. A pin the edits keep as it is is not pinned again (JD-2)."""
+    kept = {} if stored is None else stored.library_versions
+    return frozenset(
+        library
+        for change in bindings_changes(edits)
+        if change.bindings is not None
+        for library, version in change.bindings.library_versions.items()
+        if kept.get(library) != version
+    )

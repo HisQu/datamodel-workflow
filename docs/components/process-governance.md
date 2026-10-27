@@ -292,7 +292,7 @@ and an item ID is unique on a server, so a second project needs ID-remapped copi
 | location index | unchanged: no copies, so IDs stay unique |
 | seeds | `server/seed/library/` loads as a library project; RG keeps only its bindings and data; `derivation.toml` and `derive.py` are removed |
 | web app | the Workflow picker lists library Workflows of pinned libraries; the bump review shows the library diff |
-| module A | which users may read a library, and so pin it (Q-98) |
+| module A | who may pin a library: whoever reads it, into a project its `pinning_projects` admits (JD-2, Q-98) |
 
 **Copies stay for forks.** SK-1's copy with `derived_from` stays the way to take an item and
 change it on purpose. Reuse unchanged is a pin, not a copy.
@@ -491,8 +491,8 @@ no copied items.
 ## Open points
 
 Q-29 (curator semantics; curation rules wait for it), Q-77 (namespace), Q-82 (tool
-tests), Q-98 (who may read and pin a library), Q-99 (does retiring stop running Threads at
-once).
+tests), Q-99 (does retiring stop running Threads at once). Q-98 (who may read and pin a
+library) is decided as JD-2.
 
 ## Proposed changes to other specs
 
@@ -523,7 +523,7 @@ packages land as engine changes beside it, in two lanes with separate files.
 | GW-4 | First shapes (PS-1 to PS-12) and questions (PCQ-1 to PCQ-7), **authored in the app by the campaign**, exported into `server/seed/library/` | campaign | GW-3 | base items written by lane A in `server/seed/library/`; the campaign revises them through review |
 | GW-5 | Role selector and `bindings` item within one project; campaign task 1's steps bind by role | B | — | built (an artifact schema, see lane B) |
 | GW-6 | Lifecycle field, transitions, `item_retired`, badges | A | GW-3 | built; the badge is on the item page only |
-| GW-7 | Library projects: pins, M-3 guard, P-5, bump review; `derivation.toml` removed | B | GW-5, Q-98 | built, Q-98 provisionally; the bump review's library diff is open |
+| GW-7 | Library projects: pins, M-3 guard, P-5, bump review; `derivation.toml` removed | B | GW-5, Q-98 | built, Q-98 decided (JD-2); the bump review's library diff is open |
 | GW-8 | Migration proposals | A | GW-6 | open |
 | GW-9 | Authoring provenance in the process graph (item version `prov:wasGeneratedBy` its merge, origin Thread) | A | GW-2 | open |
 | GW-10 | Process health page; curation rules | A | GW-4, Q-29 | open |
@@ -697,18 +697,35 @@ content version beside the process graph cache.
 | P-5, reviewed only | Unchanged: `is_reviewed` reads the item's own collection, the library's. |
 | MCP | `read_process_graph` (catalogue and registry): the Thread's bound version, the library closure included; whole up to 120,000 characters, or `about` one item ID. Steps that list process items get it, as they get `find_process_items`. |
 
-**Q-98, built provisionally, awaiting acceptance.** The narrowest default that still lets
-members of a pinning project run the library:
+**Who may pin a library (JD-2, Q-98; Johannes, 2026-10-26, [statement](../sources/johannes-intent-2026-10-26.md#docker-build-cache-jd-1-jd-2-jd-3-and-gta-access)).**
 
-1. A library is a project; reading it directly (its pages, `/content/items/{ref}`) takes
-   membership of the library project, as for any project.
-2. Pinning a library takes reading it: the HTTP routes and the MCP `propose_change_set`
-   that propose or commit edits refuse bindings that pin a library the caller may not read
-   (`permission_denied`, one admission: `require_readable_libraries`, 2026-10-26). Only the
-   libraries the edits pin directly are checked, not their own pins.
-3. A member of the pinning project reaches the pinned versions only through the project:
-   Workflow listing, Thread starts and runs, the process graph, imports. Opening a library
-   item's own page still needs membership (follow-up: a read through the pinning project).
+1. **Pinning takes reading.** Whoever can read a library may pin it into a project where
+   they may propose changes. A library is a project; reading it takes membership of it, as
+   for any project. Module A admits the pin (`ProjectSettingsService.require_pinnable`); the
+   HTTP propose and commit routes and the MCP `propose_change_set` ask it through one
+   admission (`require_pinnable_libraries`), so `permission_denied` reads the same everywhere.
+2. **What is pinned is visible to the project.** Everything pinned into a project is
+   visible to its members, including libraries reached through a pinned library. Only the
+   libraries the edits pin directly are admitted, not their own pins. Members reach the
+   pinned versions through the project: Workflow listing, Thread starts and runs, the
+   process graph, imports, and an item's own page: `/content/items/{ref}` and its file admit
+   a reader of any project whose `main` pins a library version holding that item version,
+   in its tree or the first-parent history before it (`pins_item`, P-5's `is_reviewed` at
+   the pinned commit). The library's drafts and later versions stay closed to them.
+3. **A library may list the projects that pin it.** The library's project rule
+   `pinning_projects` (accounts.md ST-1) is off by default: every project may pin it. On, only
+   the listed projects may; a pin from any other project is `permission_denied` with
+   `details.rule: pinning_projects` and the library's and project's IDs. The library's
+   administrators change it with a reason, like every project rule.
+4. **Only new and moved pins are admitted.** Edit planning compares the bindings the edits
+   write with those of the commit it writes them on (`main` for a proposal, planned again
+   if `main` moved; the change set's head for a commit), and asks the admission the caller
+   gives it (`admit_pins`). A pin the edits keep at its version
+   is not admitted again. So a project the list leaves out, or whose member lost read
+   access, keeps its pin at its version: its Threads keep running and its role bindings
+   stay editable. It cannot add the library again or move the pin to a newer version, and
+   it may always remove the pin. Admission is at write time; a change set admitted before
+   the list changed merges as proposed.
 
 **Seeds.**
 

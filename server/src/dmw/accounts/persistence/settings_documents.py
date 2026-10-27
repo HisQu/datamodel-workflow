@@ -13,6 +13,7 @@ from dmw.accounts.domain.installation_settings import InstallationSettingName, I
 from dmw.accounts.domain.project_settings import MergeRule, ProjectSettings
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.config import ChangeKind, SelfMerge
+from dmw.kernel.ids import ProjectId
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 INSTALLATION_SETTINGS_CHANGED: Final = "installation_settings_changed"
@@ -29,6 +30,8 @@ class ProjectSettingsDocument(StoredDocument):
     personal_skills_in_shared_threads: bool
     publish_to_researchspace: bool = False
     """Absent from records made before the rule existed: off."""
+    pinning_projects: list[uuid.UUID] | None = None
+    """Absent from records made before the rule existed: off, every project may pin."""
 
     @classmethod
     def of(cls, settings: ProjectSettings) -> Self:
@@ -42,6 +45,9 @@ class ProjectSettingsDocument(StoredDocument):
             },
             personal_skills_in_shared_threads=settings.personal_skills_in_shared_threads,
             publish_to_researchspace=settings.publish_to_researchspace,
+            pinning_projects=None
+            if settings.pinning_projects is None
+            else sorted(project.value for project in settings.pinning_projects),
         )
 
     def domain(self) -> ProjectSettings:
@@ -55,6 +61,9 @@ class ProjectSettingsDocument(StoredDocument):
             },
             personal_skills_in_shared_threads=self.personal_skills_in_shared_threads,
             publish_to_researchspace=self.publish_to_researchspace,
+            pinning_projects=None
+            if self.pinning_projects is None
+            else frozenset(ProjectId(project) for project in self.pinning_projects),
         )
 
 

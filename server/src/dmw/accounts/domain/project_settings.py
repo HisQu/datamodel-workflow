@@ -1,7 +1,7 @@
 """A project's rules (accounts.md ST-1): who joins with which role, who may merge their own
-change (ADR-0028), whether personal skills reach shared Threads (J-2), and whether the
+change (ADR-0028), whether personal skills reach shared Threads (J-2), whether the
 project publishes its releases to the installation's ResearchSpace (F5, knowledge-data.md
-K-13; module D applies it).
+K-13; module D applies it), and, for a library, which projects may pin it (JD-2).
 
 Each change records the whole set of rules as it stands afterwards, with the rules it
 changed and why. The rules in force are the newest record up to a time, so the permission
@@ -32,6 +32,7 @@ class ProjectRuleName(StrEnum):
     MERGE_RULES = "merge_rules"
     PERSONAL_SKILLS_IN_SHARED_THREADS = "personal_skills_in_shared_threads"
     PUBLISH_TO_RESEARCHSPACE = "publish_to_researchspace"
+    PINNING_PROJECTS = "pinning_projects"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -61,6 +62,9 @@ class ProjectSettings:
     personal_skills_in_shared_threads: bool
     publish_to_researchspace: bool
     """Releases may go to the installation's ResearchSpace, with the project's own pages."""
+    pinning_projects: frozenset[ProjectId] | None
+    """If this project is a library, the projects that may pin it (JD-2); `None`, the
+    default: every project, by whoever can read the library."""
 
     @classmethod
     def from_defaults(cls, defaults: ProjectDefaultSettings) -> Self:
@@ -75,7 +79,13 @@ class ProjectSettings:
             },
             personal_skills_in_shared_threads=defaults.personal_skills_in_shared_threads,
             publish_to_researchspace=defaults.publish_to_researchspace,
+            # Off by default (JD-2); a list names projects, which the first start has none of.
+            pinning_projects=None,
         )
+
+    def admits_pins_from(self, project_id: ProjectId) -> bool:
+        """Whether, as a library, this project may be pinned into `project_id` (JD-2)."""
+        return self.pinning_projects is None or project_id in self.pinning_projects
 
     def changed_rules(self, other: ProjectSettings) -> frozenset[ProjectRuleName]:
         """The rules in which `other` differs from these."""

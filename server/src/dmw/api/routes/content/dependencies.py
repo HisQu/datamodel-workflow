@@ -4,7 +4,7 @@ Module B checks no permissions itself; these routes ask module A first (architec
 §4.3). No `from __future__ import annotations`: FastAPI reads these annotations at runtime.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Final, Protocol
 
@@ -17,7 +17,6 @@ from dmw.accounts import (
     ItemResource,
     Principal,
     ProjectResource,
-    Resource,
 )
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import application_resources
@@ -28,10 +27,11 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.content import ContentModule
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
-from dmw.content.public.project import ItemEdit, ItemLocation
-from dmw.content.public.services import pinned_projects
+from dmw.content.public.project import ItemLocation
+from dmw.content.public.services import PinAdmission
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
-from dmw.kernel.refs import CollectionVersionRef, GitObjectId
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 CONTENT_READ_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
@@ -51,22 +51,26 @@ CONTENT_WRITE_RESPONSES: Final[dict[int | str, dict[str, object]]] = {
 }
 
 
-class AccessCheck(Protocol):
-    """Module A's permission check, as the content admissions use it."""
+class LibraryPins(Protocol):
+    """Module A's admission of library pins (JD-2), as the content admissions use it."""
 
-    async def require(self, principal: Principal, action: Action, resource: Resource) -> None:
-        """Return if permitted; otherwise raise `PERMISSION_DENIED`."""
+    async def require_pinnable(
+        self, principal: Principal, project_id: ProjectId, libraries: Iterable[ProjectId]
+    ) -> None:
+        """Return if the principal may pin each library into the project; otherwise
+        raise `PERMISSION_DENIED`."""
         ...
 
 
-async def require_readable_libraries(
-    access: AccessCheck, principal: Principal, edits: Sequence[ItemEdit]
-) -> None:
-    """Return if the principal may read every library the edits' bindings pin: pinning a
-    library takes reading it (Q-98, built provisionally); otherwise `PERMISSION_DENIED`.
-    The HTTP routes and the MCP tools that propose or commit edits both admit this way."""
-    for library in sorted(pinned_projects(edits), key=str):
-        await access.require(principal, Action.READ_PROJECT, ProjectResource(library))
+def pin_admission(pins: LibraryPins, principal: Principal, project_id: ProjectId) -> PinAdmission:
+    """What content asks before it writes edits that pin libraries anew or at another
+    version into the project (JD-2): module A's `require_pinnable` for the principal. The
+    HTTP routes and the MCP tool that propose or commit edits both give it."""
+
+    async def admit(libraries: frozenset[ProjectId]) -> None:
+        await pins.require_pinnable(principal, project_id, libraries)
+
+    return admit
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,9 +85,32 @@ class ContentCaller:
         """Return if permitted in the project; otherwise `PERMISSION_DENIED`."""
         await self.accounts.access.require(self.principal, action, ProjectResource(project_id))
 
-    async def require_readable_libraries(self, edits: Sequence[ItemEdit]) -> None:
-        """`require_readable_libraries` for the caller."""
-        await require_readable_libraries(self.accounts.access, self.principal, edits)
+    async def require_readable_item(self, reference: VersionRef) -> None:
+        """Return if the caller may read this item version: they read its project, or a
+        project whose `main` pins it as part of a library version, directly or through
+        another library (JD-2: what is pinned into a project is visible to its members).
+        Otherwise `PERMISSION_DENIED`, as for its project."""
+        project_content = self.content.project_content
+        record = await project_content.collection_of_item(reference.item_id)
+        resource = ProjectResource(record.project_id)
+        if await self.accounts.access.can(self.principal, Action.READ_PROJECT, resource):
+            return
+        try:
+            kind = (await project_content.open_item(reference)).kind
+        except DmwError as error:
+            # Refused below like any other: whether the version exists is not disclosed.
+            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
+                raise
+        else:
+            libraries = self.content.project_libraries
+            for project in await self.accounts.projects.list_visible(self.principal):
+                if await libraries.pins_item(project.id, reference, kind):
+                    return
+        await self.accounts.access.require(self.principal, Action.READ_PROJECT, resource)
+
+    def pin_admission(self, project_id: ProjectId) -> PinAdmission:
+        """`pin_admission` for the caller."""
+        return pin_admission(self.accounts.project_settings, self.principal, project_id)
 
     async def readable_change_set(self, change_set_id: str) -> tuple[ChangeSetId, ProjectId]:
         """The change set and its project, if the caller may read that project; otherwise

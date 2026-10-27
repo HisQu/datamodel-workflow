@@ -4,20 +4,20 @@ from __future__ import annotations
 
 import json
 import socket
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from dmw.accounts import Action, ProjectResource
 from dmw.kernel.config import DmwSettings, load_settings
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     import io
+    from collections.abc import Iterable
     from pathlib import Path
 
     from pydantic import JsonValue
 
-    from dmw.accounts import Principal, Resource
+    from dmw.accounts import Principal
     from dmw.kernel.ids import ProjectId
 
 MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
@@ -43,20 +43,21 @@ def unused_local_port() -> int:
 
 
 @dataclass(frozen=True, slots=True)
-class FakeAccess:
-    """Module A's permission check for tool tests: everything is permitted except reading
-    the projects in `unreadable`."""
+class FakePins:
+    """Module A's admission of library pins for tool tests: every pin is admitted except
+    of the libraries in `refused`; `asked` keeps what each admission named."""
 
-    unreadable: frozenset[ProjectId] = frozenset()
+    refused: frozenset[ProjectId] = frozenset()
+    asked: list[tuple[ProjectId, frozenset[ProjectId]]] = field(default_factory=list)
 
-    async def require(self, principal: Principal, action: Action, resource: Resource) -> None:
+    async def require_pinnable(
+        self, principal: Principal, project_id: ProjectId, libraries: Iterable[ProjectId]
+    ) -> None:
         del principal
-        if (
-            action is Action.READ_PROJECT
-            and isinstance(resource, ProjectResource)
-            and resource.project_id in self.unreadable
-        ):
-            raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not read project here.")
+        named = frozenset(libraries)
+        self.asked.append((project_id, named))
+        if named & self.refused:
+            raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not pin this library here.")
 
 
 class JsonLogCapture:

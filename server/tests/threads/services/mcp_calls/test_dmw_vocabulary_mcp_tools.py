@@ -19,7 +19,7 @@ from dmw.api.mcp.tools.dmw_vocabularies import (
 )
 from dmw.content.public.reviews import ReferenceTermKind
 from dmw.kernel.ids import TurnId
-from tests.support import FakeAccess
+from tests.support import FakePins
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
@@ -59,7 +59,7 @@ def _tool_context(world: World) -> ToolContext:
         loaded=cast("LoadedThread", _Loaded(_Thread(world.project_id))),
         active=cast("ActiveTurn", _Active(_Turn(TurnId.generate()))),
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
-        access=FakeAccess(),
+        pins=FakePins(),
         settings=world.threads.settings.mcp_endpoint,
     )
 
