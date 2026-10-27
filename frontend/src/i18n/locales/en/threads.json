@@ -1,9 +1,7 @@
 {
   "actions": {
-    "changeAgent": "Agent…",
     "close": "Close",
     "detach": "Go offline",
-    "goLive": "Go live…",
     "handOff": "Hand off…",
     "more": "More",
     "reopen": "Reopen"
@@ -226,30 +224,27 @@
     "withdraw": "Withdraw"
   },
   "header": {
+    "change": "Change",
+    "chooseWhere": "Choose where it runs…",
     "forkOf": "Fork of",
     "forkOfEntry": "the original Thread, at #{{number}}",
     "forks_one": "{{count}} fork:",
     "forks_other": "{{count}} forks:",
-    "hosting": {
-      "others": {
-        "detached": "Hosted by {{host}}",
-        "offline": "{{host}}'s connector is offline",
-        "online": "On {{host}}'s connector"
-      },
-      "withRoute": "{{hosting}}, with {{route}}",
-      "yours": {
-        "detached": "Hosted by you",
-        "offline": "Your connector is offline",
-        "online": "On your connector"
-      }
-    },
     "importedExample": "Example run, recorded {{date}} with {{model}}. Nothing here runs again.",
-    "referenceHint": "Copy the reference to this Thread as it is now"
+    "noConnector": "None of your connectors is online.",
+    "notRunning": "Not running.",
+    "notRunningTheirs": "Not running: {{host}}'s PC is offline.",
+    "referenceHint": "Copy the reference to this Thread as it is now",
+    "runOn": "Run on {{place}}",
+    "runsOn": "Runs on: {{place}}",
+    "takeOver": "Take over",
+    "theirPc": "{{host}}'s PC",
+    "yourPc": "your PC"
   },
   "hostOffer": {
-    "accept": "Accept",
+    "accept": "Take over",
     "decline": "Decline",
-    "explanation": "If you accept, the agent runs on your PC through your connector, with your subscription, for everyone in this Thread.",
+    "explanation": "Its agent then runs on your PC and your subscription, for everyone in this Thread.",
     "title": "{{host}} offers you the host role"
   },
   "hosting": {
@@ -486,7 +481,7 @@
       "free": "No Workflow",
       "freeHint": "A free conversation. You can still run steps later.",
       "freeTitle": "New Thread",
-      "hostHint": "You are the host. The agent runs once you put the Thread live on your connector.",
+      "hostHint": "You are the host: it runs on your PC as soon as it starts.",
       "loadingVersions": "Loading content versions…",
       "loadingWorkflows": "Loading Workflows…",
       "newThread": "New Thread",

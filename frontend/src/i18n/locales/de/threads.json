@@ -1,9 +1,7 @@
 {
   "actions": {
-    "changeAgent": "Agent und Connector …",
     "close": "Schließen",
     "detach": "Speichern (offline gehen)",
-    "goLive": "Live schalten …",
     "handOff": "Übergeben …",
     "more": "Mehr",
     "reopen": "Wieder öffnen"
@@ -237,30 +235,27 @@
     "withdraw": "Zurückziehen"
   },
   "header": {
+    "change": "Ändern",
+    "chooseWhere": "Wählen, wo er läuft …",
     "forkOf": "Abgezweigt aus",
     "forkOfEntry": "dem ursprünglichen Thread, bei #{{number}}",
     "forks_one": "{{count}} Abzweigung:",
     "forks_other": "{{count}} Abzweigungen:",
-    "hosting": {
-      "others": {
-        "detached": "Gehostet von {{host}}",
-        "offline": "Der Connector von {{host}} ist offline",
-        "online": "Auf dem Connector von {{host}}"
-      },
-      "withRoute": "{{hosting}}, mit {{route}}",
-      "yours": {
-        "detached": "Von Ihnen gehostet",
-        "offline": "Ihr Connector ist offline",
-        "online": "Auf Ihrem Connector"
-      }
-    },
     "importedExample": "Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}}. Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt.",
-    "referenceHint": "Diese Referenz kopieren, um den Thread in seinem jetzigen Stand zu zitieren."
+    "noConnector": "Keiner Ihrer Connectors ist online.",
+    "notRunning": "Läuft nicht.",
+    "notRunningTheirs": "Läuft nicht: Der PC von {{host}} ist offline.",
+    "referenceHint": "Diese Referenz kopieren, um den Thread in seinem jetzigen Stand zu zitieren.",
+    "runOn": "Auf {{place}} ausführen",
+    "runsOn": "Läuft auf: {{place}}",
+    "takeOver": "Übernehmen",
+    "theirPc": "PC von {{host}}",
+    "yourPc": "Ihrem PC"
   },
   "hostOffer": {
-    "accept": "Annehmen",
+    "accept": "Übernehmen",
     "decline": "Ablehnen",
-    "explanation": "Wenn Sie annehmen, läuft der Agent auf Ihrem PC über Ihren Connector, mit Ihrem Abonnement, für alle in diesem Thread.",
+    "explanation": "Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Thread.",
     "title": "{{host}} bietet Ihnen die Host-Rolle an"
   },
   "hosting": {
@@ -497,7 +492,7 @@
       "free": "Kein Workflow",
       "freeHint": "Ein freies Gespräch. Schritte können Sie später trotzdem ausführen.",
       "freeTitle": "Neuer Thread",
-      "hostHint": "Sie sind der Host. Der Agent arbeitet, sobald Sie den Thread auf Ihrem Connector live schalten.",
+      "hostHint": "Sie sind der Host: Der Thread läuft auf Ihrem PC, sobald er startet.",
       "loadingVersions": "Inhaltsversionen werden geladen…",
       "loadingWorkflows": "Workflows werden geladen…",
       "newThread": "Neuer Thread",
