@@ -186,7 +186,8 @@ def test_a_push_publishes_only_the_refs_it_names(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     with live_server(tmp_path / "server") as live:
-        workspace = live.api.put(
+        # A project's workspace comes with the project (F4, the silent workspace).
+        workspace = live.api.get(
             f"/api/projects/{live.project_id}/workspace", headers=live.administrator
         ).json()["repository"]["repository_id"]
         user = live.api.get("/api/accounts/sessions/current", headers=live.administrator).json()[
