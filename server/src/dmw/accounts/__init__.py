@@ -55,6 +55,7 @@ from dmw.accounts.domain.invitations import (
     InvitationTerms,
     InvitedMembership,
 )
+from dmw.accounts.domain.member_suggestions import AccountSuggestion
 from dmw.accounts.domain.permission_history import (
     CurationGrant,
     HeldCuration,
@@ -147,6 +148,7 @@ __all__ = [
     "AccountPermissionEvent",
     "AccountRole",
     "AccountState",
+    "AccountSuggestion",
     "AccountsModule",
     "Action",
     "AuthenticatedConnector",

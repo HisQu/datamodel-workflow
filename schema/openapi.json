@@ -133,6 +133,18 @@
         "title": "AccountState",
         "type": "string"
       },
+      "AccountSuggestionBody": {
+        "additionalProperties": false,
+        "description": "An account to add: its name and a masked email, never the address itself.",
+        "properties": {
+          "display_name": {"title": "Display Name", "type": "string"},
+          "email_hint": {"title": "Email Hint", "type": "string"},
+          "user_id": {"title": "User Id", "type": "string"}
+        },
+        "required": ["user_id", "display_name", "email_hint"],
+        "title": "AccountSuggestionBody",
+        "type": "object"
+      },
       "AcknowledgementBody": {
         "additionalProperties": false,
         "properties": {
@@ -8157,11 +8169,12 @@
       },
       "MemberAdditionBody": {
         "additionalProperties": false,
+        "description": "An account found through the member suggestions.",
         "properties": {
-          "email": {"title": "Email", "type": "string"},
-          "role": {"$ref": "#/components/schemas/ProjectRole"}
+          "role": {"$ref": "#/components/schemas/ProjectRole"},
+          "user_id": {"title": "User Id", "type": "string"}
         },
-        "required": ["email", "role"],
+        "required": ["user_id", "role"],
         "title": "MemberAdditionBody",
         "type": "object"
       },
@@ -8238,6 +8251,16 @@
         },
         "required": ["role"],
         "title": "MemberRoleBody",
+        "type": "object"
+      },
+      "MemberSuggestionQueryBody": {
+        "additionalProperties": false,
+        "description": "What was typed in the add-member field. In a body, not the URL, so names and\naddresses being typed stay out of access logs.",
+        "properties": {
+          "query": {"title": "Query", "type": "string"}
+        },
+        "required": ["query"],
+        "title": "MemberSuggestionQueryBody",
         "type": "object"
       },
       "MemberUserBody": {
@@ -10053,10 +10076,11 @@
       "ProjectMemberBody": {
         "additionalProperties": false,
         "properties": {
+          "last_project_administrator": {"title": "Last Project Administrator", "type": "boolean"},
           "role": {"$ref": "#/components/schemas/ProjectRole"},
           "user": {"$ref": "#/components/schemas/MemberUserBody"}
         },
-        "required": ["user", "role"],
+        "required": ["user", "role", "last_project_administrator"],
         "title": "ProjectMemberBody",
         "type": "object"
       },
@@ -29763,6 +29787,97 @@
         },
         "summary": "A read-only SPARQL query over the project's knowledge data and its provenance",
         "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/member-suggestions": {
+      "post": {
+        "description": "Active accounts that are not members yet, whose name has a word starting with the query or whose email is the whole query. Each carries only its name and a masked email. A query under three characters suggests nobody.",
+        "operationId": "suggest_members_api_projects__project_id__member_suggestions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/MemberSuggestionQueryBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/AccountSuggestionBody"},
+                  "title": "Response Suggest Members Api Projects  Project Id  Member Suggestions Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: project, account or member."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`rate_limited`: wait and try again."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Accounts to add, matching what was typed (for those who may manage members)",
+        "tags": ["projects"]
       }
     },
     "/api/projects/{project_id}/members": {

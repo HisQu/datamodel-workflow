@@ -10,10 +10,11 @@ import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { changeThreadSettings } from "../data/settingsChanges";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeComposer, type ComposerFacts } from "./answeringState";
-import MentionSuggestions from "./MentionSuggestions";
-import { addressesAgent, insertMention, matchingCandidates, mentionQueryAt, mentionsOf, type MemberCandidate, type MentionCandidate } from "./mentions";
+import { addressesAgent, insertMention, matchingCandidates, mentionQueryAt, mentionsOf, mentionText, type MemberCandidate, type MentionCandidate } from "./mentions";
 import TurnControls from "./TurnControls";
 import Field from "../../../ui/forms/Field";
+import SuggestionList from "../../../ui/forms/SuggestionList";
+import { nextSuggestionIndex } from "../../../ui/forms/suggestionNavigation";
 
 interface ComposerProps {
   /** Everything about the Thread except the draft. */
@@ -42,6 +43,7 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
   const { state: sending, submit } = useSubmission();
   const outlook = describeComposer({ ...facts, draftAddressesAgent: addressesAgent(text, agentMention) });
 
+  const mentionListId = `composer-${threadId}-mentions`;
   const query = mentionQueryAt(text, caret);
   const suggestions = query === null ? [] : matchingCandidates(query.query, members, agentMention);
 
@@ -83,10 +85,10 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (suggestions.length > 0 && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+    const next = nextSuggestionIndex(event.key, activeSuggestion, suggestions.length);
+    if (next !== null) {
       event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : suggestions.length - 1;
-      setActiveSuggestion((current) => (current + step) % suggestions.length);
+      setActiveSuggestion(next);
       return;
     }
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -104,7 +106,25 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
     <div className="app-surface space-y-2 rounded border p-3">
       {outlook.agentBusy ? <TurnControls /> : null}
       <div className="relative">
-        {suggestions.length > 0 ? <MentionSuggestions candidates={suggestions} activeIndex={activeSuggestion} onChoose={choose} /> : null}
+        {suggestions.length > 0 ? (
+          <SuggestionList
+            id={mentionListId}
+            label={t("threads.composer.mentions")}
+            items={suggestions}
+            activeIndex={activeSuggestion}
+            itemKey={(candidate) => (candidate.kind === "agent" ? "agent" : candidate.userId)}
+            renderItem={(candidate) => (
+              <>
+                <span className="font-medium">{mentionText(candidate)}</span>
+                <span className="app-text-muted ml-2 text-xs">
+                  {candidate.kind === "agent" ? t("threads.composer.agentCandidate") : t("threads.composer.memberCandidate")}
+                </span>
+              </>
+            )}
+            onChoose={choose}
+            placement="above"
+          />
+        ) : null}
         <Field id={`composer-${threadId}`} labelHidden label={t("threads.composer.label")}>
           {(control) => (
             <textarea

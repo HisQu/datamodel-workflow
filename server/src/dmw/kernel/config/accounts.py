@@ -101,6 +101,15 @@ class RequestThrottlingSettings(SettingsSection):
     requests_per_client_address: PositiveInt
 
 
+class MemberSuggestionSettings(SettingsSection):
+    """Limits on account suggestions while adding members (F15), per account asking and per
+    client address."""
+
+    window_minutes: PositiveInt
+    requests_per_account: PositiveInt
+    requests_per_client_address: PositiveInt
+
+
 class LoginThrottlingSettings(SettingsSection):
     """Backoff on failed logins, per email and per client address (accounts.md,
     Throttling)."""
@@ -242,6 +251,7 @@ class AccountsSettings(SettingsSection):
     password_hashing: PasswordHashingSettings
     email: EmailSettings
     request_throttling: RequestThrottlingSettings
+    member_suggestions: MemberSuggestionSettings
     login_throttling: LoginThrottlingSettings
     member_permissions: MemberPermissionSettings
     project_defaults: ProjectDefaultSettings

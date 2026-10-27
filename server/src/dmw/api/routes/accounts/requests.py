@@ -86,8 +86,17 @@ class ProjectCreationBody(RequestBody):
 
 
 class MemberAdditionBody(RequestBody):
-    email: str
+    """An account found through the member suggestions."""
+
+    user_id: str
     role: ProjectRole
+
+
+class MemberSuggestionQueryBody(RequestBody):
+    """What was typed in the add-member field. In a body, not the URL, so names and
+    addresses being typed stay out of access logs."""
+
+    query: str
 
 
 class MemberRoleBody(RequestBody):

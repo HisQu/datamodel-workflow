@@ -18,13 +18,13 @@ from dmw.content.git_host import host as host_module
 from dmw.content.git_host.host import GitRepositoryHost
 from dmw.content.git_host.model import PushRule, PushVerdict
 from dmw.content.git_host.push_policy import decide_push
-from tests.content.corpus.test_corpus_lookup_routes import OUTSIDER_EMAIL
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.source_control.live_git import (
     commit_file,
     git,
     live_server,
     new_local_repository,
+    own_user_id,
     second_user,
 )
 
@@ -127,7 +127,7 @@ def test_a_reader_may_clone_but_not_push_and_a_removed_member_loses_access(
         reader = second_user(live)
         added = live.api.post(
             f"/api/projects/{live.project_id}/members",
-            json={"email": OUTSIDER_EMAIL, "role": "reader"},
+            json={"user_id": own_user_id(live, reader), "role": "reader"},
             headers=live.administrator,
         )
         assert added.status_code == 201, added.text

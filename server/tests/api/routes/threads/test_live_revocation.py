@@ -72,7 +72,7 @@ def _member_session(world: ApiWorld) -> tuple[str, str, str]:
     member = world.client.post(
         f"/api/projects/{world.project_id}/members",
         headers=world.headers,
-        json={"email": email, "role": "contributor"},
+        json={"user_id": accepted.json()["user"]["id"], "role": "contributor"},
     )
     assert member.status_code == 201, member.text
     login = world.client.post(

@@ -1,0 +1,93 @@
+"""Account suggestions for adding members (F15): who sees them, and what they reveal."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.accounts import ClientAddress, ProjectRole
+from dmw.kernel.errors import DmwError, ErrorCode
+from tests.accounts.support import (
+    create_project,
+    invite_and_accept,
+    open_test_accounts,
+    principal_of,
+    set_up_administrator,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from tests.accounts.support import ControlledClock
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+ADDRESS = ClientAddress("192.0.2.7")
+TWO_PER_ACCOUNT = (
+    "member_suggestions = "
+    "{ window_minutes = 1, requests_per_account = 2, requests_per_client_address = 100 }"
+)
+
+
+async def test_suggestions_match_a_name_word_or_a_whole_email_and_mask_the_address(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    async with open_test_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        project = await create_project(accounts, administrator, "Fictional charters")
+        lea = await invite_and_accept(accounts, administrator, "lea.reader")
+        await invite_and_accept(accounts, administrator, "max.member", project=project)
+        disabled = await invite_and_accept(accounts, administrator, "lea.gone")
+        await accounts.users.disable(principal_of(administrator), disabled.id)
+        acting = principal_of(administrator)
+
+        async def suggested(typed: str) -> list[tuple[str, str]]:
+            suggestions = await accounts.members.suggest(acting, project.id, typed, ADDRESS)
+            return [(str(entry.display_name), entry.email_hint) for entry in suggestions]
+
+        assert await suggested("rea") == [("Lea Reader", "l…@example.org")]
+        assert await suggested("  LEA  ") == [("Lea Reader", "l…@example.org")], (
+            "case and spacing do not matter; a disabled account is never suggested"
+        )
+        assert await suggested("lea.reader@example.org") == [("Lea Reader", "l…@example.org")]
+        assert await suggested("lea.reader@") == [], "part of an address matches nothing"
+        assert await suggested("ead") == [], "a name matches from the start of a word"
+        assert await suggested("max") == [], "members are not suggested"
+        assert await suggested("le") == [], "too short to suggest anyone"
+
+        member = await accounts.members.add(
+            acting, project.id, user_id=lea.id, role=ProjectRole.READER
+        )
+        assert (member.user.id, member.role) == (lea.id, ProjectRole.READER)
+
+
+async def test_only_who_may_manage_members_is_suggested_anyone(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    async with open_test_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        project = await create_project(accounts, administrator, "Fictional ledgers")
+        contributor = await invite_and_accept(
+            accounts, administrator, "cleo.contrib", project=project
+        )
+        outsider = await invite_and_accept(accounts, administrator, "ned.outsider")
+
+        for asking in (contributor, outsider):
+            with pytest.raises(DmwError) as raised:
+                await accounts.members.suggest(principal_of(asking), project.id, "ada", ADDRESS)
+            assert raised.value.code is ErrorCode.PERMISSION_DENIED
+
+
+async def test_suggestions_are_limited_per_account(tmp_path: Path, clock: ControlledClock) -> None:
+    async with open_test_accounts(tmp_path, clock, extra_configuration=TWO_PER_ACCOUNT) as accounts:
+        administrator = await set_up_administrator(accounts)
+        project = await create_project(accounts, administrator, "Fictional rolls")
+        acting = principal_of(administrator)
+        for typed in ("abc", "abcd"):
+            await accounts.members.suggest(acting, project.id, typed, ADDRESS)
+
+        with pytest.raises(DmwError) as raised:
+            await accounts.members.suggest(acting, project.id, "abcde", ADDRESS)
+
+        assert raised.value.code is ErrorCode.RATE_LIMITED

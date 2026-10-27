@@ -17,14 +17,17 @@
     "noMail": "DMW verschickt noch keine E-Mails: Nach dem Einladen erhalten Sie einen Link, den Sie selbst weitergeben.",
     "shownOnce": "Der Link wird nur jetzt angezeigt. Wer ihn öffnet, kann das Konto anlegen; geben Sie ihn nur der eingeladenen Person.",
     "submit": "Einladen",
-    "title": "Neue Person in dieses Projekt einladen",
     "titleWithoutProject": "Jemanden zu DMW einladen"
   },
   "members": {
     "add": {
-      "email": "E-Mail-Adresse ihres DMW-Kontos",
-      "submit": "Mitglied hinzufügen",
-      "title": "Jemanden mit Konto hinzufügen"
+      "chosen": "Fügt {{name}} ({{emailHint}}) hinzu.",
+      "field": "Name oder E-Mail-Adresse",
+      "help": "Geben Sie einen Namen ein, um jemanden mit Konto hier zu finden, oder eine E-Mail-Adresse, um jemand Neues einzuladen.",
+      "invite": "Per E-Mail einladen",
+      "submit": "Zum Projekt hinzufügen",
+      "suggestions": "Passende Konten",
+      "title": "Personen hinzufügen"
     },
     "role": "Rolle im Projekt"
   },
@@ -73,6 +76,7 @@
       "actions": "Aktionen",
       "curates": "Kuratiert",
       "hint": "Wer in {{project}} arbeitet, mit welcher Rolle, und welche Arten von Elementen die Person kuratiert. Kuratorinnen und Kuratoren nehmen Änderungen an diesen Elementen an.",
+      "lastAdministrator": "Machen Sie zuerst jemand anderen zur Projektadministration",
       "person": "Person",
       "remove": "Entfernen",
       "removeExplained": "Die Person verliert ihre Rolle und alles, was sie in diesem Projekt kuratiert. Ihre früheren Freigaben zählen weiter, und der Verlauf der Berechtigungen hält fest, was sie innehatte.",

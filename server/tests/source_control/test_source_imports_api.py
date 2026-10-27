@@ -15,6 +15,7 @@ from tests.source_control.live_git import (
     commit_file,
     live_server,
     new_local_repository,
+    own_user_id,
     second_user,
 )
 
@@ -111,7 +112,7 @@ def test_an_upload_creates_the_upload_source_once_and_needs_curators_for_that(
         added = live.api.post(
             f"/api/projects/{live.project_id}/members",
             headers=live.administrator,
-            json={"email": "cai.fictional@example.invalid", "role": "contributor"},
+            json={"user_id": own_user_id(live, contributor), "role": "contributor"},
         )
         assert added.status_code == 201, added.text
 

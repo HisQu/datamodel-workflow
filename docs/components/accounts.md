@@ -105,7 +105,8 @@ tag `accounts`.
 | Accept invitation | token, password, name → user (and membership) | `resource_not_found`, `illegal_state_transition`, `invalid_value` | no; exactly once |
 | List / disable / enable users | administrator only | `permission_denied`, `illegal_state_transition` | no |
 | Create, list, read projects | name → project (creator becomes project administrator and, by default, curator of every item kind) | create: `project_creation_not_allowed`, `project_limit_reached`; read: `permission_denied`, `resource_not_found` | no |
-| Add, change, remove member | email or user, role | `resource_already_exists`, `last_project_administrator` | no |
+| Add, change, remove member | user, role → member, marked if they are the last project administrator (F12); only an active account is added (`resource_not_found` otherwise) | `resource_already_exists`, `last_project_administrator` | no |
+| `members.suggest` | principal, project, typed text → accounts to add: ID, name and masked email (F15) | `permission_denied`, `rate_limited` | yes; needs `manage_members` |
 | Assign, list, remove curators | user, scope | `resource_already_exists`, `resource_not_found` | no |
 | `can`, `require`, permitted actions | principal, action, resource | `permission_denied` | yes |
 | `access.covering_assignments` | principal, item → the curator assignments that let them review it now | — | yes; a review decision stores them as `reviewer_grants` (Q-67) |
@@ -181,6 +182,12 @@ The verification page is `<public origin>/connectors/pair`, in the web app.
 9. Indexes exist before the first read or write of A.
 10. Only public keys of connectors and SHA-256 digests of device codes, user codes and
     scoped tokens are stored. A device authorization is decided at most once.
+11. Only those who may manage a project's members see account suggestions for it (F15). A
+    suggestion carries the account's ID, display name and a masked email (first character
+    and domain, `l…@example.org`), never the address. It needs three characters, matches
+    the start of a word in a display name or the whole email, never part of one, and lists
+    at most eight active accounts that are not members yet. Typing letter by letter thus
+    spells out no address, and the throttle bounds how fast names can be probed.
 
 ## States and lifecycle
 
@@ -276,6 +283,7 @@ Section `[accounts]` in `kernel/configuration_defaults.toml`; all values from th
 | `email.resend_api_key` | `""` | secret; set in the environment only |
 | `email.resend_api_url` · `email.request_timeout_seconds` | `https://api.resend.com` · 10 | |
 | `request_throttling.window_minutes` · `requests_per_email` · `requests_per_client_address` | 15 · 3 · 20 | per email and per client address, over every mail-sending request |
+| `member_suggestions.window_minutes` · `requests_per_account` · `requests_per_client_address` | 1 · 30 · 60 | account suggestions while adding members (F15), per account asking and per client address |
 | `login_throttling.window_minutes` · `free_failures_per_email` · `free_failures_per_client_address` | 15 · 5 · 20 | failed logins allowed before backoff; counts are forgotten a window after the last failure |
 | `login_throttling.initial_backoff_seconds` · `maximum_backoff_seconds` | 15 · 900 | the first lock, doubling with each further failure up to the maximum |
 | `member_permissions.*` · `project_defaults.*` | `create_projects = true`, `project_limit = "unlimited"`, `creator_curates = true`; ADR-0028's merge rules, `new_member_role = "contributor"`, personal skills allowed | read once, at the first start; then Administration (ST-1) |
