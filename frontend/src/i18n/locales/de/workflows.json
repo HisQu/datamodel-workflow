@@ -374,6 +374,18 @@
     "builtInTool": "Eingebautes Werkzeug {{tool}}",
     "collapse": "Zuklappen",
     "collapseNamed": "{{name}} zuklappen",
+    "dataKinds": {
+      "boolean": "Ja oder nein",
+      "corpus": "Korpus",
+      "document": "Dokument",
+      "document_set": "Dokumentmenge",
+      "enum": "Einer von festen Werten",
+      "integer": "Ganzzahl",
+      "model": "Modell",
+      "number": "Zahl",
+      "segment": "Segment",
+      "string": "Textwert"
+    },
     "expand": "Aufklappen",
     "expandNamed": "{{name}} aufklappen",
     "facts": {

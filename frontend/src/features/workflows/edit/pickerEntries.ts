@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import type { DataKind } from "../../../api/content/workflowsApi";
 import { kindsText } from "../graph/nodeText";
 import type { PaletteItem } from "./paletteDrag";
 import type { PickerItems, ProposedIn } from "./pickerItems";
@@ -13,7 +14,7 @@ export type PickerSource = { readonly kind: "own" } | { readonly kind: "library"
 
 export interface PickerPort {
   readonly name: string;
-  readonly kinds: readonly string[];
+  readonly kinds: readonly DataKind[];
   /** For an input: whether the step needs it; `null` for an output. */
   readonly need: "required" | "optional" | null;
 }

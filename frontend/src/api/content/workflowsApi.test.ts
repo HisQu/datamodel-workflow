@@ -14,7 +14,7 @@ const LISTING = {
       library: null,
       inputs: [
         { name: "candidate_claims", kinds: ["text", "annotations"], required: true, default: null, label: "Candidate claims", description: "The claims to check.", segment_type: "entry", item_kind: null },
-        { name: "guideline", kinds: ["item"], required: false, default: { item: "fictional-guideline" }, label: "Guideline", description: "" },
+        { name: "guideline", kinds: ["item", "document"], required: false, default: { item: "fictional-guideline" }, label: "Guideline", description: "" },
       ],
       outputs: [{ name: "result", kind: "annotations" }],
     },
@@ -40,7 +40,7 @@ describe("decodeStepListing", () => {
     ]);
     expect(listing.steps[0]?.inputs).toEqual([
       { name: "candidate_claims", kinds: ["text", "annotations"], required: true, defaultValue: null, label: "Candidate claims", description: "The claims to check.", segmentType: "entry", itemKind: null },
-      { name: "guideline", kinds: ["item"], required: false, defaultValue: { item: "fictional-guideline" }, label: "Guideline", description: "", segmentType: null, itemKind: null },
+      { name: "guideline", kinds: ["item", "document"], required: false, defaultValue: { item: "fictional-guideline" }, label: "Guideline", description: "", segmentType: null, itemKind: null },
     ]);
     expect(listing.steps[0]?.outputs).toEqual([{ name: "result", kind: "annotations" }]);
   });

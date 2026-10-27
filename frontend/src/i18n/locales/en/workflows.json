@@ -374,6 +374,18 @@
     "builtInTool": "Built-in tool {{tool}}",
     "collapse": "Collapse",
     "collapseNamed": "Collapse {{name}}",
+    "dataKinds": {
+      "boolean": "Yes or no",
+      "corpus": "Corpus",
+      "document": "Document",
+      "document_set": "Document set",
+      "enum": "One of set values",
+      "integer": "Whole number",
+      "model": "Model",
+      "number": "Number",
+      "segment": "Segment",
+      "string": "Text value"
+    },
     "expand": "Expand",
     "expandNamed": "Expand {{name}}",
     "facts": {

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import i18n from "../../../i18n";
-import type { ListedStep, WorkflowSummary } from "../../../api/content/workflowsApi";
+import type { DataKind, ListedStep, WorkflowSummary } from "../../../api/content/workflowsApi";
 import { pickerGroups, searchPicker } from "./pickerEntries";
 import type { PickerItems } from "./pickerItems";
 
 const english = i18n.getFixedT("en");
 
-function step(name: string, library: string | null, input: string, output: string): ListedStep {
+function step(name: string, library: string | null, input: DataKind, output: DataKind): ListedStep {
   return {
     reference: `${name.toLowerCase().replaceAll(" ", "-")}@1`,
     name,

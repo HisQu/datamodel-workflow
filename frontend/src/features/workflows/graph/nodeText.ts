@@ -1,5 +1,7 @@
 import type { TFunction } from "i18next";
+import { VALUE_KINDS } from "../../../api/content/authoring/selectorDecoders";
 import { builtInToolName } from "../../../api/content/processDefinitions";
+import type { DataKind } from "../../../api/content/workflowsApi";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
 import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
@@ -68,9 +70,10 @@ export function portType(port: GraphPort, t: TFunction): string {
   return kindsText(port.kinds, t);
 }
 
-/** Value kinds in words, as `portType` says them; a kind without words is shown as the server names it. */
-export function kindsText(kinds: readonly string[], t: TFunction): string {
-  const words = kinds.map((kind) => t(`threads.toolTurn.valueKinds.${kind}`, { defaultValue: kind }));
+/** Data kinds in words, as `portType` says them: a value kind as a Thread names it, any other by its own words. */
+export function kindsText(kinds: readonly DataKind[], t: TFunction): string {
+  const valueKinds: readonly string[] = VALUE_KINDS;
+  const words = kinds.map((kind) => t(valueKinds.includes(kind) ? `threads.toolTurn.valueKinds.${kind}` : `workflows.node.dataKinds.${kind}`));
   const last = words.at(-1);
   if (last === undefined) {
     return t("workflows.node.port.typeNotDeclared");
