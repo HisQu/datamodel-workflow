@@ -271,10 +271,11 @@ class InvitationService:
         membership: InvitedMembership | None,
     ) -> None:
         """Administrators manage every invitation; project administrators manage member
-        invitations into their own project."""
+        invitations into their own project. A membership always needs `manage_members` in
+        its project, which nobody holds in the installation's core (ADR-0037 D5)."""
         if account_role is AccountRole.ADMINISTRATOR or membership is None:
             await self._access.require(principal, Action.MANAGE_ACCOUNTS, InstallationResource())
-        else:
+        if membership is not None:
             await self._access.require(
                 principal, Action.MANAGE_MEMBERS, ProjectResource(membership.project_id)
             )

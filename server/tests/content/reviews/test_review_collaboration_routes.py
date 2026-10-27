@@ -13,9 +13,8 @@ from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.content.conflicts.test_conflict_check import CORE
 from tests.content.mongo_support import (
-    M5_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
@@ -35,14 +34,13 @@ pytestmark = pytest.mark.mongo_integration
 def client(tmp_path: Path) -> Iterator[TestClient]:
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=M5_TEST_DATABASE_PREFIX,
         extra_configuration=CREATOR_CURATES_NOTHING,
     )
     try:
         with TestClient(create_app(settings)) as test_client:
             yield test_client
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def test_a_member_is_asked_to_look_and_finds_it_in_their_inbox(client: TestClient) -> None:

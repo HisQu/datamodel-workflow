@@ -52,6 +52,9 @@ class QuietWatch:
     def start(self) -> None:
         pass
 
+    def observe_server(self, _root: Path) -> None:
+        pass
+
     def stop(self) -> None:
         pass
 
@@ -313,9 +316,9 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     gate_run = sample_run()
     monkeypatch.setattr(gate, "tool", lambda name: name)
 
-    def start_mongo(*_args: object) -> str:
+    def start_disposable(*_args: object) -> str:
         assert (tmp_path / ".gate-override.yml").is_file()
-        return "127.0.0.1:1"
+        return "mongodb://127.0.0.1:1/?directConnection=true"
 
     def not_ready(*_args: object) -> None:
         message = "MongoDB was not ready"
@@ -325,7 +328,7 @@ def test_readiness_and_cleanup_errors_are_both_reported(
         removed.append(run_id)
         return ["compose cleanup failed"]
 
-    monkeypatch.setattr(gate, "start_mongo", start_mongo)
+    monkeypatch.setattr(gate.mongo_search, "start_disposable", start_disposable)
     monkeypatch.setattr(gate, "run", lambda *_args, **_kwargs: "")
     monkeypatch.setattr(gate, "wait_until", not_ready)
     monkeypatch.setattr(gate, "remove_run", remove_run)
@@ -335,7 +338,6 @@ def test_readiness_and_cleanup_errors_are_both_reported(
             tmp_path,
             ["pytest"],
             gate.Exchange("Q", "N", (), "fictional"),
-            "mongo",
             "nrese",
             gate_run,
             phase_log(),
@@ -344,25 +346,6 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     assert "MongoDB was not ready" in str(caught.value)
     assert "compose cleanup failed" in str(caught.value)
     assert removed == [SAMPLE_RUN_ID]
-
-
-# Spec: gate-speed brief: a MongoDB that stops while starting fails at once, not after the timeout.
-@pytest.mark.parametrize("gate", ["containers"], indirect=True)
-@pytest.mark.parametrize("running", [True, False])
-def test_mongo_readiness_fails_at_once_when_the_container_stopped(
-    gate: ModuleType, monkeypatch: pytest.MonkeyPatch, *, running: bool
-) -> None:
-    def docker(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
-        if "inspect" in argv:
-            return subprocess.CompletedProcess(argv, 0, "true\n" if running else "false\n", "")
-        return subprocess.CompletedProcess(argv, 1, "", "MongoServerSelectionError")
-
-    monkeypatch.setattr(gate, "capture", docker)
-    if running:
-        assert gate.mongo_ready("docker", "dmw-gate-0000abcd-mongo") is False
-    else:
-        with pytest.raises(gate.GateError, match="stopped while starting"):
-            gate.mongo_ready("docker", "dmw-gate-0000abcd-mongo")
 
 
 # Spec: docs-pass brief: the snapshot syncs its own environments even when the host sets

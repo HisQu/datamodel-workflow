@@ -18,10 +18,9 @@ from tests.content.fictional_corpora import (
     REGISTER_WITH_SENTENCES_SEGMENTATION,
 )
 from tests.content.mongo_support import (
-    GAPS_TEST_DATABASE_PREFIX,
     SETUP_TOKEN,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 
 if TYPE_CHECKING:
@@ -44,12 +43,12 @@ ENTRY_TWO: Final = "Imma Erfunden, abbess.\n1. Asks for protection; refused."
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
-    settings = mongo_test_settings(tmp_path, database_prefix=GAPS_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(create_app(settings)) as test_client:
             yield test_client
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _log_in(client: TestClient, email: str) -> dict[str, str]:

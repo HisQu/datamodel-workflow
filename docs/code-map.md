@@ -48,6 +48,7 @@ Owner: DMW server.
     - **`git_host/`** DMW's Git host: smart HTTP, push policy, pull mirrors and the `RepositoryHost` port.
     - **`impact/`** Impact classifications, recorded decisions and module-owned revisions.
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
+      - **`slice/`** The ontology slice for one entry (content D-19): the small, connected part of the model a modelling step needs, with a reason for every term. Method adapted from haiu (HisQu AI Utilities) by Martin Kuric, MIT licence; see carry-over CO-13.
     - **`persistence/`** Project content's app records, the part kept in MongoDB rather than Git: their ports, and adapters over the kernel's `DocumentCollection` port.
     - **`process/`** Process definitions: prompts, label lists, steps and Workflows (workflows.md).
       - **`datatypes/`** Data types: open classes over the base types the runtime holds (ADR-0032 D1).
@@ -140,7 +141,7 @@ Owner: Web app.
 
 Owner: Connector.
 
-- **`agentPrograms/`** The agent programs the person installs themselves (Claude Code, Codex, OpenCode; O-3): finding each, reading its version, and the one line shown when one is missing. Newer versions are never flagged; capabilities are discovered at run time. The one seam for how the connector gets an agent program.
+- **`agentPrograms/`** The agent programs (Claude Code, Codex, OpenCode): finding each, reading its version, and the one line shown when one is missing. For Claude Code and Codex the PC owner chooses the bundled program, the version the carried adapter's lockfile pins, or their own install (Johannes, 27 Oct); bundled is the default. A packaged connector downloads the bundled one only when the owner presses Download on the PC's page, checks it against the lockfile's sha512 and unpacks it into `agent-programs/` (`bundledPrograms.ts`, `programDownload.ts`; plan CI-5). OpenCode is always the person's own (O-3). Newer versions are never flagged; capabilities are discovered at run time. The one seam for how the connector gets an agent program.
 - **`approvalPage/`** The connector's local web page where the PC owner approves tool versions. It renders from the tool consent store.
 - **`capabilities/`** Finds what this PC can run (agents, API routes, GTA facts and the owner's overrides) and builds the capability report for the server.
 - **`childProcess/`** Starting, resolving and stopping operating-system child processes and their trees, on Windows and POSIX.
@@ -173,6 +174,7 @@ Owner: B Project content.
 - **`annual-reports/`** Turns corporate annual reports (Geschäftsberichte, PDF, several hundred pages, German or English, many tables) into a DMW corpus for the MVP 2 demo on intangible-asset disclosures. Spec: [docs/mvp2/ingestion.md](../../docs/mvp2/ingestion.md) (IN-1 to IN-9); demo reports: [Q-89](../../docs/open-questions.md#q-89--annual-reports-in-the-mvp-2-demo).
 - **`cq-manager/`** A one-time script, `import_questions.py`, that submits a CQ Manager CSV export of competency questions to DMW's review-only import route. It keeps no live connection to the CQ Manager.
 - **`nrese-check-ab/`** A dev and benchmark tool, not product code. It runs the same graphs through DMW's embedded check engine and through NRESE, compares the answers and the cost, and writes Markdown tables. Johannes approved it on 2026-10-21 ([verbatim](../../docs/sources/johannes-intent-2026-10-21.md)); the results and what they mean are in [docs/research/2026-10-21-nrese-check-ab.md](../../docs/research/2026-10-21-nrese-check-ab.md).
+- **`ontology-slice-eval/`** A dev and benchmark tool, not product code. It scores DMW's ontology slice (content D-19, `server/src/dmw/content/ontology/slice/`) on a gold set of register entries and the classes and properties a modeller needs for each, and prints a Markdown table.
 - **`researchspace-config/`** The reviewed package `dmw_researchspace` generates ResearchSpace pages, forms and search from a release's model graphs and shapes, and sets up the local stack's DMW sign-in. `stack/` holds the QLever store and the ResearchSpace gateway that `compose.researchspace.yml` mounts.
 - **`rg/`** Prepares the Repertorium Germanicum (RG) for import into a DMW v2 server, as one corpus with one document per petitioner entry (Petentenvita), segmented into its `head` and `subentry` segments ([overview §1c point 3](../../docs/overview.md#1c-carried-over-from-v1-and-how-dmw-is-built), FR-CORPUS-1 to 4). Johannes's decision: Q-80 (l) in [johannes-intent-2026-10-20.md](../../docs/sources/johannes-intent-2026-10-20.md).
 - **`text-corpus/`** Turns any folder of text documents (TXT, Markdown, HTML, DOCX, PDF) into a DMW corpus, cut into segments by **segmentation rules kept as data**. The annual-report converter (`tools/annual-reports`) is one corpus's converter; this one is for every other stack of similar documents (FR-CORPUS-1, FR-CORPUS-2). Walkthrough: [docs/demo/mvp2/own-corpus.md](../../docs/demo/mvp2/own-corpus.md).
@@ -186,6 +188,7 @@ Owner: B Project content.
   - **`layout/`** Layout analysis: from positioned lines to headings, tables and paragraphs. Pure.
   - **`reading/`** Reading a PDF report into positioned lines, its outline and page labels, behind the `PdfReader` port, with a pdfplumber adapter (ingestion IN-2).
 - **`nrese-check-ab/dmw_check_ab/`** A/B harness: DMW's embedded check engine against NRESE's draft-check route, on the same inputs (docs/research/2026-10-21-nrese-check-ab.md). A dev and benchmark tool, not product code: nothing under `server/src` imports it.
+- **`ontology-slice-eval/dmw_slice_eval/`** The ontology slice evaluator: scores DMW's ontology slice (content D-19) on a gold set of register entries and the terms a modeller needs for each. A dev and benchmark tool, not product code.
 - **`researchspace-config/dmw_researchspace/`** Reviewed, model-driven ResearchSpace configuration (M3-6 and M3-13).
 - **`rg/dmw_rg/`** Prepare the Repertorium Germanicum (RG) for import into DMW v2 (see README.md).
 - **`text-corpus/dmw_text_corpus/`** dmw_text_corpus: a folder of text documents as DMW corpus import input (README.md).

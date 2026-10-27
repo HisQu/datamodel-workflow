@@ -639,14 +639,22 @@ Accepted by Johannes on 27 Oct (ADR-0037 D1 and D5).
   (`permission_denied`, `reason: installation`). It signs in only in the server's process
   (`open_session`, method `installation`, bearer), for the DMW library's load, and the
   session ends when the load does.
+- **The creator's choice** (`Project.starts_with_dmw_library`): whether the creator asked
+  for the project to start pinning the DMW library (ADR-0037 D2; a seed asks for an empty
+  one). Older records read as true, as projects were made with the start.
 - **The DMW project** is the one project marked `installation_owned` (unique index;
   `ProjectBody.installation_owned`). The installation administers it. An installation from
   before ADR-0037 adopts the project that holds the library seed's bindings artifact: it
   marks it, names it "DMW" and adds the installation as a project administrator; who created
   it, its members and its history stay. Otherwise the installation creates it.
-- **Four eyes** (`executable_items_need_second_reviewer`, built provisionally, awaiting
-  acceptance): the installation's account is no member when the executable merge rule counts
-  people, and it merges its own load of the library without a second reviewer.
+- **Read-only for people** (decided by Johannes 2026-10-27, ADR-0037 D5). Access control
+  marks a person's access to the DMW project `release_only`: they may read the project and
+  clone its repository (`RELEASE_ONLY_ACTIONS`), nothing else, account administrators and
+  its adopted members included. Only the installation writes it.
+- **Four eyes** (`executable_items_need_second_reviewer`, decided by Johannes 2026-10-27):
+  the installation's account is no member when the executable merge rule counts people. It
+  merges without a second reviewer only in the DMW project, where it installs the core a
+  release ships; in every other project it is no exception.
 - **Pinning it** (`require_pinnable`): every project may pin the DMW project's library,
   whatever the caller can read and whatever its `pinning_projects` says (D2). Module A tells
   module B which library no project may unpin (`RequiredLibraries`, content.md).

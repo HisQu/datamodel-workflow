@@ -25,7 +25,11 @@ from dmw.threads import (
     ThreadState,
     TurnKind,
 )
-from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
+from dmw.threads.domain.entries import (
+    HumanInputPayload,
+    HumanStepRequestedPayload,
+    ProblemPayload,
+)
 from dmw.threads.memories.services.step_answers import MemoryStepAnswers
 from tests.threads.memories.test_memories import QUOTE, _passage, _save, _thread
 from tests.threads.process_support import Proposal, use, workflow
@@ -160,6 +164,26 @@ async def _request(world: World, loaded: LoadedThread) -> int:
             actor=world.host,
         )
     ).number
+
+
+async def test_a_keep_run_waits_for_its_passages_instead_of_logging_a_problem(
+    world: World,
+) -> None:
+    """The keep step's passages are a person's input: the run does not ask the step by
+    itself when it starts, so no `missing_input` problem comes before the web app asks it
+    with them (F33)."""
+    pipeline, version = await _keep_workflow(world)
+    started = await _keep_run(world, pipeline, version)
+    await world.threads.runner.advance(started.thread.thread_id)
+
+    loaded = await world.threads.runner.load(started.thread.thread_id)
+    assert not [entry for entry in loaded.path if isinstance(entry.payload, ProblemPayload)]
+    assert loaded.view.open_human_step is None
+
+    await _request(world, loaded)
+    asked = await world.threads.runner.load(started.thread.thread_id)
+    assert asked.view.open_human_step is not None
+    assert asked.view.open_human_step.step_key == "keep"
 
 
 async def test_the_project_policy_decides_whether_a_kept_memory_waits_for_review(

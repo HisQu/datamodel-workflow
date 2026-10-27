@@ -47,6 +47,7 @@ DEFINITION_PREDICATES: Final = (
     RDFS_COMMENT,
 )
 PARENT_PREDICATES: Final = frozenset({RDFS_SUBCLASS_OF, RDFS_SUBPROPERTY_OF})
+OWL_DEPRECATED: Final = Iri(f"{OWL_NAMESPACE}deprecated")
 _KIND_OF_TYPE: Final = {
     Iri(f"{OWL_NAMESPACE}Class"): OntologyTermKind.CLASS,
     Iri(f"{RDFS_NAMESPACE}Class"): OntologyTermKind.CLASS,
@@ -78,6 +79,8 @@ class OntologyTerm:
     range: tuple[str, ...]
     module: VersionRef
     """The first module (in listing order) that declares the term."""
+    deprecated: bool = False
+    """`owl:deprecated true` in some module: retired, kept for what still uses it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,6 +189,10 @@ def _term_card(
         domain=_iris(objects, RDFS_DOMAIN),
         range=_iris(objects, RDFS_RANGE),
         module=module,
+        deprecated=any(
+            isinstance(value, Literal) and value.lexical_form in {"true", "1"}
+            for value in objects.get(OWL_DEPRECATED, [])
+        ),
     )
 
 

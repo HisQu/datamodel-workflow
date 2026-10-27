@@ -6,27 +6,52 @@ A slice is "this part of the ontology" without the whole model in context (FR-TH
   they reach (restrictions, lists), so every axiom comes whole;
 - depth 1 adds the terms' direct parents and children and the properties with a term as
   domain or range; depth 2 adds one more step.
+
+A walk can name the relations and the direction to follow instead (neighbourhood reads,
+content D-15), and can add the shortest paths joining the requested terms. Every walk goes
+through the model's schema graph, the one owner of ontology navigation.
 """
 
 from __future__ import annotations
 
+import itertools
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.ontology.model_graph import PARENT_PREDICATES, RDFS_DOMAIN, RDFS_RANGE
+from dmw.content.ontology.schema_graph import (
+    PARENT_RELATIONS,
+    Direction,
+    Relation,
+    schema_graph,
+)
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
 from dmw.content.rdf.terms import BlankNode, Iri, RdfTriple
 from dmw.content.rdf.turtle_writer import turtle_text
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Sequence
 
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
+    from dmw.content.ontology.schema_graph import Edge, SchemaGraph
     from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.rdf.terms import Subject
 
-_NEIGHBOUR_PREDICATES: Final = frozenset({RDFS_DOMAIN, RDFS_RANGE})
+_PROPERTY_ENDS: Final = frozenset({Relation.DOMAIN, Relation.RANGE})
+CONNECT_PATH_LENGTH: Final = 4
+CONNECT_HUB_PENALTY: Final = 0.5
+
+
+@dataclass(frozen=True, slots=True)
+class SliceWalk:
+    """How a slice widens. Without relations: parents and children, and the properties with
+    a term as domain or range (the default since M3)."""
+
+    relations: frozenset[Relation] | None = None
+    direction: Direction = Direction.BOTH
+    connect: bool = False
+    """Add the shortest paths (at most `CONNECT_PATH_LENGTH` edges) joining the requested
+    terms, through narrow terms first."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +65,10 @@ class SliceContent:
     turtle: str
     terms: tuple[OntologyTerm, ...]
     """Term cards of the included IRIs that are declared terms."""
+    edges: tuple[Edge, ...] = ()
+    """The schema graph's edges among the included IRIs."""
+    paths: tuple[tuple[Edge, ...], ...] = field(default=())
+    """With `connect`: the paths joining the requested terms."""
 
 
 def matching_terms(
@@ -72,41 +101,73 @@ def matching_terms(
     return [term for _, _, term in ranked[:limit]]
 
 
-def ontology_slice(model: ModelGraph, iris: Sequence[str], *, depth: int) -> SliceContent:
+def ontology_slice(
+    model: ModelGraph,
+    iris: Sequence[str],
+    *,
+    depth: int,
+    graph: SchemaGraph | None = None,
+    walk: SliceWalk | None = None,
+) -> SliceContent:
+    schema = graph if graph is not None else schema_graph(model)
+    how = walk if walk is not None else SliceWalk()
     by_subject: defaultdict[Subject, list[RdfTriple]] = defaultdict(list)
     for triple in model.triples:
         by_subject[triple.subject].append(triple)
-    included = {Iri(iri) for iri in iris}
+    included = dict.fromkeys(iris)
+    frontier = set(included)
     for _ in range(depth):
-        included |= _neighbours(model.triples, included)
+        frontier = {n for iri in frontier for n in _neighbours(schema, iri, how)} - set(included)
+        included.update(dict.fromkeys(sorted(frontier)))
+    paths = _connecting(schema, iris) if how.connect else ()
+    for path in paths:
+        for edge in path:
+            included.update(dict.fromkeys((edge.source, edge.target)))
     triples: set[RdfTriple] = set()
-    for subject in included:
-        triples.update(_with_blank_node_structures(by_subject, subject))
-    graph = CanonicalGraph(frozenset(triples))
-    included_iris = tuple(sorted(iri.value for iri in included))
+    for iri in included:
+        triples.update(_with_blank_node_structures(by_subject, Iri(iri)))
+    canonical = CanonicalGraph(frozenset(triples))
+    included_iris = tuple(sorted(included))
+    inside = set(included_iris)
     return SliceContent(
         requested_iris=tuple(iris),
         included_iris=included_iris,
         missing_iris=tuple(sorted({iri for iri in iris if Iri(iri) not in by_subject})),
         triple_count=len(triples),
-        turtle=turtle_text(graph, header_lines=[], prefixes=model.prefixes),
+        turtle=turtle_text(canonical, header_lines=[], prefixes=model.prefixes),
         terms=tuple(model.terms[iri] for iri in included_iris if iri in model.terms),
+        edges=tuple(
+            edge
+            for iri in included_iris
+            for edge in schema.outgoing.get(iri, ())
+            if edge.target in inside
+        ),
+        paths=paths,
     )
 
 
-def _neighbours(triples: Iterable[RdfTriple], terms: set[Iri]) -> set[Iri]:
-    found: set[Iri] = set()
-    for triple in triples:
-        if not isinstance(triple.subject, Iri) or not isinstance(triple.object, Iri):
-            continue
-        if triple.predicate in PARENT_PREDICATES:
-            if triple.subject in terms:
-                found.add(triple.object)
-            if triple.object in terms:
-                found.add(triple.subject)
-        elif triple.predicate in _NEIGHBOUR_PREDICATES and triple.object in terms:
-            found.add(triple.subject)
+def _neighbours(graph: SchemaGraph, iri: str, walk: SliceWalk) -> set[str]:
+    if walk.relations is not None:
+        return {
+            e.other(iri)
+            for e in graph.edges(iri, relations=walk.relations, direction=walk.direction)
+        }
+    found = {e.other(iri) for e in graph.edges(iri, relations=PARENT_RELATIONS)}
+    found.update(
+        e.source for e in graph.edges(iri, relations=_PROPERTY_ENDS, direction=Direction.INCOMING)
+    )
     return found
+
+
+def _connecting(graph: SchemaGraph, iris: Sequence[str]) -> tuple[tuple[Edge, ...], ...]:
+    found: list[tuple[Edge, ...]] = []
+    for source, target in itertools.combinations(list(dict.fromkeys(iris)), 2):
+        path = graph.shortest_path(
+            source, target, maximum_length=CONNECT_PATH_LENGTH, hub_penalty=CONNECT_HUB_PENALTY
+        )
+        if path:
+            found.append(path)
+    return tuple(found)
 
 
 def _with_blank_node_structures(

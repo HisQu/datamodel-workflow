@@ -44,7 +44,9 @@ const userEnvironment = (agentId: string): NodeJS.ProcessEnv => adapterEnvironme
 
 describe("the environment an agent gets (security review M-6)", () => {
   it("passes the operating system, home, locale and proxies, without regard to case, and no key, token or SSH agent", () => {
-    const environment = userEnvironment("claude");
+    const { CLAUDE_CODE_EXECUTABLE: program, ...environment } = userEnvironment("claude");
+    // The bundled program by default (Johannes, 27 Oct); from source, the installed package's.
+    expect(program).toContain("claude-agent-sdk-");
     expect(environment).toEqual({
       Path: "C:/Windows/system32",
       SystemRoot: "C:/Windows",

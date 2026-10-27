@@ -17,9 +17,9 @@ from tests.accounts.support import (
     PROJECT_CREATION_OFF,
     SETUP_TOKEN,
     accounts_test_settings,
-    disposable_test_database,
 )
 from tests.api.account_signup import verify_and_approve
+from tests.mongo_databases import leased_database
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -45,7 +45,7 @@ MEMBER_EMAIL = "bo@example.org"
 def _open_client(
     tmp_path: Path, extra_configuration: str = "", *, cookie_name: str = "dmw_session"
 ) -> Iterator[TestClient]:
-    with disposable_test_database() as database_name:
+    with leased_database() as database_name:
         settings = accounts_test_settings(
             tmp_path,
             database_name=database_name,

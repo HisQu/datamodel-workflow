@@ -17,9 +17,8 @@ from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.support import FixedProjectCurators, version_store_provider
 from tests.support import settings_with_local_configuration
@@ -91,7 +90,7 @@ async def content_module(
 @pytest_asyncio.fixture
 async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
     """Disposable real knowledge data; MongoDB tests only."""
-    settings = mongo_test_settings(tmp_path, database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         async with (
             open_mongo_database_connection(settings.mongo) as connection,
@@ -101,4 +100,4 @@ async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
         ):
             yield data.knowledge
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)

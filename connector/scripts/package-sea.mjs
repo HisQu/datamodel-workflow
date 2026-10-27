@@ -44,8 +44,8 @@ const adapters = {
   "@agentclientprotocol/claude-agent-acp/dist/index.js": "adapters/claude-agent-acp.mjs",
   "@agentclientprotocol/codex-acp/dist/index.js": "adapters/codex-acp.mjs",
 };
-/** The files bundledFiles.ts names, by their path in the connector folder. */
-const carriedFiles = ["tool-sdk/node/dmw-tool-sdk.mjs", "tool-sdk/python/dmw_tool_sdk.py", "tool-sdk/python/dmw_tool_launcher.py"];
+/** The files bundledFiles.ts names, by their path in the connector folder; the lockfile names the bundled agent programs (bundledPrograms.ts). */
+const carriedFiles = ["tool-sdk/node/dmw-tool-sdk.mjs", "tool-sdk/python/dmw_tool_sdk.py", "tool-sdk/python/dmw_tool_launcher.py", "package-lock.json"];
 
 const packagedOnly = {
   name: "packaged-only",
@@ -88,7 +88,8 @@ for (const [specifier, asset] of Object.entries(adapters)) {
     outfile: path.join(workFolder, asset), logLevel: "warning",
     // CommonJS dependencies inside an ESM bundle need `require`.
     banner: { js: `import { createRequire as __dmwCreateRequire } from "node:module"; const require = __dmwCreateRequire(import.meta.url);` },
-    // The agent programs are the person's own installs (O-3): the adapters' optional copies stay out.
+    // The programs stay out of the executable: a packaged connector downloads the bundled one the
+    // lockfile pins once the PC owner confirms (bundledPrograms.ts), or runs their own install.
     external: ["@anthropic-ai/claude-agent-sdk-*", "@openai/codex-*"],
   });
 }

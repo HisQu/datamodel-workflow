@@ -18,9 +18,8 @@ from tests.api.threads_setup import (
     receive_until,
 )
 from tests.content.mongo_support import (
-    THREADS_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 
 if TYPE_CHECKING:
@@ -36,7 +35,6 @@ pytestmark = pytest.mark.mongo_integration
 def world(tmp_path: Path) -> Iterator[ApiWorld]:
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=THREADS_TEST_DATABASE_PREFIX,
         extra_configuration=f"""
         [threads.connector_hub]
         public_origin = "{SERVER_ORIGIN}"
@@ -48,7 +46,7 @@ def world(tmp_path: Path) -> Iterator[ApiWorld]:
         with TestClient(create_app(settings)) as client:
             yield build_api_world(client)
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _member_session(world: ApiWorld) -> tuple[str, str, str]:

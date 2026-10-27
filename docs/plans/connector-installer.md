@@ -176,7 +176,10 @@ The PoC stubs all of these. They belong to the connector, not to the tray or the
 ## CI-5 · Agents and uv without a console
 
 > Superseded for agent programs by O-3 (CI-13): DMW downloads no agent program; it finds the
-> person's own install. The rest stays as the record of the options.
+> person's own install. Brought back as one of two choices on 27 Oct (Johannes: "We should give
+> the option for choice"): the pinned download below is the default "bundled" program, started only
+> when the PC owner presses Download on the PC's page, which shows its size; their own install is
+> the other (CI-13, "Agent program choice"). The rest stays as the record of the options.
 
 - **Pinned agent programs, fetched when the person turns the agent on.** The adapters were tested
   with exact program versions: `claude-agent-acp` 0.93.0 with Claude's agent SDK 0.3.300, and
@@ -404,6 +407,7 @@ sequenceDiagram
 | Pairing from a link (CI-4.3) | The tray confirms "Connect this PC to <origin>?", runs the connector's `pair`, starts it again. | – |
 | The PC's page from a link (CI-4.8) | `dmw-connector://agents` and `://approvals`; the connector opens its page signed in (`#unlock=…&section=…`), at most every 5 s, never with `open_browser = "never"`. The web app's cards and Approve on this PC use them. | – |
 | Agent programs (O-3) | `src/agentPrograms/`: Claude Code, Codex, OpenCode found on PATH or where the owner named them, with version, executable identity (real path, size, time) and owner (`user`; `managed` under `agent-programs/`, none yet). A missing one: one line with the official install page and Check again. Watched every 30 s; a replaced program is discovered again. Compatible, incompatible or unknown from what the agent negotiates, never from a version table. | CI-5's pinned downloads. Newer versions are never flagged (Johannes, 27 Oct). Identity and compatibility reach the page and tray, not yet the server's report. |
+| Agent program choice (27 Oct) | `[agents.<id>] program = "bundled" \| "own"` for Claude Code and Codex, bundled by default; the PC's page shows both side by side, with the own install's path and version, and writes the choice (`ConfigurationWriter.setAgentProgram`). Bundled: the platform package the lockfile pins below the adapter's dependency (`@anthropic-ai/claude-agent-sdk`, `@openai/codex`), matched by the lockfile's `os` and `cpu`; from source the installed `node_modules` copy, packaged a copy in `agent-programs/` downloaded on **Download** (size from the registry), checked against the lockfile's sha512 before unpacking with the system's tar, one state machine per agent (idle, downloading, failed). The packaged connector carries `package-lock.json` for this. | O-3's "DMW downloads no agent program", now one of two choices. musl Linux has no bundled program. |
 | Tray (F50) | Tauri 2, one state machine; DMW's D-M-W monogram without the disc, M in green, amber, red or grey; menu from the connector's report. Test identities need a test configuration. | CI-8's disc icon and its six states. |
 | Updates (O-5, provider-updates report) | The paired server's `/api/connectors/releases/latest.json`; checks 15 s after start, then every 4 min while online, jitter, backoff to 1 h, 204 when nothing is newer. Downloads in the background; installs on the person's Install, between turns; install-at-idle is a setting, off until Johannes approves it. Recovery to the last version that ran. Signed by HisQu's key; `requireSignedVersion` on. | CI-9's `/connectors/updates/latest.json`: versioned release folders on the server instead, so the recovery route has the old release. |
 | Release job (CI-9.1) | `.github/workflows/connector-release.yml`, by hand: Windows x64 and macOS Apple Silicon, signed updates, manifests in one artifact. The key sits on the protected environment `connector-release`. | No Linux build yet. |

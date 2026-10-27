@@ -11,7 +11,6 @@ from dmw.content import build_content_module
 from dmw.data import build_check_engine
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.mongo_support import (
-    PROCESSES_TEST_DATABASE_PREFIX,
     mongo_test_connection,
     mongo_test_settings,
 )
@@ -26,7 +25,7 @@ if TYPE_CHECKING:
 
 @pytest_asyncio.fixture
 async def mongo_content(tmp_path: Path) -> AsyncIterator[ContentModule]:
-    settings = mongo_test_settings(tmp_path, database_prefix=PROCESSES_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     check_engine = build_check_engine(settings.data.checks)
     check_engine.start()
     try:

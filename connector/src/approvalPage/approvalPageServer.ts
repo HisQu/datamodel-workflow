@@ -167,7 +167,7 @@ export class ApprovalPageServer {
     const agentAction = this.options.agents === undefined ? null : agentPageActionOf(path, body);
     if (agentAction !== null && this.options.agents !== undefined) {
       if (!applyAgentPageAction(this.options.agents, agentAction)) {
-        this.send(response, 400, { problem: "That agent is not on this PC, or its login is already open." });
+        this.send(response, 400, { problem: "That agent is not on this PC, or that is already under way." });
         return;
       }
       this.options.logger.log("info", "approval_page_agent_action", { action: agentAction.kind, agent_id: "agent_id" in agentAction ? agentAction.agent_id : null });

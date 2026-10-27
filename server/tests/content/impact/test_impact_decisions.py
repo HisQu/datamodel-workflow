@@ -31,9 +31,9 @@ from tests.content.corpus.test_corpus_lookup_routes import _administrator, _outs
 from tests.content.corpus.test_corpus_segment_changes import NEW_TEXT, OLD_TEXT, PROVENANCE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.mongo_support import (
-    drop_test_database,
     mongo_test_connection,
     mongo_test_settings,
+    release_test_database,
 )
 
 if TYPE_CHECKING:
@@ -433,4 +433,4 @@ async def test_routes_require_curators_and_return_recorded_impact(tmp_path: Path
             changed = next(f for f in report.json()["findings"] if f["identifier"] == "changed")
             assert changed["decision"]["note"] == "Inspect fictional result."
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)

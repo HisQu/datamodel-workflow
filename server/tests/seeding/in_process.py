@@ -15,10 +15,9 @@ from dmw.api.resources import ApplicationResources
 from dmw.kernel.ids import UserId
 from dmw.seeding import HttpRequest, HttpResponse
 from tests.content.mongo_support import (
-    SEEDING_TEST_DATABASE_PREFIX,
     SETUP_TOKEN,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 
 if TYPE_CHECKING:
@@ -64,7 +63,7 @@ def running_application(
     """A server of its own: a fresh database and repositories in `directory`. Item IDs are
     unique on a server, so a seed exported from one server loads again into another.
     `local_mirrors`: sources may follow a local upstream, as test fixtures do."""
-    settings = mongo_test_settings(directory, database_prefix=SEEDING_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(directory)
     if local_mirrors:
         content = settings.content
         hosting = content.hosting.model_copy(update={"allow_local_mirrors": True})
@@ -109,4 +108,4 @@ def running_application(
                 )
             yield test_client
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)

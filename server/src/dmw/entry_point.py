@@ -2,8 +2,9 @@
 
 The composition root: loads the configuration, sets up logging, builds the application
 and runs it with uvicorn. The only module that imports `dmw.api`, and the only one besides
-tests that imports `dmw.seeding`: it hands the application the DMW library this release
-ships, which every start installs through the API (ADR-0037 D1).
+tests that imports `dmw.seeding`: `build_application` hands the application the DMW library
+this release ships, which every start installs through the API (ADR-0037 D1). Every
+launcher, the demo's too, builds the application through it.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ import logging
 import os
 import sys
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import uvicorn
 
@@ -30,6 +31,11 @@ from dmw.kernel.ids import ItemId, ProjectId  # noqa: TC001 - the adapter's sign
 from dmw.kernel.structured_logging import configure_logging, log_fields
 from dmw.seeding import HttpRequest, HttpResponse, SeedingFailedError
 from dmw.seeding.dmw_library import ShippedDmwLibrary
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
+
+    from dmw.kernel.config import DmwSettings
 
 EXIT_CODE_CONFIGURATION_INVALID: Final = 2
 
@@ -65,6 +71,14 @@ class InProcessDmwLibrary:
 
     def load(self, api: InProcessApi, project_id: ProjectId) -> None:
         self._library.load(_InProcessTransport(api), str(project_id))
+
+
+def build_application(settings: DmwSettings) -> FastAPI:
+    """The application as every launcher serves it, with the DMW library this release ships
+    from `server.dmw_library_seed_directory`. Raises `SeedingFailedError` when that folder
+    holds no readable library."""
+    library = ShippedDmwLibrary.read(settings.server.dmw_library_seed_directory)
+    return create_app(settings, dmw_library=InProcessDmwLibrary(library))
 
 
 def main() -> int:
@@ -107,7 +121,7 @@ def main() -> int:
             extra=log_fields(setting="server.trusted_proxy_addresses"),
         )
     try:
-        library = ShippedDmwLibrary.read(settings.server.dmw_library_seed_directory)
+        application = build_application(settings)
     except SeedingFailedError as error:
         _logger.error(  # noqa: TRY400 - the message names the folder; a traceback adds nothing
             "Startup stopped: %s",
@@ -116,7 +130,7 @@ def main() -> int:
         )
         return EXIT_CODE_CONFIGURATION_INVALID
     uvicorn.run(
-        create_app(settings, dmw_library=InProcessDmwLibrary(library)),
+        application,
         host=settings.server.host,
         port=settings.server.port,
         # Logging is configured above; DMW writes its own request log lines.

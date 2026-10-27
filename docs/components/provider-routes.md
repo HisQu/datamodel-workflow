@@ -124,7 +124,10 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
   calls with one conditional update (`used + reserved + need ≤ limit` and tokens below
   the limit), so two concurrent turns cannot both take the last budget. After the turn it
   releases the reservation and adds the calls and tokens GTA reported. A call whose token
-  counts are unknown is charged `unknown_usage_tokens_per_call`, never 0.
+  counts are unknown is charged `unknown_usage_tokens_per_call`, never 0. A turn that may
+  have reached the provider but reports no call (it timed out, was cancelled or lost GTA)
+  stays charged at its whole reservation, each call at that estimate, counted as
+  `unknown_calls` so later usage can lower it (Q-50).
 - **At the limit** no call starts: `turn.rejected` with `rate_limited` and reason
   `server_budget_exhausted`. A turn is never cut off mid-way by a budget.
 

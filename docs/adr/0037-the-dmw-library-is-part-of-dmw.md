@@ -3,6 +3,14 @@
 - Status: Accepted by Johannes, 2026-10-27, late afternoon (proposal approved). His words:
   "Yes please proposal approved", and for DMW as its own project, "I take the recommendations
   and refer to 1" ([verbatim](../sources/johannes-intent-2026-10-26.md#his-answers-to-the-eight-decisions-27-oct-late-afternoon)).
+- Amended by Johannes, 2026-10-27, evening: the core is read-only and ships with each release;
+  nothing writes into a project with items without its review. His words: "i would hope that
+  there isa release core for the DMW itself which comeswith the software release/rollout, and
+  the PRs to that DMW are only project specific, while ofc projects can manually post PRs to
+  us, i would leave them to it expandign their own DMW base methodology to their liking"
+  ([verbatim](../sources/johannes-intent-2026-10-26.md#the-dmw-core-and-bundled-agents-27-oct-evening)).
+  This changes D1's four-eyes exemption, D2's pin into a project with items and D5, and adds
+  D7.
 - Date: 2026-10-27
 - Decider: Johannes
 - Requirements: FR-WF-1, FR-WF-2, FR-WF-7, FR-VERSION-1, NFR-4, NFR-16 ([requirements](../requirements.md)).
@@ -42,12 +50,13 @@ converter shipped to every project.
   checks, change sets and merges as any other client's. A run that finds everything in place
   adds nothing. A release with a changed seed merges the difference: that merge publishes the
   new version.
-- **Four eyes are for people** (built provisionally, awaiting acceptance: it decides who may
-  merge). The installation merges its own load without a second reviewer, because what it
-  ships was reviewed where DMW is built. It counts as no member when the executable merge
-  rule asks whether a project has another person to review. Without this, an adopted
-  library project, with its person and the installation, could not take a release that
-  changes a tool.
+- **Four eyes are for people** (decided by Johannes 2026-10-27). The installation merges
+  without a second reviewer only when it installs the shipped core into its own project
+  "DMW", because what it ships was reviewed where DMW is built. In every other project it
+  is no exception: what it offers there, people review. It counts as no member when the
+  executable merge rule asks whether a project has another person to review. Without this,
+  an adopted library project, with its person and the installation, could not take a
+  release that changes a tool.
 - **The composition root runs it.** `dmw.entry_point` hands the job to the application. It is
   the only module besides tests that may import `dmw.seeding` (import contract
   `nothing-imports-seeding`). Seeding stays an API client (`seeding-is-an-api-client`).
@@ -58,13 +67,20 @@ converter shipped to every project.
 
 - **At creation,** a new project pins the DMW library at its latest version, with a copy of each
   starter, as before (ADR-0021, F16). The installation admits the pin. Only a version this
-  start finished loading is offered: while the load runs, a new project starts empty and
-  gets the pin in the reconciliation that follows.
-- **At every server start,** each project that doesn't pin the DMW library gets it
-  automatically. A project without items starts as a new one does. A project with items gets
-  one commit on `main` by the installation, which adds the pin to its bindings. That commit
-  is not reviewed, because Johannes asked for the pin to arrive automatically. From then on,
-  every change to the pin is reviewed (D3).
+  start finished loading is offered: while the load runs, a new project stays empty and
+  starts in the reconciliation that follows. A creator may ask for an empty project
+  instead (`start_with_dmw_library: false`): a seed does, because its own bindings pin the
+  library. Module A keeps the creator's choice with the project, and no start writes into
+  a project made empty.
+- **At every server start,** each project that doesn't pin the DMW library gets it. An
+  empty project whose creator asked for it starts then, on the creator's behalf, also when
+  an earlier start ended before its load finished. An empty project is otherwise left as
+  its creator made it. A project with items
+  is offered the pin as a change set from the installation, the same offer as a newer
+  version (D3): nothing writes into a project's namespace without that project's review
+  (Johannes, 2026-10-27).
+  Until its curators merge it, the project has no "Edit an item", so "Edit" offers only
+  the agent.
 - **It can't be unpinned.** Module B's edit planning is the one path every writer takes. It
   refuses an edit that drops a required library from a project's bindings, including removing
   the bindings artifact. Module A names the required library through a content port.
@@ -79,10 +95,11 @@ converter shipped to every project.
 
 ### D3 · Updates stay reviewed
 
-- **When a server start publishes a newer version,** each project that pins an older one gets
-  a change set from the installation. The change set replaces the bindings' pin with the new
-  version. This is the bump flow that already exists: a reviewed edit of the bindings
-  (process-governance.md PG-5). The project's curators review and merge it as any other.
+- **When a server start publishes a newer version,** each project with items that pins an
+  older one, or none yet (D2), gets a change set from the installation. The change set
+  replaces the bindings' pin with the new version, or adds it. This is the bump flow that
+  already exists: a reviewed edit of the bindings (process-governance.md PG-5). The
+  project's curators review and merge it as any other.
 - **One offer per version.** The offer is keyed by version, so a restart doesn't open a second
   change set for the same version.
 - **Every version carries the basics:** "Edit an item", "Keep a memory", "Review memories" and
@@ -100,10 +117,17 @@ converter shipped to every project.
 - **The RG seed pins both:** the RG library, which it loads, and the installation's DMW
   library, which it doesn't load.
 
-### D5 · The DMW project
+### D5 · The DMW project is the read-only core
 
 - **The installation's library lives as the project "DMW",** owned by the installation. The
   installation account is its project administrator. Module A records which project it is.
+- **It is read-only for people** (Johannes, 2026-10-27). Its content changes only through
+  software releases, which are reviewed upstream in the DMW repository. People, its
+  members and account administrators alike, may read it and clone its repository; they
+  may not propose, review, comment, keep project memories, or manage its members, invitations
+  or rules there. The installation alone writes it, through D1's load. Open: a memory a
+  person kept there before adoption stays theirs to edit; the memories module would need a
+  write right to close that.
 - **Later, it is where the process vocabulary and the library are managed,** through DMW's own
   Threads, reviews and releases (ADR-0029).
 - **Built now:** the project and its ownership.
@@ -116,6 +140,14 @@ converter shipped to every project.
   fallback to the bare form is removed. Every project pins the library that ships "Edit an
   item", so the fallback has no case left.
 
+### D7 · Contributing to the core
+
+- **Projects extend their own methodology.** A project replaces or derives any Workflow in
+  its own namespace (D2), through its own reviews.
+- **Contributing to the core is a pull request to the DMW repository** (`server/seed/library`).
+  It is reviewed there and reaches every installation with the next release, which offers it
+  to each project for review (D3). DMW opens no pull request by itself.
+
 ## Migration of an existing installation
 
 The demo's prepared data has the library as a project that a person's account loaded and owns.
@@ -126,11 +158,11 @@ The demo's prepared data has the library as a project that a person's account lo
 2. **The installation adopts it.** Module A records it as the DMW project. It adds the
    installation account as a project administrator and renames the project "DMW". The commits,
    change sets and members stay as they are, so no history is rewritten. Earlier pins keep
-   naming its versions.
+   naming its versions. From then on its members may only read it (D5).
 3. **The loader then publishes this release's version.** Its first run includes the change set
    that retires the RG items.
-4. **Projects are then reconciled (D2, D3).** Projects that already pin the library are offered
-   the new version for review. Projects without it get it.
+4. **Projects are then reconciled (D2, D3).** Projects with items are offered the new version
+   for review, whether they pin an older one or none. Projects without items get it.
 5. **Retired setting data stays readable.** Stored installation-settings records keep their
    retired `new_project_libraries` fields. They are read and ignored, and the setting's name no
    longer appears in a record's `changed` list.
@@ -146,8 +178,12 @@ Only when no such project exists does the installation make a new "DMW" project.
   the start. A project created before the first load finishes gets the library when the load
   finishes.
 - Every project's change sets are checked against the DMW library's process shapes from now on.
-- Persons review library updates per project. Nothing changes their pins without review, except
-  the first automatic pin.
+- Persons review library updates per project, the first pin into a project with items too.
+  Nothing writes into a project with items without its review.
+- A project with items that has not merged its first pin runs no shipped Workflow yet; "Edit"
+  offers only the agent until then.
+- The core's own improvements come from upstream pull requests, not from people's change sets
+  in the installation.
 
 ## Alternatives considered
 
@@ -159,5 +195,9 @@ Only when no such project exists does the installation make a new "DMW" project.
 - **Keep the admin list `new_project_libraries` for further libraries.** No requirement asks
   for it. It was built only to carry the DMW library (F16). Removed; a later need can bring it
   back.
-- **Pin into projects with items through a change set.** This would leave projects without the
-  library until someone merges, against "projects without it get it automatically".
+- **Pin into projects with items by one unreviewed commit.** Built first, so the pin arrived
+  without a merge. Replaced on 27 Oct: Johannes wants a project's namespace changed only
+  through its own review.
+- **Let people change the core in the installation.** Each installation would drift from the
+  release, and the next release could not merge cleanly. Rejected for upstream pull requests
+  (D7).

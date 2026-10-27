@@ -4,13 +4,13 @@ import path from "node:path";
 import claudeAdapterManifest from "@agentclientprotocol/claude-agent-acp/package.json" with { type: "json" };
 import codexAdapterManifest from "@agentclientprotocol/codex-acp/package.json" with { type: "json" };
 
-import { agentProgramPath } from "../../agentPrograms/agentPrograms.js";
+import { agentProgramPath, programChoiceOf } from "../../agentPrograms/agentPrograms.js";
 import { agentProgramOf, claudeAdapter, codexAdapter } from "../../config/agentCatalogue.js";
 import type { AgentConfiguration } from "../../config/generated/connectorConfiguration.js";
 import { dataDirectoryVariable } from "../../config/paths.js";
 import type { AgentSetupKind } from "../../protocol/messages.js";
 import { resolveCommand } from "../../childProcess/commandResolution.js";
-import { childEnvironment, environmentValue, setEnvironmentValue } from "../../childProcess/environment.js";
+import { childEnvironment, setEnvironmentValue } from "../../childProcess/environment.js";
 import type { ProcessLaunch } from "../../childProcess/processTree.js";
 import { isCarriedAdapter } from "../../packaged/internalCommands.js";
 import { selfCommand } from "../../packaged/packagedRuntime.js";
@@ -49,10 +49,10 @@ export type AdapterResolution =
 
 /**
  * How to start an agent: its configured command, or a carried adapter, which runs as the
- * connector itself (`__adapter`, plan CI-4.1). An adapter whose agent program the person
- * has not installed is not installed either (O-3).
+ * connector itself (`__adapter`, plan CI-4.1). An adapter whose agent program is missing,
+ * the bundled one not downloaded or the person's own not installed, is not installed either.
  */
-export function resolveAdapter(agent: AgentConfiguration): AdapterResolution {
+export function resolveAdapter(agent: AgentConfiguration, dataDirectory: string): AdapterResolution {
   if (agent.command !== undefined) {
     const found = resolveCommand(agent.command);
     if (found.kind === "not_found") return { kind: "not_installed", reason: found.reason };
@@ -61,7 +61,10 @@ export function resolveAdapter(agent: AgentConfiguration): AdapterResolution {
   const packageName = agent.adapter ?? "";
   if (!isCarriedAdapter(packageName)) return { kind: "not_installed", reason: `the connector does not carry the adapter ${packageName}` };
   const program = agentProgramOf(agent);
-  if (program !== null && agentProgramPath(agent) === null) return { kind: "not_installed", reason: `${program.name} is not installed on this PC` };
+  if (program !== null && agentProgramPath(agent, dataDirectory) === null) {
+    const reason = programChoiceOf(agent, program) === "bundled" ? `the bundled ${program.name} is not on this PC yet` : `${program.name} is not installed on this PC`;
+    return { kind: "not_installed", reason };
+  }
   const self = selfCommand(["__adapter", packageName]);
   return {
     kind: "resolved",
@@ -122,10 +125,10 @@ export function adapterEnvironment(
     fs.mkdirSync(directory, { recursive: true });
     setEnvironmentValue(added, variable, directory);
   }
-  // The person's own install of the agent program (O-3), unless `env` names one already.
+  // Exactly the program the owner chose, bundled or their own; `env` names their own only.
   const program = agentProgramOf(agent);
-  const programPath = agentProgramPath(agent, connectorEnvironment);
-  if (program !== null && program.pathVariable !== null && programPath !== null && environmentValue(added, program.pathVariable) === undefined) {
+  const programPath = agentProgramPath(agent, dataDirectory, connectorEnvironment);
+  if (program !== null && program.pathVariable !== null && programPath !== null) {
     setEnvironmentValue(added, program.pathVariable, programPath);
   }
   // A carried adapter is the connector started again: it unpacks its bundled files into this

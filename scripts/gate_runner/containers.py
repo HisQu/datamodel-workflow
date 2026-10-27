@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import contextlib
-import json
 import os
 import re
 import socket
@@ -20,15 +19,12 @@ from mongo_search import SearchStackError
 from .common import (
     CPU_LIMIT,
     MEMORY_LIMIT,
-    MONGOD_MEMORY_LIMIT,
-    MONGOD_WIRED_TIGER_CACHE_GB,
     READY_TIMEOUT_SECONDS,
     GateError,
-    capture,
     run,
     tool,
 )
-from .runs import docker_lines, remove_run
+from .runs import remove_run
 from .watch import ContainerWatch
 
 if TYPE_CHECKING:
@@ -38,7 +34,7 @@ if TYPE_CHECKING:
     from .phases import PhaseLog
     from .runs import GateRun
 
-MONGO_PORT: Final = 27017
+TEST_STACK: Final = mongo_search.PROFILES["full-suite"]
 EXCHANGE_SERVICES: Final = ("qlever", "nrese")
 
 
@@ -128,114 +124,10 @@ def http_ok(url: str, token: str = "") -> bool:
         return False
 
 
-def mongo_ready(docker: str, container: str) -> bool:
-    ping = [
-        docker,
-        "exec",
-        container,
-        "mongosh",
-        "--quiet",
-        "--eval",
-        "db.runCommand({ping: 1}).ok",
-    ]
-    result = capture(ping)
-    inspect = [docker, "container", "inspect", "--format", "{{.State.Running}}", container]
-    state = capture(inspect)
-    if result.returncode != 0 and state.stdout.strip() != "true":
-        # Started with --rm, so its log is gone with it; waiting longer cannot help.
-        message = (
-            f"{container} stopped while starting. Run its image by hand on this host "
-            "(`docker run --rm <image>`) to read why."
-        )
-        raise GateError(message)
-    return result.stdout.strip() == "1"
-
-
-def start_mongo(docker: str, gate_run: GateRun, image: str, snapshot: Path) -> str:
-    """Start the run's MongoDB on its own network and a port Docker picks, as the replica-set
-    member mongot syncs from (scripts/mongo_search.py); its loopback address."""
-    stack = gate_run.search_stack
-    inspect = ["image", "inspect", image, "--format", "{{json .Config.Volumes}}"]
-    try:
-        declared = docker_lines(docker, *inspect)
-    except GateError:
-        run([docker, "pull", image], snapshot)
-        declared = docker_lines(docker, *inspect)
-    volumes: dict[str, object] = json.loads(declared[0]) or {}
-    # The image's declared volumes live in the container's memory: a disposable database needs
-    # no disk, and on a Docker Desktop disk each index build waits for fsync (70 times slower).
-    mounts = [argument for path in volumes for argument in ("--tmpfs", path)]
-    try:
-        mongo_search.create_network(docker, stack, gate_run.labels)
-    except SearchStackError as error:
-        raise GateError(str(error)) from error
-    run(
-        [
-            docker,
-            "run",
-            "--detach",
-            "--rm",
-            "--name",
-            stack.mongo,
-            *mongo_search.label_arguments(gate_run.labels),
-            *mongo_search.mongo_network_arguments(stack),
-            *mounts,
-            "--memory",
-            MONGOD_MEMORY_LIMIT,
-            "--cpus",
-            CPU_LIMIT,
-            "--publish",
-            f"127.0.0.1::{MONGO_PORT}",
-            image,
-            *mongo_search.MONGOD_COMMAND,
-            *mongo_search.IN_MEMORY_OPLOG,
-            "--wiredTigerCacheSizeGB",
-            MONGOD_WIRED_TIGER_CACHE_GB,
-        ],
-        snapshot,
-    )
-    published = docker_lines(docker, "port", stack.mongo, str(MONGO_PORT))
-    address = next((line for line in published if line.startswith("127.0.0.1:")), None)
-    if address is None:
-        message = f"{stack.mongo} publishes no loopback port: {published}"
-        raise GateError(message)
-    return address
-
-
-def start_mongot(docker: str, gate_run: GateRun, snapshot: Path) -> None:
-    """Initiate the run's replica set and start mongot beside it, its index in memory, with the
-    run's labels and limits. MongoDB must answer already."""
-    stack = gate_run.search_stack
-    password = mongo_search.new_password()
-    print(f"\nStarting {stack.mongot} beside {stack.mongo} (MongoDB Search).", flush=True)  # noqa: T201
-    try:
-        mongo_search.prepare_replica_set(docker, stack, password, snapshot)
-        mongo_search.start_mongot(
-            docker,
-            stack,
-            password,
-            snapshot,
-            labels=gate_run.labels,
-            memory=MEMORY_LIMIT,
-            cpus=CPU_LIMIT,
-            data=["--tmpfs", "/data/mongot"],
-        )
-    except SearchStackError as error:
-        raise GateError(str(error)) from error
-
-
-def mongot_ready(docker: str, gate_run: GateRun) -> bool:
-    try:
-        return mongo_search.mongot_ready(docker, gate_run.search_stack)
-    except SearchStackError as error:
-        raise GateError(str(error)) from error
-
-
 def test_against_databases(
     snapshot: Path,
     pytest: list[str],
     exchange: Exchange,
-    mongo_image: str,
     nrese_image: str,
     gate_run: GateRun,
     phases: PhaseLog,
@@ -268,12 +160,12 @@ def test_against_databases(
                 docker,
                 snapshot,
                 exchange,
-                mongo_image,
                 gate_run,
                 environment,
                 compose,
                 with_exchange=with_exchange,
             )
+        watch.observe_server(snapshot)
         with phases.phase("server-tests") as tests:
             watch.on_death = lambda _why: tests.stop()
             if watch.death is not None:
@@ -305,18 +197,15 @@ def start_databases(
     docker: str,
     snapshot: Path,
     exchange: Exchange,
-    mongo_image: str,
     gate_run: GateRun,
     environment: dict[str, str],
     compose: list[str],
     *,
     with_exchange: bool,
 ) -> None:
-    """Start the run's stacks side by side and wait until they answer; their addresses go into
-    `environment`. mongot follows MongoDB, whose replica set and user it needs."""
-    mongo = start_mongo(docker, gate_run, mongo_image, snapshot)
-    environment["DMW_TEST_MONGO_URL"] = mongo_search.loopback_url(mongo)
-    readiness = [("mongot", lambda: mongot_ready(docker, gate_run))]
+    """Start the run's stacks and wait until they answer; their addresses go into `environment`.
+    The exchange stack comes up while the MongoDB stack starts (scripts/mongo_search.py)."""
+    readiness: list[tuple[str, Callable[[], bool]]] = []
     if with_exchange:
         qlever_port, nrese_port = free_ports(2)
         environment |= {
@@ -341,7 +230,13 @@ def start_databases(
             "DMW_TEST_NRESE_URL": f"{nrese_url}/dataset/data",
             "DMW_TEST_EXCHANGE_RESTART": "1",
         }
-    wait_until("MongoDB", lambda: mongo_ready(docker, gate_run.search_stack.mongo))
-    start_mongot(docker, gate_run, snapshot)
+    stack = gate_run.search_stack
+    print(f"\nStarting {stack.mongo} and {stack.mongot} (MongoDB Search).", flush=True)  # noqa: T201
+    try:
+        environment["DMW_TEST_MONGO_URL"] = mongo_search.start_disposable(
+            docker, stack, gate_run.labels, TEST_STACK, snapshot
+        )
+    except SearchStackError as error:
+        raise GateError(str(error)) from error
     for label, ready in readiness:
         wait_until(label, ready)

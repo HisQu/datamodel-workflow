@@ -1,5 +1,6 @@
-"""`search_ontology_terms`, `read_ontology_slice` and `read_competency_questions`
-(mcp-endpoint.md, Tools): the model at the Thread's content version, read in parts."""
+"""`search_ontology_terms`, `read_ontology_slice`, `select_ontology_slice` and
+`read_competency_questions` (mcp-endpoint.md, Tools): the model at the Thread's content
+version, read in parts."""
 
 from __future__ import annotations
 
@@ -10,13 +11,21 @@ from pydantic import Field
 from dmw.accounts import Action
 from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
 from dmw.content.public.process import OntologyTermKind
-from dmw.content.public.project import CompetencyQuestionVersion, ProjectItemKind
+from dmw.content.public.project import (
+    CompetencyQuestionVersion,
+    Direction,
+    ProjectItemKind,
+    Relation,
+    SliceRequest,
+    SliceWalk,
+    TextUnit,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
-    from dmw.content.public.project import OntologyTerm
+    from dmw.content.public.project import Edge, OntologyTerm
 
 LISTING_PAGE: Final = 200
 
@@ -27,6 +36,7 @@ class TermCard(McpToolSchema):
     labels: list[str]
     definition: str | None
     module: str
+    deprecated: bool
 
 
 def _card(term: OntologyTerm) -> TermCard:
@@ -39,6 +49,7 @@ def _card(term: OntologyTerm) -> TermCard:
         ],
         definition=term.definition,
         module=str(term.module),
+        deprecated=term.deprecated,
     )
 
 
@@ -104,6 +115,23 @@ class SliceInput(McpToolSchema):
     iris: Annotated[list[str], Field(min_length=1)]
     depth: Annotated[int, Field(ge=0, le=3)] = 1
     format: Literal["turtle", "term_cards"] = "term_cards"
+    relations: list[Relation] | None = None
+    """Widen only along these relations; none: parents, children and properties by domain or
+    range."""
+    direction: Direction = Direction.BOTH
+    connect: bool = False
+    """Add the shortest paths (at most four edges) joining the requested terms."""
+
+
+class EdgeCard(McpToolSchema):
+    source: str
+    relation: Relation
+    target: str
+    via: str | None
+
+
+def _edge(edge: Edge) -> EdgeCard:
+    return EdgeCard(source=edge.source, relation=edge.relation, target=edge.target, via=edge.via)
 
 
 class SliceOutput(McpToolSchema):
@@ -111,6 +139,8 @@ class SliceOutput(McpToolSchema):
     modules: list[str]
     turtle: str | None
     terms: list[TermCard] | None
+    edges: list[EdgeCard]
+    paths: list[list[EdgeCard]]
     missing_iris: list[str]
     truncated: bool
 
@@ -119,7 +149,9 @@ class ReadOntologySlice(TypedTool[SliceInput]):
     name: ClassVar[str] = "read_ontology_slice"
     description: ClassVar[str] = (
         "Read part of the ontology around some terms: depth 0 is the terms themselves, 1 "
-        "adds parents, children and properties, 2 one more step."
+        "adds parents, children and properties, 2 one more step. Name relations and a "
+        "direction to walk only those (properties by domain or range, parents, restrictions), "
+        "and set connect to add the shortest paths between the terms. Lists the edges."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -150,8 +182,13 @@ class ReadOntologySlice(TypedTool[SliceInput]):
                 details={"setting": "threads.mcp_endpoint.maximum_slice_iris"},
             )
         version = _content_version(context)
+        walk = SliceWalk(
+            relations=frozenset(arguments.relations) if arguments.relations else None,
+            direction=arguments.direction,
+            connect=arguments.connect,
+        )
         sliced = await context.content.ontology.slice(
-            version, arguments.iris, depth=arguments.depth, modules=None
+            version, arguments.iris, depth=arguments.depth, modules=None, walk=walk
         )
         content = sliced.content
         limit = settings.maximum_tool_result_characters
@@ -166,6 +203,8 @@ class ReadOntologySlice(TypedTool[SliceInput]):
                 terms=[_card(term) for term in content.terms]
                 if arguments.format == "term_cards"
                 else None,
+                edges=[_edge(edge) for edge in content.edges],
+                paths=[[_edge(edge) for edge in path] for path in content.paths],
                 missing_iris=list(content.missing_iris),
                 truncated=truncated,
             ),
@@ -173,8 +212,94 @@ class ReadOntologySlice(TypedTool[SliceInput]):
                 "iris": list(arguments.iris),
                 "depth": arguments.depth,
                 "format": arguments.format,
+                "relations": [str(r) for r in arguments.relations or ()],
+                "direction": str(arguments.direction),
+                "connect": arguments.connect,
             },
             result_summary={"triples": content.triple_count, "truncated": truncated},
+            references_read=(str(version), *modules),
+        )
+
+
+class SelectSliceInput(McpToolSchema):
+    text: Annotated[str, Field(max_length=20_000)] = ""
+    """A passage to find the terms of: the entry, a segment, or its expanded reading."""
+    iris: Annotated[tuple[str, ...], Field(max_length=20)] = ()
+    """Terms to include as anchors."""
+
+
+class SliceTermCard(McpToolSchema):
+    iri: str
+    tier: str
+    why: list[str]
+
+
+class SelectSliceOutput(McpToolSchema):
+    content_version: str
+    modules: list[str]
+    slice: str
+    """The slice as compact cards grouped by tier, each with why it is there."""
+    terms: list[SliceTermCard]
+    candidates: list[str]
+    status: str
+
+
+class SelectOntologySlice(TypedTool[SelectSliceInput]):
+    name: ClassVar[str] = "select_ontology_slice"
+    description: ClassVar[str] = (
+        "A first search through the ontology for a passage: the terms its words and the "
+        "project's trigger forms name, their parents and the properties around them, each "
+        "with why; small, so the context stays low. Widen with read_ontology_slice."
+    )
+    action: ClassVar[Action | None] = Action.READ_PROJECT
+    call_line: ClassVar[CallLine | None] = CallLine(
+        en="Selected an ontology slice → {terms:term|terms}",
+        de="Ontologie-Ausschnitt gewählt → {terms:Begriff|Begriffe}",
+    )
+
+    @property
+    @override
+    def input_model(self) -> type[SelectSliceInput]:
+        return SelectSliceInput
+
+    @property
+    @override
+    def output_model(self) -> type[McpToolSchema]:
+        return SelectSliceOutput
+
+    @override
+    async def run(self, context: ToolContext, arguments: SelectSliceInput) -> ToolResult:
+        passage = arguments.text.strip()
+        if not passage and not arguments.iris:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A slice needs a passage or at least one IRI.",
+                details={"field": "text", "rule": "required"},
+            )
+        version = _content_version(context)
+        triggers = await context.content.term_alignments.trigger_properties(version)
+        units = (TextUnit(text=arguments.text, segment=None, expanded=False),) if passage else ()
+        request = SliceRequest(units=units, hints=tuple(arguments.iris))
+        entry = await context.content.ontology.select_slice(version, request, triggers)
+        modules = [str(module) for module in entry.modules_read]
+        return ToolResult(
+            output=SelectSliceOutput(
+                content_version=str(version),
+                modules=modules,
+                slice=entry.text,
+                terms=[
+                    SliceTermCard(
+                        iri=term.term.iri,
+                        tier=str(term.tier),
+                        why=[reason.detail for reason in term.reasons],
+                    )
+                    for term in entry.selected.terms
+                ],
+                candidates=[candidate.iri for candidate in entry.selected.candidates],
+                status=str(entry.selected.status),
+            ),
+            recorded_arguments={"text": arguments.text, "iris": list(arguments.iris)},
+            result_summary={"terms": len(entry.selected.terms)},
             references_read=(str(version), *modules),
         )
 

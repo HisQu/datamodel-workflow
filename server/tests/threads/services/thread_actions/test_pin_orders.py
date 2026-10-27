@@ -28,7 +28,6 @@ from dmw.threads.services.thread_actions.placements import (
     ThreadPlacements,
 )
 from tests.content.mongo_support import (
-    THREADS_TEST_DATABASE_PREFIX,
     mongo_test_connection,
     mongo_test_settings,
 )
@@ -200,7 +199,7 @@ async def test_a_stale_order_gives_no_place_to_a_pin_made_after_it() -> None:
 async def test_two_pin_orders_sent_at_once_end_as_one_of_them(tmp_path: Path) -> None:
     """Sol (27 Oct): per-pin writes of two orders sent at once could end as neither. The order is
     one record written whole: one of them wins entirely, each entry with its pin."""
-    settings = mongo_test_settings(tmp_path, database_prefix=THREADS_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
         storage = ThreadsStorage(connection)
         await storage.ensure_ready()

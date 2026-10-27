@@ -12,9 +12,8 @@ from fastapi.testclient import TestClient
 
 from dmw.api import application
 from tests.content.mongo_support import (
-    SIGNUP_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import _assert_problem, _project_with_reader
 
@@ -27,12 +26,12 @@ pytestmark = pytest.mark.mongo_integration
 
 
 def test_rules_and_installation_settings_change_with_a_reason(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(application.create_app(settings)) as client:
             _change_settings(client)
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _change_settings(client: TestClient) -> None:
@@ -98,12 +97,12 @@ def _change_settings(client: TestClient) -> None:
 
 
 def test_a_library_admits_pins_only_from_the_projects_it_lists(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(application.create_app(settings)) as client:
             _pin_library(client)
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _pin_library(client: TestClient) -> None:

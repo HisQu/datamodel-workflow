@@ -517,6 +517,19 @@ they reach (whole axioms), widened by depth through parents, children and domain
 properties (mcp-endpoint.md, Tools). The parsed modules of the four most recent versions
 stay in memory; versions never change.
 
+*Amended 2026-10-27 (ontology slice package).* Every walk goes through one **schema graph**
+per model version (`content/ontology/schema_graph.py`), built once and cached with the parsed
+modules: typed, directed edges for `subclass_of`, `subproperty_of`, `domain`, `range`,
+`restricts` and `restricts_to` (an `owl:Restriction` under `rdfs:subClassOf` or
+`owl:equivalentClass`), `instance_of`, `inverse_of` and `equivalent_to`, with `owl:unionOf`
+and `owl:intersectionOf` read to their named members and `owl:Thing` never an end. A slice
+may name the **relations and direction** to widen by instead of the default (parents and
+children, and properties by domain or range), and may **connect** the requested terms: the
+shortest path of at most four edges between each pair, through narrow terms first (each step
+into a term costs more the more edges it has). The result lists the schema edges among its
+terms and the connecting paths. This is the modelling agent's neighbourhood read; there is no
+second one.
+
 ### D-16 · Corpus search (M3)
 
 Amended 2026-10-27 by [ADR-0034](../adr/0034-one-search-mongodb-search-by-default.md) (Proposed).
@@ -665,6 +678,65 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   opaque binding ID (`credential_binding` in `dmw-host.json`); each fetch takes a lease
   from A through the `UpstreamCredentials` port, and the remote never holds a credential.
   The operation's shape is unchanged: all or none.
+
+### D-19 · The ontology slice for an entry (ontology slice package, 2026-10-27)
+
+*Built provisionally, awaiting acceptance.* Johannes asked for haiu's ontology compaction as
+a DMW tool, in DMW, with attribution to haiu and its author Martin Kuric
+([his words](../sources/johannes-intent-2026-10-26.md#the-ontology-slice-answers-and-the-modelling-step-27-oct-evening)).
+The method is adapted from haiu (HisQu AI Utilities, MIT licence), which entered through
+carry-over row [CO-13](../carry-over/carry-over-matrix.md); no haiu code and no LightRAG
+enter v2.
+
+`ontology.select_slice(model version, request, trigger properties)` returns the small part of
+the model one entry needs, as `EntrySlice`: the version and modules read, the slice, and its
+prompt text. Pure over the schema graph (D-15) and a **surface index** built once per version
+and trigger properties, both cached with the parsed modules (`content/ontology/slice/`).
+
+- **Surfaces.** Labels (`rdfs:label`, `skos:prefLabel`, `skos:altLabel`) and the values of
+  the project's trigger properties (its `term_properties` role `trigger`; for the RG main
+  ontology `stringInRG` and `stringInRGX`), each matched in the original text and in its
+  expanded reading. Matching is exact after NFKC, case
+  folding and whitespace collapse, longest form first, never inside a word; a form of one or two
+  letters or digits (a register siglum) matches only with its case. Spans stay in the unit's
+  own code points.
+- **Anchors**, each with its reasons: a reviewed annotation's label term (label lists, L-1);
+  a term the annotation's quote names inside that label's subtree; an exact form in the text
+  that at most two terms share; a term at least half of the similar accepted examples use; a
+  caller's hint. A form more terms share, and a term fewer similar examples use, is a
+  *candidate*: listed, not included.
+- **Boundary.** Every named parent of every anchor up to `owl:Thing`, and the classes of its
+  individuals with their parents (*structure*); every property whose domain or range is one of
+  those classes, and the ends of every property anchor (*relations*); a property's end outside
+  the slice by label only (*stub*). No cap, no ranking, no budget: the measured slice is small
+  enough (the evaluation below), and the step's prompt budget stays with `fit_to_budget`.
+- **Text.** Cards grouped by tier, each with why it is there, IRIs as prefixed names,
+  definitions cut at 240 characters (`read_term_cards` gives them whole), candidates and
+  uncovered annotations listed; the heading states the size in estimated tokens.
+- **Examples.** The slice takes the similar accepted examples it is given and records each one
+  it used, with the model version it was accepted at. Which examples are eligible (and the
+  cut-off for old ones) is decided by their owner, not here.
+
+**In the library** (2026-10-27): the built-in tool `builtin:select_ontology_slice@1` (module
+C runs it, `threads/services/tool_turns/ontology_slice_tool.py`) takes the subject's text
+units, the expanded reading, the reviewed annotation set (each label's `ontology_terms`, from
+its label list) and the similar examples (the terms their output uses,
+`ontology.terms_in`), and gives `slice`. The DMW library's step *Select the ontology slice*
+declares that output as `dmwp:OntologySlice` (a core data type, `rdfs:subClassOf dmwp:Text`,
+ADR-0032 D1). *Modelling mode: annotate and model* runs it after the similar examples and
+binds it to *Plan the model change* and *Propose the model change*, whose prompts show it
+**beside** the term candidates (Q-OS-3; built provisionally, awaiting acceptance); both steps
+may call `select_ontology_slice` and request the skill *ontology-slice*, which says when to
+use it.
+
+**Evaluated** (`tools/ontology-slice-eval/`, haiu's 10-entry RG gold set, the RG main
+ontology): text only 68/110 classes and 49/97 properties at about 3,000 card tokens; with
+three similar examples 96/110 and 95/97 at about 8,100 card tokens (30,000 Turtle tokens).
+haiu's default hybrid recorded 96/110 and 82/98 at about 69,000 Turtle tokens. Signals and
+rules the evaluation did not support were dropped: Latin stems, PageRank spreading, a ranked
+budget fill, connecting paths inside the slice, a whole-pool example profile, and a separate
+"expanded trigger" kind. Agents call it as `select_ontology_slice` and widen it with
+`read_ontology_slice` (mcp-endpoint.md, Tools).
 
 ## Provided interface
 
@@ -1227,10 +1299,10 @@ free Thread could not start.
   `required_library`). Without module A the port names none.
 - **Project starts** (`services/process/project_starts.py`): `start` writes a new project's
   first content, its bindings pinning the library at its latest version with a copy of each
-  starter; `pin` gives a project with items the pin, one commit on `main` by the
-  installation; `pin_edit` is the one edit that pins a library at its latest version,
-  keeping the rest of the stored bindings as written. `pin` commits it; the offer of a newer
-  version proposes it as a change set keyed by version. The API composes them with module A
+  starter, and leaves a project with items alone; `pin_edit` is the one edit that pins a
+  library at its latest version, keeping the rest of the stored bindings as written. A
+  project with items is offered it as a change set keyed by version, for the first pin and
+  every newer version alike (ADR-0037 D2, D3; Johannes, 2026-10-27). The API composes them with module A
   (`api/dmw_library.py`); process-governance.md, "As built: the DMW library is part of DMW".
 - **Finding a seed's project.** `find_project_of_item` names the project whose content an
   item was committed to (D-3), by which the installation finds the library a person loaded

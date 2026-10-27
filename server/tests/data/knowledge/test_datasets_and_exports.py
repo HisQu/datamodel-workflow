@@ -33,9 +33,8 @@ from dmw.kernel.ids import ProjectId, TurnId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.refs import ThreadEntryRef
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.curation_support import accepted_result, new_dataset, next_version
@@ -71,7 +70,6 @@ async def knowledge(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
     mapping_file = Path(__file__).parents[3] / "seed/rg/provenance-mapping.toml"
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration=f"""
         [data.knowledge.project_provenance_mapping_files]
         "{fictional.PROJECT}" = "{mapping_file.as_posix()}"
@@ -106,7 +104,7 @@ async def knowledge(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
             await data.knowledge.recover()
             yield data.knowledge
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 async def test_recording_is_idempotent_and_the_store_answers_with_provenance(

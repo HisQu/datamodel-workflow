@@ -162,6 +162,36 @@ function ruleSection(view) {
 
 const agentStateText = { off: "Off", ready: "Ready", not_installed: "Not installed", not_logged_in: "Sign-in needed", failed: "Not working" };
 
+function megabytes(bytes) {
+  return Math.round(bytes / 1e6) + " MB";
+}
+
+/** Claude Code's or Codex's program, bundled or the person's own, side by side; the bundled one downloads only on Download. */
+function programChoice(agent) {
+  const program = agent.program;
+  if (!program) return null;
+  const name = agent.title || agent.agent_id;
+  const id = agent.agent_id;
+  const bundled = program.bundled;
+  const option = (choice, label, detail, available) => el("div", { class: "note" },
+    program.choice === choice ? el("strong", {}, label + " (in use)") : label,
+    detail ? " " + detail : null, " ",
+    program.choice !== choice && available ? el("button", { class: "later", type: "button", onclick: () => act("/api/agents/program", { agent_id: id, program: choice }, name + ": " + label + " is in use.") }, "Use") : null);
+  const download = program.choice === "bundled" && bundled && bundled.downloadable && !bundled.present
+    ? (bundled.download === "downloading"
+      ? el("div", { class: "note" }, "Downloading " + megabytes(bundled.received_bytes) + (bundled.size_bytes ? " of " + megabytes(bundled.size_bytes) : "") + "…")
+      : el("div", { class: "note" },
+        bundled.download === "failed" ? "Download failed: " + bundled.problem + " " : null,
+        el("button", { class: "approve", type: "button", onclick: () => act("/api/agents/download", { agent_id: id }, "Downloading " + name + " " + bundled.version + "…") },
+          "Download " + name + " " + bundled.version + (bundled.size_bytes ? " (" + megabytes(bundled.size_bytes) + ")" : ""))))
+    : null;
+  return [
+    option("bundled", "Bundled", bundled ? bundled.version : "none for this system", bundled !== null),
+    option("own", "Your install", program.own ? [program.own.version, program.own.path].filter(Boolean).join(", ") : "not found", program.own !== null),
+    download,
+  ];
+}
+
 /** One agent: its state, and connecting it here, never in connector.toml (F49). */
 function agentRow(agent) {
   const name = agent.title || agent.agent_id;
@@ -175,6 +205,7 @@ function agentRow(agent) {
     el("td", {}, el("span", { class: "agent-" + agent.state }, agent.signing_in ? "Signing in…" : agentStateText[agent.state] || agent.state),
       agent.compatibility === "incompatible" || agent.compatibility === "unknown" ? el("div", { class: "note" }, (agent.compatibility === "incompatible" ? "Can't run DMW turns: " : "Not confirmed yet: ") + agent.compatibility_detail) : null,
       agent.program_line ? el("div", { class: "note" }, agent.program_line, " ", agent.install_url ? el("a", { href: agent.install_url, target: "_blank", rel: "noopener noreferrer" }, "Open the install page") : null) : null,
+      programChoice(agent),
       agent.state !== "ready" && agent.state !== "off" && agent.detail ? el("div", { class: "note" }, agent.detail) : null,
       agent.state !== "ready" && agent.state !== "off" && agent.hint ? el("div", { class: "note" }, agent.hint) : null),
     el("td", {}, el("div", { class: "actions" },

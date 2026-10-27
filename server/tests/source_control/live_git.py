@@ -29,7 +29,7 @@ from tests.content.corpus.test_corpus_lookup_routes import (
     _administrator,
     _log_in,
 )
-from tests.content.mongo_support import drop_test_database, mongo_test_settings
+from tests.content.mongo_support import mongo_test_settings, release_test_database
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine, Iterator
@@ -178,7 +178,7 @@ def live_server(tmp_path: Path, extra_configuration: str = "") -> Iterator[LiveS
     finally:
         server.should_exit = True
         runner.join(30)
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def own_user_id(live: LiveServer, headers: dict[str, str]) -> str:

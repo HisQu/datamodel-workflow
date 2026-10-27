@@ -151,10 +151,10 @@ class ProjectSettingsService:
         self, project_id: ProjectId, deciding: UserId | None = None
     ) -> bool:
         """The four-eyes fact for module B (ST-2), from the merge rules' `executable` row,
-        counting people only. The installation, `deciding` on its own load of the library
-        DMW ships, needs no second reviewer: that release was reviewed where DMW is built
-        (ADR-0037 D1; built provisionally, awaiting acceptance). The caller has checked
-        access to the project."""
+        counting people only. The installation, `deciding` in its own project "DMW", needs
+        no second reviewer: it installs only the core a release ships, which was reviewed
+        where DMW is built (ADR-0037 D1; decided by Johannes 2026-10-27). In every other
+        project it is no exception. The caller has checked access to the project."""
         installation = await self._storage.users.find_installation()
         members = {
             membership.user_id
@@ -163,7 +163,9 @@ class ProjectSettingsService:
         members |= await self._group_access.people_with_roles(project_id)
         if installation is not None:
             if deciding == installation.id:
-                return False
+                dmw = await self._storage.projects.find_installation_owned()
+                if dmw is not None and dmw.id == project_id:
+                    return False
             members.discard(installation.id)
         return executable_items_need_second_reviewer(
             await self.in_force(project_id), member_count=len(members)

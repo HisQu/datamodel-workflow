@@ -1,3 +1,27 @@
+/**
+ * Claude Code's or Codex's program as the page offers it (Johannes, 27 Oct): the bundled one
+ * or the person's own install, side by side. The bundled one downloads only when the PC
+ * owner presses Download, which shows its size.
+ */
+export interface AgentProgramChoiceEntry {
+  readonly choice: "bundled" | "own";
+  /** `null` when DMW bundles none for this system. */
+  readonly bundled: {
+    readonly version: string;
+    readonly present: boolean;
+    /** Whether this connector downloads it (a packaged one); from source it comes with the packages. */
+    readonly downloadable: boolean;
+    /** The download's size once the registry told it. */
+    readonly size_bytes: number | null;
+    readonly download: "idle" | "downloading" | "failed";
+    readonly received_bytes: number;
+    /** Why the last download failed. */
+    readonly problem: string | null;
+  } | null;
+  /** The person's own install, where the connector found one. */
+  readonly own: { readonly path: string; readonly version: string | null } | null;
+}
+
 /** An agent as the PC's own page shows it (F49): off, or its reported status. */
 export interface AgentPageEntry {
   readonly agent_id: string;
@@ -23,6 +47,8 @@ export interface AgentPageEntry {
   readonly ownership: "user" | "managed" | null;
   /** The ACP adapter, as `package version`. */
   readonly adapter: string | null;
+  /** Its program choice; `null` for an agent without one, such as OpenCode or one that is off. */
+  readonly program: AgentProgramChoiceEntry | null;
 }
 
 /**
@@ -38,12 +64,18 @@ export interface AgentControl {
   setEnabled(agentId: string, enabled: boolean): boolean;
   /** "Check again" (O-3): looks for every agent's program again and probes it, in the background. */
   checkAgain(): void;
+  /** Writes the agent's program choice to connector.toml; whether that agent has the choice. */
+  setProgram(agentId: string, program: "bundled" | "own"): boolean;
+  /** Starts downloading the agent's bundled program, as the PC owner confirmed; whether it started. */
+  downloadProgram(agentId: string): boolean;
 }
 
 export type AgentPageAction =
   | { readonly kind: "agents_check" }
   | { readonly kind: "agent_sign_in"; readonly agent_id: string }
-  | { readonly kind: "agent_enabled"; readonly agent_id: string; readonly enabled: boolean };
+  | { readonly kind: "agent_enabled"; readonly agent_id: string; readonly enabled: boolean }
+  | { readonly kind: "agent_program"; readonly agent_id: string; readonly program: "bundled" | "own" }
+  | { readonly kind: "agent_download"; readonly agent_id: string };
 
 /** Parses a write to the agent part of the page; `null` if it is not one. */
 export function agentPageActionOf(path: string, body: unknown): AgentPageAction | null {
@@ -54,6 +86,9 @@ export function agentPageActionOf(path: string, body: unknown): AgentPageAction 
   if (typeof agentId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(agentId)) return null;
   if (path === "/api/agents/sign-in") return { kind: "agent_sign_in", agent_id: agentId };
   if (path === "/api/agents/enabled" && typeof fields["enabled"] === "boolean") return { kind: "agent_enabled", agent_id: agentId, enabled: fields["enabled"] };
+  const program = fields["program"];
+  if (path === "/api/agents/program" && (program === "bundled" || program === "own")) return { kind: "agent_program", agent_id: agentId, program };
+  if (path === "/api/agents/download") return { kind: "agent_download", agent_id: agentId };
   return null;
 }
 
@@ -66,5 +101,9 @@ export function applyAgentPageAction(control: AgentControl, action: AgentPageAct
       return control.signIn(action.agent_id);
     case "agent_enabled":
       return control.setEnabled(action.agent_id, action.enabled);
+    case "agent_program":
+      return control.setProgram(action.agent_id, action.program);
+    case "agent_download":
+      return control.downloadProgram(action.agent_id);
   }
 }

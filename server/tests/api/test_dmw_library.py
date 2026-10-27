@@ -1,8 +1,8 @@
 """The DMW library is part of DMW (ADR-0037): every start installs it as the installation, in
-its project "DMW"; every project pins it and none can unpin it; an older installation adopts
-the library a person loaded, and each project that pins an older version is offered the
-latest for review. A tiny fictional library seed stands in for the shipped one. Fictional
-projects and people only."""
+its project "DMW", which people only read; every project pins it and none can unpin it; an
+older installation adopts the library a person loaded, and each project with items is
+offered the latest for review, whether it pins an older version or none. A tiny fictional
+library seed stands in for the shipped one. Fictional projects and people only."""
 
 from __future__ import annotations
 
@@ -18,15 +18,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api import application
-from dmw.entry_point import InProcessDmwLibrary
+from dmw.entry_point import build_application
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
-from dmw.seeding.dmw_library import ShippedDmwLibrary
 from tests.api.test_pinned_library_reads import _merged
 from tests.content.mongo_support import (
-    SIGNUP_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
     ADMINISTRATOR_EMAIL,
@@ -56,7 +54,7 @@ _TOOL_NAME: Final = re.findall(r'^# name = "([^"]+)"$', _TOOL.read_text(), re.MU
 
 
 def test_every_start_installs_it_and_every_new_project_pins_it(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with _installing(settings, tmp_path) as client:
             first, administrator, _, member = _project_with_reader(client)
@@ -101,11 +99,11 @@ def test_every_start_installs_it_and_every_new_project_pins_it(tmp_path: Path) -
             _assert_problem(refused, 422, "definition_invalid")
             assert at(refused.json(), "details", "rule") == "required_library"
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     loaded = _library_seed(tmp_path / "loaded", with_tool=True)
     shipped = _library_seed(tmp_path / "shipped")
     try:
@@ -154,18 +152,109 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
                 assert at(_item_file(client, administrator, kept), "content", "libraries") == {
                     library_id: pinned
                 }
-                # A project with items but no library gets the pin at once.
-                notes = _items(client, administrator, without)["Project bindings"]
-                assert at(_item_file(client, administrator, notes), "content", "libraries") == {
-                    library_id: _latest(client, administrator, library_id)
-                }
+                # A project with items but no library is offered its first pin alike.
+                assert len(_wait_for(partial(_open_offers, client, administrator, without))) == 1
+                assert "Project bindings" not in _items(client, administrator, without)
+                # The person who loaded it may now only read it: only releases change it.
+                refused = client.post(
+                    f"/api/projects/{library_id}/content/change-sets",
+                    headers=administrator,
+                    json={"title": "Fictional change", "edits": [_prompt("Fictional own")]},
+                )
+                _assert_problem(refused, 403, "permission_denied")
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
+
+
+def test_a_project_seed_loads_into_a_fresh_installation(tmp_path: Path) -> None:
+    """From an empty database: the server installs the DMW library while a project seed with
+    its own bindings, which pin no library yet, loads into a project it made meanwhile; the
+    seed then pins the DMW library itself (the RG seed's path, `just seed-rg-full`)."""
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with _installing(settings, tmp_path) as client:
+            first, administrator, _, _ = _project_with_reader(client)
+            api = DmwApiClient(TestClientTransport(client))
+            user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
+            # Made while the library loads, as a seed makes it: empty, its bindings to come.
+            seeded = api.create_project("Fictional seeded").id
+            library = _wait_for(partial(_dmw_project, client, administrator))
+            # The reconciliation after the load has started the project that asked for it.
+            _wait_for(partial(_pins, client, administrator, first))
+
+            report = seed_processes(
+                api,
+                read_process_seed(_project_seed(tmp_path)),
+                project_name="Fictional seeded",
+                user=user,
+            )
+
+            assert report.project_id == seeded
+            items = _items(client, administrator, seeded)
+            assert "Project bindings" not in items
+            bindings = _item_file(client, administrator, items["Fictional project bindings"])
+            assert at(bindings, "content", "libraries") == {
+                library["id"]: _latest(client, administrator, str(library["id"]))
+            }
+    finally:
+        release_test_database(settings)
+
+
+def test_a_project_starts_as_its_creator_asked_after_a_restart(tmp_path: Path) -> None:
+    """A start that ends before the library has loaded forgets nothing: at the next start, a
+    project whose creator asked for the library starts with it on their behalf; one made
+    empty stays empty (ADR-0037 D2)."""
+    settings = mongo_test_settings(tmp_path)
+    try:
+        # A start that never publishes a library, as one stopped during the load.
+        with TestClient(application.create_app(settings)) as client:
+            _, administrator, _, _ = _project_with_reader(client)
+            created = client.post(
+                "/api/projects", json={"name": "Fictional asked"}, headers=administrator
+            )
+            assert created.status_code == 201, created.text
+            asked = str(created.json()["id"])
+            made_empty = _project(client, administrator, "Fictional made empty")
+
+        with _installing(settings, tmp_path) as client:
+            administrator = _log_in_headers(client)
+            library = _wait_for(partial(_dmw_project, client, administrator))
+            assert _wait_for(partial(_pins, client, administrator, asked)) == {
+                library["id"]: _latest(client, administrator, str(library["id"]))
+            }
+            assert _pins(client, administrator, made_empty) is None
+    finally:
+        release_test_database(settings)
+
+
+def _project_seed(directory: Path) -> Path:
+    """A fictional project seed whose bindings pin no library and name the DMW library to
+    pin, as RG's do."""
+    seed = directory / "fictional-project"
+    artifacts = seed / "items" / "artifacts"
+    artifacts.mkdir(parents=True)
+    manifest = {"format": "dmw-seed/2", "libraries": [{"project": "DMW library"}]}
+    (seed / "seed.json").write_bytes(readable_json_bytes(manifest))
+    bindings = {
+        "content": {"libraries": {}, "module": "project", "roles": {}},
+        "derived_from": [],
+        "description": "The fictional project's libraries.",
+        "format": "dmw-artifact/1",
+        "item_id": "019a0000-0000-7000-8000-0000000000c1",
+        "media_type": "application/json",
+        "name": "Fictional project bindings",
+        "schema": "dmw-bindings/1",
+    }
+    (artifacts / "project-bindings.json").write_bytes(readable_json_bytes(bindings))
+    return seed
 
 
 def _installing(settings: DmwSettings, directory: Path, seed: Path | None = None) -> TestClient:
-    library = ShippedDmwLibrary.read(seed or _library_seed(directory))
-    return TestClient(application.create_app(settings, dmw_library=InProcessDmwLibrary(library)))
+    """The application as the server's launchers build it, on a fictional library seed."""
+    server = settings.server.model_copy(
+        update={"dmw_library_seed_directory": seed or _library_seed(directory)}
+    )
+    return TestClient(build_application(settings.model_copy(update={"server": server})))
 
 
 def _library_seed(directory: Path, *, with_tool: bool = False) -> Path:
@@ -250,7 +339,7 @@ def _open_offers(
         headers=headers,
     )
     assert listed.status_code == 200, listed.text
-    return [entry for entry in listed.json() if entry["title"] == "Update the DMW library"]
+    return [entry for entry in listed.json() if entry["title"] == "Pin the DMW library"]
 
 
 def _log_in_headers(client: TestClient) -> dict[str, str]:

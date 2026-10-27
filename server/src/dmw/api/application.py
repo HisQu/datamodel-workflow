@@ -143,7 +143,8 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
 ) -> FastAPI:
     """Build the application. Resources are opened by its lifespan, not here. With
     `dmw_library`, the library this release ships, every start installs it and keeps it
-    pinned in every project (ADR-0037); the composition root gives it, tests mostly not."""
+    pinned in every project (ADR-0037). Launchers build it with
+    `dmw.entry_point.build_application`, which gives it; tests mostly do not."""
 
     @asynccontextmanager
     async def lifespan(_application: FastAPI) -> AsyncIterator[dict[str, ApplicationResources]]:

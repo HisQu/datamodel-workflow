@@ -34,6 +34,10 @@ from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     CLEANUP_TOOLS,
     cleanup_interface,
 )
+from dmw.threads.preparation.step_catalogue.ontology_slice_catalogue import (
+    ONTOLOGY_SLICE_DESCRIPTIONS,
+    ONTOLOGY_SLICE_TOOLS,
+)
 from dmw.threads.preparation.step_catalogue.release_catalogue import (
     RELEASE_DESCRIPTIONS,
     RELEASE_TOOLS,
@@ -52,6 +56,7 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
             CatalogueTool("search_corpus", submits=None, resource=ToolResource.CORPUS),
             CatalogueTool("search_ontology_terms", submits=None, resource=ToolResource.MODEL),
             CatalogueTool("read_ontology_slice", submits=None, resource=ToolResource.MODEL),
+            CatalogueTool("select_ontology_slice", submits=None, resource=ToolResource.MODEL),
             CatalogueTool("read_term_cards", submits=None, resource=ToolResource.MODEL),
             CatalogueTool("find_term_usage", submits=None, resource=ToolResource.MODEL),
             CatalogueTool("read_competency_questions", submits=None, resource=ToolResource.MODEL),
@@ -218,6 +223,7 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
         **BATCH_TOOLS,
         **{reference: cleanup_interface(tool) for reference, tool in CLEANUP_TOOLS.items()},
         **RELEASE_TOOLS,
+        **ONTOLOGY_SLICE_TOOLS,
     }
 )
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
@@ -234,6 +240,7 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
         **BATCH_DESCRIPTIONS,
         **{reference: tool.description for reference, tool in CLEANUP_TOOLS.items()},
         **RELEASE_DESCRIPTIONS,
+        **ONTOLOGY_SLICE_DESCRIPTIONS,
     }
 )
 

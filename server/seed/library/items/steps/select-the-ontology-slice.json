@@ -1,0 +1,43 @@
+{
+  "declared_outputs": [
+    {
+      "name": "slice",
+      "produces": [
+        {"type": "https://w3id.org/hisqu/dmw/process#OntologySlice"}
+      ]
+    }
+  ],
+  "description": "Select the part of the bound model this entry needs: the terms its words, trigger forms, reviewed annotations and similar examples name, their parents and the properties around them, each with why.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "annotations": {
+      "accepts": ["annotations"],
+      "required": false
+    },
+    "examples": {
+      "accepts": ["item_refs"],
+      "required": false
+    },
+    "expanded": {
+      "accepts": ["text_units"],
+      "required": false
+    }
+  },
+  "inputs": {
+    "annotations": {"input": "annotations", "source": "input"},
+    "examples": {"input": "examples", "source": "input"},
+    "expanded": {"input": "expanded", "source": "input"},
+    "text": {
+      "selector": {"kind": "subject_text", "render": "plain", "scope": "selection", "version": 1},
+      "source": "selector"
+    }
+  },
+  "item_id": "01a17ef4-3ae3-7c47-ac33-36dbacf781b0",
+  "kind": "tool",
+  "limits": null,
+  "name": "Select the ontology slice",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:select_ontology_slice@1"
+}

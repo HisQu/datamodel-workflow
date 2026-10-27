@@ -25,15 +25,8 @@ RUN_LABEL: Final = "dmw.gate-run"
 STARTED_LABEL: Final = "dmw.gate-started"
 # `just check` without the server tests: the gate runs those once, against the databases.
 CHECK_RECIPE: Final = "check-except-server-tests"
+# The exchange stack's limits; the MongoDB stack's are scripts/mongo_search.py's "full-suite".
 MEMORY_LIMIT: Final = "2g"
-MONGOD_MEMORY_LIMIT: Final = "5g"
-"""mongod's data, index and capped oplog live in its memory (tmpfs): 2g was too little once it
-ran as mongot's replica set (dmw-gate-56d1202c, OOM-killed, 27 Oct 2026), and 3g once the
-RG saved-run seeds loaded for real (dmw-gate-44118b1d: 423 MiB to 3 GiB within a minute of
-the first tests, then OOM-killed, 27 Oct 2026). Why the suite needs this much is a follow-up:
-the test databases are dropped at teardown, so the peak is concurrent seeding, not leftovers."""
-MONGOD_WIRED_TIGER_CACHE_GB: Final = "1"
-"""WiredTiger's cache, fixed so it does not grow with the limit; tmpfs data needs the rest."""
 CPU_LIMIT: Final = "2"
 READY_TIMEOUT_SECONDS: Final = 240
 # Explicit opt-in exclusions: these stacks are not started by this gate.

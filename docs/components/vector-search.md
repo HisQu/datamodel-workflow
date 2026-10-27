@@ -412,6 +412,25 @@ flowchart LR
   "closest guideline version" matching
   (`legacy/pipelines/NER/src/ner/scripts/data_loading.py`) is replaced by exact versions
   (Q-43: examples are bound to the ontology version).
+- **Retired terms** (Q-OS-5 d; accepted by Johannes, 2026-10-27): an example whose output
+  uses a term the bound model marks `owl:deprecated true` is not a candidate, on both paths
+  that list examples (the frozen source scope, `threads/frozen_scopes/resolution.py`, and
+  the tagged `few_shot_examples@1` source), through `ontology.retired_terms_in`.
+- **Cut-off for old examples** (Q-OS-5 a–c; accepted by Johannes, 2026-10-27; built):
+  v1 had a per-run minimum example version (`min_example_version`,
+  `legacy/dmw/datamodel-workflow/src/datamodel_workflow/ontology_contracts.py`). In v2 an
+  example counts as renewed at the model version where it last changed; the cut-off is named
+  by a version label (ADR-0033) and is a project setting, by default none. **Design
+  (approved 2026-10-27):** the cut-off names one
+  labelled version of one of the project's ontology modules (for example "RG core 2.0.0"),
+  in a field of the project's bindings artifact (`dmw-bindings/1`), empty by default; an
+  example counts if its last change was committed at or after the merge of that labelled
+  version; it is applied where the retired-terms rule is. **As built:** `example_cut_off` in
+  `content/process/bindings.py`; both rules have one owner, `content.examples.eligible`
+  (`content/services/project/example_eligibility.py`), which the frozen source scope and the
+  tagged `few_shot_examples@1` source call; positions in history come from the label index
+  (ADR-0033); an example a library holds is left to that library. *Follow-up:* if a project
+  gets a whole-model release label, the same field may name that instead.
 - **Corrected 2026-10-21, vector construction:** NER used means of expanded sub-entry
   vectors (`legacy/pipelines/NER/src/ner/scripts/example_retrieval.py:46–86`); OPA used
   `search_lemma` with the package's `selection_logic` and `rag_top_k = 3`

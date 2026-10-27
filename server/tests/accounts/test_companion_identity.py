@@ -18,11 +18,11 @@ from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import (
     TEST_CURATABLE_ITEM_KINDS,
     accounts_test_settings,
-    disposable_test_database,
     invite_and_accept,
     principal_of,
     set_up_administrator,
 )
+from tests.mongo_databases import leased_database
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Mapping
@@ -124,7 +124,7 @@ def engine() -> FakeEngine:
 async def accounts(
     tmp_path: Path, clock: ControlledClock, engine: FakeEngine
 ) -> AsyncIterator[AccountsModule]:
-    with disposable_test_database() as database_name:
+    with leased_database() as database_name:
         settings = accounts_test_settings(
             tmp_path, database_name=database_name, extra_configuration=_CONFIGURATION
         )
