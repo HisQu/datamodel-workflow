@@ -1,4 +1,6 @@
+import { useContext } from "react";
 import { useTranslation } from "react-i18next";
+import { DraftGuardContext } from "../features/processAuthoring/draft/draftGuardContext";
 import { useNavigate } from "react-router";
 import { useSession } from "../session/sessionContext";
 import { sessionPermits } from "../session/sessionMachine";
@@ -17,6 +19,7 @@ export default function AccountMenu({ className }: { className?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { session, signOut } = useSession();
+  const { requestClose } = useContext(DraftGuardContext);
   if (session.status !== "signedIn") return null;
   const { account } = session.session;
   const go = (path: string) => () => { void navigate(path); };
@@ -40,8 +43,9 @@ export default function AccountMenu({ className }: { className?: string }) {
       items: [{
         id: "signOut",
         label: t("profile.logout"),
-        // If signing out fails, the profile page's own Sign out shows why and can try again.
-        action: { kind: "select", onSelect: () => { void signOut().then(() => navigate(appPaths.login()), () => navigate(appPaths.profile())); } },
+        // Unsaved drafts are offered for saving first, as when leaving a page. If signing out
+        // fails, the profile page's own Sign out shows why and can try again.
+        action: { kind: "select", onSelect: () => { requestClose(() => { void signOut().then(() => navigate(appPaths.login()), () => navigate(appPaths.profile())); }); } },
       }],
     },
   ];

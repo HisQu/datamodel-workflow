@@ -85,14 +85,19 @@ class ProjectStartService:
         admit_pins: PinAdmission,
     ) -> CollectionVersionRef | None:
         """Pin each library at its latest version in the new project's bindings, with a copy
-        of each starter it names. `None` without libraries, or if the project has content
-        already. A role two libraries offer starts from the first library's, by ID."""
+        of each starter it names. `None` without libraries, or if the project's content
+        holds items already; content without items (opened for a free Thread, or left by a
+        start that failed) starts like none. The pins are admitted before anything is
+        written, so a refusal leaves the project as it was. A role two libraries offer
+        starts from the first library's, by ID."""
         pinned = sorted(set(libraries), key=str)
-        if not pinned or await self._project_content.find_project_content(project_id):
+        existing = await self._project_content.find_project_content(project_id)
+        if not pinned or (existing is not None and not await self._holds_no_items(project_id)):
             return None
         versions = {
             library: await self._project_content.latest_version(library) for library in pinned
         }
+        await admit_pins(frozenset(versions))
         starters: dict[str, StarterCopy] = {}
         workflows: dict[str, None] = {}
         for version in versions.values():
@@ -109,15 +114,11 @@ class ProjectStartService:
             *(CreateItem(content=copy.content, item_id=copy.item_id) for copy in starters.values()),
             CreateItem(content=_bindings_artifact(bindings)),
         ]
-        record = await self._project_content.open_project_content(project_id, actor)
+        record = existing or await self._project_content.open_project_content(project_id, actor)
         head = await self._project_content.latest_version(project_id)
+        # Admitted above, before the content existed: these are all of its pins.
         plan = await plan_project_edits(
-            self._context,
-            self._libraries,
-            record.collection_id,
-            head.commit,
-            edits,
-            admit_pins=admit_pins,
+            self._context, self._libraries, record.collection_id, head.commit, edits
         )
         # Locations first: every committed item can be found by its bare reference (D-3).
         await self._context.records.item_locations.register(
@@ -137,6 +138,11 @@ class ProjectStartService:
             )
         )
         return CollectionVersionRef(collection_id=record.collection_id, commit=commit)
+
+    async def _holds_no_items(self, project_id: ProjectId) -> bool:
+        latest = await self._project_content.latest_version(project_id)
+        listing = await self._project_content.list_items(latest, offset=0, limit=1)
+        return listing.total_item_count == 0
 
     def _offered_at(self, library: CollectionVersionRef) -> LibraryOffer:
         """What a library version offers a new project: its starters, each a copy derived

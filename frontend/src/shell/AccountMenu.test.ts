@@ -4,21 +4,23 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
+import { DraftGuardContext } from "../features/processAuthoring/draft/draftGuardContext";
 import AccountMenu from "./AccountMenu";
 
-const fixture = vi.hoisted(() => ({ permitted: new Set<string>() }));
+const fixture = vi.hoisted(() => ({ permitted: new Set<string>(), signOut: vi.fn(() => Promise.resolve()) }));
 vi.mock("../session/sessionContext", () => ({
   useSession: () => ({
     session: { status: "signedIn", session: { account: { displayName: "Ada Fictional", email: "ada@example.invalid", accountRole: "member" }, permittedActions: fixture.permitted } },
-    signOut: vi.fn(() => Promise.resolve()),
+    signOut: fixture.signOut,
   }),
 }));
 
 let container: HTMLDivElement;
 let root: Root;
 
-async function render() {
-  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(AccountMenu))); await Promise.resolve(); });
+async function render(requestClose: (close: () => void) => void = (close) => { close(); }) {
+  const guarded = createElement(DraftGuardContext.Provider, { value: { register: () => () => undefined, requestClose } }, createElement(AccountMenu));
+  await act(async () => { root.render(createElement(MemoryRouter, null, guarded)); await Promise.resolve(); });
 }
 function avatar(): HTMLButtonElement {
   const button = container.querySelector<HTMLButtonElement>("button[aria-haspopup=menu]");
@@ -54,6 +56,21 @@ describe("the account menu", () => {
 
     await act(async () => { avatar().click(); await Promise.resolve(); });
     expect(avatar().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  // Spec: unsaved drafts are offered for saving before the session ends, as when leaving a page.
+  it("signs out only once the unsaved-draft guard lets it", async () => {
+    const requestClose = vi.fn<(close: () => void) => void>();
+    fixture.signOut.mockClear();
+    await render(requestClose);
+    await act(async () => { avatar().click(); await Promise.resolve(); });
+    const signOut = [...container.querySelectorAll<HTMLButtonElement>("[role=menuitem]")].find((item) => item.textContent === "Sign out");
+    await act(async () => { signOut?.click(); await Promise.resolve(); });
+
+    expect(requestClose).toHaveBeenCalledOnce();
+    expect(fixture.signOut).not.toHaveBeenCalled();
+    await act(async () => { requestClose.mock.calls[0]?.[0](); await Promise.resolve(); });
+    expect(fixture.signOut).toHaveBeenCalledOnce();
   });
 
   it("offers Administration to administrators only, before Sign out", async () => {

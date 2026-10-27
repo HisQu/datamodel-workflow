@@ -29,11 +29,11 @@ NEW_PROJECT_LIBRARIES_KIND: Final = "new_project_libraries"
 async def pin_new_project_libraries(
     accounts: AccountsModule, content: ContentModule, project_id: ProjectId, actor: UserId
 ) -> CollectionVersionRef:
-    """Pin the installation's libraries for new projects into a project without content,
-    with a copy of each starter. `RESOURCE_NOT_FOUND` (`resource_kind:
+    """Pin the installation's libraries for new projects into a project whose content holds
+    no items yet, with a copy of each starter. `RESOURCE_NOT_FOUND` (`resource_kind:
     new_project_libraries`) if the installation names none or whoever chose them is no
-    longer an active account; `RESOURCE_ALREADY_EXISTS` if the project has content, whose
-    pins change by change set; otherwise what admission and planning raise."""
+    longer an active account; `RESOURCE_ALREADY_EXISTS` if the project's content holds
+    items, whose pins change by change set; otherwise what admission and planning raise."""
     settings = await accounts.installation_settings.in_force()
     admitted_by = settings.new_project_libraries_admitted_by
     administrator = (
@@ -58,7 +58,7 @@ async def pin_new_project_libraries(
     if started is None:
         raise DmwError(
             ErrorCode.RESOURCE_ALREADY_EXISTS,
-            "The project has content already; its library pins change by change set.",
+            "The project's content holds items already; its library pins change by change set.",
             details={"resource_kind": "project_content", "project_id": str(project_id)},
         )
     return started

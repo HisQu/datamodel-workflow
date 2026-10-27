@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import type { ProcessCatalogue, ToolSummary, WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { readUploadWorkflow } from "../../../api/content/hostingApi";
+import { listProjectItems } from "../../../api/content/authoring/processAuthoringApi";
 import { listWorkflows, type WorkflowSummary } from "../../../api/content/workflowsApi";
 import { toUiError } from "../../../errors/uiError";
 import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
@@ -49,9 +50,11 @@ export function useImportWorkflow(projectId: string) {
     try {
       const readers = (await listWorkflows(projectId, null, signal)).workflows.filter((workflow) => workflow.readsSourceVersion);
       // The ones the project runs first, such as a new project's "Ingest text documents"; then other library Workflows.
-      return { hasContent: true, candidates: [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)] };
+      const candidates = [...readers.filter((workflow) => workflow.runsInProject), ...readers.filter((workflow) => !workflow.runsInProject)];
+      // Content without items, opened for a free Thread, starts like none.
+      return { startsEmpty: candidates.length === 0 && (await listProjectItems(projectId, null, signal)).items.length === 0, candidates };
     } catch (caught) {
-      if (hasNoContentYet(toUiError(caught))) return { hasContent: false, candidates: [] };
+      if (hasNoContentYet(toUiError(caught))) return { startsEmpty: true, candidates: [] };
       throw caught;
     }
   }, [projectId]);
@@ -63,8 +66,11 @@ export function useImportWorkflow(projectId: string) {
 }
 
 interface ImportWorkflows {
-  /** `false` before the project's first change set: it can't have an import Workflow yet. */
-  readonly hasContent: boolean;
+  /**
+   * The project holds no items yet, so it may gain the installation's libraries for new
+   * projects, as a new project does (module B refuses content with items).
+   */
+  readonly startsEmpty: boolean;
   readonly candidates: readonly WorkflowSummary[];
 }
 
@@ -87,7 +93,7 @@ export function workflowBlocker(choice: ImportWorkflowChoice, pinned: LoadState<
   switch (choice.loaded.state.status) {
     case "loaded":
       if (choice.workflow !== null) return null;
-      return choice.loaded.state.value.hasContent ? "noImportWorkflow" : "noContentYet";
+      return choice.loaded.state.value.startsEmpty ? "noContentYet" : "noImportWorkflow";
     case "failed":
       return "workflowsFailed";
     case "loading":

@@ -139,6 +139,39 @@ def _start_with_the_library(client: TestClient) -> None:
     }
     _assert_problem(client.post(gain, headers=administrator), 409, "resource_already_exists")
 
+    # A refused pin writes nothing, so the project can gain the library once it is admitted.
+    refused = client.post(
+        "/api/projects",
+        json={"name": "Fictional ledger", "pin_new_project_libraries": False},
+        headers=administrator,
+    ).json()["id"]
+    library_rules = f"/api/projects/{library_id}/settings"
+    rules = client.get(library_rules, headers=administrator).json()["rules"]
+    for listed, reason in (([seeded], "Only the seed pins it."), (None, "Everyone may pin it.")):
+        changed = client.put(
+            library_rules,
+            headers=administrator,
+            json={"rules": {**rules, "pinning_projects": listed}, "reason": reason},
+        )
+        assert changed.status_code == 200, changed.text
+        if listed is not None:
+            gain_refused = f"/api/projects/{refused}/content/new-project-libraries"
+            _assert_problem(
+                client.post(gain_refused, headers=administrator), 403, "permission_denied"
+            )
+            _assert_problem(
+                client.get(f"/api/projects/{refused}/content", headers=administrator),
+                404,
+                "resource_not_found",
+            )
+    # Content opened empty, as for a free Thread, starts like none.
+    opened = client.post(f"/api/projects/{refused}/content", headers=administrator)
+    assert opened.status_code == 200, opened.text
+    retried = client.post(
+        f"/api/projects/{refused}/content/new-project-libraries", headers=administrator
+    )
+    assert retried.status_code == 200, retried.text
+
 
 def _item_file(client: TestClient, headers: dict[str, str], item: object) -> dict[str, JsonValue]:
     read = client.get(f"/api/content/items/{at(item, 'reference')}/file", headers=headers)
