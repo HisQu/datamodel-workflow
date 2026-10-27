@@ -96,6 +96,9 @@ def test_the_step_catalogue_lists_what_steps_may_name(client: TestClient) -> Non
         "builtin:purge_memories@1",
         "builtin:plan_batches@1",
         "builtin:assemble_vita_abox@1",
+        # The release Workflow's steps (ADR-0026 slice 3b).
+        "builtin:release_dataset@1",
+        "builtin:export_release@1",
     }
     assert builtin["builtin:run_checks@1"]["interface"]["outputs"] == {"report": "check_report"}
     flag_unused = builtin["builtin:flag_unused_memories@1"]["interface"]

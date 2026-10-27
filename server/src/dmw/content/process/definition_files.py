@@ -32,6 +32,7 @@ from dmw.content.process.artifacts import (
     serialise_artifact,
 )
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
+from dmw.content.process.declarations.first_draft import declarations_of_first_draft
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import (
     PROMPT_FILE_START,
@@ -91,6 +92,12 @@ DEFINITION_FORMATS: Final[Mapping[ProjectItemKind, str]] = MappingProxyType(
 )
 STEP_FORMAT_VERSION_1: Final = "dmw-step/1"
 WORKFLOW_FORMAT_VERSION_1: Final = "dmw-workflow/1"
+# `dmw-step/2` and `dmw-workflow/2` read two shapes of declared inputs and outputs: ADR-0032's
+# first draft (data `kinds`), stored on 27 Oct before its revision, and today's type references
+# (`accepts`, `produces`). Stored files keep their bytes (clean provenance), so the reader
+# converts the first draft (`declarations/first_draft.py`); writes use today's shape. A
+# format version of its own for the new shape is a follow-up (batch 8 backlog: `/3`, for the
+# files that declare inputs or outputs).
 _KIND_OF_JSON_FORMAT: Final[Mapping[str, ProjectItemKind]] = MappingProxyType(
     {
         "dmw-label-list/1": ProjectItemKind.LABEL_LIST,
@@ -234,12 +241,14 @@ def parse_definition(content: bytes) -> StoredDefinition:
             case ProjectItemKind.STEP:
                 if file_format == STEP_FORMAT_VERSION_1:
                     fields = step_fields_of_version_1(fields)
+                fields = declarations_of_first_draft(fields)
                 parsed = StepContent(
                     kind="step", definition=_STEP_DEFINITION_ADAPTER.validate_python(fields)
                 )
             case _:
                 if file_format == WORKFLOW_FORMAT_VERSION_1:
                     fields = workflow_fields_of_version_1(fields)
+                fields = declarations_of_first_draft(fields)
                 parsed = WorkflowContent.model_validate({**fields, _KIND_FIELD: kind.value})
     except (ValueError, ValidationError, DmwError) as error:
         raise _stored_invalid(kind, cause=error) from error
