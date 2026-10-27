@@ -10,6 +10,8 @@ import AppButton from "../../../ui/buttons/AppButton";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { reviewedMemoryOf } from "../../threads/entries/humanStepResponse";
+import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
+import PassageList from "../keep/PassageList";
 import MemoryWording from "./MemoryWording";
 
 interface ReviewMemoryStepProps {
@@ -23,8 +25,8 @@ interface ReviewMemoryStepProps {
 type MemoryDecision = "confirm" | "discard";
 
 /**
- * A memory's review step (ADR-0031 D5, MEM-5): the proposed memory, its wording editable by
- * whoever may edit it, and Confirm or Discard for someone who may approve, through the
+ * A memory's review step (ADR-0031 D5, MEM-5): the proposed memory and the passages it
+ * quotes, its wording editable by whoever may edit it, and Confirm or Discard for someone who may approve, through the
  * memories service. The server decides who may; the buttons follow what the memory says.
  */
 export default function ReviewMemoryStep({ threadId, projectId, entry, payload }: ReviewMemoryStepProps) {
@@ -46,6 +48,7 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
   return (
     <div className="space-y-3">
       <MemoryWording projectId={projectId} memory={memory} onChanged={refresh} />
+      <PassageList passages={memory.sources.map((source) => ({ key: `${source.entry}:${source.text}`, quote: source.text, entry: parseThreadEntryRef(source.entry)?.number ?? source.entry }))} />
       {memory.mayConfirm ? (
         <div className="flex flex-wrap gap-2">
           <AppButton variant="primary" size="sm" disabled={busy} onClick={() => { decide("confirm"); }}>{t("memories.action.confirm")}</AppButton>
