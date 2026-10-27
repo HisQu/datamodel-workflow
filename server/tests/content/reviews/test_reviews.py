@@ -401,3 +401,31 @@ async def test_outcomes_are_published_and_a_review_subject_is_claimed_once(
     )
     assert [event.change_set_id for event in published] == [change_set]
     del module
+
+
+@pytest.mark.asyncio
+async def test_a_sent_back_change_set_is_not_admitted_for_a_merge(
+    content_module: ContentModule,
+) -> None:
+    """B's state machine refuses a merge from `sent_back` before any rule or write."""
+    reviews = content_module.reviews
+    view, module, _ = await _renaming_change_set(content_module)
+    change_set = view.record.change_set_id
+    head = view.diff.head
+    await reviews.decide(
+        change_set,
+        kind=ReviewDecisionKind.REQUEST_CHANGES,
+        reviewed_head=head,
+        covered_items=frozenset({module}),
+        comment="Rename the example too.",
+        actor=MODEL_CURATOR,
+    )
+    refused = reviews.merge_admission(
+        change_set,
+        reviewed_head=head,
+        covered_items=frozenset({module}),
+        acknowledgement=None,
+        reason="Fictional.",
+        actor=MODEL_CURATOR,
+    )
+    assert await _error_code(refused) is ErrorCode.ILLEGAL_STATE_TRANSITION

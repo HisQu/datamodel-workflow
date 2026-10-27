@@ -12,7 +12,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.domain.change_sets import ChangeSetState
+from dmw.content.domain.change_sets import (
+    CHANGE_SET_STATE_MACHINE,
+    ChangeSetEvent,
+    ChangeSetState,
+)
 from dmw.content.project.item_kinds import ItemLocation
 from dmw.content.reviews.model import (
     ReviewDecision,
@@ -221,7 +225,7 @@ class ReviewService:
                 second_reviewer_required=second_reviewer_required,
             )
         acknowledged = await self._admitted(
-            change_set_id,
+            record,
             reviewed_head=reviewed_head,
             covered_items=covered_items,
             acknowledgement=acknowledgement,
@@ -264,10 +268,10 @@ class ReviewService:
         """Raise what `merge` would refuse with, writing nothing. A curator asks to merge
         in a Thread's review step with this; the merge step then runs `merge`, which asks
         again (ADR-0026-D2, D7)."""
-        await self._current(change_set_id, reviewed_head)
+        record = await self._current(change_set_id, reviewed_head)
         self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
         await self._admitted(
-            change_set_id,
+            record,
             reviewed_head=reviewed_head,
             covered_items=covered_items,
             acknowledgement=acknowledgement,
@@ -277,7 +281,7 @@ class ReviewService:
 
     async def _admitted(  # noqa: PLR0913 - one merge request, by keyword
         self,
-        change_set_id: ChangeSetId,
+        record: ChangeSetRecord,
         *,
         reviewed_head: GitObjectId,
         covered_items: frozenset[ItemLocation],
@@ -285,8 +289,11 @@ class ReviewService:
         actor: UserId,
         second_reviewer_required: bool,
     ) -> MergeAcknowledgement | None:
-        """The merge rules on `reviewed_head`: every touched item covered (R-2), the model
-        consistent (Q-40), and whatever else is open acknowledged (R-3)."""
+        """The merge rules on `reviewed_head`: the change set may merge in its state, every
+        touched item is covered (R-2), the model is consistent (Q-40), and whatever else is
+        open is acknowledged (R-3)."""
+        CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.MERGE)
+        change_set_id = record.change_set_id
         decisions = await self._context.records.review_decisions.list_for(change_set_id)
         touched = await self._project_change_sets.touched_items(change_set_id)
         restrictions = await self._restrictions(

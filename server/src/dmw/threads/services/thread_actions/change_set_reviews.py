@@ -14,11 +14,10 @@ A curator answers whether or not the host is online: a review waits durably (ADR
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId
 from dmw.threads.domain.entries import (
     ChangeSetReviewAnswer,
     HumanInputPayload,
@@ -30,15 +29,23 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.thread_log.log import EntryDraft
-from dmw.threads.services.turns.review_subjects import REVIEW_CHANGE_SET_RESPONSE
+from dmw.threads.services.turns.review_subjects import (
+    REVIEW_CHANGE_SET_RESPONSE,
+    reviewed_change_set,
+)
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ThreadId, UserId
+    from dmw.kernel.ids import ChangeSetId, ThreadId, UserId
     from dmw.kernel.refs import GitObjectId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.ports import ChangeSetCuration
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_log.log import AppendedEntry
     from dmw.threads.services.turns.runner_parts import LoadedThread
+
+
+_APPEND_ATTEMPTS: Final = 5
+"""Appends tried while other entries keep arriving, each on a freshly read head."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,17 +85,12 @@ class ChangeSetReviewAnswers:
             loaded = await runner.load(thread_id)
             request = _open_review_request(loaded, answers_entry)
             reviewed = request.reviewed_input()
-            change_set = reviewed.value if reviewed is not None else None
-            if not isinstance(change_set, ChangeSetResult) or change_set.collection != (
-                "project_content"
-            ):
-                raise DmwError(
-                    ErrorCode.OUTPUT_INVALID,
-                    "This review step has no project change set to review.",
-                    details={"entry_number": answers_entry},
-                )
+            change_set_id = await reviewed_change_set(
+                context.content,
+                loaded.thread.project_id,
+                reviewed.value if reviewed is not None else None,
+            )
             _check_merge_parts(answer)
-            change_set_id = ChangeSetId.parse(change_set.change_set_id)
             subject = await context.content.review_subjects.claim(
                 change_set_id, thread_id=thread_id, step_key=request.step_key
             )
@@ -101,40 +103,56 @@ class ChangeSetReviewAnswers:
             for text in (answer.comment, *_merge_notes(answer)):
                 context.screening.reject_secrets(text, field="answer")
             await self._decide(loaded, change_set_id, answer, actor)
-            appended = await context.log.append(
-                loaded.thread,
-                EntryDraft(
-                    author=user_author(actor),
-                    payload=HumanInputPayload(
-                        kind="human_input",
-                        answers_entry=answers_entry,
-                        comment=answer.comment or None,
-                        choice=None,
-                        result=ChangeSetResult(
-                            output_kind="change_set",
-                            change_set_id=change_set.change_set_id,
-                            head=str(answer.reviewed_head),
-                        ),
-                        review=ChangeSetReviewAnswer(
-                            decision=answer.decision,
-                            send_back_to=(
-                                _producing_step(loaded, request)
-                                if answer.decision is ReviewDecisionKind.REQUEST_CHANGES
-                                else None
-                            ),
-                            acknowledgement=answer.acknowledgement,
-                            release=answer.release,
-                        ),
+            draft = EntryDraft(
+                author=user_author(actor),
+                payload=HumanInputPayload(
+                    kind="human_input",
+                    answers_entry=answers_entry,
+                    comment=answer.comment or None,
+                    choice=None,
+                    result=ChangeSetResult(
+                        output_kind="change_set",
+                        change_set_id=str(change_set_id),
+                        head=str(answer.reviewed_head),
                     ),
-                    idempotency_key=idempotency_key,
-                    search_text=answer.comment or None,
+                    review=ChangeSetReviewAnswer(
+                        decision=answer.decision,
+                        send_back_to=(
+                            _producing_step(loaded, request)
+                            if answer.decision is ReviewDecisionKind.REQUEST_CHANGES
+                            else None
+                        ),
+                        acknowledgement=answer.acknowledgement,
+                        release=answer.release,
+                    ),
                 ),
-                # Module B has recorded the decision: the answer is appended whatever was
-                # written meanwhile. Steps move only under this lock.
-                expected_last=None,
+                idempotency_key=idempotency_key,
+                search_text=answer.comment or None,
             )
+            appended = await self._append_answer(thread_id, answers_entry, draft)
         await runner.advance(thread_id)
         return appended.entry
+
+    async def _append_answer(
+        self, thread_id: ThreadId, answers_entry: int, draft: EntryDraft
+    ) -> AppendedEntry:
+        """Append the answer on a head where its request still waits. Module B has recorded
+        the decision; a skip or close appended meanwhile, without this lock, refuses it
+        instead of leaving an answer to no open step in the log."""
+        for _attempt in range(_APPEND_ATTEMPTS):
+            loaded = await self._context.runner.load(thread_id)
+            _open_review_request(loaded, answers_entry)
+            try:
+                return await self._context.log.append(
+                    loaded.thread, draft, expected_last=loaded.view.last_number
+                )
+            except DmwError as error:
+                if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
+                    raise
+        raise DmwError(
+            ErrorCode.THREAD_LOG_CONFLICT,
+            "The Thread kept moving while the answer was recorded; read it again.",
+        )
 
     async def _decide(
         self,

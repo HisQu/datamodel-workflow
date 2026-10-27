@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
 
 from dmw.content.public.process import OutputPartName
@@ -149,4 +150,9 @@ class PathView:
     again since (threads.md, As built: fork continuation and reruns)."""
     latest_outcome: OutcomeNoticePayload | None = None
     """The latest outcome of a change set the Thread proposed or reviews (ADR-0026-D4)."""
+    sent_back_comments: Mapping[str, UncoveredMessage] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+    """Step key → the curator's comment of a send-back to it (ADR-0026 Q6): the step's next
+    turn hands it over, whatever its session."""
     """Human step requests withdrawn because an earlier step ran again (RF-03)."""

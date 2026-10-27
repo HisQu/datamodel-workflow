@@ -383,7 +383,10 @@ class Runner:
             inputs=tuple(inputs),
             response=definition.response.model_dump(mode="json"),
         )
-        await claim_review_subject(self._parts.content, loaded.thread.thread_id, payload)
+        thread = loaded.thread
+        await claim_review_subject(
+            self._parts.content, thread.thread_id, thread.project_id, payload
+        )
         return EntryDraft(author=SYSTEM_AUTHOR, payload=payload)
 
     async def _or_problem(

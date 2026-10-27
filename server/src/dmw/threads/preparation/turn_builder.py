@@ -183,11 +183,16 @@ class TurnBuilder:
             blocks.extend(await self._fresh_session_blocks(view, path, plan, names))
         if body.prompt_block is not None:
             blocks.append(body.prompt_block)
-        if plan.covers:
+        # A curator's send-back comment is input to the step it sent back to (ADR-0026 Q6).
+        sent_back = (
+            view.sent_back_comments.get(plan.step_key) if plan.step_key is not None else None
+        )
+        handed_over = (*plan.covers, sent_back) if sent_back is not None else plan.covers
+        if handed_over:
             blocks.append(
                 InputBlock(
                     purpose=InputPurpose.PENDING_MESSAGES,
-                    text=pending_messages_block(plan.covers, names),
+                    text=pending_messages_block(handed_over, names),
                 )
             )
         blocks.append(

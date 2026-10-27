@@ -88,6 +88,8 @@ class _Fold:
     again (`fork_notes`)."""
     """Human step requests a rerun withdrew (`supersedes`)."""
     latest_outcome: OutcomeNoticePayload | None = None
+    sent_back: dict[str, UncoveredMessage] = field(default_factory=dict)
+    """Step key → the curator's comment of the latest send-back to it, until it runs again."""
     results_by_entry: dict[int, PartOutput] = field(default_factory=dict)
     """Each structured result by its output entry and, for an agent turn, by the turn's
     result entry too: what a fork at that entry binds as `@fork_point` (W-11)."""
@@ -244,6 +246,7 @@ class _Fold:
         turn_id, step_key = payload.turn_id, payload.step_key
         if step_key is not None:
             self.kept_notes.pop(step_key, None)  # its kept result is being replaced
+            self.sent_back.pop(step_key, None)  # this turn's input carries it
         turn_kind, covers = (
             (payload.turn_kind, payload.covers)
             if isinstance(payload, TurnRequestedPayload)
@@ -393,7 +396,15 @@ class _Fold:
         header.open_human_step = None
         match review.decision if review is not None else None:
             case ReviewDecisionKind.REQUEST_CHANGES:
-                self.progress.sent_back(key, review.send_back_to if review else None)
+                target = review.send_back_to if review else None
+                self.progress.sent_back(key, target)
+                if target is not None and payload.comment and isinstance(entry.author, UserAuthor):
+                    self.sent_back[target] = UncoveredMessage(
+                        number=entry.number,
+                        author_user_id=entry.author.user_id,
+                        text=payload.comment,
+                        addresses_agent=True,
+                    )
             case ReviewDecisionKind.SCRAP:
                 self.progress.ended_here(key)
             case _:
@@ -480,4 +491,5 @@ class _Fold:
                 change for changes in self.kept_notes.values() for change in changes
             ),
             latest_outcome=self.latest_outcome,
+            sent_back_comments=MappingProxyType(dict(self.sent_back)),
         )

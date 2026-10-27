@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.content.public.process import ValueKind
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, UserId
+from dmw.kernel.ids import UserId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads.domain.entries import HumanInputPayload, UserAuthor
 from dmw.threads.domain.turn_entries import ChangeSetResult
@@ -25,6 +25,7 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     MERGED_CHANGE_SET_INPUT,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
+from dmw.threads.services.turns.review_subjects import reviewed_change_set
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -62,9 +63,9 @@ class ChangeSetMerges:
         review = answer.review
         if not isinstance(change_set, ChangeSetResult) or review is None:
             raise DmwError(ErrorCode.OUTPUT_INVALID, _NOT_A_MERGE_ANSWER)
+        change_set_id = await reviewed_change_set(self._content, turn.project_id, change_set)
         if self._curation is None:
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "Curation answers are not connected.")
-        change_set_id = ChangeSetId.parse(change_set.change_set_id)
         actor = UserId.parse(author.user_id)
         content = self._content
         standing = await self._curation.standing(

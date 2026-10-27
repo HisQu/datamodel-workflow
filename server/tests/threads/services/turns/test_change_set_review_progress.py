@@ -130,3 +130,20 @@ def test_the_latest_outcome_notice_is_the_threads_outcome() -> None:
     assert view.latest_outcome is not None
     assert view.latest_outcome.outcome is ChangeSetEvent.MERGE
     assert not view.workflow_completed
+
+
+def test_a_send_back_comment_is_handed_to_the_steps_next_turn_only() -> None:
+    """ADR-0026 Q6: the comment is input to the step it was sent back to, whatever its
+    session, until that step's next turn is requested."""
+    log, request = _waiting_review()
+    answer = log.curator_answered(
+        request, ReviewDecisionKind.REQUEST_CHANGES, CHANGE_SET, send_back_to="propose"
+    )
+    view = fold_path(log.entries, REVIEW_OUTLINE, first_own_number=1)
+    note = view.sent_back_comments["propose"]
+    assert (note.number, note.text) == (answer, "Fictional reason.")
+    assert view.uncovered_messages == (), "no reply turn starts by itself"
+
+    log.requested(TurnId.generate(), step_key="propose")
+    view = fold_path(log.entries, REVIEW_OUTLINE, first_own_number=1)
+    assert "propose" not in view.sent_back_comments

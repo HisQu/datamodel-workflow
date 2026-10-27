@@ -13,6 +13,7 @@ import pytest
 
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.content.public.versioning import ChangeSetEvent, ChangeSetState
+from dmw.content.services.reviews.reviews import ReviewService
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
@@ -21,6 +22,7 @@ from dmw.threads.domain.entries import (
     HumanInputPayload,
     HumanStepRequestedPayload,
     OutcomeNoticePayload,
+    WorkflowEventKind,
 )
 from dmw.threads.domain.lifecycles import StepProgressState, TurnState
 from dmw.threads.domain.turn_entries import ChangeSetResult
@@ -368,3 +370,36 @@ async def test_a_notice_lost_at_a_stop_is_written_at_startup(
     (notice,) = await _notices(world, loaded)
     assert notice.outcome is ChangeSetEvent.SCRAP
     assert notice.reason == "Superseded by a fictional rewrite."
+
+
+async def test_a_skip_while_the_decision_is_recorded_refuses_the_answer_and_keeps_the_log(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The answer is appended only where its request still waits: a skip that landed
+    meanwhile, without the runner's lock, never leaves an answer to no open step."""
+    loaded, request, change_set = await _review_waiting(world)
+    curator = UserId.generate()
+    world.curation.curators.add(curator)
+    decide = ReviewService.decide
+
+    async def decide_while_skipped(self: ReviewService, *args: object, **kwargs: object) -> object:
+        recorded = await decide(self, *args, **kwargs)  # type: ignore[arg-type]
+        current = await world.threads.runner.load(loaded.thread.thread_id)
+        await world.threads.hosting.workflow_action(
+            loaded.thread.thread_id,
+            event=WorkflowEventKind.SKIPPED,
+            step_key="review",
+            workflow=None,
+            expected_last_entry=current.view.last_number,
+            actor=world.host,
+        )
+        return recorded
+
+    monkeypatch.setattr(ReviewService, "decide", decide_while_skipped)
+    with pytest.raises(DmwError) as refused:
+        await _answer(
+            world, loaded, request, ReviewDecisionKind.APPROVE, change_set.head, by=curator
+        )
+    assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    after = await world.threads.runner.load(loaded.thread.thread_id)
+    assert after.view.step_progress["review"].state is StepProgressState.SKIPPED
