@@ -70,7 +70,12 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
     TurnState,
 )
-from dmw.threads.domain.placements import PlacementEvent, PlacementState, ThreadPlacement
+from dmw.threads.domain.placements import (
+    PERSON_PLACEMENT_EVENTS,
+    PlacementEvent,
+    PlacementState,
+    ThreadPlacement,
+)
 from dmw.threads.domain.recordings import ImportedExample, RecordedThread
 from dmw.threads.domain.settings import AnsweringPolicy, ThreadBindings, ThreadSettings
 from dmw.threads.domain.turn_entries import (
@@ -194,6 +199,7 @@ from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, Workfl
 
 __all__ = [
     "DMW_TOOLS",
+    "PERSON_PLACEMENT_EVENTS",
     "WEBSOCKET_SUBPROTOCOL",
     "ActiveTurn",
     "AgentMemoryPolicy",

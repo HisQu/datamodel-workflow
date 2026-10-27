@@ -111,14 +111,14 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   const offerMatch = useMatch(ROUTE_PATTERNS.threadHostOffer);
   const selectedThreadId = threadMatch?.params.threadId ?? offerMatch?.params.threadId ?? null;
   const { state, reload } = useProjectThreads(projectId);
-  const placements = useThreadPlacements(projectId);
+  const placements = useThreadPlacements(projectId, state.status === "loaded" ? state.value : null);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const shown = state.value.filter((summary) => matchesFilter(summary, filter, currentUserId));
   if (shown.length === 0) {
     return <p className="app-text-muted px-2 py-3 text-xs">{t(`threads.list.empty.${filter}`)}</p>;
   }
-  const placed = shown.map((summary) => ({ summary, place: inboxPlace(placements.byThread.get(summary.threadId), summary, placements.now) }));
+  const placed = shown.map((summary) => ({ summary, place: inboxPlace(placements.byThread.get(summary.threadId), placements.now) }));
   const rowsIn = (...places: readonly InboxPlace[]) => (
     <ul className="space-y-0.5">
       {placed

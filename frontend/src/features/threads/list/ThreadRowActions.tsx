@@ -1,31 +1,31 @@
 import { ArchiveBoxArrowDownIcon, ArrowUturnUpIcon, BellAlertIcon, ClockIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { PlacementEvent } from "../../../api/threads/placementsApi";
+import type { PersonPlacementEvent } from "../../../api/threads/placementsApi";
+import { formatWeekdayTime } from "../../../shared/formatting/dateTimes";
 import AppButton from "../../../ui/buttons/AppButton";
 import IconButton from "../../../ui/buttons/IconButton";
 import Field from "../../../ui/forms/Field";
-import MenuButton from "../../../ui/overlays/MenuButton";
 import ModalShell from "../../../ui/overlays/ModalShell";
-import { formatWeekdayTime } from "../../../shared/formatting/dateTimes";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { snoozePresets, type InboxPlace } from "./inboxPlacement";
 
 interface ThreadRowActionsProps {
   title: string;
   place: InboxPlace;
-  onPlace: (event: PlacementEvent, snoozedUntil?: Date) => void;
+  onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
 }
 
 const ICON_CLASS = "h-4 w-4";
 
 /**
  * A listed Thread's own settle and snooze buttons (F44), as T3 Code's row actions: Settle or
- * Un-settle, and Snooze with T3 Code's choices and a time of one's own, or Wake now.
+ * Un-settle, and Snooze, which asks until when (T3 Code's choices or a time of one's own), or
+ * Wake now. The choice is a dialog, so a narrow, scrolling sidebar never cuts it off.
  */
 export default function ThreadRowActions({ title, place, onPlace }: ThreadRowActionsProps) {
-  const { t, i18n } = useTranslation();
-  const [customOpen, setCustomOpen] = useState(false);
+  const { t } = useTranslation();
+  const [choosing, setChoosing] = useState(false);
 
   if (place === "settled") {
     return (
@@ -41,67 +41,67 @@ export default function ThreadRowActions({ title, place, onPlace }: ThreadRowAct
           <BellAlertIcon className={ICON_CLASS} />
         </IconButton>
       ) : (
-        <MenuButton
-          align="right"
-          sections={[
-            {
-              id: "presets",
-              heading: t("threads.list.placement.snooze"),
-              items: [
-                ...snoozePresets(new Date()).map((preset) => ({
-                  id: preset.key,
-                  label: t("threads.list.placement.presetWhen", { label: t(`threads.list.placement.presets.${preset.key}`), when: formatWeekdayTime(preset.until.toISOString(), i18n.resolvedLanguage) }),
-                  action: { kind: "select" as const, onSelect: () => { onPlace("snooze", preset.until); } },
-                })),
-                { id: "custom", label: t("threads.list.placement.custom"), action: { kind: "select" as const, onSelect: () => { setCustomOpen(true); } } },
-              ],
-            },
-          ]}
-          renderTrigger={(trigger) => (
-            <IconButton {...trigger} label={t("threads.list.placement.snoozeMenu", { title })} title={t("threads.list.placement.snooze")} className="h-7 w-7 p-1">
-              <ClockIcon className={ICON_CLASS} />
-            </IconButton>
-          )}
-        />
+        <IconButton label={t("threads.list.placement.snoozeMenu", { title })} title={t("threads.list.placement.snooze")} onClick={() => { setChoosing(true); }} className="h-7 w-7 p-1">
+          <ClockIcon className={ICON_CLASS} />
+        </IconButton>
       )}
       <IconButton label={t("threads.list.placement.settle")} title={t("threads.list.placement.settleTitle")} onClick={() => { onPlace("settle"); }} className="h-7 w-7 p-1">
         <ArchiveBoxArrowDownIcon className={ICON_CLASS} />
       </IconButton>
-      {customOpen ? (
-        <CustomSnooze
-          onSnooze={(until) => { setCustomOpen(false); onPlace("snooze", until); }}
-          onClose={() => { setCustomOpen(false); }}
+      {choosing ? (
+        <SnoozeDialog
+          title={title}
+          onSnooze={(until) => { setChoosing(false); onPlace("snooze", until); }}
+          onClose={() => { setChoosing(false); }}
         />
       ) : null}
     </>
   );
 }
 
-/** "Custom…": a time of one's own, in local time, later than now (the server refuses others). */
-function CustomSnooze({ onSnooze, onClose }: { onSnooze: (until: Date) => void; onClose: () => void }) {
-  const { t } = useTranslation();
+/**
+ * Until when: T3 Code's choices, or a time of one's own in local time, later than now (the
+ * server refuses others). A relative choice counts from the click, however long the dialog
+ * stayed open.
+ */
+function SnoozeDialog({ title, onSnooze, onClose }: { title: string; onSnooze: (until: Date) => void; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
   const [opened] = useState(() => new Date());
-  const [value, setValue] = useState(() => localInputValue(snoozePresets(opened).find((preset) => preset.key === "tomorrow")?.until ?? opened));
+  const presets = snoozePresets(opened);
+  const [value, setValue] = useState(() => localInputValue(presets.find((preset) => preset.key === "tomorrow")?.until ?? opened));
   const until = new Date(value);
   const valid = !Number.isNaN(until.getTime()) && until > opened;
   return (
-    <ModalShell title={t("threads.list.placement.customTitle")} onClose={onClose} closeOnOutsideClick size="md">
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (valid) onSnooze(until);
-        }}
-      >
-        <Field label={t("threads.list.placement.customField")}>
-          {(control) => (
-            <input {...control} type="datetime-local" value={value} min={localInputValue(opened)} onChange={(event) => { setValue(event.target.value); }} className={FORM_CONTROL_CLASS} />
-          )}
-        </Field>
-        <div className="flex justify-end">
-          <AppButton type="submit" variant="primary" disabled={!valid}>{t("threads.list.placement.snooze")}</AppButton>
+    <ModalShell title={t("threads.list.placement.snoozeMenu", { title })} onClose={onClose} closeOnOutsideClick size="md">
+      <div className="space-y-4">
+        <div className="grid gap-2">
+          {presets.map((preset) => (
+            <AppButton
+              key={preset.key}
+              variant="secondary"
+              className="justify-between"
+              onClick={() => { onSnooze(snoozePresets(new Date()).find((fresh) => fresh.key === preset.key)?.until ?? preset.until); }}
+            >
+              <span>{t(`threads.list.placement.presets.${preset.key}`)}</span>
+              <span className="app-text-muted text-xs">{formatWeekdayTime(preset.until.toISOString(), i18n.resolvedLanguage)}</span>
+            </AppButton>
+          ))}
         </div>
-      </form>
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (valid) onSnooze(until);
+          }}
+        >
+          <Field label={t("threads.list.placement.custom")} className="min-w-0 flex-1">
+            {(control) => (
+              <input {...control} type="datetime-local" value={value} min={localInputValue(opened)} onChange={(event) => { setValue(event.target.value); }} className={FORM_CONTROL_CLASS} />
+            )}
+          </Field>
+          <AppButton type="submit" variant="primary" disabled={!valid}>{t("threads.list.placement.snooze")}</AppButton>
+        </form>
+      </div>
     </ModalShell>
   );
 }

@@ -1,6 +1,4 @@
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
-import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { listedStatusFacts, threadDisplayStatus } from "../status/threadStatus";
 
 /**
  * Where a Thread shows in the person's list (F44), as in T3 Code: active; woke, an active row
@@ -10,24 +8,20 @@ import { listedStatusFacts, threadDisplayStatus } from "../status/threadStatus";
 export type InboxPlace = "active" | "woke" | "snoozed" | "settled";
 
 /**
- * A snoozed Thread wakes when its time has come, or earlier when it asks for input or fails
- * after the snooze began; work that finishes keeps it snoozed (T3 Code's rule).
+ * A snoozed Thread wakes when its time has come; the Thread wakes it earlier by asking for
+ * input or failing, which module C records as `woke`, so answering it doesn't undo the badge.
  */
-export function inboxPlace(placement: ThreadPlacement | undefined, summary: ThreadSummary, now: number): InboxPlace {
+export function inboxPlace(placement: ThreadPlacement | undefined, now: number): InboxPlace {
   switch (placement?.state) {
     case undefined:
     case "active":
       return "active";
     case "settled":
       return "settled";
-    case "snoozed": {
-      if (placement.snoozedUntil === null || Date.parse(placement.snoozedUntil) <= now) {
-        return "woke";
-      }
-      const status = threadDisplayStatus(listedStatusFacts(summary));
-      const changedSince = placement.snoozedAt === null || Date.parse(summary.lastEntryAt) > Date.parse(placement.snoozedAt);
-      return (status === "input" || status === "failed") && changedSince ? "woke" : "snoozed";
-    }
+    case "woke":
+      return "woke";
+    case "snoozed":
+      return placement.snoozedUntil === null || Date.parse(placement.snoozedUntil) <= now ? "woke" : "snoozed";
   }
 }
 

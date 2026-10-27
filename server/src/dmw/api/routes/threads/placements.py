@@ -12,8 +12,9 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from dmw.accounts import Action
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId
-from dmw.threads import PlacementEvent, PlacementState, ThreadPlacement
+from dmw.threads import PERSON_PLACEMENT_EVENTS, PlacementEvent, PlacementState, ThreadPlacement
 
 placements_router = APIRouter(tags=["threads"])
 
@@ -35,6 +36,8 @@ class ThreadPlacementBody(_Body):
     snoozed_at: datetime | None
     """When the snooze began: input asked for or a failure after it wakes the Thread early."""
     snoozed_until: datetime | None
+    woke_at: datetime | None
+    """When the Thread asked for input or failed, while `woke`."""
 
     @classmethod
     def of(cls, placement: ThreadPlacement) -> Self:
@@ -44,6 +47,7 @@ class ThreadPlacementBody(_Body):
             settled_at=placement.settled_at,
             snoozed_at=placement.snoozed_at,
             snoozed_until=placement.snoozed_until,
+            woke_at=placement.woke_at,
         )
 
 
@@ -68,6 +72,12 @@ async def place_thread(
     thread_id: str, body: PlaceThreadBody, caller: Caller
 ) -> ThreadPlacementBody:
     thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    if body.event not in PERSON_PLACEMENT_EVENTS:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "Settle, un-settle, snooze or wake; the Thread itself wakes a snooze early.",
+            details={"field": "event"},
+        )
     placement = await caller.threads.placements.place(
         caller.principal.user_id, thread, body.event, snoozed_until=body.snoozed_until
     )

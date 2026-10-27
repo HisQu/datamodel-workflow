@@ -279,3 +279,5 @@ def test_settling_and_snoozing_place_a_thread_in_the_callers_list_only(
     assert _ok(world, "GET", placements, world.headers) == []
     _ok(world, "POST", place, recipient_headers, json={"event": "wake"})
     assert _ok(world, "GET", placements, recipient_headers) == []
+    only_the_log = world.client.post(place, headers=world.headers, json={"event": "thread_asked"})
+    assert only_the_log.status_code == 422

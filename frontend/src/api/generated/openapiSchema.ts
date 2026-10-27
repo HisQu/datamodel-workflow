@@ -10187,12 +10187,12 @@ export interface components {
          * PlacementEvent
          * @enum {string}
          */
-        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake";
+        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "thread_asked";
         /**
          * PlacementState
          * @enum {string}
          */
-        PlacementState: "active" | "settled" | "snoozed";
+        PlacementState: "active" | "settled" | "snoozed" | "woke";
         /** PlanBatchBody */
         PlanBatchBody: {
             /** Client Request Id */
@@ -13450,6 +13450,8 @@ export interface components {
             state: components["schemas"]["PlacementState"];
             /** Thread Id */
             thread_id: string;
+            /** Woke At */
+            woke_at: string | null;
         };
         /**
          * ThreadSettings

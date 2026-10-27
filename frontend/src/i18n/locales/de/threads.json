@@ -408,10 +408,7 @@
     "filters": {"all": "Alle", "mine": "Meine", "shared": "Geteilte"},
     "fork": "Fork",
     "placement": {
-      "custom": "Eigene Zeit …",
-      "customField": "Wecken um",
-      "customTitle": "Zurückstellen bis",
-      "presetWhen": "{{label}} ({{when}})",
+      "custom": "Andere Zeit",
       "presets": {"evening": "Heute Abend", "hour": "In 1 Stunde", "nextWeek": "Nächste Woche", "threeHours": "In 3 Stunden", "tomorrow": "Morgen"},
       "settle": "Archivieren",
       "settleTitle": "Archivieren: aus der Liste nehmen, bis Sie ihn zurückholen",

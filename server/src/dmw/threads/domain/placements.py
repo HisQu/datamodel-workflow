@@ -5,8 +5,10 @@ snoozing hides it until a chosen time. A placement is the person's own; the Thre
 other participants' lists don't change. A Thread nobody placed is active, so only settled
 and snoozed placements are stored.
 
-Whether a snoozed Thread has woken (its time passed, or it asks for input or failed since)
-is read where the list's status is folded, in the web app: the placement only says when.
+A snoozed Thread wakes in two ways, as in T3 Code. Its time passes: the web app reads that
+from `snoozed_until`, which can't be undone. Or it asks for input or fails after the snooze
+began: module C records that as `woke` when the entry is appended, so the badge stays until
+the person opens the Thread, settles it or snoozes it again.
 """
 
 from __future__ import annotations
@@ -28,6 +30,8 @@ class PlacementState(StrEnum):
     ACTIVE = "active"
     SETTLED = "settled"
     SNOOZED = "snoozed"
+    WOKE = "woke"
+    """Woken early by the Thread itself; a snooze whose time passed stays `snoozed`."""
 
 
 class PlacementEvent(StrEnum):
@@ -36,6 +40,14 @@ class PlacementEvent(StrEnum):
     SNOOZE = "snooze"
     WAKE = "wake"
     """Ends a snooze early, or dismisses the Woke badge once it has ended."""
+    THREAD_ASKED = "thread_asked"
+    """The Thread asked for input or failed after the snooze began; module C's own event."""
+
+
+PERSON_PLACEMENT_EVENTS: Final = frozenset(
+    {PlacementEvent.SETTLE, PlacementEvent.UNSETTLE, PlacementEvent.SNOOZE, PlacementEvent.WAKE}
+)
+"""The events a person sends; `thread_asked` comes only from the Thread's log."""
 
 
 PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
@@ -47,6 +59,10 @@ PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
         Transition(PlacementState.ACTIVE, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
         Transition(PlacementState.SNOOZED, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
         Transition(PlacementState.SNOOZED, PlacementEvent.WAKE, PlacementState.ACTIVE),
+        Transition(PlacementState.SNOOZED, PlacementEvent.THREAD_ASKED, PlacementState.WOKE),
+        Transition(PlacementState.WOKE, PlacementEvent.WAKE, PlacementState.ACTIVE),
+        Transition(PlacementState.WOKE, PlacementEvent.SETTLE, PlacementState.SETTLED),
+        Transition(PlacementState.WOKE, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
     ],
 )
 
@@ -59,6 +75,8 @@ class ThreadPlacement:
     snoozed_at: datetime | None = None
     """When the snooze began: input asked for or a failure after it wakes the Thread early."""
     snoozed_until: datetime | None = None
+    woke_at: datetime | None = None
+    """When the Thread asked for input or failed, while `woke`."""
 
 
 def active_placement(thread_id: ThreadId) -> ThreadPlacement:
@@ -85,6 +103,14 @@ def placed(
             return active_placement(current.thread_id)
         case PlacementState.SETTLED:
             return ThreadPlacement(thread_id=current.thread_id, state=target, settled_at=now)
+        case PlacementState.WOKE:
+            return ThreadPlacement(
+                thread_id=current.thread_id,
+                state=target,
+                snoozed_at=current.snoozed_at,
+                snoozed_until=current.snoozed_until,
+                woke_at=now,
+            )
         case PlacementState.SNOOZED:
             if snoozed_until is None or snoozed_until <= now:
                 raise DmwError(

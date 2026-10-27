@@ -397,10 +397,7 @@
     "filters": {"all": "All", "mine": "Mine", "shared": "Shared"},
     "fork": "Fork",
     "placement": {
-      "custom": "Custom…",
-      "customField": "Wake at",
-      "customTitle": "Snooze until",
-      "presetWhen": "{{label}} ({{when}})",
+      "custom": "Another time",
       "presets": {"evening": "This evening", "hour": "In 1 hour", "nextWeek": "Next week", "threeHours": "In 3 hours", "tomorrow": "Tomorrow"},
       "settle": "Settle",
       "settleTitle": "Settle: out of the list until you un-settle it",

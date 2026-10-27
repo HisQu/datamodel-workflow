@@ -401,6 +401,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         ThreadEntryAppended,
         ContentAnnotationProposals(context, grouping=batches.chunks).on_entry_appended,
     )
+    placements = ThreadPlacements(context)
+    events.subscribe(ThreadEntryAppended, placements.on_entry_appended)
     review_outcomes = ReviewOutcomes(context)
     events.subscribe(ChangeSetOutcomeRecorded, review_outcomes.on_outcome_recorded)
     events.subscribe(ThreadEntryAppended, batches.scheduler.on_entry_appended)
@@ -412,7 +414,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         hosting=hosting,
         offers=Offers(context, starts),
         reads=reads,
-        placements=ThreadPlacements(context),
+        placements=placements,
         route_options=RouteOptions(context, capabilities),
         tool_support=ToolSupport(
             context,

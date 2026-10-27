@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import type { PlacementEvent } from "../../../api/threads/placementsApi";
+import type { PersonPlacementEvent } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -22,7 +22,7 @@ interface ThreadListRowProps {
   place: InboxPlace;
   /** ISO 8601, while snoozed: when it wakes. */
   snoozedUntil: string | null;
-  onPlace: (event: PlacementEvent, snoozedUntil?: Date) => void;
+  onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
 }
 
 /**
@@ -73,7 +73,8 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
           <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} className="ml-auto max-w-full" />
         </span>
       </Link>
-      <span className="app-surface absolute right-1 top-1 flex items-center gap-0.5 rounded opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+      {/* Above the rows below it. */}
+      <span className="app-surface absolute right-1 top-1 z-10 flex items-center gap-0.5 rounded opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-hover:opacity-100">
         <ThreadRowActions title={summary.title} place={place} onPlace={onPlace} />
       </span>
     </li>

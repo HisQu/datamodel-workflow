@@ -16,7 +16,13 @@ from pydantic import Field
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.threads.domain.placements import PlacementState, ThreadPlacement, active_placement
+from dmw.threads.domain.placements import (
+    PLACEMENT_STATE_MACHINE,
+    PlacementEvent,
+    PlacementState,
+    ThreadPlacement,
+    active_placement,
+)
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
@@ -35,6 +41,7 @@ class StoredPlacement(StoredDocument):
     settled_at: datetime | None
     snoozed_at: datetime | None
     snoozed_until: datetime | None
+    woke_at: datetime | None = None
 
     def placement(self) -> ThreadPlacement:
         return ThreadPlacement(
@@ -43,6 +50,7 @@ class StoredPlacement(StoredDocument):
             settled_at=self.settled_at,
             snoozed_at=self.snoozed_at,
             snoozed_until=self.snoozed_until,
+            woke_at=self.woke_at,
         )
 
 
@@ -108,6 +116,7 @@ class PlacementRepository:
             "settled_at": placement.settled_at,
             "snoozed_at": placement.snoozed_at,
             "snoozed_until": placement.snoozed_until,
+            "woke_at": placement.woke_at,
         }
         if await self._collection.update_one(key, {"$set": fields}):
             return
@@ -120,7 +129,21 @@ class PlacementRepository:
             settled_at=placement.settled_at,
             snoozed_at=placement.snoozed_at,
             snoozed_until=placement.snoozed_until,
+            woke_at=placement.woke_at,
         )
         if await self._collection.insert_one(stored.to_document()) is InsertOutcome.DUPLICATE_KEY:
             # Written by another request in between: this one is the later write.
             await self._collection.update_one(key, {"$set": fields})
+
+    async def wake_snoozed(self, thread_id: ThreadId, at: datetime) -> int:
+        """Every person's snooze of the Thread that began before `at` turns `woke`; a
+        conditional update, so a settle or wake written meanwhile stays. How many woke."""
+        woke = PLACEMENT_STATE_MACHINE.apply(PlacementState.SNOOZED, PlacementEvent.THREAD_ASKED)
+        return await self._collection.update_many(
+            {
+                "thread_id": thread_id.value,
+                "state": PlacementState.SNOOZED.value,
+                "snoozed_at": {"$lt": at},
+            },
+            {"$set": {"state": woke.value, "woke_at": at}},
+        )

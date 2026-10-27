@@ -1,20 +1,27 @@
 """Settling and snoozing Threads in one person's list (F44), as T3 Code does.
 
 A placement is the person's own: the routes check that they may read the Thread's project,
-and nothing here touches the Thread or its log.
+and nothing here touches the Thread or its log. The log wakes snoozes early: a person step
+asked for, or a turn that failed, after the snooze began (T3 Code's rule).
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.threads.domain.entries import EntryKind
 from dmw.threads.domain.placements import placed
+from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
+from dmw.threads.domain.turn_entries import TurnFinishedPayload
+from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.ids import ProjectId, UserId
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.placements import PlacementEvent, ThreadPlacement
+    from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
 
@@ -43,3 +50,22 @@ class ThreadPlacements:
         placement = placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
         await repository.save(user_id, thread.project_id, placement)
         return placement
+
+    async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
+        """An entry that asks for input or reports a failure wakes the Thread's snoozes."""
+        if event.imported_example:
+            return
+        stored = await self._context.storage.entries.find(event.thread_id, event.number)
+        if stored is not None and wakes_snoozes(stored.entry()):
+            await self._context.storage.placements.wake_snoozed(event.thread_id, stored.at)
+
+
+def wakes_snoozes(entry: ThreadEntry) -> bool:
+    """A person step asked for, or a turn that failed; finished work keeps a Thread snoozed."""
+    payload = entry.payload
+    if entry.kind is EntryKind.HUMAN_STEP_REQUESTED:
+        return True
+    return (
+        isinstance(payload, TurnFinishedPayload | ToolTurnFinishedPayload)
+        and payload.outcome is TurnOutcome.FAILED
+    )

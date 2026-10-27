@@ -1,38 +1,19 @@
 import { expect, it } from "vitest";
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
-import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { inboxPlace, nextWakeAt, snoozePresets } from "./inboxPlacement";
 
-const summary = (facts: Partial<ThreadSummary> = {}): ThreadSummary => ({
-  threadId: "t1",
-  projectId: "project",
-  title: "Fictional letters",
-  parent: null,
-  state: "live",
-  host: "ada",
-  lastEntryNumber: 3,
-  lastEntryAt: "2026-10-27T10:00:00Z",
-  openTurn: null,
-  openHumanStepEntry: null,
-  lastTurnFailed: false,
-  workflowStepFailed: false,
-  subject: null,
-  ...facts,
-});
-const snoozed: ThreadPlacement = { threadId: "t1", state: "snoozed", settledAt: null, snoozedAt: "2026-10-27T11:00:00Z", snoozedUntil: "2026-10-27T15:00:00Z" };
+const snoozed: ThreadPlacement = {
+  threadId: "t1", state: "snoozed", settledAt: null, snoozedAt: "2026-10-27T11:00:00Z", snoozedUntil: "2026-10-27T15:00:00Z", wokeAt: null,
+};
 const NOON = Date.parse("2026-10-27T12:00:00Z");
 
-// Spec: F44, T3 Code's rule: a snoozed Thread wakes at its time, or early when it asks for input or fails after snoozing.
-it("wakes a snoozed Thread at its time, or early only for input or a failure since the snooze", () => {
-  expect(inboxPlace(undefined, summary(), NOON)).toBe("active");
-  expect(inboxPlace(snoozed, summary(), NOON)).toBe("snoozed");
-  expect(inboxPlace(snoozed, summary(), Date.parse("2026-10-27T15:00:00Z"))).toBe("woke");
-  expect(inboxPlace(snoozed, summary({ openHumanStepEntry: 4, lastEntryAt: "2026-10-27T11:30:00Z" }), NOON)).toBe("woke");
-  expect(inboxPlace(snoozed, summary({ lastTurnFailed: true, lastEntryAt: "2026-10-27T11:30:00Z" }), NOON)).toBe("woke");
-  // Asked for input before the snooze, or finished work since: still snoozed.
-  expect(inboxPlace(snoozed, summary({ openHumanStepEntry: 4 }), NOON)).toBe("snoozed");
-  expect(inboxPlace(snoozed, summary({ lastEntryAt: "2026-10-27T11:30:00Z" }), NOON)).toBe("snoozed");
-  expect(inboxPlace({ ...snoozed, state: "settled", settledAt: "2026-10-27T11:00:00Z", snoozedUntil: null }, summary({ openHumanStepEntry: 9 }), NOON)).toBe("settled");
+// Spec: F44, T3 Code's rule; Sol round 1 S2: the time wakes a snooze here; an early wake is module C's record, so answering the Thread doesn't undo it.
+it("wakes a snoozed Thread at its time, and keeps a recorded early wake", () => {
+  expect(inboxPlace(undefined, NOON)).toBe("active");
+  expect(inboxPlace(snoozed, NOON)).toBe("snoozed");
+  expect(inboxPlace(snoozed, Date.parse("2026-10-27T15:00:00Z"))).toBe("woke");
+  expect(inboxPlace({ ...snoozed, state: "woke", wokeAt: "2026-10-27T11:30:00Z" }, NOON)).toBe("woke");
+  expect(inboxPlace({ ...snoozed, state: "settled", settledAt: "2026-10-27T11:00:00Z", snoozedUntil: null }, NOON)).toBe("settled");
 });
 
 it("names the next snooze to end, so the list wakes it on time", () => {

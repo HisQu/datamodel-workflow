@@ -9,8 +9,10 @@ import { readArray, readNullableString, readObject, readOneOf, readString } from
 
 export type PlacementState = ApiSchema<"PlacementState">;
 export type PlacementEvent = ApiSchema<"PlacementEvent">;
+/** What a person does; `thread_asked` is module C's own, from the Thread's log. */
+export type PersonPlacementEvent = Exclude<PlacementEvent, "thread_asked">;
 
-const PLACEMENT_STATES = enumMembers<PlacementState>({ active: true, settled: true, snoozed: true });
+const PLACEMENT_STATES = enumMembers<PlacementState>({ active: true, settled: true, snoozed: true, woke: true });
 
 export interface ThreadPlacement {
   readonly threadId: string;
@@ -21,6 +23,8 @@ export interface ThreadPlacement {
   readonly snoozedAt: string | null;
   /** ISO 8601: when the snooze ends. */
   readonly snoozedUntil: string | null;
+  /** ISO 8601, while `woke`: when the Thread asked for input or failed (module C records it). */
+  readonly wokeAt: string | null;
 }
 
 function decodePlacement(body: unknown): ThreadPlacement {
@@ -31,6 +35,7 @@ function decodePlacement(body: unknown): ThreadPlacement {
     settledAt: readNullableString(placement, "settled_at"),
     snoozedAt: readNullableString(placement, "snoozed_at"),
     snoozedUntil: readNullableString(placement, "snoozed_until"),
+    wokeAt: readNullableString(placement, "woke_at"),
   };
 }
 
@@ -45,7 +50,7 @@ export function listThreadPlacements(projectId: string, signal?: AbortSignal): P
 }
 
 /** Settle, un-settle, snooze (until `snoozedUntil`) or wake a Thread in the person's list. */
-export function placeThread(threadId: string, event: PlacementEvent, snoozedUntil: string | null = null): Promise<ThreadPlacement> {
+export function placeThread(threadId: string, event: PersonPlacementEvent, snoozedUntil: string | null = null): Promise<ThreadPlacement> {
   const body = { event, snoozed_until: snoozedUntil } satisfies ApiSchema<"PlaceThreadBody">;
   return requestJson({
     method: "POST",

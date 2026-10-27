@@ -10254,12 +10254,12 @@
         "type": "object"
       },
       "PlacementEvent": {
-        "enum": ["settle", "unsettle", "snooze", "wake"],
+        "enum": ["settle", "unsettle", "snooze", "wake", "thread_asked"],
         "title": "PlacementEvent",
         "type": "string"
       },
       "PlacementState": {
-        "enum": ["active", "settled", "snoozed"],
+        "enum": ["active", "settled", "snoozed", "woke"],
         "title": "PlacementState",
         "type": "string"
       },
@@ -15567,9 +15567,16 @@
             "title": "Snoozed Until"
           },
           "state": {"$ref": "#/components/schemas/PlacementState"},
-          "thread_id": {"title": "Thread Id", "type": "string"}
+          "thread_id": {"title": "Thread Id", "type": "string"},
+          "woke_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Woke At"
+          }
         },
-        "required": ["thread_id", "state", "settled_at", "snoozed_at", "snoozed_until"],
+        "required": ["thread_id", "state", "settled_at", "snoozed_at", "snoozed_until", "woke_at"],
         "title": "ThreadPlacementBody",
         "type": "object"
       },
