@@ -110,6 +110,7 @@ class Offers:
             connector_id=connector_id,
             expected_last_entry=expected_last_entry,
             actor=actor,
+            settings=None,
         )
 
     async def request_host(
@@ -175,26 +176,16 @@ class Offers:
         offer = await self._offer(offer_id)
         if offer.from_user != actor.value or offer.connector_id is None:
             raise _offer_not_found(offer_id)
-        handed = await self._hand_off(
+        return await self._hand_off(
             offer,
             HostOfferEvent.APPROVE,
             connector_id=ConnectorId(offer.connector_id),
             expected_last_entry=expected_last_entry,
             actor=actor,
-        )
-        if offer.settings is None or offer.settings == handed.view.settings:
-            return handed
-        # The asker's settings, as the new host's own change, on the log the hand-off left.
-        await self._hosting.change_settings(
-            handed.thread.thread_id,
-            expected_last_entry=handed.view.last_number,
             settings=offer.settings,
-            bindings=handed.view.bindings,
-            actor=UserId(offer.to_user),
         )
-        return await self._context.runner.load(handed.thread.thread_id)
 
-    async def _hand_off(
+    async def _hand_off(  # noqa: PLR0913 - keyword-only facts of one hand-off
         self,
         offer: StoredHostOffer,
         event: HostOfferEvent,
@@ -202,11 +193,14 @@ class Offers:
         connector_id: ConnectorId,
         expected_last_entry: int,
         actor: UserId,
+        settings: ThreadSettings | None,
     ) -> LoadedThread:
         """T-9's hand-off: the same host and no open turn, the taker's connector online;
-        `host_changed` is appended on the log `actor` saw, the old host's sessions close, and
-        the Thread is live on the taker's connector. If the append fails (the log moved on),
-        the decision is undone and the old host's sessions stay, so it can be decided again."""
+        `host_changed` is appended on the log `actor` saw, the old host's sessions close, the
+        taker's `settings` (a request's) follow as the new host's change before anything runs,
+        and the Thread is live on the taker's connector. If the log moved on, nothing was
+        written: the decision is undone and the old host's sessions stay, so it can be decided
+        again."""
         context = self._context
         loaded = await context.runner.load(self._thread_of(offer))
         if loaded.view.host != str(offer.from_user):
@@ -223,7 +217,7 @@ class Offers:
         decided = await self._decide(offer, event, connector_id)
         previous_thread = loaded.thread.thread_id
         try:
-            await context.log.append(
+            appended = await context.log.append(
                 loaded.thread,
                 EntryDraft(
                     author=user_author(actor),
@@ -237,14 +231,25 @@ class Offers:
                 ),
                 expected_last=expected_last_entry,
             )
-        except DmwError:
-            await context.storage.offers.reopen(
-                HostOfferId(offer.offer_id), decided=decided.stored_state, source=source
-            )
+        except DmwError as error:
+            # Only a conflict is sure to have written nothing; anything else leaves it decided.
+            if error.code is ErrorCode.THREAD_LOG_CONFLICT:
+                await context.storage.offers.reopen(
+                    HostOfferId(offer.offer_id), decided=decided.stored_state, source=source
+                )
             raise
         await context.require_hub().close_thread_sessions(
             previous_thread, AgentSessionCloseReason.HOST_CHANGED
         )
+        if settings is not None and settings != loaded.view.settings:
+            # Before the runner advances, so no turn runs on the old host's route and profile.
+            await self._hosting.change_settings(
+                previous_thread,
+                expected_last_entry=appended.entry.number,
+                settings=settings,
+                bindings=loaded.view.bindings,
+                actor=taker,
+            )
         await context.runner.advance(previous_thread)
         return await context.runner.load(previous_thread)
 

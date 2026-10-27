@@ -199,6 +199,49 @@ async def test_take_over_asks_the_host_who_approves_declines_or_lets_it_expire(
     assert await offers.open_offers_of_thread(other.thread.thread_id, asker) == []
 
 
+@pytest.mark.asyncio
+async def test_an_approved_request_sets_the_askers_settings_before_anything_runs(
+    world: World,
+) -> None:
+    """F55: a saved Thread with a message waiting for the agent; once its host approves the
+    request, the asker's settings follow `host_changed` before any turn is requested, so the
+    first turn runs on the asker's route and profile, never the old host's."""
+    offers = world.threads.offers
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Pending work for the fictional agent",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="pending-work",
+    )
+    thread_id = loaded.thread.thread_id
+    await world.threads.conversation.append_message(
+        thread_id,
+        text="@agent who petitioned for the benefice in Sonstwo?",
+        mentions=(),
+        client_key="pending-ask",
+        actor=world.host,
+    )
+    asker = UserId.generate()
+    asker_connector = ConnectorId.generate()
+    world.identity.connectors[asker_connector] = asker
+    asked_with = world.settings().model_copy(update={"permission_profile": "asker-profile"})
+    async with connected(world, connector_id=asker_connector):
+        request = await offers.request_host(
+            thread_id, connector_id=asker_connector, settings=asked_with, actor=asker
+        )
+        overview = await world.threads.reads.overview(thread_id)
+        await offers.approve(
+            _key(request), expected_last_entry=overview.loaded.view.last_number, actor=world.host
+        )
+        entries = await world.threads.reads.entries(thread_id, after=0, limit=200)
+    kinds = [entry.kind.value for entry in entries]
+    handed_over = kinds.index("host_changed")
+    assert kinds[handed_over + 1] == "settings_changed", kinds
+
+
 def _report_with_unlisted_agent() -> CapabilityReport:
     report = capability_report()
     agents = report["agents"]
