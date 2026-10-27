@@ -23,7 +23,7 @@ from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.tool_steps import ToolStepDefinition
-from dmw.content.process.workflows import WorkflowContent
+from dmw.content.process.workflows import WorkflowContent, WorkflowPurpose
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.process.run_versions import definition_reader, flatten_in
@@ -89,6 +89,8 @@ class WorkflowListingEntry:
     runs_in_project: bool = True
     """The project runs it: one of its own, or a library Workflow its bindings name
     (`workflows`, PG-5). Other library Workflows can run too; pickers offer these first."""
+    purpose: WorkflowPurpose | None = None
+    """The job it does for the web app's entry points (ADR-0031 D3), as its file says."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,6 +191,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         reads_source_version=plan is not None
         and any(reads_source_version(step.definition) for step in plan.steps),
         runs_in_project=runs_in_project,
+        purpose=workflow.purpose,
     )
 
 

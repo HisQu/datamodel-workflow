@@ -5,7 +5,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.accounts import Action, ProjectResource, SecretToken, TokenScope, TokenScopeFilter
+from dmw.accounts import (
+    Action,
+    PersonalMemoryPolicy,
+    ProjectResource,
+    SecretToken,
+    TokenScope,
+    TokenScopeFilter,
+)
 from dmw.api.routes.content.dependencies import ContentCaller
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
@@ -13,6 +20,8 @@ from dmw.threads import (
     AuthenticatedConnectorIdentity,
     CuratorStanding,
     IssuedSessionToken,
+    MemoryRights,
+    PersonalMemoryPolicyName,
     ToolUploadGrant,
 )
 
@@ -41,19 +50,43 @@ TOOL_OUTPUT_UPLOAD_SCOPE: Final = "tool_output_upload"
 
 
 @final
-class AccountsMemoryCleanupPermission:
-    """The catalogue's `manage_members` rule, checked afresh for each cleanup tool."""
+class AccountsMemoryPermissions:
+    """Module A's memory actions and rules for one person, asked afresh for each memory
+    operation and cleanup tool (ADR-0031 D5): one `permitted_actions` call reads the
+    project's memory rules. A disabled or unknown user may do nothing, and their agents
+    may not save personal memories."""
 
     __slots__ = ("_accounts",)
 
     def __init__(self, accounts: AccountsModule) -> None:
         self._accounts = accounts
 
-    async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool:
-        principal = await self._accounts.users.active_principal(actor)
-        return principal is not None and await self._accounts.access.can(
-            principal, Action.MANAGE_MEMBERS, ProjectResource(project_id)
+    async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights:
+        principal = await self._accounts.users.active_principal(user)
+        actions = (
+            await self._accounts.access.permitted_actions(principal, ProjectResource(project_id))
+            if principal is not None
+            else frozenset()
         )
+        return MemoryRights(
+            read=Action.READ_PROJECT in actions,
+            keep=Action.KEEP_PROJECT_MEMORY in actions,
+            edit=Action.EDIT_PROJECT_MEMORY in actions,
+            approve=Action.APPROVE_PROJECT_MEMORY in actions,
+            administer=Action.MANAGE_MEMBERS in actions,
+        )
+
+    async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
+        principal = await self._accounts.users.active_principal(user)
+        if principal is None:
+            return "off"
+        match (await self._accounts.preferences.read(principal)).personal_memory_policy:
+            case PersonalMemoryPolicy.KEEP:
+                return "keep"
+            case PersonalMemoryPolicy.CONFIRM:
+                return "confirm"
+            case PersonalMemoryPolicy.OFF:
+                return "off"
 
 
 @final

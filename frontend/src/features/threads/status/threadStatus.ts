@@ -87,7 +87,9 @@ export function openHumanStepEntry(fromOverview: number | null, entries: readonl
     if (payload.kind === "human_step_requested") {
       open = entry.number;
       openStepKey = payload.step_key;
-    } else if (payload.kind === "human_input" && payload.answers_entry === open) {
+    } else if (payload.kind === "human_input" && payload.answers_entry === open && payload.review?.decision !== "approve") {
+      // One curator's approval leaves the review step waiting for the others (ADR-0026 D2,
+      // as the server's fold reads it: `ChangeSetReviewAnswer.settles_step`).
       open = null;
     } else if (open !== null && supersededBy(payload) === open) {
       open = null;

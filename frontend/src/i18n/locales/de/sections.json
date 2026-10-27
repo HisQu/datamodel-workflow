@@ -1,8 +1,1 @@
-{
-  "memories": "Erinnerungen",
-  "ontology": "Datenmodell",
-  "reviews": "Reviews",
-  "sources": "Dokumente",
-  "threads": "Threads",
-  "workflows": "Workflows"
-}
+{"ontology": "Datenmodell", "sources": "Dokumente", "threads": "Threads", "workflows": "Workflows"}

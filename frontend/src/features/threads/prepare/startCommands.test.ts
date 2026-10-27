@@ -1,0 +1,29 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { requestTurn, startThread } from "../../../api/threads/threadsApi";
+import { startEdit, startKeepMemory } from "./startCommands";
+
+vi.mock("../../../api/threads/threadsApi", () => ({
+  startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", workflowProgress: { edit: "due", review: "pending", merge: "pending" } }),
+  requestTurn: vi.fn().mockResolvedValue({}),
+  postMessage: vi.fn(),
+  forkThread: vi.fn(),
+}));
+vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+
+beforeEach(() => { vi.clearAllMocks(); });
+
+it("starts an edit Thread and asks its first step with the item, both under the request key (ADR-0031 D2)", async () => {
+  await startEdit({ projectId: "p", title: "Edit Fictional step", workflow: "edit-item@1", contentVersion: "c1", item: "step-1@v3", requestKey: "key-1" });
+  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: "edit-item@1", clientRequestId: "key-1" }));
+  expect(requestTurn).toHaveBeenCalledExactlyOnceWith("thread-2", { kind: "step", stepKey: "edit", clientRequestId: "key-1-edit", inputValues: { item: "step-1@v3" } });
+});
+
+it("starts a memory's own Thread and asks its keep step with the passages and the origin (ADR-0031 D5)", async () => {
+  await startKeepMemory({ projectId: "p", title: "Keep a memory: x", workflow: "keep@1", contentVersion: "c1", originThreadId: "thread-1", passages: [{ entryNumber: 4, quote: "x", occurrence: 1 }], requestKey: "key-2" });
+  expect(requestTurn).toHaveBeenCalledExactlyOnceWith("thread-2", {
+    kind: "step",
+    stepKey: "edit",
+    clientRequestId: "key-2-keep",
+    inputValues: { passages: JSON.stringify([{ entry: "thread-1#4", quote: "x", occurrence: 1 }]), origin: "thread-1" },
+  });
+});

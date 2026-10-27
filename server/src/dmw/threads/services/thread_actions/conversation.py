@@ -25,7 +25,6 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.lifecycles import StepProgressState, TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
-from dmw.threads.preparation.turn_inputs import input_values_not_taken
 from dmw.threads.protocol.turns import (
     AgentSetupKind,
     ProviderContact,
@@ -38,6 +37,10 @@ from dmw.threads.services.thread_actions.human_responses import (
     check_response,
     workspace_file_result,
 )
+from dmw.threads.services.thread_actions.memory_answers import (
+    KEEP_MEMORY_RESPONSE,
+    REVIEW_MEMORY_RESPONSE,
+)
 from dmw.threads.services.thread_actions.release_parts import (
     RELEASE_PART_RESPONSE,
     release_part_result,
@@ -45,6 +48,7 @@ from dmw.threads.services.thread_actions.release_parts import (
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
+    require_not_closed,
     require_writer,
 )
 from dmw.threads.services.thread_log.log import EntryDraft
@@ -63,10 +67,15 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import Mention, ThreadEntry
     from dmw.threads.domain.turn_entries import StructuredOutput
     from dmw.threads.persistence.turns import TurnRecord
+    from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.change_set_reviews import (
         ChangeSetReviewAnswers,
         ReviewAnswer,
+    )
+    from dmw.threads.services.thread_actions.memory_answers import (
+        KeepMemoryAnswer,
+        MemoryAnswering,
     )
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
@@ -77,7 +86,7 @@ HUMAN_INPUT_KEY_PREFIX: Final = "human-input:"
 
 @final
 class Conversation:
-    __slots__ = ("_context", "_maximum_output_items", "_reviews")
+    __slots__ = ("_context", "_maximum_output_items", "_memory_answers", "_reviews")
 
     def __init__(
         self,
@@ -85,10 +94,12 @@ class Conversation:
         *,
         maximum_output_items: int,
         reviews: ChangeSetReviewAnswers,
+        memory_answers: MemoryAnswering,
     ) -> None:
         self._context = context
         self._maximum_output_items = maximum_output_items
         self._reviews = reviews
+        self._memory_answers = memory_answers
 
     async def append_message(
         self,
@@ -174,13 +185,18 @@ class Conversation:
                     details={"field": "step_key"},
                 )
             supersedes = _superseded_request(loaded, turn_kind, step_key)
-            human_step_key = _human_step_key(loaded, turn_kind, step_key, step)
-            if human_step_key is not None:
-                if input_values:
-                    raise input_values_not_taken()
+            if _names_human_step(loaded, turn_kind, step_key, step):
                 # A human step has no turn: running it again asks the participants again
-                # (threads.md T-7, `done -> in_progress: rerun`).
-                return await self._request_human_step(loaded, human_step_key, key, actor)
+                # (threads.md T-7, `done -> in_progress: rerun`), with this run's values.
+                plan = runner.plan(
+                    loaded,
+                    turn_kind=turn_kind,
+                    step_key=step_key,
+                    covers=(),
+                    requested_by=actor,
+                    input_values=input_values,
+                )
+                return await self._request_human_step(loaded, plan, key, actor)
             plan = runner.plan(
                 loaded,
                 turn_kind=turn_kind,
@@ -219,11 +235,11 @@ class Conversation:
         return entry
 
     async def _request_human_step(
-        self, loaded: LoadedThread, step_key: str, key: str, actor: UserId
+        self, loaded: LoadedThread, plan: TurnPlan, key: str, actor: UserId
     ) -> ThreadEntry:
         require_no_open_human_step(loaded.view)
         runner = self._context.runner
-        draft = await runner.human_step_draft(loaded, step_key)
+        draft = await runner.human_step_draft(loaded, plan)
         entry = await runner.record(
             loaded,
             EntryDraft(author=user_author(actor), payload=draft.payload, idempotency_key=key),
@@ -283,8 +299,10 @@ class Conversation:
         actor: UserId,
         workspace_file: str | None = None,
         review: ReviewAnswer | None = None,
+        memory: KeepMemoryAnswer | None = None,
     ) -> ThreadEntry:
-        """`review` answers a `review_change_set` step, with module B's decision rules."""
+        """`review` answers a `review_change_set` step, with module B's decision rules;
+        `memory` a `keep_memory` step, through the memories service (ADR-0031 D5)."""
         context = self._context
         key = f"{HUMAN_INPUT_KEY_PREFIX}{client_key}"
         if review is not None:
@@ -305,7 +323,6 @@ class Conversation:
         if existing is not None:
             return existing.entry()
         loaded = await context.runner.load(thread_id)
-        require_writer(loaded.view, actor)
         open_step = loaded.view.open_human_step
         request = next((entry for entry in loaded.path if entry.number == answers_entry), None)
         # A superseded request may still get its one answer: it stays in the history and
@@ -326,6 +343,11 @@ class Conversation:
                 details={"entry_number": answers_entry},
             )
         response_kind = request.payload.response.get("kind")
+        if response_kind == REVIEW_MEMORY_RESPONSE:
+            # The memories service decides who may approve (ADR-0031 D5), not the host.
+            require_not_closed(loaded.view)
+        else:
+            require_writer(loaded.view, actor)
         if response_kind == WORKSPACE_FILE_RESPONSE:
             result = workspace_file_result(request.payload, workspace_file, result)
         elif workspace_file is not None:
@@ -337,18 +359,12 @@ class Conversation:
         if response_kind == RELEASE_PART_RESPONSE:
             result = release_part_result(request.payload, result)
         check_response(request.payload, comment=comment, choice=choice, result=result)
-        if response_kind == PROPOSE_CHANGE_RESPONSE:
-            thread = loaded.thread
-            result = await proposed_change_set(
-                context.content, thread.thread_id, thread.project_id, actor, result
-            )
-        elif result is not None:
-            result = await check_human_output(
-                context.content, result, maximum_items=self._maximum_output_items
-            )
         for text in (comment, choice):
             if text is not None:
                 context.screening.reject_secrets(text, field="answer")
+        result, ends_workflow = await self._answer_result(
+            loaded, request.payload, result=result, choice=choice, memory=memory, actor=actor
+        )
         appended = await context.log.append(
             loaded.thread,
             EntryDraft(
@@ -359,6 +375,7 @@ class Conversation:
                     comment=comment,
                     choice=choice,
                     result=result,
+                    ends_workflow=ends_workflow,
                 ),
                 idempotency_key=key,
                 search_text=comment,
@@ -367,6 +384,45 @@ class Conversation:
         )
         await context.runner.advance(thread_id)
         return appended.entry
+
+    async def _answer_result(  # noqa: PLR0913 - keyword-only parts of one answer
+        self,
+        loaded: LoadedThread,
+        request: HumanStepRequestedPayload,
+        *,
+        result: StructuredOutput | None,
+        choice: str | None,
+        memory: KeepMemoryAnswer | None,
+        actor: UserId,
+    ) -> tuple[StructuredOutput | None, bool]:
+        """The answer's `result` as recorded, and whether it ends the Workflow. A memory
+        step writes through the memories service; a `propose_change` step names the
+        person's change set (ADR-0031 D2, D5)."""
+        kind = request.response.get("kind")
+        if memory is not None and kind != KEEP_MEMORY_RESPONSE:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "Only a keep memory step is answered with a memory.",
+                details={"field": "memory"},
+            )
+        context = self._context
+        thread = loaded.thread
+        if kind == KEEP_MEMORY_RESPONSE:
+            kept = await self._memory_answers.keep(loaded, request, memory, actor)
+            return kept.result, kept.ends_workflow
+        if kind == REVIEW_MEMORY_RESPONSE:
+            await self._memory_answers.review(loaded, request, choice, actor)
+            return result, False
+        if kind == PROPOSE_CHANGE_RESPONSE:
+            proposed = await proposed_change_set(
+                context.content, thread.thread_id, thread.project_id, actor, result
+            )
+            return proposed, False
+        if result is not None:
+            result = await check_human_output(
+                context.content, result, maximum_items=self._maximum_output_items
+            )
+        return result, False
 
     async def _check_mentioned_entry(
         self, reference: ThreadEntryRef, project_id: ProjectId
@@ -418,11 +474,11 @@ def _superseded_request(
     return waiting.request_entry
 
 
-def _human_step_key(
+def _names_human_step(
     loaded: LoadedThread, turn_kind: TurnKind, step_key: str | None, step: VersionRef | None
-) -> str | None:
-    """The key of the Workflow's human step a step request names, if it names one."""
+) -> bool:
+    """Whether a step request names a human step of the Workflow by its key."""
     if turn_kind is not TurnKind.STEP or step_key is None or step is not None:
-        return None
+        return False
     outline_step = loaded.outline.step(step_key) if loaded.outline is not None else None
-    return step_key if outline_step is not None and outline_step.kind == "human" else None
+    return outline_step is not None and outline_step.kind == "human"

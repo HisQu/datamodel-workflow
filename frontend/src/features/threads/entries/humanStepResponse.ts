@@ -14,7 +14,15 @@ export type ResponseDefinition =
   | { readonly kind: "choice"; readonly options: readonly { key: string; label: string }[] }
   | { readonly kind: "review_output"; readonly input: string; readonly commentRequired: boolean }
   | { readonly kind: "workspace_file"; readonly suffixes: readonly string[] }
-  | { readonly kind: "release_part"; readonly part: ReleasePart; readonly input: string | null };
+  | { readonly kind: "release_part"; readonly part: ReleasePart; readonly input: string | null }
+  /** Curators decide the change set the input names, in the review view (ADR-0026 D2, ADR-0031 D4). */
+  | { readonly kind: "review_change_set"; readonly input: string }
+  /** The person edits in the item's form and answers with the change set they saved (ADR-0031 D2). */
+  | { readonly kind: "propose_change" }
+  /** The person keeps the passages the inputs name as a memory (ADR-0031 D5). */
+  | { readonly kind: "keep_memory" }
+  /** Someone who may approve confirms or discards the memory the input names (ADR-0031 D5). */
+  | { readonly kind: "review_memory"; readonly input: string };
 
 /** The step's response definition, read leniently: the entry stores it as plain JSON. */
 export function responseDefinition(response: HumanStepRequestedPayload["response"]): ResponseDefinition {
@@ -37,7 +45,24 @@ export function responseDefinition(response: HumanStepRequestedPayload["response
     const suffixes = Array.isArray(response["suffixes"]) ? (response["suffixes"] as unknown[]).filter((suffix): suffix is string => typeof suffix === "string") : [];
     return { kind: "workspace_file", suffixes };
   }
+  if (kind === "review_change_set" && typeof response["input"] === "string") {
+    return { kind: "review_change_set", input: response["input"] };
+  }
+  if (kind === "propose_change" || kind === "keep_memory") {
+    return { kind };
+  }
+  if (kind === "review_memory" && typeof response["input"] === "string") {
+    return { kind: "review_memory", input: response["input"] };
+  }
   return { kind: "text" };
+}
+
+/** The change set a review step decides, from the input its request froze; `null` for any other step. */
+export function reviewedChangeSetOf(payload: HumanStepRequestedPayload): string | null {
+  const definition = responseDefinition(payload.response);
+  if (definition.kind !== "review_change_set") return null;
+  const value = payload.inputs.find((input) => input.slot === definition.input)?.value;
+  return value?.output_kind === "change_set" ? value.change_set_id : null;
 }
 
 /** The input a review step reviews, or a release step builds on, as its request froze it; `undefined` for any other step. */
@@ -50,3 +75,29 @@ export function reviewedInputOf(payload: HumanStepRequestedPayload): HumanStepIn
 function isReleasePart(value: unknown): value is ReleasePart {
   return RELEASE_PARTS.some((part) => part === value);
 }
+
+/**
+ * The input of an "Edit an item" step that names the item, an exact `VersionRef` given when
+ * the step ran (ADR-0031 D2). Text until ADR-0032's open types give it a type of its own.
+ */
+export const EDITED_ITEM_INPUT = "item";
+
+/** The item an edit step edits, from the input its request froze; `null` for any other step. */
+export function editedItemOf(payload: HumanStepRequestedPayload): string | null {
+  return responseDefinition(payload.response).kind === "propose_change" ? inputText(payload, EDITED_ITEM_INPUT) : null;
+}
+
+/** The text a frozen input holds: its value if it is text, else what the server rendered. */
+export function inputText(payload: HumanStepRequestedPayload, slot: string): string | null {
+  const input = payload.inputs.find((candidate) => candidate.slot === slot);
+  const value = input?.value;
+  const text = value?.output_kind === "value" && typeof value.value === "string" ? value.value : input?.text;
+  return text === undefined || text.trim() === "" ? null : text.trim();
+}
+
+/** The memory a memory review step decides, from its frozen input; `null` for any other step. */
+export function reviewedMemoryOf(payload: HumanStepRequestedPayload): string | null {
+  const definition = responseDefinition(payload.response);
+  return definition.kind === "review_memory" ? inputText(payload, definition.input) : null;
+}
+

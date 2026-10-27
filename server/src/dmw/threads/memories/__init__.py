@@ -3,8 +3,9 @@
 Thread history stays the main memory. A memory makes a few passages reachable without a
 search: a title, an optional note, and the exact spans of Thread entries it rests on.
 People keep memories; agents save them in a turn with `save_memory`, and the project's
-policy decides whether those are kept at once or wait for a person. Built provisionally,
-awaiting acceptance.
+policy (personal scope: the host's own setting) decides whether those are kept at once or
+wait for a person. Module A answers who may do what through `MemoryPermissions`. Built
+provisionally, awaiting acceptance.
 """
 
 from __future__ import annotations
@@ -16,20 +17,20 @@ from dmw.threads.memories.domain.index import MEMORY_REPLY_TOOLS
 from dmw.threads.memories.domain.memory import (
     AgentMemoryPolicy,
     Memory,
+    MemoryAttachment,
     MemoryScope,
     MemorySource,
     OriginKind,
-    ProjectMemoryPolicy,
 )
 from dmw.threads.memories.domain.states import MemoryEvent, MemoryState
 from dmw.threads.memories.persistence.storage import MemoryStorage
 from dmw.threads.memories.services.cleanup import CleanupReport, MemoryCleanup
 from dmw.threads.memories.services.memories import (
     Memories,
-    MemoryActor,
     MemoryDraft,
     MemoryReading,
 )
+from dmw.threads.memories.services.memory_rules import may_change, may_confirm
 from dmw.threads.memories.services.sources import MemorySources, ResolvedSource, SourceDraft
 
 if TYPE_CHECKING:
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.config import MemorySettings
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.ports import MemoryPermissions
     from dmw.threads.screening import SecretScreening
     from dmw.threads.services.thread_reads.reads import ThreadReads
 
@@ -57,6 +59,7 @@ def build_thread_memories(  # noqa: PLR0913 - the parts, by keyword
     *,
     reads: ThreadReads,
     screening: SecretScreening,
+    permissions: MemoryPermissions,
     characters_per_token: int,
     now: Callable[[], datetime],
 ) -> ThreadMemories:
@@ -69,6 +72,7 @@ def build_thread_memories(  # noqa: PLR0913 - the parts, by keyword
             sources,
             screening,
             settings,
+            permissions=permissions,
             characters_per_token=characters_per_token,
             now=now,
         ),
@@ -82,7 +86,7 @@ __all__ = [
     "CleanupReport",
     "Memories",
     "Memory",
-    "MemoryActor",
+    "MemoryAttachment",
     "MemoryCleanup",
     "MemoryDraft",
     "MemoryEvent",
@@ -92,9 +96,10 @@ __all__ = [
     "MemoryState",
     "MemoryStorage",
     "OriginKind",
-    "ProjectMemoryPolicy",
     "ResolvedSource",
     "SourceDraft",
     "ThreadMemories",
     "build_thread_memories",
+    "may_change",
+    "may_confirm",
 ]

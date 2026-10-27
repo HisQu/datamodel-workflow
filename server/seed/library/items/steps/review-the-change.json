@@ -1,0 +1,15 @@
+{
+  "description": "Curators approve, send back, scrap or merge the change set the step before proposed.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "change_set": {
+      "accepts": ["change_set"],
+      "required": true
+    }
+  },
+  "instructions": "Read the change: its diff, checks and impact. Approve it, send it back with a comment, scrap it, or ask to merge it. Only a curator of the changed items decides.",
+  "item_id": "01a17d13-e087-7305-8655-076154dd7a86",
+  "kind": "human",
+  "name": "Review the change",
+  "response": {"input": "change_set", "kind": "review_change_set"}
+}

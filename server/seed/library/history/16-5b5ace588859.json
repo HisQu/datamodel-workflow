@@ -1,0 +1,137 @@
+{
+  "change_sets": [
+    {
+      "items": [
+        {
+          "file": "<!-- dmw-skill/1 -->\n<!-- item_id: 01a17d13-e087-7305-8655-07650c57db08 -->\n<!-- name: memories -->\n<!-- description: When and how to keep a memory of exact Thread passages, and how the Keep a memory Workflow and the memory's own Thread work. -->\n\n# Memories\n\nUse this skill when something in this Thread will be needed again in later Threads, word\nfor word: a decision, a definition the team agreed, a correction a person made. Thread\nhistory stays the main memory; search it with `search_threads` first. Keep a memory only\nfor what later turns must read without searching.\n\n## When to keep one\n\n- A person says to remember something, or corrects you in a way that will recur.\n- The team settles a question whose exact wording matters later.\n- Not for what the process items, the ontology or the guideline already say, and never\n  for secrets or personal data.\n\n## How\n\n1. Find the exact passages: messages, an agent's last answer or a person's comment. Tool\n   results and step outputs are not passages; they can be read again from their versions.\n2. Save with `save_memory`: a short title, a note only when the passages need one, the\n   reason, the scope (`project` for everyone's agents, `personal` for the host's own), and\n   each passage as its entry and the exact `quote`. At most three per turn.\n3. Say in your answer that you kept it. The memory gets its own small Thread. Under the\n   project's `confirm` policy, or the host's own `confirm` setting for personal memories,\n   it waits there for a person; it is offered to later turns only once confirmed.\n4. A person can do the same from a selection in any Thread: the \"Keep a memory\" Workflow\n   takes the passages and where they came from. Suggest it when a person asks to keep\n   something you cannot save yourself.\n\n## Reading\n\nThe turn note lists the memories you may read. Read the ones whose titles fit with\n`read_memories`; use `search_memories` when none fits. A memory that turns out wrong is\nreplaced: save the correction with `replaces`.\n",
+          "item_id": "01a17d13-e087-7305-8655-07650c57db08",
+          "kind": "skill",
+          "operation": "create"
+        },
+        {
+          "file": "{\n  \"description\": \"A person keeps exact Thread passages as a memory, with a title, an optional note and a scope.\",\n  \"format\": \"dmw-step/2\",\n  \"inputs\": {\n    \"origin\": {\n      \"accepts\": [\"text\"],\n      \"required\": false\n    },\n    \"passages\": {\n      \"accepts\": [\"text\"],\n      \"required\": true\n    }\n  },\n  \"instructions\": \"Check the passages, give the memory a short title, and add a note only if the passages need one. Choose **project** to share it with every member's agents, or **only me**. A project memory may wait for a member who approves memories, as the project's settings say; a memory kept at once ends this Thread.\",\n  \"item_id\": \"01a17d13-e087-7305-8655-07636867070f\",\n  \"kind\": \"human\",\n  \"name\": \"Keep passages as a memory\",\n  \"response\": {\"kind\": \"keep_memory\", \"origin\": \"origin\"}\n}\n",
+          "item_id": "01a17d13-e087-7305-8655-07636867070f",
+          "kind": "step",
+          "operation": "create"
+        },
+        {
+          "file": "{\n  \"description\": \"Merges the change set a curator asked to merge in the review step.\",\n  \"format\": \"dmw-step/2\",\n  \"input_slots\": {\n    \"change_set\": {\n      \"accepts\": [\"change_set\"],\n      \"required\": true\n    }\n  },\n  \"inputs\": {\n    \"change_set\": {\"input\": \"change_set\", \"source\": \"input\"}\n  },\n  \"item_id\": \"01a17d13-e087-7305-8655-0762932aae76\",\n  \"kind\": \"tool\",\n  \"limits\": null,\n  \"name\": \"Merge the change\",\n  \"parameters\": {},\n  \"propose\": null,\n  \"requirements\": [],\n  \"tool\": \"builtin:merge_change_set@1\"\n}\n",
+          "item_id": "01a17d13-e087-7305-8655-0762932aae76",
+          "kind": "step",
+          "operation": "create"
+        },
+        {
+          "file": "{\n  \"description\": \"A member who may approve memories confirms or discards a proposed memory.\",\n  \"format\": \"dmw-step/2\",\n  \"inputs\": {\n    \"memory\": {\n      \"accepts\": [\"text\"],\n      \"required\": true\n    }\n  },\n  \"instructions\": \"Read the memory: its title, note and the exact passages it rests on. **Confirm** it if every member's agents should read it, or **discard** it. You may edit its title or note first.\",\n  \"item_id\": \"01a17d13-e087-7305-8655-0764b6c33b76\",\n  \"kind\": \"human\",\n  \"name\": \"Review the memory\",\n  \"response\": {\"input\": \"memory\", \"kind\": \"review_memory\"}\n}\n",
+          "item_id": "01a17d13-e087-7305-8655-0764b6c33b76",
+          "kind": "step",
+          "operation": "create"
+        },
+        {
+          "file": "{\n  \"description\": \"Curators approve, send back, scrap or merge the change set the step before proposed.\",\n  \"format\": \"dmw-step/2\",\n  \"inputs\": {\n    \"change_set\": {\n      \"accepts\": [\"change_set\"],\n      \"required\": true\n    }\n  },\n  \"instructions\": \"Read the change: its diff, checks and impact. Approve it, send it back with a comment, scrap it, or ask to merge it. Only a curator of the changed items decides.\",\n  \"item_id\": \"01a17d13-e087-7305-8655-076154dd7a86\",\n  \"kind\": \"human\",\n  \"name\": \"Review the change\",\n  \"response\": {\"input\": \"change_set\", \"kind\": \"review_change_set\"}\n}\n",
+          "item_id": "01a17d13-e087-7305-8655-076154dd7a86",
+          "kind": "step",
+          "operation": "create"
+        },
+        {
+          "file": "{\n  \"description\": \"A person edits one item version in its editor and saves the change for review.\",\n  \"format\": \"dmw-step/2\",\n  \"inputs\": {\n    \"item\": {\n      \"accepts\": [\"text\"],\n      \"required\": true\n    }\n  },\n  \"instructions\": \"Edit the item in the form below and save. Saving puts your change into a change set you wrote, or one of your open ones, and answers this step with it. Nothing changes until a curator merges it in the review step that follows.\",\n  \"item_id\": \"01a17d13-e087-7305-8655-0760fb18f6e8\",\n  \"kind\": \"human\",\n  \"name\": \"Edit the item\",\n  \"response\": {\"kind\": \"propose_change\"}\n}\n",
+          "item_id": "01a17d13-e087-7305-8655-0760fb18f6e8",
+          "kind": "step",
+          "operation": "create"
+        },
+        {
+          "file": "{\n  \"declared_inputs\": [\n    {\n      \"default\": null,\n      \"description\": \"The exact version of the item to edit (`<item id>@<version>`).\",\n      \"destination\": \"edit.item\",\n      \"item_kind\": null,\n      \"kinds\": [\"text\"],\n      \"label\": \"Item\",\n      \"name\": \"item\",\n      \"required\": true,\n      \"segment_type\": null\n    }\n  ],\n  \"derived_from\": null,\n  \"description\": \"A person edits one item version in its editor; curators review and merge the change (ADR-0031 D2).\",\n  \"exports\": {\n    \"change_set\": {\"from_step\": \"edit\", \"part\": \"result\"},\n    \"merged\": {\"from_step\": \"merge\", \"part\": \"merged\"}\n  },\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a17d13-e68d-74dd-9105-66113a0dc4c8\",\n  \"name\": \"Edit an item\",\n  \"purpose\": \"edit_item\",\n  \"steps\": [\n    {\n      \"input_bindings\": {},\n      \"key\": \"edit\",\n      \"role\": \"main\",\n      \"start\": \"on_request\",\n      \"step\": \"01a17d13-e087-7305-8655-0760fb18f6e8@2df50b6db0bf04aea215fe3a0e196c30f5218912\"\n    },\n    {\n      \"input_bindings\": {\n        \"change_set\": {\"from_step\": \"edit\", \"part\": \"result\"}\n      },\n      \"key\": \"review\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17d13-e087-7305-8655-076154dd7a86@cdf2f0e67c6f40645e95062372702ed39fa17fe1\"\n    },\n    {\n      \"input_bindings\": {\n        \"change_set\": {\"from_step\": \"review\", \"part\": \"result\"}\n      },\n      \"key\": \"merge\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17d13-e087-7305-8655-0762932aae76@d8366454e797a7022830f8d66701a7f85cf7d2c3\"\n    }\n  ],\n  \"structure\": {\"kind\": \"sequence\"}\n}\n",
+          "item_id": "01a17d13-e68d-74dd-9105-66113a0dc4c8",
+          "kind": "workflow",
+          "operation": "create"
+        },
+        {
+          "file": "{\n  \"declared_inputs\": [\n    {\n      \"default\": null,\n      \"description\": \"JSON list of passages, as `KeepMemoryBody.sources`: `[{entry: <thread id>#<n>, quote, occurrence}]`.\",\n      \"destination\": \"keep.passages\",\n      \"item_kind\": null,\n      \"kinds\": [\"text\"],\n      \"label\": \"Passages\",\n      \"name\": \"passages\",\n      \"required\": true,\n      \"segment_type\": null\n    },\n    {\n      \"default\": null,\n      \"description\": \"The Thread it is kept from, with `/<step key>` for a step.\",\n      \"destination\": \"keep.origin\",\n      \"item_kind\": null,\n      \"kinds\": [\"text\"],\n      \"label\": \"Kept from\",\n      \"name\": \"origin\",\n      \"required\": false,\n      \"segment_type\": null\n    }\n  ],\n  \"derived_from\": null,\n  \"description\": \"A person keeps exact Thread passages as a memory; the project's memory policy decides whether a review follows (ADR-0031 D5).\",\n  \"exports\": {\n    \"memory\": {\"from_step\": \"keep\", \"part\": \"result\"}\n  },\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a17d13-e68d-74dd-9105-661253d469cb\",\n  \"name\": \"Keep a memory\",\n  \"purpose\": \"keep_memory\",\n  \"steps\": [\n    {\n      \"input_bindings\": {},\n      \"key\": \"keep\",\n      \"role\": \"main\",\n      \"start\": \"on_request\",\n      \"step\": \"01a17d13-e087-7305-8655-07636867070f@1ae94e362092be88766c4d43eeb41833edb81bef\"\n    },\n    {\n      \"input_bindings\": {\n        \"memory\": {\"from_step\": \"keep\", \"part\": \"result\"}\n      },\n      \"key\": \"review\",\n      \"role\": \"main\",\n      \"start\": \"automatic\",\n      \"step\": \"01a17d13-e087-7305-8655-0764b6c33b76@0618de75f7e3453d3b1733241317c1fe71804fa3\"\n    }\n  ],\n  \"structure\": {\"kind\": \"sequence\"}\n}\n",
+          "item_id": "01a17d13-e68d-74dd-9105-661253d469cb",
+          "kind": "workflow",
+          "operation": "create"
+        },
+        {
+          "file": "{\n  \"declared_inputs\": [\n    {\n      \"default\": null,\n      \"description\": \"The ID of the proposed memory to review.\",\n      \"destination\": \"review.memory\",\n      \"item_kind\": null,\n      \"kinds\": [\"text\"],\n      \"label\": \"Memory\",\n      \"name\": \"memory\",\n      \"required\": true,\n      \"segment_type\": null\n    }\n  ],\n  \"derived_from\": null,\n  \"description\": \"A member who may approve memories confirms or discards a proposed memory (ADR-0031 D5).\",\n  \"exports\": {\n    \"decision\": {\"from_step\": \"review\", \"part\": \"choice\"}\n  },\n  \"format\": \"dmw-workflow/2\",\n  \"item_id\": \"01a17d13-e68d-74dd-9105-661365e150cf\",\n  \"name\": \"Review memories\",\n  \"purpose\": \"review_memories\",\n  \"steps\": [\n    {\n      \"input_bindings\": {},\n      \"key\": \"review\",\n      \"role\": \"main\",\n      \"start\": \"on_request\",\n      \"step\": \"01a17d13-e087-7305-8655-0764b6c33b76@0618de75f7e3453d3b1733241317c1fe71804fa3\"\n    }\n  ],\n  \"structure\": {\"kind\": \"sequence\"}\n}\n",
+          "item_id": "01a17d13-e68d-74dd-9105-661365e150cf",
+          "kind": "workflow",
+          "operation": "create"
+        }
+      ],
+      "library_pins": [],
+      "merge_reason": "ADR-0031 D2 and D5: the library Workflows Edit an item, Keep a memory and Review memories, and the memories skill (built provisionally).",
+      "merged": true,
+      "recorded_change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+      "review_history": {
+        "author": {
+          "account_id": null,
+          "display_name": "Ada Fictional",
+          "email": "ada.fictional@example.invalid",
+          "email_verified": true,
+          "mapping": null
+        },
+        "decisions": [
+          {
+            "acknowledgement": null,
+            "at": "2026-10-27T11:17:00.355000Z",
+            "comment": "ADR-0031 D2 and D5: the library Workflows Edit an item, Keep a memory and Review memories, and the memories skill (built provisionally).",
+            "covered_items": [
+              {"item_id": "01a17d13-e087-7305-8655-07650c57db08", "kind": "skill"},
+              {"item_id": "01a17d13-e087-7305-8655-0760fb18f6e8", "kind": "step"},
+              {"item_id": "01a17d13-e087-7305-8655-076154dd7a86", "kind": "step"},
+              {"item_id": "01a17d13-e087-7305-8655-0762932aae76", "kind": "step"},
+              {"item_id": "01a17d13-e087-7305-8655-07636867070f", "kind": "step"},
+              {"item_id": "01a17d13-e087-7305-8655-0764b6c33b76", "kind": "step"},
+              {"item_id": "01a17d13-e68d-74dd-9105-66113a0dc4c8", "kind": "workflow"},
+              {"item_id": "01a17d13-e68d-74dd-9105-661253d469cb", "kind": "workflow"},
+              {"item_id": "01a17d13-e68d-74dd-9105-661365e150cf", "kind": "workflow"}
+            ],
+            "decision_id": "01a17d13-ed43-71df-88a6-9bdb8bc26845",
+            "kind": "merge",
+            "release_note": "",
+            "reviewed_head": "f79068ba9fef8de2bdb10e411bfdf5a26faa484d",
+            "reviewer": {
+              "account_id": null,
+              "display_name": "Ada Fictional",
+              "email": "ada.fictional@example.invalid",
+              "email_verified": true,
+              "mapping": null
+            },
+            "reviewer_grants": [
+              "01a17d12-f4ff-71a4-b9da-4207ce9513d2",
+              "01a17d12-f515-7362-b75f-e9860a73c61d",
+              "01a17d12-f550-7157-bda7-aeb25c88b633"
+            ],
+            "version_bump": null
+          }
+        ],
+        "opened_at": "2026-10-27T11:16:57.113000Z",
+        "reviewed_head": "f79068ba9fef8de2bdb10e411bfdf5a26faa484d",
+        "source_change_set_id": "01a17d13-e096-74b0-82ac-a22ca3e8119f",
+        "state": "merged",
+        "transitions": [
+          {
+            "actor": {
+              "account_id": null,
+              "display_name": "Ada Fictional",
+              "email": "ada.fictional@example.invalid",
+              "email_verified": true,
+              "mapping": null
+            },
+            "at": "2026-10-27T11:17:00.385000Z",
+            "event": "merge",
+            "reason": "ADR-0031 D2 and D5: the library Workflows Edit an item, Keep a memory and Review memories, and the memories skill (built provisionally)."
+          }
+        ]
+      },
+      "revisions": [],
+      "scrap_reason": null,
+      "scrapped": false,
+      "title": "ADR-0031: edit an item, keep and review memories"
+    }
+  ],
+  "exported_from": {
+    "model_version": "5b5ace5888597051dcab5dda22bd212b8e1a3c4e",
+    "project": "DMW library"
+  },
+  "format": "dmw-change-set-history/1"
+}

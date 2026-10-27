@@ -2,7 +2,7 @@ import { useCallback, useContext, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { withoutLayout } from "./workspaceAddress";
 import { WorkspaceContext, type WorkspaceBinding } from "./workspaceContext";
-import type { PaneQuery, PaneQueryOptions, Workspace } from "./workspaceTypes";
+import type { AppPath, PaneQuery, PaneQueryOptions, Workspace } from "./workspaceTypes";
 
 function useBinding(): WorkspaceBinding {
   const binding = useContext(WorkspaceContext);
@@ -34,4 +34,14 @@ export function usePaneQuery(): PaneQuery {
     [addressOf, pathname, navigate],
   );
   return [query, setQuery] as const;
+}
+
+/**
+ * Replaces this pane's route without a history entry: an old address that now lives
+ * elsewhere, once the page has read where (`/reviews/<id>` to its Thread step, ADR-0031 D4).
+ */
+export function usePaneRedirect(): (route: AppPath) => void {
+  const { addressOf } = useBinding();
+  const navigate = useNavigate();
+  return useCallback((route: AppPath) => { void navigate(addressOf(route), { replace: true }); }, [addressOf, navigate]);
 }

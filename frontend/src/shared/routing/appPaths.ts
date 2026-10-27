@@ -4,8 +4,6 @@ import {
   VERSION_SEPARATOR,
   type DocumentAddress,
 } from "../references/contentReferences";
-import type { MemoryState } from "../../api/threads/memoriesApi";
-import { DEFAULT_MEMORY_VIEW, MEMORY_STATE_PARAMETER } from "../../features/memories/memoryViews";
 import { DEFAULT_INSTANCE_STATE, INSTANCE_STATE_PARAMETER, type InstanceStateFilter } from "../../features/knowledgeData/extractions/instanceStates";
 import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs";
 import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../../features/workflows/view/processDisplay";
@@ -112,6 +110,9 @@ export const WORKFLOW_ADD_PARAMETER = "add";
 /** A step of the Workflow whose form the editor opens: a graph card's "Edit…". */
 export const WORKFLOW_EDIT_STEP_PARAMETER = "step";
 
+/** A Thread's step to show in its current-step area: a review's owning step (ADR-0031 D4). */
+export const THREAD_STEP_PARAMETER = "step";
+
 /** The preparation view's intent, as JSON (WA-11); built and read by `features/threads/prepare/` only. */
 export const PREPARATION_INTENT_PARAMETER = "intent";
 
@@ -186,9 +187,6 @@ export const appPaths = {
   /** The newest regest page rendered at the latest model version, or at this commit (F11, a prototype). */
   regests: (version: string | null = null) =>
     version === null ? ROUTE_PATTERNS.regests : `${ROUTE_PATTERNS.regests}/${encodePathSegment(version)}`,
-  /** The memory catalogue of the chosen project, on one of its state tabs (`?state=proposed`). */
-  memories: (state: MemoryState = DEFAULT_MEMORY_VIEW) =>
-    state === DEFAULT_MEMORY_VIEW ? ROUTE_PATTERNS.memories : `${ROUTE_PATTERNS.memories}?${new URLSearchParams({ [MEMORY_STATE_PARAMETER]: state }).toString()}`,
   threads: () => ROUTE_PATTERNS.threads,
   /** The Thread view preparing work: open it through `threads.prepare(intent)`, never directly. */
   threadPreparation: (intentJson: string, requestKey: string) =>
@@ -197,6 +195,12 @@ export const appPaths = {
   thread: (threadId: string, entryNumber: number | null = null) => {
     const threadPath = `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}`;
     return entryNumber === null ? threadPath : `${threadPath}${SEGMENT_SEPARATOR}${String(entryNumber)}`;
+  },
+  /** A Thread at one of its steps (ADR-0031 D4); `unit` is a review unit to focus, as the review view names it. */
+  threadStep: (threadId: string, stepKey: string, unit: string | null = null) => {
+    const parameters = new URLSearchParams({ [THREAD_STEP_PARAMETER]: stepKey });
+    if (unit !== null) parameters.set("unit", unit);
+    return `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}?${parameters.toString()}`;
   },
   /** The page a host offer's recipient opens to accept or decline it (threads.md T-9). */
   threadHostOffer: (threadId: string, offerId: string) =>
@@ -229,7 +233,6 @@ export const appPaths = {
     const parameters = new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE, [WORKFLOW_EDIT_STEP_PARAMETER]: stepKey });
     return `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${parameters.toString()}`;
   },
-  reviews: () => ROUTE_PATTERNS.reviews,
   /** The full-page review of one change set. */
   review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,
   /** A corpus import a Workflow proposed, for its curator (Q-30). */

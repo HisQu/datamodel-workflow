@@ -14,7 +14,8 @@ import Field from "../../../../ui/forms/Field";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import type { PreparationViewProps } from "../preparationView";
-import { startAuthoring } from "../startCommands";
+import { shippedWorkflowOf } from "../shippedWorkflow";
+import { startAuthoring, startEdit } from "../startCommands";
 import { authoringTitle, byHandPath, preparedMessage, type ItemIntent } from "./authorChoices";
 
 /** The ways to make the item: by hand in its form, the agent in a free Thread, or a Workflow. */
@@ -42,11 +43,23 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const starting = submission.status === "submitting" || submission.status === "succeeded";
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
-  const workflows = listing.value.workflows;
+  // Shipped Workflows for one job (editing, memories) start from their own actions.
+  const workflows = listing.value.workflows.filter((candidate) => candidate.purpose === null);
+  // An edit by hand is a Thread of the library's "Edit an item" (ADR-0031 D2); without one
+  // (no library pinned that ships it), the form opens on its own page, as before.
+  const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listing.value.workflows, "edit_item") : null;
   const workflow = workflows.find((candidate) => candidate.reference === way) ?? null;
   const byHand = way === BY_HAND && handPath !== null;
 
   const start = () => {
+    if (byHand && intent.kind === "edit" && editWorkflow !== null) {
+      const item = intent.item;
+      submit(async () => {
+        const thread = await startEdit({ projectId, title: authoringTitle(intent, t), workflow: editWorkflow.reference, contentVersion: listing.value.version, item, requestKey });
+        onStarted(thread.threadId);
+      });
+      return;
+    }
     if (byHand) {
       workspace.open(handPath);
       return;
@@ -107,11 +120,15 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           )}
         </Field>
       )}
-      <p className={FORM_HELP_TEXT_CLASS}>{byHand ? t("threads.prepare.author.byHandNote") : t("threads.prepare.run.title", { title: authoringTitle(intent, t) })}</p>
+      <p className={FORM_HELP_TEXT_CLASS}>
+        {byHand && editWorkflow !== null
+          ? t("threads.prepare.author.byHandThread", { workflow: editWorkflow.name })
+          : byHand ? t("threads.prepare.author.byHandNote") : t("threads.prepare.run.title", { title: authoringTitle(intent, t) })}
+      </p>
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       <div className="flex justify-end">
         <AppButton variant="primary" size="sm" onClick={start} disabled={starting || (!byHand && message.trim() === "")}>
-          {starting ? t("threads.prepare.starting") : byHand ? t("threads.prepare.author.openForm") : t("threads.prepare.run.start")}
+          {starting ? t("threads.prepare.starting") : byHand && editWorkflow === null ? t("threads.prepare.author.openForm") : t("threads.prepare.run.start")}
         </AppButton>
       </div>
     </div>

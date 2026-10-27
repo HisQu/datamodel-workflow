@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, it, vi } from "vitest";
 import { commitToChangeSet } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "./AddToChangeSet";
+import { ChangeSetStepContext } from "./changeSetStep";
 import type { DraftSaveHandle } from "./draftGuardContext";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -29,6 +30,26 @@ it("uses the same change set when a previously saved form is saved again", async
       { kind: "existing", changeSetId: "fictional-change-set" },
     ]);
     expect(onAdded).toHaveBeenCalledTimes(2);
+  } finally {
+    await act(async () => { await Promise.resolve(); root.unmount(); });
+    vi.unstubAllGlobals();
+  }
+});
+
+it("answers the Thread step it is shown in with the change set it saved, and fails the save if the step refuses (ADR-0031 D2)", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.mocked(commitToChangeSet).mockClear();
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const saver = createRef<DraftSaveHandle>();
+  const answer = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("refused"));
+  const form = createElement(AddToChangeSet, { ref: saver, projectId: "fictional-project", defaultTitle: "Fictional edit", commits: () => [], blockedBy: null, onAdded: vi.fn() });
+  const router = createMemoryRouter([{ path: "/", element: createElement(ChangeSetStepContext.Provider, { value: { answer } }, form) }]);
+  try {
+    await act(async () => { await Promise.resolve(); root.render(createElement(RouterProvider, { router })); });
+    await act(async () => { expect(await saver.current?.save()).toBe(true); });
+    expect(answer).toHaveBeenCalledExactlyOnceWith("fictional-change-set");
+    await act(async () => { expect(await saver.current?.save()).toBe(false); });
   } finally {
     await act(async () => { await Promise.resolve(); root.unmount(); });
     vi.unstubAllGlobals();

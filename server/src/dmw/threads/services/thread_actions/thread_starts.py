@@ -38,6 +38,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.content.public.process import WorkflowPurpose
     from dmw.content.public.services import PreparedWorkflow
     from dmw.kernel.ids import UserId
     from dmw.threads.domain.entries import CorrectionBase
@@ -74,6 +75,10 @@ class ThreadStarts:
             agent_instructions=None,
             history_preamble=policy.default_history_preamble,
         )
+
+    async def purpose_of(self, workflow: VersionRef) -> WorkflowPurpose | None:
+        """The job a Workflow version does for the web app's entry points (ADR-0031 D3)."""
+        return (await self._context.content.process_items.open_workflow(workflow)).purpose
 
     async def start(  # noqa: PLR0913 - keyword-only facts of one start
         self,

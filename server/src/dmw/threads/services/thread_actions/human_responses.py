@@ -79,36 +79,52 @@ def check_response(
             problems.append("The choice is none of the step's options.")
     if kind == REVIEW_CHANGE_SET_RESPONSE:
         problems.append("A change set review is answered with the curator's decision.")
+    if kind in {"keep_memory", "review_memory"} and result is not None:
+        problems.append("A memory step's result is the memory the server keeps or reviews.")
     if kind == "review_output":
-        reviewed_input = request.reviewed_input()
-        reviewed = reviewed_input.value if reviewed_input is not None else None
-        if result is None:
-            problems.append("A review answer confirms or edits the reviewed result.")
-        elif reviewed is None:
-            problems.append("The review input has no structured result to confirm or edit.")
-        elif isinstance(reviewed, ToolValueOutput):
-            # A tool's value, such as a release request, is confirmed as it is; the step
-            # that made it is where it changes.
-            if (
-                not isinstance(result, ToolValueOutput)
-                or result.value_kind is not reviewed.value_kind
-                or result.value != reviewed.value
-                or result.digest != reviewed.digest
-            ):
-                problems.append("A reviewed value is confirmed as it is, not edited.")
-        elif (
-            result.output_kind != reviewed.output_kind
-            or getattr(result, "document", None) != getattr(reviewed, "document", None)
-            or getattr(result, "label_list", None) != getattr(reviewed, "label_list", None)
-            or getattr(result, "model", None) != getattr(reviewed, "model", None)
-            or getattr(result, "documents", None) != getattr(reviewed, "documents", None)
-        ):
-            problems.append("The edited result must keep the reviewed result's kind and versions.")
-        if response.get("comment") == "required" and not (comment and comment.strip()):
-            problems.append("This review needs a comment.")
+        problems.extend(_review_output_problems(request, response, comment=comment, result=result))
     if problems:
         raise DmwError(
             ErrorCode.OUTPUT_INVALID,
             " ".join(problems),
             details={"problems": list(problems)},
         )
+
+
+def _review_output_problems(
+    request: HumanStepRequestedPayload,
+    response: dict[str, JsonValue],
+    *,
+    comment: str | None,
+    result: StructuredOutput | None,
+) -> list[str]:
+    """What is wrong with a review answer: it confirms or edits the reviewed result, a
+    tool's value only as it is; an edit keeps the kind and versions."""
+    problems: list[str] = []
+    reviewed_input = request.reviewed_input()
+    reviewed = reviewed_input.value if reviewed_input is not None else None
+    if result is None:
+        problems.append("A review answer confirms or edits the reviewed result.")
+    elif reviewed is None:
+        problems.append("The review input has no structured result to confirm or edit.")
+    elif isinstance(reviewed, ToolValueOutput):
+        # A tool's value, such as a release request, is confirmed as it is; the step
+        # that made it is where it changes.
+        if (
+            not isinstance(result, ToolValueOutput)
+            or result.value_kind is not reviewed.value_kind
+            or result.value != reviewed.value
+            or result.digest != reviewed.digest
+        ):
+            problems.append("A reviewed value is confirmed as it is, not edited.")
+    elif (
+        result.output_kind != reviewed.output_kind
+        or getattr(result, "document", None) != getattr(reviewed, "document", None)
+        or getattr(result, "label_list", None) != getattr(reviewed, "label_list", None)
+        or getattr(result, "model", None) != getattr(reviewed, "model", None)
+        or getattr(result, "documents", None) != getattr(reviewed, "documents", None)
+    ):
+        problems.append("The edited result must keep the reviewed result's kind and versions.")
+    if response.get("comment") == "required" and not (comment and comment.strip()):
+        problems.append("This review needs a comment.")
+    return problems

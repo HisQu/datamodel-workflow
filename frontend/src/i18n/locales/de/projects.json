@@ -120,6 +120,10 @@
       "roleOf": "Rolle von {{name}}",
       "title": "Mitglieder und Rollen"
     },
+    "memories": {
+      "hint": "Was aus einer Projekterinnerung wird, die ein Agent speichert. Wer Projekterinnerungen behalten, bearbeiten und bestätigen darf, legen die Regeln oben fest; ihre persönlichen Erinnerungen stellt jede Person in ihrem Profil ein.",
+      "title": "Erinnerungen"
+    },
     "otherKind": "eine andere Art von Element",
     "planned": {
       "notYet": "Noch nicht verfügbar",
@@ -138,8 +142,14 @@
       "hint": "Wie dieses Projekt Änderungen prüft. Jede Änderung einer Regel braucht eine Begründung, und der Verlauf der Berechtigungen hält sie fest.",
       "kindOfChange": "Art der Änderung",
       "lastChange": "{{rule}}: geändert von {{name}}, {{at}}: „{{reason}}“",
+      "memoryApproveRolesHint": "Eine vorgeschlagene Projekterinnerung in ihrem Erinnerungs-Thread bestätigen oder verwerfen. Standardmäßig mitwirkende Personen und die Projektadministration.",
+      "memoryEditRolesHint": "Eine Projekterinnerung, die jemand anderes behalten hat, bearbeiten, zurückziehen, wiederherstellen oder löschen; wer sie behalten hat, darf das immer. Standardmäßig nur die Projektadministration.",
+      "memoryKeepRolesHint": "Eine Projekterinnerung lenkt die Agenten aller Mitglieder. Jede Erinnerung wird in einem eigenen kleinen Thread behalten. Standardmäßig darf das jedes Mitglied.",
       "mergeRulesHint": "Ob die eigene Freigabe der Autorin oder des Autors zum Zusammenführen reicht, nach Art der Änderung und Rolle. Heute gilt nur die Zeile für Werkzeuge; die anderen gelten, sobald Reviews die Arten von Änderungen unterscheiden.",
       "names": {
+        "memory_approve_roles": "Wer Projekterinnerungen bestätigen darf",
+        "memory_edit_roles": "Wer jede Projekterinnerung bearbeiten darf",
+        "memory_keep_roles": "Wer Projekterinnerungen behalten darf",
         "merge_rules": "Wer die eigene Änderung zusammenführen darf",
         "new_member_role": "Neue Mitglieder kommen hinzu als",
         "personal_skills_in_shared_threads": "Persönliche Skills in geteilten Threads",

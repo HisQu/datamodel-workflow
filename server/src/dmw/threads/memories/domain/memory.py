@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from dmw.kernel.ids import MemoryId, ProjectId, TurnId, UserId
+    from dmw.kernel.ids import MemoryId, ProjectId, ThreadId, TurnId, UserId
     from dmw.kernel.refs import ThreadEntryRef
     from dmw.threads.memories.domain.states import MemoryState
 
@@ -33,8 +33,9 @@ class OriginKind(StrEnum):
 
 
 class AgentMemoryPolicy(StrEnum):
-    """What becomes of a memory an agent saves, per project and scope (MEM-2).
-    Built provisionally, awaiting acceptance."""
+    """What becomes of a memory an agent saves (MEM-2): for project scope the project's
+    setting, for personal scope the host's own (ADR-0031 D5). Built provisionally,
+    awaiting acceptance."""
 
     KEEP = "keep"
     """Active at once, as Claude Code and Copilot keep what the agent saves in a turn."""
@@ -63,14 +64,13 @@ class MemoryOrigin:
 
 
 @dataclass(frozen=True, slots=True)
-class ProjectMemoryPolicy:
-    """The agent memory policy of one project, for each scope."""
+class MemoryAttachment:
+    """Where a memory was kept from (ADR-0031 D5: "attached to any step or Thread"): the
+    Thread, and its step if one. Its passages may lie in other Threads; the sources say
+    which."""
 
-    personal: AgentMemoryPolicy
-    project: AgentMemoryPolicy
-
-    def for_scope(self, scope: MemoryScope) -> AgentMemoryPolicy:
-        return self.personal if scope is MemoryScope.PERSONAL else self.project
+    thread_id: ThreadId
+    step_key: str | None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -94,6 +94,11 @@ class Memory:
     use_count: int
     stale_since: datetime | None
     retired_at: datetime | None
+    kept_in: ThreadId | None = None
+    """The memory's own small Thread, a run of "Keep a memory" (ADR-0031 D5); `None` for
+    memories kept before it existed."""
+    attached_to: MemoryAttachment | None = None
+    """Its origin: the Thread, and step, it was kept from; `None` if not known."""
 
     def visible_to(self, reader: UserId) -> bool:
         """Personal memories are their owner's alone (invariant 3)."""

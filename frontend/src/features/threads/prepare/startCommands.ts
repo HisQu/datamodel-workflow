@@ -1,6 +1,9 @@
 import { openProjectContent } from "../../../api/content/workflowsApi";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import { forkThread, postMessage, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
+import { forkThread, postMessage, requestTurn, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
+import { ORIGIN_INPUT, PASSAGES_INPUT, originInputText, passagesInputText } from "../../memories/keep/passageInput";
+import { EDITED_ITEM_INPUT } from "../entries/humanStepResponse";
+import type { EntryPassageRef } from "./threadIntent";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import { entryBindings } from "./run/entrySelection";
 import { keepPreparedAnswer } from "./preparedAnswer";
@@ -66,6 +69,76 @@ export async function startAuthoring(start: AuthoringStart): Promise<ThreadOverv
     await postMessage(thread.threadId, { text: start.message, mentions: [], clientMessageId: `${start.requestKey}-message` });
   } else {
     keepPreparedAnswer(thread.threadId, start.message);
+  }
+  notifyThreadListChanged();
+  return thread;
+}
+
+export interface EditStart {
+  readonly projectId: string;
+  readonly title: string;
+  /** The library's "Edit an item" Workflow, as the project's listing marks it. */
+  readonly workflow: string;
+  readonly contentVersion: string;
+  /** The item's exact `VersionRef`. */
+  readonly item: string;
+  readonly requestKey: string;
+}
+
+/**
+ * "Edit" by hand (ADR-0031 D2): a Thread of "Edit an item", and its first step asked with the
+ * item as its input, so the step's view is the item's form. Both writes carry the request
+ * key, so Start again returns the same Thread and the same request.
+ */
+export async function startEdit(start: EditStart): Promise<ThreadOverview> {
+  const thread = await startThread({
+    projectId: start.projectId,
+    title: start.title,
+    workflow: start.workflow,
+    bindings: { content_version: start.contentVersion, corpus_version: null, subject: null },
+    clientRequestId: start.requestKey,
+  });
+  const [firstStep] = Object.keys(thread.workflowProgress);
+  if (firstStep !== undefined) {
+    await requestTurn(thread.threadId, { kind: "step", stepKey: firstStep, clientRequestId: `${start.requestKey}-edit`, inputValues: { [EDITED_ITEM_INPUT]: start.item } });
+  }
+  notifyThreadListChanged();
+  return thread;
+}
+
+export interface KeepMemoryStart {
+  readonly projectId: string;
+  readonly title: string;
+  /** The library's "Keep a memory" Workflow, as the project's listing marks it. */
+  readonly workflow: string;
+  readonly contentVersion: string;
+  /** The Thread the passages come from: the memory's origin. */
+  readonly originThreadId: string;
+  readonly passages: readonly EntryPassageRef[];
+  readonly requestKey: string;
+}
+
+/**
+ * Keep passages as a memory (ADR-0031 D5): the memory's own small Thread, a run of "Keep a
+ * memory", and its first step asked with the passages and the origin, so the step's view is
+ * the keep form. Idempotent by the request key, as every start.
+ */
+export async function startKeepMemory(start: KeepMemoryStart): Promise<ThreadOverview> {
+  const thread = await startThread({
+    projectId: start.projectId,
+    title: start.title,
+    workflow: start.workflow,
+    bindings: { content_version: start.contentVersion, corpus_version: null, subject: null },
+    clientRequestId: start.requestKey,
+  });
+  const [firstStep] = Object.keys(thread.workflowProgress);
+  if (firstStep !== undefined) {
+    await requestTurn(thread.threadId, {
+      kind: "step",
+      stepKey: firstStep,
+      clientRequestId: `${start.requestKey}-keep`,
+      inputValues: { [PASSAGES_INPUT]: passagesInputText(start.originThreadId, start.passages), [ORIGIN_INPUT]: originInputText(start.originThreadId) },
+    });
   }
   notifyThreadListChanged();
   return thread;

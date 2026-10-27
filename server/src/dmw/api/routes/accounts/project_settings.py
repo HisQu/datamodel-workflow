@@ -71,6 +71,18 @@ class ProjectRulesBody(RequestBody):
     release_roles: list[ProjectRole] = Field(
         description="The project roles that may make releases (F17, built provisionally)."
     )
+    memory_keep_roles: list[ProjectRole] = Field(
+        description="The project roles that may keep project memories (ADR-0031 D5, built "
+        "provisionally)."
+    )
+    memory_edit_roles: list[ProjectRole] = Field(
+        description="The project roles that may edit, retire, restore and delete any project "
+        "memory; its owner always may (built provisionally)."
+    )
+    memory_approve_roles: list[ProjectRole] = Field(
+        description="The project roles that may confirm or discard proposed project memories "
+        "(built provisionally)."
+    )
 
     @model_validator(mode="after")
     def _every_kind_has_a_rule(self) -> Self:
@@ -95,6 +107,9 @@ class ProjectRulesBody(RequestBody):
             if settings.pinning_projects is None
             else sorted(str(project) for project in settings.pinning_projects),
             release_roles=sorted(settings.release_roles),
+            memory_keep_roles=sorted(settings.memory_keep_roles),
+            memory_edit_roles=sorted(settings.memory_edit_roles),
+            memory_approve_roles=sorted(settings.memory_approve_roles),
         )
 
     def domain(self) -> ProjectSettings:
@@ -112,6 +127,9 @@ class ProjectRulesBody(RequestBody):
             if self.pinning_projects is None
             else frozenset(ProjectId.parse(project) for project in self.pinning_projects),
             release_roles=frozenset(self.release_roles),
+            memory_keep_roles=frozenset(self.memory_keep_roles),
+            memory_edit_roles=frozenset(self.memory_edit_roles),
+            memory_approve_roles=frozenset(self.memory_approve_roles),
         )
 
 

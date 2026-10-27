@@ -128,6 +128,7 @@
       "then": "Danach:"
     }
   },
+  "editStep": {"noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."},
   "entry": {
     "agent": "Agent",
     "copyReference": "Referenz {{reference}} kopieren",
@@ -485,6 +486,7 @@
       "byHand": "Von Hand",
       "byHandHint": "Öffnet das Formular des Elements hier. Speichern schlägt einen Änderungssatz zur Prüfung vor.",
       "byHandNote": "Das Formular öffnet sich in diesem Bereich.",
+      "byHandThread": "Start öffnet einen kleinen Thread von „{{workflow}}“: Das Formular des Elements ist sein erster Schritt, danach folgt die Prüfung.",
       "editTitle": "Verbessern: {{name}}",
       "how": "Wie",
       "message": "Erste Nachricht",
@@ -522,6 +524,12 @@
     "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Workflow oder von der Thread-Liste aus.",
     "invalidTitle": "Nichts vorzubereiten",
     "label": "Vorbereiten",
+    "memory": {
+      "how": "Start öffnet den eigenen kleinen Thread der Erinnerung, einen Lauf von „{{workflow}}“: Dort geben Sie ihr einen Titel, und die Erinnerungsregel des Projekts entscheidet, ob jemand sie bestätigt.",
+      "noWorkflowBody": "Es führt keinen Workflow „Erinnerung behalten“ aus. Binden Sie in den Projekteinstellungen die DMW-Bibliothek ein, die ihn mitbringt.",
+      "noWorkflowTitle": "Dieses Projekt kann noch keine Erinnerungen behalten",
+      "threadTitle": "Erinnerung behalten: {{title}}"
+    },
     "notYetBody": "Diese Art Arbeit startet noch auf ihrer eigenen Seite. Sie zieht bald in die Thread-Ansicht um.",
     "notYetTitle": "Hier noch nicht vorbereitet",
     "release": {

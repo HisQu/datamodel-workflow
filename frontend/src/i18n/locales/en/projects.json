@@ -120,6 +120,10 @@
       "roleOf": "Role of {{name}}",
       "title": "Members and roles"
     },
+    "memories": {
+      "hint": "What becomes of a project memory an agent saves. Who may keep, edit and approve project memories is set in the rules above; each person sets their personal memories in their profile.",
+      "title": "Memories"
+    },
     "otherKind": "another kind of item",
     "planned": {
       "notYet": "Not available yet",
@@ -138,8 +142,14 @@
       "hint": "How this project reviews changes. Every change to a rule needs a reason, and the permission history keeps it.",
       "kindOfChange": "Kind of change",
       "lastChange": "{{rule}}: changed by {{name}}, {{at}}: “{{reason}}”",
+      "memoryApproveRolesHint": "Confirm or discard a proposed project memory in its memory Thread. By default contributors and project administrators.",
+      "memoryEditRolesHint": "Edit, retire, restore or delete a project memory someone else kept; its owner always may. By default project administrators.",
+      "memoryKeepRolesHint": "A project memory steers every member's agents. Each memory is kept in its own small Thread. By default every member may.",
       "mergeRulesHint": "Whether an author's own curator approval is enough to merge, by kind of change and the author's role. Today only the row for tools applies; the others apply once reviews tell the kinds of change apart.",
       "names": {
+        "memory_approve_roles": "Who may approve project memories",
+        "memory_edit_roles": "Who may edit any project memory",
+        "memory_keep_roles": "Who may keep project memories",
         "merge_rules": "Who may merge their own change",
         "new_member_role": "New members join as",
         "personal_skills_in_shared_threads": "Personal skills in shared Threads",

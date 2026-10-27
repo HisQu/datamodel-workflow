@@ -3,7 +3,7 @@ import type { WorkflowSummary } from "../../../api/content/workflowsApi";
 import { REGEST_WORKFLOW_ITEM, regestWorkflowOf } from "./regestWorkflow";
 
 const workflow = (reference: string, outputKinds: readonly string[]): WorkflowSummary => ({
-  reference, name: "Fictional", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputKinds,
+  reference, name: "Fictional", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputKinds, purpose: null,
 });
 
 it("finds Render the regests, not another Workflow that renders HTML", () => {

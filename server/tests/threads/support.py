@@ -37,6 +37,8 @@ from dmw.threads import (
     BinaryFrame,
     CloseCode,
     IssuedSessionToken,
+    MemoryRights,
+    PersonalMemoryPolicyName,
     ReceivedFrame,
     SocketClosed,
     TextFrame,
@@ -182,6 +184,25 @@ class FakeUploadTokens:
         )
 
 
+ALL_MEMORY_RIGHTS: Final = MemoryRights(
+    read=True, keep=True, edit=True, approve=True, administer=True
+)
+
+
+@dataclass
+class FakeMemoryPermissions:
+    """Module A's memory answers: every right and `keep` unless a test sets a user's."""
+
+    rights_of: dict[UserId, MemoryRights] = field(default_factory=dict)
+    personal_policies: dict[UserId, PersonalMemoryPolicyName] = field(default_factory=dict)
+
+    async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights:  # noqa: ARG002 - one answer for every project
+        return self.rights_of.get(user, ALL_MEMORY_RIGHTS)
+
+    async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
+        return self.personal_policies.get(user, "keep")
+
+
 class FakeParticipants:
     async def display_names(self, user_ids: Collection[UserId]) -> Mapping[str, str]:
         return {str(user_id): f"Fictional user {str(user_id)[-4:]}" for user_id in user_ids}
@@ -281,6 +302,7 @@ class World:
     knowledge: FakeKnowledgeIntake
     pins: FakeLibraryPins
     curation: FakeCuration
+    memory_permissions: FakeMemoryPermissions
     project_id: ProjectId
     host: UserId
     connector_id: ConnectorId
@@ -308,6 +330,7 @@ class World:
             server_version="0.1.0-test",
             library_pin_permission=self.pins,
             change_set_curation=self.curation,
+            memory_permissions=self.memory_permissions,
         )
 
     def settings(self) -> ThreadSettings:
@@ -405,6 +428,7 @@ async def build_world(
         knowledge = FakeKnowledgeIntake()
         pins = FakeLibraryPins()
         curation = FakeCuration()
+        memory_permissions = FakeMemoryPermissions()
         connector_id = ConnectorId.generate()
         identity.connectors[connector_id] = host
         threads = build_threads_module(
@@ -422,6 +446,7 @@ async def build_world(
             server_version="0.1.0-test",
             library_pin_permission=pins,
             change_set_curation=curation,
+            memory_permissions=memory_permissions,
         )
         await threads.ensure_storage_ready()
         return World(
@@ -435,6 +460,7 @@ async def build_world(
             knowledge=knowledge,
             pins=pins,
             curation=curation,
+            memory_permissions=memory_permissions,
             project_id=project_id,
             host=host,
             connector_id=connector_id,

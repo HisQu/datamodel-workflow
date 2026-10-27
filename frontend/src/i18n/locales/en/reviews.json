@@ -75,11 +75,10 @@
         },
         "waitingForMe": {
           "empty": "Nothing waits for your decision.",
-          "title": "Waiting for me",
+          "title": "Input",
           "why": "You curate a changed item, or someone asked you to look."
         }
       },
-      "seeAll": "See all reviews",
       "sentBackBy": "Sent back by {{name}}:",
       "toApprove": "Your approval",
       "waitingApprovals_one": "Waits for {{count}} approval",
@@ -409,18 +408,17 @@
     "pipeline": "Pipeline",
     "subWorkflow": "sub-workflow"
   },
+  "inThread": {
+    "decidedIn": "Decided in its Thread",
+    "elsewhere": "Another Thread decides this change set; answers are given there.",
+    "noChangeSet": "This review step's input names no change set yet.",
+    "openOwner": "Open that Thread"
+  },
   "index": {
     "conflicts_one": "{{count}} conflict",
     "conflicts_other": "{{count}} conflicts",
-    "empty": {
-      "merged": "Nothing was merged yet.",
-      "open": "No change set is open. Propose one from a term in the Ontology."
-    },
-    "intro": "Change sets waiting for a decision.",
     "items_one": "{{count}} item",
-    "items_other": "{{count}} items",
-    "views": {"for_me": "For me", "merged": "Recently merged", "open": "Open"},
-    "yourTurn": "Your decision"
+    "items_other": "{{count}} items"
   },
   "item": {
     "added_one": "{{count}} statement added",
@@ -498,7 +496,7 @@
     "waiting_other": "{{count}} items still need their curators' approval."
   },
   "page": {
-    "back": "All reviews",
+    "back": "Back to Threads",
     "changes_one": "{{count}} changed item",
     "changes_other": "{{count}} changed items",
     "copyHead": "Copy the commit of this version",

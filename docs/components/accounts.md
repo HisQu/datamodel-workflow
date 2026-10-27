@@ -64,7 +64,8 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `read_project` | project | members; administrators |
 | `comment` | project | members |
 | `propose_change` | project | contributors, project administrators |
-| `make_release` | project | the roles the project's rule `release_roles` names; by default project administrators only (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it. |
+| `make_release` | project | the roles the project's rule `release_roles` names; by default project administrators only (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it. Like the memory actions, a ruled action (`RULED_ACTIONS`): `ProjectAccess.rule_roles` carries each rule's roles to `can()`. |
+| `keep_project_memory` · `approve_project_memory` · `edit_project_memory` | project | the roles the project's rules `memory_keep_roles` (default: every member), `memory_approve_roles` (contributors, project administrators) and `memory_edit_roles` (project administrators) name: keep a project memory, confirm or discard a proposed one, and edit, retire, restore or delete any project memory (a memory's owner always may). ADR-0031 D5, built provisionally, awaiting acceptance; module C's memories service asks for them through its `MemoryPermissions` port ([memory.md MEM-2](memory.md#mem-2--who-creates-a-memory-people-and-agents-in-workflows-adr-0031-d5)). |
 | `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
 | `review_change` | item | members whose curation scopes cover the item |
@@ -439,6 +440,14 @@ cookie session needs its CSRF token). Each setting is written as its own field, 
 changes of different settings never undo each other. The web app changes the density from
 the graph's toolbar and from Profile.
 
+Since ADR-0031 D5 (2026-10-27, built provisionally, awaiting acceptance) the settings are
+the person's own, not only for viewing: `personal_memory_policy` (`keep`, the default;
+`confirm`; `off`) says what becomes of a memory their agents save for them alone. Johannes
+asked for memory permissions "in user settings", which DMW Grilling read as "a config for
+the user themselves under profile" (decisions-frontend.md, 17bddb1b). It replaces the
+personal half of the project's agent memory policy. Module C reads it through its
+`MemoryPermissions` port for each personal save.
+
 Tests: `tests/accounts/test_user_preferences.py`,
 `tests/api/routes/accounts/test_preferences_routes.py`.
 
@@ -496,7 +505,10 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   `release_roles` (F17, built provisionally, awaiting acceptance: the project roles that may
   make and publish releases, `make_release`; default project administrators only, from
   `[accounts.project_defaults] release_roles`; records older than the rule read as that
-  default). A change
+  default), and the memory rules `memory_keep_roles`, `memory_edit_roles` and
+  `memory_approve_roles` (ADR-0031 D5, built provisionally, awaiting acceptance; defaults
+  from `[accounts.project_defaults]`; older records read as the defaults, which match the
+  rules before them). A change
   publishes `ProjectRulesChanged`. A new
   project's **first record copies the installation's `new_projects`** at creation, so a later
   change to the defaults leaves existing projects alone. Projects older than rules get that

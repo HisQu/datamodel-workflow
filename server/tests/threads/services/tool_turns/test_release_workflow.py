@@ -134,6 +134,7 @@ async def release_world(processes_world: World) -> AsyncIterator[ReleaseWorld]:
         server_version="0.1.0-test",
         library_pin_permission=world.pins,
         change_set_curation=world.curation,
+        memory_permissions=world.memory_permissions,
         releases=releases,
         release_permission=permission,
     )

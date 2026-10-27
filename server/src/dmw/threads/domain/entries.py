@@ -322,6 +322,9 @@ class HumanInputPayload(ThreadsModel):
         default=None, exclude_if=lambda value: value is None
     )
     """For `review_change_set`: the curator's decision; absent for every other response."""
+    ends_workflow: bool = Field(default=False, exclude_if=lambda value: not value)
+    """The answer finished the run: every later step is skipped and the Workflow completes.
+    A memory kept at once needs no review (ADR-0031 D5, built provisionally)."""
 
     @property
     def chosen(self) -> str | None:

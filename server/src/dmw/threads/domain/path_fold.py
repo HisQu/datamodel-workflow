@@ -28,6 +28,7 @@ from dmw.threads.domain.entries import (
     WorkflowEventKind,
     WorkflowEventPayload,
 )
+from dmw.threads.domain.human_answers import answer_outputs
 from dmw.threads.domain.lifecycles import (
     StepProgressEvent,
     ThreadEvent,
@@ -379,24 +380,14 @@ class _Fold:
         review = payload.review
         if review is not None and not review.settles_step:
             return  # one curator's approval: the step waits for the others (ADR-0026-D2)
-        if payload.comment is not None:
-            self.outputs[(key, OutputPartName.COMMENT)] = PartOutput(
-                entry=entry.number, kind=ValueKind.TEXT, text=payload.comment, structured=None
-            )
-        if payload.chosen is not None:
-            self.outputs[(key, OutputPartName.CHOICE)] = PartOutput(
-                entry=entry.number, kind=ValueKind.CHOICE, text=payload.chosen, structured=None
-            )
-        if payload.result is not None:
-            result = PartOutput(
-                entry=entry.number,
-                kind=output_value_kind(payload.result),
-                text=None,
-                structured=payload.result,
-            )
-            self.outputs[(key, OutputPartName.RESULT)] = result
+        answered = answer_outputs(entry.number, payload)
+        self.outputs.update({(key, part): output for part, output in answered.items()})
+        if (result := answered.get(OutputPartName.RESULT)) is not None:
             self.results_by_entry[entry.number] = result
         header.open_human_step = None
+        if payload.ends_workflow:
+            self.progress.completes_here(key)
+            return
         match review.decision if review is not None else None:
             case ReviewDecisionKind.REQUEST_CHANGES:
                 target = review.send_back_to if review else None

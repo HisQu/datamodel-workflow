@@ -11,6 +11,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
+from dmw.api.routes.threads.memory_bodies import KeepMemoryBody
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from dmw.threads import (
@@ -144,6 +145,10 @@ class HumanInputBody(_Body):
     The server records it as the step's `result`."""
     review: ReviewAnswerBody | None = None
     """For a `review_change_set` response: the curator's decision; `comment` is its reason."""
+    memory: KeepMemoryBody | None = None
+    """For a `keep_memory` response: the memory kept, through the memories service; the
+    server records its ID as the step's `result` (ADR-0031 D5). A `review_memory` response
+    is answered with `choice` `confirm` or `discard`."""
     client_request_id: ClientKey
 
 

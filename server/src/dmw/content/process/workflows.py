@@ -26,11 +26,28 @@ from dmw.content.process.definition_values import (
     KeyName,
     ThreadEntryRefText,
     VersionRefText,
+    is_unset,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.vocabulary_types import DerivationSources, ProjectTypes
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
+
+
+class WorkflowPurpose(StrEnum):
+    """The job a shipped Workflow does, so the web app finds it without knowing its name or
+    ID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these
+    Workflows explicitly; built provisionally, awaiting acceptance)."""
+
+    # SEAM(types-ontology): becomes a `types` class reaching `dmwp:Workflow` (ADR-0032 D1).
+    EDIT_ITEM = "edit_item"
+    """"Edit an item": a person edits one item version; its review tail decides (D2)."""
+    KEEP_MEMORY = "keep_memory"
+    """"Keep a memory": a person keeps passages as a memory; the policy decides a review
+    (D5)."""
+    REVIEW_MEMORIES = "review_memories"
+    """"Review memories": a person confirms or discards a proposed memory (D5)."""
+
 
 MAXIMUM_STEPS_OF_ANY_WORKFLOW: Final = 1000
 """A schema bound; `content.maximum_workflow_steps` is the configured one."""
@@ -112,6 +129,9 @@ class WorkflowContent(DefinitionModel):
     declared_inputs: DeclaredWorkflowInputs = None
     """The inputs it exposes, each with the step input it fills (ADR-0032 D3); `None`
     derives them on read. Its outputs are its exports."""
+    purpose: WorkflowPurpose | None = Field(default=None, exclude_if=is_unset)
+    """The job it does for the web app's entry points (ADR-0031 D3); `None`, left out of
+    the file, for every other Workflow."""
 
     @model_validator(mode="after")
     def _keys_are_unique_and_bindings_point_back(self) -> Self:

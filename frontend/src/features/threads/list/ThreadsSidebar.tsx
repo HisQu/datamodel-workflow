@@ -11,6 +11,7 @@ import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
 import HostOfferInbox from "../hosting/HostOfferInbox";
 import { useThreadPreparation } from "../prepare";
+import { SidebarWaitingForYou } from "./ProjectInbox";
 import ThreadListRow from "./ThreadListRow";
 import ThreadSearchResults from "./ThreadSearchResults";
 import Field from "../../../ui/forms/Field";
@@ -77,6 +78,7 @@ export default function ThreadsSidebar() {
         )}
       </Field>
       <HostOfferInbox />
+      <SidebarWaitingForYou projectId={projectId} />
       {searching ? (
         <ThreadSearchResults query={query} nameOf={people.nameOf} />
       ) : (

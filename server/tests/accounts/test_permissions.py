@@ -7,6 +7,7 @@ from typing import Final
 import pytest
 
 from dmw.accounts import (
+    RULED_ACTIONS,
     AccountRole,
     Action,
     CurationScope,
@@ -188,41 +189,46 @@ def test_a_misused_question_raises_instead_of_answering(
     assert raised.value.code is ErrorCode.INTERNAL_ERROR
 
 
-RELEASING_ROLES: Final = frozenset({ProjectRole.PROJECT_ADMINISTRATOR})
-"""The shipped rule `release_roles` (F17)."""
+RULE_ROLES: Final = frozenset({ProjectRole.PROJECT_ADMINISTRATOR})
+"""A rule naming project administrators, as the shipped `release_roles` (F17)."""
 
 
+@pytest.mark.parametrize("action", sorted(RULED_ACTIONS))
 @pytest.mark.parametrize(
-    ("principal", "role", "release_roles", "expected"),
+    ("principal", "role", "rule_roles", "expected"),
     [
-        (MEMBER, ProjectRole.PROJECT_ADMINISTRATOR, RELEASING_ROLES, True),
-        (MEMBER, ProjectRole.CONTRIBUTOR, RELEASING_ROLES, False),
-        (MEMBER, ProjectRole.CONTRIBUTOR, RELEASING_ROLES | {ProjectRole.CONTRIBUTOR}, True),
+        (MEMBER, ProjectRole.PROJECT_ADMINISTRATOR, RULE_ROLES, True),
+        (MEMBER, ProjectRole.CONTRIBUTOR, RULE_ROLES, False),
+        (MEMBER, ProjectRole.CONTRIBUTOR, RULE_ROLES | {ProjectRole.CONTRIBUTOR}, True),
         (MEMBER, ProjectRole.PROJECT_ADMINISTRATOR, frozenset({ProjectRole.CONTRIBUTOR}), False),
-        # Account administrators manage every project but release only as members.
-        (ADMINISTRATOR, None, RELEASING_ROLES, False),
+        # Account administrators manage every project but take ruled actions only as members.
+        (ADMINISTRATOR, None, RULE_ROLES, False),
     ],
 )
-def test_the_project_rules_name_the_roles_that_make_releases(
+def test_the_project_rules_name_the_roles_of_each_ruled_action(
+    action: Action,
     principal: Principal,
     role: ProjectRole | None,
-    release_roles: frozenset[ProjectRole],
+    rule_roles: frozenset[ProjectRole],
     expected: bool,  # noqa: FBT001 - a table column
 ) -> None:
+    """Making releases (F17), and keeping, editing and approving project memories
+    (ADR-0031 D5): each rule names its own roles."""
     project_access = ProjectAccess(
         project_id=PROJECT,
         user_id=USER,
         role=role,
         curation_scopes=frozenset(),
-        release_roles=release_roles,
+        rule_roles={action: rule_roles},
     )
 
-    assert can(principal, Action.MAKE_RELEASE, THE_PROJECT, project_access, None) is expected
+    assert can(principal, action, THE_PROJECT, project_access, None) is expected
 
 
-def test_making_a_release_without_the_rules_is_a_misused_question() -> None:
+@pytest.mark.parametrize("action", sorted(RULED_ACTIONS))
+def test_a_ruled_action_without_the_rules_is_a_misused_question(action: Action) -> None:
     with pytest.raises(DmwError) as raised:
-        can(MEMBER, Action.MAKE_RELEASE, THE_PROJECT, PROJECT_ADMINISTRATOR, None)
+        can(MEMBER, action, THE_PROJECT, PROJECT_ADMINISTRATOR, None)
 
     assert raised.value.code is ErrorCode.INTERNAL_ERROR
 

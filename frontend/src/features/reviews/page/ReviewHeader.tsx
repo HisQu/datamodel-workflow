@@ -8,21 +8,23 @@ import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
 import { useMemberNames } from "../../threads/data/useMemberNames";
 import ReviewStateBadge from "../list/ReviewStateBadge";
 
-/** Title, state, who proposed it when, and the Thread entries it was saved from. */
-export default function ReviewHeader({ review }: { review: Review }) {
+/**
+ * Title, state, who proposed it when, and the Thread entries it was saved from. `compact` in
+ * a Thread's current step, whose header already names the step.
+ */
+export default function ReviewHeader({ review, compact = false }: { review: Review; compact?: boolean }) {
   const { t, i18n } = useTranslation();
   const people = useMemberNames(review.changeSet.projectId);
   const changeSet = review.changeSet;
   const time = formatTimeAgo(changeSet.openedAt, i18n.resolvedLanguage);
   return (
     <header className="space-y-1">
-      <p className="text-xs">
-        <Link to={appPaths.reviews()} className="app-link underline">
-          {t("reviews.page.back")}
-        </Link>
-      </p>
       <div className="flex flex-wrap items-start gap-2">
-        <h2 className="app-title flex-1 text-xl font-bold">{readableChangeSetTitle(changeSet.title)}</h2>
+        {compact ? (
+          <h4 className="app-title flex-1 text-sm font-semibold">{readableChangeSetTitle(changeSet.title)}</h4>
+        ) : (
+          <h2 className="app-title flex-1 text-xl font-bold">{readableChangeSetTitle(changeSet.title)}</h2>
+        )}
         <ReviewStateBadge state={changeSet.state} />
       </div>
       <p className="app-text-muted flex flex-wrap items-center gap-x-1 text-sm">

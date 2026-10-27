@@ -1,0 +1,53 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "https://w3id.org/hisqu/dmw/process#Text"}
+      ],
+      "default": null,
+      "description": "The exact version of the item to edit (`<item id>@<version>`).",
+      "destination": "edit.item",
+      "label": "Item",
+      "name": "item",
+      "required": true
+    }
+  ],
+  "derived_from": null,
+  "description": "A person edits one item version in its editor; curators review and merge the change (ADR-0031 D2).",
+  "exports": {
+    "change_set": {"from_step": "edit", "part": "result"},
+    "merged": {"from_step": "merge", "part": "merged"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a17d13-e68d-74dd-9105-66113a0dc4c8",
+  "name": "Edit an item",
+  "purpose": "edit_item",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "edit",
+      "role": "main",
+      "start": "on_request",
+      "step": "01a17d13-e087-7305-8655-0760fb18f6e8@2df50b6db0bf04aea215fe3a0e196c30f5218912"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "edit", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-076154dd7a86@cdf2f0e67c6f40645e95062372702ed39fa17fe1"
+    },
+    {
+      "input_bindings": {
+        "change_set": {"from_step": "review", "part": "result"}
+      },
+      "key": "merge",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17d13-e087-7305-8655-0762932aae76@d8366454e797a7022830f8d66701a7f85cf7d2c3"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}

@@ -33,6 +33,7 @@ from dmw.api.routes.threads.dependencies import (
     THREAD_WRITE_RESPONSES,
     Caller,
 )
+from dmw.content.public.process import WorkflowPurpose
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import ThreadEntry, ThreadListing
@@ -50,11 +51,12 @@ threads_router = APIRouter(tags=["threads"])
 )
 async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -> ThreadBody:
     project = ProjectId.parse(project_id)
-    await caller.require(Action.PROPOSE_CHANGE, project)
+    workflow = VersionRef.parse(body.workflow) if body.workflow is not None else None
+    await caller.require(await _start_action(caller, workflow), project)
     loaded = await caller.threads.starts.start(
         project_id=project,
         title=body.title,
-        workflow=VersionRef.parse(body.workflow) if body.workflow is not None else None,
+        workflow=workflow,
         bindings=body.bindings,
         settings=body.settings,
         actor=caller.principal.user_id,
@@ -80,6 +82,16 @@ async def prepare_start(
         project, VersionRef.parse(body.workflow), body.bindings, body.input_values
     )
     return PreparedWorkflowBody.of(prepared)
+
+
+async def _start_action(caller: Caller, workflow: VersionRef | None) -> Action:
+    """Starting a Thread needs `propose_change`; starting "Keep a memory" needs reading
+    only, because its keep step's answer is decided by the memories service, by scope
+    (ADR-0031 D5: every member may keep by default, a personal memory with reading)."""
+    if workflow is None:
+        return Action.PROPOSE_CHANGE
+    purpose = await caller.threads.starts.purpose_of(workflow)
+    return Action.READ_PROJECT if purpose is WorkflowPurpose.KEEP_MEMORY else Action.PROPOSE_CHANGE
 
 
 @threads_router.get(
@@ -287,6 +299,7 @@ async def answer_human_step(thread_id: str, body: HumanInputBody, caller: Caller
         result=body.result,
         workspace_file=body.workspace_file,
         review=body.review.answer(body.comment) if body.review is not None else None,
+        memory=body.memory.answer() if body.memory is not None else None,
         client_key=body.client_request_id,
         actor=caller.principal.user_id,
     )

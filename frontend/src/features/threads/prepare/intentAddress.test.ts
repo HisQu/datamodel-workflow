@@ -15,7 +15,7 @@ const INTENTS: readonly ThreadIntent[] = [
   { kind: "author", projectId: "fictional-project", returnTo: null, itemKind: "prompt", draft: { text: "Fictional prompt" }, name: "" },
   { kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@def", itemKind: "step", item: "step-1@def", name: "Annotate" },
   { kind: "fork", projectId: "fictional-project", returnTo: "/threads/thread-1", threadId: "thread-1", atEntry: 12 },
-  { kind: "memory", projectId: "fictional-project", returnTo: null, threadId: "thread-1", passages: [{ entryNumber: 3, quote: "a fictional quote", occurrence: 0 }] },
+  { kind: "memory", projectId: "fictional-project", returnTo: null, threadId: "thread-1", passages: [{ entryNumber: 3, quote: "a fictional quote", occurrence: 0 }], skipped: 1 },
   { kind: "release", projectId: "fictional-project", returnTo: "/data-model" },
   { kind: "run", projectId: "fictional-project", returnTo: "/data-model/regests", workflow: "wf@1", entries: [], contentVersion: "project@older" },
 ];

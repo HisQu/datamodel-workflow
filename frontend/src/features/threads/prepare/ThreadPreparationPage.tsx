@@ -9,6 +9,7 @@ import AuthorPreparation from "./author/AuthorPreparation";
 import ForkPreparation from "./fork/ForkPreparation";
 import ImportPreparation from "./import/ImportPreparation";
 import ReleasePreparation from "./release/ReleasePreparation";
+import MemoryPreparation from "./memory/MemoryPreparation";
 import RunPreparation from "./run/RunPreparation";
 import type { ThreadIntent } from "./threadIntent";
 
@@ -74,9 +75,10 @@ function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent
       return <ForkPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
     case "release":
       return <ReleasePreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
-    case "batch":
     case "memory":
-      // Each kind's view comes with the package that moves its start here (plan §2).
+      return <MemoryPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
+    case "batch":
+      // Its view comes with the package that moves its start here (plan §2).
       return (
         <StatusMessage tone="info" title={t("threads.prepare.notYetTitle")}>
           <p>{t("threads.prepare.notYetBody")}</p>

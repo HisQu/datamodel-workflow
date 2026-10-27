@@ -97,7 +97,11 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   // Values given for one Workflow's inputs: another Workflow starts empty.
   const [given, setGiven] = useState<{ readonly forItem: string | null; readonly values: Readonly<Record<string, unknown>> }>({ forItem: null, values: NO_VALUES });
   const values = given.forItem === pickedItem ? given.values : NO_VALUES;
-  const workflows = listing.status === "loaded" ? (listing.value?.workflows ?? []) : [];
+  // Shipped Workflows for one job (editing, memories) start from their own actions.
+  // A Workflow the caller asked for stays, even a shipped one ("Run this Workflow"), by item:
+  // at another content version it has another exact version.
+  const askedFor = intent.workflow === null ? null : itemIdOf(intent.workflow);
+  const workflows = listing.status === "loaded" ? (listing.value?.workflows ?? []).filter((candidate) => candidate.purpose === null || itemIdOf(candidate.reference) === askedFor) : [];
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   const contentVersion = listing.status === "loaded" ? (listing.value?.version ?? null) : null;
   const corpusVersion = selectedCorpus === null ? null : formatCollectionVersionRef(selectedCorpus.latestVersion);
@@ -108,7 +112,6 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const prepared = usePreparedStart({ projectId, workflow: workflow?.reference ?? null, bindings, values });
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
-  // The Workflow by item: at another content version it has another exact version.
   const title = runTitle(workflow?.name ?? null, entries, t);
   const starting = submission.status === "submitting" || submission.status === "succeeded";
 

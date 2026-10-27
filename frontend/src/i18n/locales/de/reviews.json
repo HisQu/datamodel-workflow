@@ -75,11 +75,10 @@
         },
         "waitingForMe": {
           "empty": "Nichts wartet auf Ihre Entscheidung.",
-          "title": "Wartet auf mich",
+          "title": "Eingabe",
           "why": "Sie kuratieren ein geändertes Element, oder jemand hat Sie um Durchsicht gebeten."
         }
       },
-      "seeAll": "Alle Prüfungen ansehen",
       "sentBackBy": "Zurückgegeben von {{name}}:",
       "toApprove": "Ihre Freigabe",
       "waitingApprovals_one": "Wartet auf {{count}} Freigabe",
@@ -418,15 +417,17 @@
     "pipeline": "Ablauf",
     "subWorkflow": "Unter-Workflow"
   },
+  "inThread": {
+    "decidedIn": "In seinem Thread entschieden",
+    "elsewhere": "Über diesen Änderungssatz entscheidet ein anderer Thread; dort wird geantwortet.",
+    "noChangeSet": "Die Eingabe dieses Prüfschritts nennt noch keinen Änderungssatz.",
+    "openOwner": "Diesen Thread öffnen"
+  },
   "index": {
     "conflicts_one": "{{count}} Konflikt",
     "conflicts_other": "{{count}} Konflikte",
-    "empty": {"merged": "Noch nichts wurde übernommen.", "open": "Kein Änderungssatz ist offen."},
-    "intro": "Jede Änderung an versionierten Inhalten wird als Änderungssatz vorgeschlagen. Die Kuratorinnen und Kuratoren der geänderten Elemente entscheiden; DMW zeigt, mit welchen früheren Entscheidungen eine Änderung kollidiert.",
     "items_one": "{{count}} Element",
-    "items_other": "{{count}} Elemente",
-    "views": {"for_me": "Für mich", "merged": "Zuletzt übernommen", "open": "Offen"},
-    "yourTurn": "Ihre Entscheidung"
+    "items_other": "{{count}} Elemente"
   },
   "item": {
     "added_one": "{{count}} Aussage hinzugefügt",
@@ -504,7 +505,7 @@
     "waiting_other": "{{count}} Elemente brauchen noch die Freigabe ihrer Kuratorinnen oder Kuratoren."
   },
   "page": {
-    "back": "Alle Reviews",
+    "back": "Zurück zu den Threads",
     "changes_one": "{{count}} geändertes Element",
     "changes_other": "{{count}} geänderte Elemente",
     "copyHead": "Copy the commit of this version",

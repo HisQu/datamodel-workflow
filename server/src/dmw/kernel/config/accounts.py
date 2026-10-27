@@ -189,6 +189,12 @@ class ProjectDefaultSettings(SettingsSection):
     """F5: releases may go to the installation's ResearchSpace (knowledge-data.md K-13)."""
     release_roles: tuple[Literal["reader", "contributor", "project_administrator"], ...]
     """F17: the project roles that may make releases (built provisionally)."""
+    memory_keep_roles: tuple[Literal["reader", "contributor", "project_administrator"], ...]
+    """ADR-0031 D5: the project roles that may keep project memories (built provisionally)."""
+    memory_edit_roles: tuple[Literal["reader", "contributor", "project_administrator"], ...]
+    """The project roles that may edit any project memory; its owner always may."""
+    memory_approve_roles: tuple[Literal["reader", "contributor", "project_administrator"], ...]
+    """The project roles that may confirm or discard proposed project memories."""
     merge_rules: dict[ChangeKind, MergeRuleSettings]
 
     @model_validator(mode="after")

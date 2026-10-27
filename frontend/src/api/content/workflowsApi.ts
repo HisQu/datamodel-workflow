@@ -1,3 +1,4 @@
+import { enumMembers, type ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readOptionalString, readString } from "../http/jsonDecoding";
 import { readCollectionVersionSummary, type CollectionVersionSummary } from "./contentDecoders";
@@ -29,7 +30,13 @@ export interface WorkflowSummary {
   readonly runsInProject: boolean;
   /** The kinds of what it exports (ADR-0032 D3), so a view can offer the Workflows that make what it needs. */
   readonly outputKinds: readonly string[];
+  /** The job a shipped Workflow does, so the app finds it without its name or ID (ADR-0031 D3); `null` for any other. */
+  readonly purpose: WorkflowPurpose | null;
 }
+
+export type WorkflowPurpose = ApiSchema<"WorkflowPurpose">;
+
+const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, keep_memory: true, review_memories: true });
 
 /** The project's model versions, newest first. */
 export function listContentVersions(projectId: string, signal?: AbortSignal): Promise<readonly ContentVersion[]> {
@@ -85,6 +92,7 @@ export function listWorkflows(projectId: string, commit: string | null, signal?:
             readsSourceVersion: readBoolean(workflow, "reads_source_version"),
             runsInProject: readBoolean(workflow, "runs_in_project"),
             outputKinds: readArray(workflow["outputs"], "Workflow outputs", (output) => readString(readObject(output, "Workflow output"), "kind")),
+            purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),
           };
         }),
       };

@@ -86,6 +86,8 @@ export interface MemoryIntent extends IntentBase {
   readonly kind: "memory";
   readonly threadId: string;
   readonly passages: readonly EntryPassageRef[];
+  /** Selected parts that could not be quoted and are left out (MEM-2 says how many). */
+  readonly skipped: number;
 }
 
 /** Release the project's accepted results, through the library Workflow that makes a release

@@ -18,6 +18,21 @@
   "displayName": "Name",
   "email": "Email",
   "logout": "Sign out",
+  "memories": {
+    "personalPolicy": "Memories your agents save for you alone",
+    "policies": {
+      "confirm": "Wait for my confirmation",
+      "keep": "Keep them at once",
+      "off": "Don't let agents save them"
+    },
+    "policyHelp": {
+      "confirm": "Each one waits in its memory Thread until you confirm or discard it.",
+      "keep": "An agent's memory is active right away; you can still retire it.",
+      "off": "Agents can still read the memories you keep yourself."
+    },
+    "saved": "Kept with your account, for every project.",
+    "title": "Memories"
+  },
   "notifySignUps": "Email me when someone signs up (when enabled for this installation)",
   "pages": {
     "account": "Account",

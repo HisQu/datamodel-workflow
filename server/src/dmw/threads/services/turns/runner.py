@@ -15,14 +15,13 @@ import uuid
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.process import HumanStepDefinition, ToolStepDefinition
+from dmw.content.public.process import HumanStepDefinition, ToolStepDefinition, step_declarations
 from dmw.kernel.background_tasks import BackgroundTasks
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId, UserId
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
-    HumanStepInput,
     HumanStepRequestedPayload,
     ProblemConcern,
     ProblemPayload,
@@ -45,8 +44,8 @@ from dmw.threads.domain.tool_turn_entries import BuiltinToolRoute, ToolTurnReque
 from dmw.threads.domain.turn_entries import RecordedProblem, TurnRequestedPayload
 from dmw.threads.events import ThreadListingChanged
 from dmw.threads.persistence.turns import StoredTurn
-from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.preparation.turn_builder import TurnPlan
+from dmw.threads.preparation.turn_inputs import fitted_values, human_step_inputs
 from dmw.threads.protocol.turns import (
     AgentSessionMode,
     AgentSessionRequest,
@@ -200,8 +199,15 @@ class Runner:
                         ),
                     )
                 case RequestHumanStep():
+                    plan = self.plan(
+                        loaded,
+                        turn_kind=TurnKind.STEP,
+                        step_key=decision.step_key,
+                        covers=(),
+                        requested_by=None,
+                    )
                     draft = await self._or_problem(
-                        self.human_step_draft(loaded, decision.step_key),
+                        self.human_step_draft(loaded, plan),
                         decision.candidate,
                         decision.step_key,
                     )
@@ -371,9 +377,15 @@ class Runner:
             workflow=loaded.outline.workflow if loaded.outline is not None else None,
         )
 
-    async def human_step_draft(self, loaded: LoadedThread, step_key: str) -> EntryDraft:
-        """Request a human step of the Workflow: its instructions, inputs and response."""
-        outline_step = loaded.outline.step(step_key) if loaded.outline is not None else None
+    async def human_step_draft(self, loaded: LoadedThread, plan: TurnPlan) -> EntryDraft:
+        """Request a human step of the Workflow: its instructions, inputs and response. The
+        plan's input values fill its inputs, fitted like an agent step's (ADR-0032 D7)."""
+        step_key = plan.step_key
+        outline_step = (
+            loaded.outline.step(step_key)
+            if loaded.outline is not None and step_key is not None
+            else None
+        )
         if outline_step is None:
             raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A due step is not in the Workflow.")
         await self._require_runnable(loaded, outline_step.step)
@@ -384,30 +396,20 @@ class Runner:
             raise DmwError(
                 ErrorCode.THREAD_LOG_INVALID, "A human step decision names an agent step."
             )
-        inputs: list[HumanStepInput] = []
-        for slot in definition.inputs:
-            binding = outline_step.input_bindings.get(slot)
-            output = loaded.view.outputs.get(binding) if binding is not None else None
-            structured = output.structured if output is not None else None
-            inputs.append(
-                HumanStepInput(
-                    slot=slot,
-                    from_entry=output.entry if output is not None else None,
-                    part=binding[1] if binding is not None else None,
-                    text=(
-                        structured_output_text(structured)
-                        if structured is not None
-                        else (output.text or "" if output is not None else "")
-                    ),
-                    value=structured,
-                )
-            )
+        values = await fitted_values(
+            self._parts.content,
+            definition,
+            step_declarations(definition, None).inputs,
+            plan,
+            view=loaded.view,
+            outline=loaded.outline,
+        )
         payload = HumanStepRequestedPayload(
             kind="human_step_requested",
-            step_key=step_key,
+            step_key=outline_step.key,
             step=str(outline_step.step),
             instructions=definition.instructions,
-            inputs=tuple(inputs),
+            inputs=human_step_inputs(definition, outline_step, loaded.view, values),
             response=definition.response.model_dump(mode="json"),
         )
         thread = loaded.thread

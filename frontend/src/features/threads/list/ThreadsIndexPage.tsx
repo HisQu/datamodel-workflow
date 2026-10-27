@@ -9,14 +9,16 @@ import { useProjectThreads } from "../data/useProjectThreads";
 import { useThreadRowFacts } from "../data/useThreadRowFacts";
 import ThreadSubjectLink from "../page/ThreadSubjectLink";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
+import ProjectInbox from "./ProjectInbox";
 import ThreadRowMeta from "./ThreadRowMeta";
 import { threadsNeedingAttention, type AttentionGroup } from "./threadsNeedingAttention";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
- * `/threads`: what needs you (design review item 6): the Threads waiting for a person, the
- * failed ones and those at work, each with its status (FR-UI-3). The sidebar lists every
- * Thread and starts new ones, so this page doesn't repeat either.
+ * `/threads`: the inbox (ADR-0031 D4): the review and acceptance steps waiting for you, then
+ * what needs you (design review item 6): the Threads waiting for a person, the failed ones
+ * and those at work, each with its status (FR-UI-3). The sidebar lists every Thread and
+ * starts new ones, so this page doesn't repeat either.
  */
 export default function ThreadsIndexPage() {
   const { t } = useTranslation();
@@ -29,6 +31,7 @@ export default function ThreadsIndexPage() {
         <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
       ) : (
         <>
+          <ProjectInbox projectId={projectId} />
           <ProjectBatches projectId={projectId} />
           <WhatNeedsYou projectId={projectId} />
         </>

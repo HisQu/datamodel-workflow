@@ -119,6 +119,7 @@
       "then": "Then:"
     }
   },
+  "editStep": {"noItem": "This edit step names no item to edit."},
   "entry": {
     "agent": "Agent",
     "copyReference": "Copy reference {{reference}}",
@@ -471,6 +472,7 @@
       "byHand": "By hand",
       "byHandHint": "Open the item's form here. Saving proposes a change set for review.",
       "byHandNote": "The form opens in this pane.",
+      "byHandThread": "Start opens a small Thread of \"{{workflow}}\": the item's form is its first step, then its review.",
       "editTitle": "Improve: {{name}}",
       "how": "How",
       "message": "First message",
@@ -508,6 +510,12 @@
     "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
     "invalidTitle": "Nothing to prepare",
     "label": "Prepare",
+    "memory": {
+      "how": "Start opens the memory's own small Thread, a run of \"{{workflow}}\": you give it a title there, and the project's memory policy decides whether someone confirms it.",
+      "noWorkflowBody": "It runs no \"Keep a memory\" Workflow. Pin the DMW library in the project's settings, which ships it.",
+      "noWorkflowTitle": "This project can't keep memories yet",
+      "threadTitle": "Keep a memory: {{title}}"
+    },
     "notYetBody": "This kind of work still starts from its own page. It moves into the Thread view soon.",
     "notYetTitle": "Not prepared here yet",
     "release": {

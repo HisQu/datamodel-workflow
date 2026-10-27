@@ -1135,6 +1135,33 @@ provisionally, awaiting acceptance.
   change set the person saved in today's form: the Thread's project content, open, at its
   head, written by them and reviewed in no other Thread. The review tail decides it.
 
-Not yet: ensured review Threads (ADR-0032 D3's start inputs), the library Workflows with the
-review tail and "Edit an item" (slice 2f), the write-route ratchet (D6), the self-merge
-policy (2e), and memories as Workflows (ADR-0031 D5).
+Not yet: ensured review Threads (ADR-0032 D3's start inputs), the write-route ratchet (D6)
+and the self-merge policy (2e).
+
+## As built: edits and memories as Workflows (ADR-0031 D2, D5, 2026-10-27)
+
+Built provisionally, awaiting acceptance.
+
+- **Human steps take values** (ADR-0032 D7, extended). A run of a human step may pass
+  values for its declared inputs, fitted by `fitted_values` like an agent step's: this
+  run's value, else the Workflow's default, else the step's. The `human_step_requested`
+  entry freezes each as an input with `from_entry: null` and a `value`
+  (`turn_inputs.human_step_inputs`, `Runner.human_step_draft(loaded, plan)`). A value for
+  no declared input, or a required input with nothing to fill it, is refused as a field
+  problem of `input_values`. A declared Workflow input whose destination is a required slot
+  now counts as filling it, as a binding does (W-7 invariant 4 widened; module B,
+  `workflow_rules.py`). No connector is needed: a human step is never dispatched.
+- **Library Workflows** ([memory.md MEM-2](memory.md#mem-2--who-creates-a-memory-people-and-agents-in-workflows-adr-0031-d5)):
+  "Edit an item" (`edit` on request: a `propose_change` person step with the required
+  input `item`, an exact `VersionRef` as text; then the review tail, `review_change_set` on
+  `edit.result` and `builtin:merge_change_set@1`); "Keep a memory"; "Review memories". A
+  Workflow's `purpose` marks each for the web app (ADR-0031 D3).
+- **Memory steps.** A `keep_memory` answer carries the memory (`memory` in the human input
+  body) and is written through the memories service; a `review_memory` answer is `choice`
+  `confirm` or `discard`. A `human_input` entry with `ends_workflow` settles its step and
+  skips every later one, so the Workflow completes (a memory kept at once needs no
+  review).
+- **Each memory's own Thread.** A memory kept in a keep run names that Thread (`kept_in`)
+  and the origin its `origin` input names (`attached_to`). A memory kept by an agent's
+  `save_memory` or the HTTP keep route gets a "Review memories" run of its own, started by
+  its owner: a proposal waits in its review step, an active one has it skipped.

@@ -39,6 +39,10 @@ LEGAL = {
     (MemoryState.ACTIVE, MemoryEvent.REPLACE): MemoryState.RETIRED,
     (MemoryState.STALE, MemoryEvent.REPLACE): MemoryState.RETIRED,
     (MemoryState.RETIRED, MemoryEvent.RESTORE): MemoryState.ACTIVE,
+    # An edit changes the wording, never the state (ADR-0031 D5).
+    (MemoryState.PROPOSED, MemoryEvent.EDIT): MemoryState.PROPOSED,
+    (MemoryState.ACTIVE, MemoryEvent.EDIT): MemoryState.ACTIVE,
+    (MemoryState.STALE, MemoryEvent.EDIT): MemoryState.STALE,
 }
 
 

@@ -1,15 +1,10 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listMemories, readMemoryPolicy, runMemoryCleanup, type CleanupReport, type MemoryScope, type MemoryState } from "../../api/threads/memoriesApi";
-import ErrorNotice from "../../errors/ErrorNotice";
+import { listMemories, type MemoryScope, type MemoryState } from "../../api/threads/memoriesApi";
 import { useLoad } from "../../shared/loading/useLoad";
-import { useSubmission } from "../../shared/state/useSubmission";
-import AppButton from "../../ui/buttons/AppButton";
 import { FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import { CATALOGUE_STATES } from "./memoryActions";
-import MemoryPolicyControls from "./MemoryPolicyControls";
 import MemoryRow from "./MemoryRow";
-import { DEFAULT_MEMORY_VIEW } from "./memoryViews";
 import SegmentedControl from "../../ui/navigation/SegmentedControl";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 
@@ -23,10 +18,11 @@ interface ProjectMemoriesProps {
 
 /**
  * The memory catalogue of a project (memory.md MEM-7): project memories and the reader's
- * own personal ones, by state, with what each person may do, the agent memory policy, and
- * **Run cleanup now** for project administrators. The page around it names it.
+ * own personal ones, by state, with what each person may do. The page around it names it.
+ * The agent memory policy is in the settings (ADR-0031 D5); cleanup is the library's "Clean
+ * up memories" Workflow (MEM-6).
  */
-export default function ProjectMemories({ projectId, initialView = DEFAULT_MEMORY_VIEW, onlyScope }: ProjectMemoriesProps) {
+export default function ProjectMemories({ projectId, initialView = "active", onlyScope }: ProjectMemoriesProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<MemoryState>(initialView);
   const [chosenScope, setScope] = useState<MemoryScope | null>(null);
@@ -36,7 +32,6 @@ export default function ProjectMemories({ projectId, initialView = DEFAULT_MEMOR
 
   return (
     <section className="space-y-3" aria-label={t("memories.title")}>
-      {onlyScope === undefined ? <ProjectControls projectId={projectId} onCleanedUp={memories.refresh} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedControl
           label={t("memories.stateFilter")}
@@ -65,42 +60,5 @@ export default function ProjectMemories({ projectId, initialView = DEFAULT_MEMOR
         </ul>
       ) : null}
     </section>
-  );
-}
-
-/** What agents do with memories in this project, and for its administrators the cleanup. */
-function ProjectControls({ projectId, onCleanedUp }: { projectId: string; onCleanedUp: () => void }) {
-  const loadPolicy = useCallback((signal: AbortSignal) => readMemoryPolicy(projectId, signal), [projectId]);
-  const policy = useLoad(loadPolicy);
-  if (policy.state.status === "failed") {
-    return <ErrorNotice error={policy.state.error} onRetry={policy.reload} compact={true} />;
-  }
-  if (policy.state.status !== "loaded") {
-    return null;
-  }
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <MemoryPolicyControls projectId={projectId} policy={policy.state.value} onChanged={policy.refresh} />
-      {policy.state.value.mayChange ? <CleanupButton projectId={projectId} onDone={onCleanedUp} /> : null}
-    </div>
-  );
-}
-
-function CleanupButton({ projectId, onDone }: { projectId: string; onDone: () => void }) {
-  const { t } = useTranslation();
-  const { state, submit } = useSubmission();
-  const [report, setReport] = useState<CleanupReport | null>(null);
-  const run = () => {
-    submit(async () => {
-      setReport(await runMemoryCleanup(projectId));
-      onDone();
-    });
-  };
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      {report === null ? null : <span className="app-text-muted">{t("memories.cleanupReport", { ...report })}</span>}
-      <AppButton size="sm" disabled={state.status === "submitting"} onClick={run}>{t("memories.runCleanup")}</AppButton>
-      {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} /> : null}
-    </div>
   );
 }

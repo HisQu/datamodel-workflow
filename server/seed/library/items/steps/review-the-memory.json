@@ -1,0 +1,15 @@
+{
+  "description": "A member who may approve memories confirms or discards a proposed memory.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "memory": {
+      "accepts": ["text"],
+      "required": true
+    }
+  },
+  "instructions": "Read the memory: its title, note and the exact passages it rests on. **Confirm** it if every member's agents should read it, or **discard** it. You may edit its title or note first.",
+  "item_id": "01a17d13-e087-7305-8655-0764b6c33b76",
+  "kind": "human",
+  "name": "Review the memory",
+  "response": {"input": "memory", "kind": "review_memory"}
+}

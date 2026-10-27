@@ -41,7 +41,7 @@ def workflow_problems(
     problems: list[DefinitionProblem] = []
     parts_by_key: dict[str, dict[str, frozenset[ValueKind]]] = {}
     definitions: list[tuple[StepUse, str, StepDefinition]] = []
-    asked = frozenset(item.destination for item in workflow.declared_inputs or ())
+    exposed = frozenset(declaration.destination for declaration in workflow.declared_inputs or ())
     for index, use in enumerate(workflow.steps):
         use_path = f"{path}.steps.{index}"
         if isinstance(use, SubWorkflowUse):
@@ -49,10 +49,16 @@ def workflow_problems(
             if parts is not None:
                 parts_by_key[use.key] = parts
             continue
-        resolved = _step_use_problems(use, use_path, parts_by_key, context, problems, asked=asked)
+        resolved = _step_use_problems(use, use_path, parts_by_key, context, problems)
         if resolved is None:
             continue
         definition, parts = resolved
+        problems.extend(
+            DefinitionProblem(
+                f"{use_path}.input_bindings", f"Required input '{slot}' is not bound."
+            )
+            for slot in _unfilled_required_slots(use, definition, exposed)
+        )
         definitions.append((use, use_path, definition))
         if parts is not None:
             parts_by_key[use.key] = parts
@@ -114,17 +120,14 @@ def _review_branch_problems(
     return problems
 
 
-def _step_use_problems(  # noqa: PLR0913 - one use, then what the Workflow knows by keyword
+def _step_use_problems(
     use: StepUse,
     use_path: str,
     parts_by_key: dict[str, dict[str, frozenset[ValueKind]]],
     context: DefinitionContext,
     problems: list[DefinitionProblem],
-    *,
-    asked: frozenset[str],
 ) -> tuple[StepDefinition, dict[str, frozenset[ValueKind]] | None] | None:
-    """The step's definition and the kinds of its parts, once its pin resolves. `asked`:
-    the destinations of the Workflow's declared inputs, which a person fills."""
+    """The step's definition and the kinds of its parts, once its pin resolves."""
     resolved = pinned(use.step, f"{use_path}.step", ProjectItemKind.STEP, context, problems)
     if resolved is None or not isinstance(resolved.definition, StepContent):
         return None
@@ -156,15 +159,23 @@ def _step_use_problems(  # noqa: PLR0913 - one use, then what the Workflow knows
                     f"The input accepts none of the kinds of part '{binding.part}'.",
                 )
             )
-    problems.extend(
-        DefinitionProblem(f"{use_path}.input_bindings", f"Required input '{slot}' is not bound.")
-        for slot, input_slot in sorted(slots.items())
-        if input_slot.required
-        and slot not in use.input_bindings
-        and f"{use.key}{DESTINATION_SEPARATOR}{slot}" not in asked
-    )
     parts = step_part_kinds(definition, context.read, context.catalogue)
     return definition, (dict(parts) if parts is not None else None)
+
+
+def _unfilled_required_slots(
+    use: StepUse, definition: StepDefinition, exposed: frozenset[str]
+) -> list[str]:
+    """The required slots of a step use that no binding and no declared input of the
+    Workflow fills; `exposed` holds those inputs' destinations. A declared input fills its
+    slot as a binding does, and each run gives the value."""
+    return [
+        slot
+        for slot, input_slot in sorted(definition.slots().items())
+        if input_slot.required
+        and slot not in use.input_bindings
+        and f"{use.key}{DESTINATION_SEPARATOR}{slot}" not in exposed
+    ]
 
 
 def _sub_workflow_parts(

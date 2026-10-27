@@ -30,6 +30,18 @@ def require_writer(view: PathView, actor: UserId) -> None:
         )
 
 
+def require_not_closed(view: PathView) -> None:
+    """For answers whose owner decides who may give them, not the Thread's host: a memory
+    review (ADR-0031 D5), like a change set review (ADR-0026 D2), is answered by whoever
+    may decide, also while the Thread is saved. Closed is read-only."""
+    if view.state is ThreadState.CLOSED:
+        raise DmwError(
+            ErrorCode.THREAD_NOT_LIVE,
+            "The Thread is closed; its steps can no longer be answered.",
+            details={"state": view.state.value},
+        )
+
+
 def require_host(view: PathView, actor: UserId) -> None:
     if str(actor) != view.host:
         raise DmwError(

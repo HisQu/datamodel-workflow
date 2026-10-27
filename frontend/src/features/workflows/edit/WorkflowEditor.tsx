@@ -11,6 +11,7 @@ import { shortReference } from "../../../shared/references/shortReferences";
 import { editIntent, useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../../processAuthoring/draft/AddToChangeSet";
+import { ChangeSetStepContext } from "../../processAuthoring/draft/changeSetStep";
 import type { AuthoringOptions } from "../../processAuthoring/draft/authoringOptions";
 import DefinitionPanel from "../../processAuthoring/draft/DefinitionPanel";
 import { itemEditAt } from "../../processAuthoring/draft/itemEdits";
@@ -241,7 +242,10 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
       </div>
       {drawer === null ? null : (
         <ModalShell title={drawer.base === null ? t("authoring.step.newTitle") : t("authoring.step.editPageTitle", { name: drawer.base.definition.name })} onClose={() => { drawerCloseRef.current?.requestClose(() => { setDrawer(null); }); }} size="6xl">
-          <StepForm projectId={projectId} options={options} base={drawer.base} closeRef={drawerCloseRef} onAdded={stepAdded} />
+          {/* The step goes into the Workflow's change set; only the Workflow's own save answers an edit step (ADR-0031 D2). */}
+          <ChangeSetStepContext.Provider value={null}>
+            <StepForm projectId={projectId} options={options} base={drawer.base} closeRef={drawerCloseRef} onAdded={stepAdded} />
+          </ChangeSetStepContext.Provider>
         </ModalShell>
       )}
     </div>

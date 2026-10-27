@@ -50,20 +50,17 @@ export interface Memory {
   readonly mayChange: boolean;
   /** It waits for confirmation and the caller may give it. */
   readonly mayConfirm: boolean;
+  /** Its own small Thread, a run of "Keep a memory" (ADR-0031 D5); `null` for one kept before. */
+  readonly keptIn: string | null;
+  /** The Thread, and its step if one, it was kept from. */
+  readonly attachedTo: { readonly threadId: string; readonly stepKey: string | null } | null;
 }
 
+/** The project's agent memory policy for project memories; the personal one is each person's own (ADR-0031 D5). */
 export interface MemoryPolicy {
-  readonly personal: AgentMemoryPolicy;
   readonly project: AgentMemoryPolicy;
-  /** The caller administers the project. */
+  /** The caller may change it. */
   readonly mayChange: boolean;
-}
-
-export interface CleanupReport {
-  readonly flagged: number;
-  readonly retired: number;
-  readonly expired: number;
-  readonly purged: number;
 }
 
 function decodeSource(value: unknown): MemorySource {
@@ -87,35 +84,39 @@ export function decodeMemory(value: unknown): Memory {
     sources: readArray(object["sources"], "memory sources", decodeSource),
     mayChange: readBoolean(object, "may_change"),
     mayConfirm: readBoolean(object, "may_confirm"),
+    keptIn: readNullableString(object, "kept_in"),
+    attachedTo: decodeAttachment(object["attached_to"]),
   };
+}
+
+function decodeAttachment(value: unknown): Memory["attachedTo"] {
+  if (value === null || value === undefined) return null;
+  const attachment = readObject(value, "memory attachment");
+  return { threadId: readString(attachment, "thread_id"), stepKey: readNullableString(attachment, "step_key") };
 }
 
 function decodePolicy(value: unknown): MemoryPolicy {
   const object = readObject(value, "memory policy");
   return {
-    personal: readOneOf(object, "personal", AGENT_MEMORY_POLICIES),
     project: readOneOf(object, "project", AGENT_MEMORY_POLICIES),
     mayChange: readBoolean(object, "may_change"),
-  };
-}
-
-function decodeReport(value: unknown): CleanupReport {
-  const object = readObject(value, "cleanup report");
-  return {
-    flagged: readInteger(object, "flagged"),
-    retired: readInteger(object, "retired"),
-    expired: readInteger(object, "expired"),
-    purged: readInteger(object, "purged"),
   };
 }
 
 const memoriesPath = (projectId: string, rest = ""): `/${string}` => `/projects/${encodeURIComponent(projectId)}/memories${rest}`;
 const policyPath = (projectId: string): `/${string}` => `/projects/${encodeURIComponent(projectId)}/memory-policy`;
 
-export function listMemories(projectId: string, state: MemoryState, scope: MemoryScope | null, signal?: AbortSignal): Promise<readonly Memory[]> {
+/** Which Thread's memories: those kept from it (`attachedTo`), or the one it keeps (`keptIn`, its own small Thread). */
+export interface MemoryThreadFilter {
+  readonly attachedTo?: string;
+  readonly keptIn?: string;
+}
+
+/** The catalogue: by state and scope, or one Thread's memories. */
+export function listMemories(projectId: string, state: MemoryState | null, scope: MemoryScope | null, signal?: AbortSignal, thread: MemoryThreadFilter = {}): Promise<readonly Memory[]> {
   return requestJson({
     method: "GET",
-    path: withQuery(memoriesPath(projectId), { state, scope }),
+    path: withQuery(memoriesPath(projectId), { state, scope, attached_to: thread.attachedTo ?? null, kept_in: thread.keptIn ?? null }),
     signal,
     decodeResponse: (body) => readArray(body, "memories", decodeMemory),
   });
@@ -136,9 +137,14 @@ export interface MemoryDraft {
   readonly sources: readonly MemorySourceDraft[];
 }
 
-/** Keep a memory (memory.md MEM-2): active at once. */
-export function keepMemory(projectId: string, draft: MemoryDraft): Promise<Memory> {
-  return requestJson({ method: "POST", path: memoriesPath(projectId), body: jsonBody(draft), decodeResponse: decodeMemory });
+/** One memory, under the catalogue's read rule. */
+export function readMemory(projectId: string, memoryId: string, signal?: AbortSignal): Promise<Memory> {
+  return requestJson({ method: "GET", path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}`), signal, decodeResponse: decodeMemory });
+}
+
+/** New wording for a memory, from its Thread or a Workflow view (ADR-0031 D5); its state stays. */
+export function editMemory(projectId: string, memoryId: string, wording: { readonly title: string; readonly note: string | null }): Promise<Memory> {
+  return requestJson({ method: "PATCH", path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}`), body: jsonBody(wording), decodeResponse: decodeMemory });
 }
 
 export function changeMemory(projectId: string, memoryId: string, action: MemoryAction): Promise<Memory> {
@@ -153,10 +159,6 @@ export function readMemoryPolicy(projectId: string, signal?: AbortSignal): Promi
   return requestJson({ method: "GET", path: policyPath(projectId), signal, decodeResponse: decodePolicy });
 }
 
-export function setMemoryPolicy(projectId: string, personal: AgentMemoryPolicy, project: AgentMemoryPolicy): Promise<MemoryPolicy> {
-  return requestJson({ method: "PUT", path: policyPath(projectId), body: jsonBody({ personal, project }), decodeResponse: decodePolicy });
-}
-
-export function runMemoryCleanup(projectId: string): Promise<CleanupReport> {
-  return requestJson({ method: "POST", path: memoriesPath(projectId, "/cleanup"), decodeResponse: decodeReport });
+export function setMemoryPolicy(projectId: string, project: AgentMemoryPolicy): Promise<MemoryPolicy> {
+  return requestJson({ method: "PUT", path: policyPath(projectId), body: jsonBody({ project }), decodeResponse: decodePolicy });
 }

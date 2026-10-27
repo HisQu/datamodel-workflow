@@ -8,9 +8,12 @@
     "retire": "Zurückziehen"
   },
   "allScopes": "Alle Bereiche",
-  "cleanupReport": "Bereinigung: {{flagged}} ungenutzt, {{retired}} zurückgezogen, {{expired}} Vorschläge abgelaufen, {{purged}} entfernt.",
   "empty": "Hier sind keine Erinnerungen.",
-  "explanation": "Notizen und genaue Thread-Passagen, die Menschen und Agenten behalten haben, damit Agenten die Threads nicht erneut durchsuchen müssen. Ungenutzte Erinnerungen werden bereinigt.",
+  "inThread": {
+    "keptHere": "Die Erinnerung, die dieser Thread behält",
+    "title_one": "{{count}} Erinnerung aus diesem Thread behalten",
+    "title_other": "{{count}} Erinnerungen aus diesem Thread behalten"
+  },
   "keep": {
     "explanation": "Die Erinnerung zitiert diese Passagen aus dem Thread. Sie kopiert nichts daraus, deshalb lesen Agenten immer den genauen Wortlaut.",
     "fromEntry": "Eintrag #{{number}}",
@@ -24,34 +27,28 @@
     "title": "Titel"
   },
   "keepAction": "Als Erinnerung behalten",
-  "kept": {"title": "Erinnerung behalten"},
   "lastUsed": "genutzt {{at}}",
   "mine": {
     "explanation": "Erinnerungen, die nur Sie und Ihre Agenten lesen können. Wählen Sie ein Projekt, um dessen persönliche Erinnerungen zu sehen.",
     "explanationInProject": "Erinnerungen, die in {{project}} nur Sie und Ihre Agenten lesen können.",
-    "sharedLink": "Gemeinsame Erinnerungen des Projekts",
     "title": "Meine Erinnerungen"
   },
   "neverUsed": "nie genutzt",
-  "openCatalogue": "Erinnerungen öffnen",
+  "openThread": "Ihren Thread öffnen",
   "origin": {"agent": "von einem Agenten gespeichert", "person": "von einer Person behalten"},
-  "policy": {
-    "personal": "Persönliche Erinnerungen von Agenten:",
-    "project": "Projekt-Erinnerungen von Agenten:"
-  },
+  "policy": {"project": "Projekt-Erinnerungen von Agenten:"},
   "policyValue": {
     "confirm": "auf Bestätigung warten",
     "keep": "sofort behalten",
     "off": "nicht erlaubt"
   },
   "reason": "Warum: {{reason}}",
-  "runCleanup": "Jetzt bereinigen",
   "saved": {
     "kept": "Der Agent hat eine Erinnerung behalten: {{title}}.",
     "keptPersonal": "Der Agent hat eine persönliche Erinnerung behalten.",
     "proposed": "Der Agent hat eine Erinnerung vorgeschlagen: {{title}}. Sie wartet auf die Bestätigung einer Person.",
     "proposedPersonal": "Der Agent hat eine persönliche Erinnerung vorgeschlagen. Sie wartet auf Ihre Bestätigung.",
-    "review": "Vorschläge prüfen"
+    "review": "In ihrem Thread prüfen"
   },
   "scope": {"personal": "persönlich", "project": "Projekt"},
   "scopeFilter": "Bereich",
@@ -62,7 +59,13 @@
     "stale": "Ungenutzt"
   },
   "stateFilter": "Zustand der Erinnerung",
+  "step": {
+    "noMemory": "Dieser Prüfschritt nennt keine Erinnerung.",
+    "noPassages": "Dieser Schritt nennt keine Passagen zum Behalten.",
+    "waitsForApprover": "Sie wartet auf jemanden, der Projekterinnerungen bestätigen darf."
+  },
   "title": "Erinnerungen",
   "uses_one": "{{count}} Nutzung",
-  "uses_other": "{{count}} Nutzungen"
+  "uses_other": "{{count}} Nutzungen",
+  "wording": {"edit": "Bearbeiten", "save": "Wortlaut speichern"}
 }

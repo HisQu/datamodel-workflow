@@ -216,6 +216,10 @@ export function humanResponseFact(response: HumanStepDefinition["response"], t: 
       return t("workflows.node.facts.reviewChangeSet");
     case "release_part":
       return t("workflows.node.facts.releasePart", { part: t(`workflows.node.releaseParts.${response.part}`) });
+    case "keep_memory":
+      return t("workflows.node.facts.keepMemory");
+    case "review_memory":
+      return t("workflows.node.facts.reviewMemory");
   }
 }
 

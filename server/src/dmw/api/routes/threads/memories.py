@@ -2,23 +2,22 @@
 restoring and deleting, the project's agent memory policy, and **Run cleanup now**
 (memory.md MEM-2, MEM-6, MEM-7).
 
-Module A's project actions are asked here first; module C then applies its own rules (a
-personal memory is its owner's alone; retiring and deleting is for the owner or a project
-administrator). Who confirms project memories (`propose_change`) and who sets the policy
-(`manage_members`) is built provisionally, awaiting acceptance. No `from __future__ import
+Reading needs `read_project`, asked here. Every change is decided by the memories service
+from module A's memory actions and the project's rules (ADR-0031 D5, built provisionally,
+awaiting acceptance), so these routes add no second check. No `from __future__ import
 annotations`: FastAPI reads route annotations at runtime.
 """
 
-from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query
 
-from dmw.accounts import Action, ProjectResource
+from dmw.accounts import Action
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
 from dmw.api.routes.threads.memory_bodies import (
     CleanupReportBody,
+    EditMemoryBody,
     KeepMemoryBody,
     MemoryAction,
     MemoryBody,
@@ -26,42 +25,23 @@ from dmw.api.routes.threads.memory_bodies import (
     MemoryPolicyViewBody,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import MemoryId, ProjectId
-from dmw.kernel.refs import ThreadEntryRef
+from dmw.kernel.ids import MemoryId, ProjectId, ThreadId
 from dmw.threads import (
     Memory,
-    MemoryActor,
-    MemoryDraft,
     MemoryReading,
+    MemoryRights,
     MemoryScope,
     MemoryState,
-    SourceDraft,
+    may_change,
+    may_confirm,
 )
 
 DEFAULT_STATES: Final = (MemoryState.PROPOSED, MemoryState.ACTIVE, MemoryState.STALE)
 memories_router = APIRouter(tags=["memories"])
 
 
-@dataclass(frozen=True, slots=True)
-class _Rights:
-    """What the caller may do with memories in one project, asked of module A once."""
-
-    actor: MemoryActor
-    may_propose: bool
-    """Holds `propose_change`: confirms project proposals (built provisionally)."""
-
-
-async def _rights(caller: Caller, project: ProjectId) -> _Rights:
-    resource = ProjectResource(project)
-    return _Rights(
-        actor=MemoryActor(
-            user_id=caller.principal.user_id,
-            administers_project=await caller.administers(project),
-        ),
-        may_propose=await caller.accounts.access.can(
-            caller.principal, Action.PROPOSE_CHANGE, resource
-        ),
-    )
+async def _rights(caller: Caller, project: ProjectId) -> MemoryRights:
+    return await caller.threads.memories.memories.rights(project, caller.principal.user_id)
 
 
 async def _memory(caller: Caller, project: ProjectId, memory_id: str) -> Memory:
@@ -79,15 +59,12 @@ async def _memory(caller: Caller, project: ProjectId, memory_id: str) -> Memory:
     return memory
 
 
-def _body(reading: MemoryReading, rights: _Rights) -> MemoryBody:
-    memory = reading.memory
-    owner = memory.owner_user_id == rights.actor.user_id
-    project_scope = memory.scope is MemoryScope.PROJECT
+def _body(reading: MemoryReading, caller: Caller, rights: MemoryRights) -> MemoryBody:
+    user = caller.principal.user_id
     return MemoryBody.of(
         reading,
-        may_change=owner or (project_scope and rights.actor.administers_project),
-        may_confirm=memory.state is MemoryState.PROPOSED
-        and (rights.may_propose if project_scope else owner),
+        may_change=may_change(reading.memory, user, rights),
+        may_confirm=may_confirm(reading.memory, user, rights),
     )
 
 
@@ -96,51 +73,76 @@ def _body(reading: MemoryReading, rights: _Rights) -> MemoryBody:
     summary="The memory catalogue: project memories and your personal ones, newest change first",
     responses=THREAD_RESPONSES,
 )
-async def list_memories(
+async def list_memories(  # noqa: PLR0913, PLR0917 - the route and its query filters
     project_id: str,
     caller: Caller,
     state: Annotated[list[MemoryState] | None, Query()] = None,
     scope: MemoryScope | None = None,
+    attached_to: Annotated[
+        str | None,
+        Query(description="Only the memories kept from this Thread, with their own Threads."),
+    ] = None,
+    kept_in: Annotated[
+        str | None,
+        Query(description="Only the memory this Thread keeps: a memory's own Thread."),
+    ] = None,
 ) -> list[MemoryBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     rights = await _rights(caller, project)
     readings = await caller.threads.memories.memories.catalogue(
-        project, rights.actor.user_id, states=state or DEFAULT_STATES, scope=scope
+        project,
+        caller.principal.user_id,
+        states=state or DEFAULT_STATES,
+        scope=scope,
+        attached_to=ThreadId.parse(attached_to) if attached_to is not None else None,
+        kept_in=ThreadId.parse(kept_in) if kept_in is not None else None,
     )
-    return [_body(reading, rights) for reading in readings]
+    return [_body(reading, caller, rights) for reading in readings]
 
 
 @memories_router.post(
     "/projects/{project_id}/memories",
-    summary="Keep a memory: a title, an optional note and the exact passages it rests on",
+    summary="Keep a memory outside a Thread (API clients): it gets its own small Thread",
     status_code=HTTPStatus.CREATED,
     responses=THREAD_WRITE_RESPONSES,
 )
 async def keep_memory(project_id: str, body: KeepMemoryBody, caller: Caller) -> MemoryBody:
     project = ProjectId.parse(project_id)
-    await caller.require(
-        Action.COMMENT if body.scope is MemoryScope.PROJECT else Action.READ_PROJECT, project
-    )
     memories = caller.threads.memories.memories
-    memory = await memories.keep(
-        project,
-        MemoryDraft(
-            scope=body.scope,
-            title=body.title,
-            note=body.note,
-            sources=tuple(
-                SourceDraft(
-                    entry=ThreadEntryRef.parse(source.entry),
-                    quote=source.quote,
-                    occurrence=source.occurrence,
-                )
-                for source in body.sources
-            ),
-        ),
-        caller.principal.user_id,
+    kept = await memories.keep(project, body.draft(), caller.principal.user_id)
+    memory = await caller.threads.memory_threads.ensure_keep_thread(kept)
+    return _body(await memories.reading(memory), caller, await _rights(caller, project))
+
+
+@memories_router.get(
+    "/projects/{project_id}/memories/{memory_id}",
+    summary="One memory with its passages: a project one for every reader, a personal one "
+    "for its owner",
+    responses=THREAD_RESPONSES,
+)
+async def read_memory(project_id: str, memory_id: str, caller: Caller) -> MemoryBody:
+    project = ProjectId.parse(project_id)
+    memory = await _memory(caller, project, memory_id)
+    memories = caller.threads.memories.memories
+    return _body(await memories.reading(memory), caller, await _rights(caller, project))
+
+
+@memories_router.patch(
+    "/projects/{project_id}/memories/{memory_id}",
+    summary="Edit a memory's title and note, from its Thread or a Workflow view",
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def edit_memory(
+    project_id: str, memory_id: str, body: EditMemoryBody, caller: Caller
+) -> MemoryBody:
+    project = ProjectId.parse(project_id)
+    memory = await _memory(caller, project, memory_id)
+    memories = caller.threads.memories.memories
+    edited = await memories.edit(
+        memory.memory_id, title=body.title, note=body.note, actor=caller.principal.user_id
     )
-    return _body(await memories.reading(memory), await _rights(caller, project))
+    return _body(await memories.reading(edited), caller, await _rights(caller, project))
 
 
 @memories_router.post(
@@ -153,15 +155,15 @@ async def change_memory(
 ) -> MemoryBody:
     project = ProjectId.parse(project_id)
     memory = await _memory(caller, project, memory_id)
-    if memory.scope is MemoryScope.PROJECT and action in {
-        MemoryAction.CONFIRM,
-        MemoryAction.DISCARD,
-    }:
-        await caller.require(Action.PROPOSE_CHANGE, project)
-    rights = await _rights(caller, project)
     memories = caller.threads.memories.memories
-    changed = await memories.change(memory.memory_id, action.event, rights.actor)
-    return _body(await memories.reading(changed), rights)
+    actor = caller.principal.user_id
+    # A decision on a proposal answers its waiting review step, so its Thread settles too.
+    changed = (
+        await caller.threads.memory_threads.decide(memory.memory_id, action.event, actor)
+        if action in {MemoryAction.CONFIRM, MemoryAction.DISCARD}
+        else await memories.change(memory.memory_id, action.event, actor)
+    )
+    return _body(await memories.reading(changed), caller, await _rights(caller, project))
 
 
 @memories_router.delete(
@@ -173,20 +175,22 @@ async def change_memory(
 async def delete_memory(project_id: str, memory_id: str, caller: Caller) -> None:
     project = ProjectId.parse(project_id)
     memory = await _memory(caller, project, memory_id)
-    rights = await _rights(caller, project)
-    await caller.threads.memories.memories.delete(memory.memory_id, rights.actor)
+    await caller.threads.memories.memories.delete(memory.memory_id, caller.principal.user_id)
 
 
 @memories_router.get(
     "/projects/{project_id}/memory-policy",
-    summary="What becomes of a memory an agent saves, per scope",
+    summary="What becomes of a project memory an agent saves in this project",
     responses=THREAD_RESPONSES,
 )
 async def read_memory_policy(project_id: str, caller: Caller) -> MemoryPolicyViewBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    policy = await caller.threads.memories.memories.policy(project)
-    return MemoryPolicyViewBody.of(policy, may_change=await caller.administers(project))
+    memories = caller.threads.memories.memories
+    rights = await memories.rights(project, caller.principal.user_id)
+    return MemoryPolicyViewBody(
+        project=await memories.policy(project), may_change=rights.administer
+    )
 
 
 @memories_router.put(
@@ -198,11 +202,10 @@ async def set_memory_policy(
     project_id: str, body: MemoryPolicyBody, caller: Caller
 ) -> MemoryPolicyViewBody:
     project = ProjectId.parse(project_id)
-    await caller.require(Action.MANAGE_MEMBERS, project)
     policy = await caller.threads.memories.memories.set_policy(
-        project, body.policy(), (await _rights(caller, project)).actor
+        project, body.project, caller.principal.user_id
     )
-    return MemoryPolicyViewBody.of(policy, may_change=True)
+    return MemoryPolicyViewBody(project=policy, may_change=True)
 
 
 @memories_router.post(

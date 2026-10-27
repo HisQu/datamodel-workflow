@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Inbox, InboxEntry, InboxSection } from "../../../api/content/reviewCollaborationApi";
-import { appPaths } from "../../../shared/routing/appPaths";
+import { reviewAddress } from "./reviewAddress";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { classNames } from "../../../ui/styles/classNames";
 import { readableChangeSetTitle } from "../../changeSets/changeSetTitle";
@@ -15,8 +15,8 @@ import type { ChipTone } from "../../../ui/styles/chipStyles";
 const SECTION_ORDER: readonly InboxSection[] = ["waitingForMe", "sentBackToMe", "myOpenProposals", "recentlyMerged"];
 
 /**
- * The review inbox (curation-ui.md CU-10, Q-124): curators inspect and merge; people
- * propose. So it has what waits for my decision (I curate a touched item, or someone asked
+ * The review inbox (curation-ui.md CU-10, Q-124), on the Threads page, which is the inbox
+ * (ADR-0031 D4): curators inspect and merge; people propose. So it has what waits for my decision (I curate a touched item, or someone asked
  * me), what was sent back to me with comments, my open proposals and what they wait for,
  * and what was merged recently. Each row says why it is here.
  */
@@ -51,7 +51,7 @@ export default function InboxView({ projectId, inbox }: { projectId: string; inb
   );
 }
 
-/** The waiting-for-me section alone, compact, for the Reviews sidebar. */
+/** The waiting-for-you section alone, compact, for the Threads sidebar. */
 export function WaitingForMe({ projectId, entries, empty }: { projectId: string; entries: readonly InboxEntry[]; empty: ReactNode }) {
   const people = useMemberNames(projectId);
   if (entries.length === 0) {
@@ -78,7 +78,7 @@ function InboxRow({ section, entry, people, compact = false }: { section: InboxS
   ];
   return (
     <li>
-      <Link to={appPaths.review(changeSet.changeSetId)} className={classNames("app-inbox-row block space-y-1", compact ? "app-card p-2" : "px-3 py-2.5")}>
+      <Link to={reviewAddress(entry.review)} className={classNames("app-inbox-row block space-y-1", compact ? "app-card p-2" : "px-3 py-2.5")}>
         <span className="flex items-start gap-2">
           <span className="app-title min-w-0 flex-1 text-sm font-semibold">{readableChangeSetTitle(changeSet.title)}</span>
           {compact ? null : <ReviewStateBadge state={changeSet.state} />}

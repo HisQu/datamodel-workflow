@@ -22,7 +22,7 @@ from dmw.content.public.process import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.domain.entries import HumanInputPayload, MessagePayload
+from dmw.threads.domain.entries import HumanInputPayload, HumanStepInput, MessagePayload
 from dmw.threads.domain.turn_entries import (
     ExpectedOutput,
     OutputKind,
@@ -32,6 +32,7 @@ from dmw.threads.domain.turn_entries import (
 )
 from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.preparation.wiring_facts import wiring_facts
+from dmw.threads.protocol.tool_turns import tool_value_digest
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -41,13 +42,14 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.process import (
         AgentStepDefinition,
+        HumanStepDefinition,
         InputDeclaration,
         PromptTemplate,
         StepDefinition,
         TypeModel,
     )
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.path_types import PathView, WorkflowOutline
+    from dmw.threads.domain.path_types import OutlineStep, PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import StructuredOutput, TurnSkill
     from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.protocol.turns import TurnTools
@@ -215,13 +217,13 @@ async def fitted_values(  # noqa: PLR0913 - the step, then the run by keyword
     view: PathView,
     outline: WorkflowOutline | None,
 ) -> Mapping[str, JsonValue]:
-    """The values module B resolves for the step run's slots and tool parameters: this
-    run's value, else the start's, else, unless a picked entry or a wire fills it, the
-    Workflow's default, else the step's (ADR-0032 D4, D7). A wired slot whose step ran and
-    gave nothing takes its default; one whose step has not run waits for it (Johannes,
-    27 Oct, point 8). A version reference picked for an `item` input, this run's or the
-    start's, is read as the item first (F38). Refuses values that do not fit the step's
-    declared inputs, as field problems of `input_values`."""
+    """The values module B resolves for the step run's slots and tool parameters, an agent,
+    tool or human step's: this run's value, else the start's, else, unless a picked entry
+    or a wire fills it, the Workflow's default, else the step's (ADR-0032 D4, D7). A wired
+    slot whose step ran and gave nothing takes its default; one whose step has not run
+    waits for it (Johannes, 27 Oct, point 8). A version reference picked for an `item`
+    input, this run's or the start's, is read as the item first (F38). Refuses values that
+    do not fit the step's declared inputs, as field problems of `input_values`."""
     outline_step = (
         outline.step(plan.step_key) if outline is not None and plan.step_key is not None else None
     )
@@ -322,13 +324,51 @@ async def _workflow_defaults(
     )
 
 
-def input_values_not_taken() -> DmwError:
-    """A human step's run takes no input values: its inputs come from earlier steps."""
-    return DmwError(
-        ErrorCode.INVALID_VALUE,
-        "A human step's run takes no input values.",
-        details={"field": "input_values", "rule": "not_taken_by_this_step"},
-    )
+def human_step_inputs(
+    step: HumanStepDefinition,
+    outline_step: OutlineStep,
+    view: PathView,
+    values: Mapping[str, JsonValue],
+) -> tuple[HumanStepInput, ...]:
+    """What a human step shows, frozen in its request: each slot's value from `values`
+    (`fitted_values`: this run's, else a default), else its wired part's latest output."""
+    inputs: list[HumanStepInput] = []
+    for slot, accepted in step.inputs.items():
+        if slot in values:
+            value = values[slot]
+            text_value = isinstance(value, str) and ValueKind.TEXT in accepted.accepts
+            inputs.append(
+                HumanStepInput(
+                    slot=slot,
+                    from_entry=None,
+                    part=None,
+                    text=value if isinstance(value, str) else readable_json_text(value),
+                    value=ToolValueOutput(
+                        output_kind="value",
+                        value_kind=ValueKind.TEXT if text_value else accepted.accepts[0],
+                        value=value,
+                        digest=tool_value_digest(value),
+                    ),
+                )
+            )
+            continue
+        binding = outline_step.input_bindings.get(slot)
+        output = view.outputs.get(binding) if binding is not None else None
+        structured = output.structured if output is not None else None
+        inputs.append(
+            HumanStepInput(
+                slot=slot,
+                from_entry=output.entry if output is not None else None,
+                part=binding[1] if binding is not None else None,
+                text=(
+                    structured_output_text(structured)
+                    if structured is not None
+                    else (output.text or "" if output is not None else "")
+                ),
+                value=structured,
+            )
+        )
+    return tuple(inputs)
 
 
 def missing_input(slot: str, message: str) -> DmwError:
