@@ -2169,6 +2169,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The Workflows that can start from what is at hand, with their inputs, values, readiness and start form; writes nothing */
+        post: operations["prepare_api_projects__project_id__content_prepare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/process-graph": {
         parameters: {
             query?: never;
@@ -4098,6 +4115,16 @@ export interface components {
             connector_id: string;
         };
         Author: components["schemas"]["UserAuthor"] | components["schemas"]["AgentAuthor"] | components["schemas"]["SystemAuthor"];
+        /**
+         * AvailableKind
+         * @description A kind at hand: what a Thread starts from, or a value an earlier step gave.
+         */
+        AvailableKind: {
+            item_kind?: components["schemas"]["ProjectItemKind"] | null;
+            kind: components["schemas"]["DataKind"];
+            /** Segment Type */
+            segment_type?: string | null;
+        };
         /** BatchBody */
         BatchBody: {
             /** Assemblies */
@@ -6078,9 +6105,47 @@ export interface components {
         };
         /** DeclaredOutputBody */
         DeclaredOutputBody: {
+            /**
+             * Item Kinds
+             * @description With `item` or `change_set`: the item kinds it may hold; empty: any.
+             */
+            item_kinds?: string[];
             kind: components["schemas"]["DataKind"];
             /** Name */
             name: string;
+        };
+        /** DeclaredWorkflowInputBody */
+        DeclaredWorkflowInputBody: {
+            /** @description The step's default; `null` if it has none. */
+            default: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            /**
+             * Destination
+             * @description `<flat step key>.<step input>`: the step input it fills; the input name is after the last dot.
+             */
+            destination: string;
+            /**
+             * Item Kind
+             * @description With `item`: the item kind it takes; `null`: any.
+             */
+            item_kind?: string | null;
+            /**
+             * Kinds
+             * @description One or more: it takes a value of any of them.
+             */
+            kinds: components["schemas"]["DataKind"][];
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Segment Type
+             * @description With `segment`: the segment type it takes; `null`: any.
+             */
+            segment_type?: string | null;
         };
         /** DeclineReviewRequestBody */
         DeclineReviewRequestBody: {
@@ -6223,6 +6288,20 @@ export interface components {
          * @enum {string}
          */
         DevicePollStatus: "pending" | "slow_down" | "approved" | "denied" | "expired";
+        /**
+         * DisabledCode
+         * @description Why Run is disabled.
+         * @enum {string}
+         */
+        DisabledCode: "missing_context" | "missing_input" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input";
+        /** DisabledReasonBody */
+        DisabledReasonBody: {
+            code: components["schemas"]["DisabledCode"];
+            /** Input */
+            input: string | null;
+            /** Kinds */
+            kinds: components["schemas"]["DataKind"][];
+        };
         /** DiscussionBody */
         DiscussionBody: {
             /**
@@ -9141,6 +9220,11 @@ export interface components {
         OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["InstanceDataOutput"] | components["schemas"]["ChangeSetOutput"];
         /** OutputDeclaration */
         OutputDeclaration: {
+            /**
+             * Item Kinds
+             * @default []
+             */
+            item_kinds: components["schemas"]["ProjectItemKind"][];
             kind: components["schemas"]["DataKind"];
             /** Name */
             name: string;
@@ -9464,6 +9548,100 @@ export interface components {
             mentions?: components["schemas"]["Mention"][];
             /** Text */
             text: string;
+        };
+        /** PreparationBody */
+        PreparationBody: {
+            /** Version */
+            version: string;
+            /** Workflows */
+            workflows: components["schemas"]["PreparedWorkflowBody"][];
+        };
+        /** PrepareBody */
+        PrepareBody: {
+            /**
+             * Available
+             * @description What it starts from, such as `[{kind: document}]`; empty: nothing.
+             */
+            available?: components["schemas"]["AvailableKind"][];
+            /**
+             * Values
+             * @description This run's values, by exposed input name.
+             */
+            values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Version
+             * @description Commit ID of the model version; the latest if none.
+             */
+            version?: string | null;
+            /** @description What it wants made, such as `{kind: corpus_import}`. */
+            wanted_output?: components["schemas"]["WantedOutput"] | null;
+            /**
+             * Workflow
+             * @description The Workflow version picked first; it is prepared even if it is not eligible, so its reasons show why.
+             */
+            workflow?: string | null;
+        };
+        /** PreparedInputBody */
+        PreparedInputBody: {
+            /** @description The step's default; `null` if it has none. */
+            default: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            /**
+             * Destination
+             * @description `<flat step key>.<step input>`: the step input it fills; the input name is after the last dot.
+             */
+            destination: string;
+            /**
+             * Item Kind
+             * @description With `item`: the item kind it takes; `null`: any.
+             */
+            item_kind?: string | null;
+            /**
+             * Kinds
+             * @description One or more: it takes a value of any of them.
+             */
+            kinds: components["schemas"]["DataKind"][];
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Segment Type
+             * @description With `segment`: the segment type it takes; `null`: any.
+             */
+            segment_type?: string | null;
+            /** @description The value from its source; `null` from the context. */
+            value: components["schemas"]["JsonValue"];
+            value_source: components["schemas"]["ValueSource"];
+        };
+        /** PreparedWorkflowBody */
+        PreparedWorkflowBody: {
+            /** Description */
+            description: string;
+            /** Disabled Reasons */
+            disabled_reasons: components["schemas"]["DisabledReasonBody"][];
+            /**
+             * Form Schema
+             * @description The start form as JSON Schema 2020-12; DMW's kinds are `x-dmw-kinds`.
+             */
+            form_schema: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Inputs */
+            inputs: components["schemas"]["PreparedInputBody"][];
+            /** Library */
+            library: string | null;
+            /** Name */
+            name: string;
+            /** Ready */
+            ready: boolean;
+            /** Reference */
+            reference: string;
         };
         /** PresenceBody */
         PresenceBody: {
@@ -10506,6 +10684,13 @@ export interface components {
             /** Input Entries */
             input_entries?: {
                 [key: string]: number;
+            };
+            /**
+             * Input Values
+             * @description Values for the step's declared inputs, by input name (ADR-0032 D7): each fills the input slot a placeholder reads, instead of an entry's output.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
             };
             kind: components["schemas"]["TurnKind"];
             /** Step */
@@ -13189,6 +13374,15 @@ export interface components {
             /** Input Digest */
             input_digest: string;
             /**
+             * Input Values
+             * @description This run's values for the step's declared inputs (ADR-0032 D7), frozen with the
+             *     turn; each is rendered into the prompt block, so `input_digest` covers it. Absent when
+             *     there are none, so earlier turns keep their bytes.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -13506,6 +13700,11 @@ export interface components {
          * @enum {string}
          */
         ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version";
+        /**
+         * ValueSource
+         * @enum {string}
+         */
+        ValueSource: "run_value" | "context" | "workflow_default" | "step_default" | "missing";
         VariableName: string;
         /**
          * VersionBump
@@ -13549,6 +13748,11 @@ export interface components {
             subject: string | null;
             /** Workflow */
             workflow: string | null;
+        };
+        /** WantedOutput */
+        WantedOutput: {
+            item_kind?: components["schemas"]["ProjectItemKind"] | null;
+            kind: components["schemas"]["DataKind"];
         };
         /** WorkflowActionBody */
         WorkflowActionBody: {
@@ -13644,8 +13848,18 @@ export interface components {
         WorkflowListingEntryBody: {
             /** Description */
             description: string;
+            /**
+             * Inputs
+             * @description What it takes to start: declared, or derived from its steps.
+             */
+            inputs: components["schemas"]["DeclaredWorkflowInputBody"][];
             /** Name */
             name: string;
+            /**
+             * Outputs
+             * @description Its exports.
+             */
+            outputs: components["schemas"]["DeclaredOutputBody"][];
             /**
              * Reads Source Version
              * @description A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.
@@ -24938,6 +25152,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OntologyTermListingBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    prepare_api_projects__project_id__content_prepare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreparationBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

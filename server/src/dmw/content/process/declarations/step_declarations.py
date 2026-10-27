@@ -19,7 +19,7 @@ already says, so its bytes and version stay as they are (as with P-18):
   proposes.
 
 Slots and tool parameters stay apart: a slot input takes `ValueKind`s and a parameter
-input one `ScalarDataKind`. `input_target` says what a named input fills. Pure.
+input one `ScalarDataKind`. `input_target` says what an input fills. Pure.
 """
 
 from __future__ import annotations
@@ -46,10 +46,19 @@ from dmw.content.process.selectors import (
     SubjectTextSelector,
 )
 from dmw.content.process.step_inputs import InputSource, SelectorSource
-from dmw.content.process.steps import AgentStepDefinition
-from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
+from dmw.content.process.steps import AgentStepDefinition, ChangeSetOutput, OutputPartName
+from dmw.content.process.tool_steps import (
+    CorpusProposalTarget,
+    ProposalTarget,
+    ToolStepDefinition,
+)
 from dmw.content.process.tools import EnumParameter
-from dmw.content.process.value_kinds import ScalarDataKind, SubjectDataKind, ValueKind
+from dmw.content.process.value_kinds import (
+    RouteDataKind,
+    ScalarDataKind,
+    SubjectDataKind,
+    ValueKind,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -61,10 +70,12 @@ if TYPE_CHECKING:
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface, ToolParameter
     from dmw.content.process.value_kinds import DataKind
+    from dmw.content.project.item_kinds import ProjectItemKind
 
 SUBJECT_INPUT: Final = "subject"
 CORPUS_INPUT: Final = "corpus"
 SOURCE_VERSION_INPUT: Final = "source_version"
+MODEL_INPUT: Final = "model"
 _BINDING_SUFFIX: Final = "_binding"
 """Added to a binding input's name when a slot or parameter of the step has that name."""
 
@@ -111,14 +122,36 @@ def step_declarations(definition: StepDefinition, tool: ToolInterface | None) ->
     )
 
 
-def input_target(definition: StepDefinition, name: str) -> InputTarget:
-    """What the step input `name` fills: the slot of that name, else the tool parameter of
-    that name, else a binding."""
-    if name in definition.slots():
+def input_target(definition: StepDefinition, declaration: InputDeclaration) -> InputTarget:
+    """What a step input fills: the slot of its name, else, if it takes a scalar, the tool
+    parameter of its name (P-2), else a binding."""
+    if declaration.name in definition.slots():
         return InputTarget.SLOT
-    if isinstance(definition, ToolStepDefinition) and name in definition.parameters:
+    if isinstance(definition, ToolStepDefinition) and any(
+        isinstance(kind, ScalarDataKind) for kind in declaration.kinds
+    ):
         return InputTarget.PARAMETER
     return InputTarget.BINDING
+
+
+def value_inputs(definition: StepDefinition) -> frozenset[str]:
+    """The slots a step run's value can fill: those a placeholder or a tool input reads
+    (W-4). A slot only a few-shot ranking reads takes an entry, not a value."""
+    return frozenset(
+        source.input for source in _sources(definition) if isinstance(source, InputSource)
+    )
+
+
+def binding_of(declaration: InputDeclaration) -> str:
+    """The binding a binding input fills, by its kinds: `corpus`, `source_version`,
+    `model`, or else `subject`."""
+    if SubjectDataKind.CORPUS in declaration.kinds:
+        return CORPUS_INPUT
+    if ValueKind.SOURCE_VERSION in declaration.kinds:
+        return SOURCE_VERSION_INPUT
+    if RouteDataKind.MODEL in declaration.kinds:
+        return MODEL_INPUT
+    return SUBJECT_INPUT
 
 
 def derived_inputs(
@@ -149,9 +182,30 @@ def derived_outputs(
         parts = definition.output_part_kinds_for({} if tool is None else tool.outputs)
     else:
         parts = definition.output_part_kinds()
+    proposed = _proposed_item_kinds(definition)
     return tuple(
-        OutputDeclaration(name=name, kind=_first_kind(kinds)) for name, kinds in parts.items()
+        OutputDeclaration(
+            name=name,
+            kind=_first_kind(kinds),
+            item_kinds=proposed if name == OutputPartName.RESULT.value else (),
+        )
+        for name, kinds in parts.items()
     )
+
+
+def _proposed_item_kinds(definition: StepDefinition) -> tuple[ProjectItemKind, ...]:
+    """The item kinds the change set in a step's `result` may hold."""
+    if isinstance(definition, AgentStepDefinition) and isinstance(
+        definition.output, ChangeSetOutput
+    ):
+        return definition.output.allowed_item_kinds
+    if (
+        isinstance(definition, ToolStepDefinition)
+        and definition.propose is not None
+        and isinstance(definition.propose.target, ProposalTarget)
+    ):
+        return (definition.propose.target.kind,)
+    return ()
 
 
 def _first_kind(kinds: frozenset[ValueKind]) -> ValueKind:

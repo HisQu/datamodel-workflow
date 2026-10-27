@@ -97,10 +97,25 @@ def _list_steps(client: TestClient) -> None:
             "item_kind": None,
         }
     ]
-    assert at(library_step, "outputs") == [{"name": "comment", "kind": "text"}]
+    assert at(library_step, "outputs") == [{"name": "comment", "kind": "text", "item_kinds": []}]
     filtered = client.get(
         f"/api/projects/{project_id}/content/steps", params={"query": "our"}, headers=reader
     )
     assert [at(step, "name") for step in each(filtered.json(), "steps")] == ["Check our draft"]
     workflows = client.get(f"/api/projects/{project_id}/content/workflows", headers=reader)
     assert workflows.status_code == 200, workflows.text
+    assert all(at(entry, "inputs") == [] for entry in each(workflows.json(), "workflows"))
+
+    prepared = client.post(
+        f"/api/projects/{project_id}/content/prepare",
+        json={"available": [{"kind": "document"}], "values": {}},
+        headers=reader,
+    )
+    assert prepared.status_code == 200, prepared.text
+    assert prepared.json()["workflows"] == []
+    refused = client.post(
+        f"/api/projects/{project_id}/content/prepare",
+        json={"available": [{"kind": "page"}]},
+        headers=reader,
+    )
+    assert refused.status_code == 422, refused.text

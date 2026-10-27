@@ -1,0 +1,158 @@
+"""A Workflow version's exposed inputs and its outputs: declared, or derived on read
+(ADR-0032 D3; built provisionally, awaiting acceptance).
+
+A Workflow that stores `declared_inputs` exposes them as stored. Its outputs are always its
+exports, each with the kind of the step output it names.
+
+A Workflow without them, every version written before ADR-0032, gets its inputs derived
+conservatively from its flattened steps, never from unconnected graph ports (R-2a):
+
+- **Bindings.** What a step reads of the Thread's bindings: its subject, corpus or source
+  version. Bindings are fixed when a Thread starts, so a binding any step requires is
+  required from the start; its destination is the first step that reads it. Where steps
+  read the subject differently, the Workflow takes the kinds all of them take, and the
+  first segment type one of them names.
+- **Required inputs nothing fills.** A required slot no binding wires, and a required tool
+  parameter with no value or default. A valid Workflow binds every required slot (W-7,
+  invariant 4), so these show only where that does not hold.
+
+Optional slots and parameters with defaults are not exposed: the step's own default
+applies. Pure.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.process.declarations.model import (
+    DESTINATION_SEPARATOR,
+    OutputDeclaration,
+    WorkflowInputDeclaration,
+)
+from dmw.content.process.declarations.step_declarations import (
+    InputTarget,
+    binding_of,
+    input_target,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from dmw.content.process.declarations.model import InputDeclaration
+    from dmw.content.process.declarations.step_declarations import StepDeclarations
+    from dmw.content.process.flattening import FlatStep, FlatWorkflow
+    from dmw.content.process.value_kinds import DataKind
+    from dmw.content.process.workflows import WorkflowContent
+
+_MAXIMUM_NAME_LENGTH: Final = 63
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowDeclarations:
+    inputs: tuple[WorkflowInputDeclaration, ...]
+    outputs: tuple[OutputDeclaration, ...]
+    inputs_derived: bool
+    """`True` when the Workflow stores no `declared_inputs`."""
+    resolved: bool
+    """`False` when its pinned steps do not resolve: then nothing is derived."""
+
+    def required_inputs(self) -> tuple[WorkflowInputDeclaration, ...]:
+        return tuple(declaration for declaration in self.inputs if declaration.required)
+
+
+def workflow_declarations(
+    workflow: WorkflowContent,
+    flat: FlatWorkflow | None,
+    steps: Mapping[str, StepDeclarations],
+) -> WorkflowDeclarations:
+    """The Workflow's inputs and outputs. `flat`, its flattened steps, or `None` when its
+    pins do not resolve; `steps`, the declarations of each flat step by flat key."""
+    stored = workflow.declared_inputs
+    if flat is None:
+        return WorkflowDeclarations(
+            inputs=stored or (), outputs=(), inputs_derived=stored is None, resolved=False
+        )
+    return WorkflowDeclarations(
+        inputs=stored if stored is not None else derived_workflow_inputs(flat, steps),
+        outputs=_exports(flat, steps),
+        inputs_derived=stored is None,
+        resolved=True,
+    )
+
+
+def derived_workflow_inputs(
+    flat: FlatWorkflow, steps: Mapping[str, StepDeclarations]
+) -> tuple[WorkflowInputDeclaration, ...]:
+    bindings: dict[str, WorkflowInputDeclaration] = {}
+    unfilled: list[WorkflowInputDeclaration] = []
+    for step in flat.steps:
+        declarations = steps.get(step.key)
+        if declarations is None:
+            continue
+        for declaration in declarations.inputs:
+            target = input_target(step.definition, declaration)
+            if target is InputTarget.BINDING:
+                binding = binding_of(declaration)
+                earlier = bindings.get(binding)
+                bindings[binding] = (
+                    _exposed(binding, declaration, step)
+                    if earlier is None
+                    else _merged(earlier, declaration)
+                )
+            elif _unfilled(step, declaration, target):
+                unfilled.append(_exposed(declaration.name, declaration, step))
+    exposed = list(bindings.values())
+    names = set(bindings)
+    for declaration in unfilled:
+        name = declaration.name
+        if name in names:
+            prefix = declaration.destination_step.replace(DESTINATION_SEPARATOR, "_")
+            name = f"{prefix}_{name}"[:_MAXIMUM_NAME_LENGTH]
+        names.add(name)
+        exposed.append(declaration.model_copy(update={"name": name}))
+    return tuple(exposed)
+
+
+def _unfilled(step: FlatStep, declaration: InputDeclaration, target: InputTarget) -> bool:
+    if not declaration.required or declaration.default is not None:
+        return False
+    return target is InputTarget.PARAMETER or declaration.name not in step.input_bindings
+
+
+def _exposed(name: str, declaration: InputDeclaration, step: FlatStep) -> WorkflowInputDeclaration:
+    return WorkflowInputDeclaration(
+        **{**declaration.model_dump(), "name": name, "default": None},
+        destination=f"{step.key}{DESTINATION_SEPARATOR}{declaration.name}",
+    )
+
+
+def _merged(
+    earlier: WorkflowInputDeclaration, declaration: InputDeclaration
+) -> WorkflowInputDeclaration:
+    shared: tuple[DataKind, ...] = tuple(
+        kind for kind in earlier.kinds if kind in declaration.kinds
+    )
+    return earlier.model_copy(
+        update={
+            "kinds": shared or earlier.kinds,
+            "required": earlier.required or declaration.required,
+            "segment_type": earlier.segment_type or declaration.segment_type,
+        }
+    )
+
+
+def _exports(
+    flat: FlatWorkflow, steps: Mapping[str, StepDeclarations]
+) -> tuple[OutputDeclaration, ...]:
+    outputs: list[OutputDeclaration] = []
+    for name, (step_key, part) in flat.exports.items():
+        declarations = steps.get(step_key)
+        output = (
+            None
+            if declarations is None
+            else next((item for item in declarations.outputs if item.name == part), None)
+        )
+        if output is not None:
+            outputs.append(output.model_copy(update={"name": name}))
+    return tuple(outputs)

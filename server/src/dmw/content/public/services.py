@@ -31,7 +31,13 @@ from dmw.content.services.corpus.impact import (
     ImpactReport,
     ImpactReportService,
 )
-from dmw.content.services.process.process_contracts import ProcessContractService
+from dmw.content.services.process.process_contracts import (
+    CompatibleProcesses,
+    Preparation,
+    PreparedWorkflow,
+    PrepareIntent,
+    ProcessContractService,
+)
 from dmw.content.services.process.process_items import (
     ItemReview,
     ProcessItemService,
@@ -99,6 +105,7 @@ __all__ = [
     "ChangeSetService",
     "CheckedInstanceData",
     "CollectionVersionService",
+    "CompatibleProcesses",
     "CorpusChangeSetService",
     "CorpusChangeSetView",
     "CorpusDocumentChange",
@@ -134,6 +141,9 @@ __all__ = [
     "OntologyTermDetails",
     "OntologyTermListing",
     "PinAdmission",
+    "Preparation",
+    "PrepareIntent",
+    "PreparedWorkflow",
     "PresenceView",
     "ProcessContractService",
     "ProcessItemService",

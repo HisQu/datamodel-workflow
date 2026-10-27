@@ -95,7 +95,7 @@ dmwp:Binding a owl:Class ;
 
 dmwp:Port a owl:Class ;
     rdfs:subClassOf p-plan:Variable ;
-    rdfs:comment "An input slot, an output part or an export." .
+    rdfs:comment "An input slot, an output part or an export; also a declared input (wfdesc:Input) or output (wfdesc:Output) of a step or Workflow version (ADR-0032 D6)." .
 
 # Item kinds a step can propose, and data items steps bind.
 dmwp:OntologyModule a owl:Class ; rdfs:subClassOf prov:Entity .
@@ -181,8 +181,31 @@ dmwp:proposesOutput a owl:DatatypeProperty ;
 dmwp:key a owl:DatatypeProperty ; rdfs:range xsd:string ;
     rdfs:comment "A step use's key or a port's name." .
 
-dmwp:valueKind a owl:DatatypeProperty ; rdfs:domain dmwp:Port ; rdfs:range xsd:string .
+dmwp:valueKind a owl:DatatypeProperty ;
+    rdfs:subPropertyOf dmwp:dataKind ;
+    rdfs:domain dmwp:Port ;
+    rdfs:range xsd:string ;
+    rdfs:comment "A value kind a slot accepts or a part holds; written with dmwp:dataKind too." .
 dmwp:required a owl:DatatypeProperty ; rdfs:domain dmwp:Port ; rdfs:range xsd:boolean .
+
+# Declared inputs and outputs (ADR-0032 D6, built provisionally, awaiting acceptance): a step
+# or Workflow version wfdesc:hasInput and wfdesc:hasOutput its ports, declared or derived on
+# read. A slot's port is the same node as its input. The shapes over them come later.
+
+dmwp:dataKind a owl:DatatypeProperty ;
+    rdfs:domain dmwp:Port ;
+    rdfs:range xsd:string ;
+    rdfs:comment "A data kind the input takes or the output gives: a value kind, a subject, a model route or a scalar (ADR-0032 D1)." .
+
+dmwp:defaultValue a owl:DatatypeProperty ;
+    rdfs:domain dmwp:Port ;
+    rdfs:range xsd:string ;
+    rdfs:comment "An input's default, as canonical JSON text." .
+
+dmwp:destination a owl:DatatypeProperty ;
+    rdfs:domain dmwp:Port ;
+    rdfs:range xsd:string ;
+    rdfs:comment "A Workflow input's destination: the flat step key and the step input it fills, <key>.<input>." .
 
 # ---------------------------------------------------------------- recorded values
 

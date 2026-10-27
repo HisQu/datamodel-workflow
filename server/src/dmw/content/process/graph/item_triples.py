@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.bindings import ProjectBindings, project_bindings_of
+from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.definition_files import lifecycle_field
 from dmw.content.process.definition_values import (
     FloatingItemSelector,
@@ -23,6 +24,7 @@ from dmw.content.process.definition_values import (
     RoleItemSelector,
 )
 from dmw.content.process.graph.content_digests import content_digest
+from dmw.content.process.graph.declaration_triples import declaration_statements
 from dmw.content.process.graph.item_classes import (
     ALIGNED_CLASSES,
     KIND_CLASSES,
@@ -234,6 +236,8 @@ def _workflow(
                 triples.add(source, P_PLAN["isOutputVarOf"], producer)
         else:
             _pin(triples, step_use, "runs", use.workflow, iris)
+    for statement in declaration_statements(subject, workflow.declared_inputs or (), ()):
+        triples.add(*statement)
     for name, export in sorted(workflow.exports.items()):
         port = _port(triples, subject.child("exports", name), name)
         triples.add(subject, DMWP.term("exports"), port)
@@ -274,6 +278,7 @@ def _port(
     triples.add(port, DMWP.term("key"), Literal(name))
     for kind in value_kinds:
         triples.add(port, DMWP.term("valueKind"), Literal(kind.value))
+        triples.add(port, DMWP.term("dataKind"), Literal(kind.value))
     if required is not None:
         triples.add(port, DMWP.term("required"), _TRUE if required else _FALSE)
     return port
@@ -281,6 +286,10 @@ def _port(
 
 def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris) -> None:
     definition = step.definition
+    # What it declares, or derives from itself alone; its tool's part comes with the pins.
+    declarations = step_declarations(definition, None)
+    for statement in declaration_statements(subject, declarations.inputs, declarations.outputs):
+        triples.add(*statement)
     for name, slot in sorted(definition.slots().items()):
         triples.add(subject, P_PLAN["hasInputVar"], _slot_port(triples, subject, name, slot))
     match definition:

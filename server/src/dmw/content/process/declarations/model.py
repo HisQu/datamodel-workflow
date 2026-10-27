@@ -10,9 +10,9 @@ The stored fields (`declared_inputs`, `declared_outputs`) are optional and left 
 file when unset, so versions written before them keep their bytes. Their declarations are
 derived on read instead (`step_declarations.py`, `workflow_declarations.py`).
 
-How an input is filled follows from its kinds: a `ValueKind` input is a step's input slot
-(W-4), a `ScalarDataKind` input a tool parameter (P-2), a `SubjectDataKind` input a binding the
-step's selectors read (W-5). Selectors stay how a step reads bound data.
+What an input fills follows from its name and kinds (`step_declarations.input_target`):
+the step's input slot of that name (W-4), else, for a scalar, the tool parameter of that
+name (P-2), else a binding its selectors read (W-5). Selectors stay how a step reads bound data.
 """
 
 from __future__ import annotations
@@ -70,14 +70,14 @@ class InputDeclaration(DefinitionModel):
                 raise ValueError(message)
         return self
 
-    def takes(self, group: type[ValueKind | ScalarDataKind | SubjectDataKind]) -> bool:
-        """Whether one of its kinds belongs to the group."""
-        return any(isinstance(kind, group) for kind in self.kinds)
-
 
 class OutputDeclaration(DefinitionModel):
     name: KeyName
     kind: DataKind
+    item_kinds: tuple[ProjectItemKind, ...] = Field(
+        default=(), max_length=20, exclude_if=lambda value: not value
+    )
+    """With `item` or `change_set`: the item kinds it may hold; empty: any or unknown."""
 
 
 class WorkflowInputDeclaration(InputDeclaration):

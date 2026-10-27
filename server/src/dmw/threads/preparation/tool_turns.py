@@ -45,7 +45,12 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolVersionsUsed,
 )
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
-from dmw.threads.preparation.turn_inputs import InputContext, missing_input, slot_value
+from dmw.threads.preparation.turn_inputs import (
+    InputContext,
+    input_values_not_taken,
+    missing_input,
+    slot_value,
+)
 from dmw.threads.protocol.tool_turns import (
     ToolModelIdentity,
     ToolModelUse,
@@ -117,6 +122,8 @@ class ToolTurnBuilder:
                 "A tool step runs under a step key.",
                 details={"field": "step_key"},
             )
+        if plan.input_values:
+            raise input_values_not_taken(step_kind="tool")
         interface, tool_text, tool_name, route = await self._tool(step)
         if (
             isinstance(step.propose, ProposeOutput)

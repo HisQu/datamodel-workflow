@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import HumanStepDefinition, ToolStepDefinition
@@ -62,6 +63,8 @@ from dmw.threads.services.turns.sessions import (
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Mapping
+
+    from pydantic import JsonValue
 
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
@@ -226,6 +229,7 @@ class Runner:
         step: VersionRef | None = None,
         input_entries: Mapping[str, int] | None = None,
         agent_setup: AgentSetupKind = AgentSetupKind.EXTEND,
+        input_values: Mapping[str, JsonValue] | None = None,
     ) -> TurnPlan:
         async def chooser(
             isolated: bool,  # noqa: FBT001 - the chooser's signature is positional
@@ -251,6 +255,7 @@ class Runner:
             step=step,
             covers=covers,
             input_entries=input_entries or {},
+            input_values=MappingProxyType(dict(input_values or {})),
             requested_by=str(requested_by) if requested_by is not None else None,
             choose_session=chooser,
             agent_setup=agent_setup,

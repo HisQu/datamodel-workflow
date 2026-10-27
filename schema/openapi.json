@@ -1027,6 +1027,29 @@
           {"$ref": "#/components/schemas/SystemAuthor"}
         ]
       },
+      "AvailableKind": {
+        "additionalProperties": false,
+        "description": "A kind at hand: what a Thread starts from, or a value an earlier step gave.",
+        "properties": {
+          "item_kind": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectItemKind"},
+              {"type": "null"}
+            ]
+          },
+          "kind": {"$ref": "#/components/schemas/DataKind"},
+          "segment_type": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Segment Type"
+          }
+        },
+        "required": ["kind"],
+        "title": "AvailableKind",
+        "type": "object"
+      },
       "BatchBody": {
         "additionalProperties": false,
         "properties": {
@@ -4290,11 +4313,60 @@
       "DeclaredOutputBody": {
         "additionalProperties": false,
         "properties": {
+          "item_kinds": {
+            "description": "With `item` or `change_set`: the item kinds it may hold; empty: any.",
+            "items": {"type": "string"},
+            "title": "Item Kinds",
+            "type": "array"
+          },
           "kind": {"$ref": "#/components/schemas/DataKind"},
           "name": {"title": "Name", "type": "string"}
         },
         "required": ["name", "kind"],
         "title": "DeclaredOutputBody",
+        "type": "object"
+      },
+      "DeclaredWorkflowInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The step's default; `null` if it has none."
+          },
+          "description": {"title": "Description", "type": "string"},
+          "destination": {
+            "description": "`<flat step key>.<step input>`: the step input it fills; the input name is after the last dot.",
+            "title": "Destination",
+            "type": "string"
+          },
+          "item_kind": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "With `item`: the item kind it takes; `null`: any.",
+            "title": "Item Kind"
+          },
+          "kinds": {
+            "description": "One or more: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/DataKind"},
+            "title": "Kinds",
+            "type": "array"
+          },
+          "label": {"title": "Label", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "required": {"title": "Required", "type": "boolean"},
+          "segment_type": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "With `segment`: the segment type it takes; `null`: any.",
+            "title": "Segment Type"
+          }
+        },
+        "required": ["name", "kinds", "required", "default", "label", "description", "destination"],
+        "title": "DeclaredWorkflowInputBody",
         "type": "object"
       },
       "DeclineReviewRequestBody": {
@@ -4483,6 +4555,40 @@
         "enum": ["pending", "slow_down", "approved", "denied", "expired"],
         "title": "DevicePollStatus",
         "type": "string"
+      },
+      "DisabledCode": {
+        "description": "Why Run is disabled.",
+        "enum": [
+          "missing_context",
+          "missing_input",
+          "invalid_value",
+          "unknown_input",
+          "does_not_resolve",
+          "not_a_value_input"
+        ],
+        "title": "DisabledCode",
+        "type": "string"
+      },
+      "DisabledReasonBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {"$ref": "#/components/schemas/DisabledCode"},
+          "input": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Input"
+          },
+          "kinds": {
+            "items": {"$ref": "#/components/schemas/DataKind"},
+            "title": "Kinds",
+            "type": "array"
+          }
+        },
+        "required": ["code", "input", "kinds"],
+        "title": "DisabledReasonBody",
+        "type": "object"
       },
       "DiscussionBody": {
         "additionalProperties": false,
@@ -9226,6 +9332,13 @@
       "OutputDeclaration": {
         "additionalProperties": false,
         "properties": {
+          "item_kinds": {
+            "default": [],
+            "items": {"$ref": "#/components/schemas/ProjectItemKind"},
+            "maxItems": 20,
+            "title": "Item Kinds",
+            "type": "array"
+          },
           "kind": {"$ref": "#/components/schemas/DataKind"},
           "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"}
         },
@@ -9749,6 +9862,164 @@
         },
         "required": ["text", "client_message_id"],
         "title": "PostMessageBody",
+        "type": "object"
+      },
+      "PreparationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {"title": "Version", "type": "string"},
+          "workflows": {
+            "items": {"$ref": "#/components/schemas/PreparedWorkflowBody"},
+            "title": "Workflows",
+            "type": "array"
+          }
+        },
+        "required": ["version", "workflows"],
+        "title": "PreparationBody",
+        "type": "object"
+      },
+      "PrepareBody": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "What it starts from, such as `[{kind: document}]`; empty: nothing.",
+            "items": {"$ref": "#/components/schemas/AvailableKind"},
+            "title": "Available",
+            "type": "array"
+          },
+          "values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "This run's values, by exposed input name.",
+            "title": "Values",
+            "type": "object"
+          },
+          "version": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Commit ID of the model version; the latest if none.",
+            "title": "Version"
+          },
+          "wanted_output": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WantedOutput"},
+              {"type": "null"}
+            ],
+            "description": "What it wants made, such as `{kind: corpus_import}`."
+          },
+          "workflow": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The Workflow version picked first; it is prepared even if it is not eligible, so its reasons show why.",
+            "title": "Workflow"
+          }
+        },
+        "title": "PrepareBody",
+        "type": "object"
+      },
+      "PreparedInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The step's default; `null` if it has none."
+          },
+          "description": {"title": "Description", "type": "string"},
+          "destination": {
+            "description": "`<flat step key>.<step input>`: the step input it fills; the input name is after the last dot.",
+            "title": "Destination",
+            "type": "string"
+          },
+          "item_kind": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "With `item`: the item kind it takes; `null`: any.",
+            "title": "Item Kind"
+          },
+          "kinds": {
+            "description": "One or more: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/DataKind"},
+            "title": "Kinds",
+            "type": "array"
+          },
+          "label": {"title": "Label", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "required": {"title": "Required", "type": "boolean"},
+          "segment_type": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "With `segment`: the segment type it takes; `null`: any.",
+            "title": "Segment Type"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The value from its source; `null` from the context."
+          },
+          "value_source": {"$ref": "#/components/schemas/ValueSource"}
+        },
+        "required": [
+          "name",
+          "kinds",
+          "required",
+          "default",
+          "label",
+          "description",
+          "destination",
+          "value_source",
+          "value"
+        ],
+        "title": "PreparedInputBody",
+        "type": "object"
+      },
+      "PreparedWorkflowBody": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {"title": "Description", "type": "string"},
+          "disabled_reasons": {
+            "items": {"$ref": "#/components/schemas/DisabledReasonBody"},
+            "title": "Disabled Reasons",
+            "type": "array"
+          },
+          "form_schema": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "The start form as JSON Schema 2020-12; DMW's kinds are `x-dmw-kinds`.",
+            "title": "Form Schema",
+            "type": "object"
+          },
+          "inputs": {
+            "items": {"$ref": "#/components/schemas/PreparedInputBody"},
+            "title": "Inputs",
+            "type": "array"
+          },
+          "library": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Library"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "ready": {"title": "Ready", "type": "boolean"},
+          "reference": {"title": "Reference", "type": "string"}
+        },
+        "required": [
+          "reference",
+          "name",
+          "description",
+          "library",
+          "ready",
+          "disabled_reasons",
+          "inputs",
+          "form_schema"
+        ],
+        "title": "PreparedWorkflowBody",
         "type": "object"
       },
       "PresenceBody": {
@@ -11321,6 +11592,12 @@
           "input_entries": {
             "additionalProperties": {"type": "integer"},
             "title": "Input Entries",
+            "type": "object"
+          },
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "Values for the step's declared inputs, by input name (ADR-0032 D7): each fills the input slot a placeholder reads, instead of an entry's output.",
+            "title": "Input Values",
             "type": "object"
           },
           "kind": {"$ref": "#/components/schemas/TurnKind"},
@@ -15942,6 +16219,14 @@
             "title": "Input Digest",
             "type": "string"
           },
+          "input_values": {
+            "description": "This run's values for the step's declared inputs (ADR-0032 D7), frozen with the\nturn; each is rendered into the prompt block, so `input_digest` covers it. Absent when\nthere are none, so earlier turns keep their bytes.",
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/JsonValue"}
+            },
+            "title": "Input Values",
+            "type": "object"
+          },
           "kind": {"const": "turn_requested", "title": "Kind", "type": "string"},
           "limits": {"$ref": "#/components/schemas/TurnLimits"},
           "next_route": {
@@ -16590,6 +16875,11 @@
         "title": "ValueKind",
         "type": "string"
       },
+      "ValueSource": {
+        "enum": ["run_value", "context", "workflow_default", "step_default", "missing"],
+        "title": "ValueSource",
+        "type": "string"
+      },
       "VariableName": {"pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$", "type": "string"},
       "VersionBump": {
         "description": "How big the merged change is, as v1 asked at publish (built provisionally).",
@@ -16691,6 +16981,21 @@
           "server_version"
         ],
         "title": "VersionsUsed",
+        "type": "object"
+      },
+      "WantedOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "item_kind": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectItemKind"},
+              {"type": "null"}
+            ]
+          },
+          "kind": {"$ref": "#/components/schemas/DataKind"}
+        },
+        "required": ["kind"],
+        "title": "WantedOutput",
         "type": "object"
       },
       "WorkflowActionBody": {
@@ -16905,7 +17210,19 @@
         "additionalProperties": false,
         "properties": {
           "description": {"title": "Description", "type": "string"},
+          "inputs": {
+            "description": "What it takes to start: declared, or derived from its steps.",
+            "items": {"$ref": "#/components/schemas/DeclaredWorkflowInputBody"},
+            "title": "Inputs",
+            "type": "array"
+          },
           "name": {"title": "Name", "type": "string"},
+          "outputs": {
+            "description": "Its exports.",
+            "items": {"$ref": "#/components/schemas/DeclaredOutputBody"},
+            "title": "Outputs",
+            "type": "array"
+          },
           "reads_source_version": {
             "description": "A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.",
             "title": "Reads Source Version",
@@ -16925,7 +17242,9 @@
           "description",
           "step_count",
           "reads_source_version",
-          "runs_in_project"
+          "runs_in_project",
+          "inputs",
+          "outputs"
         ],
         "title": "WorkflowListingEntryBody",
         "type": "object"
@@ -28482,6 +28801,92 @@
         },
         "summary": "Every term of a model version's ontology modules, with the modules read",
         "tags": ["ontology"]
+      }
+    },
+    "/api/projects/{project_id}/content/prepare": {
+      "post": {
+        "operationId": "prepare_api_projects__project_id__content_prepare_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PrepareBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PreparationBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The Workflows that can start from what is at hand, with their inputs, values, readiness and start form; writes nothing",
+        "tags": ["project content"]
       }
     },
     "/api/projects/{project_id}/content/process-graph": {
