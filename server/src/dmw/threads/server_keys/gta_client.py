@@ -334,10 +334,16 @@ class GtaGateway:
         stdin = running.process.stdin
         if stdin is None or running.process.returncode is not None:
             raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The server's GTA is not running.")
-        stdin.write(compact_json_text({"jsonrpc": "2.0", **message}).encode() + b"\n")
-        if written is not None:
-            written()
-        await stdin.drain()
+        try:
+            stdin.write(compact_json_text({"jsonrpc": "2.0", **message}).encode() + b"\n")
+            if written is not None:
+                written()
+            await stdin.drain()
+        except OSError as error:
+            # A closed pipe while GTA still runs: the request may or may not have left.
+            raise DmwError(
+                ErrorCode.DEPENDENCY_UNAVAILABLE, "The server's GTA stopped reading requests."
+            ) from error
 
     @staticmethod
     def _dispatch(running: _Running, message: dict[str, JsonValue]) -> None:
