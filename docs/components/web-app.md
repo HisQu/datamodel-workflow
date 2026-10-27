@@ -351,7 +351,10 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
 - `frontend/src/shell/workspace/` holds the owner; `index.ts` is its public module. `useWorkspace()`
   also gives `pane`, the pane the caller renders in. The split is an explicit state machine
   (`splitState.ts`): the owner's state leads, and the address follows. A link inside the main pane
-  names only that pane's path, and the owner adds `split` back. Only closing closes the split.
+  names only that pane's path, and the owner adds `split` back. Only closing closes the split:
+  the owner's closing navigation carries the close, so a draft guard that stops it leaves the
+  split as it was. The top bar's split button keeps the active pane and closes the other (F53);
+  a page's own "close this pane" in the second pane keeps the main pane.
 - The split question follows F42: "Open beside" opens the split, "Open here" opens the route in
   the single view, and ×, Escape or a click outside cancels. "Only an unsaved draft in the replaced pane asks again" is our
   addition, not his words. The draft guard no longer asks when only the other pane changes.
