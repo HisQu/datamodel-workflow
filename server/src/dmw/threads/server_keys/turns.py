@@ -8,8 +8,9 @@ does on a connector (sessions are caches, T-5).
 
 The user who caused the turn pays (`payer_candidates`): their own grant, the host's where
 the key and the Thread allow it, or the pool; the first with budget left is charged what
-GTA reported, unknown token counts at the configured estimate, never 0. Every usage record
-names the payer.
+GTA reported, unknown token counts at the configured estimate, never 0; a turn that may
+have reached the provider but reported nothing stays charged at its reservation, as
+unknown (Q-50). Every usage record names the payer.
 """
 
 from __future__ import annotations
@@ -27,7 +28,6 @@ from dmw.threads.protocol.turns import (
     AgentSessionMode,
     ApiKeyRoute,
     InputPurpose,
-    ProviderContact,
     StopReason,
     TurnOutcome,
     UsagePayer,
@@ -37,8 +37,8 @@ from dmw.threads.server_keys.grants import (
     Refusal,
     TurnParties,
     budget_period,
-    charged_tokens,
     payer_candidates,
+    settled_usage,
 )
 from dmw.threads.server_keys.gta_client import GtaCallError
 from dmw.threads.server_keys.records import server_key_associated_data
@@ -161,14 +161,14 @@ class ServerTurnRunner:
         except asyncio.CancelledError:
             execution.outcome = TurnOutcome.CANCELLED
         finally:
-            await self._grants.settle(
-                uuid.UUID(payer.grant_id),
+            settlement = settled_usage(
+                [(usage.input_tokens, usage.output_tokens) for usage in execution.usage],
+                contact=execution.provider_contact,
                 reserved_calls=reserved,
-                calls=len(execution.usage),
-                tokens=charged_tokens(
-                    [(usage.input_tokens, usage.output_tokens) for usage in execution.usage],
-                    self._policy.unknown_usage_tokens_per_call,
-                ),
+                unknown_tokens_per_call=self._policy.unknown_usage_tokens_per_call,
+            )
+            await self._grants.settle(
+                uuid.UUID(payer.grant_id), reserved_calls=reserved, settlement=settlement
             )
         await channel.send(
             "turn.finished",
@@ -239,7 +239,6 @@ class ServerTurnRunner:
                 key.sealed.sealed(), server_key_associated_data(str(key.key_id))
             )
         }
-        run.provider_contact = ProviderContact.POSSIBLE
         try:
             result = await self._gateway.call(
                 "completion.tool_loop",
@@ -252,10 +251,15 @@ class ServerTurnRunner:
                     "credentials": credentials,
                 },
                 on_notification=run.on_notification,
+                on_sent=run.sent,
                 timeout_seconds=turn.limits.timeout_seconds,
             )
         except TimeoutError:
             run.fail(DmwError(ErrorCode.TURN_TIMED_OUT, "The turn ran past its time limit."))
+            return
+        except DmwError as error:
+            # GTA could not start (no contact), or exited with the request (contact possible).
+            run.fail(error)
             return
         except GtaCallError as error:
             run.record_usage(error.data.get("loop_usage"))

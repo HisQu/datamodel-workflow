@@ -47,7 +47,7 @@ export interface LoadedProcess {
   readonly catalogue: ProcessCatalogue;
 }
 
-/** A guard against runaway reads; a seed Workflow needs a few dozen. */
+/** A guard against runaway item reads, the root and tools included; a seed Workflow needs a few dozen. */
 export const MAXIMUM_PROCESS_READS = 200;
 
 export async function loadProcess(reference: string, reader: ProcessReader): Promise<LoadedProcess> {
@@ -64,7 +64,7 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
   // The input cards show the items read by their readable version (F61, ADR-0033).
   const read = [...[...catalogue.artifacts.values()].map((artifact) => artifact.reference), ...[...catalogue.namedItems.values()].map((item) => item.reference)];
   const [tools, itemCounts, selectorValueKinds, versions] = await Promise.all([
-    readTools(catalogue.steps, reader),
+    readTools(catalogue, reader),
     counts,
     readsSelectors ? orNothing(reader.readSelectorValueKinds()) : null,
     read.length === 0 ? null : orNothing(reader.readVersions(read)),
@@ -115,18 +115,24 @@ class CatalogueReader {
   async read(wanted: readonly Wanted[], followReads: boolean): Promise<void> {
     let wave = await this.resolve(wanted);
     while (wave.length > 0 && this.requested.size < MAXIMUM_PROCESS_READS) {
-      const fresh = [...new Map(wave.map((pending) => [requestKey(pending), pending])).entries()].filter(([key]) => !this.requested.has(key));
-      for (const [key] of fresh) {
-        this.requested.add(key);
-      }
       const next: Wanted[] = [];
-      for (const { pending, item } of await readWave(fresh.map(([, pending]) => pending), this.reader)) {
+      for (const { pending, item } of await this.readItems(wave)) {
         if (item !== null) {
           next.push(...this.keep(pending, item, followReads));
         }
       }
       wave = await this.resolve(next);
     }
+  }
+
+  /** Reads each item not read before, as far as `MAXIMUM_PROCESS_READS` admits. */
+  async readItems(wave: readonly Pending[]) {
+    const fresh = [...new Map(wave.map((pending) => [requestKey(pending), pending])).entries()].filter(([key]) => !this.requested.has(key));
+    const admitted = fresh.slice(0, Math.max(0, MAXIMUM_PROCESS_READS - this.requested.size));
+    for (const [key] of admitted) {
+      this.requested.add(key);
+    }
+    return readWave(admitted.map(([, pending]) => pending), this.reader);
   }
 
   /** The item a target names, as an ID: a role through the project's bindings. */
@@ -267,17 +273,14 @@ async function findDeclaredProducers(catalogue: CatalogueReader, reader: Process
 const isBuiltIn = (tool: string) => builtInToolName(tool) !== null;
 
 /** The tool of every tool step: built-in ones from the step catalogue, tool items read. */
-async function readTools(steps: ReadonlyMap<string, StepSummary>, reader: ProcessReader): Promise<ReadonlyMap<string, ToolSummary>> {
-  const references = new Set([...steps.values()].flatMap((step) => (step.tool === null ? [] : [step.tool])));
+async function readTools(catalogue: CatalogueReader, reader: ProcessReader): Promise<ReadonlyMap<string, ToolSummary>> {
+  const references = new Set([...catalogue.steps.values()].flatMap((step) => (step.tool === null ? [] : [step.tool])));
   if (references.size === 0) {
     return new Map();
   }
   const [builtIn, items] = await Promise.all([
     [...references].some(isBuiltIn) ? orNothing(reader.readBuiltInTools()) : Promise.resolve(null),
-    readWave(
-      [...references].filter((reference) => !isBuiltIn(reference)).map((reference) => ({ reference, key: null })),
-      reader,
-    ),
+    catalogue.readItems([...references].filter((reference) => !isBuiltIn(reference)).map((reference) => ({ reference, key: null }))),
   ]);
   const tools = new Map<string, ToolSummary>();
   for (const reference of references) {

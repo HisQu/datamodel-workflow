@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 import pytest
 import pytest_asyncio
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.secret_vault import KeyVault, StoredSealed
@@ -39,7 +40,7 @@ from tests.content.mongo_support import (
 from tests.support import at, each
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Callable
     from pathlib import Path
 
     from pydantic import JsonValue
@@ -58,10 +59,27 @@ GUEST = str(generate_uuid7())
 class FakeGateway:
     def __init__(self) -> None:
         self.calls: list[str] = []
+        self.unstartable = False
+        """GTA does not start: the request is never sent."""
+        self.times_out = False
+        """The request is sent, and the turn's time runs out before GTA answers."""
 
-    async def call(self, method: str, params: dict[str, JsonValue], **_: object) -> JsonValue:
+    async def call(
+        self,
+        method: str,
+        params: dict[str, JsonValue],
+        *,
+        on_sent: Callable[[], None] | None = None,
+        **_: object,
+    ) -> JsonValue:
         self.calls.append(method)
         del params
+        if self.unstartable:
+            raise DmwError(ErrorCode.DEPENDENCY_UNAVAILABLE, "The server's GTA could not start.")
+        if on_sent is not None:
+            on_sent()
+        if self.times_out:
+            raise TimeoutError
         return {
             "messages": [{"role": "assistant", "content": "A fictional answer."}],
             "stop_reason": "end_turn",
@@ -302,3 +320,40 @@ async def test_a_budget_too_small_for_a_turn_stops_it_and_a_turn_is_charged_afte
     assert at(second.sent[0][1], "problem", "code") == "rate_limited"
     assert at(second.sent[0][1], "problem", "details") == {"reason": "server_budget_exhausted"}
     assert bench.gateway.calls == ["completion.tool_loop"]
+
+
+@pytest.mark.parametrize(
+    ("failure", "contact", "charged_usage"),
+    [
+        # It may have reached the provider with every call it reserved: it stays charged at
+        # its reservation, as unknown, never 0 (Q-50; provider-loops PL-01).
+        pytest.param(
+            "times_out",
+            "possible",
+            (ROUNDS + 1, (ROUNDS + 1) * 1000, ROUNDS + 1),
+            id="timed out once GTA had it",
+        ),
+        pytest.param("unstartable", "none", (0, 0, 0), id="GTA never started"),
+    ],
+)
+async def test_a_turn_gta_does_not_answer_ends_and_is_charged_by_its_contact(
+    connection: DatabaseConnection,
+    failure: str,
+    contact: str,
+    charged_usage: tuple[int, int, int],
+) -> None:
+    bench = await _bench(connection, TurnParties(causer=GUEST, host=HOST, thread_host_pays=False))
+    own = await bench.grant(GUEST)
+    setattr(bench.gateway, failure, True)
+
+    channel = await bench.run()
+
+    assert channel.types() == ["turn.accepted", "turn.finished"]
+    finished = channel.sent[-1][1]
+    assert finished["outcome"] == "failed"
+    assert finished["provider_contact"] == contact
+    charged = await bench.grants.find(own)
+    assert charged is not None
+    usage = charged.usage
+    assert (usage.used_calls, usage.used_tokens, usage.unknown_calls) == charged_usage
+    assert usage.reserved_calls == 0

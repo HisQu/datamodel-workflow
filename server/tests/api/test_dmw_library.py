@@ -18,10 +18,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api import application
-from dmw.entry_point import InProcessDmwLibrary
+from dmw.entry_point import build_application
 from dmw.kernel.json_forms import readable_json_bytes
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
-from dmw.seeding.dmw_library import ShippedDmwLibrary
 from tests.api.test_pinned_library_reads import _merged
 from tests.content.mongo_support import (
     SIGNUP_TEST_DATABASE_PREFIX,
@@ -164,8 +163,11 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
 
 
 def _installing(settings: DmwSettings, directory: Path, seed: Path | None = None) -> TestClient:
-    library = ShippedDmwLibrary.read(seed or _library_seed(directory))
-    return TestClient(application.create_app(settings, dmw_library=InProcessDmwLibrary(library)))
+    """The application as the server's launchers build it, on a fictional library seed."""
+    server = settings.server.model_copy(
+        update={"dmw_library_seed_directory": seed or _library_seed(directory)}
+    )
+    return TestClient(build_application(settings.model_copy(update={"server": server})))
 
 
 def _library_seed(directory: Path, *, with_tool: bool = False) -> Path:

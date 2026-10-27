@@ -119,10 +119,7 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
         candidate = step_candidate(step.key)
         if not progress.automatic_eligible or candidate in view.blocked_candidates:
             return None
-        if (
-            step.kind != "human"
-            and not step.asks_person <= at_step(view.start_values, step.key).keys()
-        ):
+        if not step.asks_person <= at_step(view.start_values, step.key).keys():
             return None  # a person gives an input first, then runs it (F33, point 8)
         if step.kind == "human":
             if view.open_human_step is not None:

@@ -10,6 +10,7 @@ from argon2 import Type
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
 from dmw.accounts.domain.credentials import PasswordHash
+from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -25,7 +26,8 @@ _SALT_LENGTH_BYTES: Final = 16
 class Argon2PasswordHasher:
     """Hashing takes tens of milliseconds of CPU, so it runs in a worker thread and never
     blocks the event loop. At most `maximum_concurrent_verifications` run at once, so a
-    burst of logins cannot claim memory_cost each without bound."""
+    burst of logins cannot claim memory_cost each without bound. A cancelled caller keeps
+    its permit until its worker thread ends, since the thread cannot be stopped."""
 
     __slots__ = ("_hasher", "_slots")
 
@@ -42,14 +44,18 @@ class Argon2PasswordHasher:
 
     async def hash(self, password: Password) -> PasswordHash:
         async with self._slots:
-            encoded = await asyncio.to_thread(self._hasher.hash, password.plaintext)
+            encoded = await finish_despite_cancellation(
+                asyncio.to_thread(self._hasher.hash, password.plaintext)
+            )
         return PasswordHash(encoded)
 
     async def verify(self, password_hash: PasswordHash, password: Password) -> bool:
         try:
             async with self._slots:
-                return await asyncio.to_thread(
-                    self._hasher.verify, password_hash.encoded, password.plaintext
+                return await finish_despite_cancellation(
+                    asyncio.to_thread(
+                        self._hasher.verify, password_hash.encoded, password.plaintext
+                    )
                 )
         except VerifyMismatchError:
             return False
