@@ -40,6 +40,7 @@ export const ROUTE_PATTERNS = {
   profileConnectors: "/profile/connectors",
   profileMemories: "/profile/memories",
   connectorPairing: "/connectors/pair",
+  connectorSetup: "/get-started",
   administrationAccounts: "/administration/accounts",
   administrationServerKeys: "/administration/server-keys",
   administrationInstallation: "/administration/installation",
@@ -133,6 +134,7 @@ export const appPaths = {
   administrationResearchSpace: () => ROUTE_PATTERNS.administrationResearchSpace,
   /** The signed-in user's personal memories (memory.md MEM-7). */
   profileMemories: () => ROUTE_PATTERNS.profileMemories,
+  connectorSetup: () => ROUTE_PATTERNS.connectorSetup,
   /** The pairing page, with the code to look up if there is one. */
   connectorPairing: (userCode: string | null = null) =>
     userCode === null

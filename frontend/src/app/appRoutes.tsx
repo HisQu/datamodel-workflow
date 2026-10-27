@@ -9,6 +9,7 @@ import WaitingForApprovalPage from "../features/auth/WaitingForApprovalPage";
 import VerifyEmailPage from "../features/auth/VerifyEmailPage";
 import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
+import ConnectorSetupPage from "../features/connectors/setup/ConnectorSetupPage";
 import DataIndexPage from "../features/knowledgeData/DataIndexPage";
 import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
 import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/ResearchSpaceAdministrationPage";
@@ -121,6 +122,7 @@ export const APP_ROUTES: RouteObject[] = [
                 ],
               },
               { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: helpHandle("connectors") },
+              { path: ROUTE_PATTERNS.connectorSetup, element: <ConnectorSetupPage />, handle: helpHandle("connectors") },
               { path: "*", element: <NotFoundPage /> },
             ],
           },
