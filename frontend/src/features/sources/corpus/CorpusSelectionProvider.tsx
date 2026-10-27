@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi";
 import { useProjects } from "../../../projects/projectContext";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -8,6 +8,7 @@ import { CorpusSelectionContext, type CorpusSelectionValue } from "./corpusSelec
 
 const storageKeyOf = (projectId: string) => `dmw.selectedCorpus.${projectId}`;
 const hiddenStorageKeyOf = (projectId: string) => `dmw.hiddenCorpora.${projectId}`;
+const storedHidden = (projectId: string) => readStoredStringSet(hiddenStorageKeyOf(projectId)) ?? new Set<string>();
 
 const NO_CORPORA = (): Promise<readonly CorpusSummary[]> => Promise.resolve([]);
 
@@ -15,7 +16,6 @@ const NO_CORPORA = (): Promise<readonly CorpusSummary[]> => Promise.resolve([]);
 export default function CorpusSelectionProvider({ children }: { children: ReactNode }) {
   const { selectedProjectId } = useProjects();
   const [choice, setChoice] = useState<{ readonly projectId: string; readonly corpusId: string } | null>(null);
-  const [hidden, setHidden] = useState<{ readonly projectId: string; readonly corpusIds: ReadonlySet<string> } | null>(null);
 
   const load = useCallback(
     (signal: AbortSignal) => (selectedProjectId === null ? NO_CORPORA() : listCorpora(selectedProjectId, signal)),
@@ -41,24 +41,38 @@ export default function CorpusSelectionProvider({ children }: { children: ReactN
     [selectedProjectId],
   );
 
-  const hiddenCorpusIds = useMemo(
-    () => selectedProjectId === null ? new Set<string>()
-      : hidden?.projectId === selectedProjectId ? hidden.corpusIds : readStoredStringSet(hiddenStorageKeyOf(selectedProjectId)) ?? new Set<string>(),
+  const [hidden, setHidden] = useState<{ readonly projectId: string; readonly corpusIds: ReadonlySet<string> } | null>(null);
+  const hiddenCorpusIds = useMemo<ReadonlySet<string>>(
+    () => (selectedProjectId === null ? new Set() : hidden?.projectId === selectedProjectId ? hidden.corpusIds : storedHidden(selectedProjectId)),
     [hidden, selectedProjectId],
   );
+  // The split view's panes are separate windows: each reads the stored set again when another one changes it.
+  useEffect(() => {
+    if (selectedProjectId === null) {
+      return undefined;
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === hiddenStorageKeyOf(selectedProjectId)) {
+        setHidden({ projectId: selectedProjectId, corpusIds: storedHidden(selectedProjectId) });
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => { window.removeEventListener("storage", onStorage); };
+  }, [selectedProjectId]);
 
   const showCorpus = useCallback(
     (corpusId: string, shown: boolean) => {
       if (selectedProjectId === null) {
         return;
       }
-      const next = new Set(hiddenCorpusIds);
+      // From storage, not this window's copy, so another pane's choice is kept.
+      const next = storedHidden(selectedProjectId);
       if (shown) next.delete(corpusId);
       else next.add(corpusId);
       writeStoredStringSet(hiddenStorageKeyOf(selectedProjectId), next);
       setHidden({ projectId: selectedProjectId, corpusIds: next });
     },
-    [selectedProjectId, hiddenCorpusIds],
+    [selectedProjectId],
   );
 
   const value = useMemo<CorpusSelectionValue>(() => {

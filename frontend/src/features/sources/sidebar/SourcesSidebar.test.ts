@@ -62,4 +62,17 @@ describe("Documents sidebar with several corpora", () => {
     await render();
     expect(loadedCorpora()).toEqual(["letters"]);
   });
+
+  // Spec: F20 with WA-10's split view, whose panes are separate windows sharing one stored choice.
+  it("keeps the other pane's choice when this one hides a corpus", async () => {
+    await render();
+    // The other pane hides the letters.
+    window.localStorage.setItem("dmw.hiddenCorpora.project", JSON.stringify(["letters"]));
+    await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: "dmw.hiddenCorpora.project" })); await Promise.resolve(); });
+    expect(host.textContent).not.toContain("letters 1");
+
+    const plays = [...host.querySelectorAll<HTMLLabelElement>("label")].find((label) => label.textContent === "Fictional plays");
+    await act(async () => { plays?.querySelector("input")?.click(); await Promise.resolve(); });
+    expect(JSON.parse(window.localStorage.getItem("dmw.hiddenCorpora.project") ?? "[]")).toEqual(["letters", "plays"]);
+  });
 });
