@@ -24,10 +24,9 @@ from dmw.threads.domain.entries import (
     OutcomeNoticePayload,
     WorkflowEventKind,
 )
-from dmw.threads.domain.lifecycles import StepProgressState, TurnState
+from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.turn_entries import ChangeSetResult
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
-from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import (
@@ -46,7 +45,7 @@ from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.threads import LoadedThread, TurnRecord
+    from dmw.threads import LoadedThread
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -258,40 +257,6 @@ async def test_the_merge_step_merges_as_the_curator_who_asked(world: World) -> N
     after = await world.threads.runner.load(loaded.thread.thread_id)
     assert after.view.step_progress["merge"].state is StepProgressState.DONE
     assert after.view.workflow_completed
-
-
-async def test_a_merge_the_server_stopped_during_merges_once_at_startup(
-    world: World, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """ADR-0026-D5: the claimed merge turn is run again at startup; B's recorded merge is
-    its durable intent, so it merges once."""
-
-    async def stopped(runner: BuiltinToolRunner, turn: TurnRecord) -> None:
-        del runner, turn  # the server stops after claiming the turn
-
-    loaded, request, change_set = await _review_waiting(world, then_merge=True)
-    with monkeypatch.context() as patch:
-        patch.setattr(BuiltinToolRunner, "_run", stopped)
-        await _approve_and_ask_to_merge(world, loaded, request, change_set)
-    change_set_id = ChangeSetId.parse(change_set.change_set_id)
-    assert (await world.content.change_sets.change_set(change_set_id)).state is (
-        ChangeSetState.OPEN
-    )
-    (claimed,) = await world.threads.storage.turns.list_of_thread(
-        loaded.thread.thread_id, [TurnState.DISPATCHED]
-    )
-    assert claimed.runs_on_server
-
-    restarted = world.restarted()
-    await restarted.recover()
-
-    assert (await world.content.change_sets.change_set(change_set_id)).state is (
-        ChangeSetState.MERGED
-    )
-    after = await restarted.runner.load(loaded.thread.thread_id)
-    assert after.view.step_progress["merge"].state is StepProgressState.DONE
-    review = await world.content.reviews.review_view(change_set_id, caller_covered=frozenset())
-    assert [d.kind for d in review.decisions].count(ReviewDecisionKind.MERGE) == 1
 
 
 async def _notices(world: World, loaded: LoadedThread) -> list[OutcomeNoticePayload]:

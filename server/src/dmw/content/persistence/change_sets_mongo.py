@@ -28,6 +28,7 @@ from dmw.content.domain.corpus_imports import (
 from dmw.content.persistence.record_support import require_inserted
 from dmw.content.reviews.history import ReviewHistory
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.fencing import FencingToken
 from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -103,6 +104,7 @@ class _ChangeSetDocument(StoredDocument):
     corpus_import: _CorpusImportDocument | None = None
     """Only on corpus change sets a tool step proposed."""
     imported_review_history: ReviewHistory | None = None
+    effect_fence: int | None = None
 
 
 @final
@@ -237,6 +239,7 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
         ),
         corpus_import=_corpus_import_document(record.corpus_import),
         imported_review_history=record.imported_review_history,
+        effect_fence=record.effect_fence.value if record.effect_fence is not None else None,
     )
 
 
@@ -350,4 +353,5 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
         ),
         corpus_import=_corpus_import_provenance(stored.corpus_import),
         imported_review_history=stored.imported_review_history,
+        effect_fence=FencingToken(stored.effect_fence) if stored.effect_fence is not None else None,
     )

@@ -56,6 +56,7 @@ from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
 from dmw.threads.services.thread_log.log import ThreadLog
 from dmw.threads.services.thread_reads.reads import ThreadReads
 from dmw.threads.services.thread_reads.route_options import RouteOptions
+from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
 from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools
 from dmw.threads.services.tool_turns.tool_proposals import ToolProposals
@@ -145,9 +146,9 @@ class ThreadsModule:
         await self.memories.storage.ensure_ready()
 
     async def recover(self) -> None:
-        """Complete turn records whose result entry exists, finish built-in turns the
-        server stopped while they ran, then let the runner decide for every open Thread: a
-        step due before a stop is requested once (T-11)."""
+        """Complete turn records whose result entry exists, finish the built-in turns whose
+        lease ran out (the rest once it runs out, at a later sweep), then let the runner
+        decide for every open Thread: a step due before a stop is requested once (T-11)."""
         storage = self.storage
         await storage.ensure_ready()
         for turn in await storage.turns.list_in_states(_UNFINISHED_STATES):
@@ -159,8 +160,7 @@ class ThreadsModule:
                 payload, TurnFinishedPayload | ToolTurnFinishedPayload
             ):
                 await self.results.finish_record(turn, payload.outcome, stored.number)
-            elif turn.runs_on_server and turn.state is TurnState.DISPATCHED:
-                await self.runner.recover_server_turn(turn)
+        await self.runner.take_over_server_turns()
         for thread in await storage.threads.list_not_closed():
             await self.review_outcomes.reconcile(thread.thread_id)
             await self.runner.advance(thread.thread_id)
@@ -271,6 +271,9 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         results=tool_results,
         log=log,
         curation=change_set_curation,
+        claims=BuiltinTurnClaims(
+            storage, lease=timedelta(seconds=settings.tools.builtin_lease_seconds), now=now
+        ),
         server_version=server_version,
         now=now,
     )

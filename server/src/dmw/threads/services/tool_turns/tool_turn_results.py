@@ -212,6 +212,18 @@ class ToolTurnResults:
         await self._uploads.discard(turn.turn_id)
         return appended.entry.number
 
+    async def finish_if_recorded(self, turn: TurnRecord) -> bool:
+        """If the turn's `tool_turn_finished` entry is in the log (its holder stopped
+        before it finished the record), finish the record to match; whether it was."""
+        stored = await self._storage.entries.find_by_key(
+            turn.thread_id, turn_finished_key(turn.turn_id)
+        )
+        payload = stored.entry().payload if stored is not None else None
+        if stored is None or not isinstance(payload, ToolTurnFinishedPayload):
+            return False
+        await self._results.finish_record(turn, payload.outcome, stored.number)
+        return True
+
     async def fail(
         self,
         turn: TurnRecord,

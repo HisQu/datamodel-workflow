@@ -1,9 +1,10 @@
 """Built-in tools: tool turns the server runs itself (processes.md P-3, ADR-0015).
 
 A built-in tool turn is queued like any turn but never sent to a connector. The runner
-calls `run_queued` after each round: it claims the Thread's queued built-in turn (moving
-its record to `dispatched`, so two tasks never both run it), runs the tool inside the
-module that owns the data, and records the result like a connector's.
+calls `run_queued` after each round: it claims the Thread's queued built-in turn with a
+lease and a fencing token (`BuiltinTurnClaims`, so no two tasks or processes both run
+it), runs the tool inside the module that owns the data while it holds the lease, and
+records the result like a connector's if it still holds the claim.
 
 `builtin:run_checks@1` checks the head of the change set its input names with module B's
 check run (SHACL shapes, competency questions, consistency and unsatisfiable classes,
@@ -12,10 +13,12 @@ through D's check contract), and outputs the report as a `check_report`.
 `builtin:merge_change_set@1` merges what a curator asked to merge in a review step
 (`ChangeSetMerges`, ADR-0026-D2).
 
-After a stop, a turn the server was running is run again only where the effect's owner
-says whether it happened (`recover`): the checks write only their run, and module B's
-recorded merge decision is its durable intent. Any other built-in turn is recorded as
-interrupted; a person decides whether to run it again (ADR-0026-D5).
+Once a claim's lease runs out, after a stop or a stall, the next sweep of any process takes
+the turn over (`take_over_expired`) and recovers it. It is run again only where the
+effect's owner says whether it happened: the checks write only their run, and module B's
+recorded merge decision is its durable intent, fenced by the claim's token. Any other
+built-in turn is recorded as interrupted; a person decides whether to run it again
+(ADR-0026-D5).
 
 The memory cleanup's four tools (`builtin:flag_unused_memories@1` and its siblings,
 memory.md MEM-6) run in the Thread's project through `MemoryCleanupTools`.
@@ -30,7 +33,7 @@ from dmw.content.public.process import BuiltinToolRef, ValueKind
 from dmw.kernel.errors import DmwError, ErrorCode, to_dmw_error
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.structured_logging import log_fields
-from dmw.threads.domain.lifecycles import TurnEvent, TurnState
+from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.tool_turn_entries import ToolRuntimeUsed, ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import StepOutputPayload, ToolValueOutput
 from dmw.threads.preparation.step_catalogue.batch_catalogue import BATCH_TOOLS
@@ -44,6 +47,7 @@ from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
 from dmw.threads.protocol.values import format_timestamp
 from dmw.threads.services.tool_turns.batch_tools import BatchTools
+from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim, ClaimLost
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
 from dmw.threads.services.tool_turns.tool_turn_results import (
@@ -68,6 +72,7 @@ if TYPE_CHECKING:
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.ports import ChangeSetCuration
     from dmw.threads.services.thread_log.log import ThreadLog
+    from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaims
     from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
 
 _logger: Final = logging.getLogger(__name__)
@@ -80,6 +85,7 @@ _RECONCILED_BY_OWNER: Final = frozenset({RUN_CHECKS, MERGE_CHANGE_SET})
 class BuiltinToolRunner:
     __slots__ = (
         "_batch",
+        "_claims",
         "_content",
         "_memory_cleanup",
         "_merges",
@@ -98,10 +104,12 @@ class BuiltinToolRunner:
         results: ToolTurnResults,
         log: ThreadLog,
         curation: ChangeSetCuration | None,
+        claims: BuiltinTurnClaims,
         server_version: str,
         now: Callable[[], datetime],
     ) -> None:
         self._batch = BatchTools(content, storage, source_inputs)
+        self._claims = claims
         self._merges = ChangeSetMerges(content, storage, log, curation)
         self._storage = storage
         self._content = content
@@ -118,38 +126,46 @@ class BuiltinToolRunner:
         for turn in await self._storage.turns.list_of_thread(thread_id, [TurnState.QUEUED]):
             if not turn.runs_on_server:
                 continue
-            claimed = await self._storage.turns.transition(
-                turn,
-                TurnEvent.DISPATCH,
-                now=self._now(),
-                changes={"dispatched_at": self._now()},
-            )
-            if claimed is None:
+            claim = await self._claims.claim_queued(turn)
+            if claim is None:
                 return False
-            await self._run(claimed)
+            await self._run(claim)
             return True
         return False
 
-    async def recover(self, turn: TurnRecord) -> None:
-        """A built-in turn the server stopped while it ran (`dispatched`, no result): finished
-        from its outputs if it recorded them all, run again if it recorded none and its
-        effect's owner reconciles it, otherwise recorded as interrupted."""
+    async def take_over_expired(self) -> list[ThreadId]:
+        """Take over and recover every built-in turn whose lease ran out; their Threads."""
+        recovered: list[ThreadId] = []
+        for turn in await self._claims.expired():
+            claim = await self._claims.take_over(turn)
+            if claim is not None:
+                await self._recover(claim)
+                recovered.append(turn.thread_id)
+        return recovered
+
+    async def _recover(self, claim: BuiltinTurnClaim) -> None:
+        """A built-in turn whose holder stopped or stalled (`dispatched`, its record not
+        finished): finished from its result entry, or from its outputs if it recorded them
+        all; run again if it recorded none and its effect's owner reconciles it; otherwise
+        recorded as interrupted."""
+        turn = claim.turn
+        if await self._results.finish_if_recorded(turn):
+            return
         request = await tool_turn_request(self._storage, turn)
         recorded = await self._recorded_outputs(turn, request)
         if recorded is not None and len(recorded) == len(request.run.outputs):
-            await self._completed(turn, recorded, started=self._now())
+            await self._completed(claim, recorded, started=self._now())
             return
         if not recorded and BuiltinToolRef.parse(request.run.tool) in _RECONCILED_BY_OWNER:
-            await self._run(turn)
+            await self._run(claim)
             return
-        await self._results.fail(
-            turn,
+        await self._failed(
+            claim,
             DmwError(
                 ErrorCode.TURN_INTERRUPTED,
                 "The server stopped while this built-in tool ran, so whether its work was "
                 "done is unknown. Check, then run the step again if it is needed.",
             ),
-            provider_contact=ProviderContact.NONE,
         )
 
     async def _recorded_outputs(
@@ -171,25 +187,39 @@ class BuiltinToolRunner:
                 )
         return recorded or None
 
-    async def _run(self, turn: TurnRecord) -> None:
+    async def _run(self, claim: BuiltinTurnClaim) -> None:
+        turn = claim.turn
         started = self._now()
         try:
-            request = await tool_turn_request(self._storage, turn)
-            outputs = await self._outputs(turn, request)
+            async with self._claims.held(claim):
+                request = await tool_turn_request(self._storage, turn)
+                outputs = await self._outputs(claim, request)
+        except ClaimLost:
+            _left_to_newer_claim(claim)
+            return
         except DmwError as error:
-            await self._results.fail(turn, error, provider_contact=ProviderContact.NONE)
+            await self._failed(claim, error)
             return
         except Exception as error:
             _logger.exception("A built-in tool failed", extra=log_fields(turn_id=str(turn.turn_id)))
-            await self._results.fail(
-                turn, to_dmw_error(error), provider_contact=ProviderContact.NONE
-            )
+            await self._failed(claim, to_dmw_error(error))
             return
-        await self._completed(turn, outputs, started=started)
+        await self._completed(claim, outputs, started=started)
+
+    async def _failed(self, claim: BuiltinTurnClaim, error: DmwError) -> None:
+        turn = await self._claims.confirm(claim)
+        if turn is None:
+            _left_to_newer_claim(claim)
+            return
+        await self._results.fail(turn, error, provider_contact=ProviderContact.NONE)
 
     async def _completed(
-        self, turn: TurnRecord, outputs: dict[str, ToolValue], *, started: datetime
+        self, claim: BuiltinTurnClaim, outputs: dict[str, ToolValue], *, started: datetime
     ) -> None:
+        turn = await self._claims.confirm(claim)
+        if turn is None:
+            _left_to_newer_claim(claim)
+            return
         await self._results.record(
             turn,
             ToolRunOutcome(
@@ -211,8 +241,9 @@ class BuiltinToolRunner:
         )
 
     async def _outputs(
-        self, turn: TurnRecord, request: ToolTurnRequestedPayload
+        self, claim: BuiltinTurnClaim, request: ToolTurnRequestedPayload
     ) -> dict[str, ToolValue]:
+        turn = claim.turn
         tool = BuiltinToolRef.parse(request.run.tool)
         if tool in BATCH_TOOLS:
             return await self._batch.run(tool, turn.thread_id, request)
@@ -224,7 +255,7 @@ class BuiltinToolRunner:
                 tool, thread.project_id, request.run.parameters, actor=turn.host
             )
         if tool == MERGE_CHANGE_SET:
-            return await self._merges.run(turn, request)
+            return await self._merges.run(claim, request)
         if tool != RUN_CHECKS:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
@@ -250,6 +281,13 @@ class BuiltinToolRunner:
                 kind=ValueKind.CHECK_REPORT, value=report, digest=tool_value_digest(report)
             )
         }
+
+
+def _left_to_newer_claim(claim: BuiltinTurnClaim) -> None:
+    _logger.warning(
+        "Another process took this built-in turn over; this one records nothing",
+        extra=log_fields(turn_id=str(claim.turn.turn_id), fencing_token=claim.token.value),
+    )
 
 
 def check_report_value(run: CheckRun) -> JsonValue:

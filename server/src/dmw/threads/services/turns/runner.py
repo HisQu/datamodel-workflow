@@ -124,10 +124,13 @@ class Runner:
         view = fold_path(path, outline, first_own_number=thread.first_own_number)
         return LoadedThread(thread=thread, path=path, outline=outline, view=view)
 
-    async def recover_server_turn(self, turn: TurnRecord) -> None:
-        """At startup: a built-in turn the server stopped while it ran."""
-        if self._server_tools is not None:
-            await self._server_tools.recover(turn)
+    async def take_over_server_turns(self) -> None:
+        """At startup and every sweep: finish the built-in turns whose lease ran out, then
+        let their Threads go on."""
+        if self._server_tools is None:
+            return
+        for thread_id in await self._server_tools.take_over_expired():
+            await self.advance(thread_id)
 
     async def advance(self, thread_id: ThreadId) -> None:
         """Decide and record what is due, run a due built-in tool, then dispatch. Never

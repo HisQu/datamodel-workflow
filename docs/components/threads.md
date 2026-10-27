@@ -270,6 +270,7 @@ provider ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journ
 |---|---|
 | Server stops after `turn_requested`, before dispatch | The turn is `queued`; it is dispatched when the host's connector is online. |
 | Server stops after dispatch, before storing `turn.accepted` | It re-sends `turn.start` with the same turn ID; the connector answers with the turn's state instead of starting it again. |
+| A server process stops or stalls while it runs a built-in turn | The turn's claim has a lease (`threads.tools.builtin_lease_seconds`, 30) that its holder renews while it runs. Once it runs out, the next sweep of any process (every few seconds, and at startup) takes the turn over with a newer fencing token and recovers it: finished from its recorded result or outputs, run again where the effect's owner reconciles it (the checks, the merge), otherwise `turn_interrupted`. The effect's owner refuses the stalled holder's older token; module B does for a merge ([ADR-0026-D5](../adr/0026-reviews-and-server-actions-as-process-steps.md#adr-0026-d5--durable-execution-and-restart)). |
 | Connection lost during a turn | The connector goes on, keeps the result, and delivers it on reconnect; delivery is idempotent. |
 | Connector stops during a turn | On restart its journal reports the turn `failed`, `turn_interrupted`, `provider_contact: possible`. |
 | Connector never returns | After `turn_orphan_timeout_seconds`: `failed`, `connector_lost`, `provider_contact: possible`. |
@@ -326,6 +327,8 @@ Built in M6: `dmw.threads.knowledge_recording` folds the log into module D's
   details (architecture §3 row 7). Message schema: `schema/thread-live/` (T-17).
 - The hub listens to the kernel event `ThreadEntryAppended`. In one process that is
   in-process; several processes later need MongoDB change streams behind the same port.
+  Built-in turns do not rely on one process: each is claimed with a lease and a fencing
+  token ([T-11](#t-11--resume-never-repeats-paid-calls-fr-wf-6)).
 
 ### T-16 · Secrets never enter the log (NFR-6)
 
@@ -1110,9 +1113,12 @@ provisionally, awaiting acceptance.
 - **The merge is a step.** `builtin:merge_change_set@1` merges, through
   `ReviewService.merge`, the change set its input names, as the curator whose merge answer
   that input was read from, after A answers their coverage again. Its output is the head B
-  merged. After a stop, a built-in turn is finished from the outputs it recorded, run again
-  when its effect's owner reconciles it (the checks, the merge), or recorded as
-  `turn_interrupted`.
+  merged. A built-in turn is claimed with a lease and a fencing token (safety locks,
+  2026-10-27). Once a lease runs out, after a stop or a stall, any process takes the turn
+  over and finishes it from the outputs it recorded, runs it again when its effect's
+  owner reconciles it (the checks, the merge), or records `turn_interrupted` (T-11). The
+  merge step has B admit its token before A is asked, so B refuses a stalled holder's
+  merge even when the new holder was refused.
 - **One review subject.** Module B records which Thread step decides each change set; the
   first review step requested for it claims it. Answers and merges from any other Thread,
   a fork included, are refused with the review Thread named. Reviews and inbox rows name
