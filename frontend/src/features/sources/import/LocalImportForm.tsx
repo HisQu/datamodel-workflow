@@ -15,7 +15,7 @@ import ImportResultSummary from "./ImportResultSummary";
 import GainLibrariesButton from "./GainLibrariesButton";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
-import { useCorpusTarget, useImportWorkflow, useUploadWorkflow, workflowBlocker } from "./importSetup";
+import { useCorpusTarget, useImportWorkflow, useUploadWorkflow, workflowBlocker, type ImportFormProps } from "./importSetup";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
 import { uploadArchive } from "./uploadArchive";
 
@@ -29,9 +29,9 @@ type Outcome = { readonly kind: "jsonLines"; readonly result: CorpusImportOutcom
  * creates the corpus's upload source; later uploads run that one, which the form shows. One JSON
  * Lines file is imported directly, with the segmentation given here.
  */
-export default function LocalImportForm({ projectId, onImported }: { projectId: string; onImported: () => void }) {
+export default function LocalImportForm({ projectId, corpusId, onStarted }: ImportFormProps) {
   const { t } = useTranslation();
-  const corpus = useCorpusTarget(projectId, "fromInput");
+  const corpus = useCorpusTarget(projectId, corpusId, "fromInput");
   const update = useImportWorkflow(projectId);
   const pinned = useUploadWorkflow(corpus.existingCorpusId);
   const [picked, setPicked] = useState<PickedFiles | null>(null);
@@ -70,7 +70,6 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
           corpus.imported(opened.corpusId, "fromInput");
         }
         setPicked(null);
-        onImported();
       } finally {
         // A corpus created before a failed import exists all the same.
         corpus.reloadCorpora();
@@ -98,7 +97,7 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
         ) : <ImportWorkflowField projectId={projectId} choice={update} pinned={pinned.state.status === "loaded" ? pinned.state.value : null} />}
       </fieldset>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      {outcome?.kind === "jsonLines" ? <ImportResultSummary outcome={outcome.result} /> : outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} />}
+      {outcome?.kind === "jsonLines" ? <ImportResultSummary outcome={outcome.result} /> : outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} onStarted={onStarted} />}
       <ImportSubmit label={state.status === "submitting" ? t("sources.import.importing") : t(jsonLines ? "sources.import.submit" : "sources.import.submitRun")} blocker={blocker} submitting={state.status === "submitting"}
         resolve={blocker === "noContentYet" ? <GainLibrariesButton projectId={projectId} onGained={update.loaded.reload} /> : undefined} />
     </form>

@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
+from urllib.parse import urlsplit, urlunsplit
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -134,6 +135,22 @@ class MirrorIn:
     remote: str
     branches: tuple[str, ...]
     interval_seconds: int | None
+
+    @property
+    def has_credentials(self) -> bool:
+        """Whether the remote names a user or password (`https://user:secret@host/...`)."""
+        parts = urlsplit(self.remote)
+        return parts.username is not None or parts.password is not None
+
+    @property
+    def public_remote(self) -> str:
+        """The remote as readers of the source may see it: without a user or password."""
+        if not self.has_credentials:
+            return self.remote
+        parts = urlsplit(self.remote)
+        host = parts.hostname or ""
+        netloc = host if parts.port is None else f"{host}:{parts.port}"
+        return urlunsplit(parts._replace(netloc=netloc))
 
 
 @dataclass(frozen=True, slots=True)

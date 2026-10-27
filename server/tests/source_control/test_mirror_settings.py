@@ -1,0 +1,27 @@
+"""A mirror's remote holds no credentials (SC-23), and readers never see one (F24)."""
+
+import pytest
+
+from dmw.content.git_host.mirror import check_mirror_settings
+from dmw.content.public.git_host import MirrorIn
+from dmw.kernel.errors import DmwError
+
+_WITH_CREDENTIALS = "https://fictional-user:fictional-secret@example.invalid/team/letters.git"
+
+
+def test_a_remote_with_a_user_or_password_is_refused() -> None:
+    with pytest.raises(DmwError) as refused:
+        check_mirror_settings(MirrorIn(_WITH_CREDENTIALS, ("main",), None), allow_local=False)
+    assert refused.value.details == {"field": "remote", "rule": "no_credentials"}
+    check_mirror_settings(
+        MirrorIn("https://example.invalid/team/letters.git", ("main",), None), allow_local=False
+    )
+
+
+def test_a_stored_remote_is_shown_without_its_credentials() -> None:
+    assert MirrorIn(_WITH_CREDENTIALS, ("main",), None).public_remote == (
+        "https://example.invalid/team/letters.git"
+    )
+    assert MirrorIn("https://example.invalid:8443/a.git", ("main",), None).public_remote == (
+        "https://example.invalid:8443/a.git"
+    )
