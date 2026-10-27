@@ -32430,7 +32430,7 @@
               "application/n-triples": {},
               "text/turtle": {}
             },
-            "description": "Canonical N-Triples in the vocabulary dmw-process@2."
+            "description": "Canonical N-Triples in the vocabulary dmw-process@3."
           },
           "400": {
             "content": {

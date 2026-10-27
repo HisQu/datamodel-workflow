@@ -1,4 +1,4 @@
-# The DMW process vocabulary, dmw-process@2 (process-governance.md PG-1, ADR-0021).
+# The DMW process vocabulary, dmw-process@3 (process-governance.md PG-1, ADR-0021).
 #
 # The single source of truth of the meta-model of DMW's process items. It changes in the
 # same commit as the item formats the server parses; `vocabulary.py` reads it and a test
@@ -11,6 +11,9 @@
 # The SHACL shapes at the end state the cardinalities. They test the exporter (a graph built
 # from valid items always conforms) and never run as a second validation of definitions.
 
+# bioschemas: is the namespace the RO-Crate 1.3 context (https://w3id.org/ro/crate/1.3/context)
+# resolves FormalParameter to; schema.org has no such term.
+@prefix bioschemas: <https://bioschemas.org/terms/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -24,11 +27,12 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <https://w3id.org/hisqu/dmw/process> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/hisqu/dmw/process/2> ;
-    owl:versionInfo "dmw-process@2" ;
-    owl:priorVersion <https://w3id.org/hisqu/dmw/process/1> ;
-    dcterms:modified "2026-10-27"^^xsd:date ;
-    skos:changeNote "Release 2: open data types under dmwp:Data, and declared inputs and outputs of steps and Workflows (ADR-0032)."@en ;
+    owl:versionIRI <https://w3id.org/hisqu/dmw/process/3> ;
+    owl:versionInfo "dmw-process@3" ;
+    owl:priorVersion <https://w3id.org/hisqu/dmw/process/2> ;
+    dcterms:modified "2026-10-28"^^xsd:date ;
+    skos:changeNote "Release 2: open data types under dmwp:Data, and declared inputs and outputs of steps and Workflows (ADR-0032)."@en ,
+        "Release 3: dmwp:Port becomes dmwp:Parameter, an input or output definition under p-plan:Variable and bioschemas:FormalParameter (V1)."@en ;
     rdfs:label "DMW process vocabulary" ;
     rdfs:comment "The kinds of DMW process items and their relations, aligned with PROV-O, P-Plan, wfdesc and schema.org." .
 
@@ -97,9 +101,10 @@ dmwp:Role a owl:Class ;
 dmwp:Binding a owl:Class ;
     rdfs:comment "How one placeholder or tool input is filled by a selector." .
 
-dmwp:Port a owl:Class ;
-    rdfs:subClassOf p-plan:Variable , schema:FormalParameter ;
-    rdfs:comment "An input slot, an output part or an export; also a declared input (wfdesc:Input) or output (wfdesc:Output) of a step or Workflow version (ADR-0032 D6)." .
+dmwp:Parameter a owl:Class ;
+    rdfs:subClassOf p-plan:Variable , bioschemas:FormalParameter ;
+    rdfs:label "input or output"@en , "Ein- oder Ausgabe"@de ;
+    rdfs:comment "An input or output definition of a step, tool or Workflow version: an input slot, a tool input, an output part, a Workflow's export, and a declared input (wfdesc:Input) or output (wfdesc:Output) (ADR-0032 D6). How it is filled, by a dmwp:Binding or by a data link from an earlier step's output, is not a parameter." .
 
 # Item kinds a step can propose or take.
 dmwp:OntologyModule a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
@@ -115,7 +120,7 @@ dmwp:CapabilityOverrides a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
 # project's pinned closure (ADR-0029 V-c). Each has exactly one most specific base type, a
 # class typed dmwp:BaseType, whose values the runtime holds; `datatypes/base_types.py`
 # names the same set and a test ties the two. Projects and libraries add meaning by
-# subclassing; they never add a base. Cardinality belongs to a port, not to a class (D6).
+# subclassing; they never add a base. Cardinality belongs to a parameter, not to a class (D6).
 
 dmwp:Data a owl:Class ;
     rdfs:subClassOf prov:Entity ;
@@ -170,7 +175,7 @@ dmwp:SourceVersion a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
     rdfs:comment "One commit of a hosted source, with the paths a tool reads." .
 dmwp:ChangeSet a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
     rdfs:label "change set"@en , "Änderungssatz"@de ;
-    rdfs:comment "Proposed changes to items, reviewed before they merge; a port names the item classes it may hold with dmwp:holds." .
+    rdfs:comment "Proposed changes to items, reviewed before they merge; a parameter names the item classes it may hold with dmwp:holds." .
 dmwp:CorpusEntry a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
     rdfs:label "corpus entry"@en , "Korpuseintrag"@de ;
     rdfs:comment "A document or a segment of the corpus a Thread is bound to." .
@@ -178,7 +183,7 @@ dmwp:Document a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:CorpusEntry ;
     rdfs:label "document"@en , "Dokument"@de .
 dmwp:Segment a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:CorpusEntry ;
     rdfs:label "segment"@en , "Segment"@de ;
-    rdfs:comment "A segment of a document; a port may name the segment type it takes with dmwp:segmentType." .
+    rdfs:comment "A segment of a document; a parameter may name the segment type it takes with dmwp:segmentType." .
 dmwp:Corpus a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
     rdfs:label "corpus"@en , "Korpus"@de ;
     rdfs:comment "A corpus version as a whole." .
@@ -236,7 +241,7 @@ dmwp:derivedFrom a owl:ObjectProperty ;
     rdfs:range dmwp:Workflow ;
     rdfs:comment "An exact Workflow version this Workflow version varies (processes.md P-16, P-18): provenance, never a pin." .
 
-# ---------------------------------------------------------------- bindings, ports, proposals
+# ---------------------------------------------------------------- bindings, parameters, proposals
 
 dmwp:binds a owl:ObjectProperty ;
     rdfs:range dmwp:Binding .
@@ -259,7 +264,7 @@ dmwp:selectorVersion a owl:DatatypeProperty ; rdfs:domain dmwp:Binding ; rdfs:ra
 dmwp:exports a owl:ObjectProperty ;
     rdfs:subPropertyOf wfdesc:hasOutput ;
     rdfs:domain dmwp:Workflow ;
-    rdfs:range dmwp:Port .
+    rdfs:range dmwp:Parameter .
 
 dmwp:proposes a owl:ObjectProperty ;
     rdfs:domain dmwp:Step ;
@@ -271,46 +276,46 @@ dmwp:proposesOutput a owl:DatatypeProperty ;
     rdfs:comment "The name of the tool output a tool step proposes." .
 
 dmwp:key a owl:DatatypeProperty ; rdfs:range xsd:string ;
-    rdfs:comment "A step use's key or a port's name." .
+    rdfs:comment "A step use's key or a parameter's name." .
 
 dmwp:valueKind a owl:DatatypeProperty ;
-    rdfs:domain dmwp:Port ;
+    rdfs:domain dmwp:Parameter ;
     rdfs:range xsd:string ;
     rdfs:comment "The stored short name of what a slot accepts or a part holds, as its file names it; dmwp:dataType names the class." .
 dmwp:required a owl:DatatypeProperty ;
     rdfs:subPropertyOf schema:valueRequired ;
-    rdfs:domain dmwp:Port ;
+    rdfs:domain dmwp:Parameter ;
     rdfs:range xsd:boolean .
 
 # Declared inputs and outputs (ADR-0032 D6, built provisionally, awaiting acceptance): a step
-# or Workflow version wfdesc:hasInput and wfdesc:hasOutput its ports, declared or derived on
-# read. A slot's port is the same node as its input. Cardinality is schema:multipleValues on
-# the port (PG-1's FormalParameter alignment): true when the port takes or gives several
-# values. The shapes over wiring come later.
+# or Workflow version wfdesc:hasInput and wfdesc:hasOutput its parameters, declared or derived
+# on read. A slot's parameter is the same node as its input. Cardinality is
+# schema:multipleValues on the parameter (PG-1's FormalParameter alignment): true when it
+# takes or gives several values. The shapes over wiring come later.
 
 dmwp:dataType a owl:ObjectProperty ;
-    rdfs:domain dmwp:Port ;
+    rdfs:domain dmwp:Parameter ;
     rdfs:range owl:Class ;
     rdfs:comment "A data type the input accepts or the output may give; several are alternatives (ADR-0032 D1, D6)." .
 
 dmwp:holds a owl:ObjectProperty ;
-    rdfs:domain dmwp:Port ;
+    rdfs:domain dmwp:Parameter ;
     rdfs:range owl:Class ;
     rdfs:comment "With a change set: an item class it may hold." .
 
 dmwp:segmentType a owl:DatatypeProperty ;
-    rdfs:domain dmwp:Port ;
+    rdfs:domain dmwp:Parameter ;
     rdfs:range xsd:string ;
     rdfs:comment "With a segment: the segment type of the bound corpus it takes." .
 
 dmwp:defaultValue a owl:DatatypeProperty ;
     rdfs:subPropertyOf schema:defaultValue ;
-    rdfs:domain dmwp:Port ;
+    rdfs:domain dmwp:Parameter ;
     rdfs:range xsd:string ;
     rdfs:comment "An input's default, as canonical JSON text." .
 
 dmwp:destination a owl:DatatypeProperty ;
-    rdfs:domain dmwp:Port ;
+    rdfs:domain dmwp:Parameter ;
     rdfs:range xsd:string ;
     rdfs:comment "A Workflow input's destination: the flat step key and the step input it fills, <key>.<input>." .
 
@@ -392,7 +397,7 @@ dmwp:BindingCardinality a sh:NodeShape ;
         [ sh:path dmwp:selectorVersion ; sh:minCount 1 ; sh:maxCount 1 ] ,
         [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ] .
 
-dmwp:PortCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:Port ;
+dmwp:ParameterCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:Parameter ;
     sh:property [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ] ,
         [ sh:path schema:multipleValues ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .

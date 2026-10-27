@@ -29,7 +29,7 @@ from dmw.content.process.graph.process_graph import (
     ProcessGraphInput,
     process_graph,
 )
-from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
@@ -269,7 +269,7 @@ async def test_the_library_process_shapes_find_no_violation_in_a_seed(
     try:
         report = await engine.run_checks(
             CheckRequest(
-                model=(RdfGraphSource(name="dmw-process@2", turtle=DMWP.turtle),),
+                model=(RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),),
                 data=(RdfGraphSource(name="process graph", turtle=graph),),
                 shapes_checks=(ShapesCheck("DMW process shapes", shapes, InferenceMode.NONE),),
                 competency_question_checks=(),

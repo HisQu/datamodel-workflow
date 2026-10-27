@@ -28809,7 +28809,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Canonical N-Triples in the vocabulary dmw-process@2. */
+            /** @description Canonical N-Triples in the vocabulary dmw-process@3. */
             200: {
                 headers: {
                     [name: string]: unknown;

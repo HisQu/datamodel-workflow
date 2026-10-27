@@ -191,14 +191,14 @@ MAXIMUM_GRAPH_CHARACTERS: Final = 120_000
 class ReadProcessGraphInput(McpToolSchema):
     about: Annotated[str, Field(min_length=36, max_length=36)] | None = None
     """An item ID: only the triples whose subject or object is that item, one of its
-    versions or a node of one (step uses, ports, bindings)."""
+    versions or a node of one (step uses, parameters, bindings)."""
 
 
 class ReadProcessGraphOutput(McpToolSchema):
     content_version: str
     n_triples: str
-    """Canonical N-Triples in the DMW process vocabulary `dmw-process@2`, the project's
-    pinned library versions included (process-governance.md PG-2, PG-5)."""
+    """Canonical N-Triples in the DMW process vocabulary, the project's pinned library
+    versions included (process-governance.md PG-2, PG-5)."""
 
 
 class ReadProcessGraph(TypedTool[ReadProcessGraphInput]):

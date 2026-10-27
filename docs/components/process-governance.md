@@ -37,7 +37,7 @@ reuse first ([campaign](../demo/rg/campaign.md#task-0-teach-the-process-engineer
 | Term | Meaning |
 |---|---|
 | **Process item** | An item of kind `workflow`, `step`, `prompt`, `tool`, `skill`, `artifact`, `label_list`, `cookbook` or `bindings` (new, PG-5). |
-| **DMW process vocabulary** | The RDF vocabulary (`dmw-process@2`, prefix `dmwp:`) that names process item kinds and their relations (PG-1). |
+| **DMW process vocabulary** | The RDF vocabulary (`dmw-process@3`, prefix `dmwp:`) that names process item kinds and their relations (PG-1). |
 | **Process graph** | The RDF description of every process item at one content version, in that vocabulary. Derived, never stored as truth (PG-2). |
 | **Process shapes** | SHACL shapes items whose target is the process graph (PG-3). |
 | **Process competency question** | A competency question item whose SPARQL runs on the process graph (PG-4). |
@@ -59,7 +59,7 @@ flowchart LR
   end
   LV -.-> L
   subgraph G[Derived per content version]
-    PG[process graph<br/>dmw-process@2]
+    PG[process graph<br/>dmw-process@3]
   end
   P --> PG
   L --> PG
@@ -82,7 +82,7 @@ fits. DMW adds terms only where none does.
 | PROV-O | <https://www.w3.org/TR/prov-o/> | Every item version is a `prov:Entity`; versions link by `prov:wasRevisionOf`; `derived_from` is `prov:wasDerivedFrom`; execution stays as in [knowledge-data K-3](knowledge-data.md#k-3--graphs-web-annotation-the-core-ontology-and-prov-o) (turns are `prov:Activity` with the step version as `prov:hadPlan`); a cookbook is a `prov:Collection`. |
 | P-Plan | <https://www.opmw.org/model/p-plan/> (namespace `http://purl.org/net/p-plan#`) | A Workflow version is a `p-plan:Plan`; each keyed step in it is a `p-plan:Step` (`p-plan:isStepOfPlan`, order by `p-plan:isPreceededBy`, spelled as in the spec); inputs, outputs and exports are `p-plan:Variable`s (`p-plan:hasInputVar`, `p-plan:hasOutputVar`). Later, a turn `p-plan:correspondsToStep` its step. |
 | wfdesc / wfprov (Research Object) | <https://w3id.org/ro/2016-01-28/wfdesc> (namespace `http://purl.org/wf4ever/wfdesc#`); wfprov `http://purl.org/wf4ever/wfprov#` | `wfdesc:Workflow`, `wfdesc:Process`, `wfdesc:hasSubWorkflow` for sub-workflows, `wfdesc:Input`/`wfdesc:Output`, `wfdesc:DataLink` with `wfdesc:hasSource`/`wfdesc:hasSink` for input bindings, `wfdesc:ProcessImplementation` for tools. wfprov (`wfprov:WorkflowRun`, `wfprov:ProcessRun`, `wfprov:describedByProcess`) is the later run-side alignment (GW-11). |
-| Bioschemas ComputationalWorkflow, schema.org | <https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE>, <https://schema.org/> | `schema:name`, `schema:description`, `schema:version` on every item version; `schema:SoftwareSourceCode` for tools; `schema:CreativeWork` for prompts, skills and artifacts; `FormalParameter` for Workflow inputs and outputs in exports. |
+| Bioschemas ComputationalWorkflow, schema.org | <https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE>, <https://schema.org/> | `schema:name`, `schema:description`, `schema:version` on every item version; `schema:SoftwareSourceCode` for tools; `schema:CreativeWork` for prompts, skills and artifacts; `bioschemas:FormalParameter` (`https://bioschemas.org/terms/`, as the RO-Crate 1.3 context resolves it) for every input and output definition. |
 | RO-Crate 1.3, Workflow RO-Crate 1.1, Workflow Run RO-Crate (Provenance Run Crate 0.6) | <https://w3id.org/ro/crate/1.3>, <https://w3id.org/workflowhub/workflow-ro-crate/1.1>, <https://w3id.org/ro/wfrun/provenance/0.6> | Packaging, not the graph: a Workflow version with its pinned closure as a Workflow RO-Crate (`HowTo` with `HowToStep`s); a Thread's run as a Provenance Run Crate (`CreateAction` per turn, `ControlAction` per step). GW-11. |
 | OWL 2, Dublin Core | <https://www.w3.org/TR/owl2-syntax/#Annotation_Properties>, <https://www.dublincore.org/specifications/dublin-core/dcmi-terms/terms/isReplacedBy/> | `owl:deprecated`, `dcterms:isReplacedBy` (supersedes), `dcterms:isVersionOf`, `dcterms:requires`. |
 
@@ -98,7 +98,7 @@ fits. DMW adds terms only where none does.
 | `dmwp:Tool` | a tool version | `schema:SoftwareSourceCode`, `wfdesc:ProcessImplementation` |
 | `dmwp:Cookbook` | a cookbook version | `prov:Collection` |
 | `dmwp:Bindings`, `dmwp:Role` | PG-5 | `prov:Entity`; `prov:Role` |
-| `dmwp:Port` | an input slot, tool input, output part or export | `p-plan:Variable` |
+| `dmwp:Parameter` ("input or output") | an input or output definition: an input slot, tool input, output part, export, or declared input or output; what fills it (a `Binding`, a data link) is not one | `p-plan:Variable`, `bioschemas:FormalParameter` |
 | `dmwp:Library`, `dmwp:Project` (⊑ `dmwp:Module`) | the collections items live in | none |
 | `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion` | data items that steps bind and steps propose | `prov:Entity` |
 
@@ -133,7 +133,7 @@ D-4, for exact copies) and `dmwp:curatedBy` (PG-8).
 
 **Source of truth: one file in the repository, not a versioned item.** The vocabulary is
 `server/src/dmw/content/process/graph/dmw-process.ttl`, with an `owl:versionIRI` per
-release (`dmw-process@2`). Reasons:
+release (`dmw-process@3`). Reasons:
 
 1. It describes the item formats the server parses (`dmw-step/2`, `dmw-tool/1` …). Those
    formats are code. A vocabulary term without parsing code behind it means nothing, so
@@ -157,12 +157,12 @@ Q-77's option (b).
 
 **As built ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D6's terms;
 accepted 2026-10-27, evening).** A step or Workflow version `wfdesc:hasInput` and
-`wfdesc:hasOutput` its declared or derived inputs and outputs. Each is a `dmwp:Port`
-(also a `schema:FormalParameter`) typed `wfdesc:Input` or `wfdesc:Output`, with a
+`wfdesc:hasOutput` its declared or derived inputs and outputs. Each is a `dmwp:Parameter`
+(also a `bioschemas:FormalParameter`) typed `wfdesc:Input` or `wfdesc:Output`, with a
 `dmwp:dataType` for each data type it accepts or may give (a class under `dmwp:Data`,
 ADR-0032 D1, as revised on 27 Oct), `schema:multipleValues`, `dmwp:holds` and
 `dmwp:segmentType` where they apply, `dmwp:required`, `dmwp:defaultValue` and, for a
-Workflow input, `dmwp:destination`. A slot's port also keeps `dmwp:valueKind`, the short
+Workflow input, `dmwp:destination`. A slot's parameter also keeps `dmwp:valueKind`, the short
 name its file stores. Binding inputs are not
 `p-plan:hasInputVar`, so PG-3's slot-wiring shapes see only slots. What needs pins
 resolved is written with the content version (PG-2). D6's shapes come after acceptance.
@@ -487,7 +487,7 @@ shapes and questions; the `lifecycle` field; the second check request in D-13.
 
 ## Configuration
 
-`[content.process_graph]`: `vocabulary_version` (`dmw-process@2`),
+`[content.process_graph]`: `vocabulary_version` (`dmw-process@3`),
 `maximum_description_characters` (200). Process checks use `[data.checks]` limits.
 
 ## Testing

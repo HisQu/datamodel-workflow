@@ -1,15 +1,15 @@
-"""Declared inputs and outputs in `dmw-process@2` (ADR-0032 D6; built provisionally,
+"""Declared inputs and outputs in `dmw-process@3` (ADR-0032 D6; built provisionally,
 awaiting acceptance). Pure.
 
 A step or Workflow version `wfdesc:hasInput` each input and `wfdesc:hasOutput` each output.
-Each is a `dmwp:Port` (a `p-plan:Variable`) typed `wfdesc:Input` or `wfdesc:Output`, with
+Each is a `dmwp:Parameter` (a `p-plan:Variable`) typed `wfdesc:Input` or `wfdesc:Output`, with
 its `dmwp:key`, a `dmwp:dataType` for each type it accepts or may give, the item classes a
 change set may hold (`dmwp:holds`) and the segment type it takes (`dmwp:segmentType`),
 `schema:multipleValues` true when one of its types takes many (D6), `dmwp:required` and
 `dmwp:defaultValue` for an input, and `dmwp:destination` for a Workflow input. The
-declarations are the one writer of these; a slot's port adds only its stored short name.
-An input or output has the IRI of the port of its name (`<version>/inputs/<name>`,
-`<version>/outputs/<name>`, a Workflow's `<version>/exports/<name>`), so a slot's port
+declarations are the one writer of these; a slot's parameter adds only its stored short
+name. An input or output has the IRI of the parameter of its name (`<version>/inputs/<name>`,
+`<version>/outputs/<name>`, a Workflow's `<version>/exports/<name>`), so a slot's parameter
 and its input are one node.
 Binding inputs are not `p-plan:hasInputVar`: that stays a slot's, whose required ones a
 Workflow must wire (PG-3).
@@ -64,19 +64,19 @@ def declaration_statements(
 ) -> Iterator[Statement]:
     """The statements of these inputs and outputs of the version `subject`."""
     for declaration in inputs:
-        port = subject.child("inputs", declaration.name)
-        yield subject, WFDESC["hasInput"], port
-        yield from _port(port, declaration.name, WFDESC["Input"], declaration.accepts)
-        yield port, DMWP.term("required"), _TRUE if declaration.required else _FALSE
+        parameter = subject.child("inputs", declaration.name)
+        yield subject, WFDESC["hasInput"], parameter
+        yield from _parameter(parameter, declaration.name, WFDESC["Input"], declaration.accepts)
+        yield parameter, DMWP.term("required"), _TRUE if declaration.required else _FALSE
         if declaration.default is not None:
             text = compact_json_text(declaration.default, sort_keys=True)
-            yield port, DMWP.term("defaultValue"), Literal(text)
+            yield parameter, DMWP.term("defaultValue"), Literal(text)
         if isinstance(declaration, WorkflowInputDeclaration):
-            yield port, DMWP.term("destination"), Literal(declaration.destination)
+            yield parameter, DMWP.term("destination"), Literal(declaration.destination)
     for output in outputs:
-        port = subject.child("exports" if outputs_are_exports else "outputs", output.name)
-        yield subject, WFDESC["hasOutput"], port
-        yield from _port(port, output.name, WFDESC["Output"], output.produces)
+        parameter = subject.child("exports" if outputs_are_exports else "outputs", output.name)
+        yield subject, WFDESC["hasOutput"], parameter
+        yield from _parameter(parameter, output.name, WFDESC["Output"], output.produces)
 
 
 def pinned_declaration_statements(
@@ -96,20 +96,20 @@ def pinned_declaration_statements(
             yield from _pinned_workflow(subject, reference, content, read, len(contents))
 
 
-def _port(
-    port: Iri, name: str, direction: Iri, references: tuple[TypeRef, ...]
+def _parameter(
+    parameter: Iri, name: str, direction: Iri, references: tuple[TypeRef, ...]
 ) -> Iterator[Statement]:
-    for class_ in (DMWP.term("Port"), P_PLAN["Variable"], direction):
-        yield port, RDF_TYPE, class_
-    yield port, DMWP.term("key"), Literal(name)
+    for class_ in (DMWP.term("Parameter"), P_PLAN["Variable"], direction):
+        yield parameter, RDF_TYPE, class_
+    yield parameter, DMWP.term("key"), Literal(name)
     for reference in references:
-        yield port, DMWP.term("dataType"), Iri(reference.type)
+        yield parameter, DMWP.term("dataType"), Iri(reference.type)
         for held in reference.holds:
-            yield port, DMWP.term("holds"), Iri(held)
+            yield parameter, DMWP.term("holds"), Iri(held)
         if reference.segment_type is not None:
-            yield port, DMWP.term("segmentType"), Literal(reference.segment_type)
+            yield parameter, DMWP.term("segmentType"), Literal(reference.segment_type)
     many = any(reference.many for reference in references)
-    yield port, SCHEMA["multipleValues"], _TRUE if many else _FALSE
+    yield parameter, SCHEMA["multipleValues"], _TRUE if many else _FALSE
 
 
 def _pinned_step(

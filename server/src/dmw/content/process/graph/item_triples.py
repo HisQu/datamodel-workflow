@@ -1,4 +1,4 @@
-"""The triples of one process item version in `dmw-process@2` (process-governance.md PG-1,
+"""The triples of one process item version in `dmw-process@3` (process-governance.md PG-1,
 PG-2). Pure: they depend only on the version (its reference and parsed content) and the IRI
 base, so they are cached per blob and a new commit rebuilds only changed items.
 
@@ -232,7 +232,7 @@ def _workflow(
         if isinstance(use, StepUse):
             _pin(triples, step_use, "runs", use.step, iris)
             for slot, binding in sorted(use.input_bindings.items()):
-                sink = _port(triples, step_use.child("inputs", slot), slot)
+                sink = _parameter(triples, step_use.child("inputs", slot), slot)
                 triples.add(step_use, P_PLAN["hasInputVar"], sink)
                 if binding.from_step == FORK_POINT_STEP:
                     continue  # bound to the fork point: no step of this Workflow produces it
@@ -245,11 +245,11 @@ def _workflow(
     for statement in declaration_statements(subject, workflow.declared_inputs or (), ()):
         triples.add(*statement)
     for name, export in sorted(workflow.exports.items()):
-        port = _port(triples, subject.child("exports", name), name)
-        triples.add(subject, DMWP.term("exports"), port)
+        exported = _parameter(triples, subject.child("exports", name), name)
+        triples.add(subject, DMWP.term("exports"), exported)
         producer = _step_use(subject, export.from_step)
         source = producer.child("outputs", export.part)
-        _data_link(triples, port.child("link"), source, port, export.part)
+        _data_link(triples, exported.child("link"), source, exported, export.part)
         triples.add(source, P_PLAN["isOutputVarOf"], producer)
     for entry in workflow.derived_from_thread_entries:
         triples.add(subject, PROV["wasDerivedFrom"], iris.thread_entry(entry))
@@ -266,27 +266,28 @@ def _step_use(workflow: Iri, key: str) -> Iri:
 
 def _data_link(triples: _Triples, link: Iri, source: Iri, sink: Iri, part: str) -> None:
     """A step use's input or a Workflow's export fed from an earlier step's output part."""
-    _port(triples, source, part)
+    _parameter(triples, source, part)
     triples.types(link, WFDESC["DataLink"])
     triples.add(link, WFDESC["hasSource"], source)
     triples.add(link, WFDESC["hasSink"], sink)
 
 
-def _port(
+def _parameter(
     triples: _Triples,
-    port: Iri,
+    parameter: Iri,
     name: str,
     value_kinds: Iterable[ValueKind] = (),
     *,
     required: bool | None = None,
 ) -> Iri:
-    triples.types(port, DMWP.term("Port"), P_PLAN["Variable"])
-    triples.add(port, DMWP.term("key"), Literal(name))
+    """An input or output definition; what fills it (a binding, a data link) is not one."""
+    triples.types(parameter, DMWP.term("Parameter"), P_PLAN["Variable"])
+    triples.add(parameter, DMWP.term("key"), Literal(name))
     for kind in value_kinds:
-        triples.add(port, DMWP.term("valueKind"), Literal(kind.value))
+        triples.add(parameter, DMWP.term("valueKind"), Literal(kind.value))
     if required is not None:
-        triples.add(port, DMWP.term("required"), _TRUE if required else _FALSE)
-    return port
+        triples.add(parameter, DMWP.term("required"), _TRUE if required else _FALSE)
+    return parameter
 
 
 def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris) -> None:
@@ -296,7 +297,7 @@ def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris
     for statement in declaration_statements(subject, declarations.inputs, declarations.outputs):
         triples.add(*statement)
     for name, slot in sorted(definition.slots().items()):
-        triples.add(subject, P_PLAN["hasInputVar"], _slot_port(triples, subject, name, slot))
+        triples.add(subject, P_PLAN["hasInputVar"], _slot_parameter(triples, subject, name, slot))
     match definition:
         case AgentStepDefinition():
             _pin(triples, subject, "usesPrompt", definition.prompt, iris)
@@ -335,14 +336,16 @@ def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris
                 )
 
 
-def _slot_port(triples: _Triples, subject: Iri, name: str, slot: InputSlot) -> Iri:
-    return _port(triples, subject.child("inputs", name), name, slot.accepts, required=slot.required)
+def _slot_parameter(triples: _Triples, subject: Iri, name: str, slot: InputSlot) -> Iri:
+    return _parameter(
+        triples, subject.child("inputs", name), name, slot.accepts, required=slot.required
+    )
 
 
 def _outputs(triples: _Triples, subject: Iri, parts: Mapping[str, frozenset[ValueKind]]) -> None:
     for name, kinds in sorted(parts.items()):
-        port = _port(triples, subject.child("outputs", name), name, sorted(kinds))
-        triples.add(subject, P_PLAN["hasOutputVar"], port)
+        output = _parameter(triples, subject.child("outputs", name), name, sorted(kinds))
+        triples.add(subject, P_PLAN["hasOutputVar"], output)
 
 
 def _proposals(triples: _Triples, subject: Iri, output: OutputContract) -> None:
@@ -434,14 +437,14 @@ def _tool(triples: _Triples, subject: Iri, tool: ToolContent) -> None:
     triples.add(subject, DMWP.term("runtime"), Literal(tool.runtime.value))
     triples.add(subject, DMWP.term("modelUse"), Literal(tool.model_use.value))
     for name, tool_input in sorted(tool.inputs.items()):
-        port = _port(
+        parameter = _parameter(
             triples,
             subject.child("inputs", name),
             name,
             tool_input.accepts,
             required=tool_input.required,
         )
-        triples.add(subject, P_PLAN["hasInputVar"], port)
+        triples.add(subject, P_PLAN["hasInputVar"], parameter)
     _outputs(
         triples, subject, {name: frozenset({output.kind}) for name, output in tool.outputs.items()}
     )

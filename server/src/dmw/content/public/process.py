@@ -91,6 +91,7 @@ from dmw.content.process.graph.dmw_vocabularies import (
     read_dmw_term,
     search_dmw_vocabularies,
 )
+from dmw.content.process.graph.vocabulary import PROCESS_VOCABULARY_VERSION
 from dmw.content.process.label_lists import Label, LabelListContent
 from dmw.content.process.prompts import (
     LiteralText,
@@ -222,6 +223,7 @@ __all__ = [
     "KEY_SEPARATOR",
     "MAXIMUM_LIBRARIES",
     "OUTPUT_DESTINATIONS",
+    "PROCESS_VOCABULARY_VERSION",
     "PROPOSED_CHANGE_SET_PART",
     "SELECTOR_MODELS",
     "SKILL_RENDERING",

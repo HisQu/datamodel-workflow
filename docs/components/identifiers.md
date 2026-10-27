@@ -160,7 +160,7 @@ Never use 301: caches keep it forever.
 ## Status
 
 - Built: the resolver at `/id` whatever the base; association and resolved IRIs from
-  `KnowledgeIris`; the `dmwp:` namespace and `dmw-process@2` (ADR-0021, GW-1).
+  `KnowledgeIris`; the `dmwp:` namespace and `dmw-process@3` (ADR-0021, GW-1).
 - Prepared, not opened: the w3id.org registration (`ids/hisqu/.htaccess` and `README.md`
   on a fork, checked with w3id's checker and its local Apache), and a branch of a fork of
   `HisQu/hisqu.github.io` that publishes `dmw-process@1` under `public/dmw/`; release 2

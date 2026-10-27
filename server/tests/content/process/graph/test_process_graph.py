@@ -25,7 +25,11 @@ from dmw.content.process.graph.process_graph import (
     change_context,
     process_graph,
 )
-from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
+from dmw.content.process.graph.vocabulary import (
+    DMWP,
+    PROCESS_NAMESPACE,
+    PROCESS_VOCABULARY_VERSION,
+)
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.process.selectors import ItemValueSelector
 from dmw.content.process.step_inputs import SelectorSource
@@ -366,7 +370,7 @@ def test_every_written_term_is_declared_and_every_declared_term_is_written() -> 
 @pytest.mark.asyncio
 async def test_the_graph_conforms_to_the_vocabulary_shapes(settings: DmwSettings) -> None:
     graph = _with_library()
-    vocabulary = RdfGraphSource(name="dmw-process@2", turtle=DMWP.turtle)
+    vocabulary = RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle)
     engine = build_check_engine(settings.data.checks)
     engine.start()
     try:
@@ -374,7 +378,9 @@ async def test_the_graph_conforms_to_the_vocabulary_shapes(settings: DmwSettings
             CheckRequest(
                 model=(vocabulary,),
                 data=(RdfGraphSource(name="process graph", turtle=graph),),
-                shapes_checks=(ShapesCheck("dmw-process@2", vocabulary, InferenceMode.NONE),),
+                shapes_checks=(
+                    ShapesCheck(PROCESS_VOCABULARY_VERSION, vocabulary, InferenceMode.NONE),
+                ),
                 competency_question_checks=(),
                 run_consistency_checks=False,
             )
