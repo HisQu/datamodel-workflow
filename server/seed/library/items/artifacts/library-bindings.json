@@ -2,7 +2,8 @@
   "content": {
     "libraries": {},
     "module": "library",
-    "roles": {}
+    "roles": {},
+    "starters": {"segmentation_rules": "01a17ad1-2147-702e-a8c0-f15bf4b9616f"}
   },
   "derived_from": [],
   "description": "Declares this project a library whose items read project data only by role.",

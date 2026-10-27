@@ -1,0 +1,41 @@
+{
+  "content": {
+    "body": {"ends_before": null, "starts_after": null},
+    "document_segment_type": "document",
+    "documents": {"split": "file"},
+    "file_suffixes": [".docx", ".htm", ".html", ".markdown", ".md", ".pdf", ".txt"],
+    "format": "dmw-text-segmentation/1",
+    "levels": [
+      {
+        "heading_level": 1,
+        "heading_segment_type": "heading",
+        "leading_segment_type": null,
+        "segment_type": "section",
+        "split": "headings"
+      },
+      {
+        "heading_level": 2,
+        "heading_segment_type": "heading",
+        "leading_segment_type": null,
+        "segment_type": "subsection",
+        "split": "headings"
+      },
+      {
+        "heading_level": 3,
+        "heading_segment_type": "heading",
+        "leading_segment_type": null,
+        "segment_type": "subsubsection",
+        "split": "headings"
+      },
+      {"segment_type": "paragraph", "split": "paragraphs"}
+    ],
+    "sizes": {"large_segment_characters": 20000, "small_segment_characters": 10}
+  },
+  "derived_from": [],
+  "description": "How imported text documents are cut into segments: Markdown headings of levels 1 to 3, then paragraphs.",
+  "format": "dmw-artifact/1",
+  "item_id": "01a17ad1-2147-702e-a8c0-f15bf4b9616f",
+  "media_type": "application/json",
+  "name": "Segmentation rules",
+  "schema": "dmw-text-segmentation/1"
+}

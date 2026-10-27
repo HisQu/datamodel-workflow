@@ -115,7 +115,7 @@ seed-mvp2-prepared email project="reports" *flags:
 text-corpus-prepare:
     uv run --no-project --python 3.13 scripts/text_corpus_prepare.py
 
-# Load the text-corpus starter (Ingest text documents, segmentation rules, Annotate a document) into a project; asks for the password.
+# Load the text-corpus starter: the DMW library first (Ingest text documents), then a project pinning it with its segmentation rules, Annotate a document and an empty corpus; asks for the password.
 seed-text-corpus email project="texts" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/text-corpus {{flags}}
 
@@ -125,9 +125,9 @@ rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")
 rg_work := local / "rg-import"
 rg_sample := "--per-volume " + rg_per_volume
 
-# Load the DMW library (generic process items, process shapes and questions) as a project of its own; asks for the password.
+# Load the DMW library (generic process items, process shapes and questions) as a project of its own, which every new project then pins (an administrator's email; built provisionally); asks for the password.
 seed-library email project="DMW library" *flags:
-    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/library {{flags}}
+    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/library --pin-into-new-projects {{flags}}
 
 # Load the RG project: the DMW library first, then RG's data and bindings pinning it, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
 seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)

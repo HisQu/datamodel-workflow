@@ -7,14 +7,26 @@ corpus, its segment types and its labels come from the team.
 
 ## What it holds
 
+The project pins the DMW library ([seed/library](../library/README.md), `seed.json`
+`libraries`), which holds the import: the Workflow **Ingest text documents**, its steps
+and the tool `convert_text_documents`. The library's Workflow reads the rules by the role
+`segmentation_rules`, and this project binds the role to its own rules, the way a project
+created in the app gets its copy of the library's starter rules (F16).
+
 | Item | What it is |
 |---|---|
-| Workflow **Ingest text documents** | Runs for each upload into the corpus (Dokumente, Importieren, Lokal) or each new commit of a connected repository: the reviewed tool `convert_text_documents` converts the files of that commit, staged for the run, following *Segmentation rules*, and proposes the documents as an import into the Thread's corpus (*Convert the documents*); a participant reads the counts, segment sizes and warnings (*Check the findings*); a curator of the corpus merges. |
+| Artifact **Text corpus bindings** | `dmw-bindings/1`: binds `segmentation_rules` to *Segmentation rules* and names the library's "Ingest text documents" as a Workflow the project runs. The loader pins the library's latest version. |
 | Artifact **Segmentation rules** | `dmw-text-segmentation/1` (schema in `tools/text-corpus`): how files become documents and documents become segments. Starts as the converter's defaults: Markdown headings of levels 1 to 3, then paragraphs. Change it through a change set to fit your documents. |
-| Tool **convert_text_documents** | A thin Python tool that pins `dmw-text-corpus` ([tools/text-corpus](../../../tools/text-corpus/README.md)) and the readers beneath it. |
 | Workflow **Annotate a document** | The generic NER step: the agent marks a document with the label list, a participant reviews the marks, the annotations are proposed as a change set. Start it on a document. |
 | Label list **Corpus labels** | A placeholder with one label (`person`). Replace it with your labels in a change set; *Annotate the document* names it by item ID and reads the newest version. |
 | Corpus **Text documents** | Empty, with segments taken from the input. |
+
+"Ingest text documents" runs for each upload into the corpus (Dokumente, Importieren,
+Lokal) or each new commit of a connected repository: the reviewed tool converts the files
+of that commit, staged for the run, following the bound rules, and proposes the documents
+as an import into the Thread's corpus (*Convert the documents*); a participant reads the
+counts, segment sizes and warnings (*Check the findings*); a curator of the corpus merges.
+`just seed-text-corpus` loads the library first.
 
 ## The connector side
 
@@ -43,6 +55,8 @@ After editing a definition, run from `server/`:
 uv run python seed/text-corpus/repin.py
 ```
 
-It keeps the definitions canonical and pinned, and writes *Segmentation rules* from the
-converter's `default_rules.json`. `server/tests/seed/test_text_corpus_seed.py` checks the
-items, the pins, the cross-item rules, the tool's version pin and the empty corpus.
+It runs the library's `repin.py` steps on this folder: it keeps the definitions canonical
+and pinned, and writes *Segmentation rules* from the converter's `default_rules.json`.
+`server/tests/seed/test_text_corpus_seed.py` checks the items, the pins, the cross-item
+rules, the library pin and the bound role, the library tool's version pin and the empty
+corpus.

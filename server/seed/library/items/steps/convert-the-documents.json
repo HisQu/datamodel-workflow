@@ -13,7 +13,7 @@
     },
     "rules": {
       "selector": {
-        "item": {"item": "01a157fb-c0ac-7c30-995f-0ec72669a809"},
+        "item": {"role": "segmentation_rules"},
         "kind": "item",
         "version": 1
       },

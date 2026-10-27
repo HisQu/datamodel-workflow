@@ -20,10 +20,11 @@ with a corpus imported through **Sources → Import documents**.
    copies the folder into the connector's workspace. It prints the path to give in step 5
    (`text-corpus/letters`) and the permission profile to choose (`text-corpus`).
    Restart `just connector-run` if it runs.
-3. **`just seed-text-corpus <your email>`**: project **texts** with the empty corpus
-   "Text documents", the Workflows "Ingest text documents" and "Annotate a document", the
-   artifact *Segmentation rules*, and the label list *Corpus labels*. A second project:
-   `just seed-text-corpus <email> letters`.
+3. **`just seed-text-corpus <your email>`**: loads the project **DMW library** first,
+   which holds the Workflow "Ingest text documents", then project **texts**, which pins
+   it, with the empty corpus "Text documents", the Workflow "Annotate a document", the
+   artifact *Segmentation rules* that its bindings give the library's Workflow, and the
+   label list *Corpus labels*. A second project: `just seed-text-corpus <email> letters`.
 4. **Check the segmentation rules** (Items → Artifacts → *Segmentation rules*). The
    defaults cut at Markdown headings (`#`, `##`, `###`, which HTML and DOCX headings
    become) and then into paragraphs. If your documents mark their parts differently,
