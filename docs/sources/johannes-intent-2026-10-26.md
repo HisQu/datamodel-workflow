@@ -861,3 +861,8 @@ On Q-OS-5, accepted examples as a signal:
 > you may want to take all with a grain of salt and file its findings and elvate decisions to me, like for modularity for systems and aligning better with industry standards. But w ll not bother now for the demo
 
 The assessment itself: `../reports/DMW component architecture assessment.md` (superseding synthesis), its notes in `../research_notes/DMW component architecture assessment/`, and the earlier `../reports/DMW reuse and effort assessment.md` as background.
+
+
+On the assessment's "how you could have saved time" table (GTA for provider loops, the official MCP SDK, generated API clients and validators, INCEpTION conditionally, Protégé and ROBOT, sssom-py and ro-crate-py):
+
+> All of these seem valid points to me, and especially the split brain stuff that we wanted to avoid come up a lot, we might want to do a full pass with a lot of SOL agents for all the components to elevate what can be trimmed down and made more component agnostic and overall performant and less duplicated and better System Design perspective made for industry standard software
