@@ -24547,9 +24547,9 @@ export interface operations {
     };
     search_library_api_projects__project_id__content_library_search_get: {
         parameters: {
-            query: {
-                /** @description DMW's search syntax, as the corpus search's. */
-                query: string;
+            query?: {
+                /** @description DMW's search syntax, as the corpus search's; blank lists the items of the kinds and content types named, by name. */
+                query?: string;
                 kinds?: components["schemas"]["ProjectItemKind"][] | null;
                 /** @description Artifact content types. */
                 schemas?: string[] | null;

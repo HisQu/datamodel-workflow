@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.process.discovery.library_search import search_items
+from dmw.content.process.discovery.library_search import list_items, search_items
 from dmw.content.process.discovery.ranking import rank_items
 from dmw.content.search.query import parse_search_query
 from dmw.content.services.context import in_worker_thread
@@ -57,11 +57,12 @@ class ProcessDiscoveryService:
         limit: int = 20,
     ) -> tuple[FoundItem, ...]:
         """The library search (F38): process items matching `query` in DMW's one search
-        syntax, optionally only of `kinds` and, for artifacts, of the content `schemas`."""
+        syntax, optionally only of `kinds` and, for artifacts, of the content `schemas`.
+        A blank query lists those items by name, so a filter by type works without words."""
         self._context.checked_page_size(limit)
         maximum = self._context.maximum_search_query_characters
         parsed = parse_search_query(query) if len(query) <= maximum else None
-        if parsed is None:
+        if parsed is None and (len(query) > maximum or query.strip()):
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 f"A search query has 1 to {maximum} characters and at least one word.",
@@ -75,6 +76,8 @@ class ProcessDiscoveryService:
             and (kinds is None or item.kind in kinds)
             and (schemas is None or item.details.get("schema") in schemas)
         )
+        if parsed is None:
+            return list_items(items, limit=limit)
         return search_items(parsed, query, items, limit=limit)
 
     async def usages(self, version: CollectionVersionRef, ref: str) -> tuple[ProcessUsage, ...]:

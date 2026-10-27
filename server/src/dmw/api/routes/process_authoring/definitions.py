@@ -86,7 +86,11 @@ class LibrarySearchBody(BaseModel):
 class LibrarySearchQuery(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    query: str = Field(min_length=1, description="DMW's search syntax, as the corpus search's.")
+    query: str = Field(
+        default="",
+        description="DMW's search syntax, as the corpus search's; blank lists the items of the "
+        "kinds and content types named, by name.",
+    )
     kinds: list[ProjectItemKind] | None = None
     schemas: list[str] | None = Field(default=None, description="Artifact content types.")
     limit: int = Field(default=20, ge=1, le=100)

@@ -27780,13 +27780,13 @@
             "schema": {"title": "Project Id", "type": "string"}
           },
           {
-            "description": "DMW's search syntax, as the corpus search's.",
+            "description": "DMW's search syntax, as the corpus search's; blank lists the items of the kinds and content types named, by name.",
             "in": "query",
             "name": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "description": "DMW's search syntax, as the corpus search's.",
-              "minLength": 1,
+              "default": "",
+              "description": "DMW's search syntax, as the corpus search's; blank lists the items of the kinds and content types named, by name.",
               "title": "Query",
               "type": "string"
             }

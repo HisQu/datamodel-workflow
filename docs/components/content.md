@@ -566,7 +566,8 @@ Light mode keeps the native path.
   Thread's corpus version through the same operation.
 - The library search (F38), `GET /projects/{project}/content/library/search?query=&kinds=&schemas=`,
   matches process items in the same syntax, in memory with the hit locator (fuzzy words in
-  both modes): artifacts by name, description and content, filtered by content type. The
+  both modes): artifacts by name, description and content, filtered by content type. A blank
+  query lists the items of the kinds and types named, by name (each with its type). The
   similarity ranking `process_discovery.find`, for reuse and duplicates, is unchanged.
 - Light mode's common-term fix: the rank is taken in the FTS5 table before any join (no
   `USE TEMP B-TREE FOR ORDER BY`), the version is checked by primary key for the page only,

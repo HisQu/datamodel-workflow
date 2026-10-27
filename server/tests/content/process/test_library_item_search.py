@@ -97,6 +97,13 @@ async def test_the_library_search_filters_by_kind_and_content_type(
     assert sorted(hit.item.name for hit in every) == ["Harbour terms"]  # "quay" as a word
     assert [hit.item.name for hit in glossaries] == ["Harbour terms"]
     assert steps == ()
-    with pytest.raises(DmwError) as empty:
-        await discovery.search(version, "  ")
-    assert empty.value.code is ErrorCode.INVALID_VALUE
+    listed = await discovery.search(version, "  ", kinds=[ProjectItemKind.ARTIFACT])
+    typed = await discovery.search(version, "", schemas=["markdown"])
+    assert [(hit.item.name, hit.item.details["schema"]) for hit in listed] == [
+        ("Harbour guide", "markdown"),
+        ("Harbour terms", "fictional-glossary"),
+    ]
+    assert [hit.item.name for hit in typed] == ["Harbour guide"]
+    with pytest.raises(DmwError) as no_word:
+        await discovery.search(version, '""')
+    assert no_word.value.code is ErrorCode.INVALID_VALUE

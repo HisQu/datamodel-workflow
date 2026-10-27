@@ -51,3 +51,9 @@ def search_items(
         found.append(FoundItem(item, score, text_snippet(query, item.text) if item.text else None))
     found.sort(key=lambda hit: (-hit.score, hit.item.name.casefold(), str(hit.item.reference)))
     return tuple(found[:limit])
+
+
+def list_items(items: Iterable[DiscoverableItem], *, limit: int) -> tuple[FoundItem, ...]:
+    """Every item, by name, then reference: the library search without words."""
+    ordered = sorted(items, key=lambda item: (item.name.casefold(), str(item.reference)))
+    return tuple(FoundItem(item, 0.0, None) for item in ordered[:limit])
