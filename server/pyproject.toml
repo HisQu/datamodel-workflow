@@ -356,39 +356,27 @@ ignore_imports = ["dmw.kernel.persistence.mongo -> pymongo"]
 
 [[tool.importlinter.contracts]]
 id = "storage-behind-record-ports"
-name = "Domain and service code reach stored records only through their module's record ports"
+name = "Only persistence adapters and composition roots use the Mongo driver or the kernel's Mongo helpers"
 type = "forbidden"
-source_modules = [
-    "dmw.accounts.domain",
-    "dmw.accounts.services",
-    "dmw.accounts.external_connections.service",
-    "dmw.accounts.external_connections.credentials",
-    "dmw.accounts.external_connections.leases",
-    "dmw.content.domain",
-    "dmw.content.services",
-    "dmw.threads.domain",
-    "dmw.threads.services",
-    "dmw.threads.batches.domain",
-    "dmw.threads.batches.services",
-    "dmw.threads.memories.domain",
-    "dmw.threads.memories.services",
-    "dmw.threads.server_keys.service",
-    "dmw.data.knowledge.domain",
-    "dmw.data.knowledge.graphs",
-    "dmw.data.knowledge.services",
-    "dmw.data.knowledge.companion_admissions.models",
-    "dmw.data.knowledge.companion_admissions.service",
-    "dmw.data.knowledge.researchspace.domain",
-    "dmw.data.knowledge.researchspace.service",
-]
+source_modules = ["dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.seeding"]
 forbidden_modules = ["pymongo", "bson", "dmw.kernel.persistence"]
 allow_indirect_imports = true
-# A module's composition root builds its record adapters from the connection; it stays.
-# The rest is a ratchet baseline (AGENTS.md, ratchet-baselines): it only shrinks.
+# Adapters and composition roots stay allowed. The rest is a ratchet baseline
+# (AGENTS.md, ratchet-baselines): it only shrinks.
 ignore_imports = [
-    # Composition roots, like data.knowledge.module outside these sources.
+    # Persistence adapters.
+    "dmw.**.persistence.** -> dmw.kernel.persistence.**",
+    "dmw.accounts.external_connections.records -> dmw.kernel.persistence.**",
+    "dmw.content.search.mongo_corpus_search -> dmw.kernel.persistence.**",
+    "dmw.threads.server_keys.records -> dmw.kernel.persistence.**",
+    # Composition roots: they build the adapters from the connection.
     "dmw.accounts.services.module -> dmw.kernel.persistence.ports",
     "dmw.content.services.module -> dmw.kernel.persistence.ports",
+    "dmw.data.module -> dmw.kernel.persistence.ports",
+    "dmw.data.knowledge.module -> dmw.kernel.persistence.ports",
+    "dmw.threads.module -> dmw.kernel.persistence.ports",
+    "dmw.threads.batches -> dmw.kernel.persistence.ports",
+    "dmw.threads.memories -> dmw.kernel.persistence.ports",
     # MONGO-02: A's repositories return the kernel's InsertOutcome; the next slice names it.
     "dmw.accounts.services.connector_pairing -> dmw.kernel.persistence.documents",
     "dmw.accounts.services.curators -> dmw.kernel.persistence.documents",
@@ -399,8 +387,10 @@ ignore_imports = [
     "dmw.accounts.services.members -> dmw.kernel.persistence.documents",
     "dmw.accounts.services.projects -> dmw.kernel.persistence.documents",
     "dmw.accounts.services.registration -> dmw.kernel.persistence.documents",
-    # MONGO-04: the server-key records return InsertOutcome; the next slice names it.
+    # MONGO-04: server keys return InsertOutcome, and their hosts service builds its own
+    # records from the connection; the next slice injects named ones.
     "dmw.threads.server_keys.service -> dmw.kernel.persistence.documents",
+    "dmw.threads.server_keys.hosts -> dmw.kernel.persistence.ports",
     # MONGO-03: C's log, Thread and import records return InsertOutcome; phase 1 reshapes C.
     "dmw.threads.services.thread_actions.imports -> dmw.kernel.persistence.documents",
     "dmw.threads.services.thread_actions.thread_starts -> dmw.kernel.persistence.documents",
