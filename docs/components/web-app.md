@@ -443,3 +443,36 @@ removes the sites, and the check fails on a row that is clean.
 - every start path opens the preparation view and submits once;
 - a focused segment stays the subject;
 - an import opens the existing update Thread.
+
+## As built: work in Threads, the web side (ADR-0031 D2, D4, D5; memories-threads, 2026-10-27)
+
+Johannes accepted ADR-0031 and WA-10 to WA-13 on 27 Oct. The top bar keeps F19's four pages:
+Documents, Threads, Workflows and Data model.
+
+- **Reviews (D4).** A waiting `review_change_set` step's view is the change set's review
+  (`features/reviews/page/ReviewWorkspace.tsx`, the former page, unchanged inside). Module B's
+  decide and merge routes answer through that step (P3), so the decision is the step's answer.
+  `/reviews/<id>` hands an open change set with an owning step over to
+  `/threads/<id>?step=<key>`. A decided one, or one made outside any Workflow, is shown at its
+  address with no navigation entry. That second case is transitional: it goes once ensured
+  review Threads cover the API, companion apps and imports. The Threads page is the inbox,
+  CU-10's sections with "Waiting for you" first. The sidebar repeats "Waiting for you", and the
+  inbox badge sits on Threads. The Reviews page, its sidebar and `/reviews` go.
+- **Edits (D2).** Edit's "by hand" starts a Thread of the Workflow the library marks
+  `purpose: edit_item`, and asks its first step with the item's `VersionRef`. The step's view
+  is the item's form (`ItemEditForm`, shared with the item's edit page). `AddToChangeSet`
+  answers the step with the change set it saved, through a small context
+  (`processAuthoring/draft/changeSetStep.ts`). Without such a Workflow, the form opens on its
+  own page, as before (transitional). Terms, prompts and skills don't have their step view yet.
+- **Memories (D5).** "Keep as memory" prepares "Keep a memory" beside its Thread (WA-11, no
+  modal). Start makes the memory's own Thread and asks its keep step with `passages` (JSON text,
+  `features/memories/keep/passageInput.ts`, a seam until ADR-0032's open types) and `origin`.
+  The keep form and the memory review (Confirm or Discard, also for approvers who are not the
+  host) are step views. A Thread lists the memories kept from it, editable in place, each
+  linked to its own Thread. The Memories page goes; "My memories" stays in the profile (WA-8).
+  The person's own memory policy is in the profile; who may keep, edit and approve project
+  memories, and the project-memory policy, are in the project's settings (built
+  provisionally, awaiting acceptance).
+- **Not yet:** the Threads list's filter by kind; the Workflow view's "memories its runs
+  used" (no server data); a Thread's sub-inbox beyond its current step (a Workflow has one
+  waiting step at a time).
