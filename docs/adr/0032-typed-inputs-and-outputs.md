@@ -1,21 +1,23 @@
 # ADR-0032: Steps and Workflows declare typed inputs and outputs in the process vocabulary
 
-- Status: Proposed, to be revised (Johannes, 2026-10-27, morning): the fixed set of kinds is too
-  strict. Data types are open and defined in DMW's own ontology and vocabulary; anything a step
-  produces or takes can be a type, with single or multiple cardinality; Workflows and steps are
-  items, so data types too
-  ([his words](../sources/johannes-intent-2026-10-26.md#accepting-the-adrs-the-safety-questions-memories-and-libgit2-27-oct-morning)).
-  Revised the same morning for his review: D1 and D6 are rewritten; D2 to D5 and D7 keep their
-  decisions with the new type references. The first draft's D1 to D3 and D7 were built
-  provisionally overnight (P4); this revision is built provisionally on top of them, awaiting
-  acceptance. W-7's option B is accepted (see Consequences).
+- Status: Proposed, built provisionally, awaiting acceptance. Johannes answered Q1, Q2 and Q4
+  with yes on 27 Oct, afternoon ([his words](../sources/johannes-intent-2026-10-26.md#adr-0032s-four-questions-transactions-github-the-connector-avatars-27-oct-afternoon)), agreed to Q3 and approved the type-tooling
+  plan on 27 Oct, late afternoon ([his words](../sources/johannes-intent-2026-10-26.md#his-answers-to-the-eight-decisions-27-oct-late-afternoon)). This revision writes those answers in,
+  takes the type-tooling research's R1 to R9 as the design (D8, D9 and the R map below), and
+  decides item subtypes with option B (D10), a Workflow or a Thread as an input (D11) and
+  editing a Workflow in a Thread (D12). History: the first draft's closed set of kinds was
+  rejected on 27 Oct, morning ([his words](../sources/johannes-intent-2026-10-26.md#accepting-the-adrs-the-safety-questions-memories-and-libgit2-27-oct-morning));
+  the morning revision (D1, D6) and its build (P4, types-ontology) stand. W-7's option B is
+  accepted on its own (see Consequences).
 - Date: 2026-10-27
 - Decider: Johannes
 - Requirements: FR-WF-1, FR-WF-2, FR-WF-5, FR-WF-6, FR-THREAD-5 ([requirements](../requirements.md)).
 - Decisions: [F28](../decisions-frontend.md#f28--starting-a-workflow-inputs-decide-what-can-start-and-the-form-follows-them)
   (the core), and F21 (pinned tool arguments), F31 (generated inputs), F32 (a model as an input),
   F33 (swap a step for one with the same input and output), F36, F37 (matching Workflows),
-  F40 (port types).
+  F40 (port types), F61 (an input card's type).
+- Research: types-tooling report, `.local/ux-review/types-tooling/report.md` (R1 to R9, 27 Oct,
+  Sol): open types, parent views and model-aware skills in nine comparable tools.
 - Amends: [workflows.md](../components/workflows.md) W-4, W-6 and W-7; [processes.md](../components/processes.md)
   P-2 and P-18; [process-governance.md](../components/process-governance.md) PG-1 and PG-3, under
   [ADR-0021](0021-the-process-library-is-a-governed-data-model.md). Builds on
@@ -35,6 +37,20 @@ kinds is a bit strict … anything that is a product can be a type or anything t
 can be a type and types can be singles or multiples of cardinality, i would like this encoded in
 the DMWs own ontology and vocabulary. Workflows or steps are also types of items they are data
 too and be defined in the ontology … We need to be consequent on that."
+
+On the four questions (27 Oct, afternoon): Q1 "yes, and we shoudl follow industry standard here
+where possible and make design fleixble, modular for the components in use"; Q2 "yes, annual
+report in my view is a type of document, so some sort of subclass of that, we can use the
+underlying ontology to have those classes be the guidance, so if no specific view for some input
+exists we can still wire the above class input for that when necessary until the respective
+element gets designed. But we must make sure that DMW expanding skills know of the underlying
+datamodel and also can design all the necessary tooling to integrate into the DMW"; Q4 "yes ofc,
+the ontology is used exactly for this". On Q3 he first asked to discuss: "A workflow run is a
+thread that's also something that can be taken as data but we must make sure that provenance is
+clean and we don't allow mutating existing stuff". Then, late afternoon: "Ok agree we have edits
+for workflows being an exception? I am unsure here how would actually a workflow be an item
+thats edited in a thread, does that make sense? Should we model that? It would be the only
+exception kind of" ([his words](../sources/johannes-intent-2026-10-26.md#his-answers-to-the-eight-decisions-27-oct-late-afternoon)).
 
 What exists:
 
@@ -124,6 +140,74 @@ Option A.
   `compatible_processes` and `prepare` keep their contracts and read the hierarchy once per
   pinned closure.
 
+- **D8 · A type without a view of its own is shown with its nearest ancestor's (R2).** Johannes's
+  Q2: "if no specific view for some input exists we can still wire the above class input".
+  - The order is: the type's own view, else the most specific ancestor with a view, else its
+    base's view. Module B gives each input's types with their lineage from the same pinned
+    closure the input is fitted in (`TypeModel.lineage`: each class with every class it
+    extends). The web app owns the views and the choice (`features/workflows/presentation/`);
+    it walks no subclass chain of its own.
+  - Views are registered by the class they were built for and by what they do: enter a value
+    (`edit`), choose one (`pick`), show what fills an input (`inspect`).
+  - Several nearest ancestors with a view, none extending another (multiple inheritance), take
+    an explicit preference for the type, else the base's view; never the registry's order.
+  - A view never widens an input. A plain `Document` does not fill an `ex:AnnualReport` input
+    because the Document view can show one; what fits stays D7's. The card says so: "Shown as
+    Document; only Annual report fits". A picker offers the item kinds module B says may fill
+    the input.
+  - An editor keeps what it does not edit, and the server checks the whole value when it is
+    saved. A view saves by answering its step (ADR-0031 D2), never behind it.
+- **D9 · One bounded read of a type as the pinned closure has it (R5).** Johannes's Q2: "DMW
+  expanding skills know of the underlying datamodel".
+  - `read_data_type` (MCP; the endpoint's `read_<noun>` names) returns a type's status, labels
+    and definition, its ancestors, its base and how values of it are held, the step and
+    Workflow ports it fills or that give it, each port with all its alternatives and its
+    version (and a tool step's tool), and how to propose an extension. Lists are bounded and
+    give their totals.
+  - Module B builds it (`TypeContractService`) from the existing owners: the type model, D7's
+    fit rules, the step and Workflow listings and the vocabulary index. The MCP endpoint only
+    carries it. It reads the Thread's content version and the library versions that version
+    pins, and names every module version it read.
+  - `read_dmw_term` stays the read of DMW's core vocabularies alone; it reads no project or
+    library module (mcp-endpoint.md, DMW vocabularies).
+  - The core is in code (ADR-0029 V-c), so a Thread reads the server's core. A Thread does not
+    record the core version it started with, so a server upgrade during a run changes it. A
+    known limit, not solved here.
+- **D10 · Every item kind that can be an input may declare a project subclass (option B).**
+  P-18's `types` extends from Workflows and steps to every kind a step can take: prompts,
+  tools, skills, artifacts, label lists and the RDF item kinds. Each type reaches the item's
+  kind class (`ex:CorpusDescription ⊑ dmwp:Artifact`). A card then reads "Corpus description",
+  not "Artifact" (F61). An item version's classes are its kind's class and its `types`; an
+  input of a subtype is filled by a version that carries it, read from the version (D7).
+  Until the formats carry the field, cards show the kind's class (option A, step-and-cards).
+- **D11 · A Workflow or a Thread given as an input is an unchangeable, versioned value (Q3).** A
+  step reads it as data: a Workflow version, or a Thread up to an exact entry. Nothing a step
+  does changes it. Running it is not reading it: that needs an explicit step that starts a
+  new run, with its own Thread and provenance naming the version it ran. That step kind is not
+  built in the MVP. In the MVP, a Workflow's sub-workflows run as groups on its main line (W-7,
+  flattening), the only way one Workflow runs another.
+- **D12 · Editing a Workflow in a Thread is no exception.** His question: "how would actually a
+  workflow be an item thats edited in a thread … Should we model that?" It is modelled already,
+  as for every item. "Edit" opens an edit Thread (ADR-0031 D2). Its person step's view is the
+  Workflow editor, and saving answers the step with a change set that proposes a new version;
+  review follows. The old version never changes. A run, a Thread or a Workflow that pinned it
+  keeps it until someone moves the pin. A Workflow is read, versioned and proposed like a
+  prompt or an artifact; only running one is special, and that is D11's explicit step.
+
+### The type-tooling plan (R1 to R9)
+
+| R | What | Owner | Here |
+|---|---|---|---|
+| R1 | Open classes over a few runtime bases, cardinality on the port, one fit rule | B | D1, D2, D6, D7 |
+| R2 | A type's view: its own, its nearest ancestor's, its base's; never widen an input | web app (views, choice); B (lineage) | D8, built provisionally |
+| R3 | Forms from schemas, shapes and port declarations, composed from existing controls | B (descriptors); web app (controls) | later; needs a descriptor format |
+| R4 | Conversions and integrations as pinned typed tools, steps and Workflows, visible and recorded | B (definitions); C (runs); connector (item tools) | D7, D11; no silent coercion |
+| R5 | One bounded read of a type from the pinned closure | B; MCP as transport | D9, built provisionally |
+| R6 | Pinned, model-aware authoring skills that name the reads | B's skills owner, library curators | the `vocabulary-extension` skill, fixed by the library package |
+| R7 | Agents draft types, schemas, wrappers and steps from the contract; review decides | B and library curators; code owners for new bases or views | D9's extension rules |
+| R8 | Authoring, editing, review and effects stay Thread steps | C (log); B and D (state); A (permissions) | ADR-0026, ADR-0031, D12 |
+| R9 | Native RDF and a cached subclass index; LinkML optional at authoring time | B | `TypeModel`, cached per pinned closure |
+
 ## Consequences
 
 - One type system serves steps, Workflows, items, memories, search results, releases and
@@ -136,7 +220,8 @@ Option A.
   reference (`annotations` → `Annotation`, many). A later format version may let tools name
   project types directly.
 - P-18 is amended: `types` may name classes from the pinned closure, not only the project's own
-  model (ADR-0032-Q2).
+  model (Q2, yes), and every kind that can be an input may carry them (D10). Neither is built
+  yet: `types` is checked against the project's own model, and only Workflows and steps have it.
 - The three other fit checks (Workflow wiring, tool steps, tool turns) and the web app's port
   check move onto D7's rule in a follow-up; until then they keep their own rules, which agree for
   every stored short name.
@@ -147,9 +232,9 @@ Option A.
   `graph: process` header for ontology modules (ADR-0029), and type references in the tool and
   slot formats follow after acceptance. Two known gaps follow with them: a port writes its
   cardinality once, so a port whose alternatives differ in cardinality or facets needs one node
-  per alternative; and an item input of a project subtype is filled by a version at hand, not
-  yet by a version reference typed into a form, which needs the service to read the version's
-  classes.
+  per alternative. The morning revision's second gap is closed (27 Oct, late afternoon): an
+  item value fills an input of a project subtype by the classes of its version, which the
+  server reads itself for a reference picked or typed in (`_fits_item`, `picked_reference`).
 - **Built provisionally, awaiting acceptance (Johannes, 27 Oct, point 8):** D4's order
   extended by wiring. A default fills a wired input whose step gave nothing. An input a step
   that has not run will fill reads "Filled by ‹step› when it runs", and the step waits for
@@ -163,21 +248,32 @@ Option A.
   [his words](../sources/johannes-intent-2026-10-27-frontend.md)).
   The rest of this ADR keeps its own status.
 
+- **Built provisionally, awaiting acceptance (27 Oct, late afternoon):** D8 (the lineage and
+  item kinds on each planned input, the web app's view registry and choice), D9
+  (`read_data_type`) and the item fit by its version's classes. His acceptance case, an annual
+  report shown with the Document view, is a test and a screenshot in English and German.
+- Found while building D8's "an editor keeps what it does not edit": the Workflow editor
+  dropped a Workflow's lifecycle, declared inputs and purpose when it saved. Fixed with D8.
+
 ## Questions for Johannes
+
+Answered; kept for the record.
 
 - **ADR-0032-Q1 · Cardinality.** May one value fill a "many" input as a list of one (as in
   Galaxy), while many values never fill a single input, so "for each" stays a batch's job?
-  *Recommended: yes.*
+  *Recommended: yes.* **Answered yes** (27 Oct, afternoon), following industry practice.
 - **ADR-0032-Q2 · Library types.** May an item claim a type defined in a pinned library,
   including the DMW library's own namespace, with only the core `dmwp:` terms forbidden? P-18
   forbids every DMW namespace today. *Recommended: yes; otherwise a library step can't take the
-  review Workflow a project provides.*
+  review Workflow a project provides.* **Answered yes** (27 Oct, afternoon), with the annual
+  report as a Document subclass, parent views (D8) and model-aware skills (D9).
 - **ADR-0032-Q3 · A Workflow as input.** In the MVP, a Workflow or step given as an input is
   data: the step reads its content, like any item. Running it is a later step-kind decision.
-  *Recommended: data now.*
+  *Recommended: data now.* **Agreed** (27 Oct, late afternoon): D11; his question on editing
+  a Workflow in a Thread is D12.
 - **ADR-0032-Q4 · Subtypes of documents and segments.** May a step declare a project subtype of
   `Document` or `Segment` before documents carry classes, with "no document carries this type
-  yet" as the reason? *Recommended: yes.*
+  yet" as the reason? *Recommended: yes.* **Answered yes** (27 Oct, afternoon).
 
 ## Synthesis
 
@@ -189,3 +285,8 @@ classes rather than XSD datatypes, and no `schema:additionalType` alignment for 
 Rejected: Astra's separate stored-format layer for declarations (no stored file uses the first
 draft's format) and the `graph: process` header as a prerequisite (classes that don't reach
 `dmwp:Data` are ignored, so domain modules can't leak types).
+
+The revision of 27 Oct, late afternoon, follows the types-tooling research (R1 to R9): CWL's
+split of carrier and format, Galaxy's inherited display applications, Wikibase's fallback to a
+value type's formatter, and ResearchSpace's and Page Forms' configured views. None of the tools
+defines a nearest-ancestor view rule with a tie policy, so D8 states its own.
