@@ -97,7 +97,7 @@ fits. DMW adds terms only where none does.
 | `dmwp:Prompt`, `dmwp:Skill`, `dmwp:Artifact`, `dmwp:LabelList` | those versions | `schema:CreativeWork` |
 | `dmwp:Tool` | a tool version | `schema:SoftwareSourceCode`, `wfdesc:ProcessImplementation` |
 | `dmwp:Cookbook` | a cookbook version | `prov:Collection` |
-| `dmwp:Bindings`, `dmwp:Role` | PG-5 | `prov:Entity`; `prov:Role` |
+| `dmwp:Bindings`, `dmwp:Role` ("project data role": the role in which a step execution uses a project item, a PROV qualified usage; not a permission) | PG-5 | `prov:Entity`; `prov:Role` |
 | `dmwp:Parameter` ("input or output") | an input or output definition: an input slot, tool input, output part, export, or declared input or output; what fills it (a `Binding`, a data link) is not one | `p-plan:Variable`, `bioschemas:FormalParameter` |
 | `dmwp:Library`, `dmwp:Project` (⊑ `dmwp:Module`) | the collections items live in | none |
 | `dmwp:OntologyModule`, `dmwp:ShapesGraph`, `dmwp:CompetencyQuestion` | data items that steps bind and steps propose | `prov:Entity` |

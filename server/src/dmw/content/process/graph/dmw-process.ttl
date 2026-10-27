@@ -32,7 +32,7 @@
     owl:priorVersion <https://w3id.org/hisqu/dmw/process/2> ;
     dcterms:modified "2026-10-28"^^xsd:date ;
     skos:changeNote "Release 2: open data types under dmwp:Data, and declared inputs and outputs of steps and Workflows (ADR-0032)."@en ,
-        "Release 3: dmwp:Port becomes dmwp:Parameter, an input or output definition under p-plan:Variable and bioschemas:FormalParameter (V1)."@en ;
+        "Release 3: dmwp:Port becomes dmwp:Parameter, an input or output definition under p-plan:Variable and bioschemas:FormalParameter (V1); dmwp:Role is the project data role of PROV qualified usage (V3)."@en ;
     rdfs:label "DMW process vocabulary" ;
     rdfs:comment "The kinds of DMW process items and their relations, aligned with PROV-O, P-Plan, wfdesc and schema.org." .
 
@@ -96,7 +96,8 @@ dmwp:AnnotationSet a owl:Class ;
 
 dmwp:Role a owl:Class ;
     rdfs:subClassOf prov:Role ;
-    rdfs:comment "A named data slot a library item reads; a project's bindings fill it with one of its items." .
+    rdfs:label "project data role"@en , "Projektdatenrolle"@de ;
+    rdfs:comment "The role in which a step execution uses a project item, as a PROV qualified usage records it (prov:hadRole): a named data slot a library item reads, such as an annotation guideline, that a project's bindings fill with one of its items. Not a permission such as curator." .
 
 dmwp:Binding a owl:Class ;
     rdfs:comment "How one placeholder or tool input is filled by a selector." .
