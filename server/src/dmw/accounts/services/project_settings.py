@@ -198,13 +198,8 @@ class ProjectSettingsService:
     async def in_force_everywhere(self) -> dict[ProjectId, ProjectSettings]:
         """Every project's rules now, for an installation-wide reader such as ResearchSpace's
         composition (knowledge-data.md K-13)."""
-        installation = await self._installed.current()
         return {
-            project.id: self._rules_in_force.from_records(
-                project.id,
-                await self._storage.permission_events.settings_records(project.id),
-                installation,
-            )
+            project.id: await self._rules_in_force.of(project.id)
             for project in await self._storage.projects.list_by_ids(None)
         }
 

@@ -32,12 +32,11 @@ class RulesInForce:
         self._installed = installed
 
     async def of(self, project_id: ProjectId) -> ProjectSettings:
-        """The project's rules now. The caller has checked access to the project."""
-        return self.from_records(
-            project_id,
-            await self._permission_events.settings_records(project_id),
-            await self._installed.current(),
-        )
+        """The project's rules now, read as one record. The caller has checked access to
+        the project."""
+        settings = await self._permission_events.settings_in_force(project_id, self._clock.now())
+        # A project whose first record failed to write has the installation's defaults.
+        return settings if settings is not None else (await self._installed.current()).new_projects
 
     def from_records(
         self,
@@ -45,7 +44,7 @@ class RulesInForce:
         records: list[PermissionEvent],
         installation: InstallationSettings,
     ) -> ProjectSettings:
-        """The rules now, from the project's records already read."""
+        """The rules now, from the project's records already read for their history."""
         settings = project_settings_at(project_id, records, self._clock.now())
         # A project whose first record failed to write has the installation's defaults.
         return settings if settings is not None else installation.new_projects

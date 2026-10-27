@@ -7,8 +7,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from dmw.accounts.domain.installation_settings import InstallationSettingsRecord
     from dmw.accounts.domain.permission_history import AccountStateChange, PermissionEvent
+    from dmw.accounts.domain.project_settings import ProjectSettings
     from dmw.kernel.ids import ProjectId, UserId
 
 
@@ -22,7 +25,15 @@ class PermissionEventRecords(Protocol):
         ...
 
     async def settings_records(self, project_id: ProjectId) -> list[PermissionEvent]:
-        """The project's rule records (ST-1) in recorded order."""
+        """The project's rule records (ST-1) in recorded order: its history."""
+        ...
+
+    async def settings_in_force(
+        self, project_id: ProjectId, at: datetime
+    ) -> ProjectSettings | None:
+        """The project's rules as of `at`: those of its last record, in recorded order, made
+        at or before `at`, as `project_settings_at` folds the history. None before its first
+        record. Reads that one record, not the history."""
         ...
 
     async def insert_installation_settings(self, record: InstallationSettingsRecord) -> None:

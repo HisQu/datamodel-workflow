@@ -18,7 +18,11 @@ from dmw.accounts.domain.permission_history import (
     PermissionChange,
     PermissionEvent,
 )
-from dmw.accounts.domain.project_settings import ProjectRuleName, ProjectSettingsChange
+from dmw.accounts.domain.project_settings import (
+    ProjectRuleName,
+    ProjectSettings,
+    ProjectSettingsChange,
+)
 from dmw.accounts.domain.projects import CurationScope, ProjectRole
 from dmw.accounts.domain.users import AccountState
 from dmw.accounts.domain.values import ItemKindName
@@ -182,6 +186,24 @@ class PermissionEventRepository:
             limit=None,
         )
         return [_event_from(document) for document in documents]
+
+    async def settings_in_force(
+        self, project_id: ProjectId, at: datetime
+    ) -> ProjectSettings | None:
+        documents = await self._collection.find_many(
+            {
+                "project_id": project_id.value,
+                "change": PermissionChange.PROJECT_SETTINGS_CHANGED.value,
+                "at": {"$lte": at},
+                "settings": {"$ne": None},
+            },
+            sort=(("_id", SortDirection.DESCENDING),),
+            limit=1,
+        )
+        stored = _PermissionEventDocument.from_document(documents[0]) if documents else None
+        return (
+            stored.settings.domain() if stored is not None and stored.settings is not None else None
+        )
 
     async def insert_installation_settings(self, record: InstallationSettingsRecord) -> None:
         event = InstallationSettingsEvent(
