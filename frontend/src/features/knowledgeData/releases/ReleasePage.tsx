@@ -88,7 +88,7 @@ function VersionList({ data, onPublished }: { data: ReleasePageData; onPublished
   const { t, i18n } = useTranslation();
   const { dataset } = data;
   const people = useMemberNames(dataset.projectId);
-  const canRelease = chosenProjectPermits(useProjects(), "propose_change");
+  const canRelease = chosenProjectPermits(useProjects(), "make_release");
   if (dataset.versions.length === 0) {
     return <p className="app-text-muted text-sm">{t("data.dataset.noVersions")}</p>;
   }

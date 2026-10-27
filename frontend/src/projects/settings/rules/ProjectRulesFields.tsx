@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { PROJECT_ROLE_CHOICES, type ProjectRole, type ProjectSummary } from "../../../api/projectsApi";
 import { SELF_MERGE_VALUES, type ProjectRules, type SelfMerge } from "../../../api/settingsApi";
 import Field from "../../../ui/forms/Field";
+import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { ruleName } from "../settingsTexts";
@@ -24,14 +25,20 @@ interface ProjectRulesFieldsProps {
 /**
  * A project's rules (accounts.md ST-1): the role new members join with, who may merge their
  * own change per kind of change and role (ADR-0028), personal skills in shared Threads
- * (J-2), publishing releases to the installation's ResearchSpace (F5, module D applies it), and
- * which projects may pin it as a library (JD-2). The project's settings and the installation's
+ * (J-2), publishing releases to the installation's ResearchSpace (F5, module D applies it), which
+ * roles may make releases (F17, built provisionally), and which projects may pin it as a library
+ * (JD-2). The project's settings and the installation's
  * defaults for new projects use it.
  */
 export default function ProjectRulesFields({ rules, pinningChoices, onChange }: ProjectRulesFieldsProps) {
   const { t } = useTranslation();
   const roleName = (role: ProjectRole) => t(`permissionHistory.roles.${role}`);
   const selfMergeName = (value: SelfMerge) => t(`projects.settings.selfMerge.${value}`);
+
+  const toggleReleaseRole = (role: ProjectRole, allowed: boolean) => {
+    const others = rules.releaseRoles.filter((candidate) => candidate !== role);
+    onChange?.({ ...rules, releaseRoles: allowed ? [...others, role] : others });
+  };
 
   const setMergeValue = (kind: string, role: "contributor" | "projectAdministrator", value: SelfMerge) => {
     const rule = rules.mergeRules[kind];
@@ -106,6 +113,16 @@ export default function ProjectRulesFields({ rules, pinningChoices, onChange }: 
         </OptionLabel>
         <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.publishToResearchSpaceHint")}</p>
       </div>
+
+      <FieldGroup legend={ruleName(t, "release_roles")} hint={t("projects.settings.rules.releaseRolesHint")} className="flex flex-wrap gap-x-4 gap-y-1">
+        {PROJECT_ROLE_CHOICES.map((role) => (
+          <OptionLabel key={role}>
+            <input type="checkbox" checked={rules.releaseRoles.includes(role)} disabled={onChange === undefined}
+              onChange={(event) => { toggleReleaseRole(role, event.target.checked); }} />
+            {roleName(role)}
+          </OptionLabel>
+        ))}
+      </FieldGroup>
 
       <LibraryPinningField pinningProjects={rules.pinningProjects} choices={pinningChoices}
         onChange={onChange === undefined ? undefined : (pinningProjects) => { onChange({ ...rules, pinningProjects }); }} />

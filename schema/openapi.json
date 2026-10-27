@@ -208,6 +208,7 @@
           "review_change",
           "read_repository",
           "push_repository",
+          "make_release",
           "manage_server_keys"
         ],
         "title": "Action",
@@ -10153,7 +10154,8 @@
           "merge_rules",
           "personal_skills_in_shared_threads",
           "publish_to_researchspace",
-          "pinning_projects"
+          "pinning_projects",
+          "release_roles"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -10185,14 +10187,21 @@
             "description": "If the project is a library, the IDs of the projects that may pin it (JD-2); None: every project, by whoever can read the library.",
             "title": "Pinning Projects"
           },
-          "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"}
+          "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"},
+          "release_roles": {
+            "description": "The project roles that may make releases (F17, built provisionally).",
+            "items": {"$ref": "#/components/schemas/ProjectRole"},
+            "title": "Release Roles",
+            "type": "array"
+          }
         },
         "required": [
           "new_member_role",
           "merge_rules",
           "personal_skills_in_shared_threads",
           "publish_to_researchspace",
-          "pinning_projects"
+          "pinning_projects",
+          "release_roles"
         ],
         "title": "ProjectRulesBody",
         "type": "object"

@@ -3626,7 +3626,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "manage_server_keys";
+        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "make_release" | "manage_server_keys";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -9684,7 +9684,7 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
@@ -9707,6 +9707,11 @@ export interface components {
             pinning_projects: string[] | null;
             /** Publish To Researchspace */
             publish_to_researchspace: boolean;
+            /**
+             * Release Roles
+             * @description The project roles that may make releases (F17, built provisionally).
+             */
+            release_roles: components["schemas"]["ProjectRole"][];
         };
         /** ProjectSettingsBody */
         ProjectSettingsBody: {

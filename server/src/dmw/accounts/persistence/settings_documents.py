@@ -32,6 +32,10 @@ class ProjectSettingsDocument(StoredDocument):
     """Absent from records made before the rule existed: off."""
     pinning_projects: list[uuid.UUID] | None = None
     """Absent from records made before the rule existed: off, every project may pin."""
+    release_roles: list[ProjectRole] = Field(
+        default_factory=lambda: [ProjectRole.PROJECT_ADMINISTRATOR]
+    )
+    """Absent from records made before the rule existed: project administrators (F17)."""
 
     @classmethod
     def of(cls, settings: ProjectSettings) -> Self:
@@ -48,6 +52,7 @@ class ProjectSettingsDocument(StoredDocument):
             pinning_projects=None
             if settings.pinning_projects is None
             else sorted(project.value for project in settings.pinning_projects),
+            release_roles=sorted(settings.release_roles),
         )
 
     def domain(self) -> ProjectSettings:
@@ -64,6 +69,7 @@ class ProjectSettingsDocument(StoredDocument):
             pinning_projects=None
             if self.pinning_projects is None
             else frozenset(ProjectId(project) for project in self.pinning_projects),
+            release_roles=frozenset(self.release_roles),
         )
 
 

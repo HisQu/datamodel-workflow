@@ -38,6 +38,7 @@ from dmw.accounts.services.project_settings import ProjectSettingsService
 from dmw.accounts.services.projects import ProjectService
 from dmw.accounts.services.registration import RegistrationService
 from dmw.accounts.services.request_throttle import RequestThrottle
+from dmw.accounts.services.rules_in_force import RulesInForce
 from dmw.accounts.services.scoped_tokens import ScopedTokenService
 from dmw.accounts.services.seed_accounts import SeedAccountService
 from dmw.accounts.services.sessions import PasswordIdentityProvider, SessionService
@@ -141,15 +142,16 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     installed = InstalledSettings(
         storage.permission_events, clock, InstallationSettings.from_configuration(settings)
     )
-    access = AccessControl(storage.memberships, storage.curator_assignments, installed)
+    rules = RulesInForce(storage.permission_events, clock, installed)
+    access = AccessControl(storage.memberships, storage.curator_assignments, installed, rules)
     history = PermissionHistoryService(storage=storage, access=access, clock=clock)
     curators = CuratorService(storage=storage, access=access, clock=clock, history=history)
     project_settings = ProjectSettingsService(
         storage=storage,
         access=access,
-        clock=clock,
         history=history,
         installed=installed,
+        rules=rules,
         curatable_kinds=curatable_item_kinds,
         events=events,
     )

@@ -12,7 +12,7 @@ export default function ReleaseButton() {
   const projects = useProjects();
   const [open, setOpen] = useState(false);
   const projectId = projects.selectedProjectId;
-  if (projectId === null || !chosenProjectPermits(projects, "propose_change")) return null;
+  if (projectId === null || !chosenProjectPermits(projects, "make_release")) return null;
   return (
     <>
       <AppButton variant="primary" size="sm" onClick={() => { setOpen(true); }}>

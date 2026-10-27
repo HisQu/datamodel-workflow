@@ -61,7 +61,7 @@ async def list_releases(project_id: str, caller: Caller) -> ReleaseListBody:
 )
 async def create_release(project_id: str, body: ReleaseRequestBody, caller: Caller) -> ReleaseBody:
     project = ProjectId.parse(project_id)
-    await caller.require(Action.PROPOSE_CHANGE, project)
+    await caller.require(Action.MAKE_RELEASE, project)
     version = await caller.knowledge.releases.release_dataset(
         project,
         metadata=parse_metadata(body.metadata),
@@ -110,5 +110,5 @@ async def read_researchspace_setting(project_id: str, caller: Caller) -> Researc
     responses=RESEARCHSPACE_RESPONSES,
 )
 async def publish_to_researchspace(dataset_id: str, number: int, caller: Caller) -> Publication:
-    version = await version_of(dataset_id, number, caller, Action.PROPOSE_CHANGE)
+    version = await version_of(dataset_id, number, caller, Action.MAKE_RELEASE)
     return await caller.knowledge.researchspace.export_release(version, caller.principal.user_id)

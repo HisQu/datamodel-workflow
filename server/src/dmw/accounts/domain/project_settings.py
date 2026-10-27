@@ -1,7 +1,8 @@
 """A project's rules (accounts.md ST-1): who joins with which role, who may merge their own
 change (ADR-0028), whether personal skills reach shared Threads (J-2), whether the
 project publishes its releases to the installation's ResearchSpace (F5, knowledge-data.md
-K-13; module D applies it), and, for a library, which projects may pin it (JD-2).
+K-13; module D applies it), which roles may make releases (F17), and, for a library, which
+projects may pin it (JD-2).
 
 Each change records the whole set of rules as it stands afterwards, with the rules it
 changed and why. The rules in force are the newest record up to a time, so the permission
@@ -33,6 +34,7 @@ class ProjectRuleName(StrEnum):
     PERSONAL_SKILLS_IN_SHARED_THREADS = "personal_skills_in_shared_threads"
     PUBLISH_TO_RESEARCHSPACE = "publish_to_researchspace"
     PINNING_PROJECTS = "pinning_projects"
+    RELEASE_ROLES = "release_roles"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -65,6 +67,9 @@ class ProjectSettings:
     pinning_projects: frozenset[ProjectId] | None
     """If this project is a library, the projects that may pin it (JD-2); `None`, the
     default: every project, by whoever can read the library."""
+    release_roles: frozenset[ProjectRole]
+    """The roles that may make releases (F17, built provisionally, awaiting acceptance);
+    the shipped default is project administrators only."""
 
     @classmethod
     def from_defaults(cls, defaults: ProjectDefaultSettings) -> Self:
@@ -81,6 +86,7 @@ class ProjectSettings:
             publish_to_researchspace=defaults.publish_to_researchspace,
             # Off by default (JD-2); a list names projects, which the first start has none of.
             pinning_projects=None,
+            release_roles=frozenset(ProjectRole(role) for role in defaults.release_roles),
         )
 
     def admits_pins_from(self, project_id: ProjectId) -> bool:

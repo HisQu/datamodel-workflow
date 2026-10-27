@@ -64,6 +64,7 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `read_project` | project | members; administrators |
 | `comment` | project | members |
 | `propose_change` | project | contributors, project administrators |
+| `make_release` | project | the roles the project's rule `release_roles` names; by default project administrators only (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it. |
 | `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
 | `review_change` | item | members whose curation scopes cover the item |
@@ -488,7 +489,11 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
   `publish_to_researchspace` (F5, default off; module D reads it through its port and
   applies it, knowledge-data.md K-13) and `pinning_projects` (JD-2, default off: if the
-  project is a library, the projects that may pin it; off, every project may). A change
+  project is a library, the projects that may pin it; off, every project may), and
+  `release_roles` (F17, built provisionally, awaiting acceptance: the project roles that may
+  make and publish releases, `make_release`; default project administrators only, from
+  `[accounts.project_defaults] release_roles`; records older than the rule read as that
+  default). A change
   publishes `ProjectRulesChanged`. A new
   project's **first record copies the installation's `new_projects`** at creation, so a later
   change to the defaults leaves existing projects alone. Projects older than rules get that

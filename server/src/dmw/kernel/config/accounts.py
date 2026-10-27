@@ -187,6 +187,8 @@ class ProjectDefaultSettings(SettingsSection):
     """J-2: a Thread's host may use their personal skills in a shared Thread."""
     publish_to_researchspace: bool
     """F5: releases may go to the installation's ResearchSpace (knowledge-data.md K-13)."""
+    release_roles: tuple[Literal["reader", "contributor", "project_administrator"], ...]
+    """F17: the project roles that may make releases (built provisionally)."""
     merge_rules: dict[ChangeKind, MergeRuleSettings]
 
     @model_validator(mode="after")
