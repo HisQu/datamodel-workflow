@@ -5,10 +5,10 @@ asked of a person, exports name existing parts, nesting stays within
 `maximum_workflow_depth`, and the reviews of an annotation result proposed to content form
 one chain (threads.md, As built: fork continuation and reruns).
 
-A required slot nothing binds is asked of a person when the Workflow declares an input for it
-(`declared_inputs`, destination `<step key>.<slot>`): the step asks for it when it is due, and
-a step waiting for it asks too (Johannes, 27 Oct, point 8; W-7 invariant 4 amended, B of the
-open question, built provisionally with ADR-0032, awaiting acceptance)."""
+A required slot nothing binds is given by a person when the Workflow declares an input for it
+(`declared_inputs`, destination `<step key>.<slot>`): its step asks for it when it is due, and
+a step waiting for it asks too. An undeclared one is refused (W-7 as amended, option B,
+accepted by Johannes, 27 Oct)."""
 
 from __future__ import annotations
 

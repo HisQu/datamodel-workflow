@@ -104,6 +104,9 @@ Option A.
   that has not run will fill reads "Filled by ‹step› when it runs", and the step waits for
   it. What that step lacks is asked at the waiting step, through the chain. Tool parameters
   take run values ([workflows.md](../components/workflows.md#w-7--a-workflow-is-a-sequence-now-with-room-for-graphs)).
-  W-7's rule that every required slot is bound is amended (option B): a required slot nothing
-  binds is valid when the Workflow declares an input for it. The person gives it at its step,
-  which does not start by itself until then, or at the start.
+- **Accepted (Johannes, 27 Oct, after lunch; not awaiting acceptance):** W-7's rule that
+  every required slot is bound is amended, option B. A required slot nothing binds is valid
+  when the Workflow declares it as given by a person; undeclared holes are refused. DMW asks
+  for it where it is needed: at its step, which does not start by itself until then, or
+  recursively at a step waiting for it ([workflows.md](../components/workflows.md#w-7--a-workflow-is-a-sequence-now-with-room-for-graphs)).
+  The rest of this ADR keeps its own status.
