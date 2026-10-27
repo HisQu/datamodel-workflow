@@ -514,6 +514,9 @@ works.
 **Recommendation (not yet accepted):** a project permission "make releases", granted to
 project administrators by default and settable per role in the project's Rules (F10).
 
+**Decided (27 Oct).** The recommendation: only project administrators may make releases by
+default, and the project's Rules can change that per role. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
+
 **Passed on.** Yes, 27 Oct, night, for the morning demo (not needed by then).
 
 ## F18 · Permission groups
@@ -529,6 +532,11 @@ assigned to every user one by one.
 **Recommendation (not yet accepted):** as GitHub teams and GitLab groups: administrators
 manage groups for the installation, and a project administrator gives a group a role,
 curation or merge rule in the project; a person gets the most a membership or group grants.
+
+**Decided (27 Oct).** The recommendation: administrators create groups for the installation, and a
+project gives a group a role, curation or merge rule, as GitHub teams do. He added: groups can have
+several levels within the installation, and there can also be groups for certain projects.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
 **Passed on.** Yes, 27 Oct, night, for the morning demo (not needed by then).
 
@@ -621,6 +629,11 @@ the agent, whether the user fixed its parameters or the agent decides them.
 omitted ones take the tool's defaults (`docs/components/processes.md:92-100`). For tools offered
 to an agent the agent chooses all arguments; fixing some of them in advance is not specified.
 
+**Decided (27 Oct).** The recommendation: `@` suggests people, the agent, documents, tools and
+memories; `/` suggests skills and prompt templates; the agent fills in a tool's parameters;
+parameters the user wants fixed are set in a tool step, or pinned when the tool is handed to the
+agent. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
+
 **Passed on.** No.
 
 ## F22 · Split view: one section bar on top (decided by delegation)
@@ -690,6 +703,9 @@ overview page; perhaps the last version could be clickable. He asks for the best
 **Proposal (not yet accepted):** a breadcrumb at the top of the panel and page, "Documents ›
 Repertorium Germanicum › 10100193", each part a link, as GitHub's file browser and most
 document tools do. "Documents" goes back to the overview.
+
+**His question (27 Oct).** What a breadcrumb is, where exactly it goes, and whether there is space.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40) Still open; see the answer of 27 Oct in the thread.
 
 **Passed on.** No.
 
@@ -784,6 +800,11 @@ Proposal: project content and each Workflow start at 1.0.0 in their own namespac
 "Extract claims 1.2.0 · Better date handling"; each label maps to one exact reference, and hashes
 stay copyable under Details.
 
+**Decided (27 Oct).** Yes to the recommendation: every item, corpus and Workflow gets its own
+semantic version from 1.0.0; DMW proposes the bump from the kind of change (editorial: patch;
+adding: minor; removing or changing meaning: major), and the person merging confirms or changes
+it. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
+
 **Passed on.** No.
 
 ## F30 · Starting from a document that already has runs: fresh or resume, as a tree
@@ -838,6 +859,20 @@ Thread. After Start, the Thread opens with its own document pane, not in the spl
 
 **Open question (for him):** the search engine: keep SQLite FTS5 behind the `CorpusSearch` port
 and add #177's syntax and a vector option, or move to MongoDB's search.
+
+**His objection (27 Oct).** Why SQLite when DMW runs MongoDB and its native search; did I check
+Simeon's branch? He asked for a Sol benchmark, and Simeon will own further search work once this
+version ships and the refactor is complete. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
+**Facts.** Simeon's branch was checked: `feature/onboarding-documentation`, last commit `7d072dff`
+(20 Oct), recorded as row 4 of `docs/carry-over/v1-branches.md`. It uses MongoDB Search (`$search`),
+which, as its own documentation says, "runs in a separate process called `mongot`, alongside
+`mongod`" and builds a Lucene index (`docs/fulltext_search.md:215-221` on that branch). `mongot` is a
+Java process, which collides with the rule to prefer native, memory-light dependencies (NFR-10;
+Johannes, 19 Oct). That is the likely reason D-16 chose SQLite FTS5; the spec doesn't state it.
+MongoDB's built-in `$text` index needs no extra process but has no fuzzy matching.
+**Benchmark running** (`.local/search-bench/report.md`): SQLite FTS5, MongoDB `$text` and MongoDB
+`$search` with `mongot` on the RG corpus: build time, size, memory, latency, quality, features,
+operations. The engine is decided after it.
 
 **Passed on.** No.
 
@@ -977,6 +1012,11 @@ a shrinking baseline. Order: the boundary first, then the two private splits and
 starting work, then import, direct edits, reviews and memories; the specs WA-1, WA-2, WA-9, the
 segment action and the authoring entry points are rewritten around the one owner.
 
+**Decided (27 Oct).** The audit's contract is accepted: one owner places every page, starting any
+work opens the Thread view in a preparation state, an automated check with a shrinking baseline,
+and the old spec sections rewritten around the one owner. "Easier to maintain and overall more
+robust." [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
+
 **Passed on.** No.
 
 ## F35 · v1's random, previous and next buttons
@@ -987,6 +1027,9 @@ segment action and the authoring entry points are rewritten around the one owner
 (`frontend/src/features/sources/sidebar/SourcesSidebar.tsx:67`, `DocumentNavigationControls.tsx`).
 In his screenshots the sidebar was closed, so they were hidden.
 **Open question (for him):** also show them on the document page when the sidebar is closed.
+
+**Decided (27 Oct).** No: the buttons stay at the top of the Documents sidebar only. The sidebar is
+for navigation; the page stays focused on the regest. Consistent design. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
 **Passed on.** No.
 
@@ -1013,6 +1056,12 @@ step", "Edit…" and "Ask the agent".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
 
 **Open question (for him):** which categories remain.
+
+**Decided (27 Oct).** The Library overview page goes completely. Steps are seen within the
+Workflows; resources are reached from within the Workflows too. A step is created through a
+step-proposal Workflow, edited from within the Workflow, and added to a Workflow by choosing from a
+list (a dropdown, or an industry-standard design to propose). Editing or creating a step opens the
+Thread view at the first step of that Workflow's run. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
 **Passed on.** No.
 
@@ -1059,6 +1108,11 @@ the connector if none is connected (F32).
 
 **Open question (for him):** keep project-level overrides at all, and if so, set them where the
 model is picked rather than in the Library.
+
+**Decided (27 Oct).** Yes: the Capabilities tab goes; where a model's context size is unknown, DMW
+asks where the model is picked and saves the answer as a reviewed project setting; facts about one
+PC stay in its connector. If the information can't be retrieved, entering it there in input fields
+remains valid. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
 **Passed on.** No.
 
