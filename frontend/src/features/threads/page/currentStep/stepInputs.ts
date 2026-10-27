@@ -2,7 +2,7 @@ import type { SelectorKind } from "../../../../api/content/authoring/selectorDec
 import type { StepDefinition } from "../../../../api/content/authoring/stepDecoders";
 import type { ApiSchema } from "../../../../api/apiSchema";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
-import { progressKeyBeside, type StepInWorkflow } from "./stepUses";
+import type { StepInWorkflow } from "./stepUses";
 
 type InputSlot = ApiSchema<"InputSlot">;
 
@@ -48,7 +48,7 @@ export function inputsOfStep(step: StepInWorkflow, facts: InputFacts): readonly 
   const definition = step.step.definition;
   const slots = Object.entries(slotsOf(definition)).map(([name, slot]): StepInput => {
     const bound = step.bindings[name];
-    const producer = bound === undefined ? null : progressKeyBeside(step, bound.fromStep);
+    const producer = bound === undefined ? null : (step.producers[name] ?? null);
     const source: InputSource =
       bound === undefined || producer === null
         ? { kind: slot.required ? "missing" : "notSet" }

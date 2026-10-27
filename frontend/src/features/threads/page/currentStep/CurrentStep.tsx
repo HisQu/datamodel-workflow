@@ -57,7 +57,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const { current } = focus;
   const runValues = current !== null && draft.forStep === current.stepKey ? draft.values : NO_DRAFT.values;
   // Once the request went through, the step runs: its values were sent with it, so they go.
-  if (current?.state === "running" && draft !== NO_DRAFT) {
+  if (current?.state === "running" && draft.forStep === current.stepKey) {
     setDraft(NO_DRAFT);
   }
   if (overview.workflow === null) {
