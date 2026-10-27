@@ -55,12 +55,6 @@ reason = "F36: a step is added from the Workflow view. P3, with P4's step list."
 
 [[sites]]
 rule = "work-start-modal"
-path = "frontend/src/features/sources/import/ImportDialog.tsx"
-count = 1
-reason = "SB-15, F16's import dialog; import runs as a prepared Thread (WA-12). P7."
-
-[[sites]]
-rule = "work-start-modal"
 path = "frontend/src/features/threads/hosting/ForkDialog.tsx"
 count = 1
 reason = "SB-22, the fork dialog. P2."

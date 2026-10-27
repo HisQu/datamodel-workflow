@@ -5,6 +5,7 @@ import { usePaneQuery, useWorkspace } from "../../../shell/workspace";
 import IconButton from "../../../ui/buttons/IconButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { readPreparationAddress } from "./intentAddress";
+import ImportPreparation from "./import/ImportPreparation";
 import RunPreparation from "./run/RunPreparation";
 import type { ThreadIntent } from "./threadIntent";
 
@@ -60,10 +61,11 @@ function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent
   switch (intent.kind) {
     case "run":
       return <RunPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
+    case "import":
+      return <ImportPreparation intent={intent} requestKey={requestKey} onStarted={onStarted} />;
     case "author":
     case "edit":
     case "fork":
-    case "import":
     case "batch":
     case "memory":
       // Each kind's view comes with the package that moves its start here (plan §2).

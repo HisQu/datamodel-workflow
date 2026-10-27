@@ -9,7 +9,7 @@ export type SourceImportOutcome =
   | { readonly kind: "upload"; readonly corpusName: string; readonly upload: SourceUpload }
   | { readonly kind: "cloud"; readonly corpusName: string; readonly source: ImportedSource; readonly firstFetch: "fetched" | "unchanged" | "failed" };
 
-export default function SourceImportSummary({ projectId, outcome }: { projectId: string; outcome: SourceImportOutcome }) {
+export default function SourceImportSummary({ projectId, outcome, onStarted }: { projectId: string; outcome: SourceImportOutcome; onStarted: (threadId: string) => void }) {
   const { t } = useTranslation();
   if (outcome.kind === "upload") {
     const { upload } = outcome;
@@ -20,7 +20,7 @@ export default function SourceImportSummary({ projectId, outcome }: { projectId:
         ) : (
           <>
             <p>{t("sources.import.result.uploaded", { count: upload.fileCount, commit: shortReference("gitObject", upload.commit), source: upload.sourceName, corpus: outcome.corpusName })}</p>
-            <ImportRunStatus projectId={projectId} sourceId={upload.sourceId} commit={upload.commit} />
+            <ImportRunStatus projectId={projectId} sourceId={upload.sourceId} commit={upload.commit} onStarted={onStarted} />
           </>
         )}
       </StatusMessage>
@@ -30,7 +30,7 @@ export default function SourceImportSummary({ projectId, outcome }: { projectId:
     <StatusMessage tone={outcome.firstFetch === "failed" ? "warning" : "success"} title={t("sources.import.result.connectedTitle")}>
       <p>{t("sources.import.result.connected", { source: outcome.source.sourceName, corpus: outcome.corpusName })}</p>
       <p>{t(`sources.import.result.firstFetch.${outcome.firstFetch}`)}</p>
-      {outcome.firstFetch === "fetched" ? <ImportRunStatus projectId={projectId} sourceId={outcome.source.sourceId} commit={null} /> : null}
+      {outcome.firstFetch === "fetched" ? <ImportRunStatus projectId={projectId} sourceId={outcome.source.sourceId} commit={null} onStarted={onStarted} /> : null}
     </StatusMessage>
   );
 }
