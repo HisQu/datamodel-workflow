@@ -32,7 +32,13 @@ const IN_SIDE_PANE = isSidePane();
  * page; the second pane is this app in a frame, without a top bar. A page's pane is a size
  * container, so a page can lay out by the room it has (`pane-md:`, `pane-lg:`). The one live
  * socket for Threads belongs to the shell, so the sidebar and the pages share it.
+ *
+ * Scrolling (F45): each pane's page and sidebar scroll on their own; the window never does.
+ * Everything around them clips (`overflow-clip`) instead of hiding overflow: a hidden overflow
+ * can still be scrolled by code, and a page's `scrollIntoView` scrolls every container around
+ * it, also the main window's around the second pane's frame, which slid the whole layout.
  */
+const SHELL_CLASS = "app-shell h-dvh overflow-clip";
 export default function AppShell() {
   return (
     <ProjectProvider>
@@ -65,9 +71,9 @@ function MainLayout() {
   return (
     <WorkspaceContext.Provider value={owner.binding}>
       <IssueReportProvider>
-        <div className="app-shell flex h-screen flex-col overflow-hidden">
+        <div className={`${SHELL_CLASS} flex flex-col`}>
           <TopBar owner={owner} />
-          <div className="min-h-0 flex-1">
+          <div className="min-h-0 flex-1 overflow-clip">
             <ResizableSplitPane
               storageKey="dmw.split.app"
               ariaLabel={t("shell.split.resize")}
@@ -76,8 +82,8 @@ function MainLayout() {
               maxLeftWidth={75}
               minLeftPaneSize="320px"
               className="h-full"
-              leftPaneClassName={classNames("min-h-0", narrowHides("main") && "hidden", outlined("main") && "app-pane-active")}
-              rightPaneClassName={classNames("app-side-page-pane min-h-0 border-l", narrowHides("side") && "hidden", outlined("side") && "app-pane-active")}
+              leftPaneClassName={classNames("min-h-0 overflow-clip", narrowHides("main") && "hidden", outlined("main") && "app-pane-active")}
+              rightPaneClassName={classNames("app-side-page-pane min-h-0 overflow-clip border-l", narrowHides("side") && "hidden", outlined("side") && "app-pane-active")}
               rightShown={splitOpen}
               left={
                 <PaneLayout
@@ -104,7 +110,7 @@ function SidePaneLayout() {
   return (
     <WorkspaceContext.Provider value={bridge.binding}>
       <IssueReportProvider>
-        <div className="app-shell h-screen overflow-hidden">
+        <div className={SHELL_CLASS}>
           <PaneLayout inSidePane sidebarAllowed={sidebarLayout === "eachPane" || active} onActivate={null} />
         </div>
       </IssueReportProvider>
@@ -142,7 +148,7 @@ function PaneLayout({ inSidePane, sidebarAllowed, onActivate }: PaneLayoutProps)
   }, [onActivate]);
 
   return (
-    <div ref={paneRef} className="flex h-full min-h-0">
+    <div ref={paneRef} className="flex h-full min-h-0 overflow-clip">
       {section === null || !sidebarAllowed ? null : <Sidebar open={sidebarOpen} section={section} onOpenChange={setSidebarOpen} />}
       <main className="app-main min-h-0 min-w-0 flex-1 overflow-auto px-6 [container-type:inline-size]">
         <PaneSidebarContext.Provider value={paneSidebar}>
