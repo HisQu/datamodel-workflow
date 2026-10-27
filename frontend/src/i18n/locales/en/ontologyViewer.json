@@ -1,4 +1,11 @@
 {
+  "checks": {
+    "engine": "Checked by {{engine}}",
+    "intro": "The shapes, competency questions and consistency checks of the whole model, run as a review runs them. A new model version is checked when it is first opened here.",
+    "overall": "Overall: {{status}}",
+    "running": "Running the checks…",
+    "title": "Checks of “{{version}}”"
+  },
   "children": "Children",
   "chooseVersion": "Choose a version…",
   "collapseEntity": "Collapse {{name}}",
@@ -13,7 +20,7 @@
     "annotationProperties": "OWL annotation properties: notes and labels",
     "classes": "OWL classes: kinds of things",
     "dataProperties": "OWL data properties: values of things",
-    "individuals": "OWL individuals: things and examples",
+    "individuals": "OWL individuals the model itself declares, such as fixed values",
     "objectProperties": "OWL object properties: relations between things",
     "relations": "How the classes connect"
   },
@@ -21,7 +28,7 @@
     "annotationProperties": "Annotations",
     "classes": "Classes",
     "dataProperties": "Values",
-    "individuals": "Individuals",
+    "individuals": "Individuals in the model",
     "objectProperties": "Relations",
     "relations": "Relation map"
   },
@@ -139,6 +146,13 @@
     "searching": "Searching…"
   },
   "structured": "Structured",
+  "tabs": {
+    "checks": "Checks",
+    "instances": "Instances",
+    "label": "Parts of the data model",
+    "model": "Model",
+    "releases": "Releases"
+  },
   "termKinds": {
     "annotation_property": "Note (annotation property)",
     "class": "Class",
@@ -147,12 +161,12 @@
     "object_property": "Relation (object property)"
   },
   "termTurtle": "Turtle of this term",
-  "title": "Ontology",
+  "title": "Data model",
   "usage": {
     "none": "Nothing uses this term in this version.",
     "title": "Where it is used",
     "via": "through"
   },
-  "version": "Version",
+  "version": "Model version",
   "versions": "Versions"
 }

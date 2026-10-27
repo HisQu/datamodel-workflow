@@ -43,7 +43,7 @@ it("names the working state and links the newer proposal with its author and tim
   await act(async () => { await Promise.resolve(); root.render(createElement(MemoryRouter, {}, createElement(LineageNotice, { extraction }))); });
   expect(container.textContent).toContain("Working state of Ada Fictional");
   expect(container.textContent).toContain("There is a newer proposal (by Bo Fictional,");
-  expect(container.querySelector("a")?.getAttribute("href")).toBe("/data/extractions/thread/9");
+  expect(container.querySelector("a")?.getAttribute("href")).toBe("/data-model/instances/thread/9");
 });
 
 it("requires confirmation with the newer count before merging", async () => {
