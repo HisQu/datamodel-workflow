@@ -1,0 +1,65 @@
+{
+  "key": "cidocndcrminf",
+  "area": "process-vocabulary",
+  "title": "CRMinf: argumentation and inference-making ontology",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-969"
+  ],
+  "authors": [
+    "CIDOC CRM Special Interest Group"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://cidoc-crm.org/crminf"
+  ],
+  "verified_urls": [
+    "https://cidoc-crm.org/crminf"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://cidoc-crm.org/crminf",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked."
+  ],
+  "evidence_scope": "bounded skim: Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
+  "relevance": "core",
+  "fullcitation": "CIDOC CRM Special Interest Group. Undated. CRMinf: argumentation and inference-making ontology. https://cidoc-crm.org/crminf. Checked 2026-10-27.",
+  "summary": "Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S29",
+      "lit_id": "LIT-969",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "CIDOC CRM SIG. *CRMinf – Argumentation Model: current version and version history*. Version 1.2.1, April 2026. URL: https://cidoc-crm.org/crminf . [Specification/Extension]. citeturn12search0turn12search1",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S29",
+          "claim": "Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://cidoc-crm.org/crminf",
+          "status": 200,
+          "final_url": "https://cidoc-crm.org/crminf",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "CRMinf Home | CIDOC CRM",
+          "bytes": 65524
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "key": "obondnaming",
+  "area": "process-vocabulary",
+  "title": "Naming Conventions (OBO Foundry Principle 12)",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-946"
+  ],
+  "authors": [
+    "OBO Foundry"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://obofoundry.org/principles/fp-012-naming-conventions.html"
+  ],
+  "verified_urls": [
+    "https://obofoundry.org/principles/fp-012-naming-conventions.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://obofoundry.org/principles/fp-012-naming-conventions.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Summary and implementation guidance concern primary labels, uniqueness and readable naming. OBO guidance is not a universal prohibition on multilingual labels."
+  ],
+  "evidence_scope": "bounded skim: Summary and implementation guidance concern primary labels, uniqueness and readable naming. OBO guidance is not a universal prohibition on multilingual labels.",
+  "relevance": "core",
+  "fullcitation": "OBO Foundry. Undated. Naming Conventions (OBO Foundry Principle 12). https://obofoundry.org/principles/fp-012-naming-conventions.html. Checked 2026-10-27.",
+  "summary": "Summary and implementation guidance concern primary labels, uniqueness and readable naming. OBO guidance is not a universal prohibition on multilingual labels.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S6",
+      "lit_id": "LIT-946",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "OBO Foundry. *Naming Conventions (Principle 12)*. o. D.; current page accessed 27 October 2026. URL: https://obofoundry.org/principles/fp-012-naming-conventions.html . [Community Guideline]. citeturn19search2",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Summary and implementation guidance concern primary labels, uniqueness and readable naming. OBO guidance is not a universal prohibition on multilingual labels.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S6",
+          "claim": "Summary and implementation guidance concern primary labels, uniqueness and readable naming. OBO guidance is not a universal prohibition on multilingual labels.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://obofoundry.org/principles/fp-012-naming-conventions.html",
+          "status": 200,
+          "final_url": "https://obofoundry.org/principles/fp-012-naming-conventions.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OBO Foundry",
+          "bytes": 24552
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "key": "iaondontology",
+  "area": "process-vocabulary",
+  "title": "Information Artifact Ontology: current artifact",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1009"
+  ],
+  "authors": [
+    "Information Artifact Ontology project"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: RDF/XML declares IAO_0000030 information content entity under BFO_0000031; IAO_0000100 is homogenous data collection in inspected source, not ICE."
+  ],
+  "evidence_scope": "bounded skim: RDF/XML declares IAO_0000030 information content entity under BFO_0000031; IAO_0000100 is homogenous data collection in inspected source, not ICE.",
+  "relevance": "core",
+  "fullcitation": "Information Artifact Ontology project. Undated. Information Artifact Ontology: current artifact. https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl. Checked 2026-10-27.",
+  "summary": "RDF/XML declares IAO_0000030 information content entity under BFO_0000031; IAO_0000100 is homogenous data collection in inspected source, not ICE.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "Audit supplement",
+      "source_id": "A5",
+      "lit_id": "LIT-1009",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/README.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: RDF/XML declares IAO_0000030 information content entity under BFO_0000031; IAO_0000100 is homogenous data collection in inspected source, not ICE.",
+      "claim_rows": [
+        {
+          "claim_id": "Audit supplement:A5",
+          "claim": "RDF/XML declares IAO_0000030 information content entity under BFO_0000031; IAO_0000100 is homogenous data collection in inspected source, not ICE.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 609839
+        }
+      ]
+    }
+  ]
+}

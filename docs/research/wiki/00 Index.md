@@ -1,6 +1,22 @@
 # DMW research wiki
 
-## Current inventory — Daniel Motz intake (2026-10-27)
+## R7/R8 process vocabulary intake (2026-10-27)
+
+**865 allocated LIT IDs, highest LIT-1013; 861 canonical catalog/metadata/source-note records; 796 verified identities and 65 unresolved/provisional; 788 skimmed and 73 unread, zero read/studied; 185 distinct primary-paper component keys**. Separately recorded theses are unchanged.
+
+This intake adds **LIT-942–LIT-1013 (72 sources)** and reuses **LIT-019, LIT-708 and
+LIT-710**. There are 68 supplied bibliography rows and nine explicit audit supplements,
+mapping to 75 canonical sources. Findings distinguish metadata/identity, reachability,
+reading scope and claim support. Original German reports remain unchanged; model/tool
+is unknown. Neither report read DMW's private vocabulary. The separate mapping proposal
+reads local @2 and does not modify it. IMP-194–IMP-201 are proposals for Johannes.
+
+See [[Process vocabulary R7 R8]], the [audit](../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md),
+[synthesis](../literature/r7-r8-process-vocabulary-synthesis-2026-10-27.md),
+[mapping](../literature/dmw-process-vocabulary-mapping-2026-10-27.md) and
+[originals](../2026-10-27-r7-r8-process-vocabulary/README.md). Previous totals remain historical.
+
+## Previous inventory — Daniel Motz intake (2026-10-27)
 
 **793 allocated LIT IDs, highest LIT-941; 789 canonical catalog/metadata/source-note records; 728 verified identities and 61 unresolved/provisional; 722 skimmed and 67 unread, zero read/studied; 166 distinct primary-paper component keys**. Separately recorded theses are unchanged. Earlier counts below remain historical.
 

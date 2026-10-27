@@ -11779,3 +11779,1062 @@ source_urls = ["https://www.boa.unimib.it/retrieve/b33d79d4-138c-4b90-9445-f2fa6
 verified_urls = ["https://api.crossref.org/works/10.1016/j.ipm.2025.104145", "https://oro.open.ac.uk/103792/1/103792.pdf"]
 checked_date = "2026-10-27"
 identity_verified = true
+
+# R7/R8 process-vocabulary intake, checked 2026-10-27.
+
+[[paper]]
+key = "w3c2014linkeddata"
+area = "process-vocabulary"
+title = "Best Practices for Publishing Linked Data"
+source_type = "documentation"
+lit_ids = ["LIT-942"]
+authors = ["W3C"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.w3.org/TR/ld-bp/"]
+verified_urls = ["https://www.w3.org/TR/ld-bp/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2014
+url = "https://www.w3.org/TR/ld-bp/"
+
+[[paper]]
+key = "w3c2017dwbp"
+area = "process-vocabulary"
+title = "Data on the Web Best Practices"
+source_type = "documentation"
+lit_ids = ["LIT-943"]
+authors = ["W3C"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.w3.org/TR/dwbp/"]
+verified_urls = ["https://www.w3.org/TR/dwbp/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2017
+url = "https://www.w3.org/TR/dwbp/"
+
+[[paper]]
+key = "dcmi2020terms"
+area = "process-vocabulary"
+title = "DCMI Metadata Terms"
+source_type = "documentation"
+lit_ids = ["LIT-944"]
+authors = ["Dublin Core Metadata Initiative"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.dublincore.org/specifications/dublin-core/dcmi-terms/"]
+verified_urls = ["https://www.dublincore.org/specifications/dublin-core/dcmi-terms/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2020
+url = "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/"
+
+[[paper]]
+key = "dcmi2020releasehistory"
+area = "process-vocabulary"
+title = "DCMI Metadata Terms: Release History"
+source_type = "documentation"
+lit_ids = ["LIT-945"]
+authors = ["Dublin Core Metadata Initiative"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/"]
+verified_urls = ["https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2020
+url = "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/"
+
+[[paper]]
+key = "obondnaming"
+area = "process-vocabulary"
+title = "Naming Conventions (OBO Foundry Principle 12)"
+source_type = "documentation"
+lit_ids = ["LIT-946"]
+authors = ["OBO Foundry"]
+venue = "See full citation and source audit"
+source_urls = ["https://obofoundry.org/principles/fp-012-naming-conventions.html"]
+verified_urls = ["https://obofoundry.org/principles/fp-012-naming-conventions.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://obofoundry.org/principles/fp-012-naming-conventions.html"
+
+[[paper]]
+key = "obondprinciples"
+area = "process-vocabulary"
+title = "OBO Foundry Principles: Summary"
+source_type = "documentation"
+lit_ids = ["LIT-947"]
+authors = ["OBO Foundry"]
+venue = "See full citation and source audit"
+source_urls = ["https://obofoundry.org/principles/fp-000-summary.html"]
+verified_urls = ["https://obofoundry.org/principles/fp-000-summary.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://obofoundry.org/principles/fp-000-summary.html"
+
+[[paper]]
+key = "overtonndreuse"
+area = "process-vocabulary"
+title = "Using and Reusing Ontology Terms"
+source_type = "documentation"
+lit_ids = ["LIT-948"]
+authors = ["James A. Overton / OBO tutorial"]
+venue = "See full citation and source audit"
+source_urls = ["https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md"]
+verified_urls = ["https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md"
+
+[[paper]]
+key = "obondversioning"
+area = "process-vocabulary"
+title = "Versioning (OBO Foundry Principle 4 and automated check)"
+source_type = "documentation"
+lit_ids = ["LIT-949"]
+authors = ["OBO Foundry"]
+venue = "See full citation and source audit"
+source_urls = ["https://obofoundry.org/principles/fp-004-versioning.html", "https://obofoundry.org/principles/checks/fp_004"]
+verified_urls = ["https://obofoundry.org/principles/fp-004-versioning.html", "https://obofoundry.org/principles/checks/fp_004"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://obofoundry.org/principles/fp-004-versioning.html"
+
+[[paper]]
+key = "obondusers"
+area = "process-vocabulary"
+title = "Documented Plurality of Users (OBO Foundry Principle 9)"
+source_type = "documentation"
+lit_ids = ["LIT-950"]
+authors = ["OBO Foundry"]
+venue = "See full citation and source audit"
+source_urls = ["https://obofoundry.org/principles/fp-009-users.html"]
+verified_urls = ["https://obofoundry.org/principles/fp-009-users.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://obofoundry.org/principles/fp-009-users.html"
+
+[[paper]]
+key = "robotndreplacedby"
+area = "process-vocabulary"
+title = "Misused Replaced-by Annotation"
+source_type = "documentation"
+lit_ids = ["LIT-951"]
+authors = ["ROBOT / OBO"]
+venue = "See full citation and source audit"
+source_urls = ["https://robot.obolibrary.org/report_queries/misused_replaced_by.html"]
+verified_urls = ["https://robot.obolibrary.org/report_queries/misused_replaced_by.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://robot.obolibrary.org/report_queries/misused_replaced_by.html"
+
+[[paper]]
+key = "schemandstyle"
+area = "process-vocabulary"
+title = "Schema.org Style Guide"
+source_type = "documentation"
+lit_ids = ["LIT-952"]
+authors = ["Schema.org"]
+venue = "See full citation and source audit"
+source_urls = ["https://schema.org/docs/styleguide.html"]
+verified_urls = ["https://schema.org/docs/styleguide.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://schema.org/docs/styleguide.html"
+
+[[paper]]
+key = "schema2026publishing"
+area = "process-vocabulary"
+title = "Schema.org publishing, developers and release listing"
+source_type = "documentation"
+lit_ids = ["LIT-953"]
+authors = ["Schema.org"]
+venue = "See full citation and source audit"
+source_urls = ["https://schema.org/docs/howwework.html", "https://schema.org/docs/releases.html", "https://schema.org/docs/developers.html"]
+verified_urls = ["https://schema.org/docs/howwework.html", "https://schema.org/docs/releases.html", "https://schema.org/docs/developers.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2026
+url = "https://schema.org/docs/howwework.html"
+
+[[paper]]
+key = "schemanddeprecation"
+area = "process-vocabulary"
+title = "Schema.org attic and supersededBy"
+source_type = "documentation"
+lit_ids = ["LIT-954"]
+authors = ["Schema.org"]
+venue = "See full citation and source audit"
+source_urls = ["https://schema.org/docs/attic.home.html", "https://schema.org/supersededBy"]
+verified_urls = ["https://schema.org/docs/attic.home.html", "https://schema.org/supersededBy"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://schema.org/docs/attic.home.html"
+
+[[paper]]
+key = "garijondwidocodocs"
+area = "process-vocabulary"
+title = "WIDOCO documentation and reported usages"
+source_type = "documentation"
+lit_ids = ["LIT-955"]
+authors = ["Daniel Garijo / WIDOCO"]
+venue = "See full citation and source audit"
+source_urls = ["https://dgarijo.github.io/Widoco/"]
+verified_urls = ["https://dgarijo.github.io/Widoco/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://dgarijo.github.io/Widoco/"
+
+[[paper]]
+key = "rdflibndpylode"
+area = "process-vocabulary"
+title = "pyLODE"
+source_type = "documentation"
+lit_ids = ["LIT-956"]
+authors = ["RDFLib project"]
+venue = "See full citation and source audit"
+source_urls = ["https://github.com/RDFLib/pyLODE"]
+verified_urls = ["https://github.com/RDFLib/pyLODE"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://github.com/RDFLib/pyLODE"
+
+[[paper]]
+key = "odpndrepository"
+area = "process-vocabulary"
+title = "Ontology Design Patterns Repository"
+source_type = "documentation"
+lit_ids = ["LIT-957"]
+authors = ["Ontology Design Patterns community"]
+venue = "See full citation and source audit"
+source_urls = ["https://ontologydesignpatterns.org/registry/navigation.php"]
+verified_urls = []
+checked_date = "2026-10-27"
+identity_verified = false
+
+[[paper]]
+key = "hugo2020fairsemantics"
+area = "process-vocabulary"
+title = "D2.5 FAIR Semantics Recommendations Second Iteration"
+source_type = "documentation"
+lit_ids = ["LIT-958"]
+authors = ["Wim Hugo", "Yann Le Franc", "Gerard Coen", "Jessica Parland-von Essen", "Luiz Bonino"]
+venue = "See full citation and source audit"
+source_urls = ["https://zenodo.org/records/5362010"]
+verified_urls = ["https://zenodo.org/records/5362010"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2020
+url = "https://zenodo.org/records/5362010"
+
+[[paper]]
+key = "rocrate12profiles"
+area = "process-vocabulary"
+title = "RO-Crate 1.2: Profiles"
+source_type = "documentation"
+lit_ids = ["LIT-959"]
+authors = ["RO-Crate Community"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.researchobject.org/ro-crate/1.2/profiles.html", "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html"]
+verified_urls = ["https://www.researchobject.org/ro-crate/specification/1.2/profiles.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html"
+
+[[paper]]
+key = "rocrate2026release13"
+area = "process-vocabulary"
+title = "RO-Crate Metadata Specification 1.3.0 release and changelog"
+source_type = "documentation"
+lit_ids = ["LIT-960"]
+authors = ["RO-Crate Community"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.researchobject.org/2026/06/23/ro-crate-1.3.html", "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0", "https://www.researchobject.org/ro-crate/whats-changed-in-1-3"]
+verified_urls = ["https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0", "https://www.researchobject.org/ro-crate/whats-changed-in-1-3"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2026
+url = "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0"
+
+[[paper]]
+key = "cwlndcwlprov"
+area = "process-vocabulary"
+title = "CWLProv: profile for provenance research objects of CWL workflow runs"
+source_type = "documentation"
+lit_ids = ["LIT-961"]
+authors = ["Common Workflow Language project"]
+venue = "See full citation and source audit"
+source_urls = ["https://github.com/common-workflow-language/cwlprov"]
+verified_urls = ["https://github.com/common-workflow-language/cwlprov"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://github.com/common-workflow-language/cwlprov"
+
+[[paper]]
+key = "cwl12spec"
+area = "process-vocabulary"
+title = "Common Workflow Language Standards v1.2.1"
+source_type = "documentation"
+lit_ids = ["LIT-962"]
+authors = ["Common Workflow Language project"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.commonwl.org/v1.2/"]
+verified_urls = ["https://www.commonwl.org/v1.2/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.commonwl.org/v1.2/"
+
+[[paper]]
+key = "garijo2013pplan"
+area = "process-vocabulary"
+title = "The P-Plan Ontology"
+source_type = "documentation"
+lit_ids = ["LIT-963"]
+authors = ["Daniel Garijo", "Yolanda Gil"]
+venue = "See full citation and source audit"
+source_urls = ["http://purl.org/net/p-plan", "https://www.opmw.org/model/p-plan/", "https://www.opmw.org/model/p-plan17092013"]
+verified_urls = ["https://www.opmw.org/model/p-plan/", "https://www.opmw.org/model/p-plan17092013"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2013
+url = "https://www.opmw.org/model/p-plan/"
+
+[[paper]]
+key = "kcap2022opmw"
+area = "process-vocabulary"
+title = "OPMW-PROV project overview"
+source_type = "documentation"
+lit_ids = ["LIT-964"]
+authors = ["Knowledge Capture and Discovery group"]
+venue = "See full citation and source audit"
+source_urls = ["https://knowledgecaptureanddiscovery.github.io/project/opmw/"]
+verified_urls = ["https://knowledgecaptureanddiscovery.github.io/project/opmw/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2022
+url = "https://knowledgecaptureanddiscovery.github.io/project/opmw/"
+
+[[paper]]
+key = "wf4ever2012primer"
+area = "process-vocabulary"
+title = "Wf4Ever Research Object Ontologies and Vocabularies Primer"
+source_type = "documentation"
+lit_ids = ["LIT-965"]
+authors = ["Wf4Ever project"]
+venue = "See full citation and source audit"
+source_urls = ["https://wf4ever.github.io/ro-primer/"]
+verified_urls = ["https://wf4ever.github.io/ro-primer/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2012
+url = "https://wf4ever.github.io/ro-primer/"
+
+[[paper]]
+key = "w3c2017ssn"
+area = "process-vocabulary"
+title = "Semantic Sensor Network Ontology"
+source_type = "documentation"
+lit_ids = ["LIT-966"]
+authors = ["W3C / OGC"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.w3.org/TR/vocab-ssn/"]
+verified_urls = ["https://www.w3.org/TR/vocab-ssn/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2017
+url = "https://www.w3.org/TR/vocab-ssn/"
+
+[[paper]]
+key = "w3c2024dcat3"
+area = "process-vocabulary"
+title = "Data Catalog Vocabulary (DCAT) - Version 3"
+source_type = "documentation"
+lit_ids = ["LIT-967"]
+authors = ["W3C"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.w3.org/TR/vocab-dcat-3/"]
+verified_urls = ["https://www.w3.org/TR/vocab-dcat-3/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2024
+url = "https://www.w3.org/TR/vocab-dcat-3/"
+
+[[paper]]
+key = "cidocndversions"
+area = "process-vocabulary"
+title = "Versions of the CIDOC CRM"
+source_type = "documentation"
+lit_ids = ["LIT-968"]
+authors = ["CIDOC CRM Special Interest Group"]
+venue = "See full citation and source audit"
+source_urls = ["https://cidoc-crm.org/versions-of-the-cidoc-crm"]
+verified_urls = ["https://cidoc-crm.org/versions-of-the-cidoc-crm"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://cidoc-crm.org/versions-of-the-cidoc-crm"
+
+[[paper]]
+key = "cidocndcrminf"
+area = "process-vocabulary"
+title = "CRMinf: argumentation and inference-making ontology"
+source_type = "documentation"
+lit_ids = ["LIT-969"]
+authors = ["CIDOC CRM Special Interest Group"]
+venue = "See full citation and source audit"
+source_urls = ["https://cidoc-crm.org/crminf"]
+verified_urls = ["https://cidoc-crm.org/crminf"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://cidoc-crm.org/crminf"
+
+[[paper]]
+key = "edmcndfibo"
+area = "process-vocabulary"
+title = "Financial Industry Business Ontology: repository and publication site"
+source_type = "documentation"
+lit_ids = ["LIT-970"]
+authors = ["EDM Council"]
+venue = "See full citation and source audit"
+source_urls = ["https://github.com/edmcouncil/fibo", "https://spec.edmcouncil.org/fibo/"]
+verified_urls = ["https://github.com/edmcouncil/fibo", "https://spec.edmcouncil.org/fibo/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://github.com/edmcouncil/fibo"
+
+[[paper]]
+key = "obondregistry"
+area = "process-vocabulary"
+title = "OBO Foundry registry and PURL infrastructure"
+source_type = "documentation"
+lit_ids = ["LIT-971"]
+authors = ["OBO Foundry"]
+venue = "See full citation and source audit"
+source_urls = ["https://obofoundry.org/registry/"]
+verified_urls = ["https://obofoundry.org/registry/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://obofoundry.org/registry/"
+
+[[paper]]
+key = "pko2026ontology"
+area = "process-vocabulary"
+title = "Procedural Knowledge Ontology (PKO) 2.0.0"
+source_type = "documentation"
+lit_ids = ["LIT-972"]
+authors = ["Mario Scrocca", "Valentina Anita Carriero"]
+venue = "See full citation and source audit"
+source_urls = ["https://github.com/pk-ontology/ontology/", "https://w3id.org/pko/2.0.0"]
+verified_urls = ["https://w3id.org/pko/2.0.0"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2026
+url = "https://w3id.org/pko/2.0.0"
+
+[[paper]]
+key = "hisqundprocessrelease1"
+area = "process-vocabulary"
+title = "DMW process vocabulary release 1: inaccessible report reference"
+source_type = "documentation"
+lit_ids = ["LIT-973"]
+authors = ["HisQu"]
+venue = "See full citation and source audit"
+source_urls = ["https://github.com/HisQu/datamodel-workflow/blob/v2/server/src/dmw/content/process/graph/dmw-process.ttl"]
+verified_urls = []
+checked_date = "2026-10-27"
+identity_verified = false
+
+[[paper]]
+key = "w3c2017webannotation"
+area = "process-vocabulary"
+title = "Web Annotation Data Model"
+source_type = "documentation"
+lit_ids = ["LIT-974"]
+authors = ["W3C Web Annotation Working Group"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.w3.org/TR/annotation-model/"]
+verified_urls = ["https://www.w3.org/TR/annotation-model/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2017
+url = "https://www.w3.org/TR/annotation-model/"
+
+[[paper]]
+key = "schemandusage"
+area = "process-vocabulary"
+title = "Schema.org usage statistics: unresolved cited page"
+source_type = "documentation"
+lit_ids = ["LIT-975"]
+authors = ["Schema.org"]
+venue = "See full citation and source audit"
+source_urls = ["https://schema.org/docs/usage.html"]
+verified_urls = []
+checked_date = "2026-10-27"
+identity_verified = false
+
+[[paper]]
+key = "w3c2004owlref"
+area = "process-vocabulary"
+title = "OWL Web Ontology Language Reference"
+source_type = "documentation"
+lit_ids = ["LIT-976"]
+authors = ["W3C"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.w3.org/TR/owl-ref/"]
+verified_urls = ["https://www.w3.org/TR/owl-ref/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2004
+url = "https://www.w3.org/TR/owl-ref/"
+
+[[paper]]
+key = "obindtermguidelines"
+area = "process-vocabulary"
+title = "OBI Term Guidelines"
+source_type = "documentation"
+lit_ids = ["LIT-977"]
+authors = ["OBI community / Damion Dooley"]
+venue = "See full citation and source audit"
+source_urls = ["https://ddooley.github.io/obi-term-guidelines/"]
+verified_urls = ["https://ddooley.github.io/obi-term-guidelines/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://ddooley.github.io/obi-term-guidelines/"
+
+[[paper]]
+key = "rocratendprofilesregistry"
+area = "process-vocabulary"
+title = "RO-Crate Profiles"
+source_type = "documentation"
+lit_ids = ["LIT-978"]
+authors = ["RO-Crate Community"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.researchobject.org/ro-crate/profiles"]
+verified_urls = ["https://www.researchobject.org/ro-crate/profiles"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.researchobject.org/ro-crate/profiles"
+
+[[paper]]
+key = "schober2009naming"
+area = "process-vocabulary"
+title = "Survey-based naming conventions for use in OBO Foundry ontology development"
+source_type = "paper"
+lit_ids = ["LIT-979"]
+authors = ["Daniel Schober", "Barry Smith", "Suzanna E Lewis", "Waclaw Kusnierczyk", "Jane Lomax", "Chris Mungall", "Chris F Taylor", "Philippe Rocca-Serra", "Susanna-Assunta Sansone"]
+venue = "BMC Bioinformatics"
+source_urls = ["https://doi.org/10.1186/1471-2105-10-125"]
+verified_urls = ["https://doi.org/10.1186/1471-2105-10-125"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2009
+url = "https://doi.org/10.1186/1471-2105-10-125"
+doi = "10.1186/1471-2105-10-125"
+
+[[paper]]
+key = "norris2021stakeholders"
+area = "process-vocabulary"
+title = "Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences"
+source_type = "paper"
+lit_ids = ["LIT-980"]
+authors = ["Emma Norris et al."]
+venue = "See full citation and source audit"
+source_urls = ["https://link.springer.com/article/10.1186/s13326-021-00240-6"]
+verified_urls = ["https://link.springer.com/article/10.1186/s13326-021-00240-6"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2021
+url = "https://link.springer.com/article/10.1186/s13326-021-00240-6"
+doi = "10.1186/s13326-021-00240-6"
+
+[[paper]]
+key = "wright2020ontologies"
+area = "process-vocabulary"
+title = "Ontologies relevant to behaviour change interventions: a method for their development"
+source_type = "paper"
+lit_ids = ["LIT-981"]
+authors = ["Alison J. Wright", "Emma Norris", "Ailbhe N. Finnerty", "Marta M. Marques", "Marie Johnston", "Michael P. Kelly", "Janna Hastings", "Robert West", "Susan Michie"]
+venue = "Wellcome Open Research"
+source_urls = ["https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/", "https://discovery.ucl.ac.uk/id/eprint/10118209/"]
+verified_urls = ["https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/", "https://discovery.ucl.ac.uk/id/eprint/10118209/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2020
+url = "https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/"
+doi = "10.12688/wellcomeopenres.15908.3"
+
+[[paper]]
+key = "courtot2011mireot"
+area = "process-vocabulary"
+title = "MIREOT: The minimum information to reference an external ontology term"
+source_type = "paper"
+lit_ids = ["LIT-982"]
+authors = ["Mélanie Courtot", "Frank Gibson", "Allyson L. Lister", "James Malone", "Daniel Schober", "Ryan R. Brinkman", "Alan Ruttenberg"]
+venue = "Applied Ontology"
+source_urls = ["https://doi.org/10.3233/AO-2011-0087"]
+verified_urls = []
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2011
+doi = "10.3233/AO-2011-0087"
+
+[[paper]]
+key = "halper2023reuse"
+area = "process-vocabulary"
+title = "Guidelines for the reuse of ontology content"
+source_type = "paper"
+lit_ids = ["LIT-983"]
+authors = ["Michael Halper", "Larisa N. Soldatova", "Mathias Brochhausen", "Fatima Sabiu Maikore", "Christopher Ochs", "Yehoshua Perl"]
+venue = "See full citation and source audit"
+source_urls = ["https://doi.org/10.3233/AO-230275", "https://digitalcommons.njit.edu/fac_pubs/2385/"]
+verified_urls = ["https://digitalcommons.njit.edu/fac_pubs/2385/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2023
+url = "https://digitalcommons.njit.edu/fac_pubs/2385/"
+doi = "10.3233/AO-230275"
+
+[[paper]]
+key = "ghazvinian2011orthogonal"
+area = "process-vocabulary"
+title = "How orthogonal are the OBO Foundry ontologies?"
+source_type = "paper"
+lit_ids = ["LIT-984"]
+authors = ["Amir Ghazvinian", "Natalya F Noy", "Mark A Musen"]
+venue = "Journal of Biomedical Semantics"
+source_urls = ["https://pmc.ncbi.nlm.nih.gov/articles/PMC3102891/", "https://link.springer.com/article/10.1186/2041-1480-2-S2-S2"]
+verified_urls = ["https://pmc.ncbi.nlm.nih.gov/articles/PMC3102891/", "https://link.springer.com/article/10.1186/2041-1480-2-S2-S2"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2011
+url = "https://pmc.ncbi.nlm.nih.gov/articles/PMC3102891/"
+doi = "10.1186/2041-1480-2-S2-S2"
+
+[[paper]]
+key = "jackson2021obofoundry"
+area = "process-vocabulary"
+title = "OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies"
+source_type = "paper"
+lit_ids = ["LIT-985"]
+authors = ["Rebecca Jackson", "Nicolas Matentzoglu", "James A Overton", "Randi Vita", "James P Balhoff", "Pier Luigi Buttigieg", "Seth Carbon", "Melanie Courtot", "Alexander D Diehl", "Damion M Dooley", "William D Duncan", "Nomi L Harris", "Melissa A Haendel", "Suzanna E Lewis", "Darren A Natale", "David Osumi-Sutherland", "Alan Ruttenberg", "Lynn M Schriml", "Barry Smith", "Christian J Stoeckert Jr.", "Nicole A Vasilevsky", "Ramona L Walls", "Jie Zheng", "Christopher J Mungall", "Bjoern Peters"]
+venue = "Database"
+source_urls = ["https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158"]
+verified_urls = ["https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2021
+url = "https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158"
+doi = "10.1093/database/baab069"
+
+[[paper]]
+key = "cox2021fairvocabulary"
+area = "process-vocabulary"
+title = "Ten simple rules for making a vocabulary FAIR"
+source_type = "paper"
+lit_ids = ["LIT-986"]
+authors = ["Simon J. D. Cox", "Alejandra N. Gonzalez-Beltran", "Barbara Magagna", "Maria-Cristina Marinescu"]
+venue = "See full citation and source audit"
+source_urls = ["https://doi.org/10.1371/journal.pcbi.1009041"]
+verified_urls = ["https://doi.org/10.1371/journal.pcbi.1009041"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2021
+url = "https://doi.org/10.1371/journal.pcbi.1009041"
+doi = "10.1371/journal.pcbi.1009041"
+
+[[paper]]
+key = "wilkinson2016fair"
+area = "process-vocabulary"
+title = "The FAIR Guiding Principles for scientific data management and stewardship"
+source_type = "paper"
+lit_ids = ["LIT-987"]
+authors = ["Mark D. Wilkinson et al."]
+venue = "See full citation and source audit"
+source_urls = ["https://doi.org/10.1038/sdata.2016.18"]
+verified_urls = ["https://doi.org/10.1038/sdata.2016.18"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2016
+url = "https://doi.org/10.1038/sdata.2016.18"
+doi = "10.1038/sdata.2016.18"
+
+[[paper]]
+key = "garijo2017widoco"
+area = "process-vocabulary"
+title = "WIDOCO: A Wizard for Documenting Ontologies"
+source_type = "paper"
+lit_ids = ["LIT-988"]
+authors = ["Daniel Garijo"]
+venue = "See full citation and source audit"
+source_urls = ["https://portalcientifico.upm.es/en/ipublic/item/9812315"]
+verified_urls = ["https://portalcientifico.upm.es/en/ipublic/item/9812315"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2017
+url = "https://portalcientifico.upm.es/en/ipublic/item/9812315"
+doi = "10.1007/978-3-319-68204-4_9"
+
+[[paper]]
+key = "khan2019cwlprov"
+area = "process-vocabulary"
+title = "Sharing interoperable workflow provenance: A review of best practices and their practical application in CWLProv"
+source_type = "paper"
+lit_ids = ["LIT-989"]
+authors = ["Farah Zaib Khan et al."]
+venue = "See full citation and source audit"
+source_urls = ["https://doi.org/10.1093/gigascience/giz095"]
+verified_urls = []
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2019
+doi = "10.1093/gigascience/giz095"
+
+[[paper]]
+key = "kuhn2018nanopublications"
+area = "process-vocabulary"
+title = "Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data"
+source_type = "paper"
+lit_ids = ["LIT-990"]
+authors = ["Tobias Kuhn et al."]
+venue = "See full citation and source audit"
+source_urls = ["https://arxiv.org/abs/1809.06532"]
+verified_urls = ["https://arxiv.org/abs/1809.06532"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2018
+url = "https://arxiv.org/abs/1809.06532"
+
+[[paper]]
+key = "clark2014micropublications"
+area = "process-vocabulary"
+title = "Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications"
+source_type = "paper"
+lit_ids = ["LIT-991"]
+authors = ["Tim Clark", "Paolo N Ciccarese", "Carole A Goble"]
+venue = "Journal of Biomedical Semantics"
+source_urls = ["https://doi.org/10.1186/2041-1480-5-28"]
+verified_urls = ["https://doi.org/10.1186/2041-1480-5-28"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2014
+url = "https://doi.org/10.1186/2041-1480-5-28"
+doi = "10.1186/2041-1480-5-28"
+
+[[paper]]
+key = "dooley2018foodon"
+area = "process-vocabulary"
+title = "FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration"
+source_type = "paper"
+lit_ids = ["LIT-992"]
+authors = ["Damion M. Dooley", "Emma J. Griffiths", "Gurinder S. Gosal", "Pier L. Buttigieg", "Robert Hoehndorf", "Matthew C. Lange", "Lynn M. Schriml", "Fiona S. L. Brinkman", "William W. L. Hsiao"]
+venue = "npj Science of Food"
+source_urls = ["https://doi.org/10.1038/s41538-018-0032-6"]
+verified_urls = ["https://doi.org/10.1038/s41538-018-0032-6"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2018
+url = "https://doi.org/10.1038/s41538-018-0032-6"
+doi = "10.1038/s41538-018-0032-6"
+
+[[paper]]
+key = "kamdar2015termreuse"
+area = "process-vocabulary"
+title = "Investigating Term Reuse and Overlap in Biomedical Ontologies"
+source_type = "paper"
+lit_ids = ["LIT-993"]
+authors = ["Maulik R. Kamdar", "Tania Tudorache", "Mark A. Musen"]
+venue = "See full citation and source audit"
+source_urls = ["https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/"]
+verified_urls = ["https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2015
+url = "https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/"
+
+[[paper]]
+key = "carriero2020reuse"
+area = "process-vocabulary"
+title = "The Landscape of Ontology Reuse Approaches"
+source_type = "paper"
+lit_ids = ["LIT-994"]
+authors = ["Valentina Anita Carriero", "Marilena Daquino", "Aldo Gangemi", "Andrea Giovanni Nuzzolese", "Silvio Peroni", "Valentina Presutti", "Francesca Tomasi"]
+venue = "See full citation and source audit"
+source_urls = ["https://arxiv.org/abs/2011.12599"]
+verified_urls = ["https://arxiv.org/abs/2011.12599"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2020
+url = "https://arxiv.org/abs/2011.12599"
+
+[[paper]]
+key = "xu2023fairvocabulary"
+area = "process-vocabulary"
+title = "Features of a FAIR vocabulary"
+source_type = "paper"
+lit_ids = ["LIT-995"]
+authors = ["Fuqi Xu", "Nick Juty", "Carole Goble", "Simon Jupp", "Helen Parkinson", "Mélanie Courtot"]
+venue = "Journal of Biomedical Semantics"
+source_urls = ["https://pmc.ncbi.nlm.nih.gov/articles/PMC10236849/"]
+verified_urls = ["https://pmc.ncbi.nlm.nih.gov/articles/PMC10236849/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2023
+url = "https://pmc.ncbi.nlm.nih.gov/articles/PMC10236849/"
+doi = "10.1186/s13326-023-00286-8"
+
+[[paper]]
+key = "garijondopmwontology"
+area = "process-vocabulary"
+title = "The OPMW Ontology"
+source_type = "documentation"
+lit_ids = ["LIT-996"]
+authors = ["Daniel Garijo", "Yolanda Gil"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.opmw.org/model/OPMW/"]
+verified_urls = ["https://www.opmw.org/model/OPMW/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.opmw.org/model/OPMW/"
+
+[[paper]]
+key = "cao2016provone"
+area = "process-vocabulary"
+title = "ProvONE: extending PROV to support the DataONE scientific community"
+source_type = "paper"
+lit_ids = ["LIT-997"]
+authors = ["Yang Cao", "Christopher Jones", "Víctor Cuevas-Vicenttín", "Matthew B. Jones", "Bertram Ludäscher", "Timothy McPhillips", "Paolo Missier", "Christopher Schwalm", "Peter Slaughter", "Dave Vieglais", "Lauren Walker", "Yaxing Wei"]
+venue = "See full citation and source audit"
+source_urls = ["https://provenanceweek.org/2016/p3yl/papers/paper_82.pdf"]
+verified_urls = ["https://provenanceweek.org/2016/p3yl/papers/paper_82.pdf"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2016
+url = "https://provenanceweek.org/2016/p3yl/papers/paper_82.pdf"
+
+[[paper]]
+key = "wf4ever2016wfdesc"
+area = "process-vocabulary"
+title = "The Wfdesc Ontology"
+source_type = "documentation"
+lit_ids = ["LIT-998"]
+authors = ["Wf4Ever project"]
+venue = "See full citation and source audit"
+source_urls = ["https://w3id.org/ro/wfdesc", "https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl"]
+verified_urls = ["https://w3id.org/ro/wfdesc", "https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2016
+url = "https://w3id.org/ro/wfdesc"
+
+[[paper]]
+key = "wf4ever2016wfprov"
+area = "process-vocabulary"
+title = "The Wfprov Ontology"
+source_type = "documentation"
+lit_ids = ["LIT-999"]
+authors = ["Wf4Ever project"]
+venue = "See full citation and source audit"
+source_urls = ["https://w3id.org/ro/wfprov", "https://raw.githubusercontent.com/wf4ever/ro/master/wfprov.owl"]
+verified_urls = ["https://w3id.org/ro/wfprov", "https://raw.githubusercontent.com/wf4ever/ro/master/wfprov.owl"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2016
+url = "https://w3id.org/ro/wfprov"
+
+[[paper]]
+key = "schemandvocabulary"
+area = "process-vocabulary"
+title = "Schema.org vocabulary homepage"
+source_type = "documentation"
+lit_ids = ["LIT-1000"]
+authors = ["Schema.org"]
+venue = "See full citation and source audit"
+source_urls = ["https://schema.org/"]
+verified_urls = ["https://schema.org/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://schema.org/"
+
+[[paper]]
+key = "obindontology"
+area = "process-vocabulary"
+title = "Ontology for Biomedical Investigations: current artifact"
+source_type = "documentation"
+lit_ids = ["LIT-1001"]
+authors = ["OBI Consortium"]
+venue = "See full citation and source audit"
+source_urls = ["http://purl.obolibrary.org/obo/obi.owl", "https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl"]
+verified_urls = ["http://purl.obolibrary.org/obo/obi.owl", "https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "http://purl.obolibrary.org/obo/obi.owl"
+
+[[paper]]
+key = "doerr2003cidoc"
+area = "process-vocabulary"
+title = "The CIDOC Conceptual Reference Module: An Ontological Approach to Semantic Interoperability of Metadata"
+source_type = "paper"
+lit_ids = ["LIT-1002"]
+authors = ["Martin Doerr"]
+venue = "AI Magazine 24(3), 75–92"
+source_urls = ["https://doi.org/10.1609/aimag.v24i3.1720"]
+verified_urls = ["https://doi.org/10.1609/aimag.v24i3.1720"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2003
+url = "https://doi.org/10.1609/aimag.v24i3.1720"
+doi = "10.1609/aimag.v24i3.1720"
+
+[[paper]]
+key = "openlineagendhome"
+area = "process-vocabulary"
+title = "OpenLineage"
+source_type = "documentation"
+lit_ids = ["LIT-1003"]
+authors = ["OpenLineage Community"]
+venue = "See full citation and source audit"
+source_urls = ["https://openlineage.io/"]
+verified_urls = ["https://openlineage.io/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://openlineage.io/"
+
+[[paper]]
+key = "mlschema2016core"
+area = "process-vocabulary"
+title = "ML Schema Core Specification and community provenance"
+source_type = "documentation"
+lit_ids = ["LIT-1004"]
+authors = ["W3C Machine Learning Schema Community Group"]
+venue = "See full citation and source audit"
+source_urls = ["https://w3c.github.io/dxwg/mls-schema/", "https://www.w3.org/community/ml-schema/", "https://github.com/ML-Schema/core"]
+verified_urls = ["https://www.w3.org/community/ml-schema/"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2016
+url = "https://www.w3.org/community/ml-schema/"
+
+[[paper]]
+key = "provone2015ontology"
+area = "process-vocabulary"
+title = "DataONE PROV Extension for Scientific Workflow Provenance"
+source_type = "documentation"
+lit_ids = ["LIT-1005"]
+authors = ["DataONE / ProvONE"]
+venue = "See full citation and source audit"
+source_urls = ["https://purl.dataone.org/provone/2015/01/15/ontology"]
+verified_urls = ["https://purl.dataone.org/provone/2015/01/15/ontology"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2015
+url = "https://purl.dataone.org/provone/2015/01/15/ontology"
+
+[[paper]]
+key = "bioschemasndworkflow"
+area = "process-vocabulary"
+title = "Bioschemas ComputationalWorkflow profile 1.0-RELEASE"
+source_type = "documentation"
+lit_ids = ["LIT-1006"]
+authors = ["Bioschemas"]
+venue = "See full citation and source audit"
+source_urls = ["https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE"]
+verified_urls = ["https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE"
+
+[[paper]]
+key = "rocrate13workflowterms"
+area = "process-vocabulary"
+title = "RO-Crate 1.3: Workflows and scripts"
+source_type = "documentation"
+lit_ids = ["LIT-1007"]
+authors = ["RO-Crate Community"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.researchobject.org/ro-crate/specification/1.3/workflows.html"]
+verified_urls = ["https://www.researchobject.org/ro-crate/specification/1.3/workflows.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2026
+url = "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html"
+
+[[paper]]
+key = "schema30parameterterms"
+area = "process-vocabulary"
+title = "Schema.org software and parameter-related term pages"
+source_type = "documentation"
+lit_ids = ["LIT-1008"]
+authors = ["Schema.org"]
+venue = "See full citation and source audit"
+source_urls = ["https://schema.org/SoftwareSourceCode", "https://schema.org/valueRequired", "https://schema.org/multipleValues", "https://schema.org/defaultValue"]
+verified_urls = ["https://schema.org/SoftwareSourceCode", "https://schema.org/valueRequired", "https://schema.org/multipleValues", "https://schema.org/defaultValue"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://schema.org/SoftwareSourceCode"
+
+[[paper]]
+key = "iaondontology"
+area = "process-vocabulary"
+title = "Information Artifact Ontology: current artifact"
+source_type = "documentation"
+lit_ids = ["LIT-1009"]
+authors = ["Information Artifact Ontology project"]
+venue = "See full citation and source audit"
+source_urls = ["https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl"]
+verified_urls = ["https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl"
+
+[[paper]]
+key = "bfo2020core"
+area = "process-vocabulary"
+title = "BFO 2020 core OWL artifact"
+source_type = "documentation"
+lit_ids = ["LIT-1010"]
+authors = ["BFO development team"]
+venue = "See full citation and source audit"
+source_urls = ["https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl"]
+verified_urls = ["https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl"]
+checked_date = "2026-10-27"
+identity_verified = true
+year = 2020
+url = "https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl"
+
+[[paper]]
+key = "cidocndcrmdig"
+area = "process-vocabulary"
+title = "CRMdig"
+source_type = "documentation"
+lit_ids = ["LIT-1011"]
+authors = ["CIDOC CRM Special Interest Group"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.cidoc-crm.org/crmdig/"]
+verified_urls = ["https://www.cidoc-crm.org/crmdig/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.cidoc-crm.org/crmdig/"
+
+[[paper]]
+key = "wrroc06provenance"
+area = "process-vocabulary"
+title = "Provenance Run Crate profile 0.6"
+source_type = "documentation"
+lit_ids = ["LIT-1012"]
+authors = ["Workflow Run RO-Crate Community"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/"]
+verified_urls = ["https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/"
+
+[[paper]]
+key = "dulndcandidate"
+area = "process-vocabulary"
+title = "DOLCE+DnS Ultralite: unresolved primary route"
+source_type = "documentation"
+lit_ids = ["LIT-1013"]
+authors = ["Ontology Design Patterns community"]
+venue = "See full citation and source audit"
+source_urls = ["https://www.ontologydesignpatterns.org/ont/dul/DUL.owl"]
+verified_urls = []
+checked_date = "2026-10-27"
+identity_verified = false

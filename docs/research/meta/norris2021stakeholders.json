@@ -1,0 +1,83 @@
+{
+  "key": "norris2021stakeholders",
+  "area": "process-vocabulary",
+  "title": "Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-980"
+  ],
+  "authors": [
+    "Emma Norris et al."
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://link.springer.com/article/10.1186/s13326-021-00240-6"
+  ],
+  "verified_urls": [
+    "https://link.springer.com/article/10.1186/s13326-021-00240-6"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2021,
+  "url": "https://link.springer.com/article/10.1186/s13326-021-00240-6",
+  "doi": "10.1186/s13326-021-00240-6",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Repaired publisher article identifies stakeholder-engagement methods and practical choices; applicability to DMW remains an inference."
+  ],
+  "evidence_scope": "bounded skim: Repaired publisher article identifies stakeholder-engagement methods and practical choices; applicability to DMW remains an inference.",
+  "relevance": "core",
+  "fullcitation": "Emma Norris et al.. 2021. Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences. https://link.springer.com/article/10.1186/s13326-021-00240-6. Checked 2026-10-27.",
+  "summary": "Repaired publisher article identifies stakeholder-engagement methods and practical choices; applicability to DMW remains an inference.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "norris2021stakeholders",
+      "title": "Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences",
+      "doi": "10.1186/s13326-021-00240-6",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P2",
+      "lit_id": "LIT-980",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Norris, E. et al. *Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences*. 2021. PubMed Central full text. URL: https://pmc.ncbi.nlm.nih.gov/ . [Peer-reviewed]. citeturn1search1",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Repaired publisher article identifies stakeholder-engagement methods and practical choices; applicability to DMW remains an inference.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P2",
+          "claim": "Repaired publisher article identifies stakeholder-engagement methods and practical choices; applicability to DMW remains an inference.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://link.springer.com/article/10.1186/s13326-021-00240-6",
+          "status": 200,
+          "final_url": "https://link.springer.com/article/10.1186/s13326-021-00240-6",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences | Journal of Biomedical Semantics | Springer Nature Link",
+          "bytes": 396199
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1186/s13326-021-00240-6",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1186/s13326-021-00240-6",
+          "status": 429
+        }
+      ]
+    }
+  ]
+}

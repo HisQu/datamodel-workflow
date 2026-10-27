@@ -1,0 +1,83 @@
+{
+  "key": "garijo2017widoco",
+  "area": "process-vocabulary",
+  "title": "WIDOCO: A Wizard for Documenting Ontologies",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-988"
+  ],
+  "authors": [
+    "Daniel Garijo"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://portalcientifico.upm.es/en/ipublic/item/9812315"
+  ],
+  "verified_urls": [
+    "https://portalcientifico.upm.es/en/ipublic/item/9812315"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2017,
+  "url": "https://portalcientifico.upm.es/en/ipublic/item/9812315",
+  "doi": "10.1007/978-3-319-68204-4_9",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "identity/abstract only"
+  ],
+  "evidence_scope": "identity/abstract only",
+  "relevance": "core",
+  "fullcitation": "Daniel Garijo. 2017. WIDOCO: A Wizard for Documenting Ontologies. https://portalcientifico.upm.es/en/ipublic/item/9812315. Checked 2026-10-27.",
+  "summary": "University publication record confirms tool-paper identity; no comparative historian usability result was inspected.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "garijo2017widoco",
+      "title": "WIDOCO: A Wizard for Documenting Ontologies",
+      "doi": "10.1007/978-3-319-68204-4_9",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P10",
+      "lit_id": "LIT-988",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Garijo, D. *WIDOCO: A Wizard for Documenting Ontologies*. 2017. Universidad Politécnica de Madrid publication record. URL: https://portalcientifico.upm.es/en/ipublic/item/9812315 . [Peer-reviewed conference contribution/tool paper]. citeturn15search7",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "identity/abstract only",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P10",
+          "claim": "University publication record confirms tool-paper identity; no comparative historian usability result was inspected.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://portalcientifico.upm.es/en/ipublic/item/9812315",
+          "status": 200,
+          "final_url": "https://portalcientifico.upm.es/en/ipublic/item/9812315",
+          "content_type": "text/html; charset=utf-8",
+          "title": "WIDOCO: A wizard for documenting ontologies - Polytechnic University of Madrid",
+          "bytes": 40832
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1007/978-3-319-68204-4_9",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1007/978-3-319-68204-4_9",
+          "status": 429
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "key": "pko2026ontology",
+  "area": "process-vocabulary",
+  "title": "Procedural Knowledge Ontology (PKO) 2.0.0",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-972"
+  ],
+  "authors": [
+    "Mario Scrocca",
+    "Valentina Anita Carriero"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://github.com/pk-ontology/ontology/",
+    "https://w3id.org/pko/2.0.0"
+  ],
+  "verified_urls": [
+    "https://w3id.org/pko/2.0.0"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2026,
+  "url": "https://w3id.org/pko/2.0.0",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Supplied GitHub repository is 404. w3id.org/pko/2.0.0 resolves to the ontology; name is Procedural, not Process, Knowledge Ontology. Release page confirms 2026-06-29 and prior version 1.0.0."
+  ],
+  "evidence_scope": "bounded skim: Supplied GitHub repository is 404. w3id.org/pko/2.0.0 resolves to the ontology; name is Procedural, not Process, Knowledge Ontology. Release page confirms 2026-06-29 and prior version 1.0.0.",
+  "relevance": "core",
+  "fullcitation": "Mario Scrocca; Valentina Anita Carriero. 2026. Procedural Knowledge Ontology (PKO) 2.0.0. https://w3id.org/pko/2.0.0. Checked 2026-10-27.",
+  "summary": "Supplied GitHub repository is 404. w3id.org/pko/2.0.0 resolves to the ontology; name is Procedural, not Process, Knowledge Ontology. Release page confirms 2026-06-29 and prior version 1.0.0.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S32",
+      "lit_id": "LIT-972",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Process Knowledge Ontology project. *PKO ontology file, version 2.0.0*. Issued/modified 29 June 2026. URL: https://github.com/pk-ontology/ontology/ . [Ontology File]. citeturn3search12",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Supplied GitHub repository is 404. w3id.org/pko/2.0.0 resolves to the ontology; name is Procedural, not Process, Knowledge Ontology. Release page confirms 2026-06-29 and prior version 1.0.0.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S32",
+          "claim": "Supplied GitHub repository is 404. w3id.org/pko/2.0.0 resolves to the ontology; name is Procedural, not Process, Knowledge Ontology. Release page confirms 2026-06-29 and prior version 1.0.0.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://github.com/pk-ontology/ontology/",
+          "status": 404,
+          "final_url": "https://github.com/pk-ontology/ontology/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Page not found · GitHub · GitHub",
+          "bytes": 265976
+        },
+        {
+          "url": "https://w3id.org/pko/2.0.0",
+          "status": 200,
+          "final_url": "https://perks-project.github.io/pk-ontology/pko/2.0.0/pko.ttl",
+          "content_type": "text/turtle; charset=utf-8",
+          "title": "",
+          "bytes": 117866
+        }
+      ]
+    }
+  ]
+}

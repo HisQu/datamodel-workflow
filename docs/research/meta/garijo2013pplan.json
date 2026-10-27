@@ -1,0 +1,114 @@
+{
+  "key": "garijo2013pplan",
+  "area": "process-vocabulary",
+  "title": "The P-Plan Ontology",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-963"
+  ],
+  "authors": [
+    "Daniel Garijo",
+    "Yolanda Gil"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "http://purl.org/net/p-plan",
+    "https://www.opmw.org/model/p-plan/",
+    "https://www.opmw.org/model/p-plan17092013"
+  ],
+  "verified_urls": [
+    "https://www.opmw.org/model/p-plan/",
+    "https://www.opmw.org/model/p-plan17092013"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2013,
+  "url": "https://www.opmw.org/model/p-plan/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected."
+  ],
+  "evidence_scope": "bounded skim: Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.",
+  "relevance": "core",
+  "fullcitation": "Daniel Garijo; Yolanda Gil. 2013. The P-Plan Ontology. https://www.opmw.org/model/p-plan/. Checked 2026-10-27.",
+  "summary": "Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S23",
+      "lit_id": "LIT-963",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Garijo, D.; Gil, Y. et al. *The P-Plan Ontology*. Versioned documentation, including v1.3/historical 2013–2014 material. URL: http://purl.org/net/p-plan . [Ontology Documentation]. citeturn3search0turn23search3",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S23",
+          "claim": "Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "http://purl.org/net/p-plan",
+          "error": "('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))"
+        },
+        {
+          "url": "https://www.opmw.org/model/p-plan/",
+          "status": 200,
+          "final_url": "https://www.opmw.org/model/p-plan/",
+          "content_type": "text/html",
+          "title": "The P-Plan Ontology",
+          "bytes": 47536
+        }
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "p-plan",
+      "lit_id": "LIT-963",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r7-workflow-ontology-comparison.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "@misc{p-plan,\n  author = {Daniel Garijo and Yolanda Gil},\n  title = {P-Plan Ontology},\n  howpublished = {OPMW},\n  year = {2013},\n  url = {https://www.opmw.org/model/p-plan17092013},\n  accessed = {2026-10-27}\n}",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.",
+      "claim_rows": [
+        {
+          "claim_id": "R7:p-plan",
+          "claim": "Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.opmw.org/model/p-plan17092013",
+          "status": 200,
+          "final_url": "https://www.opmw.org/model/p-plan17092013/",
+          "content_type": "text/html",
+          "title": "The P-Plan Ontology",
+          "bytes": 47536
+        },
+        {
+          "url": "https://www.opmw.org/model/p-plan/",
+          "status": 200,
+          "final_url": "https://www.opmw.org/model/p-plan/",
+          "content_type": "text/html",
+          "title": "The P-Plan Ontology",
+          "bytes": 47536
+        }
+      ]
+    }
+  ],
+  "version": "revision 1.1",
+  "version_date": "2013-09-17",
+  "version_date_kind": "documentation release date"
+}

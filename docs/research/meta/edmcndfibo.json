@@ -1,0 +1,75 @@
+{
+  "key": "edmcndfibo",
+  "area": "process-vocabulary",
+  "title": "Financial Industry Business Ontology: repository and publication site",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-970"
+  ],
+  "authors": [
+    "EDM Council"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://github.com/edmcouncil/fibo",
+    "https://spec.edmcouncil.org/fibo/"
+  ],
+  "verified_urls": [
+    "https://github.com/edmcouncil/fibo",
+    "https://spec.edmcouncil.org/fibo/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://github.com/edmcouncil/fibo",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: README/publication overview confirm a maintained ontology family and releases; exact removal grace periods and every reported version axiom were not audited."
+  ],
+  "evidence_scope": "bounded skim: README/publication overview confirm a maintained ontology family and releases; exact removal grace periods and every reported version axiom were not audited.",
+  "relevance": "core",
+  "fullcitation": "EDM Council. Undated. Financial Industry Business Ontology: repository and publication site. https://github.com/edmcouncil/fibo; https://spec.edmcouncil.org/fibo/. Checked 2026-10-27.",
+  "summary": "README/publication overview confirm a maintained ontology family and releases; exact removal grace periods and every reported version axiom were not audited.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S30",
+      "lit_id": "LIT-970",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "EDM Council / OMG. *Financial Industry Business Ontology (FIBO): ontology files, release policy and releases*. Current repository and 2025 release material, accessed 27 October 2026. URLs: https://github.com/edmcouncil/fibo ; https://spec.edmcouncil.org/fibo/ . [Ontology Files/Release Policy]. citeturn14search4turn14search5turn14search0turn14search2",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: README/publication overview confirm a maintained ontology family and releases; exact removal grace periods and every reported version axiom were not audited.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S30",
+          "claim": "README/publication overview confirm a maintained ontology family and releases; exact removal grace periods and every reported version axiom were not audited.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://github.com/edmcouncil/fibo",
+          "status": 200,
+          "final_url": "https://github.com/edmcouncil/fibo",
+          "content_type": "text/html; charset=utf-8",
+          "title": "GitHub - edmcouncil/fibo: The Financial Industry Business Ontology (FIBO) defines the sets of things that are of interest in financial business applications and the ways that those things can relate to one another. In this way, FIBO can give meaning to any data (e.g., spreadsheets, relational databases, XML documents) that describe the business of finance. · GitHub",
+          "bytes": 377301
+        },
+        {
+          "url": "https://spec.edmcouncil.org/fibo/",
+          "status": 200,
+          "final_url": "https://spec.edmcouncil.org/fibo/",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "FIBO",
+          "bytes": 694138
+        }
+      ]
+    }
+  ]
+}

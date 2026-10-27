@@ -1,0 +1,3051 @@
+{
+  "checked_date": "2026-10-27",
+  "bibliography_rows": 68,
+  "supplement_rows": 9,
+  "new_keys": [
+    "w3c2014linkeddata",
+    "w3c2017dwbp",
+    "dcmi2020terms",
+    "dcmi2020releasehistory",
+    "obondnaming",
+    "obondprinciples",
+    "overtonndreuse",
+    "obondversioning",
+    "obondusers",
+    "robotndreplacedby",
+    "schemandstyle",
+    "schema2026publishing",
+    "schemanddeprecation",
+    "garijondwidocodocs",
+    "rdflibndpylode",
+    "odpndrepository",
+    "hugo2020fairsemantics",
+    "rocrate12profiles",
+    "rocrate2026release13",
+    "cwlndcwlprov",
+    "cwl12spec",
+    "garijo2013pplan",
+    "kcap2022opmw",
+    "wf4ever2012primer",
+    "w3c2017ssn",
+    "w3c2024dcat3",
+    "cidocndversions",
+    "cidocndcrminf",
+    "edmcndfibo",
+    "obondregistry",
+    "pko2026ontology",
+    "hisqundprocessrelease1",
+    "w3c2017webannotation",
+    "schemandusage",
+    "w3c2004owlref",
+    "obindtermguidelines",
+    "rocratendprofilesregistry",
+    "schober2009naming",
+    "norris2021stakeholders",
+    "wright2020ontologies",
+    "courtot2011mireot",
+    "halper2023reuse",
+    "ghazvinian2011orthogonal",
+    "jackson2021obofoundry",
+    "cox2021fairvocabulary",
+    "wilkinson2016fair",
+    "garijo2017widoco",
+    "khan2019cwlprov",
+    "kuhn2018nanopublications",
+    "clark2014micropublications",
+    "dooley2018foodon",
+    "kamdar2015termreuse",
+    "carriero2020reuse",
+    "xu2023fairvocabulary",
+    "garijondopmwontology",
+    "cao2016provone",
+    "wf4ever2016wfdesc",
+    "wf4ever2016wfprov",
+    "schemandvocabulary",
+    "obindontology",
+    "doerr2003cidoc",
+    "openlineagendhome",
+    "mlschema2016core",
+    "provone2015ontology",
+    "bioschemasndworkflow",
+    "rocrate13workflowterms",
+    "schema30parameterterms",
+    "iaondontology",
+    "bfo2020core",
+    "cidocndcrmdig",
+    "wrroc06provenance",
+    "dulndcandidate"
+  ],
+  "reused_keys": [
+    "lebo2013provo",
+    "leo2024workflowrunrocrate",
+    "w3c2009skos"
+  ],
+  "allocation": {
+    "R8:S1": "LIT-942",
+    "R8:S2": "LIT-943",
+    "R8:S3": "LIT-019",
+    "R8:S4": "LIT-944",
+    "R8:S5": "LIT-945",
+    "R8:S6": "LIT-946",
+    "R8:S7": "LIT-947",
+    "R8:S8": "LIT-948",
+    "R8:S9": "LIT-949",
+    "R8:S10": "LIT-950",
+    "R8:S11": "LIT-951",
+    "R8:S12": "LIT-952",
+    "R8:S13": "LIT-953",
+    "R8:S14": "LIT-954",
+    "R8:S15": "LIT-955",
+    "R8:S16": "LIT-956",
+    "R8:S17": "LIT-957",
+    "R8:S18": "LIT-958",
+    "R8:S19": "LIT-959",
+    "R8:S20": "LIT-960",
+    "R8:S21": "LIT-961",
+    "R8:S22": "LIT-962",
+    "R8:S23": "LIT-963",
+    "R8:S24": "LIT-964",
+    "R8:S25": "LIT-965",
+    "R8:S26": "LIT-966",
+    "R8:S27": "LIT-967",
+    "R8:S28": "LIT-968",
+    "R8:S29": "LIT-969",
+    "R8:S30": "LIT-970",
+    "R8:S31": "LIT-971",
+    "R8:S32": "LIT-972",
+    "R8:S33": "LIT-708",
+    "R8:S34": "LIT-973",
+    "R8:S35": "LIT-974",
+    "R8:S36": "LIT-975",
+    "R8:S37": "LIT-976",
+    "R8:S38": "LIT-977",
+    "R8:S39": "LIT-978",
+    "R8:P1": "LIT-979",
+    "R8:P2": "LIT-980",
+    "R8:P3": "LIT-981",
+    "R8:P4": "LIT-982",
+    "R8:P5": "LIT-983",
+    "R8:P6": "LIT-984",
+    "R8:P7": "LIT-985",
+    "R8:P8": "LIT-986",
+    "R8:P9": "LIT-987",
+    "R8:P10": "LIT-988",
+    "R8:P11": "LIT-989",
+    "R8:P12": "LIT-990",
+    "R8:P13": "LIT-991",
+    "R8:P14": "LIT-992",
+    "R8:P15": "LIT-993",
+    "R8:P16": "LIT-994",
+    "R8:P17": "LIT-995",
+    "R7:prov-o": "LIT-708",
+    "R7:p-plan": "LIT-963",
+    "R7:opmw": "LIT-996",
+    "R7:provone": "LIT-997",
+    "R7:wfdesc": "LIT-998",
+    "R7:wfprov": "LIT-999",
+    "R7:nilsson2024": "LIT-710",
+    "R7:schemaorg": "LIT-1000",
+    "R7:obi-IAO": "LIT-1001",
+    "R7:crminf": "LIT-1002",
+    "R7:openlineage": "LIT-1003",
+    "R7:mlschema": "LIT-1004",
+    "Audit supplement:A1": "LIT-1005",
+    "Audit supplement:A2": "LIT-1006",
+    "Audit supplement:A3": "LIT-1007",
+    "Audit supplement:A4": "LIT-1008",
+    "Audit supplement:A5": "LIT-1009",
+    "Audit supplement:A6": "LIT-1010",
+    "Audit supplement:A7": "LIT-1011",
+    "Audit supplement:A8": "LIT-1012",
+    "Audit supplement:A9": "LIT-1013"
+  },
+  "rows": [
+    {
+      "report": "R8",
+      "source_id": "S1",
+      "source_entry": "W3C. *Best Practices for Publishing Linked Data*. W3C Working Group Note, 9 January 2014. URL: https://www.w3.org/TR/ld-bp/ . [Best Practice/Spezifikation]. citeturn0search4",
+      "urls": [
+        "https://www.w3.org/TR/ld-bp/"
+      ],
+      "key": "w3c2014linkeddata",
+      "title": "Best Practices for Publishing Linked Data",
+      "finding": "Vocabulary selection and publication sections support reuse, persistent identifiers and human-readable documentation; a Working Group Note, not a Recommendation.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/ld-bp/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/ld-bp/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Best Practices for Publishing Linked Data",
+          "bytes": 93339
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Vocabulary selection and publication sections support reuse, persistent identifiers and human-readable documentation; a Working Group Note, not a Recommendation.",
+      "verified_urls": [
+        "https://www.w3.org/TR/ld-bp/"
+      ],
+      "lit_ids": [
+        "LIT-942"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S2",
+      "source_entry": "W3C. *Data on the Web Best Practices*. W3C Recommendation, 31 January 2017. URL: https://www.w3.org/TR/dwbp/ . [Spezifikation]. citeturn0search32",
+      "urls": [
+        "https://www.w3.org/TR/dwbp/"
+      ],
+      "key": "w3c2017dwbp",
+      "title": "Data on the Web Best Practices",
+      "finding": "Identifier, versioning, reuse and metadata practices support publication hygiene, not a measured expert-adoption effect.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/dwbp/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/dwbp/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Data on the Web Best Practices",
+          "bytes": 388244
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Identifier, versioning, reuse and metadata practices support publication hygiene, not a measured expert-adoption effect.",
+      "verified_urls": [
+        "https://www.w3.org/TR/dwbp/"
+      ],
+      "lit_ids": [
+        "LIT-943"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S3",
+      "source_entry": "W3C, Miles, A.; Bechhofer, S. (eds.). *SKOS Simple Knowledge Organization System Reference*. W3C Recommendation, 18 August 2009. URL: https://www.w3.org/TR/skos-reference/ . [Spezifikation]. citeturn10search2",
+      "urls": [
+        "https://www.w3.org/TR/skos-reference/"
+      ],
+      "key": "w3c2009skos",
+      "title": "SKOS Simple Knowledge Organization System Reference",
+      "finding": "Label and mapping sections support language-tagged labels; SKOS mapping properties describe concepts, not automatic OWL class equivalence.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/skos-reference/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/skos-reference/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "SKOS Simple Knowledge Organization System Reference",
+          "bytes": 227150
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Label and mapping sections support language-tagged labels; SKOS mapping properties describe concepts, not automatic OWL class equivalence.",
+      "verified_urls": [
+        "https://www.w3.org/TR/skos-reference/"
+      ],
+      "lit_ids": [
+        "LIT-019"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S4",
+      "source_entry": "Dublin Core Metadata Initiative. *DCMI Metadata Terms*. Current authoritative vocabulary documentation, 20 January 2020. URL: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/ . [Spezifikation]. citeturn11search0",
+      "urls": [
+        "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/"
+      ],
+      "key": "dcmi2020terms",
+      "title": "DCMI Metadata Terms",
+      "finding": "Term definitions support isVersionOf, requires and replacement relations; these are not exact-version pinning or OWL equivalence.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/",
+          "status": 200,
+          "final_url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "DCMI: DCMI Metadata Terms",
+          "bytes": 682788
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Term definitions support isVersionOf, requires and replacement relations; these are not exact-version pinning or OWL equivalence.",
+      "verified_urls": [
+        "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/"
+      ],
+      "lit_ids": [
+        "LIT-944"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S5",
+      "source_entry": "Dublin Core Metadata Initiative. *DCMI Metadata Terms – Release History*. Latest documented vocabulary release 20 January 2020. URL: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/ . [Release History]. citeturn11search2",
+      "urls": [
+        "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/"
+      ],
+      "key": "dcmi2020releasehistory",
+      "title": "DCMI Metadata Terms: Release History",
+      "finding": "2020-01-20 entry explicitly replaces selected RDFS domains/ranges with dcam:domainIncludes/rangeIncludes; identifiers remain unchanged.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/",
+          "status": 200,
+          "final_url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "DCMI: DCMI Metadata Terms: Release History",
+          "bytes": 76364
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: 2020-01-20 entry explicitly replaces selected RDFS domains/ranges with dcam:domainIncludes/rangeIncludes; identifiers remain unchanged.",
+      "verified_urls": [
+        "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/"
+      ],
+      "lit_ids": [
+        "LIT-945"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S6",
+      "source_entry": "OBO Foundry. *Naming Conventions (Principle 12)*. o. D.; current page accessed 27 October 2026. URL: https://obofoundry.org/principles/fp-012-naming-conventions.html . [Community Guideline]. citeturn19search2",
+      "urls": [
+        "https://obofoundry.org/principles/fp-012-naming-conventions.html"
+      ],
+      "key": "obondnaming",
+      "title": "Naming Conventions (OBO Foundry Principle 12)",
+      "finding": "Summary and implementation guidance concern primary labels, uniqueness and readable naming. OBO guidance is not a universal prohibition on multilingual labels.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://obofoundry.org/principles/fp-012-naming-conventions.html",
+          "status": 200,
+          "final_url": "https://obofoundry.org/principles/fp-012-naming-conventions.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OBO Foundry",
+          "bytes": 24552
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Summary and implementation guidance concern primary labels, uniqueness and readable naming. OBO guidance is not a universal prohibition on multilingual labels.",
+      "verified_urls": [
+        "https://obofoundry.org/principles/fp-012-naming-conventions.html"
+      ],
+      "lit_ids": [
+        "LIT-946"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S7",
+      "source_entry": "OBO Foundry. *OBO Foundry Principles – Summary*, including Textual Definitions, Relations, Documentation, Naming and Change Notification. o. D.; accessed 27 October 2026. URL: https://obofoundry.org/principles/fp-000-summary.html . [Community Standard]. citeturn21search20turn19search5",
+      "urls": [
+        "https://obofoundry.org/principles/fp-000-summary.html"
+      ],
+      "key": "obondprinciples",
+      "title": "OBO Foundry Principles: Summary",
+      "finding": "Principles cover definitions, reuse, documentation and change notification; compliance policy does not measure adoption or imply every OBO-listed ontology has the same upper commitments.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://obofoundry.org/principles/fp-000-summary.html",
+          "status": 200,
+          "final_url": "https://obofoundry.org/principles/fp-000-summary.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OBO Foundry",
+          "bytes": 24883
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Principles cover definitions, reuse, documentation and change notification; compliance policy does not measure adoption or imply every OBO-listed ontology has the same upper commitments.",
+      "verified_urls": [
+        "https://obofoundry.org/principles/fp-000-summary.html"
+      ],
+      "lit_ids": [
+        "LIT-947"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S8",
+      "source_entry": "Overton, J. et al. *OBO Tutorial: Using and Reusing Ontology Terms*. GitHub/OBO tutorial, o. D.; accessed 27 October 2026. URL: https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md . [Practitioner Documentation]. citeturn23search16",
+      "urls": [
+        "https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md"
+      ],
+      "key": "overtonndreuse",
+      "title": "Using and Reusing Ontology Terms",
+      "finding": "IRI reuse and import/MIREOT discussion support separating identity reuse from copying labels or loading every source axiom.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md",
+          "status": 200,
+          "final_url": "https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md",
+          "content_type": "text/html; charset=utf-8",
+          "title": "obo-tutorial/docs/using-and-reusing.md at master · jamesaoverton/obo-tutorial · GitHub",
+          "bytes": 393220
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: IRI reuse and import/MIREOT discussion support separating identity reuse from copying labels or loading every source axiom.",
+      "verified_urls": [
+        "https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md"
+      ],
+      "lit_ids": [
+        "LIT-948"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S9",
+      "source_entry": "OBO Foundry. *Versioning Principle / Versioning Automated Check*. Current documentation accessed 27 October 2026. URL: https://obofoundry.org/principles/fp-004-versioning.html and https://obofoundry.org/principles/checks/fp_004 . [Community Standard/Test]. citeturn1search0turn23search7",
+      "urls": [
+        "https://obofoundry.org/principles/fp-004-versioning.html",
+        "https://obofoundry.org/principles/checks/fp_004"
+      ],
+      "key": "obondversioning",
+      "title": "Versioning (OBO Foundry Principle 4 and automated check)",
+      "finding": "Criteria require version IRIs, date or semantic version patterns, distinct versions and resolvability; term identities remain separate from release identities.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://obofoundry.org/principles/fp-004-versioning.html",
+          "status": 200,
+          "final_url": "https://obofoundry.org/principles/fp-004-versioning.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OBO Foundry",
+          "bytes": 27872
+        },
+        {
+          "url": "https://obofoundry.org/principles/checks/fp_004",
+          "status": 200,
+          "final_url": "https://obofoundry.org/principles/checks/fp_004",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OBO Foundry",
+          "bytes": 37362
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Criteria require version IRIs, date or semantic version patterns, distinct versions and resolvability; term identities remain separate from release identities.",
+      "verified_urls": [
+        "https://obofoundry.org/principles/fp-004-versioning.html",
+        "https://obofoundry.org/principles/checks/fp_004"
+      ],
+      "lit_ids": [
+        "LIT-949"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S10",
+      "source_entry": "OBO Foundry. *Documented Plurality of Users (Principle 9)*. o. D.; accessed 27 October 2026. URL: https://obofoundry.org/principles/fp-009-users.html . [Community Guideline]. citeturn21search8",
+      "urls": [
+        "https://obofoundry.org/principles/fp-009-users.html"
+      ],
+      "key": "obondusers",
+      "title": "Documented Plurality of Users (OBO Foundry Principle 9)",
+      "finding": "Independent usage must be documented; the principle is a community requirement, not evidence that a particular naming style causes uptake.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://obofoundry.org/principles/fp-009-users.html",
+          "status": 200,
+          "final_url": "https://obofoundry.org/principles/fp-009-users.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OBO Foundry",
+          "bytes": 31991
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Independent usage must be documented; the principle is a community requirement, not evidence that a particular naming style causes uptake.",
+      "verified_urls": [
+        "https://obofoundry.org/principles/fp-009-users.html"
+      ],
+      "lit_ids": [
+        "LIT-950"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S11",
+      "source_entry": "ROBOT/OBO. *Misused Replaced-by Annotation*. Current report-query documentation, accessed 27 October 2026. URL: https://robot.obolibrary.org/report_queries/misused_replaced_by.html . [Tool/Policy Documentation]. citeturn24search29",
+      "urls": [
+        "https://robot.obolibrary.org/report_queries/misused_replaced_by.html"
+      ],
+      "key": "robotndreplacedby",
+      "title": "Misused Replaced-by Annotation",
+      "finding": "Query detects replacement annotations on non-obsolete entities; supports the report's specific validation claim, not a universal replacement policy.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://robot.obolibrary.org/report_queries/misused_replaced_by.html",
+          "status": 200,
+          "final_url": "https://robot.obolibrary.org/report_queries/misused_replaced_by.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Misused Replaced-by Annotation | robot",
+          "bytes": 6543
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Query detects replacement annotations on non-obsolete entities; supports the report's specific validation claim, not a universal replacement policy.",
+      "verified_urls": [
+        "https://robot.obolibrary.org/report_queries/misused_replaced_by.html"
+      ],
+      "lit_ids": [
+        "LIT-951"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S12",
+      "source_entry": "Schema.org Community Group. *Schema.org Style Guide*. o. D.; accessed 27 October 2026. URL: https://schema.org/docs/styleguide.html . [Style Guide]. citeturn9search0",
+      "urls": [
+        "https://schema.org/docs/styleguide.html"
+      ],
+      "key": "schemandstyle",
+      "title": "Schema.org Style Guide",
+      "finding": "Naming section distinguishes types, properties and enumeration members and recommends singular names. It supplies conventions, not experimental adoption evidence.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://schema.org/docs/styleguide.html",
+          "status": 200,
+          "final_url": "https://schema.org/docs/styleguide.html",
+          "content_type": "text/html",
+          "title": "Style guide - Schema.org",
+          "bytes": 10701
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Naming section distinguishes types, properties and enumeration members and recommends singular names. It supplies conventions, not experimental adoption evidence.",
+      "verified_urls": [
+        "https://schema.org/docs/styleguide.html"
+      ],
+      "lit_ids": [
+        "LIT-952"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S13",
+      "source_entry": "Schema.org Community Group. *How We Work; Release Listing; Developer Documentation*. Current documentation, including release 30.1 of 16 September 2026. URLs: https://schema.org/docs/howwework.html ; https://schema.org/docs/releases.html ; https://schema.org/docs/developers.html . [Documentation/Release History]. citeturn8search2turn8search0turn8search3",
+      "urls": [
+        "https://schema.org/docs/howwework.html",
+        "https://schema.org/docs/releases.html",
+        "https://schema.org/docs/developers.html"
+      ],
+      "key": "schema2026publishing",
+      "title": "Schema.org publishing, developers and release listing",
+      "finding": "Release listing confirms 30.1 dated 2026-09-16. How-we-work and developer pages document release practice. This is a multi-page documentation cluster.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://schema.org/docs/howwework.html",
+          "status": 200,
+          "final_url": "https://schema.org/docs/howwework.html",
+          "content_type": "text/html",
+          "title": "How we work - schema.org",
+          "bytes": 39168
+        },
+        {
+          "url": "https://schema.org/docs/releases.html",
+          "status": 200,
+          "final_url": "https://schema.org/docs/releases.html",
+          "content_type": "text/html",
+          "title": "Release listing - schema.org",
+          "bytes": 303015
+        },
+        {
+          "url": "https://schema.org/docs/developers.html",
+          "status": 200,
+          "final_url": "https://schema.org/docs/developers.html",
+          "content_type": "text/html",
+          "title": "Developers - Schema.org",
+          "bytes": 12785
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Release listing confirms 30.1 dated 2026-09-16. How-we-work and developer pages document release practice. This is a multi-page documentation cluster.",
+      "verified_urls": [
+        "https://schema.org/docs/howwework.html",
+        "https://schema.org/docs/releases.html",
+        "https://schema.org/docs/developers.html"
+      ],
+      "lit_ids": [
+        "LIT-953"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S14",
+      "source_entry": "Schema.org Community Group. *Attic; supersededBy*. Current documentation, accessed 27 October 2026. URLs: https://schema.org/docs/attic.home.html ; https://schema.org/supersededBy . [Deprecation Documentation]. citeturn24search6turn24search2",
+      "urls": [
+        "https://schema.org/docs/attic.home.html",
+        "https://schema.org/supersededBy"
+      ],
+      "key": "schemanddeprecation",
+      "title": "Schema.org attic and supersededBy",
+      "finding": "Attic explicitly preserves old links; supersededBy describes migration direction without OWL equivalence.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://schema.org/docs/attic.home.html",
+          "status": 200,
+          "final_url": "https://schema.org/docs/attic.home.html",
+          "content_type": "text/html",
+          "title": "Retired - Schema.org",
+          "bytes": 5311
+        },
+        {
+          "url": "https://schema.org/supersededBy",
+          "status": 200,
+          "final_url": "https://schema.org/supersededBy",
+          "content_type": "text/html",
+          "title": "supersededBy - Schema.org Property",
+          "bytes": 12108
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Attic explicitly preserves old links; supersededBy describes migration direction without OWL equivalence.",
+      "verified_urls": [
+        "https://schema.org/docs/attic.home.html",
+        "https://schema.org/supersededBy"
+      ],
+      "lit_ids": [
+        "LIT-954"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S15",
+      "source_entry": "Garijo, D. *WIDOCO Documentation and Reported Usages*. Current project documentation, accessed 27 October 2026. URL: https://dgarijo.github.io/Widoco/ . [Software Documentation/Practitioner Report]. citeturn15search28",
+      "urls": [
+        "https://dgarijo.github.io/Widoco/"
+      ],
+      "key": "garijondwidocodocs",
+      "title": "WIDOCO documentation and reported usages",
+      "finding": "Project overview documents generated references and customization; tool use is not evidence of a causal improvement for historians.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://dgarijo.github.io/Widoco/",
+          "status": 200,
+          "final_url": "https://dgarijo.github.io/Widoco/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "WIzard for DOCumenting Ontologies (WIDOCO) | Widoco",
+          "bytes": 27892
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Project overview documents generated references and customization; tool use is not evidence of a causal improvement for historians.",
+      "verified_urls": [
+        "https://dgarijo.github.io/Widoco/"
+      ],
+      "lit_ids": [
+        "LIT-955"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S16",
+      "source_entry": "RDFLib project. *pyLODE*. GitHub project and issue tracker, current access 27 October 2026. URL: https://github.com/RDFLib/pyLODE . [Software Documentation]. citeturn15search10",
+      "urls": [
+        "https://github.com/RDFLib/pyLODE"
+      ],
+      "key": "rdflibndpylode",
+      "title": "pyLODE",
+      "finding": "README identifies an OWL documentation generator; no comparative domain-expert usability experiment is supplied.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://github.com/RDFLib/pyLODE",
+          "status": 200,
+          "final_url": "https://github.com/RDFLib/pyLODE",
+          "content_type": "text/html; charset=utf-8",
+          "title": "GitHub - RDFLib/pyLODE: An OWL ontology documentation tool using Python and templating, based on LODE · GitHub",
+          "bytes": 381651
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: README identifies an OWL documentation generator; no comparative domain-expert usability experiment is supplied.",
+      "verified_urls": [
+        "https://github.com/RDFLib/pyLODE"
+      ],
+      "lit_ids": [
+        "LIT-956"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S17",
+      "source_entry": "Ontology Design Patterns community. *Ontology Design Patterns Repository*. o. D.; accessed 27 October 2026. URL: https://ontologydesignpatterns.org/registry/navigation.php . [Community Repository]. citeturn17search4",
+      "urls": [
+        "https://ontologydesignpatterns.org/registry/navigation.php"
+      ],
+      "key": "odpndrepository",
+      "title": "Ontology Design Patterns Repository",
+      "finding": "Supplied catalogue timed out. Its current contents and the report's CQ/adoption implications could not be checked through this route.",
+      "claim_outcome": "not verifiable",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://ontologydesignpatterns.org/registry/navigation.php",
+          "error": "HTTPSConnectionPool(host='ontologydesignpatterns.org', port=443): Max retries exceeded with url: /registry/navigation.php (Caused by ConnectTimeoutError(<HTTPSConnection(host='ontologydesignpatterns.org', port=443) at 0x231aa386490>, 'Connection to ontologydesignpatterns.org timed out. (connect timeout=25)'))"
+        }
+      ],
+      "identity_outcome": "unresolved",
+      "reading_scope": "unread: primary contents unavailable",
+      "verified_urls": [],
+      "lit_ids": [
+        "LIT-957"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S18",
+      "source_entry": "FAIRsFAIR. *D2.5 FAIR Semantics Recommendations – Second Iteration*. 21 December 2020. Zenodo. URL: https://zenodo.org/records/5362010 . [Project Recommendation]. citeturn16search14",
+      "urls": [
+        "https://zenodo.org/records/5362010"
+      ],
+      "key": "hugo2020fairsemantics",
+      "title": "D2.5 FAIR Semantics Recommendations Second Iteration",
+      "finding": "Zenodo record confirms publication 2020-12-21, version 1.0; deposit creation in 2021 is not publication. Record/abstract inspected; recommendations body not read.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://zenodo.org/records/5362010",
+          "status": 200,
+          "final_url": "https://zenodo.org/records/5362010",
+          "content_type": "text/html; charset=utf-8",
+          "title": "D2.5 FAIR Semantics Recommendations Second Iteration | Zenodo",
+          "bytes": 118064
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "identity/abstract only",
+      "verified_urls": [
+        "https://zenodo.org/records/5362010"
+      ],
+      "lit_ids": [
+        "LIT-958"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S19",
+      "source_entry": "RO-Crate Community. *RO-Crate 1.2 – Profiles*. Version 1.2 documentation, accessed 27 October 2026. URL: https://www.researchobject.org/ro-crate/1.2/profiles.html . [Specification]. citeturn7search2",
+      "urls": [
+        "https://www.researchobject.org/ro-crate/1.2/profiles.html",
+        "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html"
+      ],
+      "key": "rocrate12profiles",
+      "title": "RO-Crate 1.2: Profiles",
+      "finding": "Supplied URL is 404; repaired specification/1.2/profiles.html documents profiles and conformsTo. Version 1.2, not the latest release.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.researchobject.org/ro-crate/1.2/profiles.html",
+          "status": 404,
+          "final_url": "https://www.researchobject.org/ro-crate/1.2/profiles.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Page not found · GitHub Pages",
+          "bytes": 9379
+        },
+        {
+          "url": "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Profiles | Research Object Crate (RO-Crate)",
+          "bytes": 107386
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Supplied URL is 404; repaired specification/1.2/profiles.html documents profiles and conformsTo. Version 1.2, not the latest release.",
+      "verified_urls": [
+        "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html"
+      ],
+      "lit_ids": [
+        "LIT-959"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S20",
+      "source_entry": "RO-Crate Community. *RO-Crate 1.3 released*. 23 June 2026. URL: https://www.researchobject.org/2026/06/23/ro-crate-1.3.html . [Release Notes]. citeturn7search4",
+      "urls": [
+        "https://www.researchobject.org/2026/06/23/ro-crate-1.3.html",
+        "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0",
+        "https://www.researchobject.org/ro-crate/whats-changed-in-1-3"
+      ],
+      "key": "rocrate2026release13",
+      "title": "RO-Crate Metadata Specification 1.3.0 release and changelog",
+      "finding": "Supplied news URL is 404. Official release tag confirms 2026-06-22 (not 23) and four Bioschemas IRI changes, including FormalParameter and ComputationalWorkflow.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.researchobject.org/2026/06/23/ro-crate-1.3.html",
+          "status": 404,
+          "final_url": "https://www.researchobject.org/2026/06/23/ro-crate-1.3.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Page not found · GitHub Pages",
+          "bytes": 9379
+        },
+        {
+          "url": "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0",
+          "status": 200,
+          "final_url": "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Release 1.3.0 · ResearchObject/ro-crate · GitHub",
+          "bytes": 208063
+        },
+        {
+          "url": "https://www.researchobject.org/ro-crate/whats-changed-in-1-3",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/ro-crate/whats-changed-in-1-3",
+          "content_type": "text/html; charset=utf-8",
+          "title": "What's changed in RO-Crate 1.3 | Research Object Crate (RO-Crate)",
+          "bytes": 15521
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Supplied news URL is 404. Official release tag confirms 2026-06-22 (not 23) and four Bioschemas IRI changes, including FormalParameter and ComputationalWorkflow.",
+      "verified_urls": [
+        "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0",
+        "https://www.researchobject.org/ro-crate/whats-changed-in-1-3"
+      ],
+      "lit_ids": [
+        "LIT-960"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S21",
+      "source_entry": "Common Workflow Language project. *CWLProv*. Official repository and Research Object model documentation, accessed 27 October 2026. URL: https://github.com/common-workflow-language/cwlprov . [Profile Specification/Repository]. citeturn6search3turn6search19",
+      "urls": [
+        "https://github.com/common-workflow-language/cwlprov"
+      ],
+      "key": "cwlndcwlprov",
+      "title": "CWLProv: profile for provenance research objects of CWL workflow runs",
+      "finding": "Repository documents a provenance Research Object profile, using BagIt/RO and PROV. R7 incorrectly conflates CWLProv with RO-Crate packaging.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://github.com/common-workflow-language/cwlprov",
+          "status": 200,
+          "final_url": "https://github.com/common-workflow-language/cwlprov",
+          "content_type": "text/html; charset=utf-8",
+          "title": "GitHub - common-workflow-language/cwlprov: Profile for provenance research object of a CWL workflow run · GitHub",
+          "bytes": 312041
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Repository documents a provenance Research Object profile, using BagIt/RO and PROV. R7 incorrectly conflates CWLProv with RO-Crate packaging.",
+      "verified_urls": [
+        "https://github.com/common-workflow-language/cwlprov"
+      ],
+      "lit_ids": [
+        "LIT-961"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S22",
+      "source_entry": "Common Workflow Language project. *Common Workflow Language v1.2 / v1.2.1 Specification and Changelog*. v1.2, 2020 and subsequent patch documentation. URL: https://www.commonwl.org/v1.2/ . [Specification]. citeturn6search5turn6search11turn6search17",
+      "urls": [
+        "https://www.commonwl.org/v1.2/"
+      ],
+      "key": "cwl12spec",
+      "title": "Common Workflow Language Standards v1.2.1",
+      "finding": "Specification index confirms v1.2.1 and explicit language-version documents. This is not itself an RDF upper ontology.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.commonwl.org/v1.2/",
+          "status": 200,
+          "final_url": "https://www.commonwl.org/v1.2/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Common Workflow Language Standards, v1.2.1",
+          "bytes": 6491
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Specification index confirms v1.2.1 and explicit language-version documents. This is not itself an RDF upper ontology.",
+      "verified_urls": [
+        "https://www.commonwl.org/v1.2/"
+      ],
+      "lit_ids": [
+        "LIT-962"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S23",
+      "source_entry": "Garijo, D.; Gil, Y. et al. *The P-Plan Ontology*. Versioned documentation, including v1.3/historical 2013–2014 material. URL: http://purl.org/net/p-plan . [Ontology Documentation]. citeturn3search0turn23search3",
+      "urls": [
+        "http://purl.org/net/p-plan",
+        "https://www.opmw.org/model/p-plan/"
+      ],
+      "key": "garijo2013pplan",
+      "title": "The P-Plan Ontology",
+      "finding": "Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "http://purl.org/net/p-plan",
+          "error": "('Connection aborted.', ConnectionResetError(10054, 'An existing connection was forcibly closed by the remote host', None, 10054, None))"
+        },
+        {
+          "url": "https://www.opmw.org/model/p-plan/",
+          "status": 200,
+          "final_url": "https://www.opmw.org/model/p-plan/",
+          "content_type": "text/html",
+          "title": "The P-Plan Ontology",
+          "bytes": 47536
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.",
+      "verified_urls": [
+        "https://www.opmw.org/model/p-plan/"
+      ],
+      "lit_ids": [
+        "LIT-963"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S24",
+      "source_entry": "Knowledge Capture and Discovery group. *OPMW-PROV: The Open Provenance Model for Workflows*. Project page, 9 May 2022. URL: https://knowledgecaptureanddiscovery.github.io/project/opmw/ . [Ontology Documentation]. citeturn23search9",
+      "urls": [
+        "https://knowledgecaptureanddiscovery.github.io/project/opmw/"
+      ],
+      "key": "kcap2022opmw",
+      "title": "OPMW-PROV project overview",
+      "finding": "Project page dated 2022-05-09 confirms OPM origins and subsequent PROV extension; does not document a current release cadence.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://knowledgecaptureanddiscovery.github.io/project/opmw/",
+          "status": 200,
+          "final_url": "https://knowledgecaptureanddiscovery.github.io/project/opmw/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OPMW-PROV: The Open Provenance Model for Workflows | Knowledge Capture And Discovery",
+          "bytes": 14114
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Project page dated 2022-05-09 confirms OPM origins and subsequent PROV extension; does not document a current release cadence.",
+      "verified_urls": [
+        "https://knowledgecaptureanddiscovery.github.io/project/opmw/"
+      ],
+      "lit_ids": [
+        "LIT-964"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S25",
+      "source_entry": "Wf4Ever project. *Research Object Ontologies and Vocabularies Primer*. 13 April 2012; repository subsequently maintained historically. URL: https://wf4ever.github.io/ro-primer/ . [Ontology Documentation]. citeturn23search24turn23search17",
+      "urls": [
+        "https://wf4ever.github.io/ro-primer/"
+      ],
+      "key": "wf4ever2012primer",
+      "title": "Wf4Ever Research Object Ontologies and Vocabularies Primer",
+      "finding": "Primer distinguishes workflow descriptions from run provenance. Distinct from individual wfdesc and wfprov ontology artifacts.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://wf4ever.github.io/ro-primer/",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro-primer/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Wf4Ever Research Object Ontologies and Vocabularies Primer",
+          "bytes": 31925
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Primer distinguishes workflow descriptions from run provenance. Distinct from individual wfdesc and wfprov ontology artifacts.",
+      "verified_urls": [
+        "https://wf4ever.github.io/ro-primer/"
+      ],
+      "lit_ids": [
+        "LIT-965"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S26",
+      "source_entry": "W3C. *Semantic Sensor Network Ontology – 2023 Edition / SOSA-SSN*. Current Recommendation material, page published/updated 12 October 2026. URL: https://www.w3.org/TR/vocab-ssn/ . [Specification/Ontology]. citeturn10search0",
+      "urls": [
+        "https://www.w3.org/TR/vocab-ssn/"
+      ],
+      "key": "w3c2017ssn",
+      "title": "Semantic Sensor Network Ontology",
+      "finding": "Supplied URL actually serves the 2017 Recommendation, corrected December 2017. Claimed 2023/2026 edition and deprecated-module details are not supported by that document.",
+      "claim_outcome": "contradicted",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/vocab-ssn/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/vocab-ssn/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Semantic Sensor Network Ontology",
+          "bytes": 673275
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Supplied URL actually serves the 2017 Recommendation, corrected December 2017. Claimed 2023/2026 edition and deprecated-module details are not supported by that document.",
+      "verified_urls": [
+        "https://www.w3.org/TR/vocab-ssn/"
+      ],
+      "lit_ids": [
+        "LIT-966"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S27",
+      "source_entry": "W3C. *Data Catalog Vocabulary (DCAT) – Version 3*. W3C Recommendation, 22 August 2024. URL: https://www.w3.org/TR/vocab-dcat-3/ . [Specification/Ontology]. citeturn10search1",
+      "urls": [
+        "https://www.w3.org/TR/vocab-dcat-3/"
+      ],
+      "key": "w3c2024dcat3",
+      "title": "Data Catalog Vocabulary (DCAT) - Version 3",
+      "finding": "Header confirms Recommendation 2024-08-22; stable namespace and change/history material support the bounded versioning comparison.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/vocab-dcat-3/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/vocab-dcat-3/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Data Catalog Vocabulary (DCAT) - Version 3",
+          "bytes": 664822
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Header confirms Recommendation 2024-08-22; stable namespace and change/history material support the bounded versioning comparison.",
+      "verified_urls": [
+        "https://www.w3.org/TR/vocab-dcat-3/"
+      ],
+      "lit_ids": [
+        "LIT-967"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S28",
+      "source_entry": "CIDOC CRM Special Interest Group. *CIDOC CRM Versions / Definition of CIDOC CRM*. Current version page, including 7.1.3 (February 2024), 7.3.2 and 7.4 drafts (2026). URL: https://cidoc-crm.org/versions-of-the-cidoc-crm . [Specification/Release History]. citeturn13search0turn13search1",
+      "urls": [
+        "https://cidoc-crm.org/versions-of-the-cidoc-crm"
+      ],
+      "key": "cidocndversions",
+      "title": "Versions of the CIDOC CRM",
+      "finding": "Official table distinguishes version status, dates and downloadable representations. No blanket formal BFO equivalence follows from these releases.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://cidoc-crm.org/versions-of-the-cidoc-crm",
+          "status": 200,
+          "final_url": "https://cidoc-crm.org/versions-of-the-cidoc-crm",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "Versions of the CIDOC-CRM | CIDOC CRM",
+          "bytes": 169123
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Official table distinguishes version status, dates and downloadable representations. No blanket formal BFO equivalence follows from these releases.",
+      "verified_urls": [
+        "https://cidoc-crm.org/versions-of-the-cidoc-crm"
+      ],
+      "lit_ids": [
+        "LIT-968"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S29",
+      "source_entry": "CIDOC CRM SIG. *CRMinf – Argumentation Model: current version and version history*. Version 1.2.1, April 2026. URL: https://cidoc-crm.org/crminf . [Specification/Extension]. citeturn12search0turn12search1",
+      "urls": [
+        "https://cidoc-crm.org/crminf"
+      ],
+      "key": "cidocndcrminf",
+      "title": "CRMinf: argumentation and inference-making ontology",
+      "finding": "Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://cidoc-crm.org/crminf",
+          "status": 200,
+          "final_url": "https://cidoc-crm.org/crminf",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "CRMinf Home | CIDOC CRM",
+          "bytes": 65524
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Overview supports premises, conclusions and reasoning activities; exact April-2026 version/date and every release-policy detail were not independently checked.",
+      "verified_urls": [
+        "https://cidoc-crm.org/crminf"
+      ],
+      "lit_ids": [
+        "LIT-969"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S30",
+      "source_entry": "EDM Council / OMG. *Financial Industry Business Ontology (FIBO): ontology files, release policy and releases*. Current repository and 2025 release material, accessed 27 October 2026. URLs: https://github.com/edmcouncil/fibo ; https://spec.edmcouncil.org/fibo/ . [Ontology Files/Release Policy]. citeturn14search4turn14search5turn14search0turn14search2",
+      "urls": [
+        "https://github.com/edmcouncil/fibo",
+        "https://spec.edmcouncil.org/fibo/"
+      ],
+      "key": "edmcndfibo",
+      "title": "Financial Industry Business Ontology: repository and publication site",
+      "finding": "README/publication overview confirm a maintained ontology family and releases; exact removal grace periods and every reported version axiom were not audited.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://github.com/edmcouncil/fibo",
+          "status": 200,
+          "final_url": "https://github.com/edmcouncil/fibo",
+          "content_type": "text/html; charset=utf-8",
+          "title": "GitHub - edmcouncil/fibo: The Financial Industry Business Ontology (FIBO) defines the sets of things that are of interest in financial business applications and the ways that those things can relate to one another. In this way, FIBO can give meaning to any data (e.g., spreadsheets, relational databases, XML documents) that describe the business of finance. · GitHub",
+          "bytes": 377301
+        },
+        {
+          "url": "https://spec.edmcouncil.org/fibo/",
+          "status": 200,
+          "final_url": "https://spec.edmcouncil.org/fibo/",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "FIBO",
+          "bytes": 694138
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: README/publication overview confirm a maintained ontology family and releases; exact removal grace periods and every reported version axiom were not audited.",
+      "verified_urls": [
+        "https://github.com/edmcouncil/fibo",
+        "https://spec.edmcouncil.org/fibo/"
+      ],
+      "lit_ids": [
+        "LIT-970"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S31",
+      "source_entry": "OBO Foundry. *OBO Registry and PURL Infrastructure*. Current registry, accessed 27 October 2026. URL: https://obofoundry.org/registry/ . [Registry/Infrastructure]. citeturn24search33",
+      "urls": [
+        "https://obofoundry.org/registry/"
+      ],
+      "key": "obondregistry",
+      "title": "OBO Foundry registry and PURL infrastructure",
+      "finding": "Registry lists ontology identifiers, descriptions and artifact links; a registry listing is not proof of identical upper-ontology axioms across all entries.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://obofoundry.org/registry/",
+          "status": 200,
+          "final_url": "https://obofoundry.org/registry/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OBO Foundry",
+          "bytes": 17697
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Registry lists ontology identifiers, descriptions and artifact links; a registry listing is not proof of identical upper-ontology axioms across all entries.",
+      "verified_urls": [
+        "https://obofoundry.org/registry/"
+      ],
+      "lit_ids": [
+        "LIT-971"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S32",
+      "source_entry": "Process Knowledge Ontology project. *PKO ontology file, version 2.0.0*. Issued/modified 29 June 2026. URL: https://github.com/pk-ontology/ontology/ . [Ontology File]. citeturn3search12",
+      "urls": [
+        "https://github.com/pk-ontology/ontology/",
+        "https://w3id.org/pko/2.0.0"
+      ],
+      "key": "pko2026ontology",
+      "title": "Procedural Knowledge Ontology (PKO) 2.0.0",
+      "finding": "Supplied GitHub repository is 404. w3id.org/pko/2.0.0 resolves to the ontology; name is Procedural, not Process, Knowledge Ontology. Release page confirms 2026-06-29 and prior version 1.0.0.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://github.com/pk-ontology/ontology/",
+          "status": 404,
+          "final_url": "https://github.com/pk-ontology/ontology/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Page not found · GitHub · GitHub",
+          "bytes": 265976
+        },
+        {
+          "url": "https://w3id.org/pko/2.0.0",
+          "status": 200,
+          "final_url": "https://perks-project.github.io/pk-ontology/pko/2.0.0/pko.ttl",
+          "content_type": "text/turtle; charset=utf-8",
+          "title": "",
+          "bytes": 117866
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Supplied GitHub repository is 404. w3id.org/pko/2.0.0 resolves to the ontology; name is Procedural, not Process, Knowledge Ontology. Release page confirms 2026-06-29 and prior version 1.0.0.",
+      "verified_urls": [
+        "https://w3id.org/pko/2.0.0"
+      ],
+      "lit_ids": [
+        "LIT-972"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S33",
+      "source_entry": "W3C Provenance Working Group. *PROV-O: The PROV Ontology* and source repository. W3C Recommendation, 30 April 2013. URLs: https://www.w3.org/TR/prov-o/ ; https://github.com/w3c/prov . [Specification/Ontology]. citeturn23search10",
+      "urls": [
+        "https://www.w3.org/TR/prov-o/",
+        "https://github.com/w3c/prov"
+      ],
+      "key": "lebo2013provo",
+      "title": "PROV-O: The PROV Ontology",
+      "finding": "Plan, Activity, Entity and Role definitions support provenance distinctions; no normative BFO/DUL classification is asserted by PROV-O.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/prov-o/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/prov-o/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "PROV-O: The PROV Ontology",
+          "bytes": 464179
+        },
+        {
+          "url": "https://github.com/w3c/prov",
+          "status": 200,
+          "final_url": "https://github.com/w3c/prov",
+          "content_type": "text/html; charset=utf-8",
+          "title": "GitHub - w3c/prov · GitHub",
+          "bytes": 269187
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Plan, Activity, Entity and Role definitions support provenance distinctions; no normative BFO/DUL classification is asserted by PROV-O.",
+      "verified_urls": [
+        "https://www.w3.org/TR/prov-o/",
+        "https://github.com/w3c/prov"
+      ],
+      "lit_ids": [
+        "LIT-708"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S34",
+      "source_entry": "HisQu. *datamodel-workflow, dmw-process.ttl*, URL supplied in the research task. Intended URL: https://github.com/HisQu/datamodel-workflow/blob/v2/server/src/dmw/content/process/graph/dmw-process.ttl . Access attempt 27 October 2026 returned 404; ontology contents therefore not independently verified. [Repository access result]. citeturn4view0",
+      "urls": [
+        "https://github.com/HisQu/datamodel-workflow/blob/v2/server/src/dmw/content/process/graph/dmw-process.ttl"
+      ],
+      "key": "hisqundprocessrelease1",
+      "title": "DMW process vocabulary release 1: inaccessible report reference",
+      "finding": "Report records 404 for private repository URL. No public retry made: owner supplied local @2 separately. This is contextual provenance, not independent published-literature evidence.",
+      "claim_outcome": "not verifiable",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://github.com/HisQu/datamodel-workflow/blob/v2/server/src/dmw/content/process/graph/dmw-process.ttl",
+          "result": "report-only locator; not independently opened in this intake"
+        }
+      ],
+      "identity_outcome": "unresolved",
+      "reading_scope": "unread: primary contents unavailable",
+      "verified_urls": [],
+      "lit_ids": [
+        "LIT-973"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S35",
+      "source_entry": "W3C Web Annotation Working Group. *Web Annotation Data Model*. W3C Recommendation, 23 February 2017. URL: https://www.w3.org/TR/annotation-model/ . [Specification]. Supporting W3C issue/use-case material documents Body/Target/SpecificResource distinctions. citeturn25search8turn25search12",
+      "urls": [
+        "https://www.w3.org/TR/annotation-model/"
+      ],
+      "key": "w3c2017webannotation",
+      "title": "Web Annotation Data Model",
+      "finding": "Model separates annotation, body, target and selectors. Does not model review acceptance, workflow orchestration or truth of annotated claims.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/annotation-model/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/annotation-model/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Web Annotation Data Model",
+          "bytes": 284185
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Model separates annotation, body, target and selectors. Does not model review acceptance, workflow orchestration or truth of annotated claims.",
+      "verified_urls": [
+        "https://www.w3.org/TR/annotation-model/"
+      ],
+      "lit_ids": [
+        "LIT-974"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S36",
+      "source_entry": "Schema.org Community Group. *Schema.org Usage Statistics*. Google public-web aggregate data, August 2026. URL: https://schema.org/docs/usage.html . [Empirical web-use dataset/documentation]. citeturn8search9",
+      "urls": [
+        "https://schema.org/docs/usage.html"
+      ],
+      "key": "schemandusage",
+      "title": "Schema.org usage statistics: unresolved cited page",
+      "finding": "Supplied /docs/usage.html and /docs/usage return 404; August-2026 empirical usage dataset and quantitative adoption claims remain unverified.",
+      "claim_outcome": "not verifiable",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://schema.org/docs/usage.html",
+          "status": 404,
+          "final_url": "https://schema.org/docs/usage.html",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "404 Not Found",
+          "bytes": 292
+        }
+      ],
+      "identity_outcome": "unresolved",
+      "reading_scope": "unread: primary contents unavailable",
+      "verified_urls": [],
+      "lit_ids": [
+        "LIT-975"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S37",
+      "source_entry": "W3C. *OWL Web Ontology Language Reference*. W3C Recommendation, 10 February 2004; complemented by OWL 2 Recommendations. URL: https://www.w3.org/TR/owl-ref/ . [Specification]. citeturn23search11",
+      "urls": [
+        "https://www.w3.org/TR/owl-ref/"
+      ],
+      "key": "w3c2004owlref",
+      "title": "OWL Web Ontology Language Reference",
+      "finding": "Deprecation and equivalence sections support their separation. This 2004 reference alone does not verify all OWL 2 DL/punning consequences.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/owl-ref/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/owl-ref/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OWL Web Ontology Language Reference",
+          "bytes": 194629
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Deprecation and equivalence sections support their separation. This 2004 reference alone does not verify all OWL 2 DL/punning consequences.",
+      "verified_urls": [
+        "https://www.w3.org/TR/owl-ref/"
+      ],
+      "lit_ids": [
+        "LIT-976"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S38",
+      "source_entry": "OBI Consortium. *OBI Term Guidelines*. Current practitioner guidelines, accessed 27 October 2026. URL: https://ddooley.github.io/obi-term-guidelines/ . [Practitioner Guideline]. citeturn19search13",
+      "urls": [
+        "https://ddooley.github.io/obi-term-guidelines/"
+      ],
+      "key": "obindtermguidelines",
+      "title": "OBI Term Guidelines",
+      "finding": "Existing Terms and definition guidance support checking identity before adding terms, definitions and examples; no domain-expert adoption experiment.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://ddooley.github.io/obi-term-guidelines/",
+          "status": 200,
+          "final_url": "https://ddooley.github.io/obi-term-guidelines/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "",
+          "bytes": 8599
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Existing Terms and definition guidance support checking identity before adding terms, definitions and examples; no domain-expert adoption experiment.",
+      "verified_urls": [
+        "https://ddooley.github.io/obi-term-guidelines/"
+      ],
+      "lit_ids": [
+        "LIT-977"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "S39",
+      "source_entry": "RO-Crate Community. *RO-Crate Profiles Registry*. Current registry, accessed 27 October 2026. URL: https://www.researchobject.org/ro-crate/profiles . [Registry/Community Documentation]. citeturn7search0",
+      "urls": [
+        "https://www.researchobject.org/ro-crate/profiles"
+      ],
+      "key": "rocratendprofilesregistry",
+      "title": "RO-Crate Profiles",
+      "finding": "Profile catalogue encourages finding and reusing profiles. Does not establish that replacing DMW governance with a run crate meets DMW requirements.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.researchobject.org/ro-crate/profiles",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/ro-crate/profiles",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Profiles | Research Object Crate (RO-Crate)",
+          "bytes": 48196
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Profile catalogue encourages finding and reusing profiles. Does not establish that replacing DMW governance with a run crate meets DMW requirements.",
+      "verified_urls": [
+        "https://www.researchobject.org/ro-crate/profiles"
+      ],
+      "lit_ids": [
+        "LIT-978"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P1",
+      "source_entry": "Schober, D.; Smith, B.; Lewis, S. E.; Kusnierczyk, W.; Lomax, J.; Mungall, C.; Taylor, C. F.; Rocca-Serra, P.; Sansone, S.-A. *Survey-based naming conventions for use in OBO Foundry ontology development*. BMC Bioinformatics 10, 125, 2009. DOI: 10.1186/1471-2105-10-125. [Peer-reviewed]. citeturn19search3",
+      "urls": [
+        "https://doi.org/10.1186/1471-2105-10-125"
+      ],
+      "key": "schober2009naming",
+      "title": "Survey-based naming conventions for use in OBO Foundry ontology development",
+      "finding": "Publisher abstract and conclusions support survey-derived naming recommendations, not controlled causal adoption effects for historians.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1186/1471-2105-10-125",
+          "status": 200,
+          "final_url": "https://link.springer.com/article/10.1186/1471-2105-10-125",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Survey-based naming conventions for use in OBO Foundry ontology development | BMC Bioinformatics | Springer Nature Link",
+          "bytes": 338642
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Publisher abstract and conclusions support survey-derived naming recommendations, not controlled causal adoption effects for historians.",
+      "verified_urls": [
+        "https://doi.org/10.1186/1471-2105-10-125"
+      ],
+      "lit_ids": [
+        "LIT-979"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1186/1471-2105-10-125",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1186/1471-2105-10-125",
+          "title": [
+            "Survey-based naming conventions for use in OBO Foundry ontology development"
+          ],
+          "authors": [
+            "Daniel Schober",
+            "Barry Smith",
+            "Suzanna E Lewis",
+            "Waclaw Kusnierczyk",
+            "Jane Lomax",
+            "Chris Mungall",
+            "Chris F Taylor",
+            "Philippe Rocca-Serra",
+            "Susanna-Assunta Sansone"
+          ],
+          "venue": [
+            "BMC Bioinformatics"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2009,
+                4,
+                27
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P2",
+      "source_entry": "Norris, E. et al. *Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences*. 2021. PubMed Central full text. URL: https://pmc.ncbi.nlm.nih.gov/ . [Peer-reviewed]. citeturn1search1",
+      "urls": [
+        "https://link.springer.com/article/10.1186/s13326-021-00240-6"
+      ],
+      "key": "norris2021stakeholders",
+      "title": "Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences",
+      "finding": "Repaired publisher article identifies stakeholder-engagement methods and practical choices; applicability to DMW remains an inference.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://link.springer.com/article/10.1186/s13326-021-00240-6",
+          "status": 200,
+          "final_url": "https://link.springer.com/article/10.1186/s13326-021-00240-6",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences | Journal of Biomedical Semantics | Springer Nature Link",
+          "bytes": 396199
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Repaired publisher article identifies stakeholder-engagement methods and practical choices; applicability to DMW remains an inference.",
+      "verified_urls": [
+        "https://link.springer.com/article/10.1186/s13326-021-00240-6"
+      ],
+      "lit_ids": [
+        "LIT-980"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1186/s13326-021-00240-6",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1186/s13326-021-00240-6",
+          "status": 429
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P3",
+      "source_entry": "Wright, A. J. et al. *Ontologies relevant to behaviour change interventions: a method for their development*. 2020. PubMed Central full text. [Peer-reviewed]. citeturn1search8",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/",
+        "https://discovery.ucl.ac.uk/id/eprint/10118209/"
+      ],
+      "key": "wright2020ontologies",
+      "title": "Ontologies relevant to behaviour change interventions: a method for their development",
+      "finding": "Repaired version-3 record and primary PMC text support iterative scope, reuse, definitions and expert review; not an isolated naming experiment.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/",
+          "status": 200,
+          "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Checking your browser - reCAPTCHA",
+          "bytes": 21321
+        },
+        {
+          "url": "https://discovery.ucl.ac.uk/id/eprint/10118209/",
+          "method": "public web reader",
+          "result": "institutional version-3 publication record"
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Repaired version-3 record and primary PMC text support iterative scope, reuse, definitions and expert review; not an isolated naming experiment.",
+      "verified_urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/",
+        "https://discovery.ucl.ac.uk/id/eprint/10118209/"
+      ],
+      "lit_ids": [
+        "LIT-981"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.12688/wellcomeopenres.15908.3",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.12688/wellcomeopenres.15908.3",
+          "title": [
+            "Ontologies relevant to behaviour change interventions: a method for their development"
+          ],
+          "authors": [
+            "Alison J. Wright",
+            "Emma Norris",
+            "Ailbhe N. Finnerty",
+            "Marta M. Marques",
+            "Marie Johnston",
+            "Michael P. Kelly",
+            "Janna Hastings",
+            "Robert West",
+            "Susan Michie"
+          ],
+          "venue": [
+            "Wellcome Open Research"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2020,
+                12,
+                18
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P4",
+      "source_entry": "Courtot, M.; Gibson, F.; Lister, A. L.; Malone, J.; Schober, D.; Brinkman, R. R.; Ruttenberg, A. *MIREOT: The Minimum Information to Reference an External Ontology Term*. Applied Ontology 6(1), 23–33, 2011. DOI: 10.3233/AO-2011-0087. [Peer-reviewed]. citeturn22search2turn22search4",
+      "urls": [
+        "https://doi.org/10.3233/AO-2011-0087"
+      ],
+      "key": "courtot2011mireot",
+      "title": "MIREOT: The minimum information to reference an external ontology term",
+      "finding": "DOI metadata confirms identity. Publisher body returned 403; detailed motivation and implementation claims remain unverified here.",
+      "claim_outcome": "not verifiable",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.3233/AO-2011-0087",
+          "status": 403,
+          "final_url": "https://journals.sagepub.com/doi/full/10.3233/AO-2011-0087",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "Just a moment...",
+          "bytes": 5657
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "unread: primary contents unavailable",
+      "verified_urls": [],
+      "lit_ids": [
+        "LIT-982"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.3233/AO-2011-0087",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.3233/AO-2011-0087",
+          "title": [
+            "MIREOT: The minimum information to reference an external ontology term"
+          ],
+          "authors": [
+            "Mélanie Courtot",
+            "Frank Gibson",
+            "Allyson L. Lister",
+            "James Malone",
+            "Daniel Schober",
+            "Ryan R. Brinkman",
+            "Alan Ruttenberg"
+          ],
+          "venue": [
+            "Applied Ontology"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2011
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P5",
+      "source_entry": "Halper, M.; Soldatova, L.; Brochhausen, M.; Maikore, F. S. et al. *Guidelines for the reuse of ontology content*. Applied Ontology 18(1), 5–29, 2023. DOI: 10.3233/AO-230275. [Peer-reviewed; guidelines partly based on practitioner experience]. citeturn22search5",
+      "urls": [
+        "https://doi.org/10.3233/AO-230275",
+        "https://digitalcommons.njit.edu/fac_pubs/2385/"
+      ],
+      "key": "halper2023reuse",
+      "title": "Guidelines for the reuse of ontology content",
+      "finding": "Institutional record/abstract confirms identity and experience-based issues of commitment, granularity and ambiguity. Full paper unavailable; individual rules not fully checked.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.3233/AO-230275",
+          "status": 403,
+          "final_url": "https://journals.sagepub.com/doi/full/10.3233/AO-230275",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "Just a moment...",
+          "bytes": 5648
+        },
+        {
+          "url": "https://digitalcommons.njit.edu/fac_pubs/2385/",
+          "status": 200,
+          "final_url": "https://digitalcommons.njit.edu/fac_pubs/2385/",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "\"Guidelines for the reuse of ontology content\" by Michael Halper, Larisa N. Soldatova et al.",
+          "bytes": 34144
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "identity/abstract only",
+      "verified_urls": [
+        "https://digitalcommons.njit.edu/fac_pubs/2385/"
+      ],
+      "lit_ids": [
+        "LIT-983"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.3233/AO-230275",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.3233/AO-230275",
+          "status": 429
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P6",
+      "source_entry": "Ghazvinian, A. et al. *How orthogonal are the OBO Foundry ontologies?* 2011. PubMed Central. [Peer-reviewed empirical ontology analysis]. citeturn21search2",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC3102891/",
+        "https://link.springer.com/article/10.1186/2041-1480-2-S2-S2"
+      ],
+      "key": "ghazvinian2011orthogonal",
+      "title": "How orthogonal are the OBO Foundry ontologies?",
+      "finding": "Repaired publisher/PMC identity and methods/discussion show persistent overlap despite reuse growth; biomedical snapshots do not prove universal failure of reuse.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3102891/",
+          "status": 200,
+          "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3102891/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Checking your browser - reCAPTCHA",
+          "bytes": 21323
+        },
+        {
+          "url": "https://link.springer.com/article/10.1186/2041-1480-2-S2-S2",
+          "method": "public web reader",
+          "result": "primary publisher identity and discussion"
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Repaired publisher/PMC identity and methods/discussion show persistent overlap despite reuse growth; biomedical snapshots do not prove universal failure of reuse.",
+      "verified_urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC3102891/",
+        "https://link.springer.com/article/10.1186/2041-1480-2-S2-S2"
+      ],
+      "lit_ids": [
+        "LIT-984"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1186/2041-1480-2-S2-S2",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1186/2041-1480-2-S2-S2",
+          "title": [
+            "How orthogonal are the OBO Foundry ontologies?"
+          ],
+          "authors": [
+            "Amir Ghazvinian",
+            "Natalya F Noy",
+            "Mark A Musen"
+          ],
+          "venue": [
+            "Journal of Biomedical Semantics"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2011,
+                5,
+                17
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P7",
+      "source_entry": "Jackson, R. et al. *OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies*. Database, 2021. PubMed Central. [Peer-reviewed/practitioner-community analysis]. citeturn19search8",
+      "urls": [
+        "https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158"
+      ],
+      "key": "jackson2021obofoundry",
+      "title": "OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies",
+      "finding": "Repaired publisher result and exact DOI identify automated principle evaluation; registry metadata and ontology axioms are distinct.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158",
+          "method": "public web reader",
+          "result": "publisher record and principle-evaluation sections"
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Repaired publisher result and exact DOI identify automated principle evaluation; registry metadata and ontology axioms are distinct.",
+      "verified_urls": [
+        "https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158"
+      ],
+      "lit_ids": [
+        "LIT-985"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1093/database/baab069",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1093/database/baab069",
+          "title": [
+            "OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies"
+          ],
+          "authors": [
+            "Rebecca Jackson",
+            "Nicolas Matentzoglu",
+            "James A Overton",
+            "Randi Vita",
+            "James P Balhoff",
+            "Pier Luigi Buttigieg",
+            "Seth Carbon",
+            "Melanie Courtot",
+            "Alexander D Diehl",
+            "Damion M Dooley",
+            "William D Duncan",
+            "Nomi L Harris",
+            "Melissa A Haendel",
+            "Suzanna E Lewis",
+            "Darren A Natale",
+            "David Osumi-Sutherland",
+            "Alan Ruttenberg",
+            "Lynn M Schriml",
+            "Barry Smith",
+            "Christian J Stoeckert Jr.",
+            "Nicole A Vasilevsky",
+            "Ramona L Walls",
+            "Jie Zheng",
+            "Christopher J Mungall",
+            "Bjoern Peters"
+          ],
+          "venue": [
+            "Database"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2021,
+                10,
+                1
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P8",
+      "source_entry": "Cox, S. J. D.; Gonzalez-Beltran, A. N.; Magagna, B.; Marinescu, M.-C. *Ten simple rules for making a vocabulary FAIR*. PLOS Computational Biology 17(6), e1009041, 2021. DOI: 10.1371/journal.pcbi.1009041. [Peer-reviewed]. citeturn16search0",
+      "urls": [
+        "https://doi.org/10.1371/journal.pcbi.1009041"
+      ],
+      "key": "cox2021fairvocabulary",
+      "title": "Ten simple rules for making a vocabulary FAIR",
+      "finding": "Publisher rule sections support persistent identifiers, reuse, metadata, licensing, documentation and governance; rules are guidance rather than a naming RCT.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1371/journal.pcbi.1009041",
+          "status": 200,
+          "final_url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1009041",
+          "content_type": "text/html;charset=UTF-8",
+          "title": "Ten simple rules for making a vocabulary FAIR | PLOS Computational Biology",
+          "bytes": 174357
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Publisher rule sections support persistent identifiers, reuse, metadata, licensing, documentation and governance; rules are guidance rather than a naming RCT.",
+      "verified_urls": [
+        "https://doi.org/10.1371/journal.pcbi.1009041"
+      ],
+      "lit_ids": [
+        "LIT-986"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1371/journal.pcbi.1009041",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1371/journal.pcbi.1009041",
+          "status": 429
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P9",
+      "source_entry": "Wilkinson, M. D. et al. *The FAIR Guiding Principles for scientific data management and stewardship*. Scientific Data 3, 160018, 2016. DOI: 10.1038/sdata.2016.18. [Peer-reviewed/comment]. citeturn18search0",
+      "urls": [
+        "https://doi.org/10.1038/sdata.2016.18"
+      ],
+      "key": "wilkinson2016fair",
+      "title": "The FAIR Guiding Principles for scientific data management and stewardship",
+      "finding": "Publisher principles I2/I3 concern FAIR vocabularies and qualified references, not mandated BFO or a particular casing convention.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1038/sdata.2016.18",
+          "status": 200,
+          "final_url": "https://www.nature.com/articles/sdata201618",
+          "content_type": "text/html; charset=utf-8",
+          "title": "The FAIR Guiding Principles for scientific data management and stewardship | Scientific Data",
+          "bytes": 450286
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Publisher principles I2/I3 concern FAIR vocabularies and qualified references, not mandated BFO or a particular casing convention.",
+      "verified_urls": [
+        "https://doi.org/10.1038/sdata.2016.18"
+      ],
+      "lit_ids": [
+        "LIT-987"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1038/sdata.2016.18",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1038/sdata.2016.18",
+          "status": 429
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P10",
+      "source_entry": "Garijo, D. *WIDOCO: A Wizard for Documenting Ontologies*. 2017. Universidad Politécnica de Madrid publication record. URL: https://portalcientifico.upm.es/en/ipublic/item/9812315 . [Peer-reviewed conference contribution/tool paper]. citeturn15search7",
+      "urls": [
+        "https://portalcientifico.upm.es/en/ipublic/item/9812315"
+      ],
+      "key": "garijo2017widoco",
+      "title": "WIDOCO: A Wizard for Documenting Ontologies",
+      "finding": "University publication record confirms tool-paper identity; no comparative historian usability result was inspected.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://portalcientifico.upm.es/en/ipublic/item/9812315",
+          "status": 200,
+          "final_url": "https://portalcientifico.upm.es/en/ipublic/item/9812315",
+          "content_type": "text/html; charset=utf-8",
+          "title": "WIDOCO: A wizard for documenting ontologies - Polytechnic University of Madrid",
+          "bytes": 40832
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "identity/abstract only",
+      "verified_urls": [
+        "https://portalcientifico.upm.es/en/ipublic/item/9812315"
+      ],
+      "lit_ids": [
+        "LIT-988"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1007/978-3-319-68204-4_9",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1007/978-3-319-68204-4_9",
+          "status": 429
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P11",
+      "source_entry": "Khan, F. Z. et al. *Sharing interoperable workflow provenance: A review of best practices and their practical application in CWLProv*. GigaScience, 2019. DOI: 10.1093/gigascience/giz095. [Peer-reviewed]. citeturn6search2",
+      "urls": [
+        "https://doi.org/10.1093/gigascience/giz095"
+      ],
+      "key": "khan2019cwlprov",
+      "title": "Sharing interoperable workflow provenance: A review of best practices and their practical application in CWLProv",
+      "finding": "DOI resolves to a 403 challenge. Identity follows the primary project's citation; paper body not read in this intake.",
+      "claim_outcome": "not verifiable",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1093/gigascience/giz095",
+          "status": 403,
+          "final_url": "https://academic.oup.com/gigascience/article/doi/10.1093/gigascience/giz095/5611001",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "Just a moment...",
+          "bytes": 5740
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "unread: primary contents unavailable",
+      "verified_urls": [],
+      "lit_ids": [
+        "LIT-989"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1093/gigascience/giz095",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1093/gigascience/giz095",
+          "status": 429
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P12",
+      "source_entry": "Kuhn, T. et al. *Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data*. 2018. arXiv:1809.06532; corresponding scholarly publication. URL: https://arxiv.org/abs/1809.06532 . [Preprint / scholarly model]. citeturn25search2",
+      "urls": [
+        "https://arxiv.org/abs/1809.06532"
+      ],
+      "key": "kuhn2018nanopublications",
+      "title": "Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data",
+      "finding": "arXiv abstract confirms atomic information with provenance and publication metadata; cited manifestation remains a preprint, not silently a peer-reviewed version.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://arxiv.org/abs/1809.06532",
+          "status": 200,
+          "final_url": "https://arxiv.org/abs/1809.06532",
+          "content_type": "text/html; charset=utf-8",
+          "title": "[1809.06532] Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data",
+          "bytes": 44512
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "identity/abstract only",
+      "verified_urls": [
+        "https://arxiv.org/abs/1809.06532"
+      ],
+      "lit_ids": [
+        "LIT-990"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P13",
+      "source_entry": "Clark, T.; Ciccarese, P. N.; Goble, C. A. *Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications*. Journal of Biomedical Semantics 5, 28, 2014. DOI: 10.1186/2041-1480-5-28. [Peer-reviewed]. citeturn25search32",
+      "urls": [
+        "https://doi.org/10.1186/2041-1480-5-28"
+      ],
+      "key": "clark2014micropublications",
+      "title": "Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications",
+      "finding": "Publisher abstract and model discussion support claim/evidence/argument distinctions; do not demonstrate adoption in historical scholarship.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1186/2041-1480-5-28",
+          "status": 200,
+          "final_url": "https://link.springer.com/article/10.1186/2041-1480-5-28",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications | Journal of Biomedical Semantics | Springer Nature Link",
+          "bytes": 761674
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Publisher abstract and model discussion support claim/evidence/argument distinctions; do not demonstrate adoption in historical scholarship.",
+      "verified_urls": [
+        "https://doi.org/10.1186/2041-1480-5-28"
+      ],
+      "lit_ids": [
+        "LIT-991"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1186/2041-1480-5-28",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1186/2041-1480-5-28",
+          "title": [
+            "Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications"
+          ],
+          "authors": [
+            "Tim Clark",
+            "Paolo N Ciccarese",
+            "Carole A Goble"
+          ],
+          "venue": [
+            "Journal of Biomedical Semantics"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2014,
+                7,
+                4
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P14",
+      "source_entry": "Dooley, D. M. et al. *FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration*. npj Science of Food 2, 23, 2018. DOI: 10.1038/s41538-018-0032-6. [Peer-reviewed]. citeturn1search11",
+      "urls": [
+        "https://doi.org/10.1038/s41538-018-0032-6"
+      ],
+      "key": "dooley2018foodon",
+      "title": "FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration",
+      "finding": "Publisher article identifies the ontology and reuse context; not a controlled singular/plural naming comparison.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1038/s41538-018-0032-6",
+          "status": 200,
+          "final_url": "https://www.nature.com/articles/s41538-018-0032-6",
+          "content_type": "text/html; charset=utf-8",
+          "title": "FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration | npj Science of Food",
+          "bytes": 400183
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Publisher article identifies the ontology and reuse context; not a controlled singular/plural naming comparison.",
+      "verified_urls": [
+        "https://doi.org/10.1038/s41538-018-0032-6"
+      ],
+      "lit_ids": [
+        "LIT-992"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1038/s41538-018-0032-6",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1038/s41538-018-0032-6",
+          "title": [
+            "FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration"
+          ],
+          "authors": [
+            "Damion M. Dooley",
+            "Emma J. Griffiths",
+            "Gurinder S. Gosal",
+            "Pier L. Buttigieg",
+            "Robert Hoehndorf",
+            "Matthew C. Lange",
+            "Lynn M. Schriml",
+            "Fiona S. L. Brinkman",
+            "William W. L. Hsiao"
+          ],
+          "venue": [
+            "npj Science of Food"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2018,
+                12,
+                18
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P15",
+      "source_entry": "Kamdar, M. R. et al. *Investigating Term Reuse and Overlap in Biomedical Ontologies*. 2015. PubMed Central. [Peer-reviewed/conference research]. citeturn21search12",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/"
+      ],
+      "key": "kamdar2015termreuse",
+      "title": "Investigating Term Reuse and Overlap in Biomedical Ontologies",
+      "finding": "Repaired PMC author manuscript identifies CEUR Vol.1515 regular9 (2015). Methods and discussion distinguish exact IRI reuse, xrefs and lexical overlap.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/",
+          "method": "public web reader",
+          "result": "abstract, methods and discussion, web reader"
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Repaired PMC author manuscript identifies CEUR Vol.1515 regular9 (2015). Methods and discussion distinguish exact IRI reuse, xrefs and lexical overlap.",
+      "verified_urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/"
+      ],
+      "lit_ids": [
+        "LIT-993"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.3233/978-1-61499-503-5-39",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.3233/978-1-61499-503-5-39",
+          "status": 404
+        }
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P16",
+      "source_entry": "*The Landscape of Ontology Reuse Approaches*. arXiv:2011.12599, 2020. URL: https://arxiv.org/abs/2011.12599 . [Preprint]. citeturn24search35",
+      "urls": [
+        "https://arxiv.org/abs/2011.12599"
+      ],
+      "key": "carriero2020reuse",
+      "title": "The Landscape of Ontology Reuse Approaches",
+      "finding": "arXiv abstract supports a survey of reuse strategies and lack of general decision support at publication time; not evidence of a universal optimal architecture.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://arxiv.org/abs/2011.12599",
+          "status": 200,
+          "final_url": "https://arxiv.org/abs/2011.12599",
+          "content_type": "text/html; charset=utf-8",
+          "title": "[2011.12599] The Landscape of Ontology Reuse Approaches",
+          "bytes": 43221
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "identity/abstract only",
+      "verified_urls": [
+        "https://arxiv.org/abs/2011.12599"
+      ],
+      "lit_ids": [
+        "LIT-994"
+      ]
+    },
+    {
+      "report": "R8",
+      "source_id": "P17",
+      "source_entry": "Xu, F. et al. *Features of a FAIR Vocabulary*. 2023. PubMed Central. [Peer-reviewed]. citeturn16search19",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10236849/"
+      ],
+      "key": "xu2023fairvocabulary",
+      "title": "Features of a FAIR vocabulary",
+      "finding": "Exact DOI and primary PMC abstract confirm proposed vocabulary features and assessment approach; abstract scope only, not a causal uptake study.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10236849/",
+          "status": 200,
+          "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10236849/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Checking your browser - reCAPTCHA",
+          "bytes": 21327
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "identity/abstract only",
+      "verified_urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10236849/"
+      ],
+      "lit_ids": [
+        "LIT-995"
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1186/s13326-023-00286-8",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1186/s13326-023-00286-8",
+          "title": [
+            "Features of a FAIR vocabulary"
+          ],
+          "authors": [
+            "Fuqi Xu",
+            "Nick Juty",
+            "Carole Goble",
+            "Simon Jupp",
+            "Helen Parkinson",
+            "Mélanie Courtot"
+          ],
+          "venue": [
+            "Journal of Biomedical Semantics"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2023,
+                6,
+                1
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "prov-o",
+      "source_entry": "@misc{prov-o,\n  author = {Lebo, Tim and Sahoo, Satya and McGuinness, Deborah L.},\n  title = {PROV-O: The PROV Ontology},\n  note = {W3C Recommendation},\n  howpublished = {W3C},\n  year = {2013},\n  url = {https://www.w3.org/TR/prov-o/},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "https://www.w3.org/TR/prov-o/"
+      ],
+      "key": "lebo2013provo",
+      "title": "PROV-O: The PROV Ontology",
+      "finding": "Plan, Activity, Entity and Role definitions support provenance distinctions; no normative BFO/DUL classification is asserted by PROV-O.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/prov-o/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/prov-o/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "PROV-O: The PROV Ontology",
+          "bytes": 464179
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Plan, Activity, Entity and Role definitions support provenance distinctions; no normative BFO/DUL classification is asserted by PROV-O.",
+      "verified_urls": [
+        "https://www.w3.org/TR/prov-o/"
+      ],
+      "lit_ids": [
+        "LIT-708"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "p-plan",
+      "source_entry": "@misc{p-plan,\n  author = {Daniel Garijo and Yolanda Gil},\n  title = {P-Plan Ontology},\n  howpublished = {OPMW},\n  year = {2013},\n  url = {https://www.opmw.org/model/p-plan17092013},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "https://www.opmw.org/model/p-plan17092013",
+        "https://www.opmw.org/model/p-plan/"
+      ],
+      "key": "garijo2013pplan",
+      "title": "The P-Plan Ontology",
+      "finding": "Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.",
+      "claim_outcome": "supported",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.opmw.org/model/p-plan17092013",
+          "status": 200,
+          "final_url": "https://www.opmw.org/model/p-plan17092013/",
+          "content_type": "text/html",
+          "title": "The P-Plan Ontology",
+          "bytes": 47536
+        },
+        {
+          "url": "https://www.opmw.org/model/p-plan/",
+          "status": 200,
+          "final_url": "https://www.opmw.org/model/p-plan/",
+          "content_type": "text/html",
+          "title": "The P-Plan Ontology",
+          "bytes": 47536
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.",
+      "verified_urls": [
+        "https://www.opmw.org/model/p-plan17092013",
+        "https://www.opmw.org/model/p-plan/"
+      ],
+      "lit_ids": [
+        "LIT-963"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "opmw",
+      "source_entry": "@misc{opmw,\n  author = {Daniel Garijo and Yolanda Gil},\n  title = {Open Provenance Model for Workflows (OPMW) Ontology},\n  howpublished = {OPMW},\n  year = {2014},\n  url = {https://www.opmw.org/model/OPMW/},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "https://www.opmw.org/model/OPMW/"
+      ],
+      "key": "garijondopmwontology",
+      "title": "The OPMW Ontology",
+      "finding": "Ontology artifact supports template/process/artifact and execution distinctions. R7 has non-existent wfdesc:Step and inconsistent hasVersion/versionNumber names; verify each term rather than copying its table.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.opmw.org/model/OPMW/",
+          "status": 200,
+          "final_url": "https://www.opmw.org/model/OPMW/",
+          "content_type": "text/html",
+          "title": "",
+          "bytes": 95855
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Ontology artifact supports template/process/artifact and execution distinctions. R7 has non-existent wfdesc:Step and inconsistent hasVersion/versionNumber names; verify each term rather than copying its table.",
+      "verified_urls": [
+        "https://www.opmw.org/model/OPMW/"
+      ],
+      "lit_ids": [
+        "LIT-996"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "provone",
+      "source_entry": "@article{provone,\n  author = {Sahar Butt et al.},\n  title = {ProvONE+: A Provenance Model for Scientific Workflows},\n  journal = {Provenance Week 2016},\n  year = {2016},\n  url = {https://provenanceweek.org/2016/p3yl/papers/paper_82.pdf},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "https://provenanceweek.org/2016/p3yl/papers/paper_82.pdf"
+      ],
+      "key": "cao2016provone",
+      "title": "ProvONE: extending PROV to support the DataONE scientific community",
+      "finding": "Supplied PDF p.1 is Cao et al., not Sahar Butt et al., and is titled ProvONE, not ProvONE+. Abstract explicitly says the 2015 specification is online.",
+      "claim_outcome": "contradicted",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://provenanceweek.org/2016/p3yl/papers/paper_82.pdf",
+          "status": 200,
+          "final_url": "https://provenanceweek.org/2016/p3yl/papers/paper_82.pdf",
+          "content_type": "application/pdf",
+          "title": "",
+          "bytes": 489193
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Supplied PDF p.1 is Cao et al., not Sahar Butt et al., and is titled ProvONE, not ProvONE+. Abstract explicitly says the 2015 specification is online.",
+      "verified_urls": [
+        "https://provenanceweek.org/2016/p3yl/papers/paper_82.pdf"
+      ],
+      "lit_ids": [
+        "LIT-997"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "wfdesc",
+      "source_entry": "@misc{wfdesc,\n  author = {Soiland-Reyes et al.},\n  title = {wfdesc Ontology},\n  howpublished = {Wf4Ever},\n  year = {2016},\n  url = {https://w3id.org/ro/wfdesc},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "https://w3id.org/ro/wfdesc",
+        "https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl"
+      ],
+      "key": "wf4ever2016wfdesc",
+      "title": "The Wfdesc Ontology",
+      "finding": "Ontology declarations use Input and Output, not InputPort/OutputPort; ProcessImplementation is declared. Description and execution remain separate.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://w3id.org/ro/wfdesc",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro/wfdesc.owl",
+          "content_type": "application/rdf+xml",
+          "title": "",
+          "bytes": 13020
+        },
+        {
+          "url": "https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 24317
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Ontology declarations use Input and Output, not InputPort/OutputPort; ProcessImplementation is declared. Description and execution remain separate.",
+      "verified_urls": [
+        "https://w3id.org/ro/wfdesc",
+        "https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl"
+      ],
+      "lit_ids": [
+        "LIT-998"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "wfprov",
+      "source_entry": "@misc{wfprov,\n  author = {Soiland-Reyes et al.},\n  title = {wfprov Ontology},\n  howpublished = {Wf4Ever},\n  year = {2016},\n  url = {https://w3id.org/ro/wfprov},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "https://w3id.org/ro/wfprov",
+        "https://raw.githubusercontent.com/wf4ever/ro/master/wfprov.owl"
+      ],
+      "key": "wf4ever2016wfprov",
+      "title": "The Wfprov Ontology",
+      "finding": "ProcessRun, WorkflowRun, Artifact and usedInput/wasOutputFrom are real. The raw master artifact is historical; do not silently equate it with all 2016 release axioms.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://w3id.org/ro/wfprov",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro/wfprov.owl",
+          "content_type": "application/rdf+xml",
+          "title": "",
+          "bytes": 9264
+        },
+        {
+          "url": "https://raw.githubusercontent.com/wf4ever/ro/master/wfprov.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/wf4ever/ro/master/wfprov.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 17561
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: ProcessRun, WorkflowRun, Artifact and usedInput/wasOutputFrom are real. The raw master artifact is historical; do not silently equate it with all 2016 release axioms.",
+      "verified_urls": [
+        "https://w3id.org/ro/wfprov",
+        "https://raw.githubusercontent.com/wf4ever/ro/master/wfprov.owl"
+      ],
+      "lit_ids": [
+        "LIT-999"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "nilsson2024",
+      "source_entry": "@article{nilsson2024,\n  author = {Nilsson, Peter and et al.},\n  title = {Recording provenance of workflow runs with RO-Crate},\n  journal = {PeerJ CS},\n  year = {2024},\n  volume = {10},\n  pages = {eXXXX},\n  doi = {10.7717/peerj-cs.XXX},\n  note = {arXiv:2312.07852},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210"
+      ],
+      "key": "leo2024workflowrunrocrate",
+      "title": "Recording provenance of workflow runs with RO-Crate",
+      "finding": "Corrected to Leo et al., PLOS ONE 19(9):e0309210, DOI 10.1371/journal.pone.0309210; reported PeerJ venue, Nilsson authorship and XXX DOI/pages are erroneous. Reuses LIT-710.",
+      "claim_outcome": "contradicted",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+          "status": 200,
+          "final_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+          "content_type": "text/html;charset=UTF-8",
+          "title": "Recording provenance of workflow runs with RO-Crate | PLOS One",
+          "bytes": 366912
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Corrected to Leo et al., PLOS ONE 19(9):e0309210, DOI 10.1371/journal.pone.0309210; reported PeerJ venue, Nilsson authorship and XXX DOI/pages are erroneous. Reuses LIT-710.",
+      "verified_urls": [
+        "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210"
+      ],
+      "lit_ids": [
+        "LIT-710"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "schemaorg",
+      "source_entry": "@misc{schemaorg,\n  author = {{Schema.org Collaboration}},\n  title = {Schema.org Vocabulary},\n  howpublished = {Schema.org},\n  year = {2026},\n  url = {https://schema.org/},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "https://schema.org/"
+      ],
+      "key": "schemandvocabulary",
+      "title": "Schema.org vocabulary homepage",
+      "finding": "Homepage establishes the vocabulary, not R7's invented schema:FormParameter/Parameter terms or generic schema:input/output claims. FormalParameter is a Bioschemas term.",
+      "claim_outcome": "contradicted",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://schema.org/",
+          "status": 200,
+          "final_url": "https://schema.org/",
+          "content_type": "text/html",
+          "title": "Schema.org - Schema.org",
+          "bytes": 8232
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Homepage establishes the vocabulary, not R7's invented schema:FormParameter/Parameter terms or generic schema:input/output claims. FormalParameter is a Bioschemas term.",
+      "verified_urls": [
+        "https://schema.org/"
+      ],
+      "lit_ids": [
+        "LIT-1000"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "obi-IAO",
+      "source_entry": "@misc{obi-IAO,\n  author = {Bandrowski, Anita and et al.},\n  title = {Ontology for Biomedical Investigations (OBI)},\n  howpublished = {OBO Foundry},\n  year = {2026},\n  url = {http://purl.obolibrary.org/obo/obi.owl},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "http://purl.obolibrary.org/obo/obi.owl",
+        "https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl"
+      ],
+      "key": "obindontology",
+      "title": "Ontology for Biomedical Investigations: current artifact",
+      "finding": "Current OBI source declares OBI_0000066 investigation and obsolete planned process OBI_0000011; IAO_0000030 is information content entity, not IAO_0000100. Current hierarchy uses COB in places: pin releases before asserting BFO commitments.",
+      "claim_outcome": "contradicted",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "http://purl.obolibrary.org/obo/obi.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/obi-ontology/obi/v2026-07-27/obi.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 9980280
+        },
+        {
+          "url": "https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 9980280
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "bounded skim: Current OBI source declares OBI_0000066 investigation and obsolete planned process OBI_0000011; IAO_0000030 is information content entity, not IAO_0000100. Current hierarchy uses COB in places: pin releases before asserting BFO commitments.",
+      "verified_urls": [
+        "http://purl.obolibrary.org/obo/obi.owl",
+        "https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl"
+      ],
+      "lit_ids": [
+        "LIT-1001"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "crminf",
+      "source_entry": "@article{crminf,\n  author = {Doerr, Martin},\n  title = {The CIDOC CRM – An Ontological Approach to Semantic Interoperability of Metadata},\n  journal = {AI Magazine},\n  year = {2003},\n  volume = {24},\n  number = {3},\n  pages = {75–92}\n}",
+      "urls": [
+        "https://doi.org/10.1609/aimag.v24i3.1720"
+      ],
+      "key": "doerr2003cidoc",
+      "title": "The CIDOC Conceptual Reference Module: An Ontological Approach to Semantic Interoperability of Metadata",
+      "finding": "Primary journal record repairs title/DOI. This is a 2003 core CRM article, not a CRMinf specification despite its BibTeX key; it cannot establish current CRMinf or BFO axioms.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1609/aimag.v24i3.1720",
+          "method": "public web reader",
+          "result": "primary journal identity and abstract only"
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "identity/abstract only",
+      "verified_urls": [
+        "https://doi.org/10.1609/aimag.v24i3.1720"
+      ],
+      "lit_ids": [
+        "LIT-1002"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "openlineage",
+      "source_entry": "@misc{openlineage,\n  author = {OpenLineage Community},\n  title = {OpenLineage Specification},\n  howpublished = {OpenLineage},\n  year = {2026},\n  url = {https://openlineage.io/},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "https://openlineage.io/"
+      ],
+      "key": "openlineagendhome",
+      "title": "OpenLineage",
+      "finding": "Homepage confirms data-lineage project identity; a homepage does not verify every JSON field, exact release or an RDF/OWL mapping.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://openlineage.io/",
+          "status": 200,
+          "final_url": "https://openlineage.io/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Home | OpenLineage",
+          "bytes": 20461
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "identity/abstract only",
+      "verified_urls": [
+        "https://openlineage.io/"
+      ],
+      "lit_ids": [
+        "LIT-1003"
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "mlschema",
+      "source_entry": "@misc{mlschema,\n  author = {Walecki, Martin et al.},\n  title = {ML-Schema},\n  howpublished = {W3C Community Group},\n  year = {2022},\n  url = {https://w3c.github.io/dxwg/mls-schema/},\n  accessed = {2026-10-27}\n}",
+      "urls": [
+        "https://w3c.github.io/dxwg/mls-schema/",
+        "https://www.w3.org/community/ml-schema/",
+        "https://github.com/ML-Schema/core"
+      ],
+      "key": "mlschema2016core",
+      "title": "ML Schema Core Specification and community provenance",
+      "finding": "Supplied DXWG URL is 404. Official community page identifies draft dated 2016-10-17 and closure 2023-12-11, not the asserted Walecki 2022 source. Detailed ExperimentRun mapping remains unverified.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://w3c.github.io/dxwg/mls-schema/",
+          "status": 404,
+          "final_url": "https://w3c.github.io/dxwg/mls-schema/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Page not found · GitHub Pages",
+          "bytes": 9379
+        },
+        {
+          "url": "https://www.w3.org/community/ml-schema/",
+          "method": "public web reader",
+          "result": "official community history and draft listing"
+        },
+        {
+          "url": "https://github.com/ML-Schema/core",
+          "method": "public web reader",
+          "result": "official group repository identity via community page; ontology body not read"
+        }
+      ],
+      "identity_outcome": "corrected",
+      "reading_scope": "identity/abstract only",
+      "verified_urls": [
+        "https://www.w3.org/community/ml-schema/"
+      ],
+      "lit_ids": [
+        "LIT-1004"
+      ]
+    },
+    {
+      "report": "Audit supplement",
+      "source_id": "A1",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "urls": [
+        "https://purl.dataone.org/provone/2015/01/15/ontology"
+      ],
+      "key": "provone2015ontology",
+      "title": "DataONE PROV Extension for Scientific Workflow Provenance",
+      "finding": "Public RDF/XML declares Program, Workflow, Port, Execution and their PROV relations; directly contradicts R7's unavailable-specification claim.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+          "status": 200,
+          "final_url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 20302
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Public RDF/XML declares Program, Workflow, Port, Execution and their PROV relations; directly contradicts R7's unavailable-specification claim.",
+      "verified_urls": [
+        "https://purl.dataone.org/provone/2015/01/15/ontology"
+      ],
+      "lit_ids": [
+        "LIT-1005"
+      ]
+    },
+    {
+      "report": "Audit supplement",
+      "source_id": "A2",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "urls": [
+        "https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE"
+      ],
+      "key": "bioschemasndworkflow",
+      "title": "Bioschemas ComputationalWorkflow profile 1.0-RELEASE",
+      "finding": "Profile describes workflow discovery metadata. It is not a workflow engine or a proof of plan/runtime interchangeability.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE",
+          "status": 200,
+          "final_url": "https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Bioschemas - 1.0 Release",
+          "bytes": 155868
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Profile describes workflow discovery metadata. It is not a workflow engine or a proof of plan/runtime interchangeability.",
+      "verified_urls": [
+        "https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE"
+      ],
+      "lit_ids": [
+        "LIT-1006"
+      ]
+    },
+    {
+      "report": "Audit supplement",
+      "source_id": "A3",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "urls": [
+        "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html"
+      ],
+      "key": "rocrate13workflowterms",
+      "title": "RO-Crate 1.3: Workflows and scripts",
+      "finding": "FormalParameter is a potential value in a reusable workflow; context uses Bioschemas /terms/ IRIs. schema.org/FormalParameter returns 404; Bioschemas term URL is a redirect shell, not independently read.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Workflows and scripts | Research Object Crate (RO-Crate)",
+          "bytes": 69891
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: FormalParameter is a potential value in a reusable workflow; context uses Bioschemas /terms/ IRIs. schema.org/FormalParameter returns 404; Bioschemas term URL is a redirect shell, not independently read.",
+      "verified_urls": [
+        "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html"
+      ],
+      "lit_ids": [
+        "LIT-1007"
+      ]
+    },
+    {
+      "report": "Audit supplement",
+      "source_id": "A4",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "urls": [
+        "https://schema.org/SoftwareSourceCode",
+        "https://schema.org/valueRequired",
+        "https://schema.org/multipleValues",
+        "https://schema.org/defaultValue"
+      ],
+      "key": "schema30parameterterms",
+      "title": "Schema.org software and parameter-related term pages",
+      "finding": "SoftwareSourceCode and the three parameter-related properties exist. Their documented expected values/domainIncludes do not alone justify all DMW subproperty axioms.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://schema.org/SoftwareSourceCode",
+          "status": 200,
+          "final_url": "https://schema.org/SoftwareSourceCode",
+          "content_type": "text/html",
+          "title": "SoftwareSourceCode - Schema.org Type",
+          "bytes": 189057
+        },
+        {
+          "url": "https://schema.org/valueRequired",
+          "status": 200,
+          "final_url": "https://schema.org/valueRequired",
+          "content_type": "text/html",
+          "title": "valueRequired - Schema.org Property",
+          "bytes": 11120
+        },
+        {
+          "url": "https://schema.org/multipleValues",
+          "status": 200,
+          "final_url": "https://schema.org/multipleValues",
+          "content_type": "text/html",
+          "title": "multipleValues - Schema.org Property",
+          "bytes": 11110
+        },
+        {
+          "url": "https://schema.org/defaultValue",
+          "status": 200,
+          "final_url": "https://schema.org/defaultValue",
+          "content_type": "text/html",
+          "title": "defaultValue - Schema.org Property",
+          "bytes": 11658
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: SoftwareSourceCode and the three parameter-related properties exist. Their documented expected values/domainIncludes do not alone justify all DMW subproperty axioms.",
+      "verified_urls": [
+        "https://schema.org/SoftwareSourceCode",
+        "https://schema.org/valueRequired",
+        "https://schema.org/multipleValues",
+        "https://schema.org/defaultValue"
+      ],
+      "lit_ids": [
+        "LIT-1008"
+      ]
+    },
+    {
+      "report": "Audit supplement",
+      "source_id": "A5",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "urls": [
+        "https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl"
+      ],
+      "key": "iaondontology",
+      "title": "Information Artifact Ontology: current artifact",
+      "finding": "RDF/XML declares IAO_0000030 information content entity under BFO_0000031; IAO_0000100 is homogenous data collection in inspected source, not ICE.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 609839
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: RDF/XML declares IAO_0000030 information content entity under BFO_0000031; IAO_0000100 is homogenous data collection in inspected source, not ICE.",
+      "verified_urls": [
+        "https://raw.githubusercontent.com/information-artifact-ontology/IAO/master/iao.owl"
+      ],
+      "lit_ids": [
+        "LIT-1009"
+      ]
+    },
+    {
+      "report": "Audit supplement",
+      "source_id": "A6",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "urls": [
+        "https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl"
+      ],
+      "key": "bfo2020core",
+      "title": "BFO 2020 core OWL artifact",
+      "finding": "Core artifact inspected for continuant/occurrent and role distinctions. No DMW-to-BFO mapping or generic PROV-to-BFO equivalence is thereby established.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 98418
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Core artifact inspected for continuant/occurrent and role distinctions. No DMW-to-BFO mapping or generic PROV-to-BFO equivalence is thereby established.",
+      "verified_urls": [
+        "https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl"
+      ],
+      "lit_ids": [
+        "LIT-1010"
+      ]
+    },
+    {
+      "report": "Audit supplement",
+      "source_id": "A7",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "urls": [
+        "https://www.cidoc-crm.org/crmdig/"
+      ],
+      "key": "cidocndcrmdig",
+      "title": "CRMdig",
+      "finding": "Overview concerns provenance of digital objects, digitization and digital processes; DMW software/source artifacts and their executions must remain distinct.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.cidoc-crm.org/crmdig/",
+          "status": 200,
+          "final_url": "https://cidoc-crm.org/crmdig/",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "CRMdig Home | CIDOC CRM",
+          "bytes": 64971
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Overview concerns provenance of digital objects, digitization and digital processes; DMW software/source artifacts and their executions must remain distinct.",
+      "verified_urls": [
+        "https://www.cidoc-crm.org/crmdig/"
+      ],
+      "lit_ids": [
+        "LIT-1011"
+      ]
+    },
+    {
+      "report": "Audit supplement",
+      "source_id": "A8",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "urls": [
+        "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/"
+      ],
+      "key": "wrroc06provenance",
+      "title": "Provenance Run Crate profile 0.6",
+      "finding": "Profile requires tool-execution CreateAction and recommends step ControlAction details; publication metadata/pins do not establish engine execution or DMW governance equivalence.",
+      "claim_outcome": "qualified",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Provenance Run Crate | Workflow Run RO-Crate",
+          "bytes": 90689
+        }
+      ],
+      "identity_outcome": "verified",
+      "reading_scope": "bounded skim: Profile requires tool-execution CreateAction and recommends step ControlAction details; publication metadata/pins do not establish engine execution or DMW governance equivalence.",
+      "verified_urls": [
+        "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/"
+      ],
+      "lit_ids": [
+        "LIT-1012"
+      ]
+    },
+    {
+      "report": "Audit supplement",
+      "source_id": "A9",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "urls": [
+        "https://www.ontologydesignpatterns.org/ont/dul/DUL.owl"
+      ],
+      "key": "dulndcandidate",
+      "title": "DOLCE+DnS Ultralite: unresolved primary route",
+      "finding": "Primary route timed out. Plan/Task/Role/Situation remain candidates for a version-pinned follow-up, not accepted axioms based on R7's analogies.",
+      "claim_outcome": "not verifiable",
+      "checked_date": "2026-10-27",
+      "access_attempts": [
+        {
+          "url": "https://www.ontologydesignpatterns.org/ont/dul/DUL.owl",
+          "error": "HTTPSConnectionPool(host='www.ontologydesignpatterns.org', port=443): Max retries exceeded with url: /ont/dul/DUL.owl (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.ontologydesignpatterns.org', port=443) at 0x1ee78943750>, 'Connection to www.ontologydesignpatterns.org timed out. (connect timeout=25)'))"
+        }
+      ],
+      "identity_outcome": "unresolved",
+      "reading_scope": "unread: primary contents unavailable",
+      "verified_urls": [],
+      "lit_ids": [
+        "LIT-1013"
+      ]
+    }
+  ]
+}

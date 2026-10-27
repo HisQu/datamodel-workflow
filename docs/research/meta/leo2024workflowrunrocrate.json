@@ -196,6 +196,35 @@
         "inspected_version": "arXiv:2312.07852v2"
       },
       "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "R7",
+      "source_id": "nilsson2024",
+      "lit_id": "LIT-710",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r7-workflow-ontology-comparison.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "@article{nilsson2024,\n  author = {Nilsson, Peter and et al.},\n  title = {Recording provenance of workflow runs with RO-Crate},\n  journal = {PeerJ CS},\n  year = {2024},\n  volume = {10},\n  pages = {eXXXX},\n  doi = {10.7717/peerj-cs.XXX},\n  note = {arXiv:2312.07852},\n  accessed = {2026-10-27}\n}",
+      "identity_state": "corrected",
+      "verdict": "contradicted",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Corrected to Leo et al., PLOS ONE 19(9):e0309210, DOI 10.1371/journal.pone.0309210; reported PeerJ venue, Nilsson authorship and XXX DOI/pages are erroneous. Reuses LIT-710.",
+      "claim_rows": [
+        {
+          "claim_id": "R7:nilsson2024",
+          "claim": "Corrected to Leo et al., PLOS ONE 19(9):e0309210, DOI 10.1371/journal.pone.0309210; reported PeerJ venue, Nilsson authorship and XXX DOI/pages are erroneous. Reuses LIT-710.",
+          "outcome": "contradicted"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+          "status": 200,
+          "final_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+          "content_type": "text/html;charset=UTF-8",
+          "title": "Recording provenance of workflow runs with RO-Crate | PLOS One",
+          "bytes": 366912
+        }
+      ]
     }
   ],
   "primary_papers": [

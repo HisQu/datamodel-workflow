@@ -1,0 +1,65 @@
+{
+  "key": "obondusers",
+  "area": "process-vocabulary",
+  "title": "Documented Plurality of Users (OBO Foundry Principle 9)",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-950"
+  ],
+  "authors": [
+    "OBO Foundry"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://obofoundry.org/principles/fp-009-users.html"
+  ],
+  "verified_urls": [
+    "https://obofoundry.org/principles/fp-009-users.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://obofoundry.org/principles/fp-009-users.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Independent usage must be documented; the principle is a community requirement, not evidence that a particular naming style causes uptake."
+  ],
+  "evidence_scope": "bounded skim: Independent usage must be documented; the principle is a community requirement, not evidence that a particular naming style causes uptake.",
+  "relevance": "core",
+  "fullcitation": "OBO Foundry. Undated. Documented Plurality of Users (OBO Foundry Principle 9). https://obofoundry.org/principles/fp-009-users.html. Checked 2026-10-27.",
+  "summary": "Independent usage must be documented; the principle is a community requirement, not evidence that a particular naming style causes uptake.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S10",
+      "lit_id": "LIT-950",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "OBO Foundry. *Documented Plurality of Users (Principle 9)*. o. D.; accessed 27 October 2026. URL: https://obofoundry.org/principles/fp-009-users.html . [Community Guideline]. citeturn21search8",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Independent usage must be documented; the principle is a community requirement, not evidence that a particular naming style causes uptake.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S10",
+          "claim": "Independent usage must be documented; the principle is a community requirement, not evidence that a particular naming style causes uptake.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://obofoundry.org/principles/fp-009-users.html",
+          "status": 200,
+          "final_url": "https://obofoundry.org/principles/fp-009-users.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OBO Foundry",
+          "bytes": 31991
+        }
+      ]
+    }
+  ]
+}

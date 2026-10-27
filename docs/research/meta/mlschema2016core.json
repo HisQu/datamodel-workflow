@@ -1,0 +1,78 @@
+{
+  "key": "mlschema2016core",
+  "area": "process-vocabulary",
+  "title": "ML Schema Core Specification and community provenance",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1004"
+  ],
+  "authors": [
+    "W3C Machine Learning Schema Community Group"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://w3c.github.io/dxwg/mls-schema/",
+    "https://www.w3.org/community/ml-schema/",
+    "https://github.com/ML-Schema/core"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/community/ml-schema/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2016,
+  "url": "https://www.w3.org/community/ml-schema/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "identity/abstract only"
+  ],
+  "evidence_scope": "identity/abstract only",
+  "relevance": "core",
+  "fullcitation": "W3C Machine Learning Schema Community Group. 2016. ML Schema Core Specification and community provenance. https://www.w3.org/community/ml-schema/. Checked 2026-10-27.",
+  "summary": "Supplied DXWG URL is 404. Official community page identifies draft dated 2016-10-17 and closure 2023-12-11, not the asserted Walecki 2022 source. Detailed ExperimentRun mapping remains unverified.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R7",
+      "source_id": "mlschema",
+      "lit_id": "LIT-1004",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r7-workflow-ontology-comparison.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "@misc{mlschema,\n  author = {Walecki, Martin et al.},\n  title = {ML-Schema},\n  howpublished = {W3C Community Group},\n  year = {2022},\n  url = {https://w3c.github.io/dxwg/mls-schema/},\n  accessed = {2026-10-27}\n}",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "identity/abstract only",
+      "claim_rows": [
+        {
+          "claim_id": "R7:mlschema",
+          "claim": "Supplied DXWG URL is 404. Official community page identifies draft dated 2016-10-17 and closure 2023-12-11, not the asserted Walecki 2022 source. Detailed ExperimentRun mapping remains unverified.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://w3c.github.io/dxwg/mls-schema/",
+          "status": 404,
+          "final_url": "https://w3c.github.io/dxwg/mls-schema/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Page not found · GitHub Pages",
+          "bytes": 9379
+        },
+        {
+          "url": "https://www.w3.org/community/ml-schema/",
+          "method": "public web reader",
+          "result": "official community history and draft listing"
+        },
+        {
+          "url": "https://github.com/ML-Schema/core",
+          "method": "public web reader",
+          "result": "official group repository identity via community page; ontology body not read"
+        }
+      ]
+    }
+  ]
+}

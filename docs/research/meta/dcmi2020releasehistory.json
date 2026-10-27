@@ -1,0 +1,66 @@
+{
+  "key": "dcmi2020releasehistory",
+  "area": "process-vocabulary",
+  "title": "DCMI Metadata Terms: Release History",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-945"
+  ],
+  "authors": [
+    "Dublin Core Metadata Initiative"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/"
+  ],
+  "verified_urls": [
+    "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2020,
+  "url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: 2020-01-20 entry explicitly replaces selected RDFS domains/ranges with dcam:domainIncludes/rangeIncludes; identifiers remain unchanged."
+  ],
+  "evidence_scope": "bounded skim: 2020-01-20 entry explicitly replaces selected RDFS domains/ranges with dcam:domainIncludes/rangeIncludes; identifiers remain unchanged.",
+  "relevance": "core",
+  "fullcitation": "Dublin Core Metadata Initiative. 2020. DCMI Metadata Terms: Release History. https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/. Checked 2026-10-27.",
+  "summary": "2020-01-20 entry explicitly replaces selected RDFS domains/ranges with dcam:domainIncludes/rangeIncludes; identifiers remain unchanged.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S5",
+      "lit_id": "LIT-945",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Dublin Core Metadata Initiative. *DCMI Metadata Terms – Release History*. Latest documented vocabulary release 20 January 2020. URL: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/ . [Release History]. citeturn11search2",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: 2020-01-20 entry explicitly replaces selected RDFS domains/ranges with dcam:domainIncludes/rangeIncludes; identifiers remain unchanged.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S5",
+          "claim": "2020-01-20 entry explicitly replaces selected RDFS domains/ranges with dcam:domainIncludes/rangeIncludes; identifiers remain unchanged.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/",
+          "status": 200,
+          "final_url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/release_history/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "DCMI: DCMI Metadata Terms: Release History",
+          "bytes": 76364
+        }
+      ]
+    }
+  ]
+}

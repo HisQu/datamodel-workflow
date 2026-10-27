@@ -1,0 +1,65 @@
+{
+  "key": "garijondwidocodocs",
+  "area": "process-vocabulary",
+  "title": "WIDOCO documentation and reported usages",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-955"
+  ],
+  "authors": [
+    "Daniel Garijo / WIDOCO"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://dgarijo.github.io/Widoco/"
+  ],
+  "verified_urls": [
+    "https://dgarijo.github.io/Widoco/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://dgarijo.github.io/Widoco/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Project overview documents generated references and customization; tool use is not evidence of a causal improvement for historians."
+  ],
+  "evidence_scope": "bounded skim: Project overview documents generated references and customization; tool use is not evidence of a causal improvement for historians.",
+  "relevance": "core",
+  "fullcitation": "Daniel Garijo / WIDOCO. Undated. WIDOCO documentation and reported usages. https://dgarijo.github.io/Widoco/. Checked 2026-10-27.",
+  "summary": "Project overview documents generated references and customization; tool use is not evidence of a causal improvement for historians.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S15",
+      "lit_id": "LIT-955",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Garijo, D. *WIDOCO Documentation and Reported Usages*. Current project documentation, accessed 27 October 2026. URL: https://dgarijo.github.io/Widoco/ . [Software Documentation/Practitioner Report]. citeturn15search28",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Project overview documents generated references and customization; tool use is not evidence of a causal improvement for historians.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S15",
+          "claim": "Project overview documents generated references and customization; tool use is not evidence of a causal improvement for historians.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://dgarijo.github.io/Widoco/",
+          "status": 200,
+          "final_url": "https://dgarijo.github.io/Widoco/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "WIzard for DOCumenting Ontologies (WIDOCO) | Widoco",
+          "bytes": 27892
+        }
+      ]
+    }
+  ]
+}

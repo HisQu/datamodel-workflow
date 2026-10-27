@@ -1,0 +1,58 @@
+{
+  "key": "dulndcandidate",
+  "area": "process-vocabulary",
+  "title": "DOLCE+DnS Ultralite: unresolved primary route",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1013"
+  ],
+  "authors": [
+    "Ontology Design Patterns community"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.ontologydesignpatterns.org/ont/dul/DUL.owl"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-27",
+  "identity_verified": false,
+  "schema_version": 1,
+  "status": "unread",
+  "read": [
+    "unread: primary contents unavailable"
+  ],
+  "evidence_scope": "unread: primary contents unavailable",
+  "relevance": "core",
+  "fullcitation": "Ontology Design Patterns community. Undated. DOLCE+DnS Ultralite: unresolved primary route. https://www.ontologydesignpatterns.org/ont/dul/DUL.owl. Checked 2026-10-27.",
+  "summary": "Primary route timed out. Plan/Task/Role/Situation remain candidates for a version-pinned follow-up, not accepted axioms based on R7's analogies.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "Audit supplement",
+      "source_id": "A9",
+      "lit_id": "LIT-1013",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/README.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "identity_state": "unresolved",
+      "verdict": "not verifiable",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "unread: primary contents unavailable",
+      "claim_rows": [
+        {
+          "claim_id": "Audit supplement:A9",
+          "claim": "Primary route timed out. Plan/Task/Role/Situation remain candidates for a version-pinned follow-up, not accepted axioms based on R7's analogies.",
+          "outcome": "not verifiable"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.ontologydesignpatterns.org/ont/dul/DUL.owl",
+          "error": "HTTPSConnectionPool(host='www.ontologydesignpatterns.org', port=443): Max retries exceeded with url: /ont/dul/DUL.owl (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.ontologydesignpatterns.org', port=443) at 0x1ee78943750>, 'Connection to www.ontologydesignpatterns.org timed out. (connect timeout=25)'))"
+        }
+      ]
+    }
+  ]
+}

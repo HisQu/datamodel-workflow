@@ -807,3 +807,83 @@ Current total: 793 allocated LIT IDs across 789 canonical records; highest LIT-9
 - LIT-939 — [[yang2027trustworthy]]
 - LIT-940 — [[tsaneva2026restrictions]]
 - LIT-941 — [[tsaneva2025kgvalidation]]
+
+
+## R7/R8 process vocabulary (2026-10-27)
+
+Current total: 865 allocated IDs across 861 canonical sources; highest LIT-1013.
+
+| LIT ID | Canonical source |
+|---|---|
+| LIT-942 | [[w3c2014linkeddata]] |
+| LIT-943 | [[w3c2017dwbp]] |
+| LIT-944 | [[dcmi2020terms]] |
+| LIT-945 | [[dcmi2020releasehistory]] |
+| LIT-946 | [[obondnaming]] |
+| LIT-947 | [[obondprinciples]] |
+| LIT-948 | [[overtonndreuse]] |
+| LIT-949 | [[obondversioning]] |
+| LIT-950 | [[obondusers]] |
+| LIT-951 | [[robotndreplacedby]] |
+| LIT-952 | [[schemandstyle]] |
+| LIT-953 | [[schema2026publishing]] |
+| LIT-954 | [[schemanddeprecation]] |
+| LIT-955 | [[garijondwidocodocs]] |
+| LIT-956 | [[rdflibndpylode]] |
+| LIT-957 | [[odpndrepository]] |
+| LIT-958 | [[hugo2020fairsemantics]] |
+| LIT-959 | [[rocrate12profiles]] |
+| LIT-960 | [[rocrate2026release13]] |
+| LIT-961 | [[cwlndcwlprov]] |
+| LIT-962 | [[cwl12spec]] |
+| LIT-963 | [[garijo2013pplan]] |
+| LIT-964 | [[kcap2022opmw]] |
+| LIT-965 | [[wf4ever2012primer]] |
+| LIT-966 | [[w3c2017ssn]] |
+| LIT-967 | [[w3c2024dcat3]] |
+| LIT-968 | [[cidocndversions]] |
+| LIT-969 | [[cidocndcrminf]] |
+| LIT-970 | [[edmcndfibo]] |
+| LIT-971 | [[obondregistry]] |
+| LIT-972 | [[pko2026ontology]] |
+| LIT-973 | [[hisqundprocessrelease1]] |
+| LIT-974 | [[w3c2017webannotation]] |
+| LIT-975 | [[schemandusage]] |
+| LIT-976 | [[w3c2004owlref]] |
+| LIT-977 | [[obindtermguidelines]] |
+| LIT-978 | [[rocratendprofilesregistry]] |
+| LIT-979 | [[schober2009naming]] |
+| LIT-980 | [[norris2021stakeholders]] |
+| LIT-981 | [[wright2020ontologies]] |
+| LIT-982 | [[courtot2011mireot]] |
+| LIT-983 | [[halper2023reuse]] |
+| LIT-984 | [[ghazvinian2011orthogonal]] |
+| LIT-985 | [[jackson2021obofoundry]] |
+| LIT-986 | [[cox2021fairvocabulary]] |
+| LIT-987 | [[wilkinson2016fair]] |
+| LIT-988 | [[garijo2017widoco]] |
+| LIT-989 | [[khan2019cwlprov]] |
+| LIT-990 | [[kuhn2018nanopublications]] |
+| LIT-991 | [[clark2014micropublications]] |
+| LIT-992 | [[dooley2018foodon]] |
+| LIT-993 | [[kamdar2015termreuse]] |
+| LIT-994 | [[carriero2020reuse]] |
+| LIT-995 | [[xu2023fairvocabulary]] |
+| LIT-996 | [[garijondopmwontology]] |
+| LIT-997 | [[cao2016provone]] |
+| LIT-998 | [[wf4ever2016wfdesc]] |
+| LIT-999 | [[wf4ever2016wfprov]] |
+| LIT-1000 | [[schemandvocabulary]] |
+| LIT-1001 | [[obindontology]] |
+| LIT-1002 | [[doerr2003cidoc]] |
+| LIT-1003 | [[openlineagendhome]] |
+| LIT-1004 | [[mlschema2016core]] |
+| LIT-1005 | [[provone2015ontology]] |
+| LIT-1006 | [[bioschemasndworkflow]] |
+| LIT-1007 | [[rocrate13workflowterms]] |
+| LIT-1008 | [[schema30parameterterms]] |
+| LIT-1009 | [[iaondontology]] |
+| LIT-1010 | [[bfo2020core]] |
+| LIT-1011 | [[cidocndcrmdig]] |
+| LIT-1012 | [[wrroc06provenance]] |
+| LIT-1013 | [[dulndcandidate]] |

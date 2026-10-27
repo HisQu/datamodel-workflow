@@ -1,0 +1,65 @@
+{
+  "key": "wrroc06provenance",
+  "area": "process-vocabulary",
+  "title": "Provenance Run Crate profile 0.6",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1012"
+  ],
+  "authors": [
+    "Workflow Run RO-Crate Community"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/"
+  ],
+  "verified_urls": [
+    "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Profile requires tool-execution CreateAction and recommends step ControlAction details; publication metadata/pins do not establish engine execution or DMW governance equivalence."
+  ],
+  "evidence_scope": "bounded skim: Profile requires tool-execution CreateAction and recommends step ControlAction details; publication metadata/pins do not establish engine execution or DMW governance equivalence.",
+  "relevance": "core",
+  "fullcitation": "Workflow Run RO-Crate Community. Undated. Provenance Run Crate profile 0.6. https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/. Checked 2026-10-27.",
+  "summary": "Profile requires tool-execution CreateAction and recommends step ControlAction details; publication metadata/pins do not establish engine execution or DMW governance equivalence.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "Audit supplement",
+      "source_id": "A8",
+      "lit_id": "LIT-1012",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/README.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Profile requires tool-execution CreateAction and recommends step ControlAction details; publication metadata/pins do not establish engine execution or DMW governance equivalence.",
+      "claim_rows": [
+        {
+          "claim_id": "Audit supplement:A8",
+          "claim": "Profile requires tool-execution CreateAction and recommends step ControlAction details; publication metadata/pins do not establish engine execution or DMW governance equivalence.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Provenance Run Crate | Workflow Run RO-Crate",
+          "bytes": 90689
+        }
+      ]
+    }
+  ]
+}

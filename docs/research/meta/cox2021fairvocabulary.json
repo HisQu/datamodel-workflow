@@ -1,0 +1,86 @@
+{
+  "key": "cox2021fairvocabulary",
+  "area": "process-vocabulary",
+  "title": "Ten simple rules for making a vocabulary FAIR",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-986"
+  ],
+  "authors": [
+    "Simon J. D. Cox",
+    "Alejandra N. Gonzalez-Beltran",
+    "Barbara Magagna",
+    "Maria-Cristina Marinescu"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://doi.org/10.1371/journal.pcbi.1009041"
+  ],
+  "verified_urls": [
+    "https://doi.org/10.1371/journal.pcbi.1009041"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2021,
+  "url": "https://doi.org/10.1371/journal.pcbi.1009041",
+  "doi": "10.1371/journal.pcbi.1009041",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Publisher rule sections support persistent identifiers, reuse, metadata, licensing, documentation and governance; rules are guidance rather than a naming RCT."
+  ],
+  "evidence_scope": "bounded skim: Publisher rule sections support persistent identifiers, reuse, metadata, licensing, documentation and governance; rules are guidance rather than a naming RCT.",
+  "relevance": "core",
+  "fullcitation": "Simon J. D. Cox; Alejandra N. Gonzalez-Beltran; Barbara Magagna; Maria-Cristina Marinescu. 2021. Ten simple rules for making a vocabulary FAIR. https://doi.org/10.1371/journal.pcbi.1009041. Checked 2026-10-27.",
+  "summary": "Publisher rule sections support persistent identifiers, reuse, metadata, licensing, documentation and governance; rules are guidance rather than a naming RCT.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "cox2021fairvocabulary",
+      "title": "Ten simple rules for making a vocabulary FAIR",
+      "doi": "10.1371/journal.pcbi.1009041",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P8",
+      "lit_id": "LIT-986",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Cox, S. J. D.; Gonzalez-Beltran, A. N.; Magagna, B.; Marinescu, M.-C. *Ten simple rules for making a vocabulary FAIR*. PLOS Computational Biology 17(6), e1009041, 2021. DOI: 10.1371/journal.pcbi.1009041. [Peer-reviewed]. citeturn16search0",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Publisher rule sections support persistent identifiers, reuse, metadata, licensing, documentation and governance; rules are guidance rather than a naming RCT.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P8",
+          "claim": "Publisher rule sections support persistent identifiers, reuse, metadata, licensing, documentation and governance; rules are guidance rather than a naming RCT.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1371/journal.pcbi.1009041",
+          "status": 200,
+          "final_url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1009041",
+          "content_type": "text/html;charset=UTF-8",
+          "title": "Ten simple rules for making a vocabulary FAIR | PLOS Computational Biology",
+          "bytes": 174357
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1371/journal.pcbi.1009041",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1371/journal.pcbi.1009041",
+          "status": 429
+        }
+      ]
+    }
+  ]
+}

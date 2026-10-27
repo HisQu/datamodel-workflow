@@ -1,0 +1,95 @@
+{
+  "key": "schema30parameterterms",
+  "area": "process-vocabulary",
+  "title": "Schema.org software and parameter-related term pages",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1008"
+  ],
+  "authors": [
+    "Schema.org"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://schema.org/SoftwareSourceCode",
+    "https://schema.org/valueRequired",
+    "https://schema.org/multipleValues",
+    "https://schema.org/defaultValue"
+  ],
+  "verified_urls": [
+    "https://schema.org/SoftwareSourceCode",
+    "https://schema.org/valueRequired",
+    "https://schema.org/multipleValues",
+    "https://schema.org/defaultValue"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://schema.org/SoftwareSourceCode",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: SoftwareSourceCode and the three parameter-related properties exist. Their documented expected values/domainIncludes do not alone justify all DMW subproperty axioms."
+  ],
+  "evidence_scope": "bounded skim: SoftwareSourceCode and the three parameter-related properties exist. Their documented expected values/domainIncludes do not alone justify all DMW subproperty axioms.",
+  "relevance": "core",
+  "fullcitation": "Schema.org. Undated. Schema.org software and parameter-related term pages. https://schema.org/SoftwareSourceCode; https://schema.org/valueRequired; https://schema.org/multipleValues; https://schema.org/defaultValue. Checked 2026-10-27.",
+  "summary": "SoftwareSourceCode and the three parameter-related properties exist. Their documented expected values/domainIncludes do not alone justify all DMW subproperty axioms.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "Audit supplement",
+      "source_id": "A4",
+      "lit_id": "LIT-1008",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/README.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: SoftwareSourceCode and the three parameter-related properties exist. Their documented expected values/domainIncludes do not alone justify all DMW subproperty axioms.",
+      "claim_rows": [
+        {
+          "claim_id": "Audit supplement:A4",
+          "claim": "SoftwareSourceCode and the three parameter-related properties exist. Their documented expected values/domainIncludes do not alone justify all DMW subproperty axioms.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://schema.org/SoftwareSourceCode",
+          "status": 200,
+          "final_url": "https://schema.org/SoftwareSourceCode",
+          "content_type": "text/html",
+          "title": "SoftwareSourceCode - Schema.org Type",
+          "bytes": 189057
+        },
+        {
+          "url": "https://schema.org/valueRequired",
+          "status": 200,
+          "final_url": "https://schema.org/valueRequired",
+          "content_type": "text/html",
+          "title": "valueRequired - Schema.org Property",
+          "bytes": 11120
+        },
+        {
+          "url": "https://schema.org/multipleValues",
+          "status": 200,
+          "final_url": "https://schema.org/multipleValues",
+          "content_type": "text/html",
+          "title": "multipleValues - Schema.org Property",
+          "bytes": 11110
+        },
+        {
+          "url": "https://schema.org/defaultValue",
+          "status": 200,
+          "final_url": "https://schema.org/defaultValue",
+          "content_type": "text/html",
+          "title": "defaultValue - Schema.org Property",
+          "bytes": 11658
+        }
+      ]
+    }
+  ]
+}

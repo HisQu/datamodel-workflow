@@ -1,0 +1,74 @@
+{
+  "key": "rocrate12profiles",
+  "area": "process-vocabulary",
+  "title": "RO-Crate 1.2: Profiles",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-959"
+  ],
+  "authors": [
+    "RO-Crate Community"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.researchobject.org/ro-crate/1.2/profiles.html",
+    "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html"
+  ],
+  "verified_urls": [
+    "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Supplied URL is 404; repaired specification/1.2/profiles.html documents profiles and conformsTo. Version 1.2, not the latest release."
+  ],
+  "evidence_scope": "bounded skim: Supplied URL is 404; repaired specification/1.2/profiles.html documents profiles and conformsTo. Version 1.2, not the latest release.",
+  "relevance": "core",
+  "fullcitation": "RO-Crate Community. Undated. RO-Crate 1.2: Profiles. https://www.researchobject.org/ro-crate/specification/1.2/profiles.html. Checked 2026-10-27.",
+  "summary": "Supplied URL is 404; repaired specification/1.2/profiles.html documents profiles and conformsTo. Version 1.2, not the latest release.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S19",
+      "lit_id": "LIT-959",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "RO-Crate Community. *RO-Crate 1.2 – Profiles*. Version 1.2 documentation, accessed 27 October 2026. URL: https://www.researchobject.org/ro-crate/1.2/profiles.html . [Specification]. citeturn7search2",
+      "identity_state": "corrected",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Supplied URL is 404; repaired specification/1.2/profiles.html documents profiles and conformsTo. Version 1.2, not the latest release.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S19",
+          "claim": "Supplied URL is 404; repaired specification/1.2/profiles.html documents profiles and conformsTo. Version 1.2, not the latest release.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.researchobject.org/ro-crate/1.2/profiles.html",
+          "status": 404,
+          "final_url": "https://www.researchobject.org/ro-crate/1.2/profiles.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Page not found · GitHub Pages",
+          "bytes": 9379
+        },
+        {
+          "url": "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/ro-crate/specification/1.2/profiles.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Profiles | Research Object Crate (RO-Crate)",
+          "bytes": 107386
+        }
+      ]
+    }
+  ]
+}

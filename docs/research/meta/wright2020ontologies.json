@@ -1,0 +1,124 @@
+{
+  "key": "wright2020ontologies",
+  "area": "process-vocabulary",
+  "title": "Ontologies relevant to behaviour change interventions: a method for their development",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-981"
+  ],
+  "authors": [
+    "Alison J. Wright",
+    "Emma Norris",
+    "Ailbhe N. Finnerty",
+    "Marta M. Marques",
+    "Marie Johnston",
+    "Michael P. Kelly",
+    "Janna Hastings",
+    "Robert West",
+    "Susan Michie"
+  ],
+  "venue": "Wellcome Open Research",
+  "source_urls": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/",
+    "https://discovery.ucl.ac.uk/id/eprint/10118209/"
+  ],
+  "verified_urls": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/",
+    "https://discovery.ucl.ac.uk/id/eprint/10118209/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2020,
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/",
+  "doi": "10.12688/wellcomeopenres.15908.3",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Repaired version-3 record and primary PMC text support iterative scope, reuse, definitions and expert review; not an isolated naming experiment."
+  ],
+  "evidence_scope": "bounded skim: Repaired version-3 record and primary PMC text support iterative scope, reuse, definitions and expert review; not an isolated naming experiment.",
+  "relevance": "core",
+  "fullcitation": "Alison J. Wright et al.. 2020. Ontologies relevant to behaviour change interventions: a method for their development. https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/; https://discovery.ucl.ac.uk/id/eprint/10118209/. Checked 2026-10-27.",
+  "summary": "Repaired version-3 record and primary PMC text support iterative scope, reuse, definitions and expert review; not an isolated naming experiment.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "wright2020ontologies",
+      "title": "Ontologies relevant to behaviour change interventions: a method for their development",
+      "doi": "10.12688/wellcomeopenres.15908.3",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P3",
+      "lit_id": "LIT-981",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Wright, A. J. et al. *Ontologies relevant to behaviour change interventions: a method for their development*. 2020. PubMed Central full text. [Peer-reviewed]. citeturn1search8",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Repaired version-3 record and primary PMC text support iterative scope, reuse, definitions and expert review; not an isolated naming experiment.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P3",
+          "claim": "Repaired version-3 record and primary PMC text support iterative scope, reuse, definitions and expert review; not an isolated naming experiment.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/",
+          "status": 200,
+          "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7786424/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Checking your browser - reCAPTCHA",
+          "bytes": 21321
+        },
+        {
+          "url": "https://discovery.ucl.ac.uk/id/eprint/10118209/",
+          "method": "public web reader",
+          "result": "institutional version-3 publication record"
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.12688/wellcomeopenres.15908.3",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.12688/wellcomeopenres.15908.3",
+          "title": [
+            "Ontologies relevant to behaviour change interventions: a method for their development"
+          ],
+          "authors": [
+            "Alison J. Wright",
+            "Emma Norris",
+            "Ailbhe N. Finnerty",
+            "Marta M. Marques",
+            "Marie Johnston",
+            "Michael P. Kelly",
+            "Janna Hastings",
+            "Robert West",
+            "Susan Michie"
+          ],
+          "venue": [
+            "Wellcome Open Research"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2020,
+                12,
+                18
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    }
+  ]
+}

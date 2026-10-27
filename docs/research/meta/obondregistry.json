@@ -1,0 +1,65 @@
+{
+  "key": "obondregistry",
+  "area": "process-vocabulary",
+  "title": "OBO Foundry registry and PURL infrastructure",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-971"
+  ],
+  "authors": [
+    "OBO Foundry"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://obofoundry.org/registry/"
+  ],
+  "verified_urls": [
+    "https://obofoundry.org/registry/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://obofoundry.org/registry/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Registry lists ontology identifiers, descriptions and artifact links; a registry listing is not proof of identical upper-ontology axioms across all entries."
+  ],
+  "evidence_scope": "bounded skim: Registry lists ontology identifiers, descriptions and artifact links; a registry listing is not proof of identical upper-ontology axioms across all entries.",
+  "relevance": "core",
+  "fullcitation": "OBO Foundry. Undated. OBO Foundry registry and PURL infrastructure. https://obofoundry.org/registry/. Checked 2026-10-27.",
+  "summary": "Registry lists ontology identifiers, descriptions and artifact links; a registry listing is not proof of identical upper-ontology axioms across all entries.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S31",
+      "lit_id": "LIT-971",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "OBO Foundry. *OBO Registry and PURL Infrastructure*. Current registry, accessed 27 October 2026. URL: https://obofoundry.org/registry/ . [Registry/Infrastructure]. citeturn24search33",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Registry lists ontology identifiers, descriptions and artifact links; a registry listing is not proof of identical upper-ontology axioms across all entries.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S31",
+          "claim": "Registry lists ontology identifiers, descriptions and artifact links; a registry listing is not proof of identical upper-ontology axioms across all entries.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://obofoundry.org/registry/",
+          "status": 200,
+          "final_url": "https://obofoundry.org/registry/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OBO Foundry",
+          "bytes": 17697
+        }
+      ]
+    }
+  ]
+}

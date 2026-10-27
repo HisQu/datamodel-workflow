@@ -1,0 +1,65 @@
+{
+  "key": "openlineagendhome",
+  "area": "process-vocabulary",
+  "title": "OpenLineage",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1003"
+  ],
+  "authors": [
+    "OpenLineage Community"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://openlineage.io/"
+  ],
+  "verified_urls": [
+    "https://openlineage.io/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://openlineage.io/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "identity/abstract only"
+  ],
+  "evidence_scope": "identity/abstract only",
+  "relevance": "core",
+  "fullcitation": "OpenLineage Community. Undated. OpenLineage. https://openlineage.io/. Checked 2026-10-27.",
+  "summary": "Homepage confirms data-lineage project identity; a homepage does not verify every JSON field, exact release or an RDF/OWL mapping.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R7",
+      "source_id": "openlineage",
+      "lit_id": "LIT-1003",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r7-workflow-ontology-comparison.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "@misc{openlineage,\n  author = {OpenLineage Community},\n  title = {OpenLineage Specification},\n  howpublished = {OpenLineage},\n  year = {2026},\n  url = {https://openlineage.io/},\n  accessed = {2026-10-27}\n}",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "identity/abstract only",
+      "claim_rows": [
+        {
+          "claim_id": "R7:openlineage",
+          "claim": "Homepage confirms data-lineage project identity; a homepage does not verify every JSON field, exact release or an RDF/OWL mapping.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://openlineage.io/",
+          "status": 200,
+          "final_url": "https://openlineage.io/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Home | OpenLineage",
+          "bytes": 20461
+        }
+      ]
+    }
+  ]
+}

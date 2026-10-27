@@ -97,3 +97,8 @@ Imported audit scope (not new reading):
 ## Report provenance
 
 - [2026-10-20-r1-r2/r2-sources.json row 28](../../../2026-10-20-r1-r2/r2-sources.json) · [authored audit](../../../literature/r2-learning-procedural-knowledge-audit.md); source citations ["P28"]; report citations ["R2:P28"].
+
+
+## R7/R8 process-vocabulary intake (2026-10-27)
+
+Existing identity and reading fields above are preserved. See [the new audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) and the separate R7/R8 report attributions in metadata.

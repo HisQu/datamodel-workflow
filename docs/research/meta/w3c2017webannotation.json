@@ -1,0 +1,66 @@
+{
+  "key": "w3c2017webannotation",
+  "area": "process-vocabulary",
+  "title": "Web Annotation Data Model",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-974"
+  ],
+  "authors": [
+    "W3C Web Annotation Working Group"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.w3.org/TR/annotation-model/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/annotation-model/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2017,
+  "url": "https://www.w3.org/TR/annotation-model/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Model separates annotation, body, target and selectors. Does not model review acceptance, workflow orchestration or truth of annotated claims."
+  ],
+  "evidence_scope": "bounded skim: Model separates annotation, body, target and selectors. Does not model review acceptance, workflow orchestration or truth of annotated claims.",
+  "relevance": "core",
+  "fullcitation": "W3C Web Annotation Working Group. 2017. Web Annotation Data Model. https://www.w3.org/TR/annotation-model/. Checked 2026-10-27.",
+  "summary": "Model separates annotation, body, target and selectors. Does not model review acceptance, workflow orchestration or truth of annotated claims.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S35",
+      "lit_id": "LIT-974",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "W3C Web Annotation Working Group. *Web Annotation Data Model*. W3C Recommendation, 23 February 2017. URL: https://www.w3.org/TR/annotation-model/ . [Specification]. Supporting W3C issue/use-case material documents Body/Target/SpecificResource distinctions. citeturn25search8turn25search12",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Model separates annotation, body, target and selectors. Does not model review acceptance, workflow orchestration or truth of annotated claims.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S35",
+          "claim": "Model separates annotation, body, target and selectors. Does not model review acceptance, workflow orchestration or truth of annotated claims.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/annotation-model/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/annotation-model/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Web Annotation Data Model",
+          "bytes": 284185
+        }
+      ]
+    }
+  ]
+}

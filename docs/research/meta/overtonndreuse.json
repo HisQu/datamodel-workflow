@@ -1,0 +1,65 @@
+{
+  "key": "overtonndreuse",
+  "area": "process-vocabulary",
+  "title": "Using and Reusing Ontology Terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-948"
+  ],
+  "authors": [
+    "James A. Overton / OBO tutorial"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md"
+  ],
+  "verified_urls": [
+    "https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: IRI reuse and import/MIREOT discussion support separating identity reuse from copying labels or loading every source axiom."
+  ],
+  "evidence_scope": "bounded skim: IRI reuse and import/MIREOT discussion support separating identity reuse from copying labels or loading every source axiom.",
+  "relevance": "core",
+  "fullcitation": "James A. Overton / OBO tutorial. Undated. Using and Reusing Ontology Terms. https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md. Checked 2026-10-27.",
+  "summary": "IRI reuse and import/MIREOT discussion support separating identity reuse from copying labels or loading every source axiom.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S8",
+      "lit_id": "LIT-948",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Overton, J. et al. *OBO Tutorial: Using and Reusing Ontology Terms*. GitHub/OBO tutorial, o. D.; accessed 27 October 2026. URL: https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md . [Practitioner Documentation]. citeturn23search16",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: IRI reuse and import/MIREOT discussion support separating identity reuse from copying labels or loading every source axiom.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S8",
+          "claim": "IRI reuse and import/MIREOT discussion support separating identity reuse from copying labels or loading every source axiom.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md",
+          "status": 200,
+          "final_url": "https://github.com/jamesaoverton/obo-tutorial/blob/master/docs/using-and-reusing.md",
+          "content_type": "text/html; charset=utf-8",
+          "title": "obo-tutorial/docs/using-and-reusing.md at master · jamesaoverton/obo-tutorial · GitHub",
+          "bytes": 393220
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "key": "w3c2017ssn",
+  "area": "process-vocabulary",
+  "title": "Semantic Sensor Network Ontology",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-966"
+  ],
+  "authors": [
+    "W3C / OGC"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.w3.org/TR/vocab-ssn/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/vocab-ssn/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2017,
+  "url": "https://www.w3.org/TR/vocab-ssn/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Supplied URL actually serves the 2017 Recommendation, corrected December 2017. Claimed 2023/2026 edition and deprecated-module details are not supported by that document."
+  ],
+  "evidence_scope": "bounded skim: Supplied URL actually serves the 2017 Recommendation, corrected December 2017. Claimed 2023/2026 edition and deprecated-module details are not supported by that document.",
+  "relevance": "core",
+  "fullcitation": "W3C / OGC. 2017. Semantic Sensor Network Ontology. https://www.w3.org/TR/vocab-ssn/. Checked 2026-10-27.",
+  "summary": "Supplied URL actually serves the 2017 Recommendation, corrected December 2017. Claimed 2023/2026 edition and deprecated-module details are not supported by that document.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S26",
+      "lit_id": "LIT-966",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "W3C. *Semantic Sensor Network Ontology – 2023 Edition / SOSA-SSN*. Current Recommendation material, page published/updated 12 October 2026. URL: https://www.w3.org/TR/vocab-ssn/ . [Specification/Ontology]. citeturn10search0",
+      "identity_state": "corrected",
+      "verdict": "contradicted",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Supplied URL actually serves the 2017 Recommendation, corrected December 2017. Claimed 2023/2026 edition and deprecated-module details are not supported by that document.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S26",
+          "claim": "Supplied URL actually serves the 2017 Recommendation, corrected December 2017. Claimed 2023/2026 edition and deprecated-module details are not supported by that document.",
+          "outcome": "contradicted"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/vocab-ssn/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/vocab-ssn/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Semantic Sensor Network Ontology",
+          "bytes": 673275
+        }
+      ]
+    }
+  ]
+}

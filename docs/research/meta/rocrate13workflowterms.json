@@ -1,0 +1,66 @@
+{
+  "key": "rocrate13workflowterms",
+  "area": "process-vocabulary",
+  "title": "RO-Crate 1.3: Workflows and scripts",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1007"
+  ],
+  "authors": [
+    "RO-Crate Community"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html"
+  ],
+  "verified_urls": [
+    "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2026,
+  "url": "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: FormalParameter is a potential value in a reusable workflow; context uses Bioschemas /terms/ IRIs. schema.org/FormalParameter returns 404; Bioschemas term URL is a redirect shell, not independently read."
+  ],
+  "evidence_scope": "bounded skim: FormalParameter is a potential value in a reusable workflow; context uses Bioschemas /terms/ IRIs. schema.org/FormalParameter returns 404; Bioschemas term URL is a redirect shell, not independently read.",
+  "relevance": "core",
+  "fullcitation": "RO-Crate Community. 2026. RO-Crate 1.3: Workflows and scripts. https://www.researchobject.org/ro-crate/specification/1.3/workflows.html. Checked 2026-10-27.",
+  "summary": "FormalParameter is a potential value in a reusable workflow; context uses Bioschemas /terms/ IRIs. schema.org/FormalParameter returns 404; Bioschemas term URL is a redirect shell, not independently read.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "Audit supplement",
+      "source_id": "A3",
+      "lit_id": "LIT-1007",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/README.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: FormalParameter is a potential value in a reusable workflow; context uses Bioschemas /terms/ IRIs. schema.org/FormalParameter returns 404; Bioschemas term URL is a redirect shell, not independently read.",
+      "claim_rows": [
+        {
+          "claim_id": "Audit supplement:A3",
+          "claim": "FormalParameter is a potential value in a reusable workflow; context uses Bioschemas /terms/ IRIs. schema.org/FormalParameter returns 404; Bioschemas term URL is a redirect shell, not independently read.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Workflows and scripts | Research Object Crate (RO-Crate)",
+          "bytes": 69891
+        }
+      ]
+    }
+  ]
+}

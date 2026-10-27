@@ -5,7 +5,7 @@ each note's front matter. Don't edit it by hand: change the note or the corpus l
 
 Status: `studied` (named sections read, relevant claims checked) ; `read` ; `skimmed` (name the sections actually inspected) ; `unread`. Relevance: `core` ; `useful` ; `background`.
 
-**Totals:** 722 skimmed, 67 unread; 789 sources.
+**Totals:** 788 skimmed, 73 unread; 861 sources.
 
 ## Ontology and knowledge graphs
 
@@ -778,6 +778,83 @@ Status: `studied` (named sections read, relevant claims checked) ; `read` ; `ski
 | [[ar2-review]] Large Language Models for Ontology Engineering: A Systematic Literature Review | 2026 | unread | useful | - | - |
 | [[tsaneva2026restrictions]] Knowledge Engineering With Large Language Models: A Capability Assessment in Evaluating Ontology Property Restrictions | 2026 | skimmed | core | - | - |
 | [[yang2027trustworthy]] Toward trustworthy LLM-based scientific information extraction: An ontology-guided, validation-aware workflow and a single-domain case study | 2027 | unread | core | - | - |
+
+## Process vocabulary
+
+| Source | Year | Status | Relevance | Text | DMW |
+|---|---|---|---|---|---|
+| [[bioschemasndworkflow]] Bioschemas ComputationalWorkflow profile 1.0-RELEASE | ? | skimmed | core | - | - |
+| [[cidocndcrmdig]] CRMdig | ? | skimmed | core | - | - |
+| [[cidocndcrminf]] CRMinf: argumentation and inference-making ontology | ? | skimmed | core | - | - |
+| [[cidocndversions]] Versions of the CIDOC CRM | ? | skimmed | core | - | - |
+| [[cwl12spec]] Common Workflow Language Standards v1.2.1 | ? | skimmed | core | - | - |
+| [[cwlndcwlprov]] CWLProv: profile for provenance research objects of CWL workflow runs | ? | skimmed | core | - | - |
+| [[dulndcandidate]] DOLCE+DnS Ultralite: unresolved primary route | ? | unread | core | - | - |
+| [[edmcndfibo]] Financial Industry Business Ontology: repository and publication site | ? | skimmed | core | - | - |
+| [[garijondopmwontology]] The OPMW Ontology | ? | skimmed | core | - | - |
+| [[garijondwidocodocs]] WIDOCO documentation and reported usages | ? | skimmed | core | - | - |
+| [[hisqundprocessrelease1]] DMW process vocabulary release 1: inaccessible report reference | ? | unread | core | - | - |
+| [[iaondontology]] Information Artifact Ontology: current artifact | ? | skimmed | core | - | - |
+| [[obindontology]] Ontology for Biomedical Investigations: current artifact | ? | skimmed | core | - | - |
+| [[obindtermguidelines]] OBI Term Guidelines | ? | skimmed | core | - | - |
+| [[obondnaming]] Naming Conventions (OBO Foundry Principle 12) | ? | skimmed | core | - | - |
+| [[obondprinciples]] OBO Foundry Principles: Summary | ? | skimmed | core | - | - |
+| [[obondregistry]] OBO Foundry registry and PURL infrastructure | ? | skimmed | core | - | - |
+| [[obondusers]] Documented Plurality of Users (OBO Foundry Principle 9) | ? | skimmed | core | - | - |
+| [[obondversioning]] Versioning (OBO Foundry Principle 4 and automated check) | ? | skimmed | core | - | - |
+| [[odpndrepository]] Ontology Design Patterns Repository | ? | unread | core | - | - |
+| [[openlineagendhome]] OpenLineage | ? | skimmed | core | - | - |
+| [[overtonndreuse]] Using and Reusing Ontology Terms | ? | skimmed | core | - | - |
+| [[rdflibndpylode]] pyLODE | ? | skimmed | core | - | - |
+| [[robotndreplacedby]] Misused Replaced-by Annotation | ? | skimmed | core | - | - |
+| [[rocrate12profiles]] RO-Crate 1.2: Profiles | ? | skimmed | core | - | - |
+| [[rocratendprofilesregistry]] RO-Crate Profiles | ? | skimmed | core | - | - |
+| [[schema30parameterterms]] Schema.org software and parameter-related term pages | ? | skimmed | core | - | - |
+| [[schemanddeprecation]] Schema.org attic and supersededBy | ? | skimmed | core | - | - |
+| [[schemandstyle]] Schema.org Style Guide | ? | skimmed | core | - | - |
+| [[schemandusage]] Schema.org usage statistics: unresolved cited page | ? | unread | core | - | - |
+| [[schemandvocabulary]] Schema.org vocabulary homepage | ? | skimmed | core | - | - |
+| [[wrroc06provenance]] Provenance Run Crate profile 0.6 | ? | skimmed | core | - | - |
+| [[doerr2003cidoc]] The CIDOC Conceptual Reference Module: An Ontological Approach to Semantic Interoperability of Metadata | 2003 | skimmed | core | - | - |
+| [[w3c2004owlref]] OWL Web Ontology Language Reference | 2004 | skimmed | core | - | - |
+| [[schober2009naming]] Survey-based naming conventions for use in OBO Foundry ontology development | 2009 | skimmed | core | - | - |
+| [[courtot2011mireot]] MIREOT: The minimum information to reference an external ontology term | 2011 | unread | core | - | - |
+| [[ghazvinian2011orthogonal]] How orthogonal are the OBO Foundry ontologies? | 2011 | skimmed | core | - | - |
+| [[wf4ever2012primer]] Wf4Ever Research Object Ontologies and Vocabularies Primer | 2012 | skimmed | core | - | - |
+| [[clark2014micropublications]] Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications | 2014 | skimmed | core | - | - |
+| [[garijo2013pplan]] The P-Plan Ontology | 2013 | skimmed | core | - | - |
+| [[w3c2014linkeddata]] Best Practices for Publishing Linked Data | 2014 | skimmed | core | - | - |
+| [[kamdar2015termreuse]] Investigating Term Reuse and Overlap in Biomedical Ontologies | 2015 | skimmed | core | - | - |
+| [[provone2015ontology]] DataONE PROV Extension for Scientific Workflow Provenance | 2015 | skimmed | core | - | - |
+| [[cao2016provone]] ProvONE: extending PROV to support the DataONE scientific community | 2016 | skimmed | core | - | - |
+| [[mlschema2016core]] ML Schema Core Specification and community provenance | 2016 | skimmed | core | - | - |
+| [[wf4ever2016wfdesc]] The Wfdesc Ontology | 2016 | skimmed | core | - | - |
+| [[wf4ever2016wfprov]] The Wfprov Ontology | 2016 | skimmed | core | - | - |
+| [[wilkinson2016fair]] The FAIR Guiding Principles for scientific data management and stewardship | 2016 | skimmed | core | - | - |
+| [[garijo2017widoco]] WIDOCO: A Wizard for Documenting Ontologies | 2017 | skimmed | core | - | - |
+| [[w3c2017dwbp]] Data on the Web Best Practices | 2017 | skimmed | core | - | - |
+| [[w3c2017ssn]] Semantic Sensor Network Ontology | 2017 | skimmed | core | - | - |
+| [[w3c2017webannotation]] Web Annotation Data Model | 2017 | skimmed | core | - | - |
+| [[dooley2018foodon]] FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration | 2018 | skimmed | core | - | - |
+| [[kuhn2018nanopublications]] Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data | 2018 | skimmed | core | - | - |
+| [[khan2019cwlprov]] Sharing interoperable workflow provenance: A review of best practices and their practical application in CWLProv | 2019 | unread | core | - | - |
+| [[bfo2020core]] BFO 2020 core OWL artifact | 2020 | skimmed | core | - | - |
+| [[carriero2020reuse]] The Landscape of Ontology Reuse Approaches | 2020 | skimmed | core | - | - |
+| [[dcmi2020releasehistory]] DCMI Metadata Terms: Release History | 2020 | skimmed | core | - | - |
+| [[dcmi2020terms]] DCMI Metadata Terms | 2020 | skimmed | core | - | - |
+| [[hugo2020fairsemantics]] D2.5 FAIR Semantics Recommendations Second Iteration | 2020 | skimmed | core | - | - |
+| [[wright2020ontologies]] Ontologies relevant to behaviour change interventions: a method for their development | 2020 | skimmed | core | - | - |
+| [[cox2021fairvocabulary]] Ten simple rules for making a vocabulary FAIR | 2021 | skimmed | core | - | - |
+| [[jackson2021obofoundry]] OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies | 2021 | skimmed | core | - | - |
+| [[norris2021stakeholders]] Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences | 2021 | skimmed | core | - | - |
+| [[kcap2022opmw]] OPMW-PROV project overview | 2022 | skimmed | core | - | - |
+| [[halper2023reuse]] Guidelines for the reuse of ontology content | 2023 | skimmed | core | - | - |
+| [[xu2023fairvocabulary]] Features of a FAIR vocabulary | 2023 | skimmed | core | - | - |
+| [[w3c2024dcat3]] Data Catalog Vocabulary (DCAT) - Version 3 | 2024 | skimmed | core | - | - |
+| [[pko2026ontology]] Procedural Knowledge Ontology (PKO) 2.0.0 | 2026 | skimmed | core | - | - |
+| [[rocrate13workflowterms]] RO-Crate 1.3: Workflows and scripts | 2026 | skimmed | core | - | - |
+| [[rocrate2026release13]] RO-Crate Metadata Specification 1.3.0 release and changelog | 2026 | skimmed | core | - | - |
+| [[schema2026publishing]] Schema.org publishing, developers and release listing | 2026 | skimmed | core | - | - |
 
 ## sessions
 
