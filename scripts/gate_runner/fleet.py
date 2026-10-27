@@ -90,13 +90,16 @@ TARGETS: Final = {
     # 2 GiB (dmw-gate-56d1202c, OOM-killed, 27 Oct 2026; 6.8 GB peak rise until then): 18.
     # Lowered to 15 on 27 Oct 2026: the fleet admits a job only when its ask is at most the
     # available memory minus 6.3 GB (a 10% headroom), so 18 never started on this PC with 21.4 GB
-    # available (dmw-gate-this-pc-301cd314-262a). The measured peak rise is 12.3 GB with mongod at
-    # 3 GiB (dmw-gate-this-pc-bd66aece-891d), plus 2 GB for mongod's 5 GiB limit: about 14.3.
+    # available (dmw-gate-this-pc-301cd314-262a). Lowered to 10 the same night, on the first full
+    # gate with mongod at 2 GiB (dmw-gate-this-pc-44f404b7-f0c2): 8.0 GB peak rise (30.2 GB
+    # available at the start, 22.2 GB at the lowest; 233 samples every 2 s; mongod 1.33 GiB at
+    # most), plus a 2 GB margin. The eviction floor is not added on top: the fleet's admission
+    # guard keeps 6.3 GB free beyond the ask.
     "this-pc": Target(
         kind="dmw.gate-local",
         where="this PC",
         cores=8,
-        ram_gb=15,
+        ram_gb=10,
         est_min=10,
         linux=sys.platform != "win32",
     ),
