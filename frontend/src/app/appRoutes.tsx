@@ -48,6 +48,7 @@ import AppShell from "../shell/AppShell";
 import AllProjectsPage from "../projects/list/AllProjectsPage";
 import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
 import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
+import IssueReportPage from "../features/issueReports/IssueReportPage";
 import LegacySectionRedirect from "./LegacySectionRedirect";
 import NotFoundPage from "./NotFoundPage";
 import RequireSession from "./RequireSession";
@@ -74,6 +75,7 @@ export const APP_ROUTES: RouteObject[] = [
             element: <AppShell />,
             children: [
               { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
+              { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage /> },
               { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
               { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
               { path: ROUTE_PATTERNS.legacyOntology, element: <LegacySectionRedirect /> },

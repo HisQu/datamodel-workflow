@@ -90,6 +90,8 @@ export const ROUTE_PATTERNS = {
   importProposal: "/import-proposals/:changeSetId",
   item: "/items/:itemReference",
   itemEdit: "/items/:itemReference/edit",
+  /** "Report a problem" (F13): opened beside the page it is about, never listed in a navigation. */
+  issueReport: "/report-a-problem",
 } as const;
 
 /** Where the app opens after sign-in, and for `/` once signed in. */
@@ -103,6 +105,9 @@ export const WORKFLOW_ADD_PARAMETER = "add";
 
 /** A step of the Workflow whose form the editor opens: a graph card's "Edit…". */
 export const WORKFLOW_EDIT_STEP_PARAMETER = "step";
+
+/** The request reference a problem report starts from. */
+export const ISSUE_REPORT_REFERENCE_PARAMETER = "reference";
 
 /** The query parameter of the pairing page that carries the user code. */
 export const PAIRING_USER_CODE_PARAMETER = "user_code";
@@ -215,6 +220,11 @@ export const appPaths = {
   /** The Instances tab: extraction results in one curation state, or in all (knowledge-data.md). */
   instances: (state: InstanceStateFilter = DEFAULT_INSTANCE_STATE) =>
     state === DEFAULT_INSTANCE_STATE ? ROUTE_PATTERNS.instances : `${ROUTE_PATTERNS.instances}?${new URLSearchParams({ [INSTANCE_STATE_PARAMETER]: state }).toString()}`,
+  /** "Report a problem", with the reference of the error it is about. */
+  issueReport: (reference: string | null) =>
+    reference === null
+      ? ROUTE_PATTERNS.issueReport
+      : `${ROUTE_PATTERNS.issueReport}?${new URLSearchParams({ [ISSUE_REPORT_REFERENCE_PARAMETER]: reference }).toString()}`,
   /** An extraction result, named by the Thread entry that holds its output. */
   extraction: (threadId: string, entry: number) =>
     `${ROUTE_PATTERNS.instances}/${encodePathSegment(threadId)}/${String(entry)}`,

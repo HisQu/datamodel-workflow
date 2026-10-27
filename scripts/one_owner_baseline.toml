@@ -19,12 +19,6 @@ reason = "SB-21, Run on many documents. Keeps its dialog until the orchestrator 
 
 [[sites]]
 rule = "work-start-modal"
-path = "frontend/src/features/issueReports/IssueReportDialog.tsx"
-count = 1
-reason = "Report a problem (F13): a form that starts no work, but it blocks the app ('get rid of as many popups as possible'). Not among WA-11's modals that stay; no package yet, the orchestrator assigns it."
-
-[[sites]]
-rule = "work-start-modal"
 path = "frontend/src/features/knowledgeData/releases/ReleaseDialog.tsx"
 count = 1
 reason = "ADR-0026 D6: a release starts a Thread. P3."

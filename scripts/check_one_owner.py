@@ -218,8 +218,7 @@ RULES: Final = (
     Rule(
         name="split-address",
         roots=("frontend/src",),
-        # The workspace owner; `shell/splitView/` until it moves to `shell/workspace/`.
-        owners=("frontend/src/shell/workspace/", "frontend/src/shell/splitView/"),
+        owners=("frontend/src/shell/workspace/",),
         fix="use usePaneQuery(); only the workspace owner writes split (WA-10)",
         sites=_web_line_sites(_SPLIT_KEY),
     ),

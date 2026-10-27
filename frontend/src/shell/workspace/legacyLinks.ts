@@ -1,3 +1,4 @@
+import { matchPath } from "react-router";
 import { ONTOLOGY_QUERY_KEYS, readOntologySelectionFromQuery, withOntologyView } from "../../features/ontology/ontologySelection";
 import { parseContentAddress } from "../../shared/references/contentReferences";
 import { appPaths, ROUTE_PATTERNS } from "../../shared/routing/appPaths";
@@ -46,7 +47,9 @@ export function translateLegacyLink(address: AddressParts): LegacyLinkTranslatio
   const existingSide = sidePathOf(address.search);
   query.delete(BESIDE_PARAMETER);
   query.delete(SPLIT_PARAMETER);
-  const onThread = address.pathname.startsWith(`${ROUTE_PATTERNS.threads}/`);
+  // The route table names the Thread, and decodes its ID (a malformed one stays as it is).
+  const threadRoute = matchPath(ROUTE_PATTERNS.thread, address.pathname) ?? matchPath(ROUTE_PATTERNS.threadHostOffer, address.pathname);
+  const onThread = threadRoute !== null;
   const threadId = query.get(BESIDE_THREAD_PARAMETER);
 
   if (beside === "ontology") {
@@ -59,9 +62,9 @@ export function translateLegacyLink(address: AddressParts): LegacyLinkTranslatio
     return { kind: "pair", main: pathWith(address, query), side: existingSide ?? (threadId === null ? null : appPaths.thread(threadId)) };
   }
   const main = pathWith(address, query);
-  if (beside === "source" && onThread && existingSide === null) {
-    const id = decodeURIComponent(address.pathname.slice(ROUTE_PATTERNS.threads.length + 1).split("/")[0] ?? "");
-    if (id !== "") return { kind: "subjectOfThread", main, threadId: id };
+  const routeThreadId = threadRoute?.params["threadId"];
+  if (beside === "source" && routeThreadId !== undefined && existingSide === null) {
+    return { kind: "subjectOfThread", main, threadId: routeThreadId };
   }
   return { kind: "pair", main, side: existingSide };
 }
