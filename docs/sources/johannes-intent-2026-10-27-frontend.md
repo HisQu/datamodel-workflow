@@ -749,3 +749,7 @@ vocabularies?", options A to C):
 With a screenshot of the Projects page (DMW, RG library marked "Current", RG; New project…):
 
 > also what is the differenceb etween RG library and RG
+
+On the companion's claim "Our own is right, as long as it stays small. No existing vocabulary covers what makes DMW DMW: versioned, reviewed library items; pins on exact versions; lifecycle states (Draft through Withdrawn); project bindings; change sets; our data kinds, such as text units, term cards and documents with segments.":
+
+> Is that so? So there is no such thing out there? I think we sent off some esearch earlier on this and there are plenty of tools that do something similar, just so i know those tools and what vocabularies there are can you check for those research reports (they must have gone to the DMW orchestrator some time around 17:30-18:35 or so in between there)
