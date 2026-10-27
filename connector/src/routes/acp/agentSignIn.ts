@@ -72,6 +72,8 @@ export async function signInAgent(agentId: string, agent: AgentConfiguration, op
     { signIn: true },
   );
   try {
+    // Turned off while the agent started: no login begins.
+    if (options.signal?.aborted === true) return { kind: "failed", detail: endedDetail("cancelled") };
     const method = signInMethodOf(connection.initializeResponse);
     if (method === null) {
       return { kind: "no_method", announced: (connection.initializeResponse.authMethods ?? []).map((announced) => announced.name) };
@@ -102,6 +104,8 @@ function endedDetail(ended: Ended): string {
 
 /** `work`'s result, or why it was given up: its time ran out, or `signal` aborted. */
 function untilEnded<T>(work: Promise<T>, options: Pick<SignInOptions, "loginTimeoutMilliseconds" | "signal">): Promise<T | Ended> {
+  // Given up or not, `work` settles later (its process is ended): never as an unhandled rejection.
+  work.catch(() => undefined);
   if (options.signal?.aborted === true) return Promise.resolve("cancelled");
   let timer: NodeJS.Timeout | undefined;
   let onAbort: (() => void) | undefined;
@@ -131,7 +135,7 @@ async function runLoginProgram(launch: ProcessLaunch, options: SignInOptions): P
       login.once("error", () => { resolve(1); });
     });
     const outcome = await untilEnded(exited, options);
-    if (typeof outcome !== "number") login.kill();
+    if (typeof outcome !== "number") await killProcessTree(login);
     return outcome;
   }
   const login = spawnProcessTree(launch);

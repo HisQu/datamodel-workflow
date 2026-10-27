@@ -27,7 +27,8 @@ export interface RuntimeAgentControlInput {
 export class RuntimeAgentControl implements AgentControl {
   private reporter: CapabilityReporter | null = null;
   /** Each login open in the browser, until it ends, the agent is turned off or the connector stops. */
-  private readonly signingIn = new Map<string, AbortController>();
+  private readonly signingIn = new Map<string, { readonly cancel: AbortController; readonly ended: Promise<void> }>();
+  private stopping = false;
 
   constructor(private readonly input: RuntimeAgentControlInput) {}
 
@@ -56,25 +57,26 @@ export class RuntimeAgentControl implements AgentControl {
   signIn(agentId: string): boolean {
     const agent = this.input.configuration.agents[agentId];
     const reporter = this.reporter;
-    if (agent === undefined || reporter === null || this.signingIn.has(agentId)) return false;
+    if (this.stopping || agent === undefined || reporter === null || this.signingIn.has(agentId)) return false;
     const cancel = new AbortController();
-    this.signingIn.set(agentId, cancel);
     const logger = this.input.logger;
     logger.log("info", "agent_sign_in_started", { agent_id: agentId });
-    void signInAgent(agentId, agent, { ...this.input.signIn, presentation: "background", loginTimeoutMilliseconds, signal: cancel.signal })
+    const ended = signInAgent(agentId, agent, { ...this.input.signIn, presentation: "background", loginTimeoutMilliseconds, signal: cancel.signal })
       .then(async (outcome) => {
         logger.log(outcome.kind === "finished" ? "info" : "warn", "agent_sign_in_ended", { agent_id: agentId, outcome: outcome.kind });
-        await reporter.recheckAgent(agentId);
+        // A connector that stops probes nothing more.
+        if (!this.stopping) await reporter.recheckAgent(agentId);
       })
       .catch(() => { logger.log("error", "agent_sign_in_failed", { agent_id: agentId }); })
       .finally(() => { this.signingIn.delete(agentId); });
+    this.signingIn.set(agentId, { cancel, ended });
     return true;
   }
 
   setEnabled(agentId: string, enabled: boolean): boolean {
     if (!isBuiltInAgent(agentId) && !this.configuredAgentIds().includes(agentId)) return false;
     // An agent turned off signs in no further.
-    if (!enabled) this.signingIn.get(agentId)?.abort();
+    if (!enabled) this.signingIn.get(agentId)?.cancel.abort();
     try {
       const change = new ConfigurationWriter(this.input.configurationFile).setAgentEnabled(agentId, enabled);
       if (change === "changed") this.apply(agentId);
@@ -86,9 +88,12 @@ export class RuntimeAgentControl implements AgentControl {
     }
   }
 
-  /** Ends every login still open; the connector stops. */
-  stop(): void {
-    for (const cancel of this.signingIn.values()) cancel.abort();
+  /** Ends every login still open and waits until their processes are gone; the connector stops. */
+  async stop(): Promise<void> {
+    this.stopping = true;
+    const open = [...this.signingIn.values()];
+    for (const login of open) login.cancel.abort();
+    await Promise.all(open.map((login) => login.ended));
   }
 
   /** Every agent connector.toml names, turned off ones too, so the owner can turn them on again. */

@@ -121,6 +121,20 @@ function waitForCancel(session) {
   });
 }
 
+/** Started as its own login program (`login_program`): a grandchild, then it waits for the browser forever. */
+if (process.argv.includes("--login")) {
+  const grandchild = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  remember("loginGrandchildPid", grandchild.pid);
+  setInterval(() => {}, 1000);
+}
+
+/** The login methods of the sign-in scenarios; `terminal` ones only when the client offers to run them (ACP auth.terminal). */
+function authMethodsFor(clientCapabilities) {
+  if (scenario === "login_program" && clientCapabilities?.auth?.terminal === true) return [{ type: "terminal", id: "login", name: "Fake login", args: ["--login"] }];
+  if (scenario === "login_agent") return [{ id: "browser", name: "Fake browser login" }];
+  return [];
+}
+
 agent({ name: "fake-acp-agent" })
   .onRequest(methods.agent.initialize, (context) => {
     remember("initialize", context.params);
@@ -132,9 +146,11 @@ agent({ name: "fake-acp-agent" })
         promptCapabilities: { image: false, audio: false, embeddedContext: true },
         mcpCapabilities: { http: scenario !== "stdio_mcp", sse: false },
       },
-      authMethods: [],
+      authMethods: authMethodsFor(context.params.clientCapabilities),
     };
   })
+  // `login_agent`: the login in the browser never finishes.
+  .onRequest(methods.agent.authenticate, () => new Promise(() => {}))
   .onRequest(methods.agent.session.new, (context) => {
     if (scenario === "auth_required") throw RequestError.authRequired();
     if (scenario === "session_new_hangs") return new Promise(() => {});

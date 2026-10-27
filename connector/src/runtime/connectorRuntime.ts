@@ -263,7 +263,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     await gta.stop();
     return reason;
   } finally {
-    agentControl?.stop();
+    await agentControl?.stop();
     await approvalPage?.stop();
     lock.release();
   }
