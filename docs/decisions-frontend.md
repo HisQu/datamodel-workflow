@@ -1745,3 +1745,13 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
   still refuses undeclared holes; DMW asks for it where it's needed, at the step or recursively at
   the waiting step. [His words](sources/johannes-intent-2026-10-27-frontend.md#after-lunch-going-live-the-step-view-input-cards-person-given-inputs-f55-f56-f61-w-7)
   Passed on to the orchestrator and the defaults-wiring helper, 27 Oct, after lunch.
+- **F55, "Take over" without an offer (asked by the threads-workflows-ux builder).**
+  - **The gap:** T-9 lets only the host offer the host role; a reader cannot take a Thread over
+    unless offered.
+  - **Answered for now:** build Take over as T-9's accept of an offer, with the confirmation and
+    going live on the last-used or only ready connector. Without an offer, the line reads "Runs on
+    ‹host›'s PC" and Fork stays available.
+  - **Open, asked in the thread:** whether Take over without an offer asks the host (new server
+    action and notification) or forks and runs the copy on your PC (his Q-19 rule: "pick-up from
+    the server copy is a fork").
+
