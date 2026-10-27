@@ -994,3 +994,21 @@ On dropping the unmerged decision register of 26 Oct:
 On going through the process vocabulary rework:
 
 > I can do it with the DMW Grillign agent now in 10 minutes or so
+
+
+## Lords Command: DMW runs its own, on a shared core (27 Oct, late evening)
+
+On DMW's Lords setup being installed and run by OWL-RS's lane:
+
+> i did not setup lords, i asked you to have your own lords setup, why are you sharing one wit hOWL RS i sasked to learn from her not use her lords setup. Is that not clean? Please explain
+
+> no you don't build your own. its just Lords as a repo as a tooling thing, you can download and set up yourself, nk?
+> explain how this works for you now and why this is not as requested, check where the intent was missmatched
+
+On one private stack file holding every project's part:
+
+> Ok that s a major design flaw. i Suspected a core that is shared and each project has its own namespace and workspace separate on top not leaking into the other workspaces, so they can make their own rules. Can you make sure that is getting set up?
+
+On the editor-tools rule:
+
+> I mean it should not be a hard rule, after all it should only prevent problems so it must be moe a rule of thumb that is guiding rather than restricting
