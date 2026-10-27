@@ -7,7 +7,7 @@ in a `repr`, a log line or a validation error.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from dmw.accounts import (
     AccountRole,
@@ -80,6 +80,11 @@ class InvitationAcceptanceBody(RequestBody):
 
 class ProjectCreationBody(RequestBody):
     name: str
+    pin_new_project_libraries: bool = Field(
+        default=True,
+        description="Whether the project starts with the installation's libraries for new "
+        "projects pinned (built provisionally). A seed that brings its own bindings says false.",
+    )
 
     def project_name(self) -> ProjectName:
         return ProjectName.parse(self.name)

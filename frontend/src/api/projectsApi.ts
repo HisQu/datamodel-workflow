@@ -44,8 +44,9 @@ export function readProject(projectId: string, signal?: AbortSignal): Promise<Pr
   });
 }
 
+/** A new project, with the installation's libraries for new projects pinned (F16). */
 export function createProject(name: string): Promise<ProjectSummary> {
-  const body = { name } satisfies ApiSchema<"ProjectCreationBody">;
+  const body = { name, pin_new_project_libraries: true } satisfies ApiSchema<"ProjectCreationBody">;
   return requestJson({
     method: "POST",
     path: "/projects",

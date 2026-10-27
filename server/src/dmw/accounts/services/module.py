@@ -280,7 +280,10 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         permission_history=history,
         project_settings=project_settings,
         installation_settings=InstallationSettingsService(
-            installed=installed, events=storage.permission_events, access=access
+            installed=installed,
+            events=storage.permission_events,
+            access=access,
+            projects=storage.projects,
         ),
         registration=registration,
         password_resets=PasswordResetService(

@@ -7,6 +7,7 @@ history holding the whole set afterwards; the newest record is in force.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.identifiers import PermissionEventId
@@ -20,12 +21,14 @@ from dmw.accounts.persistence.settings_documents import (
     InstallationSettingsDocument,
     InstallationSettingsEvent,
 )
+from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.ids import UserId
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.installation_settings import InstallationSettings
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.persistence.permission_events import PermissionEventRepository
+    from dmw.accounts.persistence.projects import ProjectRepository
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
 
@@ -82,7 +85,7 @@ class InstalledSettings:
 class InstallationSettingsService:
     """Reading and changing the installation's settings: administrators only."""
 
-    __slots__ = ("_access", "_events", "_installed")
+    __slots__ = ("_access", "_events", "_installed", "_projects")
 
     def __init__(
         self,
@@ -90,10 +93,12 @@ class InstallationSettingsService:
         installed: InstalledSettings,
         events: PermissionEventRepository,
         access: AccessControl,
+        projects: ProjectRepository,
     ) -> None:
         self._installed = installed
         self._events = events
         self._access = access
+        self._projects = projects
 
     async def history(
         self, principal: Principal, *, limit: int
@@ -114,14 +119,30 @@ class InstallationSettingsService:
     async def change(
         self, principal: Principal, settings: InstallationSettings, *, reason: str
     ) -> None:
-        """Replace the settings, with a reason. Refuses a change that changes nothing."""
+        """Replace the settings, with a reason. Refuses a change that changes nothing. Whoever
+        changes the libraries for new projects admits their pins (JD-2): each must exist."""
         await self._access.require(principal, Action.MANAGE_INSTALLATION, InstallationResource())
         reason = checked_reason(reason)
-        changed = (await self._installed.current()).changed_settings(settings)
+        current = await self._installed.current()
+        changed = current.changed_settings(settings)
         if not changed:
             raise invalid_value(
                 field="settings", rule="changed", message="The settings already have these values."
             )
+        if InstallationSettingName.NEW_PROJECT_LIBRARIES in changed:
+            for library in sorted(settings.new_project_libraries, key=str):
+                await existing_project(self._projects, library)
+            admitted_by = principal.user_id if settings.new_project_libraries else None
+        else:
+            admitted_by = current.new_project_libraries_admitted_by
         await self._installed.record(
-            settings, changed=changed, reason=reason, actor=principal.user_id
+            replace(settings, new_project_libraries_admitted_by=admitted_by),
+            changed=changed,
+            reason=reason,
+            actor=principal.user_id,
         )
+
+    async def in_force(self) -> InstallationSettings:
+        """The settings now, for server work such as starting a new project. The caller
+        decides who sees them."""
+        return await self._installed.current()

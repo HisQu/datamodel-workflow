@@ -7683,7 +7683,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "new_project_libraries";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -7716,6 +7716,11 @@ export interface components {
             member_project_limit: number | null;
             /** Members Create Projects */
             members_create_projects: boolean;
+            /**
+             * New Project Libraries
+             * @description The libraries every new project pins at its creation (built provisionally). Send them back unchanged to keep them.
+             */
+            new_project_libraries?: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
         };
         /**
@@ -9541,6 +9546,12 @@ export interface components {
         ProjectCreationBody: {
             /** Name */
             name: string;
+            /**
+             * Pin New Project Libraries
+             * @description Whether the project starts with the installation's libraries for new projects pinned (built provisionally). A seed that brings its own bindings says false.
+             * @default true
+             */
+            pin_new_project_libraries: boolean;
         };
         /** ProjectItemEntryBody */
         ProjectItemEntryBody: {

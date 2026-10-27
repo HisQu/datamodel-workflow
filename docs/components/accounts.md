@@ -465,7 +465,13 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   is refused (`invalid_value`).
 - **Installation** (`installation_settings_changed`): `members_create_projects`,
   `member_project_limit` (none: no limit), `creator_curates`, and `new_projects`, the rules
-  a new project starts with. The configuration file (`[accounts.member_permissions]`,
+  a new project starts with; and `new_project_libraries`, the libraries every new project
+  pins at its creation (F16, built provisionally 2026-10-27, awaiting acceptance). Whoever
+  changes that list admits the pins: the record keeps them as
+  `new_project_libraries_admitted_by`, and a new project's pins are admitted with
+  `require_pinnable` as theirs, so its creator need not read the library (JD-2). Module B
+  writes them (process-governance.md, "As built, new projects pin libraries"). The
+  configuration file (`[accounts.member_permissions]`,
   `[accounts.project_defaults]`) only seeds the **first record, at the first start**;
   afterwards it is not read. Action `manage_installation`, administrators only.
 - **Project** (`project_settings_changed`): `new_member_role` (preselected in the add and

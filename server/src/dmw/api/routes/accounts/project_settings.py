@@ -39,6 +39,8 @@ settings_router = APIRouter(tags=["projects"])
 
 DEFAULT_HISTORY_LIMIT: Final = 50
 MAXIMUM_HISTORY_LIMIT: Final = 500
+MAXIMUM_NEW_PROJECT_LIBRARIES: Final = 20
+"""As many as one project's bindings pin."""
 
 _INVALID_CHANGE: Final = problem_response_documentation(
     "`invalid_value`: the values already in force, or no reason."
@@ -114,6 +116,12 @@ class InstallationSettingsValuesBody(RequestBody):
     member_project_limit: PositiveInt | None = Field(description="None: no limit.")
     creator_curates: bool
     new_projects: ProjectRulesBody
+    new_project_libraries: list[str] = Field(
+        default_factory=list,
+        max_length=MAXIMUM_NEW_PROJECT_LIBRARIES,
+        description="The libraries every new project pins at its creation (built provisionally). "
+        "Send them back unchanged to keep them.",
+    )
 
     @classmethod
     def of(cls, settings: InstallationSettings) -> Self:
@@ -122,6 +130,9 @@ class InstallationSettingsValuesBody(RequestBody):
             member_project_limit=settings.member_project_limit,
             creator_curates=settings.creator_curates,
             new_projects=ProjectRulesBody.of(settings.new_projects),
+            new_project_libraries=sorted(
+                str(library) for library in settings.new_project_libraries
+            ),
         )
 
     def domain(self) -> InstallationSettings:
@@ -130,6 +141,9 @@ class InstallationSettingsValuesBody(RequestBody):
             member_project_limit=self.member_project_limit,
             creator_curates=self.creator_curates,
             new_projects=self.new_projects.domain(),
+            new_project_libraries=frozenset(
+                ProjectId.parse(library) for library in self.new_project_libraries
+            ),
         )
 
 

@@ -52,10 +52,17 @@ def main(arguments: Sequence[str] | None = None) -> int:
         ):
             sys.stdout.write(_report_text(library.project, library_report))
         report = seed_processes(api, seed, project_name=options.project, user=user)
+        pinned_anew = (
+            api.pin_into_new_projects(report.project_id) if options.pin_into_new_projects else None
+        )
     except SeedingFailedError as error:
         sys.stderr.write(f"Seeding stopped: {error.message}\n")
         return EXIT_CODE_FAILED
     sys.stdout.write(_report_text(options.project, report))
+    if pinned_anew is not None:
+        sys.stdout.write(
+            "New projects pin it: " + ("added now" if pinned_anew else "already") + "\n"
+        )
     return 0
 
 
@@ -104,6 +111,12 @@ def _parser() -> argparse.ArgumentParser:
         default=int(REQUEST_TIMEOUT_SECONDS),
         help="maximum wait for each server request (default: 120 seconds); "
         "increase for slow full imports",
+    )
+    parser.add_argument(
+        "--pin-into-new-projects",
+        action="store_true",
+        help="make the seeded project one of the libraries every new project pins "
+        "(administrators; built provisionally)",
     )
     parser.add_argument(
         "--password-stdin", action="store_true", help="read the password from standard input"

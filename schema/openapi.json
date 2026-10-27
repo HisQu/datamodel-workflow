@@ -6927,7 +6927,8 @@
           "members_create_projects",
           "member_project_limit",
           "creator_curates",
-          "new_projects"
+          "new_projects",
+          "new_project_libraries"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -6978,6 +6979,13 @@
             "title": "Member Project Limit"
           },
           "members_create_projects": {"title": "Members Create Projects", "type": "boolean"},
+          "new_project_libraries": {
+            "description": "The libraries every new project pins at its creation (built provisionally). Send them back unchanged to keep them.",
+            "items": {"type": "string"},
+            "maxItems": 20,
+            "title": "New Project Libraries",
+            "type": "array"
+          },
           "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"}
         },
         "required": [
@@ -9999,7 +10007,13 @@
       "ProjectCreationBody": {
         "additionalProperties": false,
         "properties": {
-          "name": {"title": "Name", "type": "string"}
+          "name": {"title": "Name", "type": "string"},
+          "pin_new_project_libraries": {
+            "default": true,
+            "description": "Whether the project starts with the installation's libraries for new projects pinned (built provisionally). A seed that brings its own bindings says false.",
+            "title": "Pin New Project Libraries",
+            "type": "boolean"
+          }
         },
         "required": ["name"],
         "title": "ProjectCreationBody",

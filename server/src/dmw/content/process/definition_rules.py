@@ -354,8 +354,9 @@ def _dmw_tool_problems(
 def _bindings_problems(
     content: ProcessContent, path: str, context: DefinitionContext
 ) -> list[DefinitionProblem]:
-    """A bindings artifact's roles each name an item of the project (PG-5); library pins
-    are checked where other projects' content is read (`require_valid_pins`)."""
+    """A bindings artifact's roles each name an item of the project, and a library's
+    starters each one of its artifacts (PG-5); library pins are checked where other
+    projects' content is read (`require_valid_pins`)."""
     bindings = project_bindings_of(content) if isinstance(content, ArtifactContent) else None
     if bindings is None:
         return []
@@ -363,6 +364,12 @@ def _bindings_problems(
         DefinitionProblem(f"{path}.content.roles.{role}", "No item of the project has this ID.")
         for role, target in sorted(bindings.roles.items())
         if not any(context.item_exists(kind, ItemId.parse(target)) for kind in ProjectItemKind)
+    ] + [
+        DefinitionProblem(
+            f"{path}.content.starters.{role}", "No artifact of the library has this ID."
+        )
+        for role, target in sorted(bindings.starters.items())
+        if not context.item_exists(ProjectItemKind.ARTIFACT, ItemId.parse(target))
     ]
 
 

@@ -13,7 +13,7 @@ from dmw.accounts.domain.installation_settings import InstallationSettingName, I
 from dmw.accounts.domain.project_settings import MergeRule, ProjectSettings
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.config import ChangeKind, SelfMerge
-from dmw.kernel.ids import ProjectId
+from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 INSTALLATION_SETTINGS_CHANGED: Final = "installation_settings_changed"
@@ -72,22 +72,35 @@ class InstallationSettingsDocument(StoredDocument):
     member_project_limit: int | None
     creator_curates: bool
     new_projects: ProjectSettingsDocument
+    # Records older than the setting have none.
+    new_project_libraries: list[uuid.UUID] = Field(default_factory=list)
+    new_project_libraries_admitted_by: uuid.UUID | None = None
 
     @classmethod
     def of(cls, settings: InstallationSettings) -> Self:
+        admitted_by = settings.new_project_libraries_admitted_by
         return cls(
             members_create_projects=settings.members_create_projects,
             member_project_limit=settings.member_project_limit,
             creator_curates=settings.creator_curates,
             new_projects=ProjectSettingsDocument.of(settings.new_projects),
+            new_project_libraries=sorted(
+                library.value for library in settings.new_project_libraries
+            ),
+            new_project_libraries_admitted_by=None if admitted_by is None else admitted_by.value,
         )
 
     def domain(self) -> InstallationSettings:
+        admitted_by = self.new_project_libraries_admitted_by
         return InstallationSettings(
             members_create_projects=self.members_create_projects,
             member_project_limit=self.member_project_limit,
             creator_curates=self.creator_curates,
             new_projects=self.new_projects.domain(),
+            new_project_libraries=frozenset(
+                ProjectId(library) for library in self.new_project_libraries
+            ),
+            new_project_libraries_admitted_by=None if admitted_by is None else UserId(admitted_by),
         )
 
 
