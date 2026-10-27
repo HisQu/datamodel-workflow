@@ -43,6 +43,19 @@
     "revoking": "Wird widerrufen …",
     "title": "Connectors"
   },
+  "models": {
+    "contextSize": {
+      "hint": "Der Agent selbst schätzt {{tokens}} Tokens. Diese Schätzung allein wird nicht verwendet.",
+      "itemName": "Kontextgröße von {{model}}",
+      "needsNumber": "Geben Sie eine ganze Zahl von Tokens über 0 ein.",
+      "note": "Wo Sie es gelesen haben",
+      "notePlaceholder": "Zum Beispiel: die Modellseite des Anbieters",
+      "question": "DMW weiß nicht, wie viele Tokens dieses Modell aufnehmen kann, und rät nie. Wenn Sie es wissen, etwa von der Modellseite des Anbieters, tragen Sie es ein. Es wird zur Projekteinstellung, sobald es in der Kuration angenommen wird.",
+      "reviewNotice": "Kommt als Eintrag für Fähigkeitsüberschreibungen in einen Änderungssatz. Die Kuration prüft ihn wie jeden Eintrag.",
+      "title": "Kontextgröße von {{model}} ist unbekannt",
+      "tokens": "Kontextgröße (Tokens)"
+    }
+  },
   "pairCommand": {
     "notConfigured": "Dieser Server hat keine Connector-Adresse eingestellt (threads.connector_hub.public_origin), daher können Connectoren noch nicht koppeln. Fragen Sie die Administration."
   },
@@ -121,6 +134,71 @@
     "sources": "Fähigkeiten",
     "status": "Status",
     "title": "Agenten und API-Routen"
+  },
+  "setup": {
+    "agents": {
+      "login": "Ein Agent, der nicht angemeldet ist: Melden Sie ihn an mit",
+      "needOne": "Sie brauchen mindestens einen Agenten oder API-Schlüssel, der bereit ist."
+    },
+    "button": {
+      "cloudNeedsPermission": "Ohne Connector auf Ihrem PC laufen Cloud-Modelle nur über die API-Schlüssel des Servers, und nur, wenn die Administration Ihnen das erlaubt hat. Bitten Sie die Administration dieser Installation um diese Erlaubnis, oder verbinden Sie Ihren PC.",
+      "label": "Ihren PC verbinden",
+      "nothingRunsTitle": "Nichts von Ihnen ist verbunden"
+    },
+    "check": "Erneut prüfen",
+    "continue": "Einrichtung fortsetzen",
+    "done": {
+      "body": "Ihr Connector kann jetzt Threads ausführen.",
+      "connectors": "Ihre Connectoren",
+      "startThread": "Thread zu einem Dokument starten",
+      "title": "Dieser PC ist bereit"
+    },
+    "followCurrent": "Zum aktuellen Schritt",
+    "get": {
+      "node": "Installieren Sie zuerst Node.js 24 LTS.",
+      "title": "Connector holen",
+      "today": "Den Connector kann man hier noch nicht herunterladen. Fragen Sie Ihre Administration danach, oder bauen Sie ihn aus dem DMW-Repository: Führen Sie in dessen Ordner connector npm ci, npm run build und npm link aus. Danach funktioniert der Befehl dmw-connector in einem neuen Terminal."
+    },
+    "keys": {
+      "body": "Optional: Ein API-Schlüssel wird kostenlos beim Anbieter geprüft und dann im Schlüsselbund dieses PCs gespeichert:"
+    },
+    "later": "Später erledigen",
+    "pair": {
+      "body": "Führen Sie das in einem Terminal auf diesem PC aus. Es öffnet die Kopplungsseite mit einem Code. Bestätigen Sie ihn dort und kommen Sie dann hierher zurück.",
+      "notFound": "„Befehl nicht gefunden“? Öffnen Sie ein neues Terminal und prüfen Sie, ob Node.js im PATH liegt.",
+      "title": "Koppeln",
+      "waiting": "Warte auf Ihren Connector …"
+    },
+    "profileLink": "Einrichtungshilfe",
+    "serverAddress": {
+      "administrator": "Setzen Sie threads.connector_hub.public_origin auf die öffentliche Adresse dieses Servers und starten Sie den Server neu. Connectoren koppeln sich mit dieser Adresse.",
+      "member": "Ihre Administration muss erst die Serveradresse festlegen."
+    },
+    "start": {
+      "body": "Starten Sie den Connector und lassen Sie ihn laufen, solange Sie in Threads arbeiten:"
+    },
+    "status": {
+      "current": "aktueller Schritt",
+      "done": "erledigt",
+      "not_applicable": "nicht nötig",
+      "to_do": "offen",
+      "waiting_for_administrator": "wartet auf Ihre Administration"
+    },
+    "steps": {
+      "agents": "Agenten und API-Schlüssel",
+      "done": "Fertig",
+      "pair": "Connector holen und koppeln",
+      "server_address": "Serveradresse",
+      "start": "Starten",
+      "welcome": "Willkommen"
+    },
+    "stepsLabel": "Einrichtungsschritte",
+    "title": "Diesen PC einrichten",
+    "welcome": {
+      "body": "DMW lässt Agenten auf Ihrem eigenen PC laufen, mit Ihren eigenen Abos und Schlüsseln. Diese Schritte richten das ein.",
+      "notNow": "Jetzt nicht, ich lese und prüfe nur",
+      "start": "Diesen PC einrichten"
+    }
   },
   "states": {"active": "Aktiv", "revoked": "Widerrufen"}
 }

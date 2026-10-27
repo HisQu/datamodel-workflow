@@ -1,7 +1,7 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { decodeConnectorStatus, type ConnectorStatus } from "./connectorStatus";
 import { requestJson, requestWithoutContent, withQuery } from "./http/httpClient";
-import { readArray, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 
 /**
  * Connectors (module A, ADR-0009; `docs/components/accounts.md`, connector-protocol.md
@@ -50,6 +50,8 @@ export interface Connector {
 /** A connector as the list shows it: with its presence and latest capability report. */
 export interface ListedConnector extends Connector {
   readonly status: ConnectorStatus;
+  /** The "DMW server" host a key-use grant paired (ADR-0023, PR-1), not a PC: it runs only granted server keys. */
+  readonly hostedByServer: boolean;
 }
 
 const DEVICE_AUTHORIZATION_STATES = enumMembers<DeviceAuthorizationState>({
@@ -97,7 +99,11 @@ export function listConnectors(signal?: AbortSignal): Promise<readonly ListedCon
     decodeResponse: (body) =>
       readArray(body, "connectors", (item) => {
         const connector = readObject(item, "connector");
-        return { ...decodeConnector(connector), status: decodeConnectorStatus(readObject(connector["status"], "status")) };
+        return {
+          ...decodeConnector(connector),
+          status: decodeConnectorStatus(readObject(connector["status"], "status")),
+          hostedByServer: readBoolean(connector, "hosted_by_server"),
+        };
       }),
   });
 }
