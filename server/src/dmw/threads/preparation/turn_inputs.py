@@ -15,11 +15,10 @@ from dmw.content.public.process import (
     ValueKind,
     step_declarations,
     step_values,
-    workflow_defaults_for,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import HumanInputPayload, MessagePayload
 from dmw.threads.domain.turn_entries import (
     ExpectedOutput,
@@ -242,12 +241,16 @@ async def fitted_values(
 async def _workflow_defaults(
     content: ContentModule, view: PathView, plan: TurnPlan
 ) -> Mapping[str, JsonValue]:
-    """The Thread's Workflow's defaults for this step's inputs (`workflow_defaults_for`);
-    none for a step version run ad hoc or a Thread without a Workflow."""
+    """What module B resolves as the Thread's Workflow's defaults for this step's inputs,
+    nested Workflows included; none for a step version run ad hoc or a Thread without a
+    Workflow."""
     if view.workflow is None or plan.step is not None or plan.step_key is None:
         return MappingProxyType({})
-    workflow = await content.process_items.open_workflow(VersionRef.parse(view.workflow))
-    return workflow_defaults_for(workflow, plan.step_key)
+    return await content.process_contracts.workflow_defaults(
+        CollectionVersionRef.parse(view.bindings.content_version),
+        VersionRef.parse(view.workflow),
+        plan.step_key,
+    )
 
 
 def input_values_not_taken(step_kind: Literal["human", "tool"]) -> DmwError:

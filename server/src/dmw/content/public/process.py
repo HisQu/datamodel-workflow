@@ -44,7 +44,7 @@ from dmw.content.process.declarations.fitting import (
     WantedOutput,
     step_values,
     value_fits,
-    workflow_defaults_for,
+    workflow_defaults_at,
 )
 from dmw.content.process.declarations.model import (
     InputDeclaration,
@@ -352,5 +352,5 @@ __all__ = [
     "step_values",
     "value_fits",
     "value_problems",
-    "workflow_defaults_for",
+    "workflow_defaults_at",
 ]

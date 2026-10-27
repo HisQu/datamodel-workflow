@@ -25,10 +25,12 @@ from dmw.content.process.declarations.fitting import (
     readiness,
     step_fits,
     unresolved,
+    workflow_defaults_at,
     workflow_eligible,
 )
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
+from dmw.content.process.flattening import flatten_workflow
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.process_listing import (
     ListedModule,
@@ -41,6 +43,7 @@ from dmw.content.services.process.process_listing import (
     workflow_entries,
 )
 from dmw.content.services.process.project_libraries import searched_modules
+from dmw.content.services.process.run_versions import definition_reader
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -165,6 +168,22 @@ class ProcessContractService:
             version=intent.version,
             workflows=tuple(_prepared(entry, intent) for entry in entries),
         )
+
+    async def workflow_defaults(
+        self, version: CollectionVersionRef, workflow: VersionRef, step_key: str
+    ) -> Mapping[str, JsonValue]:
+        """The defaults the Workflow and each sub-workflow around the flat step `step_key`
+        give its inputs (`workflow_defaults_at`), pins resolved as a run at `version`."""
+
+        def read_defaults() -> Mapping[str, JsonValue]:
+            read = definition_reader(
+                searched_modules(self._context, version), self._context.item_files
+            )
+            depth = self._context.item_files.definition_limits.maximum_workflow_depth
+            flat = flatten_workflow(workflow, read, maximum_depth=depth)
+            return workflow_defaults_at(flat, step_key, read)
+
+        return await in_worker_thread(read_defaults)
 
     async def _workflow_entry(
         self, version: CollectionVersionRef, reference: VersionRef

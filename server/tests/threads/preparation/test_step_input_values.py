@@ -7,24 +7,31 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, cast
 
+from dmw.content.process.flattening import flatten_workflow
 from dmw.content.public.process import (
     AgentStepDefinition,
     DisabledCode,
     ValueSource,
+    WorkflowContent,
+    WorkflowInputDeclaration,
     step_declarations,
     step_values,
+    workflow_defaults_at,
 )
 from dmw.kernel.ids import ItemId, TurnId
+from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
 from dmw.threads.preparation.turn_builder import TurnPlan
 from dmw.threads.preparation.turn_inputs import InputContext, input_text
 from dmw.threads.protocol.turns import TurnKind
 from tests.content.fictional_definitions import annotation_step, proposal_step
 from tests.threads.log_builder import LogBuilder
+from tests.threads.process_support import use, workflow
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.content.process.flattening import DefinitionReader
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.preparation.turn_builder import SessionChooser
 
@@ -147,3 +154,36 @@ def test_a_default_that_does_not_fit_is_refused_naming_its_source() -> None:
             "feedback",
             source,
         )
+
+
+def test_a_sub_workflows_default_reaches_its_step_when_nested() -> None:
+    step_ref = VersionRef(item_id=ItemId.generate(), version=GitObjectId("c" * 40))
+    child_ref = VersionRef(item_id=ItemId.generate(), version=GitObjectId("d" * 40))
+    parent_ref = VersionRef(item_id=ItemId.generate(), version=GitObjectId("e" * 40))
+    default = {
+        "name": "feedback",
+        "kinds": ["text"],
+        "required": False,
+        "default": "Child default",
+        "label": "Feedback",
+        "description": "",
+        "destination": "propose.feedback",
+    }
+    child = workflow([use("propose", str(step_ref))]).model_copy(
+        update={"declared_inputs": (WorkflowInputDeclaration.model_validate(default),)}
+    )
+    parent = WorkflowContent.model_validate(
+        {
+            **workflow([use("propose", str(step_ref))]).model_dump(mode="json", exclude={"steps"}),
+            "steps": [{"key": "nested", "workflow": str(child_ref), "role": "main"}],
+        }
+    )
+    contents: dict[VersionRef, object] = {
+        step_ref: proposal_step(PROMPT),
+        child_ref: child,
+        parent_ref: parent,
+    }
+    read = cast("DefinitionReader", contents.get)
+    for root, key in ((child_ref, "propose"), (parent_ref, "nested.propose")):
+        flat = flatten_workflow(root, read, maximum_depth=3)
+        assert dict(workflow_defaults_at(flat, key, read)) == {"feedback": "Child default"}

@@ -28,6 +28,7 @@ from dmw.content.process.declarations.step_declarations import (
     value_inputs,
 )
 from dmw.content.process.definition_values import DefinitionModel
+from dmw.content.process.flattening import KEY_SEPARATOR
 from dmw.content.process.tools import (
     BooleanParameter,
     IntegerParameter,
@@ -45,6 +46,7 @@ from dmw.content.process.value_kinds import (
     tool_value_kinds,
     value_problems,
 )
+from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 
 if TYPE_CHECKING:
@@ -57,8 +59,8 @@ if TYPE_CHECKING:
         OutputDeclaration,
         WorkflowInputDeclaration,
     )
+    from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
-    from dmw.content.process.workflows import WorkflowContent
 
 CONTEXT_KINDS: Final[frozenset[DataKind]] = frozenset(
     {*SubjectDataKind, *RouteDataKind, ValueKind.SOURCE_VERSION}
@@ -300,7 +302,7 @@ def step_values(
     default (`source` names which), and a required slot that
     neither a value, `filled_otherwise` (the slots an entry or the Workflow's wiring
     fills) nor a default fills. `workflow_defaults`: the Workflow's default of each of
-    this step's inputs (`workflow_defaults_for`)."""
+    this step's inputs (`workflow_defaults_at`)."""
     declared = {item.name: item for item in inputs}
     takes_values = value_inputs(definition)
     problems: list[DisabledReason] = []
@@ -330,16 +332,32 @@ def step_values(
     return StepValues(values=MappingProxyType(resolved), problems=tuple(problems))
 
 
-def workflow_defaults_for(workflow: WorkflowContent, step_key: str) -> Mapping[str, JsonValue]:
-    """The defaults the Workflow's stored inputs give the step `step_key`'s inputs, by
-    step input name."""
-    return MappingProxyType(
-        {
-            declaration.destination_input: declaration.default
-            for declaration in workflow.declared_inputs or ()
-            if declaration.destination_step == step_key and declaration.default is not None
-        }
+def workflow_defaults_at(
+    flat: FlatWorkflow, step_key: str, read: DefinitionReader
+) -> Mapping[str, JsonValue]:
+    """The defaults the stored inputs of the Workflow and of each sub-workflow around the
+    flat step `step_key` give its inputs, by step input name. Each Workflow's destinations
+    name its own steps, so a sub-workflow's are read below its flat key; an outer
+    Workflow's default wins over the one it nests."""
+    step = flat.step(step_key)
+    if step is None:
+        return MappingProxyType({})
+    nesting = (
+        ("", flat.workflow),
+        *((f"{key}{KEY_SEPARATOR}", flat.sub_workflows[key]) for key in step.enclosing),
     )
+    defaults: dict[str, JsonValue] = {}
+    for prefix, reference in reversed(nesting):
+        workflow = read(reference)
+        if not isinstance(workflow, WorkflowContent):
+            continue
+        for declaration in workflow.declared_inputs or ():
+            if (
+                declaration.default is not None
+                and f"{prefix}{declaration.destination_step}" == step_key
+            ):
+                defaults[declaration.destination_input] = declaration.default
+    return MappingProxyType(defaults)
 
 
 def value_fits(declaration: InputDeclaration, value: JsonValue) -> bool:
