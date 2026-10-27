@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
+import PersonAvatar from "../../../ui/avatars/PersonAvatar";
 import IconButton from "../../../ui/buttons/IconButton";
 import { useCopyToClipboard } from "../../../ui/content/useCopyToClipboard";
 import { classNames } from "../../../ui/styles/classNames";
@@ -28,9 +29,10 @@ interface EntryFrameProps {
  * its exact reference `<thread>#<n>` (FR-THREAD-8) and fork the Thread there (FR-THREAD-2).
  * A card's content is marked so selected text can be kept as a memory (memory.md MEM-2).
  * The entry's own Thread is named, so an inherited entry of a fork cites its parent.
+ * A person's card has their avatar beside it, the viewer's own on the right (F14).
  */
 export default function EntryFrame({ entry, authorLabel, layout, tone = "system", children }: EntryFrameProps) {
-  const { highlightedEntry } = useThreadContext();
+  const { highlightedEntry, currentUserId, nameOf } = useThreadContext();
   const highlighted = highlightedEntry === entry.number;
 
   if (layout === "line") {
@@ -41,22 +43,31 @@ export default function EntryFrame({ entry, authorLabel, layout, tone = "system"
       </li>
     );
   }
-  return (
-    <li
-      id={entryAnchor(entry.number)}
-      className={classNames(
-        "group app-card space-y-2 p-3",
-        tone === "agent" && "border-l-4 border-l-[var(--app-accent)]",
-        tone === "system" && "app-card-muted",
-        highlighted && "app-warning-highlight",
-      )}
-    >
+  const cardClass = classNames(
+    "group app-card space-y-2 p-3",
+    tone === "agent" && "border-l-4 border-l-[var(--app-accent)]",
+    tone === "system" && "app-card-muted",
+    highlighted && "app-warning-highlight",
+  );
+  const card = (
+    <>
       <div className="flex items-center gap-2">
         <span className="app-title min-w-0 flex-1 truncate text-sm font-semibold">{authorLabel}</span>
         <EntryTools entry={entry} />
       </div>
       {/* The drawn text a person may select and keep as a memory. */}
       <div {...{ [ENTRY_BODY_ATTRIBUTE]: entry.number }} className="space-y-2">{children}</div>
+    </>
+  );
+  const person = tone === "person" && entry.author.kind === "user" ? entry.author.user_id : null;
+  if (person === null) {
+    return <li id={entryAnchor(entry.number)} className={cardClass}>{card}</li>;
+  }
+  const own = person === currentUserId;
+  return (
+    <li id={entryAnchor(entry.number)} className={classNames("flex items-start gap-2", own ? "flex-row-reverse pl-10" : "pr-10")}>
+      <PersonAvatar userId={person} name={nameOf(person)} className="mt-1" />
+      <div className={classNames(cardClass, "min-w-0 flex-1")}>{card}</div>
     </li>
   );
 }

@@ -572,3 +572,71 @@ connector as a background service.
 ## Carry-over
 
 None. v1 Connect is evidence that source installs were the stopgap there too.
+
+## As built (F32, provisional)
+
+**Built provisionally, awaiting acceptance** (2026-10-27, package P9). F32 decided that the
+guide is offered at the first sign-in, that the connector's entry points glow while it is being
+installed, and that cloud models without a connector need an administrator's permission
+([decisions-frontend.md F32](../decisions-frontend.md#f32--the-connector-onboarding-a-visible-state-and-cloud-models-only-with-permission)).
+The rest of C-A1 is still a proposal; only what F32 needs is built.
+
+**Built**
+
+- **Stored state (OB-2, OB-Q6 (a)).** `connector_setup_guide {state, changed_at}` on the user
+  record (`accounts/domain/connector_setup_guide.py`, `persistence/users.py`), moved by
+  `kernel.state_machine` in one conditional write; a lost race is checked again, so the second
+  of two `dismiss` calls is `illegal_state_transition`. Records without it read as
+  `not_introduced`. Routes: `GET /accounts/connector-setup`, `POST …/introduce`, `…/dismiss`,
+  `…/resume`.
+- **The page (Shape A, OB-1).** `/get-started`, `frontend/src/features/connectors/setup/`:
+  welcome with **Not now, I only read and review** (OB-Q4 (a)); the server address for
+  administrators only, members wait; get the connector and pair (today's instructions, with
+  `PairCommand`); start it; agents and API keys (step 6 as a hint, with each PC's
+  `ConnectorRoutes` and **Check again**, the existing free refresh); then Done. It polls every 3 s
+  while it waits on pairing or the first report, every 15 s otherwise, never in a hidden tab.
+- **Once-only redirect (OB-5, OB-Q7 (a)).** `LoginForm` goes to `/get-started` when the return
+  path is home, the guide is `not_introduced` and the setup is not complete; any other return
+  path wins. Opening the page introduces the guide.
+- **Entry points.** **Setup guide** on Profile › Connectors (always), **Continue setup** on a
+  pairing's approved outcome, and `ConnectorSetupButton` ("Connect your PC") in the go-live
+  form while no connector of the person's own PC is connected.
+- **Glow.** `useConnectorSetupGlow()` (exported from `features/connectors/setup/`): true while the
+  guide is `active` and no PC connector is online. Class `app-connector-glow`
+  (`theme/base/components.css`), still under reduced motion.
+- **Not your PC.** `GET /connectors` marks the "DMW server" host of a key-use grant
+  (`hosted_by_server`, ADR-0023 PR-1). It never counts as this PC.
+
+**Deviations from this sketch**
+
+- **Path:** `features/connectors/setup/`, not `features/connectorSetup/`: the package owns
+  `features/connectors/**`.
+- **Progress is derived in the web app,** by one pure function (`setupProgress.ts`), not by a
+  server endpoint. The reasons for the rejected variant no longer hold for what is built: the
+  dismissal is stored on the server and follows the person; the finished-turn fact belongs to
+  step 7, which is left out; the banner is not built. A route counts as usable by the route
+  picker's own rule (`routeChoicesOf`), so the guide and the picker cannot disagree. If the
+  banner or the session needs the phase on the server later, the function moves there whole.
+- **No session field.** The sign-in reads `GET /accounts/connector-setup` once, instead of
+  adding `connector_setup_guide` to every session response.
+- **Steps 2 and 3 share one view:** the server cannot see an installation, only a pairing.
+
+**Left out:** the test turn (step 7, OB-Q5), the connector `setup` command (OB-Q3), the
+downloads route and OB-3 (OB-Q1), G-3's profile warning, and the banner (shell, proposed to P1).
+
+**Cloud models without a connector (F32's third bullet), verified on the server.** Without a PC
+connector, only key-use-granted server routes can run:
+
+- A non-PC host exists only through `issue_grant`, behind `Action.MANAGE_SERVER_KEYS`
+  (`api/routes/server_keys/__init__.py`, `_administrator` and `POST /grants`;
+  `threads/server_keys/service.py`, `issue_grant` pairs it).
+- It is online only while its grant is active and unexpired (`threads/server_keys/hosts.py`,
+  `sync_hosts`).
+- Every turn on a server key needs a payer that an administrator decided: the causer's own
+  grant, the host's grant where both the key and the Thread allow it, or the pool an
+  administrator opened; otherwise `no_payer` (`threads/server_keys/grants.py`,
+  `payer_candidates`, `admit_turn`).
+- No other server code calls a model provider: GTA is used only in `threads/server_keys/`.
+
+Where nothing of the person's is connected, the button says that cloud models need an
+administrator's permission and points to asking one.

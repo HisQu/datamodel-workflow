@@ -141,6 +141,8 @@ new_member_role = "contributor"
 personal_skills_in_shared_threads = true
 # F5: releases may go to the installation's ResearchSpace ([data.researchspace]).
 publish_to_researchspace = false
+# F17: the project roles that may make releases (built provisionally, awaiting acceptance).
+release_roles = ["project_administrator"]
 
 [accounts.project_defaults.merge_rules]
 editorial = { contributor = "allowed", project_administrator = "allowed" }

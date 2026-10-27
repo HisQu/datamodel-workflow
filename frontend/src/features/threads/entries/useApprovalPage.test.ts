@@ -13,6 +13,7 @@ function connector(connectorId: string, online: boolean, approvalPageUrl: string
     pairedAt: "2026-10-21T08:00:00.000Z",
     revokedAt: null,
     status: { online, lastSeenAt: null, reportReceivedAt: null, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl },
+    hostedByServer: false,
   };
 }
 

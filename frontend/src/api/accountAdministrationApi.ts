@@ -27,6 +27,16 @@ export function listPendingAccounts(signal?: AbortSignal): Promise<readonly Pend
   });
 }
 
+/** Every account of the installation, in the same shape (administrators). */
+export function listAccounts(signal?: AbortSignal): Promise<readonly PendingAccount[]> {
+  return requestJson({
+    method: "GET",
+    path: "/accounts/users",
+    signal,
+    decodeResponse: (body) => readArray(body, "accounts", (item) => decodeAccount(readObject(item, "user"))),
+  });
+}
+
 export function approveAccount(userId: string): Promise<PendingAccount> {
   return decide(userId, "approve");
 }

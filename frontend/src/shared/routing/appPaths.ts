@@ -41,10 +41,12 @@ export const ROUTE_PATTERNS = {
   profileConnectors: "/profile/connectors",
   profileMemories: "/profile/memories",
   connectorPairing: "/connectors/pair",
+  connectorSetup: "/get-started",
   administrationAccounts: "/administration/accounts",
   administrationServerKeys: "/administration/server-keys",
   administrationInstallation: "/administration/installation",
   administrationResearchSpace: "/administration/researchspace",
+  administrationGroups: "/administration/groups",
   projects: "/projects",
   projectSettings: "/projects/:projectId/settings",
   /** The Documents section (web-app.md WA-7); the code keeps its older name "sources". */
@@ -148,8 +150,11 @@ export const appPaths = {
   /** Administrators: what members may do and the rules new projects start with (ST-1). */
   administrationInstallation: () => ROUTE_PATTERNS.administrationInstallation,
   administrationResearchSpace: () => ROUTE_PATTERNS.administrationResearchSpace,
+  /** Administrators: the installation's groups (F18, built provisionally). */
+  administrationGroups: () => ROUTE_PATTERNS.administrationGroups,
   /** The signed-in user's personal memories (memory.md MEM-7). */
   profileMemories: () => ROUTE_PATTERNS.profileMemories,
+  connectorSetup: () => ROUTE_PATTERNS.connectorSetup,
   /** The pairing page, with the code to look up if there is one. */
   connectorPairing: (userCode: string | null = null) =>
     userCode === null

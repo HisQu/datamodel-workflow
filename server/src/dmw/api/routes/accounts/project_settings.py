@@ -68,6 +68,9 @@ class ProjectRulesBody(RequestBody):
         description="If the project is a library, the IDs of the projects that may pin it "
         "(JD-2); None: every project, by whoever can read the library."
     )
+    release_roles: list[ProjectRole] = Field(
+        description="The project roles that may make releases (F17, built provisionally)."
+    )
 
     @model_validator(mode="after")
     def _every_kind_has_a_rule(self) -> Self:
@@ -91,6 +94,7 @@ class ProjectRulesBody(RequestBody):
             pinning_projects=None
             if settings.pinning_projects is None
             else sorted(str(project) for project in settings.pinning_projects),
+            release_roles=sorted(settings.release_roles),
         )
 
     def domain(self) -> ProjectSettings:
@@ -107,6 +111,7 @@ class ProjectRulesBody(RequestBody):
             pinning_projects=None
             if self.pinning_projects is None
             else frozenset(ProjectId.parse(project) for project in self.pinning_projects),
+            release_roles=frozenset(self.release_roles),
         )
 
 

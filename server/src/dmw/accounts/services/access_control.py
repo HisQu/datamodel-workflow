@@ -1,16 +1,19 @@
-"""`AccessControl`: looks up a principal's project access and the installation's member
-permissions (ST-1), and asks the pure `can`."""
+"""`AccessControl`: looks up a principal's project access (their own membership and the
+roles their groups hold, F18), the project's rules where an action depends on them (F17),
+and the installation's member permissions (ST-1), and asks the pure `can`."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.accounts.domain.groups import strongest_role
 from dmw.accounts.domain.permissions import (
     Action,
     InstallationResource,
     ItemResource,
     MemberPermissions,
     ProjectAccess,
+    ProjectResource,
     can,
     permitted_actions,
     project_id_of,
@@ -23,29 +26,37 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal, Resource
     from dmw.accounts.persistence.curators import CuratorAssignmentRepository
     from dmw.accounts.persistence.projects import MembershipRepository
+    from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
+    from dmw.accounts.services.rules_in_force import RulesInForce
 
 
 @final
 class AccessControl:
-    __slots__ = ("_curator_assignments", "_installed", "_memberships")
+    __slots__ = ("_curator_assignments", "_groups", "_installed", "_memberships", "_rules")
 
     def __init__(
         self,
         memberships: MembershipRepository,
         curator_assignments: CuratorAssignmentRepository,
         installed: InstalledSettings,
+        rules: RulesInForce,
+        groups: GroupAccess,
     ) -> None:
+        self._groups = groups
         self._memberships = memberships
         self._curator_assignments = curator_assignments
         self._installed = installed
+        self._rules = rules
 
     async def can(self, principal: Principal, action: Action, resource: Resource) -> bool:
         return can(
             principal,
             action,
             resource,
-            await self._project_access(principal, resource),
+            await self._project_access(
+                principal, resource, with_rules=action is Action.MAKE_RELEASE
+            ),
             await self._member_permissions(resource),
         )
 
@@ -67,7 +78,7 @@ class AccessControl:
         return permitted_actions(
             principal,
             resource,
-            await self._project_access(principal, resource),
+            await self._project_access(principal, resource, with_rules=True),
             await self._member_permissions(resource),
         )
 
@@ -95,12 +106,19 @@ class AccessControl:
         return (await self._installed.current()).member_permissions()
 
     async def _project_access(
-        self, principal: Principal, resource: Resource
+        self, principal: Principal, resource: Resource, *, with_rules: bool
     ) -> ProjectAccess | None:
+        """`with_rules` reads the project's rules too, for an action they govern."""
         project_id = project_id_of(resource)
         if project_id is None:
             return None
         membership = await self._memberships.find(project_id, principal.user_id)
+        role = strongest_role(
+            [
+                membership.role if membership is not None else None,
+                *await self._groups.roles_in(project_id, principal.user_id),
+            ]
+        )
         # Curation scopes matter only for items; project questions skip that lookup.
         assignments = (
             await self._curator_assignments.list_for(project_id, user_id=principal.user_id)
@@ -110,6 +128,9 @@ class AccessControl:
         return ProjectAccess(
             project_id=project_id,
             user_id=principal.user_id,
-            role=membership.role if membership is not None else None,
+            role=role,
             curation_scopes=frozenset(assignment.scope for assignment in assignments),
+            release_roles=(await self._rules.of(project_id)).release_roles
+            if with_rules and role is not None and isinstance(resource, ProjectResource)
+            else None,
         )

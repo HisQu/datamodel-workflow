@@ -10,6 +10,8 @@ import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import PairCommand from "../../connectors/PairCommand";
+import ContextSizeField from "../../connectors/models/ContextSizeField";
+import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import FallbackRoutesField from "./FallbackRoutesField";
 import HostPaysSwitch from "./HostPaysSwitch";
 import RefreshFactsButton from "./RefreshFactsButton";
@@ -37,6 +39,15 @@ interface HostingChoiceFormProps {
  * can be chosen and how to pair one.
  */
 export default function HostingChoiceForm(props: HostingChoiceFormProps) {
+  return (
+    <div className="space-y-4">
+      <ConnectorSetupButton />
+      <HostingChoices {...props} />
+    </div>
+  );
+}
+
+function HostingChoices(props: HostingChoiceFormProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listConnectors(signal), []);
   const { state, reload } = useLoad(load);
@@ -174,6 +185,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
       <RouteFitNotice fit={fit} failed={optionsState.status === "failed"} />
       {dropsDefaultTools ? <p className="app-help-text text-xs">{t("threads.hosting.fit.defaultToolsDropped")}</p> : null}
       <RouteCapabilityDetails option={optionOf(options, route)} />
+      <ContextSizeField option={optionOf(options, route)} />
       {optionsState.status === "loaded" ? (
         <RefreshFactsButton connectorId={connector.connectorId} route={route} reportReceivedAt={optionsState.value.reportReceivedAt} onReload={reloadOptions} />
       ) : null}

@@ -28,9 +28,14 @@ export default function PairingOutcome({ state, onEnterOtherCode }: PairingOutco
       <ConnectorDeviceDetails device={state.authorization.device} />
       <div className="flex flex-wrap items-center gap-3">
         {paired ? (
-          <Link to={appPaths.profileConnectors()} className="app-action-link text-sm font-semibold">
-            {t("connectors.pairing.showConnectors")}
-          </Link>
+          <>
+            <Link to={appPaths.connectorSetup()} className="app-action-link text-sm font-semibold">
+              {t("connectors.setup.continue")}
+            </Link>
+            <Link to={appPaths.profileConnectors()} className="app-action-link text-sm">
+              {t("connectors.pairing.showConnectors")}
+            </Link>
+          </>
         ) : null}
         <AppButton type="button" variant="secondary" size="sm" onClick={onEnterOtherCode}>
           {t("connectors.pairing.otherCode")}

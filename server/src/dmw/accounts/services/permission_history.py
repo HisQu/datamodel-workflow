@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.accounts.domain.identifiers import PermissionEventId
 from dmw.accounts.domain.permission_history import (
     CurationGrant,
+    GroupRoleRecord,
     MembershipGrant,
     PermissionChange,
     PermissionEvent,
@@ -128,6 +129,17 @@ class PermissionHistoryService:
     async def curation_revoked(self, assignment: CuratorAssignment, *, actor: UserId) -> None:
         await self._record_curation(PermissionChange.CURATION_REVOKED, assignment, actor=actor)
 
+    async def group_role_recorded(
+        self,
+        project_id: ProjectId,
+        change: PermissionChange,
+        group: GroupRoleRecord,
+        *,
+        actor: UserId,
+    ) -> None:
+        """A project gave a group a role, changed it or took it away (F18)."""
+        await self._record(project_id, change, None, group=group, actor=actor)
+
     async def settings_recorded(
         self, project_id: ProjectId, change: ProjectSettingsChange, *, actor: UserId | None
     ) -> None:
@@ -203,6 +215,7 @@ class PermissionHistoryService:
         membership: MembershipGrant | None = None,
         curation: CurationGrant | None = None,
         settings: ProjectSettingsChange | None = None,
+        group: GroupRoleRecord | None = None,
     ) -> None:
         event = PermissionEvent(
             id=PermissionEventId.generate(),
@@ -215,6 +228,7 @@ class PermissionHistoryService:
             actor=actor,
             at=self._clock.now(),
             reconstructed=actor is None,
+            group=group,
         )
         try:
             await self._storage.permission_events.insert(event)

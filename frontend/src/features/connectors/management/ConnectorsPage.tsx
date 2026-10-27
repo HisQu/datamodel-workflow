@@ -8,6 +8,7 @@ import ExpandableSection from "../../../ui/layout/ExpandableSection";
 import ConnectorExplanation from "../ConnectorExplanation";
 import PairCommand from "../PairCommand";
 import ConnectorCard from "./ConnectorCard";
+import SetupGuideLink from "../setup/SetupGuideLink";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
 
@@ -20,7 +21,10 @@ export default function ConnectorsPage() {
   return (
     <div className="w-full max-w-2xl space-y-6">
       <div className="space-y-2">
-        <h1 className="app-title text-xl font-semibold">{t("connectors.list.title")}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="app-title text-xl font-semibold">{t("connectors.list.title")}</h1>
+          <SetupGuideLink />
+        </div>
         <p className="app-text-muted text-sm">{t("connectors.list.intro")}</p>
         <p className="app-text text-sm">{t("connectors.list.pairHint")}</p>
         <PairCommand />

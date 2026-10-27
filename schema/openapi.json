@@ -208,6 +208,7 @@
           "review_change",
           "read_repository",
           "push_repository",
+          "make_release",
           "manage_server_keys"
         ],
         "title": "Action",
@@ -1048,6 +1049,21 @@
         },
         "required": ["kind"],
         "title": "AvailableKind",
+        "type": "object"
+      },
+      "AvatarBody": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Version"
+          }
+        },
+        "required": ["version"],
+        "title": "AvatarBody",
         "type": "object"
       },
       "BatchBody": {
@@ -3362,6 +3378,11 @@
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
           "device": {"$ref": "#/components/schemas/DeviceBody"},
+          "hosted_by_server": {
+            "description": "The 'DMW server' host a key-use grant paired (ADR-0023, PR-1), not a PC. Its turns run only on server keys an administrator granted.",
+            "title": "Hosted By Server",
+            "type": "boolean"
+          },
           "paired_at": {"format": "date-time", "title": "Paired At", "type": "string"},
           "revoked_at": {
             "anyOf": [
@@ -3381,7 +3402,8 @@
           "device",
           "paired_at",
           "revoked_at",
-          "status"
+          "status",
+          "hosted_by_server"
         ],
         "title": "ConnectorListItemBody",
         "type": "object"
@@ -3402,6 +3424,27 @@
         "required": ["origin"],
         "title": "ConnectorServerAddressBody",
         "type": "object"
+      },
+      "ConnectorSetupGuideBody": {
+        "additionalProperties": false,
+        "properties": {
+          "changed_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Changed At"
+          },
+          "state": {"$ref": "#/components/schemas/ConnectorSetupGuideState"}
+        },
+        "required": ["state", "changed_at"],
+        "title": "ConnectorSetupGuideBody",
+        "type": "object"
+      },
+      "ConnectorSetupGuideState": {
+        "enum": ["not_introduced", "active", "dismissed"],
+        "title": "ConnectorSetupGuideState",
+        "type": "string"
       },
       "ConnectorStatusBody": {
         "additionalProperties": false,
@@ -6211,6 +6254,123 @@
         "title": "GraphReceipt",
         "type": "object"
       },
+      "GroupBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The installation group it sits in.",
+            "title": "Parent Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project of a project group; None for an installation group.",
+            "title": "Project Id"
+          }
+        },
+        "required": ["group_id", "name", "project_id", "parent_id"],
+        "title": "GroupBody",
+        "type": "object"
+      },
+      "GroupChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {"title": "Name", "type": "string"},
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "required": ["name", "parent_id"],
+        "title": "GroupChangeBody",
+        "type": "object"
+      },
+      "GroupCreationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {"title": "Name", "type": "string"},
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "required": ["name"],
+        "title": "GroupCreationBody",
+        "type": "object"
+      },
+      "GroupMemberBody": {
+        "additionalProperties": false,
+        "properties": {
+          "user_id": {"title": "User Id", "type": "string"}
+        },
+        "required": ["user_id"],
+        "title": "GroupMemberBody",
+        "type": "object"
+      },
+      "GroupPersonBody": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {"title": "Display Name", "type": "string"},
+          "user_id": {"title": "User Id", "type": "string"}
+        },
+        "required": ["user_id", "display_name"],
+        "title": "GroupPersonBody",
+        "type": "object"
+      },
+      "GroupRoleBody": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {"$ref": "#/components/schemas/ProjectRole"}
+        },
+        "required": ["role"],
+        "title": "GroupRoleBody",
+        "type": "object"
+      },
+      "GroupWithMembersBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "members": {
+            "items": {"$ref": "#/components/schemas/GroupPersonBody"},
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The installation group it sits in.",
+            "title": "Parent Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project of a project group; None for an installation group.",
+            "title": "Project Id"
+          }
+        },
+        "required": ["group_id", "name", "project_id", "parent_id", "members"],
+        "title": "GroupWithMembersBody",
+        "type": "object"
+      },
       "GtaComponent": {
         "description": "The pinned GTA that calls the providers of API-key routes (ADR-0020): its version,\nGit commit and the digest of its locked environment, so a turn names what ran it.",
         "properties": {
@@ -6419,6 +6579,16 @@
         },
         "required": ["event", "actor", "at", "reason"],
         "title": "HistoryEntryBody",
+        "type": "object"
+      },
+      "HistoryGroupBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "name": {"title": "Name", "type": "string"}
+        },
+        "required": ["group_id", "name"],
+        "title": "HistoryGroupBody",
         "type": "object"
       },
       "HostChangedPayload": {
@@ -9650,7 +9820,10 @@
           "membership_revoked",
           "curation_granted",
           "curation_revoked",
-          "project_settings_changed"
+          "project_settings_changed",
+          "group_role_granted",
+          "group_role_changed",
+          "group_role_revoked"
         ],
         "title": "PermissionChange",
         "type": "string"
@@ -9684,6 +9857,13 @@
             ],
             "description": "For a rule record: the rules it set or changed.",
             "title": "Changed Rules"
+          },
+          "group": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/HistoryGroupBody"},
+              {"type": "null"}
+            ],
+            "description": "For a group's role (F18): the group and its name then."
           },
           "id": {"title": "Id", "type": "string"},
           "item_id": {
@@ -10672,6 +10852,59 @@
         "title": "ProjectCreationBody",
         "type": "object"
       },
+      "ProjectGroupBody": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {"title": "Group Id", "type": "string"},
+          "members": {
+            "description": "The people put into the group themselves.",
+            "items": {"$ref": "#/components/schemas/GroupPersonBody"},
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "parent_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The installation group it sits in.",
+            "title": "Parent Id"
+          },
+          "people_reached": {
+            "description": "Everyone the role reaches: the members and those of the groups inside it.",
+            "items": {"$ref": "#/components/schemas/GroupPersonBody"},
+            "title": "People Reached",
+            "type": "array"
+          },
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The project of a project group; None for an installation group.",
+            "title": "Project Id"
+          },
+          "role": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProjectRole"},
+              {"type": "null"}
+            ],
+            "description": "None: one of the project's own groups that holds no role yet."
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "project_id",
+          "parent_id",
+          "role",
+          "members",
+          "people_reached"
+        ],
+        "title": "ProjectGroupBody",
+        "type": "object"
+      },
       "ProjectItemEntryBody": {
         "additionalProperties": false,
         "properties": {
@@ -10783,7 +11016,8 @@
           "merge_rules",
           "personal_skills_in_shared_threads",
           "publish_to_researchspace",
-          "pinning_projects"
+          "pinning_projects",
+          "release_roles"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -10815,14 +11049,21 @@
             "description": "If the project is a library, the IDs of the projects that may pin it (JD-2); None: every project, by whoever can read the library.",
             "title": "Pinning Projects"
           },
-          "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"}
+          "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"},
+          "release_roles": {
+            "description": "The project roles that may make releases (F17, built provisionally).",
+            "items": {"$ref": "#/components/schemas/ProjectRole"},
+            "title": "Release Roles",
+            "type": "array"
+          }
         },
         "required": [
           "new_member_role",
           "merge_rules",
           "personal_skills_in_shared_threads",
           "publish_to_researchspace",
-          "pinning_projects"
+          "pinning_projects",
+          "release_roles"
         ],
         "title": "ProjectRulesBody",
         "type": "object"
@@ -17976,6 +18217,209 @@
         "tags": ["accounts"]
       }
     },
+    "/api/accounts/connector-setup": {
+      "get": {
+        "operationId": "read_connector_setup_guide_api_accounts_connector_setup_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorSetupGuideBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Your connector setup guide's state",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/connector-setup/dismiss": {
+      "post": {
+        "operationId": "dismiss_connector_setup_guide_api_accounts_connector_setup_dismiss_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorSetupGuideBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: the guide is not in a state that allows it."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Put the guide away (Not now): not_introduced or active → dismissed",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/connector-setup/introduce": {
+      "post": {
+        "operationId": "introduce_connector_setup_guide_api_accounts_connector_setup_introduce_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorSetupGuideBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: the guide is not in a state that allows it."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The guide opened for the first time: not_introduced → active",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/connector-setup/resume": {
+      "post": {
+        "operationId": "resume_connector_setup_guide_api_accounts_connector_setup_resume_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorSetupGuideBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: the guide is not in a state that allows it."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Bring the guide back: dismissed → active",
+        "tags": ["accounts"]
+      }
+    },
     "/api/accounts/email-verifications": {
       "post": {
         "operationId": "request_email_verification_api_accounts_email_verifications_post",
@@ -18171,6 +18615,459 @@
         },
         "summary": "Create the first administrator with the configured setup token, once",
         "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/groups": {
+      "get": {
+        "operationId": "list_installation_groups_api_accounts_groups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/GroupWithMembersBody"},
+                  "title": "Response List Installation Groups Api Accounts Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The installation's groups with their members (administrators)",
+        "tags": ["projects"]
+      },
+      "post": {
+        "operationId": "create_installation_group_api_accounts_groups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupCreationBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/GroupBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Create an installation group, at the top or inside another (administrators)",
+        "tags": ["projects"]
+      }
+    },
+    "/api/accounts/groups/{group_id}": {
+      "delete": {
+        "operationId": "delete_group_api_accounts_groups__group_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Remove a group, its members and the roles projects give it",
+        "tags": ["projects"]
+      },
+      "put": {
+        "operationId": "change_group_api_accounts_groups__group_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupChangeBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/GroupBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rename a group, or move an installation group",
+        "tags": ["projects"]
+      }
+    },
+    "/api/accounts/groups/{group_id}/members": {
+      "post": {
+        "operationId": "add_group_member_api_accounts_groups__group_id__members_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupMemberBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Put a person into a group",
+        "tags": ["projects"]
+      }
+    },
+    "/api/accounts/groups/{group_id}/members/{user_id}": {
+      "delete": {
+        "operationId": "remove_group_member_api_accounts_groups__group_id__members__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {"title": "User Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Take a person out of a group",
+        "tags": ["projects"]
       }
     },
     "/api/accounts/installation-settings": {
@@ -18961,6 +19858,117 @@
         "tags": ["accounts"]
       }
     },
+    "/api/accounts/users/me/avatar": {
+      "delete": {
+        "operationId": "remove_avatar_api_accounts_users_me_avatar_delete",
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Remove your picture",
+        "tags": ["accounts"]
+      },
+      "put": {
+        "operationId": "replace_avatar_api_accounts_users_me_avatar_put",
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {"format": "binary", "type": "string"}
+            },
+            "image/png": {
+              "schema": {"format": "binary", "type": "string"}
+            },
+            "image/webp": {
+              "schema": {"format": "binary", "type": "string"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AvatarBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`: above 2 MB."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: not a PNG, JPEG or WebP image."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Set your picture: PNG, JPEG or WebP, at most 2 MB",
+        "tags": ["accounts"]
+      }
+    },
     "/api/accounts/users/me/preferences": {
       "get": {
         "operationId": "read_preferences_api_accounts_users_me_preferences_get",
@@ -19358,6 +20366,147 @@
           }
         },
         "summary": "Approve a registration; its owner gets a mail and can sign in",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/users/{user_id}/avatar": {
+      "get": {
+        "operationId": "read_avatar_api_accounts_users__user_id__avatar_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {"title": "User Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AvatarBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Which picture a person has, if any",
+        "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/users/{user_id}/avatar/picture": {
+      "get": {
+        "operationId": "read_avatar_picture_api_accounts_users__user_id__avatar_picture_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {"title": "User Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {}
+            },
+            "description": "The picture."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: the person has none."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A person's picture; kept for good when `version` names the current one",
         "tags": ["accounts"]
       }
     },
@@ -31117,6 +32266,414 @@
         },
         "summary": "A Git token for the caller in this project, shown once",
         "tags": ["git host"]
+      }
+    },
+    "/api/projects/{project_id}/grantable-groups": {
+      "get": {
+        "operationId": "list_grantable_groups_api_projects__project_id__grantable_groups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/GroupBody"},
+                  "title": "Response List Grantable Groups Api Projects  Project Id  Grantable Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The groups the project could give a role (for those who manage members)",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/groups": {
+      "get": {
+        "operationId": "list_project_groups_api_projects__project_id__groups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/ProjectGroupBody"},
+                  "title": "Response List Project Groups Api Projects  Project Id  Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The groups the project gives a role, and its own groups",
+        "tags": ["projects"]
+      },
+      "post": {
+        "operationId": "create_project_group_api_projects__project_id__groups_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupCreationBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/GroupBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Create one of the project's own groups",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/groups/{group_id}/role": {
+      "delete": {
+        "operationId": "take_group_role_api_projects__project_id__groups__group_id__role_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Take a group's role in the project away",
+        "tags": ["projects"]
+      },
+      "put": {
+        "operationId": "give_group_role_api_projects__project_id__groups__group_id__role_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {"title": "Group Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/GroupRoleBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: group, project or account."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_already_exists`: a group of that name here, or the person in it already."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Give a group a role in the project, or change it",
+        "tags": ["projects"]
       }
     },
     "/api/projects/{project_id}/issues": {

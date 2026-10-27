@@ -17,7 +17,6 @@ from dmw.accounts.domain.project_settings import (
     ProjectSettings,
     ProjectSettingsChange,
     executable_items_need_second_reviewer,
-    project_settings_at,
 )
 from dmw.accounts.domain.values import checked_reason, invalid_value
 from dmw.accounts.services.shared_lookups import existing_project
@@ -33,10 +32,11 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.values import ItemKindName
     from dmw.accounts.persistence.storage import AccountsStorage
-    from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.permission_history import PermissionHistoryService
+    from dmw.accounts.services.rules_in_force import RulesInForce
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, UserId
 
@@ -67,11 +67,12 @@ class ProjectRules:
 class ProjectSettingsService:
     __slots__ = (
         "_access",
-        "_clock",
         "_curatable_kinds",
         "_events",
+        "_group_access",
         "_history",
         "_installed",
+        "_rules_in_force",
         "_storage",
     )
 
@@ -80,17 +81,19 @@ class ProjectSettingsService:
         *,
         storage: AccountsStorage,
         access: AccessControl,
-        clock: Clock,
         history: PermissionHistoryService,
         installed: InstalledSettings,
+        rules: RulesInForce,
+        group_access: GroupAccess,
         curatable_kinds: frozenset[ItemKindName],
         events: EventBus,
     ) -> None:
+        self._group_access = group_access
+        self._rules_in_force = rules
         self._events = events
         self._curatable_kinds = tuple(sorted(curatable_kinds, key=lambda kind: kind.name))
         self._storage = storage
         self._access = access
-        self._clock = clock
         self._history = history
         self._installed = installed
 
@@ -147,9 +150,13 @@ class ProjectSettingsService:
     async def executable_items_need_second_reviewer(self, project_id: ProjectId) -> bool:
         """The four-eyes fact for module B (ST-2), from the merge rules' `executable` row.
         The caller has checked access to the project."""
+        members = {
+            membership.user_id
+            for membership in await self._storage.memberships.list_for_project(project_id)
+        }
+        members |= await self._group_access.people_with_roles(project_id)
         return executable_items_need_second_reviewer(
-            await self.in_force(project_id),
-            member_count=await self._storage.memberships.count_for_project(project_id),
+            await self.in_force(project_id), member_count=len(members)
         )
 
     async def require_pinnable(
@@ -177,7 +184,7 @@ class ProjectSettingsService:
         composition (knowledge-data.md K-13)."""
         installation = await self._installed.current()
         return {
-            project.id: self._in_force(
+            project.id: self._rules_in_force.from_records(
                 project.id,
                 await self._storage.permission_events.settings_records(project.id),
                 installation,
@@ -188,31 +195,17 @@ class ProjectSettingsService:
     async def in_force(self, project_id: ProjectId) -> ProjectSettings:
         """The project's rules now, also for other modules through their ports. The caller
         has checked access to the project."""
-        return self._in_force(
-            project_id,
-            await self._storage.permission_events.settings_records(project_id),
-            await self._installed.current(),
-        )
+        return await self._rules_in_force.of(project_id)
 
     async def _rules(self, project_id: ProjectId) -> ProjectRules:
         records = await self._storage.permission_events.settings_records(project_id)
         installation = await self._installed.current()
         return ProjectRules(
-            settings=self._in_force(project_id, records, installation),
+            settings=self._rules_in_force.from_records(project_id, records, installation),
             last_changes=_last_changes(records),
             installation=installation,
             curatable_item_kinds=self._curatable_kinds,
         )
-
-    def _in_force(
-        self,
-        project_id: ProjectId,
-        records: list[PermissionEvent],
-        installation: InstallationSettings,
-    ) -> ProjectSettings:
-        settings = project_settings_at(project_id, records, self._clock.now())
-        # A project whose first record failed to write has the installation's defaults.
-        return settings if settings is not None else installation.new_projects
 
 
 def _last_changes(records: list[PermissionEvent]) -> dict[ProjectRuleName, RuleChange]:

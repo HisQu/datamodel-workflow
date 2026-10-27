@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from datetime import datetime
 
-    from dmw.accounts.domain.identifiers import CuratorAssignmentId, PermissionEventId
+    from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CurationScope, ProjectRole
     from dmw.accounts.domain.values import ItemKindName
@@ -32,6 +32,10 @@ class PermissionChange(StrEnum):
     CURATION_REVOKED = "curation_revoked"
     PROJECT_SETTINGS_CHANGED = "project_settings_changed"
     """The project's rules were set or changed (accounts.md ST-1)."""
+    GROUP_ROLE_GRANTED = "group_role_granted"
+    """The project gave a group a role (F18, built provisionally)."""
+    GROUP_ROLE_CHANGED = "group_role_changed"
+    GROUP_ROLE_REVOKED = "group_role_revoked"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -50,6 +54,16 @@ class CurationGrant:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class GroupRoleRecord:
+    """What a group event is about: the group, its name then, and the role from then on
+    (None once revoked)."""
+
+    group_id: GroupId
+    group_name: str
+    role: ProjectRole | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PermissionEvent:
     """One grant, revocation or rule change in one project. Immutable once recorded."""
 
@@ -65,6 +79,9 @@ class PermissionEvent:
     """For `CURATION_GRANTED` and `CURATION_REVOKED`."""
     settings: ProjectSettingsChange | None
     """For `PROJECT_SETTINGS_CHANGED`."""
+    group: GroupRoleRecord | None = None
+    """For the `GROUP_ROLE_…` changes. `permissions_at` replays people's own roles and
+    curations only; what groups held is in these events (F18 seam)."""
     actor: UserId | None
     """Who made the change; None only for events reconstructed from older records."""
     at: datetime

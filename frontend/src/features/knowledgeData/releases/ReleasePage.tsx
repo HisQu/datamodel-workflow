@@ -18,6 +18,7 @@ import VersionChecks from "../datasets/VersionChecks";
 import PublishToResearchSpace from "./PublishToResearchSpace";
 import ReleaseDownloads from "./ReleaseDownloads";
 import { notifyReleasesChanged } from "./releaseChanges";
+import { RELEASE_ACTION } from "./releasePermission";
 
 interface ReleasePageData {
   readonly dataset: Dataset;
@@ -88,7 +89,7 @@ function VersionList({ data, onPublished }: { data: ReleasePageData; onPublished
   const { t, i18n } = useTranslation();
   const { dataset } = data;
   const people = useMemberNames(dataset.projectId);
-  const canRelease = chosenProjectPermits(useProjects(), "propose_change");
+  const canRelease = chosenProjectPermits(useProjects(), RELEASE_ACTION);
   if (dataset.versions.length === 0) {
     return <p className="app-text-muted text-sm">{t("data.dataset.noVersions")}</p>;
   }

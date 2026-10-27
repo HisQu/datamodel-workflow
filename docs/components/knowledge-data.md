@@ -539,7 +539,7 @@ configuration and restarted it by hand (`docs/demo/mvp3/README.md`, `scripts/dem
   configuration is the composition of every live project's folder. Two projects that would
   install different pages for the same resource (a shared class or term IRI) are refused
   by name, not overwritten (open point below).
-- **Publishing.** `POST /datasets/{d}/versions/{n}/researchspace` (`propose_change`; the
+- **Publishing.** `POST /datasets/{d}/versions/{n}/researchspace` (`make_release`, F17; the
   project must publish to ResearchSpace) runs one **publication**, recorded in
   `data_researchspace_publications` with a state machine (States and lifecycle):
   1. *exporting:* the version is pushed to the export target (K-7, with its guard and
@@ -652,7 +652,8 @@ HTTP (`dmw.api.routes.data`), behind module A's session:
 |---|---|
 | `GET /projects/{p}/knowledge-data/extractions` · `GET /knowledge-data/extractions/{t}/{n}` · `GET /projects/{p}/datasets` · `GET /datasets/{d}` · `…/versions/{n}` · `…/package` · `…/exports` · `POST /projects/{p}/knowledge-data/sparql` · `GET {base path}/…` | `read_project` |
 | `POST /knowledge-data/extractions/{t}/{n}/decisions` | `review_change` on the label list item (its curator, FR-ACCESS-3; Q-75) |
-| `POST …/versions/{n}/exports` · `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `propose_change` (Q-76) |
+| `POST …/versions/{n}/exports` | `propose_change` (Q-76) |
+| `POST /projects/{p}/releases` · `POST …/versions/{n}/researchspace` | `make_release`: the roles the project's rule `release_roles` names, by default project administrators (F17, built provisionally, awaiting acceptance; accounts.md ST-1) |
 | `GET /projects/{p}/releases` (each release with its newest publication and whether it is live) · `GET /projects/{p}/knowledge-data/researchspace` · `GET /knowledge-data/researchspace` | `read_project` (the last: any signed-in user) |
 | `POST /threads/{t}/entries/{n}/knowledge-data` | `propose_change` in the Thread's project |
 

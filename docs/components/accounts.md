@@ -64,9 +64,13 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `read_project` | project | members; administrators |
 | `comment` | project | members |
 | `propose_change` | project | contributors, project administrators |
+| `make_release` | project | the roles the project's rule `release_roles` names; by default project administrators only (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it. |
 | `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
 | `review_change` | item | members whose curation scopes cover the item |
+
+A project role is the strongest that a person's own membership or any of their groups
+holds there ([Groups](#groups-f18-built-provisionally-awaiting-acceptance)).
 
 Other modules never import A (architecture §4.3). The API authenticates the request,
 asks A `require(principal, action, resource)`, then calls B, C or D.
@@ -488,7 +492,11 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   are ADR-0028's), `personal_skills_in_shared_threads` (J-2, default allowed) and
   `publish_to_researchspace` (F5, default off; module D reads it through its port and
   applies it, knowledge-data.md K-13) and `pinning_projects` (JD-2, default off: if the
-  project is a library, the projects that may pin it; off, every project may). A change
+  project is a library, the projects that may pin it; off, every project may), and
+  `release_roles` (F17, built provisionally, awaiting acceptance: the project roles that may
+  make and publish releases, `make_release`; default project administrators only, from
+  `[accounts.project_defaults] release_roles`; records older than the rule read as that
+  default). A change
   publishes `ProjectRulesChanged`. A new
   project's **first record copies the installation's `new_projects`** at creation, so a later
   change to the defaults leaves existing projects alone. Projects older than rules get that
@@ -538,6 +546,57 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   kind-wide `curation_granted` events for the same person by the same actor within a minute
   as one line, "became curator of every item of 14 kinds", with the kinds beneath, for old
   records as well as new ones.
+
+## Groups (F18, built provisionally, awaiting acceptance)
+
+Johannes, 27 Oct: groups that users fall into, set up once, so permissions are not given
+person by person; administrators create groups for the installation and a project gives a
+group a role, curation or merge rule, as GitHub teams do; groups can have several levels
+within the installation, and there can be groups for certain projects
+([F18](../decisions-frontend.md#f18--permission-groups),
+[his words](../sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)).
+ADR-0028 (accepted, D24) already names groups as a source of who may merge. It decides who
+may act, so it is built provisionally (`rule:provisional-builds`).
+
+- **GR-1 · Two scopes.** An **installation group** belongs to the installation; it may sit
+  inside another installation group, at any depth, never inside itself or a group it
+  contains. A **project group** belongs to one project and nests in nothing. Names are 1 to
+  100 characters, unique per scope regardless of case (`accounts_groups`, index
+  `scope_name_unique`).
+- **GR-2 · Membership passes outwards.** A person put into a group is a member of every
+  group it sits in (`accounts_group_members`), as GitHub's nested teams: a role given to a
+  group reaches the groups inside it.
+- **GR-3 · A project gives a group a role** (`accounts_group_grants`: one role per project
+  and group). A project group is given roles in its own project only. In a project a person
+  holds the **strongest role** that their own membership or any of their groups is given
+  (`strongest_role`, reader < contributor < project administrator). `AccessControl` asks
+  `GroupAccess`, the one reader of what groups grant, for every project question; the
+  project list, and the member count that the merge rules' "only when alone" reads, include
+  people reached through groups. The merge rules follow the role (ADR-0028's columns are
+  roles), so a group's merge rule is its role.
+- **GR-4 · Who manages.** Installation groups and their members: administrators
+  (`manage_accounts`). A project's own groups, their members, and which groups hold which
+  role in it: those who manage the project's members (`manage_members`). Anyone who reads
+  the project sees its groups and whom their roles reach.
+- **GR-5 · History.** Giving, changing and taking a group's role are recorded in the
+  project's permission history (`group_role_granted`, `group_role_changed`,
+  `group_role_revoked`, with the group's name then). Deleting a group takes its roles
+  first, so each is recorded; a group with groups inside it is not deleted.
+- **GR-6 · Seams (not built).**
+  - Curation stays per person: a group is not a curator. Review coverage keeps reading
+    only people's own assignments (Q-67's decisions name assignment IDs).
+  - Who is in a group is current state only; its changes have no history yet. So
+    `permissions_at` replays people's own roles and curations, and what groups held is
+    in the group events.
+  - The last project administrator rule (F12) counts own memberships only, so a project
+    never depends on a group for its administrator.
+  - The members list stays the people with their own membership; groups are listed
+    beside it.
+- Routes: `GET`/`POST /api/accounts/groups`, `PUT`/`DELETE /api/accounts/groups/{g}`,
+  `POST /api/accounts/groups/{g}/members`, `DELETE …/members/{u}`; `GET`/`POST
+  /api/projects/{p}/groups`, `GET /api/projects/{p}/grantable-groups`, `PUT`/`DELETE
+  /api/projects/{p}/groups/{g}/role`. Web: Administration › Groups, and Groups in the
+  project's settings beside its members.
 
 ## Carry-over
 

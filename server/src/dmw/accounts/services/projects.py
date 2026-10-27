@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.curators import CuratorService
+    from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.project_settings import ProjectSettingsService
@@ -49,6 +50,7 @@ class ProjectService:
         "_clock",
         "_curatable_kinds",
         "_curators",
+        "_group_access",
         "_history",
         "_installed",
         "_rules",
@@ -65,8 +67,10 @@ class ProjectService:
         curators: CuratorService,
         installed: InstalledSettings,
         rules: ProjectSettingsService,
+        group_access: GroupAccess,
         curatable_kinds: frozenset[ItemKindName],
     ) -> None:
+        self._group_access = group_access
         self._storage = storage
         self._access = access
         self._clock = clock
@@ -138,12 +142,13 @@ class ProjectService:
             )
 
     async def list_visible(self, principal: Principal) -> list[Project]:
-        """Every project for administrators; the member's own projects for everyone else."""
+        """Every project for administrators; for everyone else, the projects they are a
+        member of or one of their groups holds a role in (F18)."""
         if principal.account_role is AccountRole.ADMINISTRATOR:
             return await self._storage.projects.list_by_ids(None)
-        return await self._storage.projects.list_by_ids(
-            await self._storage.memberships.project_ids_of(principal.user_id)
-        )
+        own = await self._storage.memberships.project_ids_of(principal.user_id)
+        through_groups = await self._group_access.project_ids_of(principal.user_id)
+        return await self._storage.projects.list_by_ids(list(dict.fromkeys(own + through_groups)))
 
     async def names(self, project_ids: Iterable[ProjectId]) -> dict[ProjectId, str]:
         """Names of existing projects, for naming a library to a PC owner before its tools
