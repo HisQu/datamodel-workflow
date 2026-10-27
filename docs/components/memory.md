@@ -131,7 +131,8 @@ Memory {
   Thread. `attached_to` is the Thread, and step, it was kept from. The sources already
   name the Threads the passages lie in, but not the step, and a memory attached to a step
   may quote another Thread, so the origin is its own field. A Thread lists the memories
-  kept from it (`?attached_to=<thread id>`), each with its `kept_in`.
+  kept from it (`?attached_to=<thread id>`), each with its `kept_in`; a memory's own
+  Thread finds its memory with `?kept_in=<thread id>`.
 
 - A source lies inside the text of a message, an agent's answer or a human step's comment.
   Tool results and step outputs are not sources: they are reproducible from versions.
@@ -431,7 +432,7 @@ it defaults to `keep`. The memory rules' defaults are under `[accounts.project_d
 | `cleanup.flag_unused` · `retire_stale` · `expire_proposals` · `purge` | project, period → count | |
 
 HTTP under `/api/projects/{p}/memories` with problem details like every route: `GET`
-(`state`, `scope`, `attached_to`), `GET /{memory_id}` (one memory, under the catalogue's read
+(`state`, `scope`, `attached_to`, `kept_in`), `GET /{memory_id}` (one memory, under the catalogue's read
 rule), `POST` (keep, API clients), `PATCH /{memory_id}` (edit),
 `POST /{memory_id}/{action}`, `DELETE /{memory_id}`; `GET`/`PUT /api/projects/{p}/memory-policy`
 (`{project}`); the person's own setting in `GET`/`PATCH /api/accounts/users/me/preferences`

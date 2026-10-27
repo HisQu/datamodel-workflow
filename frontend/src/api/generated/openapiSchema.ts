@@ -30232,6 +30232,8 @@ export interface operations {
                 scope?: components["schemas"]["MemoryScope"] | null;
                 /** @description Only the memories kept from this Thread, with their own Threads. */
                 attached_to?: string | null;
+                /** @description Only the memory this Thread keeps: a memory's own Thread. */
+                kept_in?: string | null;
             };
             header?: never;
             path: {

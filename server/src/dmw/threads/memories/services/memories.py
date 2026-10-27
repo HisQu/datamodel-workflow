@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import MemoryId
+from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.threads.memories.domain.index import memory_index_lines
 from dmw.threads.memories.domain.memory import (
     MAXIMUM_NOTE_CHARACTERS,
@@ -250,7 +251,16 @@ class Memories:
             kept_in=kept_in,
             attached_to=attached_to,
         )
-        await self._storage.memories.insert(memory)
+        if await self._storage.memories.insert(memory) is InsertOutcome.DUPLICATE_KEY:
+            # A keep Thread keeps one memory: a concurrent retry of its answer won.
+            kept = await self.kept_in_thread(kept_in) if kept_in is not None else None
+            if kept is None or kept.owner_user_id != origin.user_id:
+                raise DmwError(
+                    ErrorCode.ILLEGAL_STATE_TRANSITION,
+                    "This Thread already keeps a memory.",
+                    details={"thread_id": str(kept_in)},
+                )
+            return kept
         if state is MemoryState.ACTIVE:
             await self._retire_replaced(memory)
         return memory
@@ -299,6 +309,10 @@ class Memories:
             )
         return reworded
 
+    async def kept_in_thread(self, thread_id: ThreadId) -> Memory | None:
+        """The memory a "Keep a memory" Thread keeps: each keeps one (ADR-0031 D5)."""
+        return await self._storage.memories.find_kept_in(thread_id)
+
     async def name_keep_thread(self, memory_id: MemoryId, thread_id: ThreadId) -> Memory:
         """The memory's own small Thread, started for it (`MemoryThreads`)."""
         named = await self._storage.memories.set_kept_in(memory_id, thread_id)
@@ -340,7 +354,7 @@ class Memories:
             raise not_found(memory_id)
         return memory
 
-    async def catalogue(
+    async def catalogue(  # noqa: PLR0913 - the reader, then keyword-only filters
         self,
         project_id: ProjectId,
         reader: UserId,
@@ -348,11 +362,13 @@ class Memories:
         states: Sequence[MemoryState],
         scope: MemoryScope | None,
         attached_to: ThreadId | None = None,
+        kept_in: ThreadId | None = None,
     ) -> list[MemoryReading]:
         """The catalogue: the memories `reader` may see, with their passages; `attached_to`,
-        only those kept from that Thread (its memories and their keep Threads)."""
+        only those kept from that Thread (its memories and their keep Threads); `kept_in`,
+        the one a memory's own Thread keeps."""
         memories = await self._storage.memories.list_visible(
-            project_id, reader, states=states, scope=scope, attached_to=attached_to
+            project_id, reader, states=states, scope=scope, attached_to=attached_to, kept_in=kept_in
         )
         return [await self.reading(memory) for memory in memories]
 

@@ -16,21 +16,27 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import HumanStepDefinition, ReviewMemoryResponse, WorkflowPurpose
-from dmw.threads.domain.entries import WorkflowEventKind
+from dmw.threads.domain.entries import HumanStepRequestedPayload, WorkflowEventKind
+from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import ThreadBindings
+from dmw.threads.domain.turn_entries import ToolValueOutput
 from dmw.threads.memories.domain.memory import MemoryScope
 from dmw.threads.memories.domain.states import MemoryState
 from dmw.threads.protocol.turns import TurnKind
+from dmw.threads.services.thread_actions.memory_answers import REVIEW_MEMORY_RESPONSE
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.kernel.ids import MemoryId, ThreadId, UserId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
     from dmw.threads.domain.path_types import WorkflowOutline
     from dmw.threads.memories.domain.memory import Memory
+    from dmw.threads.memories.domain.states import MemoryEvent
     from dmw.threads.memories.services.memories import Memories
     from dmw.threads.services.thread_actions.conversation import Conversation
     from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
+    from dmw.threads.services.turns.runner import Runner
 
 _PERSONAL_TITLE: Final = "A personal memory"
 """A personal memory's title stays out of a Thread others can list (MEM-4)."""
@@ -38,9 +44,9 @@ _PERSONAL_TITLE: Final = "A personal memory"
 
 @final
 class MemoryThreads:
-    __slots__ = ("_content", "_conversation", "_hosting", "_memories", "_starts")
+    __slots__ = ("_content", "_conversation", "_hosting", "_memories", "_runner", "_starts")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the parts, by keyword
         self,
         *,
         content: ContentModule,
@@ -48,12 +54,60 @@ class MemoryThreads:
         starts: ThreadStarts,
         hosting: Hosting,
         conversation: Conversation,
+        runner: Runner,
     ) -> None:
         self._content = content
         self._memories = memories
         self._starts = starts
         self._hosting = hosting
         self._conversation = conversation
+        self._runner = runner
+
+    async def decide(self, memory_id: MemoryId, event: MemoryEvent, actor: UserId) -> Memory:
+        """Confirm or discard a proposal from outside its Thread (the HTTP route): through
+        the review step waiting in its own Thread, so the Thread settles too, as the change
+        set routes answer through their review step (ADR-0026); directly when none waits."""
+        memory = await self._memories.visible(memory_id, actor)
+        waiting = await self._waiting_review(memory)
+        if waiting is None:
+            return await self._memories.change(memory_id, event, actor)
+        await self._conversation.record_human_input(
+            waiting[0],
+            answers_entry=waiting[1],
+            comment=None,
+            choice=event.value,
+            result=None,
+            client_key=f"memory-{event.value}-{memory_id}-{waiting[1]}",
+            actor=actor,
+        )
+        return await self._memories.visible(memory_id, actor)
+
+    async def _waiting_review(self, memory: Memory) -> tuple[ThreadId, int] | None:
+        """The memory's Thread and its waiting `review_memory` request for this memory."""
+        if memory.kept_in is None:
+            return None
+        loaded = await self._runner.load(memory.kept_in)
+        waiting = loaded.view.open_human_step
+        if waiting is None or loaded.view.state is ThreadState.CLOSED:
+            return None
+        request = next((item for item in loaded.path if item.number == waiting.request_entry), None)
+        payload = request.payload if request is not None else None
+        if (
+            not isinstance(payload, HumanStepRequestedPayload)
+            or payload.response.get("kind") != REVIEW_MEMORY_RESPONSE
+        ):
+            return None
+        reviewed = payload.reviewed_input()
+        named = (
+            reviewed.value.value
+            if reviewed is not None and isinstance(reviewed.value, ToolValueOutput)
+            else reviewed.text
+            if reviewed is not None
+            else None
+        )
+        if str(named).strip() != str(memory.memory_id):
+            return None
+        return memory.kept_in, waiting.request_entry
 
     async def ensure_keep_thread(self, memory: Memory) -> Memory:
         """The memory with its own Thread, started now if it has none."""
