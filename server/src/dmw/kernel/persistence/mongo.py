@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager, contextmanager, suppress
 from typing import TYPE_CHECKING, Final, final
 
 import bson
 from pymongo import AsyncMongoClient, IndexModel, ReturnDocument, pool_shared
 from pymongo.errors import (
     BulkWriteError,
+    CollectionInvalid,
     ConfigurationError,
     ConnectionFailure,
     DuplicateKeyError,
@@ -198,6 +199,9 @@ class MongoDocumentCollection:
         return found
 
     async def ensure_search_index(self, index: SearchIndexDefinition) -> None:
+        # MongoDB Search indexes only a collection that exists; an existing one is fine.
+        with self._driver_errors_translated("ensure_search_index"), suppress(CollectionInvalid):
+            await self._collection.database.create_collection(self._collection.name)
         with self._search_errors_translated("ensure_search_index"):
             existing = await (await self._collection.list_search_indexes(index.name)).to_list()
             if not existing:
