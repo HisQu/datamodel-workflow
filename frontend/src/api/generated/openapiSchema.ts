@@ -7990,11 +7990,13 @@ export interface components {
         HostOfferState: "pending" | "requested" | "accepted" | "declined" | "withdrawn" | "expired";
         /**
          * HostRequestBody
-         * @description Ask for the host role (F55): the online connector of yours the Thread would run on.
+         * @description Ask for the host role (F55): the online connector of yours the Thread would run on, and
+         *     the settings it would run with once approved (left out: as they are).
          */
         HostRequestBody: {
             /** Connector Id */
             connector_id: string;
+            settings?: components["schemas"]["ThreadSettings"] | null;
         };
         /** HostedSourceBody */
         HostedSourceBody: {

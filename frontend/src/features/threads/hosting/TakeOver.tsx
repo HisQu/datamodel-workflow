@@ -22,8 +22,9 @@ const ANSWER_POLL_MILLISECONDS = 10_000;
  * Someone else's Thread (F55; T-9): whose PC it runs on, and taking it over. With the host's
  * offer, Take over accepts it. Without one, Take over asks the host, after a short
  * confirmation that it then runs on your PC and subscription; the host approves with one
- * click. When the host doesn't hand it over, or the Thread is saved and its host away, you
- * fork it and run your copy (Q-19: picking up "is a fork").
+ * click. When the host doesn't hand it over, you fork it and run your copy (Q-19: picking up
+ * "is a fork"); a saved Thread offers the fork at once, as its host may be away, and asking
+ * still, as its host may only have stopped running it.
  */
 export default function TakeOver({ overview, lastEntryNumber }: { overview: ThreadOverview; lastEntryNumber: number }) {
   const { t } = useTranslation();
@@ -56,14 +57,6 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
       </>
     );
   }
-  if (!live) {
-    return (
-      <HostingRow>
-        <span>{where}</span>
-        {fork}
-      </HostingRow>
-    );
-  }
   if (request.open !== null) {
     return (
       <HostingRow>
@@ -76,7 +69,7 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
     <>
       <HostingRow>
         <span>{request.ended ? t("threads.header.notHandedOver", { host }) : where}</span>
-        {request.ended ? fork : null}
+        {request.ended || !live ? fork : null}
         {confirming ? null : takeOver}
       </HostingRow>
       {confirming ? <AskTheHost overview={overview} host={host} onAsked={(asked) => { setConfirming(false); request.asked(asked); }} onCancel={() => { setConfirming(false); }} /> : null}
@@ -108,7 +101,7 @@ function AskTheHost({ overview, host, onAsked, onCancel }: { overview: ThreadOve
             current={{ route: overview.settings.route, fallbackRoutes: overview.settings.fallback_routes ?? [], permissionProfile: overview.settings.permission_profile, connectorId: null, replyTools: overview.settings.reply_tools.dmw, hostPaysServerKeys: overview.settings.host_pays_server_keys ?? false }}
             submitLabel={t("threads.takeOver.ask", { host })}
             submitting={busy}
-            onSubmit={(choice) => { submit(async () => { onAsked(await askToTakeOver(overview.threadId, choice)); }); }}
+            onSubmit={(choice) => { submit(async () => { onAsked(await askToTakeOver(overview, choice)); }); }}
             onCancel={onCancel}
           />
         ) : (
@@ -125,7 +118,7 @@ function AskTheHost({ overview, host, onAsked, onCancel }: { overview: ThreadOve
 interface OwnRequest {
   /** Your request in this Thread while the host can still answer it; `null` without one. */
   readonly open: HostOffer | null;
-  /** A request you asked on this page ended without the hand-over: declined, withdrawn or unanswered. */
+  /** A request of yours ended without the hand-over: declined, withdrawn or unanswered. */
   readonly ended: boolean;
   readonly asked: (request: HostOffer) => void;
   readonly withdraw: () => void;
@@ -133,8 +126,8 @@ interface OwnRequest {
 
 /**
  * Your open request for the host role in this Thread, found again after a reload, and
- * watched until it ends: when the host approves, you host the Thread and this view goes;
- * when it expires, or the host declines, it has ended.
+ * followed until it ends, whether asked on this page or before: when the host approves, you
+ * host the Thread and this view goes; when it expires, or the host declines, it has ended.
  */
 function useOwnRequest(threadId: string): OwnRequest {
   const { currentUserId } = useThreadContext();
@@ -142,34 +135,40 @@ function useOwnRequest(threadId: string): OwnRequest {
   const { state: listing, refresh } = useLoad(load);
   // What you asked on this page, and the listing it is not in yet; a newer listing decides.
   const [asked, setAsked] = useState<{ readonly request: HostOffer; readonly before: readonly HostOffer[] | null } | null>(null);
-  const [now, setNow] = useState(() => Date.now());
+  // The request that ended without the hand-over, as the follow-up below found.
+  const [endedId, setEndedId] = useState<string | null>(null);
   const listed = listing.status === "loaded" ? listing.value : null;
   const mine = listed?.find((candidate) => candidate.state === "requested" && candidate.toUser === currentUserId) ?? null;
   const pending = mine ?? (asked !== null && listed === asked.before ? asked.request : null);
-  const open = pending !== null && Date.parse(pending.expiresAt) > now ? pending : null;
+  const open = pending !== null && pending.offerId !== endedId ? pending : null;
   useEffect(() => {
     if (open === null) return undefined;
-    const expiry = window.setTimeout(() => { setNow(Date.now()); }, Math.max(0, Date.parse(open.expiresAt) - Date.now()));
+    const followed = open.offerId;
+    const expiry = window.setTimeout(() => { setEndedId(followed); }, Math.max(0, Date.parse(open.expiresAt) - Date.now()));
     const answer = window.setInterval(() => {
-      if (!document.hidden) refresh();
+      if (document.hidden) return;
+      listThreadHostOffers(threadId).then((now) => {
+        if (!now.some((candidate) => candidate.offerId === followed)) setEndedId(followed);
+      }, () => undefined);
     }, ANSWER_POLL_MILLISECONDS);
     return () => {
       window.clearTimeout(expiry);
       window.clearInterval(answer);
     };
-  }, [open, refresh]);
+  }, [open, threadId]);
   return {
     open,
-    ended: asked !== null && open === null,
+    ended: endedId !== null && open === null,
     asked: (request) => {
       setAsked({ request, before: listed });
-      setNow(Date.now());
+      setEndedId(null);
       refresh();
     },
     withdraw: () => {
       if (open === null) return;
-      // Decided meanwhile (approved, declined or expired): the next listing says which.
-      withdrawHostOffer(open.offerId).then(refresh, refresh);
+      const followed = open.offerId;
+      // Decided meanwhile (approved, declined or expired): the follow-up finds out.
+      withdrawHostOffer(open.offerId).then(() => { setEndedId(followed); }, () => undefined);
     },
   };
 }

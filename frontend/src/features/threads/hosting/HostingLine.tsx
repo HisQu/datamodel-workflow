@@ -12,7 +12,7 @@ import { notifyThreadListChanged } from "../data/threadListEvents";
 import { routeLabel } from "../entries/routeLabels";
 import { useThreadContext } from "../page/threadPageContext";
 import AttachConnectorDialog from "./AttachConnectorDialog";
-import { chooseAutomaticHost, readLastHost, runOnOwnConnector, settleTakenOver } from "./automaticHosting";
+import { chooseAutomaticHost, readLastHost, runOnOwnConnector } from "./automaticHosting";
 import HostingRow from "./HostingRow";
 import { hostOfferDecided, openHostOffers, useHostOfferInbox } from "./incomingHostOffers";
 import { onlineConnectors } from "./routeChoices";
@@ -64,10 +64,6 @@ function OwnHosting({ overview, lastEntryNumber }: { overview: ThreadOverview; l
       window.clearInterval(timer);
     };
   }, [live, refresh]);
-  // You took it over by asking: set the route and profile you asked with, once.
-  useEffect(() => {
-    settleTakenOver(overview).catch(() => undefined);
-  }, [overview]);
   const [changing, setChanging] = useState(false);
   const { state: running, submit } = useSubmission();
   if (connectors.status !== "loaded") return null;

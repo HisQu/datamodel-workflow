@@ -147,6 +147,7 @@ async def request_host(thread_id: str, body: HostRequestBody, caller: Caller) ->
     request = await caller.threads.offers.request_host(
         thread.thread_id,
         connector_id=ConnectorId.parse(body.connector_id),
+        settings=body.settings,
         actor=caller.principal.user_id,
     )
     return HostOfferBody.of(request, caller.accounts.clock.now())

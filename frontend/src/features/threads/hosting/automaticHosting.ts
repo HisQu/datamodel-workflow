@@ -158,16 +158,14 @@ export async function takeOverAutomatically(offerId: string, thread: ThreadOverv
   return true;
 }
 
-/** What you asked to run with, by Thread, until the host approves: then you set it as the new host. */
-const askedWith = new Map<string, HostingChoice>();
-
 /**
- * Take over without an offer (F55): ask the host for their role, to run on `choice`. The
- * host approves with one click (T-9); unanswered, the request expires and you may fork.
+ * Take over without an offer (F55): ask the host for their role, to run on `choice`, with the
+ * settings the hosting form would set; the server sets them as yours once the host approves
+ * with one click (T-9). Unanswered, the request expires and you may fork.
  */
-export async function askToTakeOver(threadId: string, choice: HostingChoice): Promise<HostOffer> {
-  const request = await requestHostRole(threadId, choice.connectorId);
-  askedWith.set(threadId, choice);
+export async function askToTakeOver(thread: ThreadOverview, choice: HostingChoice): Promise<HostOffer> {
+  const request = await requestHostRole(thread.threadId, choice.connectorId, settingsWithChoice(thread.settings, choice) ?? thread.settings);
+  rememberHost(choice);
   return request;
 }
 
@@ -176,16 +174,5 @@ export async function askToTakeOverAutomatically(thread: ThreadOverview): Promis
   const connectors = await listConnectors();
   const host = chooseAutomaticHost(connectors, readLastHost());
   const choice = host === null ? null : await automaticChoice(thread, connectors, host);
-  return choice === null ? null : askToTakeOver(thread.threadId, choice);
-}
-
-/**
- * Once the host approved your request, you host the Thread: set the route and profile you
- * asked with, as the hosting form would. Nothing when you asked from another page load.
- */
-export async function settleTakenOver(thread: ThreadOverview): Promise<void> {
-  const choice = askedWith.get(thread.threadId);
-  if (choice === undefined || thread.state !== "live") return;
-  askedWith.delete(thread.threadId);
-  await applyHostingChoice(thread, choice);
+  return choice === null ? null : askToTakeOver(thread, choice);
 }

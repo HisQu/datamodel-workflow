@@ -6678,9 +6678,15 @@
       },
       "HostRequestBody": {
         "additionalProperties": false,
-        "description": "Ask for the host role (F55): the online connector of yours the Thread would run on.",
+        "description": "Ask for the host role (F55): the online connector of yours the Thread would run on, and\nthe settings it would run with once approved (left out: as they are).",
         "properties": {
-          "connector_id": {"title": "Connector Id", "type": "string"}
+          "connector_id": {"title": "Connector Id", "type": "string"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ThreadSettings"},
+              {"type": "null"}
+            ]
+          }
         },
         "required": ["connector_id"],
         "title": "HostRequestBody",

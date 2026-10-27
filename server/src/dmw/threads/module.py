@@ -408,7 +408,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         starts=starts,
         conversation=conversation,
         hosting=hosting,
-        offers=Offers(context, starts),
+        offers=Offers(context, starts, hosting),
         reads=reads,
         route_options=RouteOptions(context, capabilities),
         tool_support=ToolSupport(

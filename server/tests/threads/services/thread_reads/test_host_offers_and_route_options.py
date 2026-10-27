@@ -119,9 +119,10 @@ async def test_an_offer_is_listed_for_its_recipient_until_decided_or_expired(wor
 async def test_take_over_asks_the_host_who_approves_declines_or_lets_it_expire(
     world: World,
 ) -> None:
-    """F55: a participant asks for the host role of a live Thread; the request waits in the
-    host's inbox (Q-60), and the host's approval runs T-9's hand-off onto the asker's
-    connector. A saved Thread's host is away: the asker forks instead."""
+    """F55: a participant asks for the host role of an open Thread, saved or live; the request
+    waits in the host's inbox (Q-60), and the host's approval runs T-9's hand-off onto the
+    asker's connector, with the asker's settings. An approval on a log that moved on fails and
+    leaves the request to be approved again. A closed Thread is forked instead."""
     offers = world.threads.offers
     loaded = await world.threads.starts.start(
         project_id=world.project_id,
@@ -137,13 +138,16 @@ async def test_take_over_asks_the_host_who_approves_declines_or_lets_it_expire(
     asker_connector = ConnectorId.generate()
     world.identity.connectors[asker_connector] = asker
 
+    asked_with = world.settings().model_copy(update={"permission_profile": "asker-profile"})
+
     async def ask() -> StoredHostOffer:
-        return await offers.request_host(thread_id, connector_id=asker_connector, actor=asker)
+        return await offers.request_host(
+            thread_id, connector_id=asker_connector, settings=asked_with, actor=asker
+        )
 
     async with connected(world), connected(world, connector_id=asker_connector):
-        with pytest.raises(DmwError) as saved:
-            await ask()
-        assert saved.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION, "saved: fork instead"
+        on_saved = await ask()
+        await offers.withdraw(_key(on_saved), asker)
         await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
 
         declined = await ask()
@@ -164,10 +168,14 @@ async def test_take_over_asks_the_host_who_approves_declines_or_lets_it_expire(
 
         approved = await ask()
         overview = await world.threads.reads.overview(thread_id)
-        handed = await offers.approve(
-            _key(approved), expected_last_entry=overview.loaded.view.last_number, actor=world.host
-        )
+        last = overview.loaded.view.last_number
+        with pytest.raises(DmwError) as moved_on:
+            await offers.approve(_key(approved), expected_last_entry=last - 1, actor=world.host)
+        assert moved_on.value.code is ErrorCode.THREAD_LOG_CONFLICT
+        assert await _open_to(world, world.host) == [str(approved.offer_id)], "still to decide"
+        handed = await offers.approve(_key(approved), expected_last_entry=last, actor=world.host)
     assert handed.view.host == str(asker)
+    assert handed.view.settings.permission_profile == "asker-profile", "the asker's settings"
     assert await _open_to(world, world.host) == []
 
     # Unanswered, a request leaves the host's inbox at its expiry; the asker is offered a fork.
@@ -183,7 +191,7 @@ async def test_take_over_asks_the_host_who_approves_declines_or_lets_it_expire(
     async with connected(world), connected(world, connector_id=asker_connector):
         await world.threads.hosting.attach(other.thread.thread_id, world.connector_id, world.host)
         waiting = await offers.request_host(
-            other.thread.thread_id, connector_id=asker_connector, actor=asker
+            other.thread.thread_id, connector_id=asker_connector, settings=None, actor=asker
         )
     assert await _open_to(world, world.host) == [str(waiting.offer_id)]
     world.clock.advance(timedelta(minutes=10, seconds=1))

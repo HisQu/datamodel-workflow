@@ -252,9 +252,11 @@ class AcceptHostOfferBody(_Body):
 
 
 class HostRequestBody(_Body):
-    """Ask for the host role (F55): the online connector of yours the Thread would run on."""
+    """Ask for the host role (F55): the online connector of yours the Thread would run on, and
+    the settings it would run with once approved (left out: as they are)."""
 
     connector_id: str
+    settings: ThreadSettings | None = None
 
 
 class ApproveHostRequestBody(_Body):

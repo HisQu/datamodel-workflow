@@ -1,6 +1,7 @@
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson } from "../http/httpClient";
-import { readThreadEntry, type ThreadEntry } from "./liveMessages";
+import { readThreadEntry, type ThreadEntry, type ThreadSettings } from "./liveMessages";
+import { completeSettings } from "./threadsApi";
 import {
   decodeHostOffer,
   decodeHostOffers,
@@ -64,9 +65,12 @@ export function acceptHostOffer(offerId: string, connectorId: string, expectedLa
   });
 }
 
-/** Ask the host for their role (F55, Take over), to run the Thread on one of the user's online connectors. */
-export function requestHostRole(threadId: string, connectorId: string): Promise<HostOffer> {
-  const body = { connector_id: connectorId } satisfies ApiSchema<"HostRequestBody">;
+/**
+ * Ask the host for their role (F55, Take over), to run the Thread on one of the user's online
+ * connectors with `settings`, which the server sets as the new host's once approved.
+ */
+export function requestHostRole(threadId: string, connectorId: string, settings: ThreadSettings): Promise<HostOffer> {
+  const body = { connector_id: connectorId, settings: completeSettings(settings) } satisfies ApiSchema<"HostRequestBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/host-requests"), body: jsonBody(body), decodeResponse: decodeHostOffer });
 }
 

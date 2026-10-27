@@ -240,13 +240,16 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
   Acceptance is required because the agent will run on the recipient's PC, subscription
   and workspace. Offers can be declined, withdrawn or expire.
 - **Ask for the host role** (F55, "Take over"; Johannes, 27 Oct): a participant asks while
-  the Thread is live, naming the online connector of theirs it would run on. The request
-  waits in the host's inbox; the host approves with one click, and the same hand-off runs
-  on that connector (it must still be online), with the asker's confirmation shown before
-  they ask. The host may decline and the asker withdraw. Unanswered, it expires after
-  `host_request_lifetime_minutes`, and the asker is offered a fork instead; a saved Thread's
-  host is away, so there the asker forks straight away (Q-19: picking up "is a fork").
-  Asking again while a request is open returns that request.
+  the Thread is open, naming the online connector of theirs it would run on and the settings
+  it would run with. The request waits in the host's inbox; the host approves with one
+  click, the same hand-off runs on that connector (it must still be online), and the asker's
+  settings follow as the new host's change. The asker sees the confirmation before asking.
+  The host may decline and the asker withdraw. Unanswered, it expires after
+  `host_request_lifetime_minutes`, and the asker is offered a fork instead; on a saved
+  Thread, whose host may be away, the fork is offered at once beside asking (Q-19: picking up
+  "is a fork"). Asking again while a request is open returns that request. A hand-off whose
+  `host_changed` cannot be appended (the log moved on) undoes its decision, so the offer or
+  request can be decided again.
 - **Offer a fork:** the host appends `fork_offered`. The recipient forks at that entry in
   one action; their `fork_origin` names the offer.
 - Every turn records its connector and permission profile name (never local paths), so

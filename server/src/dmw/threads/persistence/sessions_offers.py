@@ -20,6 +20,7 @@ from dmw.threads.domain.lifecycles import (
     HostOfferEvent,
     HostOfferState,
 )
+from dmw.threads.domain.settings import ThreadSettings
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.turns import AgentSetupKind
 
@@ -157,6 +158,8 @@ class StoredHostOffer(StoredDocument):
     expires_at: datetime
     decided_at: datetime | None
     connector_id: uuid.UUID | None
+    settings: ThreadSettings | None = None
+    """A request's settings to run with once approved: the asker's route and profile (F55)."""
 
     def observed_state(self, now: datetime) -> HostOfferState:
         if self.stored_state in OPEN_HOST_OFFER_STATES and now >= self.expires_at:
@@ -241,6 +244,15 @@ class HostOfferRepository:
             limit=None,
         )
         return [StoredHostOffer.from_document(document) for document in found]
+
+    async def reopen(
+        self, offer_id: HostOfferId, *, decided: HostOfferState, source: HostOfferState
+    ) -> bool:
+        """Undo a decision whose hand-off could not be written, so it can be decided again."""
+        return await self._collection.update_one(
+            {"_id": offer_id.value, "stored_state": decided.value},
+            {"$set": {"stored_state": source.value, "decided_at": None}},
+        )
 
     async def requested_from(self, host: UserId, now: datetime) -> list[StoredHostOffer]:
         """Requests for `host`'s role that they can still approve, oldest first."""

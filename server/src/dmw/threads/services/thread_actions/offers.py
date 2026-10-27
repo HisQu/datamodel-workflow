@@ -6,9 +6,10 @@
   Thread live on the new connector; its first turn is `fresh`. Offers can be declined,
   withdrawn or expire (observed, as in module A).
 - **Ask for the host role (F55, "Take over"):** a participant asks while the Thread is
-  live, naming the online connector it will run on; the host approves with one click, and
-  the same hand-off runs. The host may decline, the asker withdraw; unanswered, it expires
-  soon, and the asker is offered a fork instead. One record and state machine for both
+  open, naming the online connector it will run on and the settings to run with; the host
+  approves with one click, the same hand-off runs, and the asker's settings follow as the
+  new host's. The host may decline, the asker withdraw; unanswered, it expires soon, and
+  the asker is offered a fork instead. One record and state machine for both
   ways: `from_user` gives the role, `to_user` takes it.
 - **Offer a fork:** the host appends `fork_offered`; the recipient forks at that entry in
   one action, and their `fork_origin` names the offer.
@@ -36,14 +37,17 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
 )
 from dmw.threads.persistence.sessions_offers import StoredHostOffer
+from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.thread_control import Hosting
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
@@ -58,11 +62,12 @@ class OpenHostOffer:
 
 @final
 class Offers:
-    __slots__ = ("_context", "_starts")
+    __slots__ = ("_context", "_hosting", "_starts")
 
-    def __init__(self, context: ServiceContext, starts: ThreadStarts) -> None:
+    def __init__(self, context: ServiceContext, starts: ThreadStarts, hosting: Hosting) -> None:
         self._context = context
         self._starts = starts
+        self._hosting = hosting
 
     async def offer_host(
         self, thread_id: ThreadId, to_user: UserId, actor: UserId
@@ -108,11 +113,17 @@ class Offers:
         )
 
     async def request_host(
-        self, thread_id: ThreadId, *, connector_id: ConnectorId, actor: UserId
+        self,
+        thread_id: ThreadId,
+        *,
+        connector_id: ConnectorId,
+        settings: ThreadSettings | None,
+        actor: UserId,
     ) -> StoredHostOffer:
-        """Ask the host for their role, to run the Thread on `connector_id`. The Thread must be
-        live: a saved one's host is away, so the asker forks instead. Asking again while a
-        request is open returns that request."""
+        """Ask the host for their role, to run the Thread on `connector_id` with `settings`
+        (`None`: as they are). Any open Thread: a saved one's host may still be around to
+        approve; the web app also offers a fork there. Asking again while a request is open
+        returns that request."""
         context = self._context
         loaded = await context.runner.load(thread_id)
         host = loaded.view.host
@@ -122,12 +133,15 @@ class Offers:
                 "You host this Thread already.",
                 details={"field": "thread_id"},
             )
-        if loaded.view.state is not ThreadState.LIVE:
+        if loaded.view.state is ThreadState.CLOSED:
             raise DmwError(
                 ErrorCode.ILLEGAL_STATE_TRANSITION,
-                "Its host is not running this Thread now; fork it to run it yourself.",
+                "The Thread is closed; fork it to carry on.",
                 details={"thread_id": str(thread_id), "state": loaded.view.state.value},
             )
+        if settings is not None:
+            check_preamble_method(settings.history_preamble)
+            await self._starts.check_references(loaded.thread.project_id, settings=settings)
         self._require_online(
             connector_id, actor, "Ask with one of your connectors while it is online."
         )
@@ -148,6 +162,7 @@ class Offers:
             expires_at=now + context.policy.host_request_lifetime,
             decided_at=None,
             connector_id=connector_id.value,
+            settings=settings,
         )
         await context.storage.offers.insert(request)
         return request
@@ -160,13 +175,24 @@ class Offers:
         offer = await self._offer(offer_id)
         if offer.from_user != actor.value or offer.connector_id is None:
             raise _offer_not_found(offer_id)
-        return await self._hand_off(
+        handed = await self._hand_off(
             offer,
             HostOfferEvent.APPROVE,
             connector_id=ConnectorId(offer.connector_id),
             expected_last_entry=expected_last_entry,
             actor=actor,
         )
+        if offer.settings is None or offer.settings == handed.view.settings:
+            return handed
+        # The asker's settings, as the new host's own change, on the log the hand-off left.
+        await self._hosting.change_settings(
+            handed.thread.thread_id,
+            expected_last_entry=handed.view.last_number,
+            settings=offer.settings,
+            bindings=handed.view.bindings,
+            actor=UserId(offer.to_user),
+        )
+        return await self._context.runner.load(handed.thread.thread_id)
 
     async def _hand_off(
         self,
@@ -177,9 +203,10 @@ class Offers:
         expected_last_entry: int,
         actor: UserId,
     ) -> LoadedThread:
-        """T-9's hand-off: the same host and no open turn, the taker's connector online; the
-        old host's sessions close, `host_changed` is appended on the log `actor` saw, and the
-        Thread is live on the taker's connector."""
+        """T-9's hand-off: the same host and no open turn, the taker's connector online;
+        `host_changed` is appended on the log `actor` saw, the old host's sessions close, and
+        the Thread is live on the taker's connector. If the append fails (the log moved on),
+        the decision is undone and the old host's sessions stay, so it can be decided again."""
         context = self._context
         loaded = await context.runner.load(self._thread_of(offer))
         if loaded.view.host != str(offer.from_user):
@@ -192,24 +219,31 @@ class Offers:
         THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.HAND_OFF_ACCEPTED)
         taker = UserId(offer.to_user)
         self._require_online(connector_id, taker, "The connector that would run it is not online.")
-        await self._decide(offer, event, connector_id)
+        source = offer.observed_state(context.now())
+        decided = await self._decide(offer, event, connector_id)
         previous_thread = loaded.thread.thread_id
+        try:
+            await context.log.append(
+                loaded.thread,
+                EntryDraft(
+                    author=user_author(actor),
+                    payload=HostChangedPayload(
+                        kind="host_changed",
+                        from_user=str(offer.from_user),
+                        to_user=str(taker),
+                        connector_id=str(connector_id),
+                        offer_id=str(offer.offer_id),
+                    ),
+                ),
+                expected_last=expected_last_entry,
+            )
+        except DmwError:
+            await context.storage.offers.reopen(
+                HostOfferId(offer.offer_id), decided=decided.stored_state, source=source
+            )
+            raise
         await context.require_hub().close_thread_sessions(
             previous_thread, AgentSessionCloseReason.HOST_CHANGED
-        )
-        await context.log.append(
-            loaded.thread,
-            EntryDraft(
-                author=user_author(actor),
-                payload=HostChangedPayload(
-                    kind="host_changed",
-                    from_user=str(offer.from_user),
-                    to_user=str(taker),
-                    connector_id=str(connector_id),
-                    offer_id=str(offer.offer_id),
-                ),
-            ),
-            expected_last=expected_last_entry,
         )
         await context.runner.advance(previous_thread)
         return await context.runner.load(previous_thread)
