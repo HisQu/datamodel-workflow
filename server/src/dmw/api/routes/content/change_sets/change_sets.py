@@ -1,8 +1,10 @@
 """Change sets of a project's content (content spec D-5, D-12, D-13).
 
 Proposing, committing, resubmitting, reopening and running checks need `propose_change`
-in the project; reading needs `read_project`. Review outcomes (approve, request changes,
-scrap, merge) are the review routes' (`reviews.py`, docs/components/reviews.md).
+in the project; reading needs `read_project`, as does reading the checks of a model version
+outside any change set (FR-MODEL-4), which sits here beside the check bodies. Review
+outcomes (approve, request changes, scrap, merge) are the review routes' (`reviews.py`,
+docs/components/reviews.md).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -19,6 +21,7 @@ from dmw.api.routes.content.change_sets.change_set_bodies import (
     ChangeSetCommitBody,
     ChangeSetProposalBody,
     ChangeSetViewBody,
+    CheckReportBody,
     CheckRunBody,
     TransitionBody,
 )
@@ -144,6 +147,27 @@ async def commit_item_edits(
 async def run_checks(change_set_id: str, caller: Caller) -> CheckRunBody:
     change_set, _ = await _permitted_change_set(change_set_id, caller, Action.PROPOSE_CHANGE)
     return CheckRunBody.of(await caller.content.project_change_sets.run_checks(change_set))
+
+
+@change_sets_router.get(
+    "/projects/{project_id}/content/ontology/checks",
+    summary="The model's checks of a model version: shapes, competency questions and "
+    "consistency, as a change set's base is checked",
+    responses=CONTENT_READ_RESPONSES,
+    tags=["ontology"],
+)
+async def read_model_version_checks(
+    project_id: str,
+    caller: Caller,
+    version: Annotated[
+        str | None, Query(description="Commit ID of the model version; the latest if none.")
+    ] = None,
+) -> CheckReportBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    model_version = await caller.model_version(project, version)
+    report = await caller.content.project_change_sets.model_version_checks(model_version)
+    return CheckReportBody.of_report(model_version, report)
 
 
 @change_sets_router.post(
