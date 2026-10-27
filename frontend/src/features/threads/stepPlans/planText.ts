@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { typesText } from "../../workflows/graph/nodeText";
 import type { DisabledReason, PlannedInput } from "../../../api/content/stepPlans";
 
 /** A step's name by its flat key, for a plan's wording. */
@@ -28,7 +29,7 @@ export function sourceNote(input: PlannedInput, t: TFunction, stepName: StepName
 export function reasonText(reason: DisabledReason, t: TFunction, labelOf: (input: string) => string): string {
   return t(`threads.plan.reasons.${reason.code}`, {
     input: reason.input === null ? "" : labelOf(reason.input),
-    kinds: reason.kinds.join(t("threads.current.inputs.or")),
+    kinds: typesText(reason.accepts, t),
   });
 }
 

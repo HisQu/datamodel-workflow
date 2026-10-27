@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { builtInToolName } from "../../../api/content/processDefinitions";
-import type { DataTypeRef } from "../../../api/content/workflowsApi";
+import { PROCESS_NAMESPACE, type DataTypeRef } from "../../../api/content/workflowsApi";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
@@ -77,8 +77,6 @@ export function kindsText(kinds: readonly ValueKind[], t: TFunction): string {
     t,
   );
 }
-
-const PROCESS_NAMESPACE = "https://w3id.org/hisqu/dmw/process#";
 
 /**
  * Data types in words (ADR-0032 D1): a core type by its word, a project's type by its

@@ -138,7 +138,15 @@ export interface ListedStepOutput {
   readonly produces: readonly DataTypeRef[];
 }
 
-function readTypeRef(value: unknown): DataTypeRef {
+/** The process vocabulary's namespace: the core data types are classes in it (ADR-0032 D1). */
+export const PROCESS_NAMESPACE = "https://w3id.org/hisqu/dmw/process#";
+
+/** A core data type's name, such as `Boolean`; `null` for a type a project or library defines. */
+export function coreTypeName(reference: DataTypeRef): string | null {
+  return reference.type.startsWith(PROCESS_NAMESPACE) ? reference.type.slice(PROCESS_NAMESPACE.length) : null;
+}
+
+export function readTypeRef(value: unknown): DataTypeRef {
   const reference = readObject(value, "data type");
   return {
     type: readString(reference, "type"),

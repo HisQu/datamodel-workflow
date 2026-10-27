@@ -1,20 +1,22 @@
+import { coreTypeName, type DataTypeRef } from "../../../api/content/workflowsApi";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 
 interface ValueEditorProps {
   label: string;
-  /** The input's kinds: a `boolean` is a checkbox, an `integer` or `number` a number field, anything else text. */
-  kinds: readonly string[];
+  /** The input's data types: a `Boolean` is a checkbox, an `Integer` or `Number` a number field, anything else text. */
+  accepts: readonly DataTypeRef[];
   value: unknown;
   disabled?: boolean;
   onChange: (value: string | number | boolean) => void;
 }
 
-/** One value for a step input. The server checks it against the input's kinds (ADR-0032 D7); this only picks the control. */
-export default function ValueEditor({ label, kinds, value, disabled = false, onChange }: ValueEditorProps) {
-  if (kinds.includes("boolean")) {
+/** One value for a step input. The server checks it against the input's types (ADR-0032 D7); this only picks the control. */
+export default function ValueEditor({ label, accepts, value, disabled = false, onChange }: ValueEditorProps) {
+  const names = accepts.filter((reference) => !reference.many).map(coreTypeName);
+  if (names.includes("Boolean")) {
     return <input type="checkbox" aria-label={label} checked={value === true} disabled={disabled} onChange={(event) => { onChange(event.target.checked); }} />;
   }
-  const numeric = kinds.includes("integer") || kinds.includes("number");
+  const numeric = names.includes("Integer") || names.includes("Number");
   return (
     <input
       aria-label={label}

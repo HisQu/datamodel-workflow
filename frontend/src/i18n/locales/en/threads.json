@@ -89,7 +89,6 @@
       "chooseFor": "Choose an item for {{name}}",
       "chooseSearch": "Find an item in the library",
       "optional": "optional",
-      "or": " or ",
       "required": "required",
       "reset": "Reset"
     },

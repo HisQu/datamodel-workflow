@@ -9,6 +9,8 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, cast
 
+from dmw.content.process.datatypes.type_model import core_types
+from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
     ValueSource,
@@ -41,13 +43,18 @@ if TYPE_CHECKING:
     from dmw.content.process.declarations.input_sources import StepPlan
     from dmw.content.process.steps import AgentStepDefinition
 
+TYPES: Final = core_types()
 PROMPT: Final = f"{ItemId.generate()}@{'b' * 40}"
 FEEDBACK: Final = InputDeclaration(
-    name="feedback", kinds=(ValueKind.TEXT,), required=True, label="Feedback", description=""
+    name="feedback",
+    accepts=(TypeRef.of_stored(ValueKind.TEXT),),
+    required=True,
+    label="Feedback",
+    description="",
 )
 NOTES: Final = InputDeclaration(
     name="annotations",
-    kinds=(ValueKind.TEXT,),
+    accepts=(TypeRef.of_stored(ValueKind.TEXT),),
     required=True,
     label="Notes",
     description="Notes nothing wires: the person gives them.",
@@ -86,7 +93,7 @@ def _plans(
     defaults: dict[str, JsonValue] | None = None,
 ) -> dict[str, StepPlan]:
     declarations = {step.key: step_declarations(step.definition, None) for step in flat.steps}
-    plans = step_plans(flat, declarations, defaults or {}, facts)
+    plans = step_plans(flat, declarations, defaults or {}, facts, types=TYPES)
     return {plan.key: plan for plan in plans}
 
 
@@ -185,7 +192,7 @@ def test_a_tool_steps_parameters_take_this_runs_values() -> None:
     inputs = step_declarations(step, tool.interface()).inputs
 
     def fitted(values: dict[str, JsonValue]) -> tuple[object, object, object]:
-        result = step_values(step, inputs, values, workflow_defaults={})
+        result = step_values(step, inputs, values, workflow_defaults={}, types=TYPES)
         problems = [(problem.code, problem.input) for problem in result.problems]
         return dict(result.values), dict(result.sources), problems
 
@@ -212,6 +219,7 @@ def test_a_run_waits_for_a_wired_step_that_has_not_run_and_then_takes_the_defaul
             inputs,
             {},
             workflow_defaults={"feedback": "Keep it short."},
+            types=TYPES,
             wires=CHAIN.steps[1].input_bindings,
             facts=facts,
         )
@@ -254,7 +262,7 @@ def test_a_start_value_by_an_exposed_inputs_destination_is_checked_as_that_input
             workflow=CHAIN.workflow,
             values=values,
         )
-        prepared = _prepared(entry, intent)
+        prepared = _prepared(entry, intent, TYPES)
         return [(reason.code, reason.input) for reason in prepared.readiness.reasons]
 
     assert reasons({"outline.annotations": 42}) == [(DisabledCode.INVALID_VALUE, "annotations")]
@@ -267,17 +275,22 @@ def test_a_reference_picked_for_an_item_input_is_given_and_text_stays_text() -> 
     item it names, so the plan counts it as given; where the input also takes text, the
     text is the value. Anything else that does not fit stays an invalid value."""
     item = InputDeclaration(
-        name="feedback", kinds=(ValueKind.ITEM,), required=True, label="Feedback", description=""
+        name="feedback",
+        accepts=(TypeRef.of_stored(ValueKind.ITEM),),
+        required=True,
+        label="Feedback",
+        description="",
     )
     reference = f"{ItemId.generate()}@{'d' * 40}"
     flat = _flat(("comment", _step(item), {}))
 
     picked = _plans(flat, WiringFacts(values={"comment.feedback": reference}))["comment"]
     assert (picked.reasons, picked.ready) == ((), True)
-    assert picked_reference(item, reference) == VersionRef.parse(reference)
+    assert picked.inputs[0].takes_item, "the web app offers the library picker (F38)"
+    assert picked_reference(item, reference, TYPES) == VersionRef.parse(reference)
 
-    either = item.model_copy(update={"kinds": (ValueKind.TEXT, ValueKind.ITEM)})
-    assert picked_reference(either, reference) is None
+    either = item.model_copy(update={"accepts": (TypeRef.of_stored(ValueKind.TEXT), *item.accepts)})
+    assert picked_reference(either, reference, TYPES) is None
 
     typed = _plans(flat, WiringFacts(values={"comment.feedback": "not a reference"}))["comment"]
     assert [reason.code for reason in typed.reasons] == [DisabledCode.INVALID_VALUE]

@@ -12,13 +12,13 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from dmw.content.public.process import (
     AskedInput,
-    DataKind,
     DisabledCode,
     DisabledReason,
     InputDeclaration,
     OutputDeclaration,
     PlannedInput,
     StepPlan,
+    TypeRef,
     ValueSource,
     WorkflowInputDeclaration,
 )
@@ -30,29 +30,23 @@ class Body(BaseModel):
 
 class DeclaredInputBody(Body):
     name: str
-    kinds: list[DataKind] = Field(description="One or more: it takes a value of any of them.")
+    accepts: list[TypeRef] = Field(
+        description="One or more data types: it takes a value of any of them."
+    )
     required: bool
     default: JsonValue = Field(description="The step's default; `null` if it has none.")
     label: str
     description: str
-    segment_type: str | None = Field(
-        default=None, description="With `segment`: the segment type it takes; `null`: any."
-    )
-    item_kind: str | None = Field(
-        default=None, description="With `item`: the item kind it takes; `null`: any."
-    )
 
     @classmethod
     def of(cls, declaration: InputDeclaration) -> Self:
         return cls(
             name=declaration.name,
-            kinds=list(declaration.kinds),
+            accepts=list(declaration.accepts),
             required=declaration.required,
             default=declaration.default,
             label=declaration.label,
             description=declaration.description,
-            segment_type=declaration.segment_type,
-            item_kind=None if declaration.item_kind is None else declaration.item_kind.value,
         )
 
 
@@ -71,25 +65,17 @@ class DeclaredWorkflowInputBody(DeclaredInputBody):
 
 class DeclaredOutputBody(Body):
     name: str
-    kind: DataKind
-    item_kinds: list[str] = Field(
-        default_factory=list,
-        description="With `item` or `change_set`: the item kinds it may hold; empty: any.",
-    )
+    produces: list[TypeRef] = Field(description="One or more data types: it gives one of them.")
 
     @classmethod
     def of(cls, declaration: OutputDeclaration) -> Self:
-        return cls(
-            name=declaration.name,
-            kind=declaration.kind,
-            item_kinds=[kind.value for kind in declaration.item_kinds],
-        )
+        return cls(name=declaration.name, produces=list(declaration.produces))
 
 
 class DisabledReasonBody(Body):
     code: DisabledCode
     input: str | None
-    kinds: list[DataKind]
+    accepts: list[TypeRef]
     source: ValueSource | None = Field(
         default=None, description="For `invalid_value`: where the value came from."
     )
@@ -97,7 +83,7 @@ class DisabledReasonBody(Body):
     @classmethod
     def of(cls, reason: DisabledReason) -> Self:
         return cls(
-            code=reason.code, input=reason.input, kinds=list(reason.kinds), source=reason.source
+            code=reason.code, input=reason.input, accepts=list(reason.accepts), source=reason.source
         )
 
 
@@ -121,6 +107,10 @@ class PlannedInputBody(DeclaredInputBody):
         description="A run's value can fill it: a tool parameter or a slot a placeholder or "
         "tool input reads. A binding takes the Thread's."
     )
+    takes_item: bool = Field(
+        description="It takes a value and one item version: a version reference picked from "
+        "the library fills it, and the server reads the item it names (F38)."
+    )
 
     @classmethod
     def of_planned(cls, planned: PlannedInput) -> Self:
@@ -132,6 +122,7 @@ class PlannedInputBody(DeclaredInputBody):
             value=planned.value,
             wired_from=None if wire is None else WireBody(step_key=wire[0], part=wire[1]),
             takes_value=planned.takes_value,
+            takes_item=planned.takes_item,
         )
 
 

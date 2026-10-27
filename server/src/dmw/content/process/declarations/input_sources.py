@@ -32,6 +32,7 @@ from dmw.content.process.declarations.fitting import (
     filled,
     is_context_input,
     picked_reference,
+    takes_one_item,
     value_fits,
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
@@ -50,7 +51,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.process.declarations.fitting import AvailableKind
+    from dmw.content.process.datatypes.type_model import TypeModel
+    from dmw.content.process.datatypes.type_refs import GivenType
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.declarations.step_declarations import StepDeclarations
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
@@ -75,8 +77,8 @@ class WiringFacts:
     settled: frozenset[str] = frozenset()
     """The flat keys of steps that ran or were skipped: a wire to one of them without an
     output gave nothing."""
-    available: tuple[AvailableKind, ...] = ()
-    """The kinds at hand: what the Thread is bound to, or what a start starts from."""
+    available: tuple[GivenType, ...] = ()
+    """What is at hand: what the Thread is bound to, or what a start starts from."""
     values: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
     """This run's values, by destination."""
     outputs: Mapping[Wire, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
@@ -103,6 +105,9 @@ class PlannedInput:
     takes_value: bool
     """A run's value can fill it: a tool parameter, or a slot a placeholder or a tool input
     reads. A binding takes the Thread's, and a slot only a ranking reads takes an entry."""
+    takes_item: bool = False
+    """It takes a value and one item version: a version reference picked from the library
+    fills it, and the run reads the item it names (F38, `picked_reference`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,10 +149,12 @@ def step_plans(
     declarations: Mapping[str, StepDeclarations],
     workflow_defaults: Mapping[str, JsonValue],
     facts: WiringFacts,
+    *,
+    types: TypeModel,
 ) -> tuple[StepPlan, ...]:
     """Every flat step's plan, in order. `declarations`: each step's by flat key;
     `workflow_defaults`: the Workflow's default by destination
-    (`workflow_defaults_by_destination`)."""
+    (`workflow_defaults_by_destination`); `types`: the closure's type model."""
     own: dict[str, StepPlan] = {}
     for step in flat.steps:
         found = declarations.get(step.key)
@@ -159,8 +166,9 @@ def step_plans(
             facts=facts,
             values=at_step(facts.values, step.key),
             workflow_defaults=at_step(workflow_defaults, step.key),
+            types=types,
         )
-    return tuple(replace(plan, asked=_asked(plan, own)) for plan in own.values())
+    return tuple(replace(plan, asked=_asked(plan, own, types)) for plan in own.values())
 
 
 def with_prompts(
@@ -186,15 +194,16 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
     facts: WiringFacts,
     values: Mapping[str, JsonValue],
     workflow_defaults: Mapping[str, JsonValue],
+    types: TypeModel,
 ) -> StepPlan:
     """One step's inputs and their sources. `values` and `workflow_defaults` by the step's
-    input name; `facts` for the wires and the context."""
+    input name; `facts` for the wires and the context; `types`, the closure's type model."""
     takes_values = value_inputs(definition)
     planned: list[PlannedInput] = []
     waits_for: list[str] = []
     reasons: list[DisabledReason] = []
     for declaration in inputs:
-        target = input_target(definition, declaration)
+        target = input_target(definition, declaration, types)
         name = declaration.name
         wire = wires.get(name) if target is InputTarget.SLOT else None
         default_source, default = default_of(workflow_defaults.get(name), declaration.default)
@@ -203,13 +212,23 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
         takes = target is InputTarget.PARAMETER or (
             target is InputTarget.SLOT and name in takes_values
         )
-        source, value = _source(declaration, target, wire, facts, values, takes=takes)
+        source, value = _source(declaration, target, wire, facts, values, takes=takes, types=types)
         if source is ValueSource.MISSING and takes:
             source, value = default_source, default
-        planned.append(PlannedInput(declaration, source, value, default, wire, takes_value=takes))
+        planned.append(
+            PlannedInput(
+                declaration,
+                source,
+                value,
+                default,
+                wire,
+                takes_value=takes,
+                takes_item=takes and takes_one_item(declaration, types),
+            )
+        )
         if source is ValueSource.WIRED_PENDING and wire is not None and wire[0] not in waits_for:
             waits_for.append(wire[0])
-        reason = _reason_of(declaration, source, value)
+        reason = _reason_of(declaration, source, value, types)
         if reason is not None:
             reasons.append(reason)
     return StepPlan(
@@ -230,6 +249,7 @@ def _source(  # noqa: PLR0913 - one input and everything that may fill it
     values: Mapping[str, JsonValue],
     *,
     takes: bool,
+    types: TypeModel,
 ) -> tuple[ValueSource, JsonValue]:
     """Where the value comes from before the defaults; `missing` lets a default apply."""
     if takes and declaration.name in values:
@@ -237,7 +257,7 @@ def _source(  # noqa: PLR0913 - one input and everything that may fill it
     if wire is not None and wire in facts.produced:
         return ValueSource.WIRED_OUTPUT, facts.outputs.get(wire)
     if target is InputTarget.BINDING:
-        found = filled(facts.available, declaration)
+        found = filled(facts.available, declaration, types)
         return (ValueSource.CONTEXT if found else ValueSource.MISSING), None
     if wire is not None and wire[0] != FORK_POINT_STEP and wire[0] not in facts.settled:
         return ValueSource.WIRED_PENDING, None
@@ -245,27 +265,29 @@ def _source(  # noqa: PLR0913 - one input and everything that may fill it
 
 
 def _reason_of(
-    declaration: InputDeclaration, source: ValueSource, value: JsonValue
+    declaration: InputDeclaration, source: ValueSource, value: JsonValue, types: TypeModel
 ) -> DisabledReason | None:
     if (
         source in GIVEN_SOURCES
-        and not value_fits(declaration, value)
-        and picked_reference(declaration, value) is None
+        and not value_fits(declaration, value, types)
+        and picked_reference(declaration, value, types) is None
     ):
         return DisabledReason(
-            DisabledCode.INVALID_VALUE, declaration.name, declaration.kinds, source
+            DisabledCode.INVALID_VALUE, declaration.name, declaration.accepts, source
         )
     if source is ValueSource.MISSING and declaration.required:
         code = (
             DisabledCode.MISSING_CONTEXT
-            if is_context_input(declaration)
+            if is_context_input(declaration, types)
             else DisabledCode.MISSING_INPUT
         )
-        return DisabledReason(code, declaration.name, declaration.kinds)
+        return DisabledReason(code, declaration.name, declaration.accepts)
     return None
 
 
-def _asked(plan: StepPlan, plans: Mapping[str, StepPlan]) -> tuple[AskedInput, ...]:
+def _asked(
+    plan: StepPlan, plans: Mapping[str, StepPlan], types: TypeModel
+) -> tuple[AskedInput, ...]:
     """The required inputs with no value of the steps `plan` waits for, and of the steps
     those wait for, in the order they are reached. Context inputs are the Thread's, so
     they are not asked at a step."""
@@ -285,7 +307,7 @@ def _asked(plan: StepPlan, plans: Mapping[str, StepPlan]) -> tuple[AskedInput, .
             for item in producer.inputs
             if item.source is ValueSource.MISSING
             and item.declaration.required
-            and not is_context_input(item.declaration)
+            and not is_context_input(item.declaration, types)
         )
         queue.extend(producer.waits_for)
     return tuple(asked)
@@ -333,6 +355,7 @@ def step_values(  # noqa: PLR0913 - the step and its values, then what fills the
     wires: Mapping[str, Wire] = _NO_WIRES,
     facts: WiringFacts = NOTHING_RAN,
     entries: frozenset[str] = frozenset(),
+    types: TypeModel,
 ) -> StepValues:
     """A step run's values against the step's declared inputs, by `plan_step`'s rules.
     Problems: a value for no input or for one no value fills, a value that does not fit,
@@ -341,26 +364,33 @@ def step_values(  # noqa: PLR0913 - the step and its values, then what fills the
     step's inputs (`workflow_defaults_at`). `wires` and `facts`: the step's wires and what
     has run, so a wired slot takes the output, waits while its step has not run (no value,
     no problem: reading it finds no output yet), and takes its default once its step ran
-    and gave nothing. `entries`: the slots a picked entry fills. Bindings are the
-    selectors' to read, so they are left out."""
+    and gave nothing. `entries`: the slots a picked entry fills; `types`, the closure's type
+    model. Bindings are the selectors' to read, so they are left out."""
     declared = {item.name: item for item in inputs}
     problems: list[DisabledReason] = []
     for name in values:
         declaration = declared.get(name)
         if declaration is None:
             problems.append(DisabledReason(DisabledCode.UNKNOWN_INPUT, name, ()))
-        elif not _takes_values(definition, declaration):
-            problems.append(DisabledReason(DisabledCode.NOT_A_VALUE_INPUT, name, declaration.kinds))
+        elif not _takes_values(definition, declaration, types):
+            problems.append(
+                DisabledReason(DisabledCode.NOT_A_VALUE_INPUT, name, declaration.accepts)
+            )
     plan = plan_step(
         "",
         definition,
-        tuple(item for item in inputs if input_target(definition, item) is not InputTarget.BINDING),
+        tuple(
+            item
+            for item in inputs
+            if input_target(definition, item, types) is not InputTarget.BINDING
+        ),
         wires=MappingProxyType({**wires, **dict.fromkeys(entries, _FILLED)}),
         facts=replace(facts, produced=facts.produced | {_FILLED}),
         values=MappingProxyType(
             {name: value for name, value in values.items() if name in declared}
         ),
         workflow_defaults=workflow_defaults,
+        types=types,
     )
     given = [item for item in plan.inputs if item.source in GIVEN_SOURCES]
     return StepValues(
@@ -370,8 +400,10 @@ def step_values(  # noqa: PLR0913 - the step and its values, then what fills the
     )
 
 
-def _takes_values(definition: StepDefinition, declaration: InputDeclaration) -> bool:
-    target = input_target(definition, declaration)
+def _takes_values(
+    definition: StepDefinition, declaration: InputDeclaration, types: TypeModel
+) -> bool:
+    target = input_target(definition, declaration, types)
     return target is InputTarget.PARAMETER or (
         target is InputTarget.SLOT and declaration.name in value_inputs(definition)
     )

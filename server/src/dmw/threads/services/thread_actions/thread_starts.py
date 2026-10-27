@@ -24,7 +24,7 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.preparation.preamble import check_preamble_method
-from dmw.threads.preparation.wiring_facts import available_kinds
+from dmw.threads.preparation.wiring_facts import available_types
 from dmw.threads.protocol.turns import TurnTools
 from dmw.threads.services.thread_actions.fork_planning import (
     ForkPlanning,
@@ -155,7 +155,7 @@ class ThreadStarts:
         preparation = await self._context.content.process_contracts.prepare(
             PrepareIntent(
                 version=CollectionVersionRef.parse(bindings.content_version),
-                available=available_kinds(bindings),
+                available=available_types(bindings),
                 wanted_output=None,
                 workflow=workflow,
                 values=values,
@@ -182,7 +182,7 @@ class ThreadStarts:
         return await self._context.content.process_contracts.start_values(
             CollectionVersionRef.parse(bindings.content_version),
             workflow,
-            available_kinds(bindings),
+            available_types(bindings),
             values,
         )
 

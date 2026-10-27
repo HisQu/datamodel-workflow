@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import { LibraryPicker } from "../../search";
+import { typesText } from "../../workflows/graph/nodeText";
 import Chip from "../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../ui/styles/chipStyles";
 import { shownValue, sourceNote, sourceText, type StepNameOf } from "./planText";
@@ -59,6 +60,8 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         const key = keyOf(input);
         const given = values?.[key];
         const editable = values !== null && input.takesValue && !FILLED_ELSEWHERE.has(input.source);
+        // Where items are picked, an item input takes the picker; one that also takes another type keeps its field.
+        const pickIn = editable && input.takesItem ? pickItemsIn : undefined;
         const note = given === undefined ? sourceNote(input, t, stepName) : null;
         const prefilled = input.value ?? (input.source === "wired_pending" ? null : input.default);
         return (
@@ -67,12 +70,12 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
               <span className="font-medium">{input.label}</span>
               <span className="app-text-muted text-xs">
                 {input.required ? t("threads.current.inputs.required") : t("threads.current.inputs.optional")}
-                {input.kinds.length === 0 ? null : ` · ${input.kinds.join(t("threads.current.inputs.or"))}`}
+                {input.accepts.length === 0 ? null : ` · ${typesText(input.accepts, t)}`}
               </span>
             </div>
-            {editable && pickItemsIn !== undefined && input.kinds.includes("item") ? (
+            {pickIn !== undefined ? (
               <LibraryPicker
-                projectId={pickItemsIn}
+                projectId={pickIn}
                 kinds={ITEM_KINDS}
                 buttonLabel={typeof given === "string" ? (pickedNames[given] ?? given) : t("threads.current.inputs.choose")}
                 buttonAccessibleName={t("threads.current.inputs.chooseFor", { name: input.label })}
@@ -83,10 +86,10 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
                 }}
               />
             ) : null}
-            {editable && (pickItemsIn === undefined || input.kinds.some((kind) => kind !== "item")) ? (
-              <ValueEditor label={input.label} kinds={input.kinds} value={given ?? prefilled} onChange={(value) => { onChange({ ...values, [key]: value }); }} />
+            {editable && !(pickIn !== undefined && input.accepts.length === 1) ? (
+              <ValueEditor label={input.label} accepts={input.accepts} value={given ?? prefilled} onChange={(value) => { onChange({ ...values, [key]: value }); }} />
             ) : editable ? null : prefilled === null ? null : typeof prefilled === "boolean" ? (
-              <ValueEditor label={input.label} kinds={input.kinds} value={prefilled} disabled={true} onChange={() => undefined} />
+              <ValueEditor label={input.label} accepts={input.accepts} value={prefilled} disabled={true} onChange={() => undefined} />
             ) : (
               <p className={VALUE_PREVIEW_CLASS}>{shownValue(prefilled)}</p>
             )}

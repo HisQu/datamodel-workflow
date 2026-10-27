@@ -352,7 +352,7 @@ def picked_reference(
     does not fit as given: the server reads the item it names before the step runs, and
     refuses one it cannot find (F38). A plan counts it as given; `None` for any other
     value."""
-    if not isinstance(value, str) or not _takes_one_item(declaration, types):
+    if not isinstance(value, str) or not takes_one_item(declaration, types):
         return None
     if value_fits(declaration, value, types):
         return None
@@ -362,7 +362,9 @@ def picked_reference(
         return None
 
 
-def _takes_one_item(declaration: InputDeclaration, types: TypeModel) -> bool:
+def takes_one_item(declaration: InputDeclaration, types: TypeModel) -> bool:
+    """Whether the input takes one item version: one of its types has the item base
+    (`ItemVersion`, or a class that extends it, such as a Workflow)."""
     return any(
         not reference.many
         and (base := types.base_of(reference.type)) is not None

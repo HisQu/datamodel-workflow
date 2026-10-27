@@ -21,6 +21,7 @@ const draftPlan = vi.fn<(values: Readonly<Record<string, unknown>>) => StepPlan 
 vi.mock("./useDraftStepPlan", () => ({ useDraftStepPlan: (_thread: string, _step: string | null, values: Readonly<Record<string, unknown>>) => draftPlan(values) }));
 vi.mock("../../prepare", () => ({ useThreadPreparation: () => ({ prepare: vi.fn() }), useHerePath: () => "/threads/thread-1", editIntent: vi.fn() }));
 
+const ITEM_VERSION = { type: "https://w3id.org/hisqu/dmw/process#ItemVersion", many: false, segmentType: null, holds: [] };
 const GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
 const overview = {
@@ -92,8 +93,8 @@ it("asks Update or Derive in the step's place when the step is to be edited (F33
 });
 
 it("lets a run's chosen item fill a required item input, so Run waits no longer and sends it (F38)", async () => {
-  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", kinds: ["item"], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true };
-  const plan: StepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", kinds: ["item"] }], inputs: [guide], asked: [], prompt: null };
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: true };
+  const plan: StepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", accepts: [ITEM_VERSION] }], inputs: [guide], asked: [], prompt: null };
   draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
   await show({ current: { stepKey: "extract", position: 1, state: "needsInput" }, plans: new Map([["extract", plan]]) });
   const button = (label: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);

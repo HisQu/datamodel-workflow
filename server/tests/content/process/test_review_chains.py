@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import WorkflowInputDeclaration
 from dmw.content.process.value_kinds import ValueKind
 from tests.content.process.test_process_item_checks import (
@@ -159,7 +160,7 @@ def test_a_required_slot_nothing_binds_is_valid_only_when_a_person_is_asked_for_
             "declared_inputs": (
                 WorkflowInputDeclaration(
                     name="annotations",
-                    kinds=(ValueKind.ANNOTATIONS,),
+                    accepts=(TypeRef.of_stored(ValueKind.ANNOTATIONS),),
                     required=True,
                     label="Annotations",
                     description="The fictional annotations a person brings.",

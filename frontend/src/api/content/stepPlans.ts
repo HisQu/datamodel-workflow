@@ -1,4 +1,5 @@
 import { enumMembers, type ApiSchema } from "../apiSchema";
+import { readTypeRef, type DataTypeRef } from "./workflowsApi";
 import { JsonContractError, readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 
 /**
@@ -34,14 +35,16 @@ export interface DisabledReason {
   readonly code: DisabledCode;
   /** The input it concerns: a name, or a destination `<step key>.<input>`; `null` for the Workflow. */
   readonly input: string | null;
-  readonly kinds: readonly string[];
+  /** The data types of the input it concerns. */
+  readonly accepts: readonly DataTypeRef[];
 }
 
 export interface PlannedInput {
   readonly name: string;
   readonly label: string;
   readonly description: string;
-  readonly kinds: readonly string[];
+  /** The data types it accepts: a value of any of them (ADR-0032 D1). */
+  readonly accepts: readonly DataTypeRef[];
   readonly required: boolean;
   readonly source: ValueSource;
   /** The value from its source, a wired step's output as a preview; `null` from the context, a pending wire, or when missing. */
@@ -52,6 +55,8 @@ export interface PlannedInput {
   readonly wiredFrom: { readonly stepKey: string; readonly part: string } | null;
   /** A run's value can fill it. */
   readonly takesValue: boolean;
+  /** It takes one library item: a reference picked from the library fills it, and the server reads the item (F38). */
+  readonly takesItem: boolean;
 }
 
 /** A required input of a step this one waits for, asked here: its value goes to `stepKey`. */
@@ -129,7 +134,7 @@ function readReason(value: unknown): DisabledReason {
   return {
     code: readOneOf(object, "code", DISABLED_CODES),
     input: readNullableString(object, "input"),
-    kinds: readArray(object["kinds"], "kinds", (item) => readText(item, "kinds")),
+    accepts: readArray(object["accepts"], "accepted types", readTypeRef),
   };
 }
 
@@ -140,13 +145,14 @@ function readPlannedInput(object: JsonObject): PlannedInput {
     name: readString(object, "name"),
     label: readString(object, "label"),
     description: readString(object, "description"),
-    kinds: readArray(object["kinds"], "kinds", (item) => readText(item, "kinds")),
+    accepts: readArray(object["accepts"], "accepted types", readTypeRef),
     required: readBoolean(object, "required"),
     source: readOneOf(object, "value_source", VALUE_SOURCES),
     value: object["value"] ?? null,
     default: object["default"] ?? null,
     wiredFrom: wire === null ? null : { stepKey: readString(wire, "step_key"), part: readString(wire, "part") },
     takesValue: object["takes_value"] === undefined ? true : readBoolean(object, "takes_value"),
+    takesItem: object["takes_item"] === undefined ? false : readBoolean(object, "takes_item"),
   };
 }
 

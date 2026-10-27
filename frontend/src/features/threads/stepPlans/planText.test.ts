@@ -10,13 +10,14 @@ function input(changes: Partial<PlannedInput>): PlannedInput {
     name: "feedback",
     label: "Feedback",
     description: "",
-    kinds: ["text"],
+    accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Text", many: false, segmentType: null, holds: [] }],
     required: true,
     source: "missing",
     value: null,
     default: null,
     wiredFrom: null,
     takesValue: true,
+    takesItem: false,
     ...changes,
   };
 }

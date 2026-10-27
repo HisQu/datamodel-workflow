@@ -244,7 +244,7 @@ class ProcessContractService:
         self,
         version: CollectionVersionRef,
         workflow: VersionRef,
-        available: tuple[AvailableKind, ...],
+        available: tuple[GivenType, ...],
         values: Mapping[str, JsonValue],
     ) -> Mapping[str, JsonValue]:
         """A start's values by destination (`<flat step key>.<input>`), checked as
@@ -259,6 +259,7 @@ class ProcessContractService:
             values=values,
         )
         (prepared,) = (await self.prepare(intent)).workflows
+        types = await self.type_model(version)
         exposed = {item.name: item for item in prepared.entry.declarations.inputs}
         by_name, by_destination = _by_name_and_destination(
             prepared.entry.declarations.inputs, values
@@ -272,9 +273,9 @@ class ProcessContractService:
             )
         ]
         problems.extend(
-            DisabledReason(DisabledCode.NOT_A_VALUE_INPUT, name, exposed[name].kinds)
+            DisabledReason(DisabledCode.NOT_A_VALUE_INPUT, name, exposed[name].accepts)
             for name in by_name
-            if name in exposed and is_context_input(exposed[name])
+            if name in exposed and is_context_input(exposed[name], types)
         )
         if problems:
             raise DmwError(
@@ -301,6 +302,7 @@ class ProcessContractService:
     ) -> tuple[StepPlan, ...]:
         """Each step's plan, pins resolved as a run at `version`, with what has run
         (`facts`): the one answer a Thread's current and upcoming steps render."""
+        types = await self.type_model(version)
 
         def plan() -> tuple[StepPlan, ...]:
             searched = searched_modules(self._context, version)
@@ -312,6 +314,7 @@ class ProcessContractService:
                 flat_step_declarations(self._context, searched, flat),
                 workflow_defaults_by_destination(flat, read),
                 facts,
+                types=types,
             )
             return with_prompts(plans, flat, read)
 
