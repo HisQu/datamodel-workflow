@@ -923,6 +923,14 @@ variants allow AND across a document's subentries.
   money (no fee self-managed) but not for memory: the Java process alone takes about 900 MiB. The
   default stays light; the fast, complete engine is one switch away.
 
+**Changed by Johannes (27 Oct, night).** The configurability stays, with one change: **MongoDB
+Search (Simeon's version, `$search` with `mongot`) is the default.** An option added to the start
+command selects the light version, SQLite FTS5, instead. Later, other features may join a "light
+operation mode" for DMW, bundled with SQLite's reduced feature set. This is his choice over the
+native, memory-light preference for this one component: the default costs about 0.9 GiB more
+memory and runs Java; the light mode keeps the native path.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#simeons-search-as-the-default-sqlite-as-the-light-mode-f31)
+
 **Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F32 · The connector: onboarding, a visible state, and cloud models only with permission

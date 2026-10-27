@@ -453,3 +453,11 @@ On "Still open: only the search engine. The benchmark is still running … I'll 
 numbers. Once you've chosen, I'll pass that on as well.":
 
 > And you can handle that with your subagent and make sa decision i trust you
+
+## Simeon's search as the default, SQLite as the light mode (F31)
+
+On the companion's decision "SQLite stays the default … MongoDB Search becomes an optional second
+engine, which each installation can switch on":
+
+> Just propagate this configurability to the orchestrator with one change, we use simeons version as default with options to add to the command to get the light version instead
+> We can later check for other features for light operation mode for the DMW to bundle with the reduced features set of sqlite
