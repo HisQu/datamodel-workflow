@@ -32,7 +32,12 @@ from dmw.kernel.ids import ThreadId, TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
-from dmw.threads.domain.entries import MessagePayload, ThreadStartedPayload
+from dmw.threads.domain.entries import (
+    MessagePayload,
+    SettingsChangedPayload,
+    ThreadStartedPayload,
+    WorkflowEventPayload,
+)
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.recording_mapping import (
@@ -465,14 +470,20 @@ def _recorded_change_set_heads(recording: RecordedThread) -> dict[str, str]:
 
 
 def _caller_named(entries: tuple[ThreadEntry, ...]) -> frozenset[str]:
-    """The versions a participant named, as a live Thread checks them on start and request
-    (M-3): the Workflow, the agent instructions and each ad hoc step (a step turn without a
-    step key)."""
-    started = started_payload(entries)
-    named = {started.workflow, started.settings.agent_instructions}
-    named.update(
-        entry.payload.step
-        for entry in entries
-        if isinstance(entry.payload, TurnRequestedPayload) and entry.payload.step_key is None
-    )
+    """The versions a participant named, each where a live Thread checks it (M-3): the
+    Workflow and agent instructions it starts with, agent instructions a settings change
+    names, a Workflow attached later, and each ad hoc step (a step turn without a step key)."""
+    named: set[str | None] = set()
+    for entry in entries:
+        match entry.payload:
+            case ThreadStartedPayload(workflow=workflow, settings=settings):
+                named.update((workflow, settings.agent_instructions))
+            case SettingsChangedPayload(settings=settings):
+                named.add(settings.agent_instructions)
+            case WorkflowEventPayload(workflow=workflow):
+                named.add(workflow)
+            case TurnRequestedPayload(step_key=None, step=step):
+                named.add(step)
+            case _:
+                pass
     return frozenset(text for text in named if text is not None)

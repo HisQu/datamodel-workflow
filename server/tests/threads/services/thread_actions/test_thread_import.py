@@ -222,8 +222,9 @@ async def test_what_a_caller_names_or_prose_mentions_passes_the_reference_scope(
     world: World,
 ) -> None:
     """Only a definition's structured pins that resolve count as the run's (JD-2): a
-    version a caller names, such as agent instructions, passes the scope even when the
-    Workflow pins it, and a version its prose mentions is no pin."""
+    version a caller names, such as agent instructions at the start or in a later settings
+    change, passes the scope even when the Workflow pins it, and a version its prose
+    mentions is no pin."""
     bogus = f"{ItemId.generate()}@{'1' * 40}"
     recorded, step = await _library_run(world, description=f"Formerly {bogus}.")
     recording = await _recording(world, recorded)
@@ -231,15 +232,30 @@ async def test_what_a_caller_names_or_prose_mentions_passes_the_reference_scope(
     assert isinstance(settings, dict)
     instructed = _started_with(recording, settings=settings | {"agent_instructions": step})
     titled = _started_with(recording, title=bogus)
+    first, last = recording.entries[0], recording.entries[-1]
+    change = {
+        "kind": "settings_changed",
+        "settings": settings | {"agent_instructions": step},
+        "bindings": first.payload["bindings"],
+        "previous_entry": 1,
+    }
+    changed = recording.model_copy(
+        update={
+            "entries": (
+                *recording.entries,
+                last.model_copy(update={"number": last.number + 1, "payload": change}),
+            )
+        }
+    )
 
     unresolved = []
-    for edited in (instructed, titled):
+    for edited in (instructed, changed, titled):
         with pytest.raises(DmwError) as refused:
             await world.threads.imports.import_recording(_request(world, recorded, edited))
         assert refused.value.code is ErrorCode.INVALID_VALUE
         unresolved.append(refused.value.details["unresolved"])
 
-    assert unresolved == [[step], [bogus]]
+    assert unresolved == [[step], [step], [bogus]]
 
 
 async def test_a_version_the_project_lacks_is_refused_before_anything_is_written(
