@@ -12,7 +12,7 @@ export type LibraryFilter =
 export interface LibrarySearch {
   readonly query: string;
   readonly setQuery: (query: string) => void;
-  /** The kinds searched; empty for every kind. */
+  /** The kinds searched, at least one; the server searches any kind named. */
   readonly kinds: readonly ItemKind[];
   /** `null` for everything `kinds` allows. */
   readonly filter: LibraryFilter | null;
@@ -31,13 +31,14 @@ const NO_ITEMS: readonly LibrarySearchItem[] = [];
  * The library's one search (F38, P6): DMW's search syntax over names, descriptions and
  * content, for the kinds a place takes, narrowed by kind or by an artifact's content type.
  * It reads `main` only, as the server's library search does. Nothing loads until `enabled`.
- * `kinds` must keep its identity between renders (a constant), as it keys the request.
+ * `kinds` names at least one kind and keeps its identity between renders (a constant), as
+ * it keys the request.
  */
 export function useLibrarySearch(projectId: string, kinds: readonly ItemKind[], enabled: boolean): LibrarySearch {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<LibraryFilter | null>(null);
   const searched = useQueryAfterTypingPause(query);
-  const searchesArtifacts = kinds.length === 0 || kinds.includes("artifact");
+  const searchesArtifacts = kinds.includes("artifact");
   const typeListing = useLoad(useCallback(
     (signal: AbortSignal) => enabled && searchesArtifacts
       ? searchLibrary(projectId, { query: "", kinds: ["artifact"], contentTypes: [], limit: LIBRARY_SEARCH_LIMIT }, signal)

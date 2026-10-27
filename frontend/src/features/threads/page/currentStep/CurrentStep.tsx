@@ -70,8 +70,9 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const step = current === null ? undefined : focus.steps.get(current.stepKey);
   const summary = step?.step ?? null;
   const inputs = step === undefined ? [] : inputsOfStep(step, { threadHasSubject: overview.bindings.subject !== null, progressOf: (key) => progress[key] });
-  // An input given a value for this run no longer waits.
+  // An input given a value for this run no longer waits; a step waits until such values cover all it lacks.
   const missing = missingInputs(inputs).filter((input) => runValues[input.name] === undefined);
+  const waitsForInput = current?.state === "needsInput" && (missing.length > 0 || Object.keys(runValues).length === 0);
   const busy = runner.state.status === "submitting" || openTurn !== null;
   const mayRun = mayWrite && overview.state === "live";
   const changedValues = Object.keys(runValues).length > 0;
@@ -158,7 +159,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
             <StepInputsList inputs={inputs} runValues={summary?.kind === "agent" && mayRun ? runValues : null} onRunValuesChange={(values) => { setDraft({ forStep: current.stepKey, values }); }} />
           )}
           {changedValues ? <DefaultScopeChoice onNewStepVersion={editStep} /> : null}
-          {current.state === "needsInput" ? (
+          {waitsForInput ? (
             <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.needs", { inputs: missing.map((input) => input.name).join(", ") })}</p>
           ) : null}
           {(current.state === "ready" || current.state === "needsInput" || current.state === "failed") && !mayRun ? (
@@ -169,7 +170,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
               {current.state === "failed" ? (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
               ) : (
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput"} onClick={() => { run(current.stepKey); }}>
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || waitsForInput} onClick={() => { run(current.stepKey); }}>
                   {t("threads.current.run", { step: stepName(current.stepKey) })}
                 </AppButton>
               )}

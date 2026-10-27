@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ITEM_KINDS, type ItemKind } from "../../../api/content/reviewDecoders";
+import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import Field from "../../../ui/forms/Field";
 import { classNames } from "../../../ui/styles/classNames";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
@@ -17,8 +17,7 @@ interface LibrarySearchControlsProps {
 /** The library search's query and its filter by kind or artifact type. The library search has fuzzy words in every mode. */
 export default function LibrarySearchControls({ search, label, combobox }: LibrarySearchControlsProps) {
   const { t } = useTranslation();
-  const kinds: readonly ItemKind[] = search.kinds.length === 0 ? ITEM_KINDS : search.kinds;
-  const offersKinds = kinds.length > 1;
+  const offersKinds = search.kinds.length > 1;
   const offersTypes = search.contentTypes.length > 0;
   return (
     <div className="space-y-2">
@@ -35,7 +34,7 @@ export default function LibrarySearchControls({ search, label, combobox }: Libra
               <option value="">{t("search.library.everything")}</option>
               {offersKinds ? (
                 <optgroup label={t("search.library.kinds")}>
-                  {kinds.map((kind) => <option key={kind} value={`kind:${kind}`}>{t(`reviews.kinds.${kind}`)}</option>)}
+                  {search.kinds.map((kind) => <option key={kind} value={`kind:${kind}`}>{t(`reviews.kinds.${kind}`)}</option>)}
                 </optgroup>
               ) : null}
               {offersTypes ? (

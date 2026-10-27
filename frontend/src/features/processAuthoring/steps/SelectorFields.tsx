@@ -6,7 +6,7 @@ import { decodeSelector, type ItemSelector, type Selector } from "../../../api/c
 import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import { readableJsonText } from "../../../shared/formatting/readableJson";
 import { itemIdOf } from "../../../api/content/processDefinitions";
-import type { ItemKind } from "../../../api/content/reviewDecoders";
+import { ITEM_KINDS, type ItemKind } from "../../../api/content/reviewDecoders";
 import { LibraryPicker } from "../../search";
 import { listedItem, type AuthoringOptions } from "../draft/authoringOptions";
 import { itemSelectorOf, selectedItemId } from "./selectorChoices";
@@ -23,7 +23,7 @@ export default function SelectorFields({ selector, options, onChange, label }: {
   switch (selector.kind) {
     case "earlier_results": return null;
     case "item":
-      return <ItemChoice label={t("authoring.selector.item", { name: label })} selector={selector.item} kinds={ANY_KIND} options={options} onChange={(item) => { onChange({ ...selector, item }); }} />;
+      return <ItemChoice label={t("authoring.selector.item", { name: label })} selector={selector.item} kinds={ITEM_KINDS} options={options} onChange={(item) => { onChange({ ...selector, item }); }} />;
     case "label_list":
       return (
         <div className="flex flex-wrap items-center gap-3">
@@ -124,7 +124,6 @@ function SubjectTextFields({ selector, onChange, label }: { selector: ApiSchema<
   );
 }
 
-const ANY_KIND: readonly ItemKind[] = [];
 const LABEL_LISTS: readonly ItemKind[] = ["label_list"];
 
 /**

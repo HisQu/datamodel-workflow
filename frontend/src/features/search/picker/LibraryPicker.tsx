@@ -11,11 +11,12 @@ import { nextSuggestionIndex, suggestionOptionId } from "../../../ui/forms/sugge
 import DropdownPopover from "../../../ui/overlays/DropdownPopover";
 import LibraryHitDetail from "../library/LibraryHitDetail";
 import LibrarySearchControls from "../library/LibrarySearchControls";
+import { sideWithRoom } from "./pickerSide";
 import { useLibrarySearch } from "../library/useLibrarySearch";
 
 interface LibraryPickerProps {
   projectId: string;
-  /** The kinds this place takes; empty for every kind. A constant: it keys the search. */
+  /** The kinds this place takes, at least one. A constant: it keys the search. */
   kinds: readonly ItemKind[];
   /** The button's text: what to do, or the item chosen so far. */
   buttonLabel: string;
@@ -25,8 +26,6 @@ interface LibraryPickerProps {
   searchLabel: string;
   onPick: (item: LibrarySearchItem) => void;
   disabled?: boolean;
-  /** Which side of the button the panel opens: below it, or above it near the foot of a page. */
-  opens?: "below" | "above";
   align?: "left" | "right";
 }
 
@@ -38,8 +37,9 @@ interface LibraryPickerProps {
  * and Down move, Enter takes, Escape closes; a click outside closes it too. Nothing is chosen
  * until an item is taken. It reads the server's library search only.
  */
-export default function LibraryPicker({ projectId, kinds, buttonLabel, buttonAccessibleName, searchLabel, onPick, disabled = false, opens = "below", align = "left" }: LibraryPickerProps) {
+export default function LibraryPicker({ projectId, kinds, buttonLabel, buttonAccessibleName, searchLabel, onPick, disabled = false, align = "left" }: LibraryPickerProps) {
   const [open, setOpen] = useState(false);
+  const [side, setSide] = useState<"below" | "above">("below");
   const panelId = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -63,11 +63,15 @@ export default function LibraryPicker({ projectId, kinds, buttonLabel, buttonAcc
         aria-controls={open ? panelId : undefined}
         aria-label={buttonAccessibleName}
         disabled={disabled}
-        onClick={() => { setOpen((current) => !current); }}
+        onClick={() => {
+          const box = anchor.current?.getBoundingClientRect();
+          setSide(box === undefined ? "below" : sideWithRoom(box.top, box.bottom, window.innerHeight));
+          setOpen((current) => !current);
+        }}
       >
         {buttonLabel}
       </AppButton>
-      <DropdownPopover open={open} align={align} width="lg" side={opens}>
+      <DropdownPopover open={open} align={align} width="lg" side={side}>
         <div id={panelId} role="group" aria-label={searchLabel} className="space-y-2 p-2">
           <PickerPanel projectId={projectId} kinds={kinds} searchLabel={searchLabel} onPick={(item) => { onPick(item); close(); }} onClose={close} />
         </div>
@@ -77,6 +81,7 @@ export default function LibraryPicker({ projectId, kinds, buttonLabel, buttonAcc
 }
 
 const NO_ITEMS: readonly LibrarySearchItem[] = [];
+
 
 /** The panel's content, mounted while open: each opening starts a fresh search. */
 function PickerPanel({ projectId, kinds, searchLabel, onPick, onClose }: { projectId: string; kinds: readonly ItemKind[]; searchLabel: string; onPick: (item: LibrarySearchItem) => void; onClose: () => void }) {
@@ -142,7 +147,7 @@ function PickerRow({ item, showsKind }: { item: LibrarySearchItem; showsKind: bo
         <span className="min-w-0 truncate font-medium">{item.name}</span>
         {showsKind ? <Chip size="compact">{t(`reviews.kinds.${item.kind}`)}</Chip> : null}
       </span>
-      <span className="flex min-w-0 flex-wrap items-center gap-1 text-xs">
+      <span className="flex min-w-0 flex-wrap items-center gap-1 break-all text-xs">
         <LibraryHitDetail item={item} />
       </span>
     </span>

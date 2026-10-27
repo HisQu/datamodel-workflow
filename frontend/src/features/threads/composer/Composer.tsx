@@ -144,7 +144,6 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
           kinds={ADDABLE_KINDS}
           buttonLabel={t("threads.composer.add")}
           searchLabel={t("threads.composer.addSearch")}
-          opens="above"
           align="right"
           onPick={(item) => {
             const inserted = insertReferenceAt(text, caret, item.reference);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ItemKind } from "../../../../api/content/reviewDecoders";
+import { ITEM_KINDS } from "../../../../api/content/reviewDecoders";
 import { LibraryPicker } from "../../../search";
 import Chip from "../../../../ui/feedback/Chip";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../../ui/styles/formStyles";
@@ -20,7 +20,9 @@ interface StepInputsListProps {
 /**
  * The current step's inputs (F33, R-5): each with its label, kinds, whether it is required,
  * and where its value comes from. A scalar step setting can be changed for this run, and an
- * item input nothing fills takes an item chosen with the library picker (F38); the change
+ * item input nothing fills takes an item chosen with the library picker (F38), of any kind,
+ * as a slot names its value kind, not the item's; the server reads the item the reference
+ * names (`fitted_values`). The change
  * shows as such and resets. Input values on step runs are ADR-0032's, built provisionally,
  * awaiting acceptance.
  */
@@ -59,7 +61,7 @@ export default function StepInputsList({ inputs, runValues, onRunValuesChange }:
               {runValues !== null && takesItem(input) ? (
                 <LibraryPicker
                   projectId={overview.projectId}
-                  kinds={ANY_KIND}
+                  kinds={ITEM_KINDS}
                   buttonLabel={typeof changed === "string" ? (chosenNames[changed] ?? changed) : t("threads.current.inputs.choose")}
                   buttonAccessibleName={t("threads.current.inputs.chooseFor", { name: input.name })}
                   searchLabel={t("threads.current.inputs.chooseSearch")}
@@ -115,8 +117,6 @@ function SourceLabel({ source }: { source: InputSource }) {
   }
 }
 
-/** The library picker serves every item kind: a slot names its value kind, not the item's. */
-const ANY_KIND: readonly ItemKind[] = [];
 
 /** An input that takes one library item and that nothing else fills (ADR-0032 D1 `item`). */
 function takesItem(input: StepInput): boolean {

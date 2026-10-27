@@ -11,8 +11,13 @@ import type { StepFocusView } from "./useStepFocus";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
 vi.mock("../../../versions/workflowEdit/WorkflowEditButtons", () => ({ default: () => "update-or-derive" }));
+vi.mock("../../../search", () => ({
+  LibraryPicker: ({ onPick }: { onPick: (item: { reference: string; name: string }) => void }) =>
+    createElement("button", { type: "button", onClick: () => { onPick({ reference: GUIDE, name: "Fictional guide" }); } }, "pick-an-item"),
+}));
 vi.mock("../../prepare", () => ({ useThreadPreparation: () => ({ prepare: vi.fn() }), useHerePath: () => "/threads/thread-1", editIntent: vi.fn() }));
 
+const GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
 const overview = {
   workflow: "workflow@1",
@@ -79,4 +84,17 @@ it("asks Update or Derive in the step's place when the step is to be edited (F33
   await act(async () => { [...container.querySelectorAll("button")].find((button) => button.textContent === "threads.current.edit")?.click(); await Promise.resolve(); });
   expect(container.textContent).toContain("threads.current.editQuestion");
   expect(container.textContent).toContain("update-or-derive");
+});
+
+it("lets a run's chosen item fill a required item input, so Run waits no longer and sends it (F38)", async () => {
+  const definition = { kind: "agent", inputs: { guide: { accepts: ["item"], required: true } } };
+  const step = { kind: "step", stepKey: "extract", progressKey: "extract", inWorkflow: "workflow@1", bindings: {}, producers: {}, step: { reference: "extract@1", name: "Extract", description: "", kind: "agent", tool: null, selectorReads: [], proposes: null, definition } };
+  await show({ current: { stepKey: "extract", position: 1, state: "needsInput" }, steps: new Map([["extract", step as never]]) });
+  const button = (label: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
+  expect(button("threads.current.run")?.disabled).toBe(true);
+  await act(async () => { button("pick-an-item")?.click(); await Promise.resolve(); });
+  expect(button("threads.current.run")?.disabled).toBe(false);
+  expect(container.textContent).not.toContain("threads.current.needs");
+  await act(async () => { button("threads.current.run")?.click(); await Promise.resolve(); });
+  expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", { guide: GUIDE });
 });
