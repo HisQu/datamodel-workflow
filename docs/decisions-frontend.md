@@ -1322,6 +1322,11 @@ automatically; no separate guide button.
 refuses its signature afterwards (`connector_revoked`, `docs/components/accounts.md:31`, `:83-84`,
 `:121`). Nothing is kept to reconnect it; it has to be paired again with a new code.
 
+**Added (27 Oct, demo round).** The box "What a connector does" at the bottom of the page is
+redundant there and goes. Explanations like it live behind the "?" help menu (F7, F13), as the
+page's help article.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-set-up-my-pc-first-f46)
+
 **Passed on.** No.
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night

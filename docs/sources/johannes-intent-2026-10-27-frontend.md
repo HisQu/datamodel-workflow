@@ -509,3 +509,11 @@ with Revoke):
 > also on this page:
 >
 > Can we just have the Setup my PC in the top (and the command run as alterantive, so the setup button i not hidden away, and if we need the guide make that guide button just do that automatically
+
+With a screenshot of the box "What a connector does" at the bottom of the Connectors page (five
+points: a small program on a PC that runs AI agents; it uses the logins, subscriptions and API
+keys of the person who set it up, so usage and cost fall on those; logins and keys stay on that
+PC; what an agent may do is set in the connector's configuration on that PC; you can revoke a
+connector at any time under Profile → Connectors):
+
+> Also redundant text field in the bottom, that can be removed, and we can reuse the ? item for such trivia
