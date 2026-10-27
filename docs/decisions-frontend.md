@@ -776,6 +776,14 @@ cited in `docs/ux-review.md:293`).
 a whole, each corpus, each Workflow); who picks major, minor or patch (the person merging, or
 proposed from the kind of change of ADR-0028: editorial, process, data model …).
 
+**Research (27 Oct, R-9).** Semantic versions follow semver.org: major for incompatible changes,
+minor for compatible additions, patch for compatible fixes, relative to the declared inputs,
+outputs and purpose. A prompt change isn't automatically a patch, since it can change the method.
+Proposal: project content and each Workflow start at 1.0.0 in their own namespaces; a draft shows
+"Draft based on 1.0.0"; DMW suggests the bump and the author confirms and explains it; choices read
+"Extract claims 1.2.0 · Better date handling"; each label maps to one exact reference, and hashes
+stay copyable under Details.
+
 **Passed on.** No.
 
 ## F30 · Starting from a document that already has runs: fresh or resume, as a tree
@@ -872,6 +880,49 @@ Workflows page from there.
 - He asked for a smarter design, checked against industry practice by a Sol helper
   (`.local/ux-review/thread-run-view/report.md`, running).
 [His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
+
+**Research back (27 Oct), proposal for his decision** (`.local/ux-review/thread-run-view/report.md`,
+sources inline: GitHub Actions, GitLab, Azure DevOps, Airflow, Dagster, Prefect, n8n, Zapier,
+Make, Retool, Node-RED, ComfyUI, Unreal, Houdini, LangGraph Studio, Dify, Flowise, Jupyter,
+Observable, JSON Schema forms).
+- **Layout (R-11).** Document in one pane, Thread in the other. The Thread pane, top to bottom:
+  a small header (title, Workflow name and semantic version, run status, History, a "Step 4 of
+  11" link to the full outline or graph); the conversation and settled results; the **current
+  step** (name, kind, state, one sentence of instructions; an agent step shows its required
+  inputs, the prefilled editable prompt and a "Preview filled prompt"; a tool step its inputs and
+  parameters; a person step the review or answer itself; a running step its live output and
+  Cancel; a failed step its problem and recovery actions); the message box, with the step's named
+  Run separate from Send; then **upcoming steps** as quiet rows with a reason or start policy, and
+  "Show all 7 upcoming". Alternatives: a notebook layout (every step collapsible, only the current
+  one open) or the graph with an inspector; both rejected as the default.
+- **States (R-4).** "Due" only means the sequence reached the step; readiness also needs inputs and
+  prerequisites. User-facing states: Upcoming, Needs input, Ready, Ready · starts automatically,
+  Waiting for you, Queued, Running, Done/Skipped, Failed/Cancelled, Kept from earlier run.
+  Connector offline and missing permission are conditions, not input errors.
+- **Inputs (R-5).** Forms generated from the declared inputs and tool parameters: label, type,
+  required, value and where the value comes from ("This document", "Workflow default", "Project
+  setting", "Step 2 result", "Changed for this run"). One document search adds documents as chips.
+  Run is enabled only when the server can prepare the request. Today's Workflow has no top-level
+  input contract, and the step-run API takes no input values or prompt edits (`useStepRunner.ts`,
+  `threadsApi.ts`): both need a server contract.
+- **Editing the prompt (R-5), two routes.** Recommended: save the edit as a new step version through
+  a change set and continue with it through a fork, shown as awaiting review where review is
+  required. Later, if wanted: a one-off run override recorded in provenance as an override.
+- **Defaults (R-5).** "Use as default next time" names its scope: this attempt, the rest of this
+  Thread, new Threads in this project (a versioned preset), or the Workflow itself (a new version
+  through review). A step with all-default inputs runs on its own only if its saved start policy
+  is automatic (W-7, T-7); a filled form never counts as a person's approval.
+- **Changes and errors (R-6).** Separate actions: Try again (new attempt, same definition); Run
+  again from this step (later results reopen); Skip; Use a recovery step (gets the failed attempt's
+  result and problem); Edit and try again (new version, fork). No automatic retry of paid calls
+  (T-11).
+- **Fresh, continue or branch (R-7).** Starting from a document with runs: Start fresh, Continue an
+  existing Thread, or "Branch from step…" (a fork). The server's fork preview decides what is kept.
+  A history tree of Threads, first as an indented list.
+- **No modal (R-8).** Start opens the split workspace at once, with setup in the Thread pane;
+  opening it calls no model. Modals stay for short consequential confirmations.
+- **Build order:** 1 focus and notation; 2 prepared inputs and inline start (server contract);
+  3 change and recover; 4 defaults and release labels.
 
 **Passed on.** No.
 
@@ -1034,6 +1085,16 @@ Agent, with "Open the step", "Edit…", "Ask the agent".
 **Missing information (to propose):** each input's type, required or optional, and default;
 which inputs a person must give at the start; the step kind at a glance; in a run, each step's
 state.
+
+**Research (27 Oct, R-10).** A port shows purpose and type together ("Candidate claims ·
+Annotations"); required ports have a solid outline, optional ones a dotted one (DMW's own
+convention: no tool establishes it); type as visible text, colour optional; connection state is a
+third fact ("Default", "Missing", "Waiting for step 2"). Legend: Passes a result (solid); Reads a
+saved input (dashed); Then (thin); Waits for Run (dotted, with a chip); Required input; Optional
+input; Data type; Output not used later (hollow). One rule beneath: "Circles are ports. Arrows show
+direction. Crossings do not connect. Run states use labelled badges." Today's legend draws a dot
+only on the result sample and uses different arrowheads; the samples should be drawn by the same
+components as the canvas. The card title links to the step; Edit is visible without scrolling.
 
 **Passed on.** No.
 
