@@ -35,6 +35,7 @@ if TYPE_CHECKING:
         ReviewDecision,
         ReviewHistory,
         ReviewListEntry,
+        ReviewSubject,
         ReviewView,
     )
     from dmw.kernel.ids import ProjectId
@@ -364,6 +365,19 @@ class ImportedReviewBody(_Body):
         )
 
 
+class ReviewSubjectBody(_Body):
+    """The Thread step that decides the change set: its review is answered there."""
+
+    thread_id: str
+    step_key: str
+
+    @classmethod
+    def of(cls, subject: ReviewSubject | None) -> Self | None:
+        if subject is None:
+            return None
+        return cls(thread_id=str(subject.thread_id), step_key=subject.step_key)
+
+
 class ReviewViewBody(_Body):
     review: ChangeSetViewBody
     conflict_check: ConflictCheckBody | None
@@ -371,6 +385,8 @@ class ReviewViewBody(_Body):
     summary: ReviewSummaryBody
     open_findings: OpenFindingsBody
     historical_review: ImportedReviewBody | None = None
+    review_subject: ReviewSubjectBody | None = None
+    """Where the review is answered; absent until a Thread step reviews it (ADR-0026-D3)."""
 
     @classmethod
     def of(cls, view: ReviewView, *, historical_review: ImportedReviewBody | None = None) -> Self:
@@ -400,6 +416,7 @@ class ReviewViewBody(_Body):
                 caller_can_merge=summary.caller_can_merge,
             ),
             open_findings=OpenFindingsBody.of(view.open_findings),
+            review_subject=ReviewSubjectBody.of(view.subject),
         )
 
 
@@ -413,6 +430,8 @@ class ReviewListEntryBody(_Body):
     caller_can_decide: bool
     caller_approved_head: bool
     last_decision_at: datetime | None
+    review_subject: ReviewSubjectBody | None = None
+    """Where the review is answered; absent until a Thread step reviews it (ADR-0026-D3)."""
 
     @classmethod
     def of(cls, entry: ReviewListEntry, project_id: ProjectId) -> Self:
@@ -431,4 +450,5 @@ class ReviewListEntryBody(_Body):
             caller_can_decide=bool(entry.caller_covered),
             caller_approved_head=entry.caller_approved_head,
             last_decision_at=entry.last_decision_at,
+            review_subject=ReviewSubjectBody.of(entry.subject),
         )

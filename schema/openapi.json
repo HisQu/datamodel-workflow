@@ -11744,6 +11744,12 @@
             ],
             "title": "Last Decision At"
           },
+          "review_subject": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReviewSubjectBody"},
+              {"type": "null"}
+            ]
+          },
           "touched_count": {"title": "Touched Count", "type": "integer"},
           "uncovered_count": {"title": "Uncovered Count", "type": "integer"}
         },
@@ -11843,6 +11849,17 @@
         "enum": ["open", "done", "declined", "withdrawn"],
         "title": "ReviewRequestState",
         "type": "string"
+      },
+      "ReviewSubjectBody": {
+        "additionalProperties": false,
+        "description": "The Thread step that decides the change set: its review is answered there.",
+        "properties": {
+          "step_key": {"title": "Step Key", "type": "string"},
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "step_key"],
+        "title": "ReviewSubjectBody",
+        "type": "object"
       },
       "ReviewSummaryBody": {
         "additionalProperties": false,
@@ -11944,6 +11961,12 @@
           },
           "open_findings": {"$ref": "#/components/schemas/OpenFindingsBody"},
           "review": {"$ref": "#/components/schemas/ChangeSetViewBody"},
+          "review_subject": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ReviewSubjectBody"},
+              {"type": "null"}
+            ]
+          },
           "summary": {"$ref": "#/components/schemas/ReviewSummaryBody"}
         },
         "required": ["review", "conflict_check", "decisions", "summary", "open_findings"],

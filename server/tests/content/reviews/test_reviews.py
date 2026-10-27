@@ -386,6 +386,8 @@ async def test_outcomes_are_published_and_a_review_subject_is_claimed_once(
     claimed = await subjects.claim(change_set, thread_id=first, step_key="review")
     assert (await subjects.claim(change_set, thread_id=second, step_key="review")) == claimed
     assert claimed.is_step(first, "review")
+    shown = await reviews.review_view(change_set, caller_covered=frozenset())
+    assert shown.subject == claimed, "the review page links the Thread step (ADR-0031 D4)"
 
     await reviews.decide(
         change_set,

@@ -116,6 +116,7 @@ class ReviewService:
                 conflict_check,
                 open_candidate_count=await open_candidate_count(self._context, change_set_id),
             ),
+            subject=await records.review_subjects.find(change_set_id),
         )
 
     async def decide(  # noqa: PLR0913 - one decision, by keyword
@@ -389,6 +390,7 @@ class ReviewService:
                 for decision in decisions
             ),
             last_decision_at=decisions[-1].at if decisions else None,
+            subject=await records.review_subjects.find(change_set_id),
         )
 
     async def _restrictions(

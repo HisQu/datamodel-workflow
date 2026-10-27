@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRunId
     from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.reviews.subjects import ReviewSubject
     from dmw.kernel.checks import CheckStatus
     from dmw.kernel.ids import ChangeSetId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -159,6 +160,8 @@ class ReviewView:
     """Every decision, newest first."""
     summary: ReviewSummary
     open_findings: OpenFindings
+    subject: ReviewSubject | None = None
+    """The Thread step that decides it, where its review is answered (ADR-0026-D3)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,3 +192,5 @@ class ReviewListEntry:
     caller_covered: frozenset[ItemLocation]
     caller_approved_head: bool
     last_decision_at: datetime | None
+    subject: ReviewSubject | None = None
+    """The Thread step that decides it, where its review is answered (ADR-0026-D3)."""
