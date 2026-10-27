@@ -69,7 +69,7 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
     return (
       <div className="app-surface space-y-2 rounded border p-3">
         <p className="app-text text-sm">{t(`threads.composer.cannotWrite.${outlook.availability.reason}`)}</p>
-        <AppButton variant="secondary" size="sm" className="gap-1.5" title={t("threads.fork.explanation")} onClick={onFork}>
+        <AppButton variant="secondary" size="sm" title={t("threads.fork.explanation")} onClick={onFork}>
           <ForkIcon />
           {t("threads.fork.atLatest")}
         </AppButton>

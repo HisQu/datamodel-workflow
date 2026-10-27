@@ -114,7 +114,7 @@ export default function ThreadActions({ lastEntryNumber, members }: ThreadAction
         </AppButton>
       )}
       {onForkAt === null ? null : (
-        <AppButton variant={layout.forkLeads ? "primary" : "secondary"} size="sm" className="gap-1.5" title={t("threads.fork.explanation")} onClick={() => { onForkAt(lastEntryNumber); }}>
+        <AppButton variant={layout.forkLeads ? "primary" : "secondary"} size="sm" title={t("threads.fork.explanation")} onClick={() => { onForkAt(lastEntryNumber); }}>
           <ForkIcon />
           {t("threads.fork.atLatest")}
         </AppButton>
