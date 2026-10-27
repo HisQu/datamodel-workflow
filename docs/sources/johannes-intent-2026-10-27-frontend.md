@@ -728,3 +728,9 @@ answer, or the Thread is just saved and the host is offline, DMW offers "Fork an
 instead.":
 
 > Yes
+
+## The evening demo waits until tomorrow morning
+
+On the orchestrator's note that the next demo (batches 6 and 7) is ready until 23:00 Berlin:
+
+> we ll do that tmr mornign i am tired sorry you can tell it to shut it down for now if its not alreadyh appened i ll wait until the other work has been folded in
