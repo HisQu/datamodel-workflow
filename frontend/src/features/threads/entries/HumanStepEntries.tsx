@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import type { HumanInputPayload, HumanStepRequestedPayload, StructuredOutput, ThreadEntry } from "../../../api/threads/liveMessages";
 import { answerHumanStep, newClientKey } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { clearFirstMessage, readFirstMessage } from "../start/firstMessage";
+import { clearPreparedAnswer, readPreparedAnswer } from "../prepare/preparedAnswer";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -82,7 +82,7 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
   const { t } = useTranslation();
   const { threadId } = useThreadContext();
   const definition = responseDefinition(payload.response);
-  const [comment, setComment] = useState(() => readFirstMessage(threadId) ?? "");
+  const [comment, setComment] = useState(() => readPreparedAnswer(threadId) ?? "");
   const [choice, setChoice] = useState<string | null>(null);
   const [workspaceFile, setWorkspaceFile] = useState("");
   const [clientRequestId] = useState(newClientKey);
@@ -111,7 +111,7 @@ function HumanStepAnswer({ entry, payload }: { entry: ThreadEntry; payload: Huma
         workspaceFile: definition.kind === "workspace_file" ? workspaceFile.trim() : null,
         clientRequestId,
       });
-      clearFirstMessage(threadId);
+      clearPreparedAnswer(threadId);
     });
   };
 

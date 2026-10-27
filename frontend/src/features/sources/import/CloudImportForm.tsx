@@ -15,7 +15,7 @@ import GainLibrariesButton from "./GainLibrariesButton";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
-import { useCorpusTarget, useImportWorkflow, workflowBlocker } from "./importSetup";
+import { useCorpusTarget, useImportWorkflow, workflowBlocker, type ImportFormProps } from "./importSetup";
 
 const POLICIES: readonly UpdatePolicy[] = ["automatic", "on_demand"];
 /** How often DMW looks for new commits; `""` is only when someone asks. */
@@ -28,9 +28,9 @@ type IntervalChoice = keyof typeof INTERVALS;
  * asks the connection for the import of the fetched head, which runs the Workflow in a Thread. Only public https:// repositories can
  * be fetched yet; the address hint and a failed first fetch say so.
  */
-export default function CloudImportForm({ projectId, onImported }: { projectId: string; onImported: () => void }) {
+export default function CloudImportForm({ projectId, corpusId, onStarted }: ImportFormProps) {
   const { t } = useTranslation();
-  const corpus = useCorpusTarget(projectId, "fromInput");
+  const corpus = useCorpusTarget(projectId, corpusId, "fromInput");
   const update = useImportWorkflow(projectId);
   const [remote, setRemote] = useState("");
   const [policy, setPolicy] = useState<UpdatePolicy>("automatic");
@@ -51,8 +51,6 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
         const opened = await openTargetCorpus(target);
         corpus.imported(opened.corpusId, "fromInput");
         const source = await importFromCloud(projectId, { remote: remote.trim(), corpusId: opened.corpusId, policy, branch: branch.trim(), intervalSeconds: INTERVALS[fetchInterval], workflow });
-        // The new connection shows in the list now.
-        onImported();
         let firstFetch: "fetched" | "unchanged" | "failed";
         try {
           // Module B's update request fetches the repository and asks for the import of its head, under either policy:
@@ -102,7 +100,7 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
       </fieldset>
       {state.status === "submitting" ? <p role="status" className="app-help-text">{t("sources.import.cloud.working")}</p> : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      {outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} />}
+      {outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} onStarted={onStarted} />}
       <ImportSubmit label={t("sources.import.cloud.submit")} blocker={blocker} submitting={state.status === "submitting"}
         resolve={blocker === "noContentYet" ? <GainLibrariesButton projectId={projectId} onGained={update.loaded.reload} /> : undefined} />
     </form>

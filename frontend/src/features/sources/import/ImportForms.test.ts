@@ -10,7 +10,7 @@ import * as connectionsApi from "../connections/sourceConnectionsApi";
 import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
 import CloudImportForm from "./CloudImportForm";
-import ImportDialog from "./ImportDialog";
+import ImportForms from "./ImportForms";
 import LocalImportForm from "./LocalImportForm";
 
 const corpus = { corpusId: "corpus", name: "Fictional plays", latestVersion: { collectionId: "corpus", commit: "v1" }, segmentation: {} };
@@ -122,10 +122,12 @@ afterEach(async () => {
 });
 
 describe("Lokal", () => {
-  // Spec: web-app.md WA-9, content.md D-18.
+  // Spec: web-app.md WA-9 and WA-12, content.md D-18.
   // Spec: F16: the form names the import Workflow and its tool, and the run is a Thread.
-  it("uploads a folder's files, without the folder's own name, and runs the import Workflow in a Thread", async () => {
-    await render(createElement(LocalImportForm, { projectId: "project", onImported: vi.fn() }));
+  // Spec: WA-12: Start turns the preparation into the update Thread the server made, never a second one.
+  it("uploads a folder's files, without the folder's own name, and turns into the import Workflow's Thread", async () => {
+    const onStarted = vi.fn();
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted }));
     expect(document.body.textContent).toContain("Ingest text documents");
     expect(document.body.textContent).toContain("Tool: convert_text_documents");
     expect([...document.body.querySelectorAll("a")].find((link) => link.textContent === "Open the tool")?.getAttribute("href")).toBe("/items/converter@pinned");
@@ -141,14 +143,14 @@ describe("Lokal", () => {
     expect([corpusId, workflow]).toEqual(["corpus", "ingest@pinned"]);
     expect(await tarNames(archive as Blob)).toEqual(["a.txt", "b/c.md"]);
     expect(corporaApi.importJsonLines).not.toHaveBeenCalled();
-    expect([...document.body.querySelectorAll("a")].find((link) => link.textContent === "Open the Thread")?.getAttribute("href")).toContain("thread-1");
+    expect(onStarted.mock.calls).toEqual([["thread-1"]]);
   });
 
   // Spec: F16: the form shows the Workflow that runs; a corpus's later uploads run the one its first upload pinned.
   it("shows the Workflow a corpus's uploads run, not a choice the upload would ignore", async () => {
     vi.mocked(hostingApi.readUploadWorkflow).mockResolvedValueOnce("letters@pinned");
     vi.mocked(workflowsApi.listWorkflows).mockRejectedValueOnce(new Error("The Workflow listing is down."));
-    await render(createElement(LocalImportForm, { projectId: "project", onImported: vi.fn() }));
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     await act(async () => { await Promise.resolve(); });
 
     expect(document.body.textContent).toContain("Ingest letters");
@@ -166,7 +168,7 @@ describe("Lokal", () => {
       kind: "problem",
       problem: { type: "urn:dmw:error:resource_not_found", title: "Not found", status: 404, detail: "", instance: "", code: "resource_not_found", requestId: "r", details: { resource_kind: "project_content" } },
     }));
-    await render(createElement(LocalImportForm, { projectId: "project", onImported: vi.fn() }));
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     await pick([file("a.txt", "a")], false);
 
     const button = [...document.body.querySelectorAll("button")].find((element) => element.textContent === "Upload and run the import");
@@ -179,7 +181,7 @@ describe("Lokal", () => {
   });
 
   it("imports one JSON Lines file directly into the chosen corpus", async () => {
-    await render(createElement(LocalImportForm, { projectId: "project", onImported: vi.fn() }));
+    await render(createElement(LocalImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     const records = file("records.jsonl", "{\"key\": \"a\", \"text\": \"A\"}\n");
     await pick([records], false);
 
@@ -193,7 +195,7 @@ describe("Lokal", () => {
 describe("Cloud", () => {
   // Spec: web-app.md WA-9: one form, one action, the advanced fields at their defaults; then one fetch.
   it("creates the source, mirror and connection in one call, then fetches once", async () => {
-    await render(createElement(CloudImportForm, { projectId: "project", onImported: vi.fn() }));
+    await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     await type("Repository address", "https://example.invalid/team/letters.git");
 
     await click("Connect and run the import");
@@ -207,7 +209,7 @@ describe("Cloud", () => {
 
   // Spec: F16: "Connect and run the import" runs it, also when later commits wait to be asked for: one update request.
   it("asks for the first import of an On request connection", async () => {
-    await render(createElement(CloudImportForm, { projectId: "project", onImported: vi.fn() }));
+    await render(createElement(CloudImportForm, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     await type("Repository address", "https://example.invalid/team/letters.git");
     const onRequest = [...document.body.querySelectorAll("input[type=radio]")].find((input) => input.closest("label")?.textContent.includes("On request"));
     if (!(onRequest instanceof HTMLInputElement)) throw new Error("Missing On request");
@@ -219,15 +221,15 @@ describe("Cloud", () => {
   });
 });
 
-describe("the dialog", () => {
+describe("the import's input view", () => {
   it("offers Cloud only to those who may connect a source, and nothing to a reader", async () => {
     fixture.permissions = new Set(["propose_change"]);
-    await render(createElement(ImportDialog, { onClose: vi.fn(), onImported: vi.fn() }));
+    await render(createElement(ImportForms, { projectId: "project", corpusId: null, onStarted: vi.fn() }));
     const cloud = [...document.body.querySelectorAll("button")].find((button) => button.textContent === "Cloud");
     expect(cloud?.disabled).toBe(true);
 
     fixture.permissions = new Set();
-    await render(createElement(ImportDialog, { key: "reader", onClose: vi.fn(), onImported: vi.fn() }));
+    await render(createElement(ImportForms, { key: "reader", projectId: "project", corpusId: null, onStarted: vi.fn() }));
     expect(document.body.textContent).toContain("Choose a project in which you may propose changes to import documents.");
     expect(document.body.querySelectorAll("input[type=file]")).toHaveLength(0);
   });

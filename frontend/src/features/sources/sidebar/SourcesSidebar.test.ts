@@ -13,6 +13,7 @@ vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({ selectedProjectId: "project" }),
   chosenProjectPermits: () => false,
 }));
+vi.mock("../import/useImportPreparation", () => ({ useImportPreparation: () => null }));
 vi.mock("../../../api/content/corporaApi", () => ({
   listCorpora: vi.fn(() => Promise.resolve([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays")])),
 }));
