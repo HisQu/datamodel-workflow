@@ -17,6 +17,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     const rechecked: string[] = [];
     const reporter = {
       agentStatus: () => ({ status: "ready", detail: null, title: null }),
+      agentProgram: () => null,
       recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
     } as unknown as CapabilityReporter;
     const control = new RuntimeAgentControl({

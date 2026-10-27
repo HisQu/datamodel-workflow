@@ -40,9 +40,10 @@ async function call(method, path, body) {
 }
 
 async function start() {
-  const match = /^#unlock=([A-Za-z0-9_-]+)$/.exec(location.hash);
+  // A sign-in link may name the part of the page to show: #unlock=<token>&section=agents.
+  const match = /^#unlock=([A-Za-z0-9_-]+)(?:&section=(agents|approvals))?$/.exec(location.hash);
   if (match) {
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", match[2] ? "/#" + match[2] : "/");
     const { status, data } = await call("POST", "/api/session", { token: match[1] });
     if (status === 200) localStorage.setItem(sessionKey, data.session);
     else notice = { problem: true, text: data.problem || "That sign-in link no longer works.", until: Date.now() + noticeMilliseconds };
@@ -168,8 +169,9 @@ function agentRow(agent) {
   const turn = (enabled) => el("button", { class: enabled ? "approve" : "later", type: "button", onclick: () => act("/api/agents/enabled", { agent_id: id, enabled }, name + (enabled ? " is on." : " is off. Threads no longer start turns on it here.")) }, enabled ? "Turn on" : "Turn off");
   const canSignIn = agent.state === "not_logged_in" || agent.state === "failed";
   return el("tr", {},
-    el("td", {}, el("strong", {}, name), agent.title && agent.title !== id ? el("div", { class: "ref" }, id) : null),
+    el("td", {}, el("strong", {}, name), agent.version ? el("div", { class: "ref" }, "Version " + agent.version) : null, agent.title && agent.title !== id ? el("div", { class: "ref" }, id) : null),
     el("td", {}, el("span", { class: "agent-" + agent.state }, agent.signing_in ? "Signing in…" : agentStateText[agent.state] || agent.state),
+      agent.program_line ? el("div", { class: "note" }, agent.program_line, " ", agent.install_url ? el("a", { href: agent.install_url, target: "_blank", rel: "noopener noreferrer" }, "Open the install page") : null) : null,
       agent.state !== "ready" && agent.state !== "off" && agent.detail ? el("div", { class: "note" }, agent.detail) : null,
       agent.state !== "ready" && agent.state !== "off" && agent.hint ? el("div", { class: "note" }, agent.hint) : null),
     el("td", {}, el("div", { class: "actions" },
@@ -182,7 +184,8 @@ function agentRow(agent) {
 function agentsSection(view) {
   if (!view.agents || view.agents.length === 0) return null;
   return [el("h2", { id: "agents" }, "Agents on this PC"),
-    el("p", {}, "Each agent signs in with its own account, only for DMW. Your other setups of it stay as they are."),
+    el("p", {}, "Each agent signs in with its own account, only for DMW. Your other setups of it stay as they are. ",
+      el("button", { class: "later", type: "button", onclick: () => act("/api/agents/check", {}, "Looking for the agents again…") }, "Check again")),
     el("table", { class: "answers" }, el("tbody", {}, view.agents.map(agentRow)))];
 }
 
@@ -196,7 +199,7 @@ function render(view) {
   show(
     header(),
     notice ? el("p", { class: "notice" + (notice.problem ? " problem" : ""), role: "status" }, notice.text) : null,
-    el("h2", {}, view.waiting.length === 0 ? "Nothing waits for you" : view.waiting.length + " waiting"),
+    el("h2", { id: "approvals" }, view.waiting.length === 0 ? "Nothing waits for you" : view.waiting.length + " waiting"),
     waiting.length === 0 && aside === 0 ? el("p", { class: "empty" }, "When a step needs a tool this PC has not run, it shows up here. The step fails until you answer; then run it again in the web app.") : null,
     waiting.map(waitingSlip),
     aside > 0 ? el("p", {}, aside + " set aside for later. ", el("button", { class: "later", type: "button", onclick: () => { setAside.clear(); refresh(true); } }, "Show them")) : null,
@@ -206,10 +209,11 @@ function render(view) {
     el("h2", {}, "Your answers"),
     view.answers.length === 0 ? el("p", { class: "empty" }, "No answers yet.") : el("table", { class: "answers" }, el("tbody", {}, view.answers.map(answerRow))),
   );
-  // The web app's "Connect on this PC" opens #agents; go there once.
-  if (!scrolledToHash && location.hash === "#agents") {
+  // A link to a part of the page (#agents, #approvals) goes there once.
+  const section = { "#agents": "agents", "#approvals": "approvals" }[location.hash];
+  if (!scrolledToHash && section) {
     scrolledToHash = true;
-    document.getElementById("agents")?.scrollIntoView();
+    document.getElementById(section)?.scrollIntoView();
   }
 }
 

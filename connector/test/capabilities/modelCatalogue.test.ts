@@ -61,14 +61,17 @@ describe("an agent's own model catalogue (CAP-1 reported)", () => {
     }
   });
 
-  it("defaults to the program codex-acp's sessions run: CODEX_PATH, else its own @openai/codex; none for another adapter", () => {
-    const codex = parseConfiguration(`[agents.codex]\nadapter = "@agentclientprotocol/codex-acp"\nprofile = "user"\n`, "t.toml").agents["codex"];
-    const claude = parseConfiguration(`[agents.claude]\nadapter = "@agentclientprotocol/claude-agent-acp"\nprofile = "user"\n`, "t.toml").agents["claude"];
+  it("defaults to the program codex-acp's sessions run, the person's own Codex in CODEX_PATH (O-3); none without it or for another adapter", () => {
+    const codex = parseConfiguration(`[agents.codex]
+adapter = "@agentclientprotocol/codex-acp"
+profile = "user"
+`, "t.toml").agents["codex"];
+    const claude = parseConfiguration(`[agents.claude]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "user"
+`, "t.toml").agents["claude"];
     if (codex === undefined || claude === undefined) throw new Error("no agent");
-    const bundled = modelCatalogueOf(codex, {});
-    expect(bundled?.catalogue.command[0]).toBe(process.execPath);
-    expect(bundled?.catalogue.command[1]?.replaceAll("\\", "/")).toMatch(/@openai\/codex\/bin\/codex\.js$/);
-    expect(bundled?.catalogue.command.slice(2)).toEqual(["debug", "models"]);
+    expect(modelCatalogueOf(codex, {})).toBeNull();
     expect(modelCatalogueOf(codex, { codex_path: "C:/tools/codex.exe" })).toEqual({
       catalogue: { command: ["C:/tools/codex.exe", "debug", "models"], format: "codex_models" },
       label: "codex_models catalogue of codex",

@@ -1,13 +1,12 @@
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { startApprovalPage, type RunningApprovalPage } from "../approvalPage/runningApprovalPage.js";
+import { startApprovalPage, type PageOpening, type PageSection, type RunningApprovalPage } from "../approvalPage/runningApprovalPage.js";
 import { removeLeftoverProbeFolders } from "../capabilities/agentProbe.js";
 import { CapabilityReporter } from "../capabilities/capabilityReporter.js";
 import { FactStore } from "../capabilities/facts/factStore.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { ServerOrigin } from "../config/serverOrigin.js";
-import type { HubStopReason } from "../hubClient/connectionStates.js";
+import type { HubConnectionState, HubStopReason } from "../hubClient/connectionStates.js";
 import { HubClient } from "../hubClient/hubClient.js";
 import { openWebSocket } from "../hubClient/hubSocket.js";
 import { createConnectorGta } from "../gta/connectorGta.js";
@@ -35,7 +34,9 @@ import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
 import { WorkspaceManager } from "../workspaces/hosted/workspaceManager.js";
 import { removeLeftoverSessionFolders } from "../workspaces/workingFolders.js";
 import { connectorVersion } from "../config/connectorVersion.js";
+import { selfCommand } from "../packaged/packagedRuntime.js";
 import { ProcessLock } from "./processLock.js";
+import { runningStatus, type ConnectorStatus } from "./runtimeStatus.js";
 import { RuntimeAgentControl } from "./runtimeAgentControl.js";
 
 export interface ConnectorRuntimeInput {
@@ -55,14 +56,33 @@ export interface ConnectorRuntimeInput {
   readonly onToolAutoApproval?: (request: ToolConsentRequest, rule: string) => void;
   /** Lines for the person at the terminal: the approval page's address and sign-in links. */
   readonly say?: (line: string) => void;
+  /** The tray's channel (`run --tray`, plan CI-4.4): the status as it changes, and its requests. */
+  readonly tray?: TrayLink;
 }
+
+/** What the tray may ask of the running connector. */
+export interface RuntimeControls {
+  openPage(section: PageSection): PageOpening;
+  checkAgents(): void;
+}
+
+export interface TrayLink {
+  /** Called with each new status; never with the same status twice in a row. */
+  publish(status: ConnectorStatus): void;
+  /** Called once the connector can answer the tray's requests. */
+  attach(controls: RuntimeControls): void;
+}
+
+/** How often the status is looked at for the tray: turns, approvals and agents change without an event. */
+const statusCheckMilliseconds = 2000;
 
 /** How often the running connector looks for facts another process recorded. */
 const factStoreCheckMilliseconds = 2000;
 
 /** The stdio MCP bridge is this program, started again with `mcp-bridge` (CN-7). */
 function mcpBridgeCommand(): { command: string; args: string[] } {
-  return { command: process.execPath, args: [fileURLToPath(new URL("../cli/main.js", import.meta.url)), "mcp-bridge"] };
+  const bridge = selfCommand(["mcp-bridge"]);
+  return { command: bridge.command, args: [...bridge.args] };
 }
 
 /**
@@ -211,7 +231,11 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     });
     // A `capabilities probe` in another terminal, or a turn's observation, reaches the server.
     const stopWatchingFacts = reporter.watchFactStore(factStoreCheckMilliseconds);
-    hub.onStateChange((state) => { logger.log("info", "hub_state", { state }); });
+    let hubState: HubConnectionState = "idle";
+    hub.onStateChange((state) => {
+      hubState = state;
+      logger.log("info", "hub_state", { state });
+    });
     hub.start({
       hello: (reportMessageId) => ({
         report: reporter.buildReport(reportMessageId),
@@ -253,8 +277,23 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       },
     });
 
+    const stopPublishingStatus = publishStatus(input, () => ({
+      server: input.origin,
+      connectorId: input.pairing.connector_id,
+      hub: hubState,
+      turnsRunning: turnRunner.runningTurns().length,
+      approvalsWaiting: consentStore.openRequests().length,
+      agents: agentControl?.entries() ?? [],
+      logFolder: path.join(input.dataDirectory, "logs"),
+    }));
+    input.tray?.attach({
+      openPage: (section) => page.openSignedIn(section),
+      checkAgents: () => { agentControl?.checkAgain(); },
+    });
+
     stopSignal.addEventListener("abort", () => { hub.stop("shutdown"); }, { once: true });
     const reason = await hub.stopped();
+    stopPublishingStatus();
     stopWatchingFacts();
     stopWorkspaces();
     logger.log("info", "connector_stopping", { reason });
@@ -267,4 +306,25 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     await approvalPage?.stop();
     lock.release();
   }
+}
+
+/** Publishes the status to the tray whenever it changed; returns the stop. */
+function publishStatus(input: ConnectorRuntimeInput, facts: () => Parameters<typeof runningStatus>[0]): () => void {
+  const tray = input.tray;
+  if (tray === undefined) return () => undefined;
+  let last = "";
+  const check = (): void => {
+    try {
+      const status = runningStatus(facts());
+      const shown = JSON.stringify(status);
+      if (shown === last) return;
+      last = shown;
+      tray.publish(status);
+    } catch {
+      input.logger.log("warn", "tray_status_failed");
+    }
+  };
+  check();
+  const timer = setInterval(check, statusCheckMilliseconds);
+  return () => { clearInterval(timer); };
 }

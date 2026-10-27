@@ -8,6 +8,7 @@ import type { AgentReport, ApiRouteReport, CapabilityFact, CapabilityReport, Mod
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { offeredModelsOf } from "../routes/acp/acpSessionOpener.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
+import { agentProgramLine, checkAgentProgram, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import type { AgentObservations } from "./agentObservations.js";
 import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult, type ModelRefreshResult } from "./agentProbe.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
@@ -25,6 +26,8 @@ import { reportedProblem, type ReportedProblem } from "./reportedProblem.js";
 
 interface AgentState {
   probe: AgentProbeResult | null;
+  /** The person's own install of the agent program (O-3); `null` for an agent without a known program. */
+  program: AgentProgramCheck | null;
   /** A status learned later than the probe, such as a login request (CN-4). */
   observedStatus: { readonly status: Exclude<AgentReport["status"], "ready">; readonly detail: string } | null;
   models: readonly OfferedModel[];
@@ -92,15 +95,17 @@ export class CapabilityReporter implements AgentObservations {
 
   /** `initialize` and the agent's model catalogue, both read only (CN-4). */
   private async discoverAgent(agentId: string, agent: AgentConfiguration): Promise<void> {
-    const [probe, catalogue] = await Promise.all([
+    const [probe, catalogue, program] = await Promise.all([
       probeAgent(agentId, agent, this.dependencies.probeOptions).catch(
         (): AgentProbeResult => ({ kind: "failed", detail: "the probe failed unexpectedly", adapter: null }),
       ),
       this.readCatalogue(agentId, agent),
+      checkAgentProgram(agent).catch(() => null),
     ]);
     const previous = this.agents.get(agentId);
     this.agents.set(agentId, {
       probe,
+      program,
       observedStatus: null,
       models: previous?.models ?? [],
       modelsObservedAt: previous?.modelsObservedAt ?? null,
@@ -336,8 +341,20 @@ export class CapabilityReporter implements AgentObservations {
     const title = probe?.kind === "initialized" ? (probe.agentInfo?.title ?? probe.agentInfo?.name ?? null) : null;
     if (state?.observedStatus) return { status: state.observedStatus.status, detail: state.observedStatus.detail, title };
     if (probe?.kind === "initialized") return { status: "ready", detail: null, title };
+    // A missing program is said in its one line, with its install page (O-3).
+    if (probe?.kind === "not_installed") return { status: probe.kind, detail: agentProgramLine(state?.program ?? null) ?? probe.detail, title };
     if (probe !== null) return { status: probe.kind, detail: probe.detail, title };
     return { status: "failed", detail: "The agent has not been probed yet.", title };
+  }
+
+  /** What the connector found of the agent's program, for the PC's own page and the tray (O-3). */
+  agentProgram(agentId: string): AgentProgramCheck | null {
+    return this.agents.get(agentId)?.program ?? null;
+  }
+
+  /** "Check again" (O-3): every agent looked for, probed and reported anew. */
+  async recheckAgents(): Promise<void> {
+    await Promise.all(Object.keys(this.dependencies.configuration.agents).map((agentId) => this.recheckAgent(agentId)));
   }
 
   /**

@@ -1,3 +1,4 @@
+import { agentProgramLine } from "../agentPrograms/agentPrograms.js";
 import type { AgentControl, AgentPageEntry } from "../approvalPage/agentControl.js";
 import type { CapabilityReporter } from "../capabilities/capabilityReporter.js";
 import { builtInAgents, isBuiltInAgent } from "../config/agentCatalogue.js";
@@ -41,15 +42,23 @@ export class RuntimeAgentControl implements AgentControl {
     const ids = [...new Set([...Object.keys(builtInAgents), ...Object.keys(agents), ...this.configuredAgentIds()])].sort();
     return ids.map((agentId): AgentPageEntry => {
       const agent = agents[agentId];
-      if (agent === undefined) return { agent_id: agentId, title: null, state: "off", detail: null, signing_in: false, hint: null };
+      if (agent === undefined) {
+        return { agent_id: agentId, title: null, state: "off", detail: null, signing_in: false, hint: null, version: null, program_line: null, install_url: null };
+      }
       const status = this.reporter?.agentStatus(agentId) ?? { status: "failed" as const, detail: "Still starting.", title: null };
+      const program = this.reporter?.agentProgram(agentId) ?? null;
+      const programLine = agentProgramLine(program);
       return {
         agent_id: agentId,
-        title: status.title,
+        title: status.title ?? program?.program.name ?? null,
         state: status.status,
-        detail: status.detail,
+        // The program's line says it all when the program is missing (O-3).
+        detail: programLine !== null && status.status === "not_installed" ? null : status.detail,
         signing_in: this.signingIn.has(agentId),
         hint: (status.status === "not_installed" ? agent.install_hint : agent.login_hint) ?? null,
+        version: program?.kind === "found" ? program.version : null,
+        program_line: programLine,
+        install_url: programLine === null ? null : (program?.program.installUrl ?? null),
       };
     });
   }
@@ -86,6 +95,13 @@ export class RuntimeAgentControl implements AgentControl {
       this.input.logger.log("warn", "agent_enable_refused", { agent_id: agentId, problem: error.message });
       return false;
     }
+  }
+
+  checkAgain(): void {
+    const reporter = this.reporter;
+    if (this.stopping || reporter === null) return;
+    this.input.logger.log("info", "agents_check_again");
+    void reporter.recheckAgents().catch(() => { this.input.logger.log("error", "agents_check_again_failed"); });
   }
 
   /** Ends every login still open and waits until their processes are gone; the connector stops. */

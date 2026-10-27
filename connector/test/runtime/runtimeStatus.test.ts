@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+
+import type { AgentPageEntry } from "../../src/approvalPage/agentControl.js";
+import { parseTrayRequest } from "../../src/cli/trayChannel.js";
+import { runningStatus, type RunningFacts } from "../../src/runtime/runtimeStatus.js";
+
+function agent(state: AgentPageEntry["state"], programLine: string | null = null): AgentPageEntry {
+  return { agent_id: "claude-code", title: "Claude Code", state, detail: null, signing_in: false, hint: null, version: "2.1.311", program_line: programLine, install_url: null };
+}
+
+function facts(overrides: Partial<RunningFacts>): RunningFacts {
+  return {
+    server: "https://dmw.example.invalid",
+    connectorId: "connector-1",
+    hub: "ready",
+    turnsRunning: 0,
+    approvalsWaiting: 0,
+    agents: [agent("ready")],
+    logFolder: "logs",
+    ...overrides,
+  };
+}
+
+describe("the connector's status for the tray (F50, CI-4.4)", () => {
+  it("is ready when connected with an agent ready, and says when it works", () => {
+    expect(runningStatus(facts({})).summary).toEqual({ level: "ready", label: "Connected to dmw.example.invalid", detail: null });
+    expect(runningStatus(facts({ turnsRunning: 2 })).summary).toMatchObject({ level: "ready", label: "Working on 2 turns" });
+  });
+
+  it("needs the person for a waiting tool approval, or when no agent is ready, with the program's own line", () => {
+    expect(runningStatus(facts({ approvalsWaiting: 1 })).summary).toMatchObject({ level: "needs_you", label: "A tool waits for your approval" });
+    const missing = runningStatus(facts({ agents: [agent("not_installed", "Claude Code is not installed on this PC.")] }));
+    expect(missing.summary).toEqual({ level: "needs_you", label: "No agent is ready on this PC", detail: "Claude Code is not installed on this PC." });
+  });
+
+  it("is starting while it connects and an error while the server can't be reached; agents turned off are left out", () => {
+    expect(runningStatus(facts({ hub: "authenticating" })).summary.level).toBe("starting");
+    expect(runningStatus(facts({ hub: "backing_off" })).summary).toMatchObject({ level: "error", label: "Can't reach dmw.example.invalid" });
+    const listed = runningStatus(facts({ agents: [agent("ready"), { ...agent("off"), agent_id: "codex" }] })).agents;
+    expect(listed.map((entry) => entry.agent_id)).toEqual(["claude-code"]);
+  });
+
+  it("takes only the tray's known requests", () => {
+    expect(parseTrayRequest(`{"request":"open_page","section":"agents"}`)).toEqual({ request: "open_page", section: "agents" });
+    expect(parseTrayRequest(`{"request":"open_page","section":"elsewhere"}`)).toBeNull();
+    expect(parseTrayRequest(`{"request":"stop"}`)).toEqual({ request: "stop" });
+    expect(parseTrayRequest("not json")).toBeNull();
+  });
+});

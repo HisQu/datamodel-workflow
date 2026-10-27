@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import { parseArgs } from "node:util";
 
 import { ConfigurationError } from "../config/loadConfiguration.js";
@@ -23,7 +22,8 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
   dmw-connector pair <server-url> [--label <name>] [--no-browser]
                                                       pair this PC with a DMW server; --no-browser
                                                       only prints the consent page's link
-  dmw-connector run [--server <url>]                  serve turns until Ctrl+C
+  dmw-connector run [--server <url>] [--tray]         serve turns until Ctrl+C; --tray: started by the
+                                                      DMW Connector app, status on stdout, requests on stdin
   dmw-connector status                                pairings, agents, routes, journal
   dmw-connector keys set <name> | list | remove <name>
   dmw-connector agents list | enable <agent> | disable <agent>
@@ -62,6 +62,7 @@ async function main(argv: readonly string[]): Promise<number> {
       label: { type: "string" },
       "no-browser": { type: "boolean" },
       "dmw-only": { type: "boolean" },
+      tray: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -70,7 +71,7 @@ async function main(argv: readonly string[]): Promise<number> {
     case "pair":
       return await pairCommand(positionals[0], { ...flags, label: values.label, noBrowser: values["no-browser"] });
     case "run":
-      return await runCommand(flags);
+      return await runCommand({ ...flags, tray: values.tray });
     case "status":
       return await statusCommand(flags);
     case "keys":
@@ -104,15 +105,18 @@ async function mcpBridge(): Promise<number> {
   return 0;
 }
 
-main(process.argv.slice(2)).then(
-  (exitCode) => { process.exitCode = exitCode; },
-  (error: unknown) => {
-    if (expectedErrors.some((errorType) => error instanceof errorType)) {
-      printError((error as Error).message);
-      process.exitCode = 2;
-      return;
-    }
-    printError(`Unexpected error: ${error instanceof Error ? error.name : "unknown"}. See the connector log.`);
-    process.exitCode = 70;
-  },
-);
+/** Runs one command line and sets the process's exit code; the entry is `main.ts`. */
+export function runCommandLine(argv: readonly string[]): Promise<void> {
+  return main(argv).then(
+    (exitCode) => { process.exitCode = exitCode; },
+    (error: unknown) => {
+      if (expectedErrors.some((errorType) => error instanceof errorType)) {
+        printError((error as Error).message);
+        process.exitCode = 2;
+        return;
+      }
+      printError(`Unexpected error: ${error instanceof Error ? error.name : "unknown"}. See the connector log.`);
+      process.exitCode = 70;
+    },
+  );
+}
