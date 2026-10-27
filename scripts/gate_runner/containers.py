@@ -276,6 +276,8 @@ def test_against_databases(
             )
         with phases.phase("server-tests") as tests:
             watch.on_death = lambda _why: tests.stop()
+            if watch.death is not None:
+                tests.stop()  # it died before: the tests stop as they start
             try:
                 return run(pytest, snapshot, environment, phase=tests)
             except GateError as error:

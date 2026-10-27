@@ -38,6 +38,8 @@ def test_the_phase_log_records_times_and_cpu_and_keeps_the_junit_report(tmp_path
         common.run([sys.executable, "-c", "sum(range(10**6))"], tmp_path, quiet=True, phase=phase)
     with pytest.raises(common.GateError), phases.phase("broken") as phase:
         common.run([sys.executable, "-c", "raise SystemExit(3)"], tmp_path, quiet=True, phase=phase)
+    with phases.phase("no command"):
+        pass
     junit = tmp_path / "junit.xml"
     junit.write_text("<testsuites/>", encoding="utf-8")
 
@@ -45,11 +47,25 @@ def test_the_phase_log_records_times_and_cpu_and_keeps_the_junit_report(tmp_path
 
     log = json.loads((tmp_path / "results" / "gate-phases.json").read_text(encoding="utf-8"))
     assert (log["scope"], log["outcome"]) == ("full", "failed")
-    busy, broken = log["phases"]
+    busy, broken, idle = log["phases"]
     assert (busy["name"], busy["status"], broken["status"]) == ("busy", "passed", "failed")
     assert busy["cpu_seconds"] > 0
+    assert idle["cpu_seconds"] is None, "no command ran: nothing was measured"
     assert busy["started_at"] <= busy["ended_at"]
     assert (tmp_path / "results" / "gate-outcomes.xml").read_text(encoding="utf-8")
+
+
+def test_a_phase_stopped_before_its_command_starts_stops_it_at_once(tmp_path: Path) -> None:
+    """A database can die before the tests' processes exist; they must not run on regardless."""
+    common, log_module = module("common"), module("phases")
+    phases = log_module.PhaseLog(RUN_ID, "0000abc", log_module.Scope.FULL)
+    sleeper = [sys.executable, "-c", "import time; time.sleep(120)"]
+    with phases.phase("server-tests") as phase:
+        phase.stop()
+        with pytest.raises(common.GateError):
+            common.run(sleeper, tmp_path, quiet=True, phase=phase)
+    assert phase.wall_seconds is not None
+    assert phase.wall_seconds < 60
 
 
 class FakeWatch:

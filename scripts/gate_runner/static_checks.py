@@ -1,20 +1,16 @@
 # ruff: noqa: T201
 """The static checks: the recipes `just check-except-server-tests` stands for, one phase each,
-run beside the server tests (they share no files or services) or alone (`--static-only`). A
-recipe that passed on the same inputs before is reused, not run again (reuse.py)."""
+run beside the server tests (they share no files or services) or alone (`--static-only`)."""
 
 from __future__ import annotations
 
 import contextlib
 import json
-import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, TextIO
 
 from .common import CHECK_RECIPE, STATIC_CHECKS_LOG, GateError, run, tool
-from .reuse import ReuseCache
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -25,70 +21,32 @@ if TYPE_CHECKING:
 BRANCH: Final = "static"
 
 
-@dataclass(frozen=True, slots=True)
-class Justfile:
-    """The snapshot's justfile as just reads it (`just --dump --dump-format json`)."""
+def check_recipes(snapshot: Path) -> list[str]:
+    """The recipes `just CHECK_RECIPE` runs, in its order, as the snapshot's justfile says: a
+    recipe without a body stands for its dependencies, and just runs a recipe once."""
+    dump = json.loads(run([tool("just"), "--dump", "--dump-format", "json"], snapshot, quiet=True))
+    recipes: dict[str, dict[str, list[dict[str, str]]]] = dump["recipes"]
 
-    recipes: dict[str, dict[str, object]]
-    settings: object
-    assignments: object
+    def leaves(name: str) -> list[str]:
+        recipe = recipes[name]
+        if recipe["body"]:
+            return [name]
+        return [
+            leaf for dependency in recipe["dependencies"] for leaf in leaves(dependency["recipe"])
+        ]
 
-    @classmethod
-    def read(cls, snapshot: Path) -> Justfile:
-        argv = [tool("just"), "--dump", "--dump-format", "json"]
-        dump = json.loads(run(argv, snapshot, quiet=True))
-        return cls(dump["recipes"], dump["settings"], dump["assignments"])
-
-    def leaves(self, name: str) -> list[str]:
-        """The recipes `just <name>` runs, in its order: a recipe without a body stands for its
-        dependencies, and just runs a recipe once, however often it is named."""
-
-        def expand(current: str) -> list[str]:
-            recipe = self.recipes[current]
-            if recipe["body"]:
-                return [current]
-            dependencies = recipe["dependencies"]
-            assert isinstance(dependencies, list)  # noqa: S101 - just's dump format
-            return [leaf for dependency in dependencies for leaf in expand(dependency["recipe"])]
-
-        return list(dict.fromkeys(expand(name)))
-
-    def identity(self, name: str) -> str:
-        """The recipe with the settings and variables it runs under, for a reuse key."""
-        recipe = {
-            "recipe": self.recipes[name],
-            "settings": self.settings,
-            "assignments": self.assignments,
-        }
-        return json.dumps(recipe, sort_keys=True)  # noqa: TID251 - a digest input, never shown
+    return list(dict.fromkeys(leaves(CHECK_RECIPE)))
 
 
-def run_static_checks(
-    snapshot: Path, phases: PhaseLog, *, fresh: bool, output: TextIO | None = None
-) -> None:
-    """Each recipe as its own phase, in order, unless it reuses an earlier pass; the first
-    failure ends them, as in just."""
-    stream = sys.stdout if output is None else output
-    justfile = Justfile.read(snapshot)
-    cache = ReuseCache.open(snapshot, fresh=fresh)
-    if cache.refused is not None:
-        print(f"\nNo check reuses an earlier pass: {cache.refused}.", file=stream, flush=True)
-    for recipe in justfile.leaves(CHECK_RECIPE):
-        key = cache.key(recipe, justfile.identity(recipe))
-        earlier = None if key is None else cache.earlier(recipe, key)
-        if earlier is not None:
-            phases.reused(recipe, BRANCH, earlier)
-            shown = f"passed in {earlier['run_id']} at {earlier['commit']} on the same inputs"
-            print(f"\n$ just {recipe}  (reused: {shown})", file=stream, flush=True)
-            continue
+def run_static_checks(snapshot: Path, phases: PhaseLog, output: TextIO | None = None) -> None:
+    """Each recipe as its own phase, in order; the first failure ends them, as in just."""
+    for recipe in check_recipes(snapshot):
         with phases.phase(recipe, BRANCH) as phase:
             run([tool("just"), recipe], snapshot, output=output, phase=phase)
-        if key is not None and phase.ended_at is not None:
-            cache.record(recipe, key, phases.run_id, phases.commit, phase.ended_at)
 
 
 @contextlib.contextmanager
-def static_checks_beside(snapshot: Path, phases: PhaseLog, *, fresh: bool) -> Iterator[None]:
+def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
     """The static checks in the background while the body runs.
 
     Their output goes to a log, printed whole when they end, so it never interleaves with the
@@ -100,7 +58,7 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog, *, fresh: bool) -> It
     def checks(stream: TextIO) -> None:
         started = time.monotonic()
         try:
-            run_static_checks(snapshot, phases, fresh=fresh, output=stream)
+            run_static_checks(snapshot, phases, stream)
         finally:
             finished.append(time.monotonic() - started)
 

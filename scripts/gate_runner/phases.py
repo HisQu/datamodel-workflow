@@ -1,6 +1,5 @@
-# ruff: noqa: T201
 """What a gate did, phase by phase: when each started and ended, the CPU seconds of the
-processes it ran, and whether it passed, failed or reused an earlier pass (reuse.py). The gate
+processes it ran, and whether it passed or failed. The gate
 writes the log with its containers' samples (watch.py) and its JUnit report to its results:
 the fleet job's results, or the snapshot slot's `.results` folder for a gate run here."""
 
@@ -12,7 +11,7 @@ import platform
 import shutil
 import threading
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
@@ -29,10 +28,13 @@ LOG_FORMAT: Final = "dmw-gate-phases/1"
 
 
 class Scope(StrEnum):
-    """What a passed gate proves. Only `full` is evidence for a push."""
+    """What a passed gate ran."""
 
     FULL = "full"
-    """The server suite against the databases, and every static check beside it."""
+    """The server suite against the databases and the exchange stack, and every static check
+    beside it."""
+    WITHOUT_EXCHANGE = "without-exchange"
+    """As `full`, but without the exchange test (`--only-mongo`, or no NRESE image here)."""
     SELECTED_SERVER = "selected-server"
     """Only the named server test paths (`--tests`)."""
     STATIC_ONLY = "static-only"
@@ -43,7 +45,6 @@ class PhaseStatus(StrEnum):
     RUNNING = "running"
     PASSED = "passed"
     FAILED = "failed"
-    REUSED = "reused"
 
 
 @dataclass(slots=True)
@@ -55,31 +56,34 @@ class Phase:
     status: PhaseStatus = PhaseStatus.RUNNING
     ended_at: str | None = None
     wall_seconds: float | None = None
-    cpu_seconds: float | None = 0.0
-    """The process trees it ran, together; None once one could not be measured."""
-    reused: dict[str, str] | None = None
-    """The earlier pass it stands on: its run, commit and key (reuse.py)."""
+    cpu_seconds: float | None = None
+    """The process trees it ran (`run(..., phase=)`), together; None if it ran none, or one
+    could not be measured. Containers count apart (watch.py)."""
     _trees: list[ProcessTree] = field(default_factory=list, repr=False)
+    _measured: bool = field(default=True, repr=False)
+    _stopped: bool = field(default=False, repr=False)
 
     def attach(self, tree: ProcessTree) -> None:
         self._trees.append(tree)
+        if self._stopped:
+            tree.stop()
 
     def ended(self, tree: ProcessTree) -> None:
         self._trees.remove(tree)
-        if self.cpu_seconds is not None:
-            self.cpu_seconds = (
-                None if tree.cpu_seconds is None else self.cpu_seconds + tree.cpu_seconds
-            )
+        self._measured = self._measured and tree.cpu_seconds is not None
+        if self._measured and tree.cpu_seconds is not None:
+            self.cpu_seconds = (self.cpu_seconds or 0.0) + tree.cpu_seconds
+        else:
+            self.cpu_seconds = None
 
     def stop(self) -> None:
-        """Stop what the phase runs now."""
+        """Stop what the phase runs, now and from now on."""
+        self._stopped = True
         for tree in list(self._trees):
             tree.stop()
 
     def record(self) -> dict[str, object]:
-        record = asdict(self)
-        del record["_trees"]
-        return record
+        return {item.name: getattr(self, item.name) for item in fields(self) if item.name[0] != "_"}
 
 
 def now() -> str:
@@ -114,24 +118,6 @@ class PhaseLog:
             if phase.cpu_seconds is not None:
                 phase.cpu_seconds = round(phase.cpu_seconds, 3)
 
-    def reused(self, name: str, branch: str, earlier: dict[str, str]) -> None:
-        at = now()
-        phase = Phase(
-            name=name,
-            branch=branch,
-            started_at=at,
-            status=PhaseStatus.REUSED,
-            ended_at=at,
-            wall_seconds=0.0,
-            cpu_seconds=None,
-            reused=earlier,
-        )
-        with self._lock:
-            self.phases.append(phase)
-
-    def reused_phases(self) -> list[Phase]:
-        return [phase for phase in self.phases if phase.status is PhaseStatus.REUSED]
-
     def write(self, results: Path, outcomes: Path | None, failure: str | None) -> None:
         """The log as JSON, and the JUnit report beside it if the server tests wrote one."""
         results.mkdir(parents=True, exist_ok=True)
@@ -153,13 +139,3 @@ class PhaseLog:
         (results / PHASES_FILE).write_text(text + "\n", encoding="utf-8")
         if outcomes is not None and outcomes.is_file():
             shutil.copyfile(outcomes, results / OUTCOMES_FILE)
-
-    def print_table(self) -> None:
-        print("\nGate phases (wall s, process-tree CPU s; Docker's containers apart):", flush=True)
-        for phase in self.phases:
-            cpu = "-" if phase.cpu_seconds is None else f"{phase.cpu_seconds:.1f}"
-            wall = "-" if phase.wall_seconds is None else f"{phase.wall_seconds:.1f}"
-            print(
-                f"  {phase.branch:6} {phase.name:34} {phase.status:7} {wall:>8} {cpu:>8}",
-                flush=True,
-            )

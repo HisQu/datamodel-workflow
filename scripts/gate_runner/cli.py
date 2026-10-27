@@ -37,7 +37,6 @@ from .common import (
 from .containers import Exchange, test_against_databases
 from .outcomes import forbidden_outcomes
 from .phases import PhaseLog, Scope
-from .reuse import REUSABLE_INPUTS
 from .runs import GateRun
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
 from .static_checks import run_static_checks, static_checks_beside
@@ -92,11 +91,6 @@ def parser() -> argparse.ArgumentParser:
         "--tests", nargs="+", metavar="PATH", help="server test paths; no other check"
     )
     parser.add_argument("--clean", action="store_true", help="delete the snapshot afterwards")
-    parser.add_argument(
-        "--fresh",
-        action="store_true",
-        help="run every static check, reusing no earlier pass (scripts/gate_runner/reuse.py)",
-    )
     parser.add_argument(
         "--workers",
         type=positive_integer,
@@ -164,8 +158,6 @@ def forwarded(arguments: argparse.Namespace) -> list[str]:
         argv.append("--only-mongo")
     if arguments.clean:
         argv.append("--clean")
-    if arguments.fresh:
-        argv.append("--fresh")
     if arguments.tests:
         argv += ["--tests", *arguments.tests]
     return argv
@@ -196,14 +188,11 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
     commit = head(short=True)
     if arguments.static_only:
         steps = [f"just {CHECK_RECIPE} on the snapshot; no database, no server tests"]
-        steps.append(reuse_step(arguments))
         verdict = f"database-free checks only (just {CHECK_RECIPE}); the server tests did not run"
         phases = PhaseLog(gate_run.run_id, commit, Scope.STATIC_ONLY)
-
-        def static_checks(checkout: Path, phases: PhaseLog) -> None:
-            run_static_checks(checkout, phases, fresh=arguments.fresh)
-
-        return run_in_snapshot(arguments, snapshot, results, phases, steps, verdict, static_checks)
+        return run_in_snapshot(
+            arguments, snapshot, results, phases, steps, verdict, run_static_checks
+        )
     docker = tool("docker")
     versions = pinned_versions.parse(git_show(ROOT, pinned_versions.VERSIONS_FILE))
     mongo_image = versions.images["mongo"].reference
@@ -266,7 +255,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
             with (
                 contextlib.nullcontext()
                 if arguments.tests
-                else static_checks_beside(checkout, phases, fresh=arguments.fresh)
+                else static_checks_beside(checkout, phases)
             ):
                 test_against_databases(
                     checkout,
@@ -290,7 +279,13 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
         for name, reason in exclusions.items()
     ]
     verdict = f"required outcomes passed. Excluded: {', '.join(excluded)}"
-    scope = Scope.SELECTED_SERVER if arguments.tests else Scope.FULL
+    scope = (
+        Scope.SELECTED_SERVER
+        if arguments.tests
+        else Scope.FULL
+        if with_exchange
+        else Scope.WITHOUT_EXCHANGE
+    )
     phases = PhaseLog(gate_run.run_id, commit, scope)
     return run_in_snapshot(arguments, snapshot, results, phases, steps, verdict, server_tests)
 
@@ -305,8 +300,8 @@ def run_in_snapshot(  # noqa: PLR0913
     body: Callable[[Path, PhaseLog], None],
 ) -> int:
     """Print the plan; unless a dry run, run the body in a fresh snapshot of HEAD with its
-    packages installed, write its phases to `results`, then print the summary line. The line
-    names the run's scope: only `full` is evidence for a push."""
+    packages installed, write its phases to `results`, then print the summary line, which
+    names the run's scope."""
     where = snapshot.relative_to(ROOT).as_posix() if snapshot.is_relative_to(ROOT) else snapshot
     print("Gate plan:")
     plan_steps = [f"snapshot of HEAD {phases.commit} in {where} (installed packages kept)"]
@@ -336,15 +331,8 @@ def run_in_snapshot(  # noqa: PLR0913
         except OSError as error:
             # The record must not hide the gate's own outcome.
             print(f"\nThe phase log could not be written to {results}: {error}", flush=True)
-        phases.print_table()
         if arguments.clean:
             remove_tree(snapshot)
-    if reused := phases.reused_phases():
-        verdict += ". Reused passes on the same inputs: " + ", ".join(
-            f"{phase.name} ({phase.reused['run_id']} at {phase.reused['commit']})"
-            for phase in reused
-            if phase.reused is not None
-        )
     print(f"\nGATE PASSED at {phases.commit} ({phases.run_id}), scope {phases.scope}: {verdict}.")
     return 0
 
@@ -363,13 +351,6 @@ def prepare_snapshot(snapshot: Path, commit: str) -> None:
     (snapshot / TRACKED_FILES).write_bytes(tracked)
 
 
-def reuse_step(arguments: argparse.Namespace) -> str:
-    if arguments.fresh:
-        return "--fresh: every static check runs; their passes are recorded for later gates"
-    reusable = ", ".join(REUSABLE_INPUTS)
-    return f"reuse an earlier pass on the same inputs (scripts/gate_runner/reuse.py): {reusable}"
-
-
 def plan(  # noqa: PLR0913
     arguments: argparse.Namespace,
     gate_run: GateRun,
@@ -382,11 +363,7 @@ def plan(  # noqa: PLR0913
     with_exchange: bool,
 ) -> list[str]:
     """The steps after the snapshot."""
-    steps = (
-        []
-        if arguments.tests
-        else [f"just {CHECK_RECIPE}, beside the server tests", reuse_step(arguments)]
-    )
+    steps = [] if arguments.tests else [f"just {CHECK_RECIPE}, beside the server tests"]
     stack = gate_run.search_stack
     steps.append(
         f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "
@@ -403,7 +380,7 @@ def plan(  # noqa: PLR0913
         )
     steps.append("uv " + " ".join(pytest[1:]))
     steps.append(
-        f"sample the run's containers every {SAMPLE_SECONDS} s; stop the tests at once if the "
+        f"sample mongod's memory every {SAMPLE_SECONDS} s; stop the tests at once if the "
         "MongoDB stack dies or Docker kills a container for memory"
     )
     steps.append("fail on a skip or xfail of any mongo_integration or exchange test")
