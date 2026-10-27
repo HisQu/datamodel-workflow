@@ -20,7 +20,7 @@ import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { threadSections, type PlacedThread, type ThreadSection } from "./threadSections";
-import { planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
+import { pinRowTarget, planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
 import { useStoredOpen } from "../../../ui/layout/useStoredOpen";
 
 type ThreadFilter = "all" | "mine" | "shared";
@@ -137,7 +137,7 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   });
   const rows = (threads: readonly PlacedThread[], section: ThreadSection) => (
     <ul className="space-y-0.5">
-      {threads.map(({ summary, place, placement }, index) => (
+      {threads.map(({ summary, place, placement }) => (
         <ThreadListRow
           key={summary.threadId}
           summary={summary}
@@ -155,9 +155,7 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
                   onEnd: () => { setDragged(null); },
                   ...(section === "pinned"
                     ? {
-                        onDropOnRow: (before: boolean) => {
-                          dropOn({ section: "pinned", beforeThreadId: before ? summary.threadId : (threads[index + 1]?.summary.threadId ?? null) });
-                        },
+                        onDropOnRow: (upperHalf: boolean) => { dropOn(pinRowTarget(allSections, summary.threadId, upperHalf)); },
                         onMove: (direction: "up" | "down") => { placements.drop(planPinMove(allSections, shownPins, summary.threadId, direction)); },
                       }
                     : {}),

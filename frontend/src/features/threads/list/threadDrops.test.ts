@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { NO_DROP, planPinMove, planThreadDrop } from "./threadDrops";
+import { NO_DROP, pinRowTarget, planPinMove, planThreadDrop } from "./threadDrops";
 import { threadSections } from "./threadSections";
 
 const NOW = Date.parse("2026-10-27T12:00:00Z");
@@ -79,10 +79,13 @@ it("reorders pins by one new order, with no pin sent for the neighbours", () => 
   });
 });
 
-// Spec: F44 with Sol (27 Oct): dropping a pin on itself changes nothing, on either half of its row.
+// Spec: F44 with Sol (27 Oct): dropping a pin on itself changes nothing, on either half of its row, also while the filter hides the pin below it.
 it("leaves a pin dropped on itself where it is", () => {
-  expect(planThreadDrop(sections, "pin-1", { section: "pinned", beforeThreadId: "pin-1" })).toEqual(NO_DROP);
-  expect(planThreadDrop(sections, "pin-1", { section: "pinned", beforeThreadId: "pin-2" })).toEqual(NO_DROP);
+  for (const upperHalf of [true, false]) {
+    expect(planThreadDrop(sections, "pin-1", pinRowTarget(sections, "pin-1", upperHalf))).toEqual(NO_DROP);
+  }
+  // Shown: pin-1 and pin-3; pin-2 hidden between them. Dropping pin-3 below pin-1 moves it there, past the hidden pin-2.
+  expect(planThreadDrop(sections, "pin-3", pinRowTarget(sections, "pin-1", false)).pinOrder).toEqual(["pin-1", "pin-3", "pin-2"]);
 });
 
 // Spec: F44, keyboard reordering: Alt+Up and Alt+Down move a pin past the one shown above or below; pins the filter hides keep their places.

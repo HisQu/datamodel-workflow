@@ -41,7 +41,8 @@ class ThreadPlacementBody(_Body):
     pinned_at: datetime | None
     """While pinned: the person's Pinned section holds it (unless snoozed)."""
     pin_rank: int | None
-    """While pinned and dragged into place: its place in your last pin order, from 0."""
+    """In the list, while pinned and in your pin order: its place there, from 0. The answer to
+    a single placement leaves it empty; the list reads it again."""
     settled_at: datetime | None
     snoozed_at: datetime | None
     """When the snooze began: a person's input asked for after it wakes the Thread early."""
@@ -52,12 +53,12 @@ class ThreadPlacementBody(_Body):
     """When the person last brought it back to the active list; the active order counts it."""
 
     @classmethod
-    def of(cls, placement: ThreadPlacement) -> Self:
+    def of(cls, placement: ThreadPlacement, *, pin_rank: int | None = None) -> Self:
         return cls(
             thread_id=str(placement.thread_id),
             state=placement.state,
             pinned_at=placement.pinned_at,
-            pin_rank=placement.pin_rank,
+            pin_rank=pin_rank,
             settled_at=placement.settled_at,
             snoozed_at=placement.snoozed_at,
             snoozed_until=placement.snoozed_until,
@@ -75,7 +76,9 @@ async def list_thread_placements(project_id: str, caller: Caller) -> list[Thread
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     placements = await caller.threads.placements.of_project(caller.principal.user_id, project)
-    return [ThreadPlacementBody.of(placement) for placement in placements]
+    return [
+        ThreadPlacementBody.of(listed.placement, pin_rank=listed.pin_rank) for listed in placements
+    ]
 
 
 @placements_router.post(

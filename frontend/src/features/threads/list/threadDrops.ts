@@ -82,6 +82,17 @@ function backToActive(section: Exclude<ThreadSection, "working">, threadId: stri
 }
 
 /**
+ * A drop on a pin's row: on its upper half before that pin, on its lower half just after it
+ * among all the pins, not before the next one shown, so a pin the filter hides keeps its place
+ * and a pin dropped on itself stays put (Sol, 27 Oct).
+ */
+export function pinRowTarget(sections: ThreadSections, rowThreadId: string, upperHalf: boolean): DropTarget {
+  if (upperHalf) return { section: "pinned", beforeThreadId: rowThreadId };
+  const all = sections.pinned.map((pin) => pin.summary.threadId);
+  return { section: "pinned", beforeThreadId: all[all.indexOf(rowThreadId) + 1] ?? null };
+}
+
+/**
  * Alt+↑ / Alt+↓ on a pin: the same as dragging it past the pin above or below that the list
  * shows (`shownPins`), for keyboard reordering.
  */
@@ -92,8 +103,5 @@ export function planPinMove(sections: ThreadSections, shownPins: readonly string
     return index === 0 ? NO_DROP : planThreadDrop(sections, threadId, { section: "pinned", beforeThreadId: shownPins[index - 1] ?? null });
   }
   const below = shownPins[index + 1];
-  if (below === undefined) return NO_DROP;
-  // Just after the pin below: before the next pin of all of them, or at the end.
-  const all = sections.pinned.map((pin) => pin.summary.threadId);
-  return planThreadDrop(sections, threadId, { section: "pinned", beforeThreadId: all[all.indexOf(below) + 1] ?? null });
+  return below === undefined ? NO_DROP : planThreadDrop(sections, threadId, pinRowTarget(sections, below, false));
 }

@@ -4,8 +4,8 @@ are pure; the early wake's conditional update runs on the disposable test MongoD
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
-from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, cast
@@ -23,7 +23,8 @@ from dmw.threads.domain.placements import (
     ThreadActivity,
     active_placement,
     can_settle_or_snooze,
-    pin_ranks,
+    checked_pin_order,
+    listed_placements,
     placed,
     require_idle_for,
 )
@@ -406,69 +407,61 @@ def test_a_step_waiting_for_the_pc_owners_tool_approval_holds_no_turn_so_it_can_
     assert can_settle_or_snooze(IDLE)
 
 
-def test_a_dragged_pin_keeps_its_place_until_unpinned_or_settled() -> None:
-    """T3 Code's pinOrderKey: a pin keeps its place through a snooze and a second pin;
-    unpinning and settling drop it."""
-    pinned = replace(placed(ACTIVE, PlacementEvent.PIN, now=NOW, snoozed_until=None), pin_rank=2)
-    assert placed(pinned, PlacementEvent.PIN, now=LATER, snoozed_until=None).pin_rank == 2
-    snoozed = placed(pinned, PlacementEvent.SNOOZE, now=NOW, snoozed_until=LATER)
-    assert snoozed.pin_rank == 2
-    assert placed(pinned, PlacementEvent.UNPIN, now=NOW, snoozed_until=None).pin_rank is None
-    assert placed(pinned, PlacementEvent.SETTLE, now=NOW, snoozed_until=None).pin_rank is None
+def test_a_pin_takes_its_place_from_the_order_only_while_pinned() -> None:
+    """T3 Code's pinOrderKey, with Sol (27 Oct): a pin's place comes from the person's pin order
+    when read. A Thread another tab settled or unpinned takes none, whatever a stale order says,
+    and a pin missing from the order follows the others."""
+    first, second, settled, unordered = (ThreadId.generate() for _ in range(4))
+    pin = PlacementEvent.PIN
+    pinned = {
+        thread: placed(active_placement(thread), pin, now=NOW, snoozed_until=None)
+        for thread in (first, second, unordered)
+    }
+    settled_now = placed(
+        placed(active_placement(settled), pin, now=NOW, snoozed_until=None),
+        PlacementEvent.SETTLE,
+        now=LATER,
+        snoozed_until=None,
+    )
+    listed = listed_placements(
+        [pinned[first], pinned[second], settled_now, pinned[unordered]],
+        [settled, second, first],
+    )
+    assert [(entry.placement.thread_id, entry.pin_rank) for entry in listed] == [
+        (first, 2),
+        (second, 1),
+        (settled, None),
+        (unordered, None),
+    ]
 
 
-def test_pin_places_stay_small_however_often_pins_are_dragged() -> None:
-    """Sol (27 Oct): order keys made in the browser grew past the server's limit after 316
-    drags to the top. Module C gives the places, from the whole order, so they stay 0 to n-1."""
-    order = [ThreadId.generate() for _ in range(5)]
-    for _ in range(400):
-        order = [order[-1], *order[:-1]]
-        ranks = pin_ranks(order)
-    assert sorted(ranks.values()) == list(range(5))
-    assert [thread for thread, _ in sorted(ranks.items(), key=lambda item: item[1])] == order
-    for refused in (
-        [order[0], order[0]],
-        [ThreadId.generate() for _ in range(MAXIMUM_PIN_ORDER + 1)],
-    ):
+def test_a_pin_order_names_each_thread_once() -> None:
+    order = [ThreadId.generate() for _ in range(3)]
+    assert checked_pin_order(order) == tuple(order)
+    too_many = [ThreadId.generate() for _ in range(MAXIMUM_PIN_ORDER + 1)]
+    for refused in ([order[0], order[0]], too_many):
         with pytest.raises(DmwError) as raised:
-            pin_ranks(refused)
+            checked_pin_order(refused)
         assert raised.value.code is ErrorCode.INVALID_VALUE
 
 
 @pytest.mark.mongo_integration
 @pytest.mark.asyncio
-async def test_a_new_pin_order_leaves_a_thread_unpinned_meanwhile(tmp_path: Path) -> None:
-    """Sol (27 Oct): a reorder sent from a stale tab must not re-pin a Thread another tab just
-    settled or unpinned. The order is one conditional write per still-pinned Thread."""
+async def test_two_pin_orders_sent_at_once_end_as_one_of_them(tmp_path: Path) -> None:
+    """Sol (27 Oct): per-pin writes of two orders sent at once could end as neither. The order is
+    one record written whole: one of them wins entirely; unpinning takes a Thread out of it."""
     settings = mongo_test_settings(tmp_path, database_prefix=THREADS_TEST_DATABASE_PREFIX)
     async with mongo_test_connection(settings) as connection:
         storage = ThreadsStorage(connection)
         await storage.ensure_ready()
         ada, bea = UserId.generate(), UserId.generate()
-        first, second, settled, unpinned = (ThreadId.generate() for _ in range(4))
-        for thread in (first, second, settled, unpinned):
-            pin = placed(active_placement(thread), PlacementEvent.PIN, now=NOW, snoozed_until=None)
-            await storage.placements.save(ada, PROJECT, pin)
-            await storage.placements.save(bea, PROJECT, pin)
-        # Another tab settles one and unpins another after this tab read its pins.
-        for thread, event in ((settled, PlacementEvent.SETTLE), (unpinned, PlacementEvent.UNPIN)):
-            current = await storage.placements.find(ada, thread)
-            await storage.placements.save(
-                ada, PROJECT, placed(current, event, now=LATER, snoozed_until=None)
-            )
-
-        await storage.placements.order_pins(
-            ada, PROJECT, pin_ranks([unpinned, second, settled, first])
+        a, b, c = (ThreadId.generate() for _ in range(3))
+        await asyncio.gather(
+            storage.pin_orders.save(ada, PROJECT, [a, b, c]),
+            storage.pin_orders.save(ada, PROJECT, [c, b, a]),
         )
-
-        assert (await storage.placements.find(ada, second)).pin_rank == 1
-        assert (await storage.placements.find(ada, first)).pin_rank == 3
-        kept_settled = await storage.placements.find(ada, settled)
-        assert (kept_settled.state, kept_settled.pinned_at, kept_settled.pin_rank) == (
-            PlacementState.SETTLED,
-            None,
-            None,
-        )
-        assert await storage.placements.find(ada, unpinned) == active_placement(unpinned)
-        # Another person's pins don't move.
-        assert (await storage.placements.find(bea, second)).pin_rank is None
+        assert await storage.pin_orders.find(ada, PROJECT) in ([a, b, c], [c, b, a])
+        await storage.pin_orders.save(ada, PROJECT, [c, b, a])
+        await storage.pin_orders.remove(ada, PROJECT, b)
+        assert await storage.pin_orders.find(ada, PROJECT) == [c, a]
+        assert await storage.pin_orders.find(bea, PROJECT) == []

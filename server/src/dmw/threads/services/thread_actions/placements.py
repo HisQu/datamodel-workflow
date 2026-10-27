@@ -22,7 +22,8 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
     NEEDS_AN_IDLE_THREAD,
     activity_of,
-    pin_ranks,
+    checked_pin_order,
+    listed_placements,
     placed,
     require_idle_for,
 )
@@ -43,7 +44,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
-    from dmw.threads.domain.placements import PlacementEvent, ThreadPlacement
+    from dmw.threads.domain.placements import ListedPlacement, PlacementEvent, ThreadPlacement
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.memories.services.step_answers import MemoryStepAnswers
     from dmw.threads.persistence.threads import ThreadRecord
@@ -91,9 +92,14 @@ class ThreadPlacements:
         self._audience = audience
         self._memory_answers = memory_answers
 
-    async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ThreadPlacement]:
-        """The person's placed Threads in the project; the others are active and unpinned."""
-        return await self._context.storage.placements.of_project(user_id, project_id)
+    async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ListedPlacement]:
+        """The person's placed Threads in the project, their pins with their places; the
+        others are active and unpinned."""
+        storage = self._context.storage
+        return listed_placements(
+            await storage.placements.of_project(user_id, project_id),
+            await storage.pin_orders.find(user_id, project_id),
+        )
 
     async def place(
         self,
@@ -114,6 +120,10 @@ class ThreadPlacements:
             current = await repository.find(user_id, thread.thread_id)
             placement = placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
             await repository.save(user_id, thread.project_id, placement)
+        if current.pinned_at is not None and placement.pinned_at is None:
+            await self._context.storage.pin_orders.remove(
+                user_id, thread.project_id, thread.thread_id
+            )
         await self._events.publish(
             ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
@@ -122,10 +132,11 @@ class ThreadPlacements:
     async def order_pins(
         self, user_id: UserId, project_id: ProjectId, order: Sequence[ThreadId]
     ) -> None:
-        """The person's new pin order, as one write (Sol, 27 Oct): it moves only the Threads
-        still pinned, so it never brings back one another tab just unpinned or settled."""
-        ranks = pin_ranks(order)
-        await self._context.storage.placements.order_pins(user_id, project_id, ranks)
+        """The person's new pin order, as one write of its own (Sol, 27 Oct): it writes no
+        placement, so it never brings back a pin another tab just removed, and of two orders
+        sent at once one wins entirely."""
+        checked = checked_pin_order(order)
+        await self._context.storage.pin_orders.save(user_id, project_id, checked)
         await self._events.publish(
             ThreadPlacementChanged(project_id=project_id, user_ids=(user_id,))
         )
