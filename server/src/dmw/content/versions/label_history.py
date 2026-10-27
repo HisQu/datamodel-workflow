@@ -18,7 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from dmw.content.versions.item_changes import BumpProposal, ChangeReason, proposal_of
+from dmw.content.versions.item_changes import BumpProposal, proposal_of
+from dmw.content.versions.reasons import ChangeReason
 from dmw.content.versions.semantic_versions import INITIAL_VERSION, VersionBump
 
 if TYPE_CHECKING:

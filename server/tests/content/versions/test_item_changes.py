@@ -9,7 +9,8 @@ import pytest
 
 from dmw.content.public.process import Label, StepContent, WorkflowContent
 from dmw.content.public.project import OntologyModuleContent, ProjectItemKind
-from dmw.content.versions.item_changes import ChangeReason, change_class, version_bump
+from dmw.content.versions.item_changes import change_class, version_bump
+from dmw.content.versions.reasons import ChangeReason
 from dmw.content.versions.semantic_versions import VersionBump
 from dmw.kernel.config import ChangeKind
 from dmw.kernel.ids import ItemId

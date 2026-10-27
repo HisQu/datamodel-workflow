@@ -23,18 +23,14 @@ from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.branch_operations import CHANGE_SET_TRAILER
 from dmw.content.versioning.ports import FileChangeKind
 from dmw.content.versioning.repository_layout import change_set_branch_reference
-from dmw.content.versions.item_changes import (
-    BumpProposal,
-    ChangeReason,
-    proposal_of,
-    version_bump,
-)
+from dmw.content.versions.item_changes import BumpProposal, proposal_of, version_bump
 from dmw.content.versions.label_history import (
     Confirmation,
     HistoryStep,
     ItemStep,
     whole_proposal,
 )
+from dmw.content.versions.reasons import ChangeReason
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef

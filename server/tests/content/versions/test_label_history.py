@@ -6,8 +6,9 @@ from datetime import UTC, datetime
 from typing import Final
 
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.versions.item_changes import BumpProposal, ChangeReason
+from dmw.content.versions.item_changes import BumpProposal
 from dmw.content.versions.label_history import HistoryStep, ItemStep, LabelIndex
+from dmw.content.versions.reasons import ChangeReason
 from dmw.content.versions.semantic_versions import SemanticVersion, VersionBump
 from dmw.content.versions.update_or_derive import (
     UpdateUnavailable,

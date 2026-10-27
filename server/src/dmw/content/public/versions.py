@@ -6,8 +6,9 @@ from dmw.content.services.versions.version_labels import (
     VersionLabelService,
     VersionPlan,
 )
-from dmw.content.versions.item_changes import BumpProposal, ChangeReason
+from dmw.content.versions.item_changes import BumpProposal
 from dmw.content.versions.label_history import VersionLabel
+from dmw.content.versions.reasons import ChangeReason
 from dmw.content.versions.semantic_versions import SemanticVersion, VersionBump
 from dmw.content.versions.update_or_derive import (
     UpdateUnavailable,
