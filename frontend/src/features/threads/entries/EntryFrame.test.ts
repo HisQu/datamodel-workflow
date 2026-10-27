@@ -22,12 +22,14 @@ const render = (shown: ThreadEntry, tone: "person" | "agent") =>
 
 describe("avatars beside a Thread's messages (F14)", () => {
   it("puts the viewer's own on the right and another person's on the left", () => {
+    const avatarOf = (markup: string) => /<span aria-hidden="true" class="app-avatar[^"]*">(.*?)<\/span>/.exec(markup)?.[1];
     const own = render(message(1, "ada-1"), "person");
     expect(own).toContain("flex-row-reverse");
-    expect(own).toContain(">AC<");
     const other = render(message(2, "bo-2"), "person");
     expect(other).not.toContain("flex-row-reverse");
-    expect(other).toContain(">BR<");
+    expect(avatarOf(own)).toContain("<svg");
+    expect(avatarOf(other)).toContain("<svg");
+    expect(avatarOf(own)).not.toBe(avatarOf(other));
   });
 
   it("gives an agent's card no person's avatar", () => {

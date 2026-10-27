@@ -261,41 +261,42 @@
 }
 
 
-/* Who has a review open (curation-ui.md CU-10): initials ringed in the page colour, so
-   overlapping avatars stay apart in every theme. */
-/* A person's initials in a circle (F14): the presence bar's, the account menu's and the
-   profile page's avatars share this, each with its own size. */
+/* A person's avatar in a circle (F14), from 24 to 48 px: the presence bar's, the account
+   menu's, the Thread messages' and the profile page's. */
 .app-avatar {
   position: relative;
-  display: inline-grid;
+  display: inline-block;
   flex-shrink: 0;
-  place-items: center;
   overflow: hidden;
   border-radius: 9999px;
-  background: var(--app-accent);
-  color: var(--app-accent-contrast);
-  font-weight: 700;
-  line-height: 1;
+  background: var(--app-surface-muted);
+}
+
+.app-avatar-sm {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .app-avatar-md {
   width: 2rem;
   height: 2rem;
-  font-size: 0.8125rem;
 }
 
 .app-avatar-lg {
   width: 3rem;
   height: 3rem;
-  font-size: 1.125rem;
 }
 
-/* The uploaded picture covers the initials once it has loaded (F14). */
+/* The generated avatar fills the circle; the uploaded picture covers it once loaded. */
+.app-avatar-generated,
 .app-avatar-picture {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.app-avatar-picture {
   object-fit: cover;
   opacity: 0;
   transition: opacity 120ms ease-out;
@@ -334,11 +335,10 @@
   max-width: none;
 }
 
+/* Who has a review open (curation-ui.md CU-10): avatars ringed in the page colour, so
+   overlapping ones stay apart in every theme. */
 .app-presence-avatar {
-  width: 1.375rem;
-  height: 1.375rem;
   border: 2px solid var(--app-surface);
-  font-size: 0.625rem;
 }
 
 /* The review inbox (curation-ui.md CU-10): rows lift on hover, and why a change set is

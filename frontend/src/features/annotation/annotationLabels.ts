@@ -1,3 +1,5 @@
+import { fnv1a32 } from "../../shared/hashing/fnv1a";
+
 export interface AnnotationLabelOption {
   name: string;
   backgroundColor: string;
@@ -7,15 +9,6 @@ export interface AnnotationLabelOption {
   barColor: string;
 }
 
-function hashLabelName(labelName: string): number {
-  let hash = 2166136261;
-  for (let index = 0; index < labelName.length; index += 1) {
-    hash ^= labelName.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
 /**
  * generate a color scheme for an annotation label based on its name by hashing it to a hue value and using that to generate HSL colors. Note that since this is agnostic to the current label-list, deprecated labels will still be assigned a color scheme, but they will not be displayed in the label selection dropdown.
  * @param labelName the name of the annotation label
@@ -23,7 +16,7 @@ function hashLabelName(labelName: string): number {
  */
 export function getAnnotationLabelOption(labelName: string): AnnotationLabelOption {
   const normalizedName = labelName || "Annotation";
-  const hash = hashLabelName(normalizedName);
+  const hash = fnv1a32(normalizedName);
   const hue = hash % 360;
 
   return {
