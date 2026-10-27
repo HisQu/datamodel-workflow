@@ -240,12 +240,27 @@ def score(model: ModelGraph, cases: list[Case], results: list[TurnResult]) -> No
     out.write("| Entry | Arm | Outcome | Classes | Properties | Named | Invented | Tool calls | ")
     out.write("Model | Input tokens | Cached | Output tokens | Cost | Seconds |\n")
     out.write("|---|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|\n")
+    totals: dict[str, list[int]] = {}
     for result in results:
         case = by_entry[result.entry]
         iris = {_iri(model, name) for name in named_terms(result.answer)}
         invented = [i for i in iris if i not in model.terms]
         usage = result.usage
         cost = "" if usage.cost is None else f"{usage.cost.amount:.4f} {usage.cost.currency}"
+        row = [
+            len(case.classes & iris),
+            len(case.classes),
+            len(case.properties & iris),
+            len(case.properties),
+            len(iris),
+            len(invented),
+            len(result.tool_calls),
+            usage.input_tokens or 0,
+            usage.output_tokens or 0,
+        ]
+        totals[result.arm] = [
+            a + b for a, b in zip(totals.get(result.arm, [0] * 9), row, strict=True)
+        ]
         out.write(
             f"| {case.gold.entry} | {result.arm} | {result.outcome} | "
             f"{len(case.classes & iris)}/{len(case.classes)} | "
@@ -253,6 +268,13 @@ def score(model: ModelGraph, cases: list[Case], results: list[TurnResult]) -> No
             f"{len(invented)} | {len(result.tool_calls)} | {result.model} | "
             f"{usage.input_tokens} | {usage.cached_input_tokens} | {usage.output_tokens} | "
             f"{cost} | {result.seconds} |\n"
+        )
+    out.write("\n| Arm | Classes | Properties | Named | Invented | Tool calls | Input tokens | ")
+    out.write("Output tokens |\n|---|---:|---:|---:|---:|---:|---:|---:|\n")
+    for arm, (c, c_all, p, p_all, named, invented_total, calls, used, written) in totals.items():
+        out.write(
+            f"| {arm} | {c}/{c_all} | {p}/{p_all} | {named} | {invented_total} | {calls} | "
+            f"{used:,} | {written:,} |\n"
         )
 
 

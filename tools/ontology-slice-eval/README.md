@@ -87,3 +87,23 @@ not: a version mismatch, not an invention. Every turn ended `agent_failed: exite
 its answer (the Codex adapter exits when the turn ends in this harness); answers and usage
 were complete. Cost: the subscription route reports none. Three entries cannot show a
 difference in recall; the slice gives the same recall from about a third of the input.
+
+### Result (2026-10-27, Codex `gpt-6.1-sol`, all ten entries, 20 turns)
+
+| Arm | Classes | Properties | Terms named | Invented domain terms | Tool calls | Uncached input tokens | Output tokens | Median seconds |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `v1` (haiu's Turtle, no tools) | 82/110 | 77/97 | 331 | 0 * | 0 | 729,393 | 15,462 | 48 |
+| `slice` + tools | 86/110 | 83/97 | 299 | 0 | 95 | 250,012 | 12,903 | 40.5 |
+
+\* The scorer counts 16 for `v1`: `:hat_Namen` (10) and `:Objekt` (1) are in haiu's own
+ontology snapshot, which its Turtle came from, but not in the test ontology; `rdfs:label` (5)
+is RDF's own label property. None is an invented domain term. Cached input (prompt caching
+by the provider) was 1,704,064 tokens for `v1` and 1,082,240 for `slice`. The subscription
+route reports no cost. Every turn ended `agent_failed: exited` after its answer; all twenty
+answers carried a readable term list.
+
+Per entry (classes and properties found together), the slice arm did better on 6 entries,
+worse on 3 and the same on 1: a sign test gives p ≈ 0.5, so ten entries show no significant
+difference in recall. What the slice arm does show is the same or slightly better recall
+(+4 classes, +6 properties) from about a third of the uncached input, with the agent asking
+for more through the tools (0 to 24 calls a turn) rather than reading everything.
