@@ -131,6 +131,10 @@ class ProjectAccess:
     rule_roles: Mapping[Action, frozenset[ProjectRole]] | None = None
     """For each action the project's rules govern (`RULED_ACTIONS`), the roles its rule
     names; read only for those actions."""
+    release_only: bool = False
+    """The project is the installation's core "DMW" and the principal is not the
+    installation: its content changes only through software releases, so they may only
+    read it (ADR-0037 D5; decided by Johannes 2026-10-27)."""
 
 
 ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
@@ -189,6 +193,9 @@ ADMINISTRATOR_PROJECT_ACTIONS: Final = frozenset(
 )
 """Project actions an account administrator may take in every project."""
 
+RELEASE_ONLY_ACTIONS: Final = frozenset({Action.READ_PROJECT, Action.READ_REPOSITORY})
+"""What people may do in the installation's core, which only releases change."""
+
 
 def resource_kind_of(resource: Resource) -> ResourceKind:
     match resource:
@@ -222,6 +229,23 @@ def can(
     installation's (ST-1), given exactly when the resource is the installation.
     """
     _check_question(principal, action, resource, project_access, member_permissions)
+    if (
+        project_access is not None
+        and project_access.release_only
+        and action not in RELEASE_ONLY_ACTIONS
+    ):
+        return False
+    return _granted(principal, action, resource, project_access, member_permissions)
+
+
+def _granted(
+    principal: Principal,
+    action: Action,
+    resource: Resource,
+    project_access: ProjectAccess | None,
+    member_permissions: MemberPermissions | None,
+) -> bool:
+    """`can` by role, rule and curation scope, for a question `_check_question` passed."""
     is_administrator = principal.account_role is AccountRole.ADMINISTRATOR
     match resource:
         case InstallationResource():

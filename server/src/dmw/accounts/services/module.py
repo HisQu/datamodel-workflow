@@ -164,7 +164,13 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     rules = RulesInForce(storage.permission_events, clock, installed)
     group_access = GroupAccess(storage.groups, storage.group_members, storage.group_grants)
     access = AccessControl(
-        storage.memberships, storage.curator_assignments, installed, rules, group_access
+        storage.memberships,
+        storage.curator_assignments,
+        installed,
+        rules,
+        group_access,
+        projects=storage.projects,
+        users=storage.users,
     )
     history = PermissionHistoryService(storage=storage, access=access, clock=clock)
     curators = CuratorService(storage=storage, access=access, clock=clock, history=history)

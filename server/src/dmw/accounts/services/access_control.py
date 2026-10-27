@@ -1,7 +1,8 @@
 """`AccessControl`: looks up a principal's project access (their own membership and the
 roles their groups hold, F18), the project's rules where an action depends on them (F17,
 ADR-0031 D5),
-and the installation's member permissions (ST-1), and asks the pure `can`."""
+the installation's member permissions (ST-1), and whether the project is the installation's
+core, which people only read (ADR-0037 D5), and asks the pure `can`."""
 
 from __future__ import annotations
 
@@ -27,24 +28,41 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import CuratorAssignmentId
     from dmw.accounts.domain.permissions import Principal, Resource
     from dmw.accounts.persistence.curators import CuratorAssignmentRepository
-    from dmw.accounts.persistence.projects import MembershipRepository
+    from dmw.accounts.persistence.projects import MembershipRepository, ProjectRepository
+    from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.rules_in_force import RulesInForce
+    from dmw.kernel.ids import ProjectId, UserId
 
 
 @final
 class AccessControl:
-    __slots__ = ("_curator_assignments", "_groups", "_installed", "_memberships", "_rules")
+    __slots__ = (
+        "_core",
+        "_curator_assignments",
+        "_groups",
+        "_installed",
+        "_memberships",
+        "_projects",
+        "_rules",
+        "_users",
+    )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the repositories and services it reads
         self,
         memberships: MembershipRepository,
         curator_assignments: CuratorAssignmentRepository,
         installed: InstalledSettings,
         rules: RulesInForce,
         groups: GroupAccess,
+        *,
+        projects: ProjectRepository,
+        users: UserRepository,
     ) -> None:
+        self._projects = projects
+        self._users = users
+        self._core: tuple[ProjectId, UserId] | None = None
         self._groups = groups
         self._memberships = memberships
         self._curator_assignments = curator_assignments
@@ -133,4 +151,19 @@ class AccessControl:
             rule_roles=(await self._rules.of(project_id)).rule_roles()
             if with_rules and role is not None and isinstance(resource, ProjectResource)
             else None,
+            release_only=await self._release_only(principal, project_id),
         )
+
+    async def _release_only(self, principal: Principal, project_id: ProjectId) -> bool:
+        """Whether the project is the installation's core and the principal a person. Both
+        never change once the installation has them, so they are read until then only."""
+        if self._core is None:
+            project = await self._projects.find_installation_owned()
+            if project is None:
+                return False
+            installation = await self._users.find_installation()
+            if installation is None:
+                return False
+            self._core = (project.id, installation.id)
+        core_project, installation_id = self._core
+        return project_id == core_project and principal.user_id != installation_id

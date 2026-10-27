@@ -4,13 +4,14 @@ ADR-0021, process-governance.md PG-5).
 - `start` writes a new project's first content: its bindings pinning the library at its
   latest version, a copy of each starter artifact the library names, bound to its role, and
   the Workflows the library names for a project to run.
-- `pin` gives a project that holds items but lacks the library the pin, in its bindings.
 - `pin_edit` is the one edit that makes a project's bindings pin a library at a version:
-  `pin` commits it, and the offer of a newer version proposes it as a change set.
+  a project with items is offered it as a change set, for the first pin and every newer
+  version alike.
 
-`start` and `pin` are one commit on `main` each, on the actor's behalf, as the project's
-workspace is made; no change set, since a project gains the library automatically (Johannes,
-ADR-0037 D2). Every later change to the pin, a role or a copied starter goes through review.
+`start` is one commit on `main`, on the actor's behalf, as the project's workspace is made;
+no change set, since a project without items gains the library automatically (Johannes,
+ADR-0037 D2). Nothing is written into a project with items without its review (Johannes,
+2026-10-27): every change to the pin, a role or a copied starter goes through review.
 Module A admits the pins (`admit_pins`), as for any edit that writes them, and each edit is
 planned and checked as a change set's would be.
 """
@@ -108,27 +109,6 @@ class ProjectStartService:
         ]
         return await self._commit_on_main(
             project_id, edits, actor, admit_pins, "Start the project with the DMW library"
-        )
-
-    async def pin(
-        self, project_id: ProjectId, library: ProjectId, *, actor: UserId, admit_pins: PinAdmission
-    ) -> CollectionVersionRef | None:
-        """Pin `library` at its latest version into a project, unless it pins it already: a
-        project without items starts from it (`start`); one with items gets the pin in its
-        bindings, made if it has none. `None` if it pins the library at any version."""
-        if await self._project_content.find_project_content(
-            project_id
-        ) is None or await self._holds_no_items(project_id):
-            return await self.start(project_id, library, actor=actor, admit_pins=admit_pins)
-        head = await self._project_content.latest_version(project_id)
-        stored = await self._libraries.bindings(head)
-        if stored is not None and library in stored.bindings.library_versions:
-            return None
-        edit = await self.pin_edit(project_id, library)
-        if edit is None:
-            return None
-        return await self._commit_on_main(
-            project_id, [edit], actor, admit_pins, "Pin the DMW library, which every project holds"
         )
 
     async def pin_edit(self, project_id: ProjectId, library: ProjectId) -> ItemEdit | None:

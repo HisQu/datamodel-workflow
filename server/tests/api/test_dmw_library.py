@@ -1,8 +1,8 @@
 """The DMW library is part of DMW (ADR-0037): every start installs it as the installation, in
-its project "DMW"; every project pins it and none can unpin it; an older installation adopts
-the library a person loaded, and each project that pins an older version is offered the
-latest for review. A tiny fictional library seed stands in for the shipped one. Fictional
-projects and people only."""
+its project "DMW", which people only read; every project pins it and none can unpin it; an
+older installation adopts the library a person loaded, and each project with items is
+offered the latest for review, whether it pins an older version or none. A tiny fictional
+library seed stands in for the shipped one. Fictional projects and people only."""
 
 from __future__ import annotations
 
@@ -154,11 +154,16 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
                 assert at(_item_file(client, administrator, kept), "content", "libraries") == {
                     library_id: pinned
                 }
-                # A project with items but no library gets the pin at once.
-                notes = _items(client, administrator, without)["Project bindings"]
-                assert at(_item_file(client, administrator, notes), "content", "libraries") == {
-                    library_id: _latest(client, administrator, library_id)
-                }
+                # A project with items but no library is offered its first pin alike.
+                assert len(_wait_for(partial(_open_offers, client, administrator, without))) == 1
+                assert "Project bindings" not in _items(client, administrator, without)
+                # The person who loaded it may now only read it: only releases change it.
+                refused = client.post(
+                    f"/api/projects/{library_id}/content/change-sets",
+                    headers=administrator,
+                    json={"title": "Fictional change", "edits": [_prompt("Fictional own")]},
+                )
+                _assert_problem(refused, 403, "permission_denied")
     finally:
         drop_test_database(settings)
 
@@ -250,7 +255,7 @@ def _open_offers(
         headers=headers,
     )
     assert listed.status_code == 200, listed.text
-    return [entry for entry in listed.json() if entry["title"] == "Update the DMW library"]
+    return [entry for entry in listed.json() if entry["title"] == "Pin the DMW library"]
 
 
 def _log_in_headers(client: TestClient) -> dict[str, str]:

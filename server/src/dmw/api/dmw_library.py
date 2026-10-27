@@ -1,5 +1,6 @@
 """The DMW library, part of DMW itself (ADR-0037): installed at every start, pinned by
-every project, newer versions offered for review. Module A names the installation and its
+every project; its first pin into a project with items and every newer version are offered
+for the project's review. Module A names the installation and its
 project "DMW" and admits the pins as the installation; module B writes them.
 
 - `installing_dmw_library` runs `install_dmw_library` once per start, in the background,
@@ -35,7 +36,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ItemId, ProjectId, UserId
 
 _logger: Final = logging.getLogger(__name__)
-UPDATE_TITLE: Final = "Update the DMW library"
+OFFER_TITLE: Final = "Pin the DMW library"
 _UPDATE_KEY_PREFIX: Final = "dmw-library-update:"
 
 
@@ -182,20 +183,21 @@ async def start_new_project(
 async def keep_every_project_pinning(
     accounts: AccountsModule, content: ContentModule, library: ProjectId
 ) -> None:
-    """Every project pins the DMW library (D2): one without it gets it now, by the
-    installation; one that pins an older version is offered the latest as a change set for
-    its curators to review (D3), once per version. A project that fails is logged and
-    tried again at the next start."""
+    """Every project pins the DMW library (D2): one without items starts from it now, by
+    the installation; one with items, whether it pins no version or an older one, is
+    offered the latest as a change set for its curators to review (D3), once per version.
+    Nothing is written into a project with items without its review. A project that fails
+    is logged and tried again at the next start."""
     installation = await accounts.installation.principal()
     for project in await accounts.projects.list_visible(installation):
         if project.id == library:
             continue
         try:
             admission = await installation_admission(accounts, project.id)
-            pinned = await content.project_starts.pin(
+            started = await content.project_starts.start(
                 project.id, library, actor=installation.user_id, admit_pins=admission
             )
-            if pinned is None:
+            if started is None:
                 await _offer_the_latest(
                     content, project.id, library, installation.user_id, admission
                 )
@@ -219,12 +221,12 @@ async def _offer_the_latest(
     latest = await content.project_content.latest_version(library)
     await content.project_change_sets.propose_change_set(
         project_id=project_id,
-        title=UPDATE_TITLE,
+        title=OFFER_TITLE,
         edits=[edit],
         actor=installation,
         description=(
-            "DMW ships a newer version of the DMW library. Merging this pins it; the "
-            "project keeps its own Workflows and bindings."
+            "This DMW release ships this version of the DMW library. Merging this pins it; "
+            "the project keeps its own Workflows and bindings."
         ),
         client_key=f"{_UPDATE_KEY_PREFIX}{latest.commit}",
         admit_pins=admission,
