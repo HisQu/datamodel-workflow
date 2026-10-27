@@ -1760,4 +1760,18 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
     the Thread is saved and the host offline, DMW offers "Fork and run it yourself" (his Q-19 rule).
     [His words](sources/johannes-intent-2026-10-27-frontend.md#take-over-without-an-offer-f55)
     Passed on to the threads-workflows-ux builder and the orchestrator, 27 Oct, afternoon.
+- **F61, which ontology type an artifact's input card shows (asked by the step-and-cards builder,
+  Q-SC1).**
+  - **Today:** `dmw-process@2` has classes per item kind (`dmwp:Artifact`, `dmwp:LabelList` …),
+    none for "Corpus description" or "Guideline"; P-18 lets only Workflows and steps declare
+    project subclasses.
+  - **Answered:** option A as an interim for this package. Input cards show the item's class
+    ("Label list", "Artifact" …) with the artifact's name as title; "Item" and "Type not declared"
+    disappear.
+  - **From his words:** the target is B, the type from DMW's ontology such as "Corpus description"
+    (F61), and "anything that can be an input can be a type … encoded in the DMWs own ontology …
+    We need to be consequent on that" (`sources/johannes-intent-2026-10-26.md:623-627`). B belongs in
+    ADR-0032's revision, not a separate optional package.
+  - **Interpretation:** "consequent" means any item kind that can be an input may carry a project
+    subclass, not only artifacts, as P-18 allows for Workflows and steps.
 
