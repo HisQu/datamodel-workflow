@@ -1,7 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import type { SignedInAccount } from "../../api/accountsApi";
-import { appPaths } from "../../shared/routing/appPaths";
+import { appPaths, PROFILE_PREFERENCES_ANCHOR } from "../../shared/routing/appPaths";
+import InitialsAvatar from "../../ui/avatars/InitialsAvatar";
+import LanguageThemeControls from "../../ui/controls/LanguageThemeControls";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useSession } from "../../session/sessionContext";
 import { useSubmission } from "../../shared/state/useSubmission";
@@ -12,15 +15,28 @@ import ThreadViewPreferences from "./ThreadViewPreferences";
 import WorkflowViewPreferences from "./WorkflowViewPreferences";
 import Chip from "../../ui/feedback/Chip";
 
-/** `/profile`: the account, inside the profile area (`ProfileLayout`). */
+/**
+ * `/profile`: the account, then Personal preferences (F14, option A, PM-8): language,
+ * theme and the view defaults, which the account menu opens at `#preferences`.
+ */
 export default function ProfilePage() {
+  const { t } = useTranslation();
   const { session } = useSession();
+  const { hash } = useLocation();
+  const preferencesRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (hash === `#${PROFILE_PREFERENCES_ANCHOR}`) preferencesRef.current?.scrollIntoView({ block: "start" });
+  }, [hash]);
 
   return (
     <div className="app-card w-full max-w-2xl p-6 shadow-sm">
       {session.status === "signedIn" ? <AccountDetails account={session.session.account} /> : null}
-      <ThreadViewPreferences />
-      <WorkflowViewPreferences />
+      <section ref={preferencesRef} id={PROFILE_PREFERENCES_ANCHOR} aria-labelledby="profile-preferences-title" className="mt-8 scroll-mt-20 border-t pt-6">
+        <h2 id="profile-preferences-title" className="app-title text-lg font-semibold">{t("profile.preferences.title")}</h2>
+        <LanguageThemeControls className="mt-3" />
+        <ThreadViewPreferences />
+        <WorkflowViewPreferences />
+      </section>
     </div>
   );
 }
@@ -34,7 +50,10 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
   return (
     <>
       <div className="mb-5 flex items-center justify-between gap-3">
-        <h1 className="app-title text-xl font-semibold">{t("profile.title")}</h1>
+        <div className="flex min-w-0 items-center gap-3">
+          <InitialsAvatar name={account.displayName} size="lg" />
+          <h1 className="app-title text-xl font-semibold">{t("profile.title")}</h1>
+        </div>
         <AppButton
           onClick={() => {
             signOutSubmission.submit(async () => {

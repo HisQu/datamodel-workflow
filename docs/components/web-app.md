@@ -184,7 +184,15 @@ Status: decided by Johannes on 26 Oct (F7), built against this section
 ([F7](../decisions-frontend.md#f7--help-inside-the-app),
 [his words](../sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)).
 
-- A **?** button in the top bar, left of **Profile**, opens a short menu (the same
+- **The account menu** (F14, option A, decided 27 Oct; `.local/ux-review/profile-menu/report.md`
+  PM-3, PM-6, PM-8). The top bar ends with the person's avatar, a menu button (`MenuButton`)
+  that opens and closes on click or tap, never on hover; Escape and a click outside close
+  it. It shows whose account it is (avatar, name, email), then **Profile and account**,
+  **Personal preferences** (the profile page's section, `#preferences`), **Connectors**,
+  **Administration** for administrators, and **Sign out**. Language and theme left the top
+  bar for Personal preferences; a lost connection stays on the bar. The avatar is the
+  person's initials (`ui/avatars/`) until the generated and uploaded avatars are decided.
+- A **?** button in the top bar, left of the avatar, opens a short menu (the same
   `MenuButton`): **Help on this page**, **Guide**, **Glossary**. Each opens the guide in its
   own window, as the guide link did, so it can be read beside the page.
 - **Report a problem…** (F13, 27 Oct) ends the menu and opens the one report dialog
@@ -223,7 +231,7 @@ Status: decided by Johannes on 26 Oct (F3)
 Status: decided by Johannes on 26 Oct (F10's split)
 ([F10](../decisions-frontend.md#f10--permissions-on-screen)).
 
-- Administrators reach **Administration** from the top bar (`/administration/…`), as GitHub's
+- Administrators reach **Administration** from the account menu (`/administration/…`), as GitHub's
   and GitLab's admin areas. It holds what the installation sets: **Accounts** (inviting
   someone to DMW, registrations waiting for approval), **Server keys** (ADR-0023) and
   **Installation** (who may create projects and how many, whether a creator curates, and

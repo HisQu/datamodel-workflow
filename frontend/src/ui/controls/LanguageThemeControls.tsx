@@ -12,7 +12,6 @@ interface LanguageThemeControlsProps {
   showSymbols?: boolean;
   slim?: boolean;
   layout?: "grid" | "inline";
-  variant?: "panel" | "topbar";
 }
 
 const THEME_LABEL_KEY: Record<AppTheme, string> = {
@@ -30,28 +29,21 @@ export default function LanguageThemeControls({
   showSymbols = true,
   slim = false,
   layout = "grid",
-  variant = "panel",
 }: LanguageThemeControlsProps) {
   const { t, i18n } = useTranslation();
   const { theme, setTheme } = useTheme();
 
   const language = i18n.resolvedLanguage?.startsWith("de") ? "de" : "en";
   const selectClass = classNames(
-    variant === "topbar"
-      ? "app-topbar-select app-locale-theme-select"
-      : "app-input app-select app-locale-theme-select",
-    variant !== "topbar" && layout === "grid" ? "w-full" : "",
+    "app-input app-select app-locale-theme-select",
+    layout === "grid" ? "w-full" : "",
     compact ? "app-input-compact text-xs" : ""
   );
   const labelClass = classNames(
     "app-text-muted app-locale-theme-label text-xs font-medium",
-    subtle && variant !== "topbar" ? "opacity-85" : "",
-    variant === "topbar" ? "text-[11px]" : ""
+    subtle ? "opacity-85" : ""
   );
-  const controlClass = classNames(
-    "app-locale-theme-control",
-    variant === "topbar" ? "app-topbar-control" : "app-card-muted"
-  );
+  const controlClass = "app-locale-theme-control app-card-muted";
 
   return (
     <div
@@ -60,7 +52,6 @@ export default function LanguageThemeControls({
         layout === "inline" ? "app-locale-theme-controls-inline" : "app-locale-theme-controls-grid",
         subtle && "app-locale-theme-controls-subtle",
         slim && "app-locale-theme-controls-slim",
-        variant === "topbar" && "app-locale-theme-controls-topbar",
         className
       )}
     >
@@ -68,10 +59,7 @@ export default function LanguageThemeControls({
         <span className="app-locale-theme-meta">
           {showSymbols ? (
             <span
-              className={classNames(
-                "app-control-symbol app-control-symbol-language",
-                variant === "topbar" && "app-control-symbol-topbar"
-              )}
+              className="app-control-symbol app-control-symbol-language"
               aria-hidden={true}
             />
           ) : null}
@@ -92,10 +80,7 @@ export default function LanguageThemeControls({
         <span className="app-locale-theme-meta">
           {showSymbols ? (
             <span
-              className={classNames(
-                "app-control-symbol app-control-symbol-theme",
-                variant === "topbar" && "app-control-symbol-topbar"
-              )}
+              className="app-control-symbol app-control-symbol-theme"
               aria-hidden={true}
             />
           ) : null}
