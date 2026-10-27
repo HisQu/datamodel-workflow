@@ -18,6 +18,7 @@ from dmw.content.reviews.model import (
     ReviewSummary,
 )
 from dmw.kernel.checks import CheckKind, CheckStatus
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -179,4 +180,26 @@ def review_summary(
             merger_covered=caller_covered,
             restrictions=restrictions,
         ),
+    )
+
+
+def approvals_missing(
+    uncovered: Sequence[ItemLocation], *, restrictions: ReviewRestrictions
+) -> DmwError:
+    """The refusal of a merge that leaves `uncovered` items without approval (R-2)."""
+    second_reviewer = [
+        item for item in uncovered if restrictions.is_executable(item) and restrictions.authors
+    ]
+    message = "Every touched item needs an approval by one of its curators on this head."
+    if second_reviewer:
+        message += " Executable items need a curator who did not write the change set."
+    return DmwError(
+        ErrorCode.REVIEW_APPROVALS_MISSING,
+        message,
+        details={
+            "uncovered_items": [
+                {"kind": item.kind.value, "item_id": str(item.item_id)} for item in uncovered
+            ],
+            "second_reviewer_items": [str(item.item_id) for item in second_reviewer],
+        },
     )

@@ -4,8 +4,10 @@
 Who curates which touched item, and whether the project has more than one member, are
 module A's answers; the API passes them in, and this service never checks permissions.
 Every decision names the exact head it was made on, and a head that moved makes it stale
-before anything is written. State transitions go through `ChangeSetService`, so the
-change-set history and the decisions always agree.
+before anything is written. Decisions and state transitions go through `ChangeSetService`,
+which writes a decision in the same write as its transition, so the change-set history and
+the decisions always agree, and a merge decision, the merge's durable intent, in a write
+fenced like the merge (ADR-0026, option A).
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from dmw.content.reviews.model import (
 )
 from dmw.content.reviews.rules import (
     ReviewRestrictions,
+    approvals_missing,
     counted_coverage,
     open_findings,
     review_summary,
@@ -48,6 +51,7 @@ if TYPE_CHECKING:
         AcknowledgementRequest,
         MergeAcknowledgement,
         ReleaseNote,
+        ThreadAnswer,
     )
     from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
@@ -140,15 +144,21 @@ class ReviewService:
         actor: UserId,
         reviewer_grants: tuple[str, ...] = (),
         second_reviewer_required: bool = True,
+        thread_answer: ThreadAnswer | None = None,
     ) -> ReviewView:
         """Approve, request changes (send back) or scrap, on exactly `reviewed_head`. An
         author's approval is recorded, but does not count for executable items where four
-        eyes apply (R-2)."""
+        eyes apply (R-2). A repeated `thread_answer` records nothing again."""
         if kind is ReviewDecisionKind.MERGE:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "A merge is decided with the merge operation, which checks approvals.",
                 details={"field": "kind"},
+            )
+        key = thread_answer.key if thread_answer is not None else None
+        if await self._change_sets.decision_for_answer(change_set_id, key) is not None:
+            return await self._caller_view(
+                change_set_id, covered_items, actor, second_reviewer_required
             )
         record = await self._current(change_set_id, reviewed_head)
         self._check_comment(kind, comment)
@@ -158,15 +168,7 @@ class ReviewService:
                 f"A change set that is {record.state.value} cannot be approved.",
                 details={"state_machine": "change_set", "state": record.state.value},
             )
-        if kind is ReviewDecisionKind.REQUEST_CHANGES:
-            await self._change_sets.send_back_change_set(
-                change_set_id, reviewed_head=reviewed_head, actor=actor, reason=comment
-            )
-        elif kind is ReviewDecisionKind.SCRAP:
-            await self._change_sets.scrap_change_set(
-                change_set_id, reviewed_head=reviewed_head, actor=actor, reason=comment
-            )
-        await self._record(
+        decision = self._decision(
             change_set_id,
             kind=kind,
             head=reviewed_head,
@@ -175,13 +177,29 @@ class ReviewService:
             actor=actor,
             acknowledgement=None,
             reviewer_grants=reviewer_grants,
+            thread_answer=thread_answer,
         )
+        if kind is ReviewDecisionKind.REQUEST_CHANGES:
+            await self._change_sets.send_back_change_set(
+                change_set_id,
+                reviewed_head=reviewed_head,
+                actor=actor,
+                reason=comment,
+                decision=decision,
+            )
+        elif kind is ReviewDecisionKind.SCRAP:
+            await self._change_sets.scrap_change_set(
+                change_set_id,
+                reviewed_head=reviewed_head,
+                actor=actor,
+                reason=comment,
+                decision=decision,
+            )
+        else:
+            await self._change_sets.record_decision(decision)
         await self._review_requests.settle_by_decision(change_set_id, actor)
-        return await self.review_view(
-            change_set_id,
-            caller_covered=covered_items,
-            caller=actor,
-            second_reviewer_required=second_reviewer_required,
+        return await self._caller_view(
+            change_set_id, covered_items, actor, second_reviewer_required
         )
 
     async def merge(  # noqa: PLR0913 - one merge, by keyword
@@ -202,68 +220,70 @@ class ReviewService:
         at it is logically consistent (Q-40), and with an acknowledgement of whatever else
         is open there (R-3). Executable items need a curator other than the change set's
         authors where `content.reviews` says so. Nothing is written otherwise. A `fence`
-        older than one admitted for the change set is refused (ADR-0026-D5)."""
-
-        async def merged_view() -> ReviewView:
-            return await self.review_view(
-                change_set_id,
-                caller_covered=covered_items,
-                caller=actor,
-                second_reviewer_required=second_reviewer_required,
-            )
-
+        older than one admitted for the change set is refused (ADR-0026-D5): before the
+        rules are checked, by the write of the merge decision, and by the merge's own
+        record write after Git."""
         record = await self._change_sets.change_set(change_set_id)
         if record.state is ChangeSetState.MERGED:
-            return await merged_view()
+            return await self._caller_view(
+                change_set_id, covered_items, actor, second_reviewer_required
+            )
         await self._change_sets.require_effect_fence(change_set_id, fence)
         record = await self._current(change_set_id, reviewed_head)
         self._check_comment(ReviewDecisionKind.MERGE, reason, field="reason")
-        decisions = await self._context.records.review_decisions.list_for(change_set_id)
         # A recorded merge decision is durable intent. Git and the state record can
         # each fail independently; retry the idempotent merge with its original audit.
-        pending = next(
-            (
-                d
-                for d in decisions
-                if d.kind is ReviewDecisionKind.MERGE and d.reviewed_head == reviewed_head
-            ),
-            None,
-        )
-        if pending is not None:
-            await self._change_sets.merge_change_set(
-                change_set_id,
+        intent = await self._change_sets.merge_intent(record, reviewed_head)
+        if intent is None:
+            acknowledged = await self._admitted(
+                record,
                 reviewed_head=reviewed_head,
-                actor=pending.reviewer,
-                reason=pending.comment,
+                covered_items=covered_items,
+                acknowledgement=acknowledgement,
+                actor=actor,
+                second_reviewer_required=second_reviewer_required,
+                release=release,
+            )
+            intent = await self._change_sets.record_decision(
+                self._decision(
+                    change_set_id,
+                    kind=ReviewDecisionKind.MERGE,
+                    head=reviewed_head,
+                    covered_items=covered_items,
+                    comment=reason,
+                    actor=actor,
+                    acknowledgement=acknowledged,
+                    reviewer_grants=reviewer_grants,
+                    release=release,
+                ),
                 fence=fence,
             )
-            return await merged_view()
-        acknowledged = await self._admitted(
-            record,
-            reviewed_head=reviewed_head,
-            covered_items=covered_items,
-            acknowledgement=acknowledgement,
-            actor=actor,
-            second_reviewer_required=second_reviewer_required,
-            release=release,
-        )
-        await self._change_sets.require_effect_fence(change_set_id, fence)
-        await self._record(
-            change_set_id,
-            kind=ReviewDecisionKind.MERGE,
-            head=reviewed_head,
-            covered_items=covered_items,
-            comment=reason,
-            actor=actor,
-            acknowledgement=acknowledged,
-            reviewer_grants=reviewer_grants,
-            release=release,
-        )
         await self._change_sets.merge_change_set(
-            change_set_id, reviewed_head=reviewed_head, actor=actor, reason=reason, fence=fence
+            change_set_id,
+            reviewed_head=reviewed_head,
+            actor=intent.reviewer,
+            reason=intent.comment,
+            fence=fence,
         )
-        await self._review_requests.settle_by_decision(change_set_id, actor)
-        return await merged_view()
+        await self._review_requests.settle_by_decision(change_set_id, intent.reviewer)
+        return await self._caller_view(
+            change_set_id, covered_items, actor, second_reviewer_required
+        )
+
+    async def _caller_view(
+        self,
+        change_set_id: ChangeSetId,
+        covered_items: frozenset[ItemLocation],
+        actor: UserId,
+        second_reviewer_required: bool,  # noqa: FBT001 - passed on as it came
+    ) -> ReviewView:
+        """The review page as the deciding curator sees it."""
+        return await self.review_view(
+            change_set_id,
+            caller_covered=covered_items,
+            caller=actor,
+            second_reviewer_required=second_reviewer_required,
+        )
 
     async def merge_admission(  # noqa: PLR0913 - one merge request, by keyword
         self,
@@ -321,7 +341,7 @@ class ReviewService:
             restrictions=restrictions,
         )
         if uncovered:
-            raise _approvals_missing(uncovered, restrictions=restrictions)
+            raise approvals_missing(uncovered, restrictions=restrictions)
         await require_consistent(self._context, change_set_id, reviewed_head)
         await self._version_labels.require_confirmable(change_set_id, reviewed_head, release)
         return await checked_acknowledgement(
@@ -449,7 +469,7 @@ class ReviewService:
                 details={"field": field, "setting": "content.maximum_comment_characters"},
             )
 
-    async def _record(  # noqa: PLR0913 - one decision record, by keyword
+    def _decision(  # noqa: PLR0913 - one decision record, by keyword
         self,
         change_set_id: ChangeSetId,
         *,
@@ -461,40 +481,19 @@ class ReviewService:
         reviewer_grants: tuple[str, ...],
         acknowledgement: MergeAcknowledgement | None,
         release: ReleaseNote | None = None,
-    ) -> None:
-        await self._context.records.review_decisions.insert(
-            ReviewDecision(
-                decision_id=ReviewDecisionId.generate(),
-                change_set_id=change_set_id,
-                reviewed_head=head,
-                reviewer=actor,
-                kind=kind,
-                covered_items=covered_items,
-                comment=comment,
-                acknowledgement=acknowledgement,
-                at=self._context.now(),
-                reviewer_grants=reviewer_grants,
-                release=release,
-            )
+        thread_answer: ThreadAnswer | None = None,
+    ) -> ReviewDecision:
+        return ReviewDecision(
+            decision_id=ReviewDecisionId.generate(),
+            change_set_id=change_set_id,
+            reviewed_head=head,
+            reviewer=actor,
+            kind=kind,
+            covered_items=covered_items,
+            comment=comment,
+            acknowledgement=acknowledgement,
+            at=self._context.now(),
+            reviewer_grants=reviewer_grants,
+            release=release,
+            thread_answer=thread_answer,
         )
-
-
-def _approvals_missing(
-    uncovered: Sequence[ItemLocation], *, restrictions: ReviewRestrictions
-) -> DmwError:
-    second_reviewer = [
-        item for item in uncovered if restrictions.is_executable(item) and restrictions.authors
-    ]
-    message = "Every touched item needs an approval by one of its curators on this head."
-    if second_reviewer:
-        message += " Executable items need a curator who did not write the change set."
-    return DmwError(
-        ErrorCode.REVIEW_APPROVALS_MISSING,
-        message,
-        details={
-            "uncovered_items": [
-                {"kind": item.kind.value, "item_id": str(item.item_id)} for item in uncovered
-            ],
-            "second_reviewer_items": [str(item.item_id) for item in second_reviewer],
-        },
-    )

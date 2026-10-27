@@ -27,6 +27,7 @@ if TYPE_CHECKING:
         IssueId,
         IssueState,
         ReviewDecision,
+        ReviewDecisionId,
         ReviewMark,
         ReviewRequest,
         ReviewRequestId,
@@ -161,6 +162,35 @@ class InMemoryChangeSetRecords:
             raise DmwError(ErrorCode.CONTENT_VERSION_CONFLICT, "Moved.")
         self.records[record.change_set_id] = record
 
+    async def list_with_outbox(self, limit: int) -> list[ChangeSetRecord]:
+        matching = [
+            record
+            for record in self.records.values()
+            if record.pending_decisions or record.undelivered_outcomes or record.undelivered_answers
+        ]
+        return sorted(matching, key=lambda record: record.opened_at)[:limit]
+
+    async def clear_pending_decisions(
+        self, change_set_id: ChangeSetId, decision_ids: Sequence[ReviewDecisionId]
+    ) -> None:
+        stored = self.records[change_set_id]
+        self.records[change_set_id] = replace(
+            stored,
+            pending_decisions=tuple(
+                d for d in stored.pending_decisions if d.decision_id not in decision_ids
+            ),
+        )
+
+    async def clear_delivered(
+        self, change_set_id: ChangeSetId, *, outcomes: Sequence[int], answers: Sequence[str]
+    ) -> None:
+        stored = self.records[change_set_id]
+        self.records[change_set_id] = replace(
+            stored,
+            undelivered_outcomes=tuple(p for p in stored.undelivered_outcomes if p not in outcomes),
+            undelivered_answers=tuple(k for k in stored.undelivered_answers if k not in answers),
+        )
+
 
 class InMemoryCheckRunRecords:
     def __init__(self) -> None:
@@ -201,7 +231,20 @@ class InMemoryReviewDecisionRecords:
         self.decisions: list[ReviewDecision] = []
 
     async def insert(self, decision: ReviewDecision) -> None:
-        self.decisions.append(decision)
+        if all(d.decision_id != decision.decision_id for d in self.decisions):
+            self.decisions.append(decision)
+
+    async def find_by_answer_key(
+        self, change_set_id: ChangeSetId, answer_key: str
+    ) -> ReviewDecision | None:
+        return next(
+            (
+                d
+                for d in self.decisions
+                if d.change_set_id == change_set_id and d.answer_key == answer_key
+            ),
+            None,
+        )
 
     async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewDecision]:
         return [decision for decision in self.decisions if decision.change_set_id == change_set_id]

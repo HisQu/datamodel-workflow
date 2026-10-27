@@ -66,11 +66,13 @@ from dmw.content.reviews.model import (
     OpenFindings,
     ReleaseNote,
     ReviewDecision,
+    ReviewDecisionId,
     ReviewDecisionKind,
     ReviewListEntry,
     ReviewListView,
     ReviewSummary,
     ReviewView,
+    ThreadAnswer,
 )
 from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
 from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId, ReviewRequestState
@@ -145,6 +147,7 @@ __all__ = [
     "ResolutionReport",
     "ResolutionRequest",
     "ReviewDecision",
+    "ReviewDecisionId",
     "ReviewDecisionKind",
     "ReviewHistory",
     "ReviewInbox",
@@ -164,6 +167,7 @@ __all__ = [
     "TermChange",
     "TermChangeKind",
     "TermMapping",
+    "ThreadAnswer",
     "TriggerEvidence",
     "UnitChange",
     "UnitKind",

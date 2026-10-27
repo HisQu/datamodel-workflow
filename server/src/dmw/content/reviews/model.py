@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from dmw.content.versions.semantic_versions import VersionBump
     from dmw.kernel.checks import CheckStatus
     from dmw.kernel.ids import ChangeSetId, ItemId, UserId
-    from dmw.kernel.refs import GitObjectId
+    from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
 
 @final
@@ -110,6 +110,16 @@ class ReleaseNote:
 
 
 @dataclass(frozen=True, slots=True)
+class ThreadAnswer:
+    """The Thread answer that carries a decision (ADR-0026, option A): its key, so that a
+    repeated answer is decided once, and the request it answers, the only one module C
+    records it for."""
+
+    key: str
+    request: ThreadEntryRef
+
+
+@dataclass(frozen=True, slots=True)
 class ReviewDecision:
     decision_id: ReviewDecisionId
     change_set_id: ChangeSetId
@@ -127,6 +137,12 @@ class ReviewDecision:
     granted it and when. Empty where no curation was needed."""
     release: ReleaseNote | None = None
     """For a merge: its release note, if the curator wrote one."""
+    thread_answer: ThreadAnswer | None = None
+    """The Thread answer that carried the decision; `None` for one made outside a step."""
+
+    @property
+    def answer_key(self) -> str | None:
+        return self.thread_answer.key if self.thread_answer is not None else None
 
 
 @dataclass(frozen=True, slots=True)

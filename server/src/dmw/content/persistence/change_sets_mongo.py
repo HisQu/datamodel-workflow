@@ -26,6 +26,11 @@ from dmw.content.domain.corpus_imports import (
     SourceVersionChange,
 )
 from dmw.content.persistence.record_support import require_inserted
+from dmw.content.persistence.review_decisions_mongo import (
+    DecisionDocument,
+    decision_document,
+    decision_of,
+)
 from dmw.content.reviews.history import ReviewHistory
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.fencing import FencingToken
@@ -35,6 +40,9 @@ from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content.reviews.model import ReviewDecisionId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 CHANGE_SETS_COLLECTION_NAME: Final = "content_change_sets"
@@ -105,6 +113,21 @@ class _ChangeSetDocument(StoredDocument):
     """Only on corpus change sets a tool step proposed."""
     imported_review_history: ReviewHistory | None = None
     effect_fence: int | None = None
+    # Added with option A of ADR-0026; older records have none.
+    pending_decisions: tuple[DecisionDocument, ...] = ()
+    undelivered_outcomes: tuple[int, ...] = ()
+    undelivered_answers: tuple[str, ...] = ()
+
+
+_OUTBOX_QUERY: Final[Document] = {
+    "$or": [
+        {"undelivered_outcomes": {"$gte": 0}},
+        {"undelivered_answers": {"$type": "string"}},
+        {"pending_decisions._id": {"$type": "binData"}},
+    ]
+}
+"""Records with decisions to copy or Thread notices to deliver. Each part has its index, and
+an empty list matches none of them."""
 
 
 @final
@@ -128,6 +151,18 @@ class MongoChangeSetRecords:
                 ("collection_id", SortDirection.ASCENDING),
                 ("opened_at", SortDirection.DESCENDING),
             ),
+        ),
+        IndexDefinition(
+            name="undelivered_outcomes",
+            keys=(("undelivered_outcomes", SortDirection.ASCENDING),),
+        ),
+        IndexDefinition(
+            name="undelivered_answers",
+            keys=(("undelivered_answers", SortDirection.ASCENDING),),
+        ),
+        IndexDefinition(
+            name="pending_decisions",
+            keys=(("pending_decisions._id", SortDirection.ASCENDING),),
         ),
     )
 
@@ -180,6 +215,33 @@ class MongoChangeSetRecords:
             {"collection_id": collection_id.value, "merge.merge_commit": str(merge_commit)}
         )
         return None if document is None else _change_set_record(document)
+
+    async def list_with_outbox(self, limit: int) -> list[ChangeSetRecord]:
+        documents = await self._collection.find_many(
+            _OUTBOX_QUERY, sort=[("opened_at", SortDirection.ASCENDING)], limit=limit
+        )
+        return [_change_set_record(document) for document in documents]
+
+    async def clear_pending_decisions(
+        self, change_set_id: ChangeSetId, decision_ids: Sequence[ReviewDecisionId]
+    ) -> None:
+        await self._collection.update_one(
+            {"_id": change_set_id.value},
+            {"$pull": {"pending_decisions": {"_id": {"$in": [d.value for d in decision_ids]}}}},
+        )
+
+    async def clear_delivered(
+        self, change_set_id: ChangeSetId, *, outcomes: Sequence[int], answers: Sequence[str]
+    ) -> None:
+        await self._collection.update_one(
+            {"_id": change_set_id.value},
+            {
+                "$pull": {
+                    "undelivered_outcomes": {"$in": list(outcomes)},
+                    "undelivered_answers": {"$in": list(answers)},
+                }
+            },
+        )
 
     async def replace(self, record: ChangeSetRecord) -> None:
         document = _change_set_document(record).to_document()
@@ -240,6 +302,9 @@ def _change_set_document(record: ChangeSetRecord) -> _ChangeSetDocument:
         corpus_import=_corpus_import_document(record.corpus_import),
         imported_review_history=record.imported_review_history,
         effect_fence=record.effect_fence.value if record.effect_fence is not None else None,
+        pending_decisions=tuple(decision_document(d) for d in record.pending_decisions),
+        undelivered_outcomes=record.undelivered_outcomes,
+        undelivered_answers=record.undelivered_answers,
     )
 
 
@@ -354,4 +419,7 @@ def _change_set_record(document: Document) -> ChangeSetRecord:
         corpus_import=_corpus_import_provenance(stored.corpus_import),
         imported_review_history=stored.imported_review_history,
         effect_fence=FencingToken(stored.effect_fence) if stored.effect_fence is not None else None,
+        pending_decisions=tuple(decision_of(d) for d in stored.pending_decisions),
+        undelivered_outcomes=stored.undelivered_outcomes,
+        undelivered_answers=stored.undelivered_answers,
     )
