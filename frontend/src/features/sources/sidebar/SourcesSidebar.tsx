@@ -1,5 +1,5 @@
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useMatch, useNavigate } from "react-router";
 import type { CorpusSummary } from "../../../api/content/corporaApi";
@@ -39,7 +39,19 @@ export default function SourcesSidebar() {
   const startImport = useImportPreparation();
   const navigate = useNavigate();
   const [navigationSlot, setNavigationSlot] = useState<HTMLDivElement | null>(null);
-  const browsed = shown.find((corpus) => corpus.corpusId === selectedCorpus?.corpusId) ?? shown[0] ?? null;
+  // The open document's corpus, as the section listing it reports; this pane's own, so the
+  // split view's two panes never fight over the stored choice.
+  const [openIn, setOpenIn] = useState<OpenDocumentCorpus | null>(null);
+  const selectedDocumentId = useSelectedDocumentId();
+  const reportOpenIn = useCallback((found: OpenDocumentCorpus) => {
+    setOpenIn((held) => (held?.documentId === found.documentId && held.corpusId === found.corpusId ? held : found));
+  }, []);
+  const openCorpusId = openIn?.documentId === selectedDocumentId ? openIn.corpusId : null;
+  const browsed =
+    shown.find((corpus) => corpus.corpusId === openCorpusId) ??
+    shown.find((corpus) => corpus.corpusId === selectedCorpus?.corpusId) ??
+    shown[0] ??
+    null;
 
   return (
     <div className="space-y-4 px-3 py-4">
@@ -74,35 +86,48 @@ export default function SourcesSidebar() {
           key={`${corpus.corpusId}@${corpus.latestVersion.commit}`}
           corpus={corpus}
           navigationSlot={corpus.corpusId === browsed?.corpusId ? navigationSlot : null}
+          onHoldsOpenDocument={reportOpenIn}
         />
       ))}
     </div>
   );
 }
 
+/** The document this pane shows, from its address. */
+function useSelectedDocumentId(): string | null {
+  const documentMatch = useMatch(ROUTE_PATTERNS.sourceDocument);
+  return parseDocumentAddress(documentMatch?.params.documentAddress)?.documentId ?? null;
+}
+
+interface OpenDocumentCorpus {
+  readonly documentId: string;
+  readonly corpusId: string;
+}
+
 interface CorpusDocumentsProps {
   corpus: CorpusSummary;
   /** Where this corpus's previous, random and next go while it is the one browsed; else `null`. */
   navigationSlot: HTMLElement | null;
+  /** Its loaded list holds the open document, however that was opened. */
+  onHoldsOpenDocument: (found: OpenDocumentCorpus) => void;
 }
 
 /**
- * One corpus's documents; using them, or opening one of them by any way (a search hit, a
- * reference, a link), makes it the corpus worked in, so the top buttons browse it (F41).
+ * One corpus's documents; using them makes it the corpus worked in. Holding the open document,
+ * however it was opened (a search hit, a reference, a link), makes the top buttons browse it
+ * in this pane (F41).
  */
-function CorpusDocuments({ corpus, navigationSlot }: CorpusDocumentsProps) {
+function CorpusDocuments({ corpus, navigationSlot, onHoldsOpenDocument }: CorpusDocumentsProps) {
   const { t } = useTranslation();
-  const { selectedCorpus, selectCorpus } = useCorpusSelection();
-  const documentMatch = useMatch(ROUTE_PATTERNS.sourceDocument);
-  const selectedDocumentId = parseDocumentAddress(documentMatch?.params.documentAddress)?.documentId ?? null;
+  const { selectCorpus } = useCorpusSelection();
+  const selectedDocumentId = useSelectedDocumentId();
   const list = useDocumentList(corpus.latestVersion);
   const navigation = useDocumentNavigation(corpus.latestVersion, list.totalDocumentCount, list.documents, selectedDocumentId);
   const listAvailable = list.firstPage.status === "loaded";
   const holdsOpenDocument = selectedDocumentId !== null && list.documents.some((document) => document.ref.documentId === selectedDocumentId);
-  const workedIn = selectedCorpus?.corpusId === corpus.corpusId;
   useEffect(() => {
-    if (holdsOpenDocument && !workedIn) selectCorpus(corpus.corpusId);
-  }, [holdsOpenDocument, workedIn, corpus.corpusId, selectCorpus]);
+    if (holdsOpenDocument) onHoldsOpenDocument({ documentId: selectedDocumentId, corpusId: corpus.corpusId });
+  }, [holdsOpenDocument, selectedDocumentId, corpus.corpusId, onHoldsOpenDocument]);
 
   return (
     <section className="space-y-4" aria-label={corpus.name} onClickCapture={() => { selectCorpus(corpus.corpusId); }}>

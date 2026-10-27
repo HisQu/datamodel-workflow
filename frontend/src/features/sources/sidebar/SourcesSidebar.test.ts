@@ -90,11 +90,14 @@ describe("Documents sidebar with several corpora", () => {
     expect(loadedCorpora().filter((corpus) => corpus === "plays")).toHaveLength(1);
   });
 
-  // Spec: F41 with Sol round 1 S1: the open document's corpus is the one browsed, however it was opened.
-  it("browses the open document's corpus, not the one remembered", async () => {
+  // Spec: F41 with Sol S1 and S4: the open document's corpus is the one browsed, however it was opened,
+  // and only in this pane: the stored choice both split panes share stays as it was.
+  it("browses the open document's corpus, not the one remembered, without rewriting the shared choice", async () => {
     window.localStorage.setItem("dmw.selectedCorpus.project", "letters");
     await render("/documents/plays-1@d1");
     await act(async () => { await Promise.resolve(); });
+    // Opening a document writes nothing shared; using the buttons is working in that corpus.
+    expect(window.localStorage.getItem("dmw.selectedCorpus.project")).toBe("letters");
     const random = [...host.querySelectorAll("button")].find((button) => button.textContent === "Random");
     await act(async () => { random?.click(); await Promise.resolve(); });
     expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[0]).toEqual({ collectionId: "plays", commit: "v1" });
