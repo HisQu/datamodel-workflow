@@ -19,6 +19,7 @@ function event(id: string, change: PermissionEvent["change"], at: string, overri
     at,
     reconstructed: false,
     rules: null,
+    group: null,
     ...overrides,
   };
 }

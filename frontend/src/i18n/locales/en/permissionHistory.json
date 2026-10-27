@@ -5,6 +5,9 @@
   "changes": {
     "curation_granted": "became curator of {{scope}}",
     "curation_revoked": "stopped being curator of {{scope}}",
+    "group_role_changed": "The group {{group}} now has the role {{role}}",
+    "group_role_granted": "The group {{group}} was given the role {{role}}",
+    "group_role_revoked": "The group {{group}} no longer has a role here",
     "membership_granted": "joined as {{role}}",
     "membership_revoked": "left the project",
     "project_role_changed": "became {{role}}",

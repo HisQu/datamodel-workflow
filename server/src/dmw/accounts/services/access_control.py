@@ -1,11 +1,12 @@
-"""`AccessControl`: looks up a principal's project access, the project's rules where an
-action depends on them (F17), and the installation's member permissions (ST-1), and asks
-the pure `can`."""
+"""`AccessControl`: looks up a principal's project access (their own membership and the
+roles their groups hold, F18), the project's rules where an action depends on them (F17),
+and the installation's member permissions (ST-1), and asks the pure `can`."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.accounts.domain.groups import strongest_role
 from dmw.accounts.domain.permissions import (
     Action,
     InstallationResource,
@@ -25,13 +26,14 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal, Resource
     from dmw.accounts.persistence.curators import CuratorAssignmentRepository
     from dmw.accounts.persistence.projects import MembershipRepository
+    from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.rules_in_force import RulesInForce
 
 
 @final
 class AccessControl:
-    __slots__ = ("_curator_assignments", "_installed", "_memberships", "_rules")
+    __slots__ = ("_curator_assignments", "_groups", "_installed", "_memberships", "_rules")
 
     def __init__(
         self,
@@ -39,7 +41,9 @@ class AccessControl:
         curator_assignments: CuratorAssignmentRepository,
         installed: InstalledSettings,
         rules: RulesInForce,
+        groups: GroupAccess,
     ) -> None:
+        self._groups = groups
         self._memberships = memberships
         self._curator_assignments = curator_assignments
         self._installed = installed
@@ -109,6 +113,12 @@ class AccessControl:
         if project_id is None:
             return None
         membership = await self._memberships.find(project_id, principal.user_id)
+        role = strongest_role(
+            [
+                membership.role if membership is not None else None,
+                *await self._groups.roles_in(project_id, principal.user_id),
+            ]
+        )
         # Curation scopes matter only for items; project questions skip that lookup.
         assignments = (
             await self._curator_assignments.list_for(project_id, user_id=principal.user_id)
@@ -118,9 +128,9 @@ class AccessControl:
         return ProjectAccess(
             project_id=project_id,
             user_id=principal.user_id,
-            role=membership.role if membership is not None else None,
+            role=role,
             curation_scopes=frozenset(assignment.scope for assignment in assignments),
             release_roles=(await self._rules.of(project_id)).release_roles
-            if with_rules and membership is not None and isinstance(resource, ProjectResource)
+            if with_rules and role is not None and isinstance(resource, ProjectResource)
             else None,
         )

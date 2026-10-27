@@ -86,6 +86,7 @@ function EventText({ event }: { event: PermissionEvent }) {
       {t(`permissionHistory.changes.${event.change}`, {
         role: event.role === null ? "" : t(`permissionHistory.roles.${event.role}`),
         scope,
+        group: event.group?.name ?? "",
       })}
     </>
   );

@@ -1,4 +1,22 @@
 {
+  "groups": {
+    "atTop": "At the top",
+    "change": "Rename or move",
+    "create": "Create",
+    "delete": "Delete",
+    "deleteExplained": "Its members lose the roles projects gave it. Groups inside it must be moved or deleted first. The permission history keeps what it held.",
+    "deleteTitle": "Delete the group {{name}}?",
+    "hint": "Set up groups once and give them roles in projects, so permissions are not given person by person. A group may sit inside another; its members then count as members of the outer group too.",
+    "inside": "Inside",
+    "memberCount_one": "{{count}} member",
+    "memberCount_other": "{{count}} members",
+    "members": "Members",
+    "name": "Name",
+    "newGroup": "New group",
+    "none": "No groups yet.",
+    "save": "Save",
+    "title": "Groups"
+  },
   "installation": {
     "changed": "Changed: {{names}}",
     "creatorCurates": "A project's creator curates every kind of item",
@@ -23,6 +41,7 @@
   "onlyAdministrators": "Only administrators administer the installation.",
   "pages": {
     "accounts": "Accounts",
+    "groups": "Groups",
     "installation": "Installation",
     "researchSpace": "ResearchSpace",
     "serverKeys": "Server keys"

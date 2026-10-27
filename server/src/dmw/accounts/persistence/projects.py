@@ -147,9 +147,6 @@ class MembershipRepository:
         )
         return [_membership_from(document).project_id for document in documents]
 
-    async def count_for_project(self, project_id: ProjectId) -> int:
-        return await self._collection.count({"project_id": project_id.value})
-
     async def count_with_role(self, project_id: ProjectId, role: ProjectRole) -> int:
         return await self._collection.count({"project_id": project_id.value, "role": role.value})
 

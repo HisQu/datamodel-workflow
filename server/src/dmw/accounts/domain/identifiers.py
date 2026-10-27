@@ -61,3 +61,10 @@ class PermissionEventId(TypedIdentifier):
     """One recorded grant or revocation of a project permission (Q-67)."""
 
     __slots__ = ()
+
+
+@final
+class GroupId(TypedIdentifier):
+    """One permission group, of the installation or of one project (F18)."""
+
+    __slots__ = ()

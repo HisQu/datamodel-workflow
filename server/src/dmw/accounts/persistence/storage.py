@@ -41,6 +41,17 @@ from dmw.accounts.persistence.email_tokens import (
     EMAIL_TOKENS_COLLECTION_NAME,
     EmailTokenRepository,
 )
+from dmw.accounts.persistence.groups import (
+    GROUP_GRANT_INDEXES,
+    GROUP_GRANTS_COLLECTION_NAME,
+    GROUP_INDEXES,
+    GROUP_MEMBER_INDEXES,
+    GROUP_MEMBERS_COLLECTION_NAME,
+    GROUPS_COLLECTION_NAME,
+    GroupGrantRepository,
+    GroupMemberRepository,
+    GroupRepository,
+)
 from dmw.accounts.persistence.invitations import (
     INVITATION_INDEXES,
     INVITATIONS_COLLECTION_NAME,
@@ -90,6 +101,9 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
     (COMPANION_LINKS_COLLECTION_NAME, COMPANION_LINK_INDEXES),
     (COMPANION_REVOCATIONS_COLLECTION_NAME, COMPANION_REVOCATION_INDEXES),
     (AVATARS_COLLECTION_NAME, AVATAR_INDEXES),
+    (GROUPS_COLLECTION_NAME, GROUP_INDEXES),
+    (GROUP_MEMBERS_COLLECTION_NAME, GROUP_MEMBER_INDEXES),
+    (GROUP_GRANTS_COLLECTION_NAME, GROUP_GRANT_INDEXES),
 )
 
 ACCOUNTS_COLLECTION_NAMES: Final = tuple(name for name, _ in _COLLECTION_INDEXES)
@@ -110,6 +124,9 @@ class AccountsStorage:
         "curator_assignments",
         "device_authorizations",
         "email_tokens",
+        "group_grants",
+        "group_members",
+        "groups",
         "invitations",
         "memberships",
         "permission_events",
@@ -157,6 +174,13 @@ class AccountsStorage:
             self._collections[COMPANION_REVOCATIONS_COLLECTION_NAME]
         )
         self.avatars: Final = AvatarRepository(self._collections[AVATARS_COLLECTION_NAME])
+        self.groups: Final = GroupRepository(self._collections[GROUPS_COLLECTION_NAME])
+        self.group_members: Final = GroupMemberRepository(
+            self._collections[GROUP_MEMBERS_COLLECTION_NAME]
+        )
+        self.group_grants: Final = GroupGrantRepository(
+            self._collections[GROUP_GRANTS_COLLECTION_NAME]
+        )
         self._ready = False
         self._ready_lock: Final = asyncio.Lock()
 

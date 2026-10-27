@@ -6,13 +6,14 @@ import { readProjectSettings } from "../../api/settingsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import GroupsSection from "./groups/GroupsSection";
 import PermissionHistoryPanel from "./history/PermissionHistoryPanel";
 import MembersSection from "./members/MembersSection";
 import RulesSections from "./rules/RulesSections";
 
 /**
  * `/projects/<id>/settings`: what belongs to one project (web-app.md WA-5): members, their
- * roles and curations, the project's rules, what the installation sets, and the permission
+ * roles and curations, the groups it gives roles (F18), the project's rules, what the installation sets, and the permission
  * history. Opening it does not switch the chosen project; the heading names it.
  */
 export default function ProjectSettingsPage() {
@@ -33,6 +34,7 @@ export default function ProjectSettingsPage() {
         <h2 className="app-title text-xl font-bold">{t("projects.settings.title", { project: summary.name })}</h2>
       </header>
       <MembersSection key={summary.projectId} projectId={summary.projectId} projectName={summary.name} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} />
+      <GroupsSection key={`groups-${summary.projectId}`} projectId={summary.projectId} permitted={permittedActions} />
       <RulesSections key={summary.projectId} projectId={summary.projectId} settings={settings.value} permitted={permittedActions} onChanged={refreshSettings} />
       {permittedActions.has("manage_members") ? <PermissionHistoryPanel key={summary.projectId} projectId={summary.projectId} /> : null}
     </div>

@@ -5,8 +5,11 @@ from __future__ import annotations
 
 from typing import Final
 
+from dmw.api.routes.accounts.avatars import avatars_router
 from dmw.api.routes.accounts.companion_sign_in import companion_sign_in_router
+from dmw.api.routes.accounts.connector_setup import connector_setup_router
 from dmw.api.routes.accounts.dependencies import CurrentPrincipal
+from dmw.api.routes.accounts.groups import groups_router
 from dmw.api.routes.accounts.invitations import invitations_router
 from dmw.api.routes.accounts.permission_history import permission_history_router
 from dmw.api.routes.accounts.preferences import preferences_router
@@ -21,8 +24,11 @@ ACCOUNTS_ROUTERS: Final = (
     registration_router,
     invitations_router,
     preferences_router,
+    connector_setup_router,
+    avatars_router,
     users_router,
     projects_router,
+    groups_router,
     permission_history_router,
     settings_router,
     companion_sign_in_router,

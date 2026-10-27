@@ -8,9 +8,10 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
-from dmw.accounts.domain.identifiers import CuratorAssignmentId, PermissionEventId
+from dmw.accounts.domain.identifiers import CuratorAssignmentId, GroupId, PermissionEventId
 from dmw.accounts.domain.permission_history import (
     CurationGrant,
+    GroupRoleRecord,
     MembershipGrant,
     PermissionChange,
     PermissionEvent,
@@ -58,6 +59,9 @@ class _PermissionEventDocument(StoredDocument):
     settings: ProjectSettingsDocument | None = None
     changed: list[ProjectRuleName] | None = None
     reason: str | None = None
+    # Group events (F18); absent from every other event.
+    group_id: uuid.UUID | None = None
+    group_name: str | None = None
 
 
 def _event_from(document: Document) -> PermissionEvent:
@@ -78,17 +82,25 @@ def _event_from(document: Document) -> PermissionEvent:
             changed=frozenset(stored.changed or ()),
             reason=stored.reason or "",
         )
+    group = None
+    if stored.group_id is not None:
+        group = GroupRoleRecord(
+            group_id=GroupId(stored.group_id), group_name=stored.group_name or "", role=stored.role
+        )
     return PermissionEvent(
         id=PermissionEventId(stored.id),
         project_id=ProjectId(stored.project_id),
         change=stored.change,
         user_id=UserId(stored.user_id) if stored.user_id is not None else None,
-        membership=MembershipGrant(role=stored.role) if stored.role is not None else None,
+        membership=MembershipGrant(role=stored.role)
+        if stored.role is not None and group is None
+        else None,
         curation=curation,
         settings=settings,
         actor=UserId(stored.actor) if stored.actor is not None else None,
         at=stored.at,
         reconstructed=stored.reconstructed,
+        group=group,
     )
 
 
@@ -118,7 +130,9 @@ class PermissionEventRepository:
             project_id=event.project_id.value,
             change=event.change,
             user_id=event.user_id.value if event.user_id is not None else None,
-            role=event.membership.role if event.membership is not None else None,
+            role=event.membership.role
+            if event.membership is not None
+            else (event.group.role if event.group is not None else None),
             assignment_id=curation.assignment_id.value if curation is not None else None,
             item_kind=curation.scope.item_kind.name if curation is not None else None,
             item_id=(
@@ -134,6 +148,8 @@ class PermissionEventRepository:
             ),
             changed=sorted(settings.changed) if settings is not None else None,
             reason=settings.reason if settings is not None else None,
+            group_id=event.group.group_id.value if event.group is not None else None,
+            group_name=event.group.group_name if event.group is not None else None,
         )
         if await self._collection.insert_one(document.to_document()) is InsertOutcome.DUPLICATE_KEY:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new permission event ID is not unique.")
