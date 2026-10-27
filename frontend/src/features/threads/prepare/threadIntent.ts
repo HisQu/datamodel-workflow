@@ -84,6 +84,8 @@ export interface MemoryIntent extends IntentBase {
   readonly kind: "memory";
   readonly threadId: string;
   readonly passages: readonly EntryPassageRef[];
+  /** Selected parts that could not be quoted and are left out (MEM-2 says how many). */
+  readonly skipped: number;
 }
 
 export type ThreadIntent = RunIntent | AuthorIntent | EditIntent | ImportIntent | BatchIntent | ForkIntent | MemoryIntent;

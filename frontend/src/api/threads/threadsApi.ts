@@ -282,6 +282,8 @@ export interface HumanInputRequest {
   readonly result: ApiSchema<"HumanInputBody">["result"];
   /** For `workspace_file` responses: the file's path in the host's workspace (Q-81). */
   readonly workspaceFile?: string | null;
+  /** For `keep_memory` responses: the memory the person keeps (ADR-0031 D5). */
+  readonly memory?: ApiSchema<"KeepMemoryBody"> | null;
   readonly clientRequestId: string;
 }
 
@@ -292,6 +294,7 @@ export function answerHumanStep(threadId: string, request: HumanInputRequest): P
     choice: request.choice,
     result: request.result,
     workspace_file: request.workspaceFile ?? null,
+    memory: request.memory ?? null,
     client_request_id: request.clientRequestId,
   } satisfies ApiSchema<"HumanInputBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/human-inputs"), body: jsonBody(body), decodeResponse: readThreadEntry });

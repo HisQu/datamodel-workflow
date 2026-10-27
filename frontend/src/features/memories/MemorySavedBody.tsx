@@ -1,17 +1,16 @@
 import { BookmarkIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { ToolCallPayload } from "../../api/threads/liveMessages";
-import { appPaths } from "../../shared/routing/appPaths";
 import { ToolCallBody } from "../threads/entries/TurnEntries";
 import type { AgentMemorySave } from "./agentSave";
+import MemoryThreadLink from "./MemoryThreadLink";
 
 /**
  * The visible notice when an agent's `save_memory` kept a memory or proposed one (memory.md
- * MEM-2, MEM-B6): what happened, and a link into the catalogue, at the proposals when one
- * waits. The call's own record stays below it, collapsed.
+ * MEM-2, MEM-B6): what happened, and a link to the memory's own small Thread, where a
+ * proposal waits for its review (ADR-0031 D5). The call's own record stays below it, collapsed.
  */
-export default function MemorySavedBody({ save, payload }: { save: AgentMemorySave; payload: ToolCallPayload }) {
+export default function MemorySavedBody({ save, payload, projectId }: { save: AgentMemorySave; payload: ToolCallPayload; projectId: string }) {
   const { t } = useTranslation();
   const proposed = save.state === "proposed";
   const outcome = proposed ? "proposed" : "kept";
@@ -23,9 +22,7 @@ export default function MemorySavedBody({ save, payload }: { save: AgentMemorySa
       <p className="app-text flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <BookmarkIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span role="status">{sentence}</span>
-        <Link to={appPaths.memories(proposed ? "proposed" : "active")} className="app-link text-xs underline">
-          {t(proposed ? "memories.saved.review" : "memories.openCatalogue")}
-        </Link>
+        {save.memoryId === null ? null : <MemoryThreadLink projectId={projectId} memoryId={save.memoryId} label={t(proposed ? "memories.saved.review" : "memories.openThread")} />}
       </p>
       <div className="text-xs"><ToolCallBody payload={payload} /></div>
     </div>

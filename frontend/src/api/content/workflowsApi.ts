@@ -28,7 +28,13 @@ export interface WorkflowSummary {
   readonly readsSourceVersion: boolean;
   /** The project runs it: one of its own, or a library Workflow its bindings name; pickers offer these first. */
   readonly runsInProject: boolean;
+  /** The job a shipped Workflow does, so the app finds it without its name or ID (ADR-0031 D3); `null` for any other. */
+  readonly purpose: WorkflowPurpose | null;
 }
+
+export type WorkflowPurpose = ApiSchema<"WorkflowPurpose">;
+
+const WORKFLOW_PURPOSES = enumMembers<WorkflowPurpose>({ edit_item: true, keep_memory: true, review_memories: true });
 
 /** The project's model versions, newest first. */
 export function listContentVersions(projectId: string, signal?: AbortSignal): Promise<readonly ContentVersion[]> {
@@ -83,6 +89,7 @@ export function listWorkflows(projectId: string, commit: string | null, signal?:
             stepCount: readInteger(workflow, "step_count"),
             readsSourceVersion: readBoolean(workflow, "reads_source_version"),
             runsInProject: readBoolean(workflow, "runs_in_project"),
+            purpose: workflow["purpose"] == null ? null : readOneOf(workflow, "purpose", WORKFLOW_PURPOSES),
           };
         }),
       };

@@ -4,8 +4,6 @@ import {
   VERSION_SEPARATOR,
   type DocumentAddress,
 } from "../references/contentReferences";
-import type { MemoryState } from "../../api/threads/memoriesApi";
-import { DEFAULT_MEMORY_VIEW, MEMORY_STATE_PARAMETER } from "../../features/memories/memoryViews";
 import { DEFAULT_INSTANCE_STATE, INSTANCE_STATE_PARAMETER, type InstanceStateFilter } from "../../features/knowledgeData/extractions/instanceStates";
 import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs";
 import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../../features/workflows/view/processDisplay";
@@ -184,9 +182,6 @@ export const appPaths = {
   /** The checks of the latest model version, or of the version with this commit (FR-MODEL-4). */
   ontologyChecks: (version: string | null = null) =>
     version === null ? ROUTE_PATTERNS.ontologyChecks : `${ROUTE_PATTERNS.ontologyChecks}/${encodePathSegment(version)}`,
-  /** The memory catalogue of the chosen project, on one of its state tabs (`?state=proposed`). */
-  memories: (state: MemoryState = DEFAULT_MEMORY_VIEW) =>
-    state === DEFAULT_MEMORY_VIEW ? ROUTE_PATTERNS.memories : `${ROUTE_PATTERNS.memories}?${new URLSearchParams({ [MEMORY_STATE_PARAMETER]: state }).toString()}`,
   threads: () => ROUTE_PATTERNS.threads,
   /** The Thread view preparing work: open it through `threads.prepare(intent)`, never directly. */
   threadPreparation: (intentJson: string, requestKey: string) =>

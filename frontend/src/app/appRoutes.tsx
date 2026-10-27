@@ -23,7 +23,6 @@ import AdministrationLayout from "../features/administration/AdministrationLayou
 import GroupsPage from "../features/administration/GroupsPage";
 import InstallationSettingsPage from "../features/administration/InstallationSettingsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
-import MemoriesPage from "../features/memories/MemoriesPage";
 import MyMemoriesPage from "../features/memories/MyMemoriesPage";
 import ImportProposalPage from "../features/importProposals/ImportProposalPage";
 import ItemPage from "../features/items/ItemPage";
@@ -101,7 +100,8 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
                 ],
               },
-              { path: ROUTE_PATTERNS.memories, element: <MemoriesPage />, handle: helpHandle("memories") },
+              // The Memories page went: memories are kept in their own Threads (ADR-0031 D5).
+              { path: ROUTE_PATTERNS.memories, element: <PaneRedirect to={ROUTE_PATTERNS.profileMemories} /> },
               { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage />, handle: helpHandle("threads") },
               { path: ROUTE_PATTERNS.threadPreparation, element: <ThreadPreparationPage />, handle: helpHandle("threads") },
               { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },

@@ -63,7 +63,7 @@ function readIntent(value: unknown): ThreadIntent {
     case "fork":
       return { ...base, kind, threadId: readString(intent, "threadId"), atEntry: readInteger(intent, "atEntry") };
     case "memory":
-      return { ...base, kind, threadId: readString(intent, "threadId"), passages: readArray(intent["passages"], "passages", readPassage) };
+      return { ...base, kind, threadId: readString(intent, "threadId"), passages: readArray(intent["passages"], "passages", readPassage), skipped: readInteger(intent, "skipped") };
   }
 }
 

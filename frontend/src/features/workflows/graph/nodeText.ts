@@ -194,6 +194,10 @@ export function humanResponseFact(response: HumanStepDefinition["response"], t: 
       return t("workflows.node.facts.proposeChange");
     case "review_change_set":
       return t("workflows.node.facts.reviewChangeSet");
+    case "keep_memory":
+      return t("workflows.node.facts.keepMemory");
+    case "review_memory":
+      return t("workflows.node.facts.reviewMemory");
   }
 }
 

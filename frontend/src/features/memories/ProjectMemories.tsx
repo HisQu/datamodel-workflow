@@ -5,7 +5,6 @@ import { useLoad } from "../../shared/loading/useLoad";
 import { FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
 import { CATALOGUE_STATES } from "./memoryActions";
 import MemoryRow from "./MemoryRow";
-import { DEFAULT_MEMORY_VIEW } from "./memoryViews";
 import SegmentedControl from "../../ui/navigation/SegmentedControl";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 
@@ -23,7 +22,7 @@ interface ProjectMemoriesProps {
  * The agent memory policy is in the settings (ADR-0031 D5); cleanup is the library's "Clean
  * up memories" Workflow (MEM-6).
  */
-export default function ProjectMemories({ projectId, initialView = DEFAULT_MEMORY_VIEW, onlyScope }: ProjectMemoriesProps) {
+export default function ProjectMemories({ projectId, initialView = "active", onlyScope }: ProjectMemoriesProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<MemoryState>(initialView);
   const [chosenScope, setScope] = useState<MemoryScope | null>(null);

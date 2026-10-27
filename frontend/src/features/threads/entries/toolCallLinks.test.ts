@@ -20,7 +20,6 @@ describe("generic recorded tool item links", () => {
     expect(toolCallLinks(payload, "fictional-thread")).toEqual([
       { label: "fictional-change", href: appPaths.review("fictional-change") },
       { label: "#12", href: appPaths.thread("fictional-thread", 12) },
-      { label: "fictional-memory", href: appPaths.memories() },
     ]);
   });
   it("ignores invalid values and entry links without a thread", () => {

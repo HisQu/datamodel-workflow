@@ -50,6 +50,10 @@ export interface Memory {
   readonly mayChange: boolean;
   /** It waits for confirmation and the caller may give it. */
   readonly mayConfirm: boolean;
+  /** Its own small Thread, a run of "Keep a memory" (ADR-0031 D5); `null` for one kept before. */
+  readonly keptIn: string | null;
+  /** The Thread, and its step if one, it was kept from. */
+  readonly attachedTo: { readonly threadId: string; readonly stepKey: string | null } | null;
 }
 
 /** The project's agent memory policy for project memories; the personal one is each person's own (ADR-0031 D5). */
@@ -80,7 +84,15 @@ export function decodeMemory(value: unknown): Memory {
     sources: readArray(object["sources"], "memory sources", decodeSource),
     mayChange: readBoolean(object, "may_change"),
     mayConfirm: readBoolean(object, "may_confirm"),
+    keptIn: readNullableString(object, "kept_in"),
+    attachedTo: decodeAttachment(object["attached_to"]),
   };
+}
+
+function decodeAttachment(value: unknown): Memory["attachedTo"] {
+  if (value === null || value === undefined) return null;
+  const attachment = readObject(value, "memory attachment");
+  return { threadId: readString(attachment, "thread_id"), stepKey: readNullableString(attachment, "step_key") };
 }
 
 function decodePolicy(value: unknown): MemoryPolicy {
@@ -94,10 +106,11 @@ function decodePolicy(value: unknown): MemoryPolicy {
 const memoriesPath = (projectId: string, rest = ""): `/${string}` => `/projects/${encodeURIComponent(projectId)}/memories${rest}`;
 const policyPath = (projectId: string): `/${string}` => `/projects/${encodeURIComponent(projectId)}/memory-policy`;
 
-export function listMemories(projectId: string, state: MemoryState, scope: MemoryScope | null, signal?: AbortSignal): Promise<readonly Memory[]> {
+/** The catalogue: by state and scope, or, with `attachedTo`, the memories kept from one Thread. */
+export function listMemories(projectId: string, state: MemoryState | null, scope: MemoryScope | null, signal?: AbortSignal, attachedTo: string | null = null): Promise<readonly Memory[]> {
   return requestJson({
     method: "GET",
-    path: withQuery(memoriesPath(projectId), { state, scope }),
+    path: withQuery(memoriesPath(projectId), { state, scope, attached_to: attachedTo }),
     signal,
     decodeResponse: (body) => readArray(body, "memories", decodeMemory),
   });
@@ -118,9 +131,14 @@ export interface MemoryDraft {
   readonly sources: readonly MemorySourceDraft[];
 }
 
-/** Keep a memory (memory.md MEM-2): active at once. */
-export function keepMemory(projectId: string, draft: MemoryDraft): Promise<Memory> {
-  return requestJson({ method: "POST", path: memoriesPath(projectId), body: jsonBody(draft), decodeResponse: decodeMemory });
+/** One memory, under the catalogue's read rule. */
+export function readMemory(projectId: string, memoryId: string, signal?: AbortSignal): Promise<Memory> {
+  return requestJson({ method: "GET", path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}`), signal, decodeResponse: decodeMemory });
+}
+
+/** New wording for a memory, from its Thread or a Workflow view (ADR-0031 D5); its state stays. */
+export function editMemory(projectId: string, memoryId: string, wording: { readonly title: string; readonly note: string | null }): Promise<Memory> {
+  return requestJson({ method: "PATCH", path: memoriesPath(projectId, `/${encodeURIComponent(memoryId)}`), body: jsonBody(wording), decodeResponse: decodeMemory });
 }
 
 export function changeMemory(projectId: string, memoryId: string, action: MemoryAction): Promise<Memory> {

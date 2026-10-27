@@ -4955,6 +4955,23 @@
         "title": "EarlierResultsSelector",
         "type": "object"
       },
+      "EditMemoryBody": {
+        "additionalProperties": false,
+        "description": "New wording for a memory, from its Thread or the Workflow view that uses it.",
+        "properties": {
+          "note": {
+            "anyOf": [
+              {"maxLength": 1000, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Note"
+          },
+          "title": {"maxLength": 120, "minLength": 1, "title": "Title", "type": "string"}
+        },
+        "required": ["title"],
+        "title": "EditMemoryBody",
+        "type": "object"
+      },
       "EmailLinkConfirmationBody": {
         "additionalProperties": false,
         "properties": {
@@ -6801,6 +6818,12 @@
             ],
             "title": "Comment"
           },
+          "memory": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/KeepMemoryBody"},
+              {"type": "null"}
+            ]
+          },
           "result": {
             "anyOf": [
               {"$ref": "#/components/schemas/StructuredOutput"},
@@ -6843,6 +6866,12 @@
             ],
             "title": "Comment"
           },
+          "ends_workflow": {
+            "default": false,
+            "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5, built provisionally).",
+            "title": "Ends Workflow",
+            "type": "boolean"
+          },
           "kind": {"const": "human_input", "title": "Kind", "type": "string"},
           "result": {
             "anyOf": [
@@ -6867,8 +6896,10 @@
         "discriminator": {
           "mapping": {
             "choice": "#/components/schemas/ChoiceResponse",
+            "keep_memory": "#/components/schemas/KeepMemoryResponse",
             "propose_change": "#/components/schemas/ProposeChangeResponse",
             "review_change_set": "#/components/schemas/ReviewChangeSetResponse",
+            "review_memory": "#/components/schemas/ReviewMemoryResponse",
             "review_output": "#/components/schemas/ReviewOutputResponse",
             "text": "#/components/schemas/TextResponse",
             "workspace_file": "#/components/schemas/WorkspaceFileResponse"
@@ -6881,7 +6912,9 @@
           {"$ref": "#/components/schemas/ReviewOutputResponse"},
           {"$ref": "#/components/schemas/WorkspaceFileResponse"},
           {"$ref": "#/components/schemas/ReviewChangeSetResponse"},
-          {"$ref": "#/components/schemas/ProposeChangeResponse"}
+          {"$ref": "#/components/schemas/ProposeChangeResponse"},
+          {"$ref": "#/components/schemas/KeepMemoryResponse"},
+          {"$ref": "#/components/schemas/ReviewMemoryResponse"}
         ]
       },
       "HumanStepDefinition": {
@@ -8471,6 +8504,23 @@
         "title": "KeepMemoryBody",
         "type": "object"
       },
+      "KeepMemoryResponse": {
+        "additionalProperties": false,
+        "description": "The participant keeps the passages the step's inputs name as a memory, with a title,\nan optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,\nawaiting acceptance). Module C creates it through its memories service; the part\n`result` names the memory. A memory active at once ends the Workflow; a proposed one\nwaits for the review step after it.",
+        "properties": {
+          "kind": {"const": "keep_memory", "title": "Kind", "type": "string"},
+          "origin": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Origin"
+          }
+        },
+        "required": ["kind"],
+        "title": "KeepMemoryResponse",
+        "type": "object"
+      },
       "KeptInputChange": {
         "additionalProperties": false,
         "description": "A step the fork keeps read an item that has another version at the fork's content\nversion (`threads.fork_notes`): a quiet note, never a reason to run the step again.",
@@ -8961,9 +9011,32 @@
         "title": "MemoryAction",
         "type": "string"
       },
+      "MemoryAttachmentBody": {
+        "additionalProperties": false,
+        "properties": {
+          "step_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Step Key"
+          },
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "step_key"],
+        "title": "MemoryAttachmentBody",
+        "type": "object"
+      },
       "MemoryBody": {
         "additionalProperties": false,
         "properties": {
+          "attached_to": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/MemoryAttachmentBody"},
+              {"type": "null"}
+            ],
+            "description": "Where it was kept from: a Thread, and its step if one. List a Thread's memories with `?attached_to=<thread id>`."
+          },
           "confirmed_by": {
             "anyOf": [
               {"type": "string"},
@@ -8972,6 +9045,14 @@
             "title": "Confirmed By"
           },
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
+          "kept_in": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The memory's own small Thread, a run of \"Keep a memory\" (ADR-0031 D5); none for memories kept before it existed.",
+            "title": "Kept In"
+          },
           "last_used_at": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -9050,6 +9131,8 @@
           "stale_since",
           "retired_at",
           "sources",
+          "kept_in",
+          "attached_to",
           "may_change",
           "may_confirm"
         ],
@@ -12721,6 +12804,17 @@
         },
         "required": ["reviewer", "unit_key", "verdict", "comment_id", "head", "current", "at"],
         "title": "ReviewMarkBody",
+        "type": "object"
+      },
+      "ReviewMemoryResponse": {
+        "additionalProperties": false,
+        "description": "A participant who may approve confirms or discards the proposed memory the input\n`input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or\n`discard`, applied through module C's memories service.",
+        "properties": {
+          "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
+          "kind": {"const": "review_memory", "title": "Kind", "type": "string"}
+        },
+        "required": ["kind", "input"],
+        "title": "ReviewMemoryResponse",
         "type": "object"
       },
       "ReviewOutputResponse": {
@@ -17922,6 +18016,12 @@
             ]
           },
           "name": {"$ref": "#/components/schemas/ItemName"},
+          "purpose": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WorkflowPurpose"},
+              {"type": "null"}
+            ]
+          },
           "steps": {
             "items": {"$ref": "#/components/schemas/WorkflowStep"},
             "maxItems": 1000,
@@ -18119,6 +18219,13 @@
             "title": "Outputs",
             "type": "array"
           },
+          "purpose": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WorkflowPurpose"},
+              {"type": "null"}
+            ],
+            "description": "The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory` or `review_memories` (ADR-0031 D3, built provisionally); none for every other Workflow."
+          },
           "reads_source_version": {
             "description": "A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.",
             "title": "Reads Source Version",
@@ -18171,6 +18278,12 @@
         "required": ["entry", "start"],
         "title": "WorkflowPickBody",
         "type": "object"
+      },
+      "WorkflowPurpose": {
+        "description": "The job a shipped Workflow does, so the web app finds it without knowing its name or\nID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these\nWorkflows explicitly; built provisionally, awaiting acceptance).",
+        "enum": ["edit_item", "keep_memory", "review_memories"],
+        "title": "WorkflowPurpose",
+        "type": "string"
       },
       "WorkflowRole": {
         "enum": ["main", "input"],
@@ -33832,6 +33945,20 @@
               ],
               "title": "Scope"
             }
+          },
+          {
+            "description": "Only the memories kept from this Thread, with their own Threads.",
+            "in": "query",
+            "name": "attached_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only the memories kept from this Thread, with their own Threads.",
+              "title": "Attached To"
+            }
           }
         ],
         "responses": {
@@ -33986,7 +34113,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Keep a memory: a title, an optional note and the exact passages it rests on",
+        "summary": "Keep a memory outside a Thread (API clients): it gets its own small Thread",
         "tags": ["memories"]
       }
     },
@@ -34162,6 +34289,106 @@
           }
         },
         "summary": "Delete a memory now; its Thread passages stay",
+        "tags": ["memories"]
+      },
+      "patch": {
+        "operationId": "edit_memory_api_projects__project_id__memories__memory_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "memory_id",
+            "required": true,
+            "schema": {"title": "Memory Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/EditMemoryBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/MemoryBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Edit a memory's title and note, from its Thread or a Workflow view",
         "tags": ["memories"]
       }
     },

@@ -16,6 +16,8 @@ const fictional: Memory = {
   sources: [],
   mayChange: true,
   mayConfirm: false,
+  keptIn: null,
+  attachedTo: null,
 };
 
 describe("memoryActions", () => {
@@ -63,6 +65,8 @@ describe("decodeMemory", () => {
       sources: [{ entry: "thread#3", start: 0, end: 5, thread_title: "Fictional Thread", text: "Dates" }],
       may_change: true,
       may_confirm: false,
+      kept_in: null,
+      attached_to: null,
     };
     const memory = decodeMemory(body);
     expect([memory.scope, memory.origin, memory.useCount, memory.sources[0]?.text]).toEqual(["personal", "person", 2, "Dates"]);

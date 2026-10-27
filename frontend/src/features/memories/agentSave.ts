@@ -11,6 +11,8 @@ export interface AgentMemorySave {
   readonly scope: MemoryScope;
   /** Recorded for project memories only; a personal memory's title stays out of the Thread. */
   readonly title: string | null;
+  /** The memory, as the call's result names it; its own Thread is read from it. */
+  readonly memoryId: string | null;
 }
 
 /** The save a tool call records, or `null` for any other call and for one that failed. */
@@ -23,7 +25,9 @@ export function agentMemorySave(payload: ToolCallPayload): AgentMemorySave | nul
     return null;
   }
   const title = payload.arguments["title"];
+  const memoryId = payload.result_summary["memory_id"];
   return {
+    memoryId: typeof memoryId === "string" && memoryId !== "" ? memoryId : null,
     state,
     scope: payload.arguments["scope"] === "personal" ? "personal" : "project",
     title: typeof title === "string" && title !== "" ? title : null,

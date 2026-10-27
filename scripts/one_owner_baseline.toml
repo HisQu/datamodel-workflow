@@ -25,12 +25,6 @@ reason = "ADR-0026 D6: a release starts a Thread. P3."
 
 [[sites]]
 rule = "work-start-modal"
-path = "frontend/src/features/memories/keep/KeepMemoryDialog.tsx"
-count = 1
-reason = "SB-18, Keep as memory. P3."
-
-[[sites]]
-rule = "work-start-modal"
 path = "frontend/src/features/ontology/proposals/ProposeTermEditDialog.tsx"
 count = 1
 reason = "SB-17, a term edit proposed in a modal. P3."

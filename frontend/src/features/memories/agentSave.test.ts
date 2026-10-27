@@ -19,13 +19,13 @@ function call(overrides: Partial<ToolCallPayload>): ToolCallPayload {
 
 describe("an agent's saved memory, as the Thread records it", () => {
   it("reads whether it was kept at once or waits for a person", () => {
-    expect(agentMemorySave(call({}))).toEqual({ state: "proposed", scope: "project", title: "Petitioner is a role" });
+    expect(agentMemorySave(call({}))).toEqual({ state: "proposed", scope: "project", title: "Petitioner is a role", memoryId: "m1" });
     expect(agentMemorySave(call({ result_summary: { memory_id: "m1", state: "active" } }))?.state).toBe("active");
   });
 
   it("has no title for a personal memory", () => {
     const saved = agentMemorySave(call({ arguments: { title: null, scope: "personal", sources: [], replaces: null } }));
-    expect(saved).toEqual({ state: "proposed", scope: "personal", title: null });
+    expect(saved).toEqual({ state: "proposed", scope: "personal", title: null, memoryId: "m1" });
   });
 
   it("ignores other tools and saves that failed", () => {

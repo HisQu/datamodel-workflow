@@ -9,7 +9,10 @@
   },
   "allScopes": "All scopes",
   "empty": "No memories here.",
-  "explanation": "Notes and exact Thread passages that people and agents kept, so agents need not search the Threads again. Unused memories are cleaned up.",
+  "inThread": {
+    "title_one": "{{count}} memory kept from this Thread",
+    "title_other": "{{count}} memories kept from this Thread"
+  },
   "keep": {
     "explanation": "The memory quotes these passages from the Thread. It copies nothing out of it, so agents always read the exact words.",
     "fromEntry": "Entry #{{number}}",
@@ -23,16 +26,14 @@
     "title": "Title"
   },
   "keepAction": "Keep as memory",
-  "kept": {"title": "Memory kept"},
   "lastUsed": "used {{at}}",
   "mine": {
     "explanation": "Memories only you and your agents can read. Choose a project to see its personal memories.",
     "explanationInProject": "Memories only you and your agents can read in {{project}}.",
-    "sharedLink": "Shared memories of the project",
     "title": "My memories"
   },
   "neverUsed": "never used",
-  "openCatalogue": "Open memories",
+  "openThread": "Open its Thread",
   "origin": {"agent": "saved by an agent", "person": "kept by a person"},
   "policy": {"project": "Agents' project memories:"},
   "policyValue": {"confirm": "wait for confirmation", "keep": "keep at once", "off": "not allowed"},
@@ -42,13 +43,19 @@
     "keptPersonal": "The agent kept a personal memory.",
     "proposed": "The agent proposed a memory: {{title}}. It waits for a person to confirm it.",
     "proposedPersonal": "The agent proposed a personal memory. It waits for you to confirm it.",
-    "review": "Review proposals"
+    "review": "Review it in its Thread"
   },
   "scope": {"personal": "personal", "project": "project"},
   "scopeFilter": "Scope",
   "state": {"active": "Active", "proposed": "Waiting", "retired": "Retired", "stale": "Unused"},
   "stateFilter": "Memory state",
+  "step": {
+    "noMemory": "This review step names no memory.",
+    "noPassages": "This keep step names no passages to keep.",
+    "waitsForApprover": "It waits for someone who may approve project memories."
+  },
   "title": "Memories",
   "uses_one": "{{count}} use",
-  "uses_other": "{{count}} uses"
+  "uses_other": "{{count}} uses",
+  "wording": {"edit": "Edit", "save": "Save the wording"}
 }

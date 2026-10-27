@@ -4,6 +4,7 @@ import type { ThreadOverview } from "../../../api/threads/threadDecoders";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import Composer from "../composer/Composer";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
+import ThreadMemories from "../../memories/ThreadMemories";
 import { useMemberNames } from "../data/useMemberNames";
 import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
@@ -135,7 +136,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>
         {followsWorkflow ? <CurrentStep focus={focus} progress={facts.workflowProgress} runner={runner} /> : null}
-        <KeepAsMemory projectId={overview.projectId} entries={entries} />
+        <ThreadMemories projectId={overview.projectId} threadId={threadId} />
+        <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} />
         <div className="sticky bottom-0 z-10 pb-2">
           <Composer
             facts={{

@@ -623,6 +623,12 @@ export const serverToBrowserSchema: object = {
           ],
           "title": "Comment"
         },
+        "ends_workflow": {
+          "default": false,
+          "description": "The answer finished the run: every later step is skipped and the Workflow completes.\nA memory kept at once needs no review (ADR-0031 D5, built provisionally).",
+          "title": "Ends Workflow",
+          "type": "boolean"
+        },
         "kind": {"const": "human_input", "title": "Kind", "type": "string"},
         "result": {
           "anyOf": [

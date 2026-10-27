@@ -89,7 +89,8 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const { state: submission, submit } = useSubmission();
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
-  const workflows = listing.value?.workflows ?? [];
+  // Shipped Workflows for one job (editing, memories) start from their own actions.
+  const workflows = (listing.value?.workflows ?? []).filter((candidate) => candidate.purpose === null);
   // The Workflow by item: at another content version it has another exact version.
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   const title = runTitle(workflow?.name ?? null, entries, t);

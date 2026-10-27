@@ -2872,7 +2872,7 @@ export interface paths {
         /** The memory catalogue: project memories and your personal ones, newest change first */
         get: operations["list_memories_api_projects__project_id__memories_get"];
         put?: never;
-        /** Keep a memory: a title, an optional note and the exact passages it rests on */
+        /** Keep a memory outside a Thread (API clients): it gets its own small Thread */
         post: operations["keep_memory_api_projects__project_id__memories_post"];
         delete?: never;
         options?: never;
@@ -2911,7 +2911,8 @@ export interface paths {
         delete: operations["delete_memory_api_projects__project_id__memories__memory_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Edit a memory's title and note, from its Thread or a Workflow view */
+        patch: operations["edit_memory_api_projects__project_id__memories__memory_id__patch"];
         trace?: never;
     };
     "/api/projects/{project_id}/memories/{memory_id}/{action}": {
@@ -6895,6 +6896,16 @@ export interface components {
              */
             version: 1;
         };
+        /**
+         * EditMemoryBody
+         * @description New wording for a memory, from its Thread or the Workflow view that uses it.
+         */
+        EditMemoryBody: {
+            /** Note */
+            note?: string | null;
+            /** Title */
+            title: string;
+        };
         /** EmailLinkConfirmationBody */
         EmailLinkConfirmationBody: {
             /**
@@ -8034,6 +8045,7 @@ export interface components {
             client_request_id: string;
             /** Comment */
             comment?: string | null;
+            memory?: components["schemas"]["KeepMemoryBody"] | null;
             result?: components["schemas"]["StructuredOutput"] | null;
             review?: components["schemas"]["ReviewAnswerBody"] | null;
             /** Workspace File */
@@ -8048,6 +8060,13 @@ export interface components {
             /** Comment */
             comment: string | null;
             /**
+             * Ends Workflow
+             * @description The answer finished the run: every later step is skipped and the Workflow completes.
+             *     A memory kept at once needs no review (ADR-0031 D5, built provisionally).
+             * @default false
+             */
+            ends_workflow: boolean;
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -8060,7 +8079,7 @@ export interface components {
             /** @description For `review_change_set`: the curator's decision; absent for every other response. */
             review?: components["schemas"]["ChangeSetReviewAnswer"] | null;
         };
-        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["ProposeChangeResponse"];
+        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["ProposeChangeResponse"] | components["schemas"]["KeepMemoryResponse"] | components["schemas"]["ReviewMemoryResponse"];
         /** HumanStepDefinition */
         HumanStepDefinition: {
             /** Declared Inputs */
@@ -9024,6 +9043,23 @@ export interface components {
             title: string;
         };
         /**
+         * KeepMemoryResponse
+         * @description The participant keeps the passages the step's inputs name as a memory, with a title,
+         *     an optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,
+         *     awaiting acceptance). Module C creates it through its memories service; the part
+         *     `result` names the memory. A memory active at once ends the Workflow; a proposed one
+         *     waits for the review step after it.
+         */
+        KeepMemoryResponse: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "keep_memory";
+            /** Origin */
+            origin?: string | null;
+        };
+        /**
          * KeptInputChange
          * @description A step the fork keeps read an item that has another version at the fork's content
          *     version (`threads.fork_notes`): a quiet note, never a reason to run the step again.
@@ -9358,8 +9394,17 @@ export interface components {
          * @enum {string}
          */
         MemoryAction: "confirm" | "discard" | "keep" | "retire" | "restore";
+        /** MemoryAttachmentBody */
+        MemoryAttachmentBody: {
+            /** Step Key */
+            step_key: string | null;
+            /** Thread Id */
+            thread_id: string;
+        };
         /** MemoryBody */
         MemoryBody: {
+            /** @description Where it was kept from: a Thread, and its step if one. List a Thread's memories with `?attached_to=<thread id>`. */
+            attached_to: components["schemas"]["MemoryAttachmentBody"] | null;
             /** Confirmed By */
             confirmed_by: string | null;
             /**
@@ -9367,6 +9412,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Kept In
+             * @description The memory's own small Thread, a run of "Keep a memory" (ADR-0031 D5); none for memories kept before it existed.
+             */
+            kept_in: string | null;
             /** Last Used At */
             last_used_at: string | null;
             /** May Change */
@@ -11708,6 +11758,21 @@ export interface components {
             /** Unit Key */
             unit_key: string;
             verdict: components["schemas"]["MarkVerdict"];
+        };
+        /**
+         * ReviewMemoryResponse
+         * @description A participant who may approve confirms or discards the proposed memory the input
+         *     `input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or
+         *     `discard`, applied through module C's memories service.
+         */
+        ReviewMemoryResponse: {
+            /** Input */
+            input: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "review_memory";
         };
         /**
          * ReviewOutputResponse
@@ -14676,6 +14741,7 @@ export interface components {
             kind: "workflow";
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
+            purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /** Steps */
             steps: components["schemas"]["WorkflowStep"][];
             structure: components["schemas"]["SequenceStructure"];
@@ -14772,6 +14838,8 @@ export interface components {
              * @description Its exports.
              */
             outputs: components["schemas"]["DeclaredOutputBody"][];
+            /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory` or `review_memories` (ADR-0031 D3, built provisionally); none for every other Workflow. */
+            purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
              * Reads Source Version
              * @description A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.
@@ -14805,6 +14873,14 @@ export interface components {
              */
             start: "automatic" | "on_request";
         };
+        /**
+         * WorkflowPurpose
+         * @description The job a shipped Workflow does, so the web app finds it without knowing its name or
+         *     ID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these
+         *     Workflows explicitly; built provisionally, awaiting acceptance).
+         * @enum {string}
+         */
+        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories";
         /**
          * WorkflowRole
          * @enum {string}
@@ -30153,6 +30229,8 @@ export interface operations {
             query?: {
                 state?: components["schemas"]["MemoryState"][] | null;
                 scope?: components["schemas"]["MemoryScope"] | null;
+                /** @description Only the memories kept from this Thread, with their own Threads. */
+                attached_to?: string | null;
             };
             header?: never;
             path: {
@@ -30428,6 +30506,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    edit_memory_api_projects__project_id__memories__memory_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                memory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditMemoryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryBody"];
+                };
             };
             /** @description No valid session: `authentication_required`. */
             401: {
