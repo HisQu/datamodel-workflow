@@ -15,7 +15,8 @@ import { isPackaged } from "./packagedRuntime.js";
 export type BundledFileName =
   | "tool-sdk/node/dmw-tool-sdk.mjs"
   | "tool-sdk/python/dmw_tool_sdk.py"
-  | "tool-sdk/python/dmw_tool_launcher.py";
+  | "tool-sdk/python/dmw_tool_launcher.py"
+  | "package-lock.json";
 
 /** The connector folder in development: `src/` and `dist/` sit at the same depth below it. */
 const developmentRoot = new URL("../../", import.meta.url);

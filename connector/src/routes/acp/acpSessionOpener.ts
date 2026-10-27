@@ -51,7 +51,7 @@ export async function openAcpSession(turn: TurnStart, agentId: string, dependenc
   if (agent === undefined || profile === undefined || turn.mcp === null) {
     throw new Error("Turn admission let through a turn without agent, profile or MCP access.");
   }
-  const adapter = resolveAdapter(agent);
+  const adapter = resolveAdapter(agent, dependencies.dataDirectory);
   if (adapter.kind === "not_installed") throw new AgentNotInstalledError(adapter.reason);
 
   const workingFolder = await prepareWorkingFolder(profile, configuration, dependencies.dataDirectory, turn.thread_id, agentId);

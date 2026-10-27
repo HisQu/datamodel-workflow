@@ -12,8 +12,9 @@ type BuiltInAgent = Pick<AgentConfiguration, "adapter" | "command" | "profile" |
  * none runs a DMW turn on the person's own login until they sign it in for DMW. What an agent
  * can do, its models and whether it is signed in come from the agent at run time (CN-4).
  *
- * - Claude Code and Codex run through the ACP adapters the connector carries; the agent
- *   programs themselves are the person's own installs (O-3, `agentPrograms` below).
+ * - Claude Code and Codex run through the ACP adapters the connector carries, with the program
+ *   each adapter was released with or the person's own install, as the PC owner chooses
+ *   (`program`, Johannes 27 Oct; `agentPrograms` below).
  * - OpenCode is the user's install, through its own ACP mode (`opencode acp`). Its login and
  *   sessions live under XDG_DATA_HOME, which the dedicated profile points at DMW's folder;
  *   the switches keep its Claude Code compatibility, external skills, project configuration
@@ -58,11 +59,13 @@ export function withBuiltInAgents(configured: unknown): Record<string, unknown> 
 }
 
 /**
- * An agent program the person installs themselves (Johannes, O-3, 27 Oct): DMW downloads no
- * agent program. The connector finds it and reads its version; if it is missing, it shows one
- * line with the official install page. A newer version is never blocked or flagged: what it
- * can do is discovered at run time, and only a missing capability is reported (Johannes, 27 Oct:
- * providers move quickly).
+ * An agent's program. For Claude Code and Codex the PC owner chooses (Johannes, 27 Oct, "We
+ * should give the option for choice"): the bundled one, the version the carried adapter was
+ * released with, which the connector downloads once when the owner confirms; or their own
+ * install, which the connector finds and reads the version of. OpenCode is always the
+ * person's own (O-3). A missing one shows one line with the official install page. A newer
+ * version is never blocked or flagged: what it can do is discovered at run time, and only a
+ * missing capability is reported (Johannes, 27 Oct: providers move quickly).
  */
 export interface AgentProgram {
   readonly name: string;
@@ -71,6 +74,8 @@ export interface AgentProgram {
   /** The adapter's variable that names the program; `null` when the command is the agent itself. */
   readonly pathVariable: string | null;
   readonly installUrl: string;
+  /** The package the carried adapter takes its pinned program from; `null` when nothing is bundled. */
+  readonly bundledPackage: string | null;
 }
 
 const claudeCode: AgentProgram = {
@@ -78,6 +83,7 @@ const claudeCode: AgentProgram = {
   command: "claude",
   pathVariable: "CLAUDE_CODE_EXECUTABLE",
   installUrl: "https://code.claude.com/docs/en/setup",
+  bundledPackage: "@anthropic-ai/claude-agent-sdk",
 };
 
 const codex: AgentProgram = {
@@ -85,6 +91,7 @@ const codex: AgentProgram = {
   command: "codex",
   pathVariable: "CODEX_PATH",
   installUrl: "https://github.com/openai/codex#quickstart",
+  bundledPackage: "@openai/codex",
 };
 
 const openCode: AgentProgram = {
@@ -92,6 +99,7 @@ const openCode: AgentProgram = {
   command: "opencode",
   pathVariable: null,
   installUrl: "https://opencode.ai/download",
+  bundledPackage: null,
 };
 
 /**

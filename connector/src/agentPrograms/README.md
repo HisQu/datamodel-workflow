@@ -1,5 +1,3 @@
 # agentPrograms/
 
-The agent programs the person installs themselves (Claude Code, Codex, OpenCode; O-3): finding
-each, reading its version, and the one line shown when one is missing. Newer versions are never
-flagged; capabilities are discovered at run time. The one seam for how the connector gets an agent program.
+The agent programs (Claude Code, Codex, OpenCode): finding each, reading its version, and the one line shown when one is missing. For Claude Code and Codex the PC owner chooses the bundled program, the version the carried adapter's lockfile pins, or their own install (Johannes, 27 Oct); bundled is the default. A packaged connector downloads the bundled one only when the owner presses Download on the PC's page, checks it against the lockfile's sha512 and unpacks it into `agent-programs/` (`bundledPrograms.ts`, `programDownload.ts`; plan CI-5). OpenCode is always the person's own (O-3). Newer versions are never flagged; capabilities are discovered at run time. The one seam for how the connector gets an agent program.

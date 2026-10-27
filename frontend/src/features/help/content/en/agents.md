@@ -3,15 +3,25 @@
 DMW's connector runs an AI agent on your PC for your Threads. It can use **Claude Code**,
 **Codex** and **OpenCode**. You need one of them, with an account or subscription for it.
 
-## What comes with the connector {#included}
+## Bundled or your own {#included}
 
-- **Claude Code and Codex come with the connector.** Its adapters for them bring the agents'
-  own programs, so there is nothing else to install. Claude Code needs a Claude Pro, Max,
-  Team or Enterprise plan, or a Console account; Codex signs in with ChatGPT.
+- **Claude Code and Codex: you choose,** for each one, on the PC's own page (**Agents on
+  this PC**):
+  - **Bundled** (the default): the version the connector was released and tested with. It
+    downloads once when you press **Download**, which shows its size, a few hundred MB. It
+    changes only with a connector update.
+  - **Your install**: the Claude Code or Codex you installed yourself. The connector finds
+    it and shows its version. It updates itself; what a newer version can do, DMW learns
+    when it runs it.
+
+  When the connector finds your own install, the page shows both side by side. Press
+  **Use** to switch. Claude Code needs a Claude Pro, Max, Team or Enterprise plan, or a
+  Console account; Codex signs in with ChatGPT.
 - **OpenCode you install yourself.** The connector starts it as `opencode acp`. It runs its
   free models without an account; sign in for more.
 
-The connector never downloads, installs, updates or signs in an agent by itself.
+The connector never downloads, installs, updates or signs in an agent by itself; a bundled
+program downloads only when you press **Download**.
 
 ## Official install pages {#install}
 
@@ -21,8 +31,8 @@ The connector never downloads, installs, updates or signs in an agent by itself.
 | Codex | [learn.chatgpt.com/docs/codex/cli](https://learn.chatgpt.com/docs/codex/cli) |
 | OpenCode | [opencode.ai/download](https://opencode.ai/download) |
 
-You need these for OpenCode, and for Claude Code or Codex only if you also use them outside
-DMW. On Windows, Claude Code works best with Git for Windows installed, which gives it Git
+You need these for OpenCode, and for Claude Code or Codex only if you choose your own
+install. On Windows, Claude Code works best with Git for Windows installed, which gives it Git
 Bash.
 
 ## How DMW finds them {#discovery}
@@ -32,8 +42,9 @@ without opening a session. It reports each one to DMW, and the **Connectors** pa
 card per agent: **Ready**, **Sign-in needed**, **Not installed**, **Not working** or
 **PC offline**.
 
-OpenCode counts as installed when the `opencode` program is on the PC's program path. After
-installing it, start the connector again.
+OpenCode, and Claude Code or Codex set to your own install, count as installed when their
+program is on the PC's program path. After installing one, press **Check again** on the PC's
+own page.
 
 Which models an agent offers is what it showed in its most recent session on that PC.
 

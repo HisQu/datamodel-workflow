@@ -66,6 +66,18 @@ describe("the one writer of connector.toml (F49, F57)", () => {
     expect(loadConfiguration(file).agents["codex"]?.profile).toBe("user");
   });
 
+  it("chooses an agent's program, bundled by default, in its own table (Johannes, 27 Oct)", () => {
+    const file = fileWith(`[agents.codex]\nprofile = "user"\n`);
+    const writer = new ConfigurationWriter(file);
+    expect(writer.setAgentProgram("codex", "bundled")).toBe("unchanged");
+    expect(writer.setAgentProgram("codex", "own")).toBe("changed");
+    expect(writer.setAgentProgram("claude-code", "own")).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]).toMatchObject({ program: "own", profile: "user" });
+    expect(loadConfiguration(file).agents["claude-code"]?.program).toBe("own");
+    expect(writer.setAgentProgram("codex", "bundled")).toBe("changed");
+    expect(loadConfiguration(file).agents["codex"]?.program).toBe("bundled");
+  });
+
   it("refuses an unknown agent and never edits a file that does not load", () => {
     const writer = new ConfigurationWriter(fileWith(`[agents.mine]\nadapter = "${claudeAdapter}"\nprofile = "user"\n`));
     expect(() => writer.setAgentEnabled("nobody", false)).toThrow(ConfigurationError);

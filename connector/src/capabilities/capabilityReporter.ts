@@ -105,7 +105,7 @@ export class CapabilityReporter implements AgentObservations {
       this.readCatalogue(agentId, agent),
       checkAgentProgram(agent, this.dependencies.probeOptions.dataDirectory).catch(() => null),
     ]);
-    const fingerprint = programFingerprint(agent);
+    const fingerprint = programFingerprint(agent, this.dependencies.probeOptions.dataDirectory);
     // Facts seen in sessions belong to the program that ran them: a replaced program starts over.
     const previous = this.agents.get(agentId);
     const kept = previous !== undefined && previous.fingerprint === fingerprint ? previous : undefined;
@@ -258,7 +258,7 @@ export class CapabilityReporter implements AgentObservations {
       checking = true;
       const changed = Object.entries(this.dependencies.configuration.agents).flatMap(([agentId, agent]) => {
         const known = this.agents.get(agentId);
-        return agent !== undefined && known !== undefined && programFingerprint(agent) !== known.fingerprint ? [agentId] : [];
+        return agent !== undefined && known !== undefined && programFingerprint(agent, this.dependencies.probeOptions.dataDirectory) !== known.fingerprint ? [agentId] : [];
       });
       void Promise.all(changed.map((agentId) => this.recheckAgent(agentId))).finally(() => { checking = false; });
     };

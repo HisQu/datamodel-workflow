@@ -2,8 +2,11 @@
 
 How a signed connector release is made and offered (ADR-0036, O-4, O-5;
 [plan](plans/connector-installer.md)). One release carries the connector executable with its
-exact, tested ACP adapters, the tray and the installer. The agent programs (Claude Code, Codex,
-OpenCode) are the person's own installs and update themselves (O-3).
+exact, tested ACP adapters, the tray and the installer. The programs those adapters were tested
+with are not in it: for Claude Code and Codex the PC owner chooses the bundled one, which the
+connector downloads from the registry only when they press Download, hash-checked against the
+release's lockfile, or their own install, which updates itself (Johannes, 27 Oct). OpenCode is
+always the person's own (O-3).
 
 ```mermaid
 flowchart LR

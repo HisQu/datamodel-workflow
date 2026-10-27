@@ -108,6 +108,10 @@ export interface AgentConfiguration {
   profile: "dedicated" | "user";
   profile_environment_variable?: string;
   /**
+   * Claude Code and Codex: which program the adapter runs. bundled: the version the connector's adapter was released with, downloaded once when the PC owner confirms it on the PC's page. own: the person's installed program, on PATH or where env names it. Other agents ignore it.
+   */
+  program?: "bundled" | "own";
+  /**
    * The agent's mode option to select, if offered.
    */
   restrictive_mode?: string;

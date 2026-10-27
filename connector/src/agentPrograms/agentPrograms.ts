@@ -6,11 +6,20 @@ import { findExecutable, resolveCommand } from "../childProcess/commandResolutio
 import { childEnvironment, environmentValue } from "../childProcess/environment.js";
 import { agentProgramOf, type AgentProgram } from "../config/agentCatalogue.js";
 import type { AgentConfiguration } from "../config/generated/connectorConfiguration.js";
+import { bundledProgramOf, bundledProgramPath, managedProgramsFolder, type BundledProgram } from "./bundledPrograms.js";
+
+/**
+ * Which program an agent runs (Johannes, 27 Oct, "We should give the option for choice"):
+ * `bundled`, the version its carried adapter was released with; or `own`, the person's
+ * install. Claude Code and Codex default to bundled; OpenCode and configured commands are
+ * always the person's own.
+ */
+export type ProgramChoice = "bundled" | "own";
 
 /**
  * Who updates the program (provider-updates report §4): `user` for the person's own install,
- * which DMW never changes or downgrades; `managed` for a copy in the connector's own
- * `agent-programs/` folder. There are none today (O-3); the folder is the seam for them.
+ * which DMW never changes or downgrades; `managed` for the bundled one, which changes with
+ * the connector's release.
  */
 export type ProgramOwnership = "user" | "managed";
 
@@ -24,12 +33,36 @@ export interface ExecutableIdentity {
   readonly modifiedAt: string;
 }
 
-/** What the connector found of an agent's program (O-3); `version` is `null` when it printed none the connector can read. */
+/** The person's own install of the program, found whichever program runs, so the page can offer both. */
+export interface InstalledProgram {
+  readonly path: string;
+  readonly version: string | null;
+}
+
+/** The bundled program as the page offers it: its version, and whether this connector downloads it. */
+export interface BundledOffer {
+  readonly version: string;
+  /** Whether it is on this PC. */
+  readonly present: boolean;
+  /** A packaged connector downloads it once the PC owner confirms; a run from source has it with its packages. */
+  readonly downloadable: boolean;
+}
+
+/** What the connector found of an agent's program; `version` is `null` when it printed none the connector can read. */
 export type AgentProgramCheck =
-  | { readonly kind: "missing"; readonly program: AgentProgram }
+  | {
+      readonly kind: "missing";
+      readonly program: AgentProgram;
+      readonly choice: ProgramChoice;
+      readonly bundled: BundledOffer | null;
+      readonly installed: InstalledProgram | null;
+    }
   | {
       readonly kind: "found";
       readonly program: AgentProgram;
+      readonly choice: ProgramChoice;
+      readonly bundled: BundledOffer | null;
+      readonly installed: InstalledProgram | null;
       readonly path: string;
       readonly identity: ExecutableIdentity | null;
       readonly ownership: ProgramOwnership;
@@ -39,21 +72,35 @@ export type AgentProgramCheck =
 const versionTimeoutMilliseconds = 15_000;
 const maximumVersionBytes = 4096;
 
-/** Where DMW-managed copies of agent programs would live, below the connector's data folder. */
-export function managedProgramsFolder(dataDirectory: string): string {
-  return path.join(dataDirectory, "agent-programs");
+/** The program choice in effect: `own` when the owner chose it or nothing is bundled for the program. */
+export function programChoiceOf(agent: Pick<AgentConfiguration, "program">, program: AgentProgram): ProgramChoice {
+  return program.bundledPackage === null || agent.program === "own" ? "own" : "bundled";
+}
+
+/** The bundled program for the agent, or `null` when its choice is `own` or this system has none. */
+export function bundledProgramFor(agent: AgentConfiguration, dataDirectory: string): BundledProgram | null {
+  const program = agentProgramOf(agent);
+  if (program === null || programChoiceOf(agent, program) === "own") return null;
+  return bundledProgramOf(program, dataDirectory);
 }
 
 /**
- * Where the agent's program is: the path the owner set in the agent's `env`, else the
- * command found on the `PATH` an agent gets (or `environment`'s, in tests). `null` for an
- * agent without a known program, or when none is found.
+ * Where the agent's program is: the path the owner set in the agent's `env`; else, by its
+ * choice, the bundled one once present, or the command found on the `PATH` an agent gets (or
+ * `environment`'s, in tests). `null` for an agent without a known program, or when none is found.
  */
-export function agentProgramPath(agent: AgentConfiguration, environment?: NodeJS.ProcessEnv): string | null {
+export function agentProgramPath(agent: AgentConfiguration, dataDirectory: string, environment?: NodeJS.ProcessEnv): string | null {
   const program = agentProgramOf(agent);
   if (program === null) return null;
   const configured = program.pathVariable === null ? undefined : environmentValue(agent.env ?? {}, program.pathVariable);
-  return configured ?? findExecutable(program.command, environment ?? childEnvironment({ kind: "agent", alsoPassed: [] }), process.platform);
+  if (configured !== undefined) return configured;
+  if (programChoiceOf(agent, program) === "own") return installedProgramPath(program, environment);
+  const bundled = bundledProgramOf(program, dataDirectory);
+  return bundled === null ? null : bundledProgramPath(bundled);
+}
+
+function installedProgramPath(program: AgentProgram, environment?: NodeJS.ProcessEnv): string | null {
+  return findExecutable(program.command, environment ?? childEnvironment({ kind: "agent", alsoPassed: [] }), process.platform);
 }
 
 /** The identity of the file at `programPath`, or `null` when it can't be read. Only a stat: cheap enough to watch. */
@@ -67,27 +114,42 @@ export function executableIdentity(programPath: string): ExecutableIdentity | nu
   }
 }
 
-/** One string that changes when the agent's program appears, goes, moves or is replaced. */
-export function programFingerprint(agent: AgentConfiguration, environment?: NodeJS.ProcessEnv): string | null {
-  if (agentProgramOf(agent) === null) return null;
-  const programPath = agentProgramPath(agent, environment);
+/**
+ * One string that changes when the program that runs, or the person's own install the page
+ * offers beside it, appears, goes, moves or is replaced.
+ */
+export function programFingerprint(agent: AgentConfiguration, dataDirectory: string, environment?: NodeJS.ProcessEnv): string | null {
+  const program = agentProgramOf(agent);
+  if (program === null) return null;
+  const running = fingerprintOf(agentProgramPath(agent, dataDirectory, environment));
+  return program.bundledPackage === null ? running : `${running} | ${fingerprintOf(installedProgramPath(program, environment))}`;
+}
+
+function fingerprintOf(programPath: string | null): string {
   if (programPath === null) return "missing";
   const identity = executableIdentity(programPath);
   return identity === null ? `unreadable ${programPath}` : `${identity.realPath} ${String(identity.size)} ${identity.modifiedAt}`;
 }
 
 /**
- * Finds the agent's program, its identity and its version (`<command> --version`); `null` for
- * an agent DMW knows no program of.
+ * Finds the agent's program, its identity and its version (`<command> --version`), and, for a
+ * program with a bundled one, both choices: the bundled version and the person's own install.
+ * `null` for an agent DMW knows no program of.
  */
 export async function checkAgentProgram(agent: AgentConfiguration, dataDirectory: string, environment?: NodeJS.ProcessEnv): Promise<AgentProgramCheck | null> {
   const program = agentProgramOf(agent);
   if (program === null) return null;
-  const programPath = agentProgramPath(agent, environment);
-  if (programPath === null) return { kind: "missing", program };
+  const choice = programChoiceOf(agent, program);
+  const pinned = program.bundledPackage === null ? null : bundledProgramOf(program, dataDirectory);
+  const bundled = pinned === null ? null : { version: pinned.version, present: bundledProgramPath(pinned) !== null, downloadable: isInside(pinned.folder, managedProgramsFolder(dataDirectory)) };
+  const installedPath = program.bundledPackage === null ? null : installedProgramPath(program, environment);
+  const installed = installedPath === null ? null : { path: installedPath, version: await readVersion(installedPath) };
+  const programPath = agentProgramPath(agent, dataDirectory, environment);
+  if (programPath === null) return { kind: "missing", program, choice, bundled, installed };
   const identity = executableIdentity(programPath);
-  const managed = identity !== null && isInside(identity.realPath, managedProgramsFolder(dataDirectory));
-  return { kind: "found", program, path: programPath, identity, ownership: managed ? "managed" : "user", version: await readVersion(programPath) };
+  const managed = pinned !== null && isInside(programPath, pinned.folder);
+  const version = installed !== null && programPath === installed.path ? installed.version : await readVersion(programPath);
+  return { kind: "found", program, choice, bundled, installed, path: programPath, identity, ownership: managed ? "managed" : "user", version };
 }
 
 function isInside(file: string, folder: string): boolean {
@@ -112,11 +174,20 @@ export function versionIn(output: string): string | null {
 }
 
 /**
- * The one line a person reads when the program is missing, with its official install page
- * (O-3); `null` otherwise. Its version is never flagged: newer versions are expected, and
- * what they can do is discovered at run time.
+ * The one line a person reads when the program is missing; `null` otherwise. For the own
+ * choice, with the official install page (O-3). Its version is never flagged: newer
+ * versions are expected, and what they can do is discovered at run time.
  */
 export function agentProgramLine(check: AgentProgramCheck | null): string | null {
   if (check?.kind !== "missing") return null;
-  return `${check.program.name} is not installed on this PC. Install it from ${check.program.installUrl}, then check again.`;
+  const { name, installUrl } = check.program;
+  if (check.choice === "own") return `${name} is not installed on this PC. Install it from ${installUrl}, then check again.`;
+  if (check.bundled === null) return `DMW has no bundled ${name} for this system. Use your own install.`;
+  if (check.bundled.downloadable) return `The bundled ${name} ${check.bundled.version} is not downloaded yet.`;
+  return `The bundled ${name} ${check.bundled.version} is missing from the connector's packages. Reinstall them, or use your own install.`;
+}
+
+/** Whether the page offers the install page: for the own choice, when the program is missing. */
+export function offersInstallPage(check: AgentProgramCheck | null): boolean {
+  return check?.kind === "missing" && check.choice === "own";
 }
