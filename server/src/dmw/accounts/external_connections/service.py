@@ -19,6 +19,7 @@ from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.external_connections import oauth
 from dmw.accounts.external_connections.model import (
     BindingState,
+    ConnectAttempt,
     ConnectionOwnerKind,
     ExternalConnection,
     ExternalConnectionId,
@@ -28,7 +29,6 @@ from dmw.accounts.external_connections.model import (
     RepositoryBindingId,
 )
 from dmw.accounts.external_connections.provider_port import GrantRefusedError
-from dmw.accounts.external_connections.records import ConnectAttempt
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.secret_vault import StoredSealed
 
@@ -43,13 +43,11 @@ if TYPE_CHECKING:
         ProviderOff,
         RepositoryFacts,
         RepositoryLocator,
+        StoredConnection,
         TokenSet,
     )
     from dmw.accounts.external_connections.provider_port import ExternalProvider
-    from dmw.accounts.external_connections.records import (
-        ExternalConnectionRecords,
-        StoredConnection,
-    )
+    from dmw.accounts.persistence.ports.external_connections import ExternalConnectionRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.kernel.ids import ProjectId

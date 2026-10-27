@@ -20,10 +20,10 @@ from dmw.accounts.external_connections.model import (
     ExternalConnectionEvent,
     ExternalConnectionState,
     RemoteRevocation,
+    SealedTokens,
     TokenSet,
 )
 from dmw.accounts.external_connections.provider_port import GrantRefusedError
-from dmw.accounts.external_connections.records import StoredTokens
 from dmw.kernel.background_tasks import finish_despite_cancellation
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.secret_vault import StoredSealed
@@ -38,12 +38,10 @@ if TYPE_CHECKING:
         RepositoryBinding,
         RepositoryFacts,
         RepositoryLocator,
-    )
-    from dmw.accounts.external_connections.provider_port import ExternalProvider
-    from dmw.accounts.external_connections.records import (
-        ExternalConnectionRecords,
         StoredConnection,
     )
+    from dmw.accounts.external_connections.provider_port import ExternalProvider
+    from dmw.accounts.persistence.ports.external_connections import ExternalConnectionRecords
     from dmw.accounts.ports import Clock
     from dmw.kernel.secret_vault import KeyVault
 
@@ -81,8 +79,8 @@ class ConnectionCredentials:
     def vault(self) -> KeyVault:
         return self._vault
 
-    def seal(self, connection_id: ExternalConnectionId, tokens: TokenSet) -> StoredTokens:
-        return StoredTokens(
+    def seal(self, connection_id: ExternalConnectionId, tokens: TokenSet) -> SealedTokens:
+        return SealedTokens(
             access_token=StoredSealed.of(
                 self._vault.seal(
                     tokens.access_token.get_secret_value(),

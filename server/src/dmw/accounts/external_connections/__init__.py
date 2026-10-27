@@ -20,7 +20,7 @@ from dmw.accounts.external_connections.service import ExternalConnectionService,
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from dmw.accounts.external_connections.records import ExternalConnectionRecords
+    from dmw.accounts.persistence.ports.external_connections import ExternalConnectionRecords
     from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl

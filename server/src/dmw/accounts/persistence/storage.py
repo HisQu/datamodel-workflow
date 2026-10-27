@@ -10,15 +10,6 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.accounts.external_connections.records import (
-    EXTERNAL_BINDING_INDEXES,
-    EXTERNAL_BINDINGS_COLLECTION_NAME,
-    EXTERNAL_CONNECT_ATTEMPT_INDEXES,
-    EXTERNAL_CONNECT_ATTEMPTS_COLLECTION_NAME,
-    EXTERNAL_CONNECTION_INDEXES,
-    EXTERNAL_CONNECTIONS_COLLECTION_NAME,
-    ExternalConnectionRecords,
-)
 from dmw.accounts.persistence.avatars import (
     AVATAR_INDEXES,
     AVATARS_COLLECTION_NAME,
@@ -49,6 +40,15 @@ from dmw.accounts.persistence.email_tokens import (
     EMAIL_TOKEN_INDEXES,
     EMAIL_TOKENS_COLLECTION_NAME,
     EmailTokenRepository,
+)
+from dmw.accounts.persistence.external_connections import (
+    EXTERNAL_BINDING_INDEXES,
+    EXTERNAL_BINDINGS_COLLECTION_NAME,
+    EXTERNAL_CONNECT_ATTEMPT_INDEXES,
+    EXTERNAL_CONNECT_ATTEMPTS_COLLECTION_NAME,
+    EXTERNAL_CONNECTION_INDEXES,
+    EXTERNAL_CONNECTIONS_COLLECTION_NAME,
+    MongoExternalConnectionRecords,
 )
 from dmw.accounts.persistence.groups import (
     GROUP_GRANT_INDEXES,
@@ -194,7 +194,7 @@ class AccountsStorage:
         self.group_grants: Final = GroupGrantRepository(
             self._collections[GROUP_GRANTS_COLLECTION_NAME]
         )
-        self.external_connections: Final = ExternalConnectionRecords(
+        self.external_connections: Final = MongoExternalConnectionRecords(
             self._collections[EXTERNAL_CONNECTIONS_COLLECTION_NAME],
             self._collections[EXTERNAL_BINDINGS_COLLECTION_NAME],
             self._collections[EXTERNAL_CONNECT_ATTEMPTS_COLLECTION_NAME],

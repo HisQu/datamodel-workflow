@@ -40,10 +40,8 @@ from dmw.kernel.secret_vault import KeyVault
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
-    from dmw.accounts.external_connections.records import (
-        ExternalConnectionRecords,
-        StoredConnection,
-    )
+    from dmw.accounts.external_connections.model import StoredConnection
+    from dmw.accounts.persistence.ports.external_connections import ExternalConnectionRecords
     from dmw.kernel.config import DmwSettings
     from tests.accounts.support import ControlledClock
 

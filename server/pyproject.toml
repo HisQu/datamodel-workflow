@@ -366,7 +366,6 @@ allow_indirect_imports = true
 ignore_imports = [
     # Persistence adapters.
     "dmw.**.persistence.** -> dmw.kernel.persistence.**",
-    "dmw.accounts.external_connections.records -> dmw.kernel.persistence.**",
     "dmw.content.search.mongo_corpus_search -> dmw.kernel.persistence.**",
     "dmw.threads.server_keys.records -> dmw.kernel.persistence.**",
     # Composition roots: they build the adapters from the connection.
