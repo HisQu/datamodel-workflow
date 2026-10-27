@@ -60,12 +60,14 @@ class _PreferencesDocument(StoredDocument):
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
     personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.KEEP
     workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
+    open_help_in_new_tab: bool = True
 
     def domain(self) -> UserPreferences:
         return UserPreferences(
             workflow_graph_density=self.workflow_graph_density,
             personal_memory_policy=self.personal_memory_policy,
             workflow_graph_layout=self.workflow_graph_layout,
+            open_help_in_new_tab=self.open_help_in_new_tab,
         )
 
 
@@ -360,6 +362,8 @@ class UserRepository:
             fields["preferences.personal_memory_policy"] = change.personal_memory_policy.value
         if change.workflow_graph_layout is not None:
             fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
+        if change.open_help_in_new_tab is not None:
+            fields["preferences.open_help_in_new_tab"] = change.open_help_in_new_tab
         if not fields:
             return await self.preferences_of(user_id)
         document = await self._collection.find_one_and_update(

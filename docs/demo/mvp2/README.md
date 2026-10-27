@@ -7,7 +7,7 @@ running agents on the result. Nothing in the server, connector or web app is abo
 reports; the domain is data and one external converter ([scope](../../mvp2/scope.md)).
 To show DMW on your own documents instead, see
 [Bring your own text corpus](own-corpus.md). For a first, slower tour of the pages, see
-the three-lesson [guide](../../../frontend/public/guide/index.html) (in the app at `/guide/index.html`).
+the help in the app (`/help`).
 
 Set up with [RUNBOOK.md](RUNBOOK.md) first (about 25 minutes, mostly waiting). The
 screenshots come from the rehearsal on 2026-10-19 on a fresh clone, with Claude Code and

@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
-import { readObject, readOneOf } from "./http/jsonDecoding";
+import { readBoolean, readObject, readOneOf } from "./http/jsonDecoding";
 
 /**
  * The signed-in user's own settings, kept with their account (accounts.md, As built: each
@@ -25,12 +25,14 @@ export interface UserPreferences {
   readonly workflowGraphDensity: WorkflowGraphDensity;
   readonly personalMemoryPolicy: PersonalMemoryPolicy;
   readonly workflowGraphLayout: WorkflowGraphLayout;
+  /** Whether help opens in its own tab, or in place of the page (web-app.md WA-6). */
+  readonly openHelpInNewTab: boolean;
 }
 
 export type UserPreferencesChange = Partial<UserPreferences>;
 
 /** What an account without stored settings reads as; the server's defaults. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep" };
+export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep", openHelpInNewTab: true };
 
 const PATH = "/accounts/users/me/preferences";
 
@@ -40,6 +42,7 @@ function decodePreferences(body: unknown): UserPreferences {
     workflowGraphDensity: readOneOf(preferences, "workflow_graph_density", WORKFLOW_GRAPH_DENSITIES),
     personalMemoryPolicy: readOneOf(preferences, "personal_memory_policy", PERSONAL_MEMORY_POLICIES),
     workflowGraphLayout: readOneOf(preferences, "workflow_graph_layout", WORKFLOW_GRAPH_LAYOUTS),
+    openHelpInNewTab: readBoolean(preferences, "open_help_in_new_tab"),
   };
 }
 
@@ -52,6 +55,7 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.workflowGraphDensity === undefined ? {} : { workflow_graph_density: change.workflowGraphDensity }),
     ...(change.personalMemoryPolicy === undefined ? {} : { personal_memory_policy: change.personalMemoryPolicy }),
     ...(change.workflowGraphLayout === undefined ? {} : { workflow_graph_layout: change.workflowGraphLayout }),
+    ...(change.openHelpInNewTab === undefined ? {} : { open_help_in_new_tab: change.openHelpInNewTab }),
   };
   return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodePreferences });
 }

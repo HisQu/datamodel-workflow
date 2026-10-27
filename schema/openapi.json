@@ -18280,6 +18280,7 @@
       "UserPreferencesBody": {
         "additionalProperties": false,
         "properties": {
+          "open_help_in_new_tab": {"title": "Open Help In New Tab", "type": "boolean"},
           "personal_memory_policy": {
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
             "description": "What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved."
@@ -18287,7 +18288,12 @@
           "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"},
           "workflow_graph_layout": {"$ref": "#/components/schemas/WorkflowGraphLayout"}
         },
-        "required": ["workflow_graph_density", "personal_memory_policy", "workflow_graph_layout"],
+        "required": [
+          "workflow_graph_density",
+          "personal_memory_policy",
+          "workflow_graph_layout",
+          "open_help_in_new_tab"
+        ],
         "title": "UserPreferencesBody",
         "type": "object"
       },
@@ -18295,6 +18301,13 @@
         "additionalProperties": false,
         "description": "The settings to change; a setting left out stays as it is.",
         "properties": {
+          "open_help_in_new_tab": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "title": "Open Help In New Tab"
+          },
           "personal_memory_policy": {
             "anyOf": [
               {"$ref": "#/components/schemas/PersonalMemoryPolicy"},

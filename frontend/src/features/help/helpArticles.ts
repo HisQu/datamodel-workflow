@@ -1,10 +1,10 @@
-import type { TFunction } from "i18next";
+import { appPaths } from "../../shared/routing/appPaths";
+import { HELP_START_PAGE, type HelpPageId } from "./content/helpPages";
 
 /**
- * The help articles (web-app.md WA-6): each a page and anchor of the guide in
- * `public/guide/`, or `null` while it is not written; a missing one opens the guide's
- * placeholder, which names it. The wiki package writes the missing ones. Which page shows
- * which article is a route's `handle` (`app/appRoutes.tsx`).
+ * The help articles the app links to (web-app.md WA-6): each a page of the help center and
+ * optionally one of its sections. Which page shows which article is a route's `handle`
+ * (`app/appRoutes.tsx`); a form links its own with `HelpArticleLink`.
  */
 export type HelpArticleId =
   | "threads"
@@ -24,36 +24,36 @@ export type HelpArticleId =
   | "administration"
   | "executableItems";
 
-const HELP_ARTICLE_PAGES: Readonly<Record<HelpArticleId, string | null>> = {
-  threads: "lesson-1.html#s1-6",
-  workflows: "lesson-3.html#s3-1",
-  batches: "lesson-3.html#s3-6",
-  documents: "lesson-1.html#s1-3",
-  localImport: "import.html#folder-layout",
-  importCorpus: "import.html",
-  ontology: "lesson-2.html#s2-11",
-  reviews: "lesson-2.html#s2-4",
-  data: "lesson-3.html#s3-7",
-  memories: null,
-  projects: "lesson-1.html#s1-2",
-  projectSettings: null,
-  profile: null,
-  connectors: "lesson-1.html#s1-5",
-  administration: null,
-  executableItems: "glossary.html#tool",
+/** A place in the help: a page, and a section of it or its top. */
+export interface HelpPlace {
+  readonly page: HelpPageId;
+  readonly section: string | null;
+}
+
+export const HELP_ARTICLES: Readonly<Record<HelpArticleId, HelpPlace>> = {
+  threads: { page: "threads", section: null },
+  workflows: { page: "workflows", section: null },
+  batches: { page: "batches", section: null },
+  documents: { page: "documents", section: null },
+  localImport: { page: "import", section: "folder" },
+  importCorpus: { page: "import", section: null },
+  ontology: { page: "data-model", section: null },
+  reviews: { page: "reviews", section: null },
+  data: { page: "data", section: null },
+  memories: { page: "memories", section: null },
+  projects: { page: "projects", section: null },
+  projectSettings: { page: "project-settings", section: null },
+  profile: { page: "profile", section: null },
+  connectors: { page: "connectors", section: null },
+  administration: { page: "administration", section: null },
+  executableItems: { page: "glossary", section: "tool" },
 };
 
-const GUIDE_FOLDER = "/guide/";
-/** The file name is explicit: Vite's development server answers a bare `/guide/` with the app itself. */
-export const GUIDE_START = `${GUIDE_FOLDER}index.html`;
-export const GLOSSARY = `${GUIDE_FOLDER}glossary.html`;
+export const HELP_START: HelpPlace = { page: HELP_START_PAGE, section: null };
+export const HELP_GLOSSARY: HelpPlace = { page: "glossary", section: null };
 
-/** Where an article opens; a missing one opens the placeholder that names it. */
-export function helpArticleHref(article: HelpArticleId, t: TFunction): string {
-  const page = HELP_ARTICLE_PAGES[article];
-  return page === null
-    ? `${GUIDE_FOLDER}missing.html?${new URLSearchParams({ article: t(`help.articles.${article}.title`) }).toString()}`
-    : `${GUIDE_FOLDER}${page}`;
+export function helpPlaceHref({ page, section }: HelpPlace): string {
+  return appPaths.help(page, section);
 }
 
 /** A route's `handle`: the help article of its page. */

@@ -1,0 +1,70 @@
+# Threads
+
+A **Thread** is one piece of work, shown as a chat that is saved as you go: one run of a
+Workflow, or a free conversation with the agent. Every edit, review and memory also runs in
+a Thread, so the Threads list is your inbox of what waits for you.
+
+## Start a Thread {#start}
+
+Start one from a document, from a Workflow (**Run this Workflow…**), or from **Threads**.
+The Thread view opens in preparation:
+
+1. Pick a Workflow, or none for a free conversation.
+2. Check the inputs, such as the document or the label list.
+3. Press **Start**.
+
+Opening the view calls no model and creates nothing. Only **Start** does.
+
+## Put it live {#go-live}
+
+A new Thread is **saved**: people can read and write, but no agent runs. Press
+**Go live…**, choose your connector, the agent (Claude Code or Codex) and a permission
+profile, then **Put live**. You are now the **host**: your connector runs the agent for
+everyone in this Thread.
+
+When you go offline, the Thread is saved again. Others can still read it and fork it.
+
+> [!NOTE/When a capability is unknown]
+> DMW may say that nobody has said whether this model can do something, such as how much
+> text it reads at once. The turns run anyway. If your team knows, press
+> **Assert … for this project…** and state it in a capability override; a curator reviews it
+> like any change. A Thread keeps the versions it started with, so a new Thread uses it.
+
+## Steps and your checks {#steps}
+
+A Workflow's steps run in order. An **agent step** gives the agent a task; a **tool step**
+runs a reviewed program; a **person step** asks you to answer, check or decide. Each tool
+the agent uses shows as a line, and its result lists what it produced.
+
+Read the agent's work at each person step, add a comment if the team should know
+something, and confirm. You never have to follow the Workflow: write freely, **Skip** a
+step, or **Run again**.
+
+What you confirm becomes a change set, a proposal that is [reviewed](/help/reviews) before
+it counts.
+
+## Talk in the Thread {#messages}
+
+Write in the message box at the bottom. By default the agent answers only when you address
+it: start with `@agent`. Without it, only people read your message. The switch
+**Agent answers: when addressed / every message** changes this for the Thread.
+
+Below each answer, **Details** shows the model, its usage and cost where the provider
+reports them.
+
+## Fork and hand off {#fork}
+
+- **Fork** copies a Thread up to a chosen entry, so you can continue on your own: with other
+  steps, or on the newest content and Workflow versions. Nothing reruns by itself; you choose
+  which steps run again. The original stays as it is.
+- **More → Hand off…** passes the Thread to a colleague: give them the host role, so the
+  agent runs on their PC, or offer them a fork of their own.
+
+## Find Threads again {#find}
+
+**Threads** lists the project's Threads with their state: *Live*, *Saved*, *Waiting for
+you*. **Waiting for you** holds the steps you can answer, reviews included. Search finds
+titles and entries.
+
+Every entry has a number such as `#8`. **Copy reference** gives a link to it, to paste into
+another Thread.

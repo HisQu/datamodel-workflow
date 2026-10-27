@@ -12,6 +12,11 @@ import IssueReportProvider from "./IssueReportProvider";
 
 const workspaceOpen = vi.hoisted(() => vi.fn());
 const paneQuery = vi.hoisted(() => ({ current: new URLSearchParams() }));
+// The help menu opens help as Personal preferences say; their defaults will do.
+vi.mock("../profile/preferences/userPreferences", async () => {
+  const { DEFAULT_USER_PREFERENCES } = await import("../../api/userPreferencesApi");
+  return { useUserPreferences: () => ({ preferences: DEFAULT_USER_PREFERENCES }) };
+});
 vi.mock("../../shell/workspace", () => ({
   useWorkspace: () => ({ open: workspaceOpen }),
   usePaneQuery: () => [paneQuery.current, vi.fn()],

@@ -204,8 +204,8 @@ Status: decided by Johannes on 26 Oct (F7), built against this section
   bar for Personal preferences; a lost connection stays on the bar. The avatar is the
   person's initials (`ui/avatars/`) until the generated and uploaded avatars are decided.
 - A **?** button in the top bar, left of the avatar, opens a short menu (the same
-  `MenuButton`): **Help on this page**, **Guide**, **Glossary**. Each opens the guide in its
-  own window, as the guide link did, so it can be read beside the page.
+  `MenuButton`): **Help on this page**, **Guide** (the help's start), **Glossary**. Each
+  opens the help center as Personal preferences say (below).
 - **Report a problem…** (F13, 27 Oct) ends the menu and opens the one report dialog
   (`frontend/src/features/issueReports/`); the profile page no longer has its own. An error
   box's request reference is a link to the same dialog, with the reference filled in, as
@@ -213,15 +213,58 @@ Status: decided by Johannes on 26 Oct (F7), built against this section
   still asks the user to quote the reference.
 - **Help on this page** opens the article for the current page. Each route names its
   article in its `handle` (`frontend/src/app/appRoutes.tsx`), so there is one route table;
-  `frontend/src/features/help/helpArticles.ts` says where each article is. An article is
-  either written (a page and anchor in `frontend/public/guide/`) or missing.
-  A missing one opens `guide/missing.html`, which names the missing article and points to
-  the guide and the glossary. Nothing links to a page that does not exist.
+  `frontend/src/features/help/helpArticles.ts` maps each article to a help page and,
+  optionally, a section. Every article is written; a test checks that each points to a page
+  and section that exist in every language.
 - **Help at a field.** A form can link its own article next to the field that needs it,
   with the shared `FieldHelpLink` (`frontend/src/ui/forms/`), a small "?" link with a
-  question as its text ("What must the file look like?"). It opens the article the same way.
-- The wiki itself (one general set of articles on how DMW works) is a separate package; the
-  table names each article it still needs.
+  question as its text ("What must the folder look like?"). It opens the article the same way.
+
+### The help center (Johannes, 27 Oct)
+
+[His words](../sources/johannes-intent-2026-10-26.md#the-help-center-27-oct-afternoon) (recorded on v2 after this branch began) asked for an industry-standard
+design, the app's theming, theme and language kept in step with the app, the account menu in
+the help, "?" again to go back, and a user setting, on by default, for opening help in a new tab.
+
+- **Part of the app.** The help is the route `/help/<page>#<section>`
+  (`frontend/src/features/help/`), loaded only when opened and reachable without signing in,
+  so the landing page links it too. It shares the app's tokens, four themes, fonts, language
+  and session; there is no second stylesheet world. A separately built docs site (Starlight,
+  VitePress, Docusaurus) was the alternative; it would have needed the four themes, the
+  language, the session and the account menu again, behind a second build. The old static
+  guide (`public/guide/`) is gone; its addresses redirect to the matching help page.
+- **Layout,** as Starlight, VitePress, Docusaurus, GitHub Docs and Stripe Docs share it: the
+  app's top bar with search, **?** and the account menu (before sign-in, the language and
+  theme choices instead); the topics on the left, grouped (Get started, Documents, Working
+  in DMW, Data model, Settings and administration, Reference); the page in a readable
+  column with breadcrumbs and previous and next; "On this page" on the right, marking the
+  section being read. Below 1024 px the topics fold into a button; below 1280 px "On this
+  page" hides.
+- **Content.** One Markdown file per page and language
+  (`features/help/content/<language>/<page>.md`), German in "Sie". Every `##` and `###`
+  heading names its section id as `{#id}` (Docusaurus's syntax), the same in each language,
+  so a link to a section survives a language change. Callouts are GitHub's alerts with a
+  title, `> [!NOTE/Title]`, `[!TIP/…]`, `[!WARNING/…]` (`remark-github-blockquote-alert`).
+  The text renders through the app's `MarkdownRenderer`; links to other help pages stay in
+  the help, other links open their own tab. Screenshots were dropped: the old cut-outs showed
+  an earlier top bar and English only.
+- **Search** within the help, in the reader's language: MiniSearch over each page's lead and
+  sections, by words, their beginnings and small typos, as VitePress's local search. **/**
+  jumps to it; the arrows and Enter choose a result.
+- **Theme and language stay in step.** The theme's owner (`theme/ThemeProvider.tsx`) and the
+  language's owner (`i18n/index.ts`) each follow a change of their stored value from
+  another tab, so help beside the app, and any second tab of the app, changes with it. The
+  page declares its language (`<html lang>`).
+- **Opening and closing** (`features/help/opening/helpOpening.ts`). Personal preferences ›
+  Help › **Open help in a new tab**, on by default, is kept with the account
+  (`open_help_in_new_tab`, [accounts.md](accounts.md) "each user's view settings"); before
+  sign-in the default holds. On: help opens in one named tab, `dmw-help`, so a second "?"
+  reuses it. Off: help takes the place of the page and remembers it. In the help, **?** is
+  shown pressed and leaves help: a help tab the app opened closes and the app's tab gets
+  focus; otherwise, and where the browser refuses to close the tab, help goes back to the
+  page it was opened from, or to the app's start when it was opened by its address.
+- **The account menu** in the help is the app's own (`shell/AccountMenu.tsx`), unchanged:
+  its Personal preferences change the theme and language for the app and the help alike.
 
 ## WA-7 · The Documents section
 
@@ -288,8 +331,8 @@ The server side is [content.md D-18](content.md#d-18--one-way-in-for-documents-t
 - **After an import** the dialog says what happened: the new corpus version for a JSON Lines
   file; for an upload or a first fetch, the commit that arrived and that its update Thread
   appears in the list of connected sources, which links to it.
-- **Field help** is WA-6's: `HelpArticleLink` names the `localImport` article, written in
-  the guide's `import.html#folder-layout`, and shows it with the shared `FieldHelpLink`.
+- **Field help** is WA-6's: `HelpArticleLink` names the `localImport` article, the help's
+  `import#folder`, and shows it with the shared `FieldHelpLink`.
 
 ## Proposed (F34): one workspace owner, WA-10 to WA-13
 

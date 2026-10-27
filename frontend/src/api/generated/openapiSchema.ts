@@ -15177,6 +15177,8 @@ export interface components {
         };
         /** UserPreferencesBody */
         UserPreferencesBody: {
+            /** Open Help In New Tab */
+            open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
             personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
             workflow_graph_density: components["schemas"]["WorkflowGraphDensity"];
@@ -15187,6 +15189,8 @@ export interface components {
          * @description The settings to change; a setting left out stays as it is.
          */
         UserPreferencesChangeBody: {
+            /** Open Help In New Tab */
+            open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;
             workflow_graph_layout?: components["schemas"]["WorkflowGraphLayout"] | null;

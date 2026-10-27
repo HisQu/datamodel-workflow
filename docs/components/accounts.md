@@ -430,18 +430,19 @@ Before this, A kept no view settings; the Thread view's tool-call display is bro
 
 A keeps a small, typed set of view settings with each account, in the user's own record
 (`preferences` on `accounts_users`), so they follow the user to every device. Today it has
-two settings. `workflow_graph_density`: `compact` (kind and name), `standard` (and one key
+three viewing settings. `workflow_graph_density`: `compact` (kind and name), `standard` (and one key
 fact, the default) or `detailed` (and what the step does; every input starts expanded).
 `workflow_graph_layout` (F59): `horizontal` (the main line left to right, inputs above it,
 the default) or `vertical` (the main line top to bottom on the left, inputs to the side, for
-phones and the split view).
+phones and the split view). `open_help_in_new_tab`: whether the web app opens help in its
+own tab (`true`, the default) or in place of the page ([web-app.md](web-app.md) WA-6).
 Every setting has a default, so a record stored before a setting existed reads as the
 default; a new setting is one more typed field. Only the user reads and changes their own
 settings: `GET /api/accounts/users/me/preferences`, and `PATCH` with the settings to
 change (a setting left out stays; unknown settings and values are refused with 422; a
 cookie session needs its CSRF token). Each setting is written as its own field, so two
 changes of different settings never undo each other. The web app changes the density from
-the graph's toolbar and from Profile, and the layout from Profile.
+the graph's toolbar and from Profile, and the layout and the help setting from Profile.
 
 Since ADR-0031 D5 (2026-10-27, built provisionally, awaiting acceptance) the settings are
 the person's own, not only for viewing: `personal_memory_policy` (`keep`, the default;

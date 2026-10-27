@@ -1,30 +1,39 @@
 {
   "articles": {
-    "administration": {"title": "Eine Installation verwalten: Konten und Einladungen"},
-    "batches": {"title": "Einen Workflow auf viele Dokumente anwenden"},
-    "connectors": {"title": "Den eigenen PC verbinden"},
-    "data": {"title": "Extrahierte Daten annehmen"},
-    "documents": {"title": "Dokumente hereinholen"},
-    "executableItems": {"question": "Welche Elemente zählen als Werkzeuge?", "title": "Werkzeug"},
-    "importCorpus": {
-      "question": "Wie läuft ein Import?",
-      "title": "Einen Korpus importieren: ein Import-Workflow, ein Thread, eine Prüfung"
-    },
-    "localImport": {
-      "question": "Wie muss der Ordner aussehen?",
-      "title": "Dokumente vom eigenen Rechner importieren: wie die Datei oder der Ordner aussehen muss"
-    },
-    "memories": {"title": "Erinnerungen: was Agenten zwischen Threads behalten"},
-    "ontology": {"title": "Das Datenmodell ansehen"},
-    "profile": {"title": "Ihr Konto und Profil"},
-    "projectSettings": {"title": "Projekteinstellungen: Mitglieder, Kuratierung und Regeln"},
-    "projects": {"title": "Das eigene Projekt wählen"},
-    "reviews": {"title": "Ihr Review-Eingang"},
-    "threads": {"title": "Einen Thread beginnen"},
-    "workflows": {"title": "Einen Workflow lesen"}
+    "executableItems": {"question": "Welche Elemente zählen als Werkzeuge?"},
+    "importCorpus": {"question": "Wie läuft ein Import?"},
+    "localImport": {"question": "Wie muss der Ordner aussehen?"}
   },
+  "breadcrumbs": "Sie sind hier",
+  "close": "Hilfe schließen",
   "glossary": "Glossar",
+  "groups": {
+    "dataModel": "Datenmodell",
+    "documents": "Dokumente",
+    "reference": "Nachschlagen",
+    "settings": "Einstellungen und Verwaltung",
+    "start": "Erste Schritte",
+    "work": "Arbeiten in DMW"
+  },
   "guide": "Anleitung",
+  "next": "Weiter",
+  "notFound": {
+    "start": "Zum Anfang der Hilfe.",
+    "text": "Der Link ist vielleicht veraltet.",
+    "title": "Diese Hilfeseite gibt es nicht"
+  },
+  "onThisPage": "Auf dieser Seite",
   "open": "Hilfe",
-  "thisPage": "Hilfe zu dieser Seite"
+  "pager": "Vorherige und nächste Seite",
+  "previous": "Zurück",
+  "search": {
+    "label": "Hilfe durchsuchen",
+    "none": "Nichts gefunden für „{{query}}“.",
+    "placeholder": "Hilfe durchsuchen (/)",
+    "results": "Treffer"
+  },
+  "skipToContent": "Zum Inhalt springen",
+  "thisPage": "Hilfe zu dieser Seite",
+  "title": "Hilfe",
+  "topics": "Themen"
 }

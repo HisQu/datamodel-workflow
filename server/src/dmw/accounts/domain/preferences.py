@@ -51,6 +51,8 @@ class UserPreferences:
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
     personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.KEEP
     workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
+    open_help_in_new_tab: bool = True
+    """Whether the web app opens help in its own tab, or in place of the page (web-app.md WA-6)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -60,3 +62,4 @@ class UserPreferencesChange:
     workflow_graph_density: WorkflowGraphDensity | None = None
     personal_memory_policy: PersonalMemoryPolicy | None = None
     workflow_graph_layout: WorkflowGraphLayout | None = None
+    open_help_in_new_tab: bool | None = None

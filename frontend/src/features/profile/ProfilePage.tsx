@@ -12,6 +12,7 @@ import AppButton from "../../ui/buttons/AppButton";
 import DefinitionListItem from "../../ui/layout/DefinitionListItem";
 import SignUpNotifications from "./SignUpNotifications";
 import SidebarLayoutPreferences from "./preferences/SidebarLayoutPreferences";
+import HelpViewPreferences from "./HelpViewPreferences";
 import ThreadViewPreferences from "./ThreadViewPreferences";
 import MemoryPreferences from "./MemoryPreferences";
 import WorkflowViewPreferences from "./WorkflowViewPreferences";
@@ -43,6 +44,7 @@ export default function ProfilePage() {
         <ThreadViewPreferences />
         <WorkflowViewPreferences />
         <MemoryPreferences />
+        <HelpViewPreferences />
       </section>
     </div>
   );

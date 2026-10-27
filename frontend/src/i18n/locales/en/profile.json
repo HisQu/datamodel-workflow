@@ -46,6 +46,11 @@
   },
   "displayName": "Name",
   "email": "Email",
+  "helpView": {
+    "newTab": "Open help in a new tab",
+    "newTabDescription": "Help opens beside the app, and “?” in the help closes it. When off, help takes the place of the page, and “?” brings you back.",
+    "title": "Help"
+  },
   "logout": "Sign out",
   "memories": {
     "personalPolicy": "Memories your agents save for you alone",

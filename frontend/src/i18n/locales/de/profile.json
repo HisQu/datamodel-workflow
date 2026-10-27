@@ -46,6 +46,11 @@
   },
   "displayName": "Name",
   "email": "E-Mail",
+  "helpView": {
+    "newTab": "Hilfe in einem neuen Tab öffnen",
+    "newTabDescription": "Die Hilfe öffnet sich neben der App, und „?“ in der Hilfe schließt sie. Ausgeschaltet ersetzt die Hilfe die Seite, und „?“ bringt Sie zurück.",
+    "title": "Hilfe"
+  },
   "logout": "Abmelden",
   "memories": {
     "personalPolicy": "Erinnerungen, die Ihre Agenten nur für Sie speichern",

@@ -32,6 +32,7 @@ class UserPreferencesBody(ResponseBody):
         "waiting for your confirmation in its memory Thread, or not saved."
     )
     workflow_graph_layout: WorkflowGraphLayout
+    open_help_in_new_tab: bool
 
     @classmethod
     def of(cls, preferences: UserPreferences) -> "UserPreferencesBody":
@@ -39,6 +40,7 @@ class UserPreferencesBody(ResponseBody):
             workflow_graph_density=preferences.workflow_graph_density,
             personal_memory_policy=preferences.personal_memory_policy,
             workflow_graph_layout=preferences.workflow_graph_layout,
+            open_help_in_new_tab=preferences.open_help_in_new_tab,
         )
 
 
@@ -48,6 +50,7 @@ class UserPreferencesChangeBody(RequestBody):
     workflow_graph_density: WorkflowGraphDensity | None = None
     personal_memory_policy: PersonalMemoryPolicy | None = None
     workflow_graph_layout: WorkflowGraphLayout | None = None
+    open_help_in_new_tab: bool | None = None
 
 
 @preferences_router.get("", summary="Your own settings", responses=AUTHENTICATED_ROUTE_RESPONSES)
@@ -65,5 +68,6 @@ async def change_preferences(
         workflow_graph_density=body.workflow_graph_density,
         personal_memory_policy=body.personal_memory_policy,
         workflow_graph_layout=body.workflow_graph_layout,
+        open_help_in_new_tab=body.open_help_in_new_tab,
     )
     return UserPreferencesBody.of(await accounts.preferences.change(principal, change))

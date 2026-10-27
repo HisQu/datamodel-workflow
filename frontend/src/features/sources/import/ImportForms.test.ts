@@ -19,6 +19,11 @@ vi.mock("../../../projects/projectContext", () => ({
   useProjects: () => ({ selectedProjectId: "project" }),
   chosenProjectPermits: (_projects: unknown, action: string) => fixture.permissions.has(action),
 }));
+// The field's help link opens help as Personal preferences say; their defaults will do.
+vi.mock("../../profile/preferences/userPreferences", async () => {
+  const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
+  return { useUserPreferences: () => ({ preferences: DEFAULT_USER_PREFERENCES }) };
+});
 vi.mock("../corpus/corpusSelectionContext", () => ({
   useCorpusSelection: () => ({ corpora: { status: "loaded", value: [corpus] }, selectedCorpus: corpus, selectCorpus: vi.fn(), reloadCorpora: vi.fn() }),
 }));
