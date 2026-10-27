@@ -21,7 +21,7 @@ from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
-    from dmw.content.process.flattening import FlatWorkflow
+    from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.services.process.project_libraries import SearchedModules
 
@@ -30,18 +30,25 @@ MAXIMUM_RUN_VERSIONS: Final = 10_000
 problem, so the walk stops there."""
 
 
-def flatten_in(
-    modules: SearchedModules, reference: VersionRef, codec: ItemFileCodec
-) -> FlatWorkflow:
-    """The Workflow's steps as one sequence, its pins found in `modules`."""
+def definition_reader(modules: SearchedModules, codec: ItemFileCodec) -> DefinitionReader:
+    """Reads a pinned definition where a run finds it, in `modules`."""
 
     def read(pinned: VersionRef) -> ProcessContent | None:
         # A library that cannot be searched fails the run with its own cause.
         item_version = item_version_from(modules.read_blob, pinned, codec)
         return item_version.content if isinstance(item_version, ProcessItemVersion) else None
 
+    return read
+
+
+def flatten_in(
+    modules: SearchedModules, reference: VersionRef, codec: ItemFileCodec
+) -> FlatWorkflow:
+    """The Workflow's steps as one sequence, its pins found in `modules`."""
     return flatten_workflow(
-        reference, read, maximum_depth=codec.definition_limits.maximum_workflow_depth
+        reference,
+        definition_reader(modules, codec),
+        maximum_depth=codec.definition_limits.maximum_workflow_depth,
     )
 
 

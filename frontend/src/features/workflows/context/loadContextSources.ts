@@ -54,6 +54,7 @@ export async function loadContextSources(projectId: string, catalogue: ProcessCa
     sources: {
       artifacts,
       namedItems: new Map([...catalogue.namedItems.entries()].map(([key, item]) => [key, item.name])),
+      itemReferences: new Map([...artifactEntries.map(([key, artifact]) => [key, artifact.reference] as const), ...[...catalogue.namedItems.entries()].map(([key, item]) => [key, item.reference] as const)]),
       vocabularies,
       itemCounts,
       keyOf: selectorKey,

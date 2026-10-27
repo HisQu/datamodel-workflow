@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { kindsText } from "../graph/nodeText";
 import { useTranslation } from "react-i18next";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -62,7 +63,7 @@ export default function ExportsPanel({ draft, ports, dispatch }: { draft: Workfl
           <option value="">{t("workflows.edit.exportPart")}</option>
           {parts.map((candidate) => (
             <option key={`${candidate.from.from_step}.${candidate.from.part}`} value={`${candidate.from.from_step}.${candidate.from.part}`}>
-              {candidate.from.from_step}.{candidate.from.part} · {candidate.kinds.join(", ")}
+              {candidate.from.from_step}.{candidate.from.part} · {kindsText(candidate.kinds, t)}
             </option>
           ))}
         </select>
