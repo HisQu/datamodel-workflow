@@ -54,8 +54,6 @@ from dmw.content.process.tools import (
 from dmw.content.process.value_kinds import ItemValue, ValueKind, value_problems
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.errors import DmwError
-from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -359,40 +357,6 @@ def value_fits(declaration: InputDeclaration, value: JsonValue, types: TypeModel
     )
 
 
-def picked_reference(
-    declaration: InputDeclaration, value: JsonValue, types: TypeModel
-) -> VersionRef | None:
-    """The version reference a person picked for an input of an item type, where the value
-    does not fit as given, or the version an item value names: the server reads the item
-    it names before the step runs, and refuses one it cannot find (F38), so the classes
-    checked are the version's, not the ones a value claims. A plan counts it as given;
-    `None` for any other value."""
-    if not takes_one_item(declaration, types):
-        return None
-    if isinstance(value, dict) and not value_problems(ValueKind.ITEM, value):
-        named = ItemValue.model_validate(value).ref
-        return None if named is None else VersionRef.parse(named)
-    if not isinstance(value, str):
-        return None
-    if value_fits(declaration, value, types):
-        return None
-    try:
-        return VersionRef.parse(value)
-    except DmwError:
-        return None
-
-
-def takes_one_item(declaration: InputDeclaration, types: TypeModel) -> bool:
-    """Whether the input takes one item version: one of its types has the item base
-    (`ItemVersion`, or a class that extends it, such as a Workflow)."""
-    return any(
-        not reference.many
-        and (base := types.base_of(reference.type)) is not None
-        and REPRESENTATIONS[base].value_kind is ValueKind.ITEM
-        for reference in declaration.accepts
-    )
-
-
 def _fits_type(
     reference: TypeRef, declaration: InputDeclaration, value: JsonValue, types: TypeModel
 ) -> bool:
@@ -438,9 +402,10 @@ def _fits_item(reference: TypeRef, value: JsonValue, types: TypeModel) -> bool:
 
 def _item_classes(item: ItemValue) -> tuple[str, ...]:
     """The classes of an item value, read from its content where its kind can carry
-    `types`; its kind's class alone where the content does not read as that kind's."""
+    `types` and the value names the version the server read it from; its kind's class
+    alone for an item with no version yet, or content that does not read as its kind's."""
     model = _TYPED_CONTENT.get(item.kind)
-    if model is not None:
+    if model is not None and item.ref is not None:
         try:
             return version_classes(model.model_validate(item.content))
         except ValidationError:

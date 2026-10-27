@@ -115,3 +115,20 @@ async def test_a_core_type_lists_the_pinned_ports_it_fills_with_every_alternativ
     assert uses, "the library's pinned step takes a document"
     assert all(use.library == library for use in uses)
     assert contract.total_filled_inputs >= len(contract.filled_inputs)
+
+
+@pytest.mark.asyncio
+async def test_an_output_that_gives_a_list_of_the_type_gives_it(
+    content_module: ContentModule,
+) -> None:
+    library, version, step, _flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, version)
+    latest = await content_module.project_content.latest_version(project)
+
+    contract = await content_module.type_contracts.contract(
+        latest, BaseType.ANNOTATION.value, limit=50
+    )
+
+    giving = [use for use in contract.giving_outputs if str(use.reference) == step]
+    assert giving, "the library's annotation step gives a list of annotations"
+    assert any(alternative.many for use in giving for alternative in use.alternatives)

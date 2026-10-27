@@ -10,8 +10,15 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
-from dmw.content.process.declarations.fitting import fills, picked_reference, value_fits
+from dmw.content.process.declarations.fitting import (
+    fills,
+    value_fits,
+)
 from dmw.content.process.declarations.input_types import item_kinds_of, lineages_of
+from dmw.content.process.declarations.item_references import (
+    listed_references,
+    picked_reference,
+)
 from dmw.content.process.declarations.model import InputDeclaration
 from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
 from dmw.content.process.workflows import WorkflowContent
@@ -138,3 +145,16 @@ def test_an_item_input_offers_the_kinds_that_may_fill_it() -> None:
     any_item = _input(TypeRef.of_base(BaseType.ITEM_VERSION))
     assert ProjectItemKind.PROMPT in item_kinds_of(any_item, types)
     assert item_kinds_of(_input(TypeRef(type=f"{EX}AnnualReport")), types) == ()
+
+
+def test_items_in_a_list_are_read_by_the_server_and_an_unread_one_claims_no_type() -> None:
+    types = _types()
+    reviews = _input(TypeRef(type=f"{EX}ReviewWorkflow", many=True))
+    claimed = _workflow(f"{EX}ReviewWorkflow")
+    listed = listed_references(reviews, [claimed, _VERSION, "not a reference"], types)
+    assert listed is not None
+    assert [None if found is None else str(found) for found in listed] == [_VERSION, _VERSION, None]
+    assert listed_references(_input(TypeRef(type=f"{EX}ReviewWorkflow")), [claimed], types) is None
+    # A value with no version is not one the server read: its claimed types do not count.
+    unread = {**claimed, "ref": None}  # type: ignore[dict-item]
+    assert not value_fits(_input(TypeRef(type=f"{EX}ReviewWorkflow")), unread, types)

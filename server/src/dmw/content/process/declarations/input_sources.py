@@ -31,11 +31,13 @@ from dmw.content.process.declarations.fitting import (
     default_of,
     filled,
     is_context_input,
-    picked_reference,
-    takes_one_item,
     value_fits,
 )
 from dmw.content.process.declarations.input_types import item_kinds_of, lineages_of
+from dmw.content.process.declarations.item_references import (
+    picked_reference,
+    takes_one_item,
+)
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import (
     InputTarget,

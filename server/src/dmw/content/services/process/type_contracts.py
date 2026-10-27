@@ -223,7 +223,8 @@ def _uses(
 ) -> tuple[list[TypeUse], list[TypeUse]]:
     """The ports of the listed steps and Workflows the type fits, by D7's rules."""
     given = GivenType(types=(iri,))
-    wanted = TypeRef(type=iri)
+    # Many: an output that gives a list of the type gives it too.
+    wanted = TypeRef(type=iri, many=True)
     listed: list[_Listed] = [
         _Listed(
             "step",

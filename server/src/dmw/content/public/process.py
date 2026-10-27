@@ -46,7 +46,6 @@ from dmw.content.process.declarations.fitting import (
     DisabledReason,
     PreparedInput,
     ValueSource,
-    picked_reference,
     value_fits,
     workflow_defaults_at,
 )
@@ -59,6 +58,10 @@ from dmw.content.process.declarations.input_sources import (
     as_destinations,
     at_step,
     step_values,
+)
+from dmw.content.process.declarations.item_references import (
+    listed_references,
+    picked_reference,
 )
 from dmw.content.process.declarations.model import (
     InputDeclaration,
@@ -382,6 +385,7 @@ __all__ = [
     "core_types",
     "dmw_vocabulary_summaries",
     "input_target",
+    "listed_references",
     "parameter_value_problem",
     "parse_tool_reference",
     "picked_reference",
