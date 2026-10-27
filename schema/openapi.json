@@ -4563,7 +4563,8 @@
           "missing_input",
           "invalid_value",
           "unknown_input",
-          "does_not_resolve"
+          "does_not_resolve",
+          "not_a_value_input"
         ],
         "title": "DisabledCode",
         "type": "string"
@@ -11593,6 +11594,12 @@
             "title": "Input Entries",
             "type": "object"
           },
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "Values for the step's declared inputs, by input name (ADR-0032 D7): each fills the input slot a placeholder reads, instead of an entry's output.",
+            "title": "Input Values",
+            "type": "object"
+          },
           "kind": {"$ref": "#/components/schemas/TurnKind"},
           "step": {
             "anyOf": [
@@ -16211,6 +16218,14 @@
             "pattern": "^sha256-jcs:[0-9a-f]{64}$",
             "title": "Input Digest",
             "type": "string"
+          },
+          "input_values": {
+            "description": "This run's values for the step's declared inputs (ADR-0032 D7), frozen with the\nturn; each is rendered into the prompt block, so `input_digest` covers it. Absent when\nthere are none, so earlier turns keep their bytes.",
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,62}$": {"$ref": "#/components/schemas/JsonValue"}
+            },
+            "title": "Input Values",
+            "type": "object"
           },
           "kind": {"const": "turn_requested", "title": "Kind", "type": "string"},
           "limits": {"$ref": "#/components/schemas/TurnLimits"},

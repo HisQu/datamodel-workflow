@@ -13,7 +13,8 @@ it as a `problem` entry and the step stays due (NFR-5).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.process import (
@@ -46,6 +47,7 @@ from dmw.threads.preparation.turn_inputs import (
     input_text,
     missing_input,
     render_template,
+    require_fitting_values,
     slot_value,
     turn_note,
 )
@@ -70,6 +72,8 @@ from dmw.threads.protocol.turns import (
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping, Sequence
+
+    from pydantic import JsonValue
 
     from dmw.content import ContentModule
     from dmw.content.public.process import CapabilityRequirement
@@ -104,6 +108,9 @@ class TurnPlan:
     choose_session: SessionChooser
     agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
     """`dmw_only` when the request asks for it ("Try with DMW only", AP-6)."""
+    input_values: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
+    """Values for the step's declared inputs (ADR-0032 D7), checked against them; each
+    fills the slot a placeholder reads."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,6 +236,7 @@ class TurnBuilder:
             skills=body.skills,
             next_route=choice.next_route,
             agent_setup=agent_setup,
+            input_values=dict(plan.input_values),
         )
         requirements = (
             body.requirements
@@ -263,6 +271,7 @@ class TurnBuilder:
     ) -> _TurnBody:
         step_reference = self._step_reference(outline, plan)
         step = await self._agent_step(step_reference)
+        require_fitting_values(step, plan, outline)
         prompt_reference = VersionRef.parse(step.prompt)
         template = (await self._content.process_items.open_prompt(prompt_reference)).template()
         placeholders = await self._placeholders(view, outline, path, plan, step)

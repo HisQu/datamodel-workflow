@@ -134,6 +134,14 @@ def input_target(definition: StepDefinition, declaration: InputDeclaration) -> I
     return InputTarget.BINDING
 
 
+def value_inputs(definition: StepDefinition) -> frozenset[str]:
+    """The slots a step run's value can fill: those a placeholder or a tool input reads
+    (W-4). A slot only a few-shot ranking reads takes an entry, not a value."""
+    return frozenset(
+        source.input for source in _sources(definition) if isinstance(source, InputSource)
+    )
+
+
 def binding_of(declaration: InputDeclaration) -> str:
     """The binding a binding input fills, by its kinds: `corpus`, `source_version`,
     `model`, or else `subject`."""

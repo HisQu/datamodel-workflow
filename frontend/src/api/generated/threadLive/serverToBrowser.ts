@@ -323,6 +323,14 @@ export type InputPurpose =
 export type Text1 = string;
 export type Input1 = InputBlock[];
 export type InputDigest = string;
+/**
+ * This interface was referenced by `InputValues`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ *
+ * This interface was referenced by `Parameters`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
+export type JsonValue = unknown;
 export type Kind11 = "turn_requested";
 export type MaximumToolRounds = number;
 export type TimeoutSeconds = number;
@@ -388,11 +396,6 @@ export type ServerVersion = string;
 export type Step1 = string | null;
 export type Subject1 = string | null;
 export type Workflow2 = string | null;
-/**
- * This interface was referenced by `Parameters`'s JSON-Schema definition
- * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
- */
-export type JsonValue = unknown;
 export type DurationMilliseconds = number;
 export type Kind12 = "tool_call";
 /**
@@ -1059,6 +1062,7 @@ export interface TurnRequestedPayload {
   expected_output: ExpectedOutput;
   input: Input1;
   input_digest: InputDigest;
+  input_values?: InputValues;
   kind: Kind11;
   limits: TurnLimits;
   next_route?: NextRoute;
@@ -1125,6 +1129,14 @@ export interface ExpectedOutput {
 export interface InputBlock {
   purpose: InputPurpose;
   text: Text1;
+}
+/**
+ * This run's values for the step's declared inputs (ADR-0032 D7), frozen with the
+ * turn; each is rendered into the prompt block, so `input_digest` covers it. Absent when
+ * there are none, so earlier turns keep their bytes.
+ */
+export interface InputValues {
+  [k: string]: JsonValue;
 }
 export interface TurnLimits {
   maximum_tool_rounds: MaximumToolRounds;

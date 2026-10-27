@@ -6293,7 +6293,7 @@ export interface components {
          * @description Why Run is disabled.
          * @enum {string}
          */
-        DisabledCode: "missing_context" | "missing_input" | "invalid_value" | "unknown_input" | "does_not_resolve";
+        DisabledCode: "missing_context" | "missing_input" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input";
         /** DisabledReasonBody */
         DisabledReasonBody: {
             code: components["schemas"]["DisabledCode"];
@@ -10685,6 +10685,13 @@ export interface components {
             input_entries?: {
                 [key: string]: number;
             };
+            /**
+             * Input Values
+             * @description Values for the step's declared inputs, by input name (ADR-0032 D7): each fills the input slot a placeholder reads, instead of an entry's output.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             kind: components["schemas"]["TurnKind"];
             /** Step */
             step?: string | null;
@@ -13366,6 +13373,15 @@ export interface components {
             input: components["schemas"]["InputBlock"][];
             /** Input Digest */
             input_digest: string;
+            /**
+             * Input Values
+             * @description This run's values for the step's declared inputs (ADR-0032 D7), frozen with the
+             *     turn; each is rendered into the prompt block, so `input_digest` covers it. Absent when
+             *     there are none, so earlier turns keep their bytes.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}

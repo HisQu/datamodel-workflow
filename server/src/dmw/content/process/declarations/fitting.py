@@ -22,6 +22,11 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.corpus.source_scopes import SegmentType
+from dmw.content.process.declarations.step_declarations import (
+    InputTarget,
+    input_target,
+    value_inputs,
+)
 from dmw.content.process.definition_values import DefinitionModel
 from dmw.content.process.value_kinds import (
     DataKind,
@@ -44,6 +49,7 @@ if TYPE_CHECKING:
         OutputDeclaration,
         WorkflowInputDeclaration,
     )
+    from dmw.content.process.steps import StepDefinition
 
 CONTEXT_KINDS: Final[frozenset[DataKind]] = frozenset(
     {*SubjectDataKind, *RouteDataKind, ValueKind.SOURCE_VERSION}
@@ -84,6 +90,9 @@ class DisabledCode(StrEnum):
     """A value names no input of the Workflow."""
     DOES_NOT_RESOLVE = "does_not_resolve"
     """The Workflow's pinned steps do not resolve, so its inputs are unknown."""
+    NOT_A_VALUE_INPUT = "not_a_value_input"
+    """A step run's value names an input no value fills: a Thread binding, or a slot only
+    a ranking reads."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,6 +249,39 @@ def _value_of(
 
 def _reason(code: DisabledCode, declaration: InputDeclaration) -> DisabledReason:
     return DisabledReason(code=code, input=declaration.name, kinds=declaration.kinds)
+
+
+def step_value_problems(
+    definition: StepDefinition,
+    inputs: tuple[InputDeclaration, ...],
+    values: Mapping[str, JsonValue],
+    filled_otherwise: frozenset[str],
+) -> tuple[DisabledReason, ...]:
+    """Why a step run's input values do not fit the step's declared inputs: a value for
+    no input or for one no value fills, a value of the wrong kind, and a required slot
+    with no default that neither a value nor `filled_otherwise` (the slots an entry or the
+    Workflow's wiring fills) fills."""
+    declared = {item.name: item for item in inputs}
+    takes_values = value_inputs(definition)
+    problems: list[DisabledReason] = []
+    for name, value in values.items():
+        declaration = declared.get(name)
+        if declaration is None:
+            problems.append(DisabledReason(code=DisabledCode.UNKNOWN_INPUT, input=name, kinds=()))
+        elif name not in takes_values:
+            problems.append(_reason(DisabledCode.NOT_A_VALUE_INPUT, declaration))
+        elif not value_fits(declaration, value):
+            problems.append(_reason(DisabledCode.INVALID_VALUE, declaration))
+    problems.extend(
+        _reason(DisabledCode.MISSING_INPUT, declaration)
+        for declaration in inputs
+        if declaration.required
+        and declaration.default is None
+        and input_target(definition, declaration) is InputTarget.SLOT
+        and declaration.name not in values
+        and declaration.name not in filled_otherwise
+    )
+    return tuple(problems)
 
 
 def value_fits(declaration: InputDeclaration, value: JsonValue) -> bool:

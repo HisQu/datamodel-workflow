@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from dmw.content.public.process import (
     AnnotationsOutput,
@@ -12,8 +12,11 @@ from dmw.content.public.process import (
     InstanceDataOutput,
     LiteralText,
     ValueKind,
+    step_declarations,
+    step_value_problems,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import readable_json_text
 from dmw.threads.domain.entries import HumanInputPayload, MessagePayload
 from dmw.threads.domain.turn_entries import (
     ExpectedOutput,
@@ -47,8 +50,12 @@ class InputContext:
 
 
 def input_text(context: InputContext, *, slot: str, required: bool) -> tuple[str, int | None]:
-    """The text of an input slot, and the entry it came from."""
+    """The text of an input slot, and the entry it came from: this run's value for it (no
+    entry), a picked entry's output, or the bound part's latest."""
     plan = context.plan
+    if slot in plan.input_values:
+        value = plan.input_values[slot]
+        return (value if isinstance(value, str) else readable_json_text(value)), None
     if slot in plan.input_entries:
         number = plan.input_entries[slot]
         entry = next((item for item in context.path if item.number == number), None)
@@ -185,6 +192,46 @@ def entry_text(entry: ThreadEntry) -> str:
                 "This entry has no output a step can read.",
                 details={"resource_kind": "input", "entry": entry.number},
             )
+
+
+def require_fitting_values(
+    step: AgentStepDefinition, plan: TurnPlan, outline: WorkflowOutline | None
+) -> None:
+    """Refuse a step run whose input values do not fit the step's declared inputs
+    (ADR-0032 D7), as field problems of `input_values`."""
+    outline_step = (
+        outline.step(plan.step_key) if outline is not None and plan.step_key is not None else None
+    )
+    wired = frozenset(outline_step.input_bindings) if outline_step is not None else frozenset()
+    problems = step_value_problems(
+        step,
+        step_declarations(step, None).inputs,
+        plan.input_values,
+        filled_otherwise=wired | frozenset(plan.input_entries),
+    )
+    if problems:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "The input values do not fit the step's inputs.",
+            details={
+                "field": f"input_values.{problems[0].input}",
+                "rule": problems[0].code.value,
+                "problems": [
+                    {"field": f"input_values.{problem.input}", "rule": problem.code.value}
+                    for problem in problems
+                ],
+            },
+        )
+
+
+def input_values_not_taken(step_kind: Literal["human", "tool"]) -> DmwError:
+    """A run that cannot take input values: a human step, whose inputs come from earlier
+    steps, or a tool step, which does not take them yet."""
+    return DmwError(
+        ErrorCode.INVALID_VALUE,
+        f"A {step_kind} step's run takes no input values.",
+        details={"field": "input_values", "rule": "not_taken_by_this_step"},
+    )
 
 
 def missing_input(slot: str, message: str) -> DmwError:

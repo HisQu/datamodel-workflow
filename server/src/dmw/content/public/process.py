@@ -41,6 +41,7 @@ from dmw.content.process.declarations.fitting import (
     PreparedInput,
     ValueSource,
     WantedOutput,
+    step_value_problems,
     value_fits,
 )
 from dmw.content.process.declarations.model import (
@@ -345,6 +346,7 @@ __all__ = [
     "read_dmw_term",
     "search_dmw_vocabularies",
     "step_declarations",
+    "step_value_problems",
     "value_fits",
     "value_problems",
 ]
