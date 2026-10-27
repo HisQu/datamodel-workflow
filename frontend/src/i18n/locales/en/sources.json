@@ -180,10 +180,7 @@
     "printed": "p. {{page}} (PDF {{pdf}})",
     "range": "{{first}} to {{last}}"
   },
-  "segment": {
-    "title": "Segment {{segmentPath}}",
-    "wholeDocument": "Whole document"
-  },
+  "segment": {"title": "Segment {{segmentPath}}", "wholeDocument": "Whole document"},
   "sidebar": {
     "chooseProject": "Choose a project to see its documents.",
     "noCorpus": "This project has no corpus yet."
