@@ -1,0 +1,46 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import "../../i18n";
+import { readProject } from "../../api/projectsApi";
+import ProjectSettingsPage from "./ProjectSettingsPage";
+
+const selectProject = vi.fn();
+vi.mock("../projectContext", () => ({ useProjects: () => ({ selectedProjectId: "earlier", selectProject, refreshSelectedProject: vi.fn() }) }));
+vi.mock("../../api/projectsApi", () => ({ readProject: vi.fn() }));
+vi.mock("../../api/settingsApi", () => ({ readProjectSettings: vi.fn(() => new Promise(() => undefined)) }));
+
+let host: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(async () => { await act(async () => { await Promise.resolve(); root.unmount(); }); host.remove(); vi.clearAllMocks(); });
+
+async function open(projectId: string) {
+  await act(async () => {
+    root.render(createElement(MemoryRouter, { initialEntries: [`/projects/${projectId}/settings`] },
+      createElement(Routes, null, createElement(Route, { path: "/projects/:projectId/settings", element: createElement(ProjectSettingsPage) }))));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+}
+
+// Spec: web-app.md WA-5 (27 Oct demo): the project menu follows the project whose settings show.
+it("makes the page's project the chosen one once it loads", async () => {
+  vi.mocked(readProject).mockResolvedValue({ project: { projectId: "other", name: "Fictional other" }, permittedActions: new Set() } as never);
+  await open("other");
+  expect(selectProject).toHaveBeenCalledExactlyOnceWith("other");
+});
+
+it("keeps the choice for a project the user cannot open", async () => {
+  vi.mocked(readProject).mockRejectedValue(new Error("not found"));
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await open("unknown");
+  expect(selectProject).not.toHaveBeenCalled();
+});

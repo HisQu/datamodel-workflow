@@ -156,8 +156,9 @@ components that should be standard"
   of <project>", so keyboard and screen-reader users reach it in order. The menu is the
   shared `MenuButton` (`frontend/src/ui/overlays/`), which the Thread page's action menu
   also uses.
-- **Opening another project's settings does not switch the project.** The settings page
-  names its project in its heading.
+- **Opening another project's settings switches to that project** (batch-5 demo, 27 Oct;
+  as Slack and Linear do), so the menu names the project whose settings show. The settings
+  page names its project in its heading too.
 - **All projects** (`/projects`) lists the projects one can see, with a link to each one's
   settings, and **New project…**. It no longer shows members, invitations or history.
 - **New project…** opens a dialog (name only). Once created, the project becomes the
