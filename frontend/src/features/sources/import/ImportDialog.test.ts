@@ -5,6 +5,8 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as corporaApi from "../../../api/content/corporaApi";
 import * as hostingApi from "../../../api/content/hostingApi";
+import * as workflowsApi from "../../../api/content/workflowsApi";
+import { UiErrorException } from "../../../errors/uiError";
 import i18n from "../../../i18n";
 import CloudImportForm from "./CloudImportForm";
 import ImportDialog from "./ImportDialog";
@@ -24,6 +26,22 @@ vi.mock("../../../api/content/workflowsApi", () => ({
     { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false },
     { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true },
   ] })),
+}));
+vi.mock("../../../api/content/processItemsApi", () => ({
+  readProcessItem: vi.fn((reference: string) => Promise.resolve(
+    reference === "ingest@pinned"
+      ? { kind: "workflow", workflow: { reference, name: "Ingest text documents", description: "", exports: {}, steps: [{ kind: "step", key: "convert", role: "main", step: "convert@pinned", start: "automatic", inputBindings: {} }] } }
+      : reference === "convert@pinned"
+        ? { kind: "step", step: { reference, name: "Convert the documents", kind: "tool", tool: "converter@pinned" } }
+        : { kind: "tool", tool: { reference, name: "convert_text_documents", outputs: {}, modelUse: null } },
+  )),
+}));
+vi.mock("../connections/sourceConnectionsApi", () => ({
+  listSourceConnections: vi.fn(() => Promise.resolve([{
+    connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "c".repeat(40), upstreamAt: null, imported: null, importedAt: null,
+      requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }] },
+    thread: { state: "live", connectorOnline: true },
+  }])),
 }));
 vi.mock("../../../api/content/hostingApi", () => ({
   uploadDocuments: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: true, commit: "c".repeat(40), fileCount: 2 })),
@@ -99,19 +117,39 @@ afterEach(async () => {
 
 describe("Lokal", () => {
   // Spec: web-app.md WA-9, content.md D-18.
-  it("uploads a folder's files, without the folder's own name, with the first Workflow that reads a source version", async () => {
+  // Spec: F16: the form names the import Workflow and its tool, and the run is a Thread.
+  it("uploads a folder's files, without the folder's own name, and runs the import Workflow in a Thread", async () => {
     await render(createElement(LocalImportForm, { projectId: "project", onImported: vi.fn() }));
+    expect(document.body.textContent).toContain("Ingest text documents");
+    expect(document.body.textContent).toContain("Tool: convert_text_documents");
+    expect([...document.body.querySelectorAll("a")].find((link) => link.textContent === "Open the tool")?.getAttribute("href")).toBe("/items/converter@pinned");
+    expect(document.body.textContent).toContain("Choose a file or a folder first.");
     await pick([file("Plays/b/c.md", "# c"), file("Plays/a.txt", "a")], true);
     expect(document.body.textContent).toContain("Plays · 2 files");
+    expect(document.body.querySelector("textarea")).toBeNull();
 
-    await click("Import");
+    await click("Upload and run the import");
 
     expect(hostingApi.uploadDocuments).toHaveBeenCalledOnce();
     const [corpusId, archive, workflow] = vi.mocked(hostingApi.uploadDocuments).mock.calls[0] ?? [];
     expect([corpusId, workflow]).toEqual(["corpus", "ingest@pinned"]);
     expect(await tarNames(archive as Blob)).toEqual(["a.txt", "b/c.md"]);
     expect(corporaApi.importJsonLines).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain("Its update Thread for “Fictional plays” appears under Source connections.");
+    expect([...document.body.querySelectorAll("a")].find((link) => link.textContent === "Open the Thread")?.getAttribute("href")).toContain("thread-1");
+  });
+
+  // Spec: the 27 Oct defect: a project without content has no import Workflow, and the form says so beside the button.
+  it("says why it can't import documents into a project without content", async () => {
+    vi.mocked(workflowsApi.listWorkflows).mockRejectedValueOnce(new UiErrorException({
+      kind: "problem",
+      problem: { type: "urn:dmw:error:resource_not_found", title: "Not found", status: 404, detail: "", instance: "", code: "resource_not_found", requestId: "r", details: { resource_kind: "project_content" } },
+    }));
+    await render(createElement(LocalImportForm, { projectId: "project", onImported: vi.fn() }));
+    await pick([file("a.txt", "a")], false);
+
+    const button = [...document.body.querySelectorAll("button")].find((element) => element.textContent === "Upload and run the import");
+    expect(button?.disabled).toBe(true);
+    expect(document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent).toContain("This project has no import Workflow yet.");
   });
 
   it("imports one JSON Lines file directly into the chosen corpus", async () => {
@@ -132,7 +170,7 @@ describe("Cloud", () => {
     await render(createElement(CloudImportForm, { projectId: "project", onImported: vi.fn() }));
     await type("Repository address", "https://example.invalid/team/letters.git");
 
-    await click("Connect and import");
+    await click("Connect and run the import");
 
     expect(hostingApi.importFromCloud).toHaveBeenCalledWith("project", {
       remote: "https://example.invalid/team/letters.git", corpusId: "corpus", policy: "automatic", branch: "main", intervalSeconds: 86_400, workflow: "ingest@pinned",

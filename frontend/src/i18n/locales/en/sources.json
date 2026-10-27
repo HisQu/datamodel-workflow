@@ -42,8 +42,16 @@
   },
   "import": {
     "advanced": "Advanced",
-    "asDocuments": "The files are uploaded. The update Workflow converts them in a Thread, and a curator reviews the result.",
+    "asDocuments": "The files are uploaded, and the import Workflow converts them in a Thread. A curator reviews the result.",
     "asJsonLines": "A JSON Lines file is imported directly, as a new corpus version.",
+    "blockers": {
+      "chooseFiles": "Choose a file or a folder first.",
+      "enterRemote": "Give the repository's address first.",
+      "nameCorpus": "Name the corpus first.",
+      "noImportWorkflow": "This project has no import Workflow yet. New projects start with “Ingest text documents” from the DMW library; a project made earlier needs the library pinned first. A JSON Lines file imports without one.",
+      "workflowsFailed": "The import Workflows could not be read; see the message above.",
+      "workflowsLoading": "Looking for the import Workflow…"
+    },
     "button": "Import",
     "cloud": {
       "branch": "Branch",
@@ -61,12 +69,13 @@
         "on_demand": "New commits wait until someone asks for them."
       },
       "remote": "Repository address",
-      "remoteHint": "A public https:// address. DMW only reads from it.",
-      "submit": "Connect and import",
+      "remoteHint": "A public https:// address; DMW only reads from it. Private repositories can't be fetched yet.",
+      "submit": "Connect and run the import",
       "working": "Connecting and fetching… A large repository may take several minutes."
     },
     "cloudNotPermitted": "Connecting a repository needs curator management in this project.",
     "corpus": "Corpus",
+    "corpusName": "Corpus name",
     "files": "File or folder",
     "filesHint": "A JSON Lines file, or text documents: TXT, Markdown, HTML, DOCX, PDF.",
     "importing": "Importing…",
@@ -84,8 +93,10 @@
     },
     "newCorpus": "New corpus…",
     "newCorpusName": "Name of the new corpus",
-    "noWorkflow": "This project has no Workflow that imports files, such as “Ingest text documents”. Add one first, or import a JSON Lines file.",
     "notPermitted": "Choose a project in which you may propose changes to import documents.",
+    "openTool": "Open the tool",
+    "openToolHint": "See how it works; “Ask the agent” on its page makes a new version.",
+    "openWorkflow": "Open the Workflow",
     "replaceSegmentation": "Replace the segmentation of this corpus (re-segments every document)",
     "result": {
       "connected": "“{{source}}” now updates “{{corpus}}”.",
@@ -93,8 +104,8 @@
       "counts": "Added {{added}}, changed {{modified}}, removed {{removed}}, unchanged {{unchanged}}.",
       "documentsVersion": "The corpus is now at version {{version}}.",
       "firstFetch": {
-        "failed": "The first fetch failed; the connection is saved. Check the address and the branch.",
-        "fetched": "The first fetch arrived; its update Thread appears under Source connections.",
+        "failed": "The first fetch failed; the connection is saved. Check the address and the branch. A private repository can't be fetched yet: DMW reads only what anyone can read without signing in.",
+        "fetched": "The first fetch arrived.",
         "unchanged": "The first fetch found no commits on this branch yet."
       },
       "open": "Open the documents",
@@ -103,21 +114,30 @@
       "unchanged": "Nothing changed; the corpus stays at version {{version}}.",
       "uploadTitle": "Uploaded",
       "uploadUnchanged": "“{{source}}” already holds these files; there is nothing new to import.",
-      "uploaded_one": "{{count}} file is now commit {{commit}} of “{{source}}”. Its update Thread for “{{corpus}}” appears under Source connections.",
-      "uploaded_other": "{{count}} files are now commit {{commit}} of “{{source}}”. Its update Thread for “{{corpus}}” appears under Source connections."
+      "uploaded_one": "{{count}} file is now commit {{commit}} of “{{source}}”, for “{{corpus}}”.",
+      "uploaded_other": "{{count}} files are now commit {{commit}} of “{{source}}”, for “{{corpus}}”."
+    },
+    "run": {
+      "failed": "The import Workflow could not start; Source connections say why.",
+      "open": "Open the Thread",
+      "started": "The import runs as a Workflow in a Thread.",
+      "starting": "Starting the import Workflow in a Thread…",
+      "unknown": "The import's Thread appears under Source connections."
     },
     "segmentation": "Segmentation",
     "segmentationHint": "How documents split into segments, in the dmw-segmentation/1 format. Boundary patterns are RE2 regular expressions.",
     "segmentationInvalid": "This is not a JSON object. Check brackets, quotes and commas.",
     "submit": "Import",
+    "submitRun": "Upload and run the import",
     "templates": {
       "flat": "One segment per document",
       "fromInput": "Segments from the converter",
       "headAndNumberedParts": "Head and numbered parts"
     },
     "title": "Import documents",
-    "workflow": "Update Workflow",
-    "workflowHint": "Converts each new version of the files in a Thread."
+    "tool": "Tool: {{name}}",
+    "workflow": "Import Workflow",
+    "workflowHint": "Runs in a Thread: you check what it found there, and a curator merges the result."
   },
   "index": {
     "intro": "Pick a document to read it or start a Thread on it.",

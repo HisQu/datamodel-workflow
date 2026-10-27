@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DMW guide: importing documents</title>
+  <title>DMW guide: import a corpus</title>
   <link rel="stylesheet" href="guide.css">
   <script src="guide.js"></script>
 </head>
@@ -24,20 +24,44 @@
 </header>
 
 <main id="main">
-  <h1>Importing documents</h1>
+  <h1>Import a corpus</h1>
   <p class="lede">On <strong>Documents</strong>, the <strong>Import</strong> button above the
   document list brings documents into a corpus of the project, from this PC
   (<strong>Local</strong>) or from a Git repository (<strong>Cloud</strong>).</p>
 
+  <h2 id="workflow">An import is a Workflow run</h2>
+  <p>Documents come in through an <strong>import Workflow</strong>, like any other work in
+  DMW. The form shows which one runs, and the tool it runs by name. A new project has one
+  from the start: <em>Ingest text documents</em> from the DMW library, with its tool
+  <em>convert_text_documents</em>.</p>
+  <ul>
+    <li><span class="ui">Open the tool</span> shows how the tool works. To change it, use
+    <span class="ui">Ask the agent</span> on its page: the agent proposes a new version, and
+    a curator reviews it.</li>
+    <li><span class="ui">Upload and run the import</span> or
+    <span class="ui">Connect and import</span> starts a <strong>Thread</strong> that runs
+    the Workflow. The form links to it. There you read what the converter found, and a
+    curator of the corpus merges the result as the corpus's new version.</li>
+    <li>How documents split into segments follows the project's <em>Segmentation
+    rules</em>, which the Workflow reads. Change them through a change set to fit your
+    documents.</li>
+    <li>If the button is grey, the reason stands beside it: choose files, give an address,
+    name the corpus, or the project has no import Workflow yet. A project made before the
+    DMW library came with new projects needs the library pinned in its bindings first.</li>
+    <li>An agent can do the import too: that is another import Workflow to choose, once the
+    project has one.</li>
+  </ul>
+
   <h2 id="local">Local</h2>
   <p>Drop a file or a folder on the drop zone, click it to choose files, or choose a folder.
-  Then pick the corpus, or name a new one.</p>
+  Then pick the corpus, or name a new one. While the project has no corpus, you only name
+  it.</p>
   <ul>
     <li><strong>One JSON Lines file</strong> (<code>.jsonl</code>) is imported at once, as a
     new version of the corpus. Each line is one document:
     <code>{"key": "…", "text": "…", "metadata": {…}}</code>. Keys must be unique.</li>
-    <li><strong>Text documents</strong> are uploaded. The project's update Workflow, such as
-    <em>Ingest text documents</em>, converts them in a Thread, and a curator of the corpus
+    <li><strong>Text documents</strong> are uploaded, and the import Workflow, such as
+    <em>Ingest text documents</em>, converts them in a Thread. A curator of the corpus
     reviews the result before it becomes the corpus's new version.</li>
   </ul>
 
@@ -64,13 +88,17 @@
   now. Documents already in the corpus stay until a curator removes them.</p>
 
   <h2 id="cloud">Cloud</h2>
-  <p>Give the repository's public <code>https://</code> address, the corpus, and whether new
-  commits are imported <strong>automatically</strong> or <strong>on request</strong>. Under
-  <strong>Advanced</strong> are the branch (<code>main</code>), how often DMW looks for new
-  commits, and the update Workflow. DMW keeps its own copy of the repository and only reads
-  from the original. Each new commit is converted in a Thread and reviewed, as for a local
-  upload. The list under <strong>Source connections</strong> shows what is imported and what
-  waits.</p>
+  <p>Give the repository's public <code>https://</code> address, the corpus, the import
+  Workflow, and whether new commits are imported <strong>automatically</strong> or
+  <strong>on request</strong>. Under <strong>Advanced</strong> are the branch
+  (<code>main</code>) and how often DMW looks for new commits. DMW keeps its own copy of
+  the repository and only reads from the original. Each new commit runs the import
+  Workflow in a Thread and is reviewed, as for a local upload. The list under
+  <strong>Source connections</strong> shows what is imported and what waits.</p>
+  <p id="private"><strong>Private repositories can't be fetched yet.</strong> DMW reads a
+  repository the way anyone on the internet could, without signing in. A private one, such
+  as a team's own data on GitHub, answers that with a refusal, so the first fetch fails.
+  Make a public copy, or import the files from your PC with <strong>Local</strong>.</p>
 
   <div class="page-foot"><a href="index.html">Back to the start</a><a href="glossary.html">Glossary</a></div>
 </main>

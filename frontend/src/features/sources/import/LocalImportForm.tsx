@@ -4,7 +4,6 @@ import type { ImportMode } from "../../../api/content/corporaApi";
 import { uploadDocuments } from "../../../api/content/hostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
-import AppButton from "../../../ui/buttons/AppButton";
 import Field from "../../../ui/forms/Field";
 import FileDropzone from "../../../ui/forms/FileDropzone";
 import type { PickedFiles } from "../../../ui/forms/pickedFiles";
@@ -13,7 +12,9 @@ import HelpArticleLink from "../../help/HelpArticleLink";
 import { isJsonLinesFile, isTemplateText, openTargetCorpus, runCorpusImport, segmentationTemplateText, type CorpusImportOutcome } from "./corpusImport";
 import CorpusTargetFields from "./CorpusTargetFields";
 import ImportResultSummary from "./ImportResultSummary";
-import { useCorpusTarget, useUpdateWorkflow } from "./importSetup";
+import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
+import ImportWorkflowField from "./ImportWorkflowField";
+import { useCorpusTarget, useImportWorkflow, workflowBlocker } from "./importSetup";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
 import { uploadArchive } from "./uploadArchive";
 
@@ -22,33 +23,34 @@ const IMPORT_MODES: readonly ImportMode[] = ["upsert", "replace_all"];
 type Outcome = { readonly kind: "jsonLines"; readonly result: CorpusImportOutcome } | SourceImportOutcome;
 
 /**
- * Lokal (web-app.md WA-9): a file or a folder from this PC, in the formats the import already
- * takes. Uploads are converted by the update Workflow the corpus's upload source was created
- * with; the first upload creates it with the project's first one that reads a source version.
+ * Lokal (web-app.md WA-9, F16): a file or a folder from this PC. Documents are uploaded and
+ * run through the chosen import Workflow in a Thread; the first upload creates the corpus's
+ * upload source with it, and later uploads run the Workflow it was created with. One JSON
+ * Lines file is imported directly, with the segmentation given here.
  */
 export default function LocalImportForm({ projectId, onImported }: { projectId: string; onImported: () => void }) {
   const { t } = useTranslation();
   const corpus = useCorpusTarget(projectId, "fromInput");
-  const update = useUpdateWorkflow(projectId);
+  const update = useImportWorkflow(projectId);
   const [picked, setPicked] = useState<PickedFiles | null>(null);
   const [mode, setMode] = useState<ImportMode>("upsert");
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { state, submit } = useSubmission();
   const jsonLines = picked !== null && isJsonLinesFile(picked.files);
-  const blockedByWorkflow = picked !== null && !jsonLines && update.workflow === null;
 
   const pick = (next: PickedFiles | null) => {
     setPicked(next);
     setOutcome(null);
-    // An untouched template follows what is imported: JSON Lines are cut by rules, converters bring their segments.
-    if (next !== null && isTemplateText(corpus.draft.segmentationText)) {
-      corpus.setDraft({ ...corpus.draft, segmentationText: segmentationTemplateText(isJsonLinesFile(next.files) ? "flat" : "fromInput") });
+    // Documents take the converter's segments; JSON Lines are cut by rules, and an untouched template follows that.
+    const nextJsonLines = next !== null && isJsonLinesFile(next.files);
+    if (next !== null && (!nextJsonLines || isTemplateText(corpus.draft.segmentationText))) {
+      corpus.setDraft({ ...corpus.draft, segmentationText: segmentationTemplateText(nextJsonLines ? "flat" : "fromInput") });
     }
   };
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const target = corpus.target();
-    const workflow = update.workflow;
+    const workflow = update.workflow?.reference ?? null;
     if (picked === null || target === null) return;
     setOutcome(null);
     submit(async () => {
@@ -72,6 +74,7 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
       }
     });
   };
+  const blocker: ImportBlocker | null = picked === null ? "chooseFiles" : (jsonLines ? null : workflowBlocker(update)) ?? (corpus.nameMissing ? "nameCorpus" : null);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -80,7 +83,7 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
           {(control) => <FileDropzone control={control} picked={picked} onPick={pick} hint={t("sources.import.filesHint")} />}
         </Field>
         {picked === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{t(jsonLines ? "sources.import.asJsonLines" : "sources.import.asDocuments")}</p>}
-        <CorpusTargetFields {...corpus.fields} allowReplaceSegmentation={jsonLines} />
+        <CorpusTargetFields {...corpus.fields} jsonLines={jsonLines} />
         {jsonLines ? (
           <Field label={t("sources.import.mode")}>
             {(control) => (
@@ -89,14 +92,11 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
               </select>
             )}
           </Field>
-        ) : null}
-        {blockedByWorkflow && update.missing ? <p className="app-error-text text-sm">{t("sources.import.noWorkflow")}</p> : null}
+        ) : <ImportWorkflowField choice={update} />}
       </fieldset>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      {outcome?.kind === "jsonLines" ? <ImportResultSummary outcome={outcome.result} /> : outcome === null ? null : <SourceImportSummary outcome={outcome} />}
-      <AppButton type="submit" variant="primary" disabled={state.status === "submitting" || picked === null || blockedByWorkflow}>
-        {state.status === "submitting" ? t("sources.import.importing") : t("sources.import.submit")}
-      </AppButton>
+      {outcome?.kind === "jsonLines" ? <ImportResultSummary outcome={outcome.result} /> : outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} />}
+      <ImportSubmit label={state.status === "submitting" ? t("sources.import.importing") : t(jsonLines ? "sources.import.submit" : "sources.import.submitRun")} blocker={blocker} submitting={state.status === "submitting"} />
     </form>
   );
 }

@@ -74,7 +74,7 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
               { path: ROUTE_PATTERNS.legacySources, element: <LegacyDocumentsRedirect /> },
               { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage />, handle: helpHandle("documents") },
-              { path: ROUTE_PATTERNS.sourcesImport, element: <SourcesIndexPage importing />, handle: helpHandle("documents") },
+              { path: ROUTE_PATTERNS.sourcesImport, element: <SourcesIndexPage importing />, handle: helpHandle("importCorpus") },
               { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage />, handle: helpHandle("documents") },
               { path: ROUTE_PATTERNS.ontology, element: <OntologyPage />, handle: helpHandle("ontology") },
               { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage />, handle: helpHandle("ontology") },

@@ -42,8 +42,16 @@
   },
   "import": {
     "advanced": "Erweitert",
-    "asDocuments": "Die Dateien werden hochgeladen. Der Aktualisierungs-Workflow wandelt sie in einem Thread um, und Kuratierende prüfen das Ergebnis.",
+    "asDocuments": "Die Dateien werden hochgeladen, und der Import-Workflow wandelt sie in einem Thread um. Kuratierende prüfen das Ergebnis.",
     "asJsonLines": "Eine JSON-Lines-Datei wird direkt importiert, als neue Korpusversion.",
+    "blockers": {
+      "chooseFiles": "Wähle zuerst eine Datei oder einen Ordner.",
+      "enterRemote": "Gib zuerst die Adresse des Repositorys an.",
+      "nameCorpus": "Gib dem Korpus zuerst einen Namen.",
+      "noImportWorkflow": "Dieses Projekt hat noch keinen Import-Workflow. Neue Projekte beginnen mit „Ingest text documents“ aus der DMW-Bibliothek; ein früher angelegtes Projekt muss die Bibliothek erst anheften. Eine JSON-Lines-Datei braucht keinen.",
+      "workflowsFailed": "Die Import-Workflows ließen sich nicht lesen; siehe die Meldung oben.",
+      "workflowsLoading": "Der Import-Workflow wird gesucht …"
+    },
     "button": "Importieren",
     "cloud": {
       "branch": "Branch",
@@ -61,12 +69,13 @@
         "on_demand": "Neue Commits warten, bis jemand sie anfordert."
       },
       "remote": "Adresse des Repositorys",
-      "remoteHint": "Eine öffentliche https://-Adresse. DMW liest nur daraus.",
-      "submit": "Verbinden und importieren",
+      "remoteHint": "Eine öffentliche https://-Adresse; DMW liest nur daraus. Private Repositorys lassen sich noch nicht abrufen.",
+      "submit": "Verbinden und Import ausführen",
       "working": "Verbinden und abrufen … Ein großes Repository kann einige Minuten dauern."
     },
     "cloudNotPermitted": "Ein Repository verbinden darf, wer in diesem Projekt Kuratierende verwaltet.",
     "corpus": "Korpus",
+    "corpusName": "Name des Korpus",
     "files": "Datei oder Ordner",
     "filesHint": "Eine JSON-Lines-Datei oder Textdokumente: TXT, Markdown, HTML, DOCX, PDF.",
     "importing": "Wird importiert…",
@@ -84,8 +93,10 @@
     },
     "newCorpus": "Neues Korpus…",
     "newCorpusName": "Name des neuen Korpus",
-    "noWorkflow": "Dieses Projekt hat keinen Workflow, der Dateien importiert, etwa „Ingest text documents“. Füge zuerst einen hinzu oder importiere eine JSON-Lines-Datei.",
     "notPermitted": "Wählen Sie ein Projekt, in dem Sie Änderungen vorschlagen dürfen, um Dokumente zu importieren.",
+    "openTool": "Werkzeug öffnen",
+    "openToolHint": "Sieh nach, wie es arbeitet; „Den Agenten fragen“ auf seiner Seite macht eine neue Version.",
+    "openWorkflow": "Workflow öffnen",
     "replaceSegmentation": "Segmentierung dieses Korpus ersetzen (segmentiert jedes Dokument neu)",
     "result": {
       "connected": "„{{source}}“ aktualisiert jetzt „{{corpus}}“.",
@@ -93,8 +104,8 @@
       "counts": "Hinzugefügt {{added}}, geändert {{modified}}, entfernt {{removed}}, unverändert {{unchanged}}.",
       "documentsVersion": "Das Korpus ist jetzt bei Version {{version}}.",
       "firstFetch": {
-        "failed": "Der erste Abruf ist fehlgeschlagen; die Verbindung ist gespeichert. Prüfe Adresse und Branch.",
-        "fetched": "Der erste Abruf ist da; sein Aktualisierungs-Thread erscheint unter Quellverbindungen.",
+        "failed": "Der erste Abruf ist fehlgeschlagen; die Verbindung ist gespeichert. Prüfe Adresse und Branch. Ein privates Repository lässt sich noch nicht abrufen: DMW liest nur, was jeder ohne Anmeldung lesen kann.",
+        "fetched": "Der erste Abruf ist da.",
         "unchanged": "Der erste Abruf fand auf diesem Branch noch keine Commits."
       },
       "open": "Dokumente öffnen",
@@ -103,21 +114,30 @@
       "unchanged": "Nichts geändert; das Korpus bleibt bei Version {{version}}.",
       "uploadTitle": "Hochgeladen",
       "uploadUnchanged": "„{{source}}“ enthält diese Dateien schon; es gibt nichts Neues zu importieren.",
-      "uploaded_one": "{{count}} Datei ist jetzt Commit {{commit}} von „{{source}}“. Der Aktualisierungs-Thread für „{{corpus}}“ erscheint unter Quellverbindungen.",
-      "uploaded_other": "{{count}} Dateien sind jetzt Commit {{commit}} von „{{source}}“. Der Aktualisierungs-Thread für „{{corpus}}“ erscheint unter Quellverbindungen."
+      "uploaded_one": "{{count}} Datei ist jetzt Commit {{commit}} von „{{source}}“, für „{{corpus}}“.",
+      "uploaded_other": "{{count}} Dateien sind jetzt Commit {{commit}} von „{{source}}“, für „{{corpus}}“."
+    },
+    "run": {
+      "failed": "Der Import-Workflow konnte nicht starten; die Quellverbindungen sagen, warum.",
+      "open": "Thread öffnen",
+      "started": "Der Import läuft als Workflow in einem Thread.",
+      "starting": "Der Import-Workflow startet in einem Thread …",
+      "unknown": "Der Thread des Imports erscheint unter Quellverbindungen."
     },
     "segmentation": "Segmentierung",
     "segmentationHint": "Wie Dokumente in Segmente geteilt werden, im Format dmw-segmentation/1. Grenzmuster sind reguläre Ausdrücke in RE2-Syntax.",
     "segmentationInvalid": "Das ist kein JSON-Objekt. Prüfen Sie Klammern, Anführungszeichen und Kommas.",
     "submit": "Importieren",
+    "submitRun": "Hochladen und Import ausführen",
     "templates": {
       "flat": "Ein Segment je Dokument",
       "fromInput": "Segmente vom Konverter",
       "headAndNumberedParts": "Kopf und nummerierte Teile"
     },
     "title": "Dokumente importieren",
-    "workflow": "Aktualisierungs-Workflow",
-    "workflowHint": "Wandelt jede neue Fassung der Dateien in einem Thread um."
+    "tool": "Werkzeug: {{name}}",
+    "workflow": "Import-Workflow",
+    "workflowHint": "Läuft in einem Thread: Dort prüfst du, was er gefunden hat, und Kuratierende übernehmen das Ergebnis."
   },
   "index": {
     "intro": "Wählen Sie links ein Dokument aus der Liste, oder öffnen Sie eines über seine Referenz.",
