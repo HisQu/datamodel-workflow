@@ -517,3 +517,12 @@ PC; what an agent may do is set in the connector's configuration on that PC; you
 connector at any time under Profile → Connectors):
 
 > Also redundant text field in the bottom, that can be removed, and we can reuse the ? item for such trivia
+
+## Getting the connector must be simple (F47)
+
+Quoting the setup guide's step "Get the connector" ("Install Node.js 24 LTS first. The connector
+cannot be downloaded from here yet. Ask your administrator for it, or build it from the DMW
+repository: in its connector folder, run npm ci, npm run build and npm link. Then the command
+dmw-connector works in a new terminal."):
+
+> These thigns are tedious for the end user, can we help them and set that up AS simple As possible. This will run on aserver, displaying the frontend in the browser of the users PC and it just needs to work

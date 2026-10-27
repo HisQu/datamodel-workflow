@@ -1329,6 +1329,40 @@ page's help article.
 
 **Passed on.** No.
 
+## F47 · Getting the connector: as simple as possible
+
+**At stake.** The setup guide's step "Get the connector" asks the user to install Node.js 24 LTS,
+then to get the connector from an administrator or build it from the DMW repository (`npm ci`,
+`npm run build`, `npm link`). How users get the connector is the open question OB-Q1
+(`docs/components/onboarding.md` OB-3, lines 203-232): (a) the DMW server serves a built,
+hash-pinned bundle; (b) an npm package; (c) a GitHub release download; (d) clone the repository.
+All four still need Node 24 on the PC. Signed installers and running as a background service were
+planned for after the MVP (`docs/components/connector.md:502`).
+
+**His direction (27 Oct, demo round).** This is too tedious for end users. Make it as simple as
+possible. DMW runs on a server and its frontend in the user's browser; the connector "just needs
+to work".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#getting-the-connector-must-be-simple-f47)
+
+**Proposal (not yet accepted).** The DMW server serves the connector itself, as OB-3 (a) proposed,
+without the Node prerequisite:
+- "Set up my PC" (F46) detects the PC's system and shows one command to copy, with the server's
+  address and a one-time pairing code already in it (PowerShell on Windows, a shell line on macOS
+  and Linux), as Tailscale, ngrok and GitHub's self-hosted runners do; plus a plain download link.
+- The command fetches a self-contained connector (its own runtime bundled, so no Node install),
+  checks its SHA-256 against the server's manifest, installs it for the user without
+  administrator rights, pairs it with the code (the user only confirms in the browser), and
+  starts it in the background and at sign-in.
+- The page then shows the connector online and checks the agents: Claude Code or Codex installed
+  and signed in, with links to their official installers if not.
+- Updates come from the server, so the connector always matches its protocol.
+- Later: signed installers. The trade-off OB-3 names stays: the server is the trust anchor for
+  the download, which fits a self-hosted installation whose operator is trusted with the data.
+- To check before building: whether the connector's native parts (such as `@napi-rs/keyring`)
+  bundle into a single executable on Windows, macOS and Linux.
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
