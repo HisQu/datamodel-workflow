@@ -197,6 +197,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 release_permission=AccountsReleasePermission(accounts),
                 # Module C hands Thread outputs that are data to D (K-2).
                 knowledge=data.knowledge.extractions,
+                # Tool steps read D's accepted instance data (`accepted_instance_data@1`).
+                accepted_instance_data=data.knowledge.extractions,
                 now=clock.now,
                 server_version=version(DISTRIBUTION_NAME),
             )

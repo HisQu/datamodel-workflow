@@ -1,4 +1,4 @@
-"""The seven collections of module C, and creating their indexes once."""
+"""The eight collections of module C, and creating their indexes once."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import asyncio
 from typing import TYPE_CHECKING, final
 
 from dmw.threads.persistence.entries import EntryRepository
+from dmw.threads.persistence.html_pages import HtmlPageRepository
 from dmw.threads.persistence.imports import ImportRepository
 from dmw.threads.persistence.sessions_offers import (
     AgentSessionRepository,
@@ -25,6 +26,7 @@ class ThreadsStorage:
         "_ready",
         "_ready_lock",
         "entries",
+        "html_pages",
         "imports",
         "offers",
         "reports",
@@ -41,6 +43,7 @@ class ThreadsStorage:
         self.offers = HostOfferRepository(connection)
         self.reports = ConnectorReportRepository(connection)
         self.imports = ImportRepository(connection)
+        self.html_pages = HtmlPageRepository(connection)
         self._ready = False
         self._ready_lock = asyncio.Lock()
 
@@ -56,4 +59,5 @@ class ThreadsStorage:
             await self.offers.ensure_indexes()
             await self.reports.ensure_indexes()
             await self.imports.ensure_indexes()
+            await self.html_pages.ensure_indexes()
             self._ready = True

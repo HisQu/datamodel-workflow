@@ -402,7 +402,8 @@ export type ValueKind =
   | "corpus_import"
   | "source_version"
   | "release_request"
-  | "release";
+  | "release"
+  | "html_page";
 /**
  * The heap limit (`--max-old-space-size`).
  */

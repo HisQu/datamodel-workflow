@@ -1485,7 +1485,8 @@ export const serverToConnectorSchema: object = {
         "corpus_import",
         "source_version",
         "release_request",
-        "release"
+        "release",
+        "html_page"
       ],
       "title": "ValueKind",
       "type": "string"

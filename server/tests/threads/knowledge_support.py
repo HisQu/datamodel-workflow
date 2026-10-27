@@ -5,11 +5,18 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from dmw.data import CurationState, ExtractionRecord, GraphDigests, RecordedExtraction
+from dmw.data import (
+    AcceptedInstanceData,
+    CurationState,
+    ExtractionRecord,
+    GraphDigests,
+    RecordedExtraction,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from dmw.data import ExtractionFacts, ResultReference
+    from dmw.kernel.ids import ProjectId
 
 
 @dataclass
@@ -17,6 +24,10 @@ class FakeKnowledgeIntake:
     """Module D's extraction results: notes the facts module C hands over (K-2)."""
 
     recorded: list[ExtractionFacts] = field(default_factory=list)
+    accepted: AcceptedInstanceData = field(
+        default_factory=lambda: AcceptedInstanceData(results=(), n_triples="")
+    )
+    """What `accepted_instance_data` answers, for every project."""
 
     async def record(self, facts: ExtractionFacts) -> RecordedExtraction:
         self.recorded.append(facts)
@@ -45,3 +56,7 @@ class FakeKnowledgeIntake:
             "No extraction result.",
             details={"resource_kind": "extraction"},
         )
+
+    async def accepted_instance_data(self, project_id: ProjectId) -> AcceptedInstanceData:
+        del project_id
+        return self.accepted

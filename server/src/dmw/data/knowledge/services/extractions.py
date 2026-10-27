@@ -15,6 +15,7 @@ from dmw.data.knowledge.domain.curation import (
 from dmw.data.knowledge.domain.facts import CarriedForwardGeneration
 from dmw.data.knowledge.domain.lineages import (
     accepted_head,
+    accepted_heads,
     lineage_of,
     proposals_to_supersede,
     stale_correction,
@@ -29,6 +30,7 @@ from dmw.data.knowledge.graphs.packages import (
     serialise_package,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.rdf import canonical_n_triples
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -53,6 +55,16 @@ class DecidedExtraction:
     record: ExtractionRecord
     superseded: tuple[str, ...] = ()
     skipped: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class AcceptedInstanceData:
+    """A project's accepted instance data as one graph (a viewer's input)."""
+
+    results: tuple[str, ...]
+    """The result keys read: of each lineage its accepted head."""
+    n_triples: str
+    """Their assertion graphs' triples, canonical N-Triples."""
 
 
 @final
@@ -230,6 +242,20 @@ class Extractions:
             state=state,
             limit=self._context.policy.maximum_listed_extractions,
             instance_data_only=instance_data_only,
+        )
+
+    async def accepted_instance_data(self, project_id: ProjectId) -> AcceptedInstanceData:
+        """The accepted head of each instance-data lineage of the project, with what it
+        asserts: the `accepted_instance_data@1` selector's value (K-9)."""
+        heads = accepted_heads(
+            await self.list_of_project(
+                project_id, state=CurationState.ACCEPTED, instance_data_only=True
+            )
+        )
+        quads = [quad for head in heads for quad in self._graphs(head.facts).assertion]
+        return AcceptedInstanceData(
+            results=tuple(str(head.facts.key) for head in heads),
+            n_triples=canonical_n_triples(quads).decode(),
         )
 
     def graphs(self, record: ExtractionRecord) -> ExtractionGraphs:

@@ -133,6 +133,7 @@ export const DATA_KINDS = enumMembers<DataKind>({
   source_version: true,
   release_request: true,
   release: true,
+  html_page: true,
   document: true,
   segment: true,
   document_set: true,

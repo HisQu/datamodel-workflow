@@ -13,15 +13,18 @@ kind with every reference it read:
   similarity search can rank them (`few_shot_examples.py`).
 - `source_version@1` → `source_version`: the bound source commit with its selected paths,
   frozen so the connector can check the commit ID (`source_inputs/versions.py`).
+- `accepted_instance_data@1` → `text`: module D's accepted instance data of the project,
+  as canonical N-Triples, with each result read.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Protocol, final
 
 from dmw.content.public.process import (
     TERM_PROPERTIES_SCHEMA,
+    AcceptedInstanceDataSelector,
     FewShotExamplesSelector,
     ItemValueSelector,
     LabelListSelector,
@@ -50,6 +53,8 @@ if TYPE_CHECKING:
     from dmw.content import ContentModule
     from dmw.content.public.corpus import Segment
     from dmw.content.public.process import Selector
+    from dmw.data import AcceptedInstanceData
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.refs import SegmentStep
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.frozen_scopes.service import SourceInputs
@@ -63,17 +68,34 @@ class RenderedValue:
     references_read: tuple[str, ...]
 
 
+class AcceptedInstanceDataReads(Protocol):
+    """Module D's accepted instance data (`KnowledgeData.extractions`)."""
+
+    async def accepted_instance_data(self, project_id: ProjectId) -> AcceptedInstanceData: ...
+
+
 @final
 class SelectorValueReader:
-    __slots__ = ("_content", "_examples", "_source_inputs")
+    __slots__ = ("_content", "_examples", "_knowledge", "_source_inputs")
 
-    def __init__(self, content: ContentModule, source_inputs: SourceInputs | None = None) -> None:
+    def __init__(
+        self,
+        content: ContentModule,
+        source_inputs: SourceInputs | None = None,
+        knowledge: AcceptedInstanceDataReads | None = None,
+    ) -> None:
         self._content = content
         self._examples = FewShotExampleReader(content)
         self._source_inputs = source_inputs
+        self._knowledge = knowledge
 
     async def render(  # noqa: PLR0911 - one return per selector kind
-        self, selector: Selector, bindings: ThreadBindings, subject: Subject | None
+        self,
+        selector: Selector,
+        bindings: ThreadBindings,
+        subject: Subject | None,
+        *,
+        project_id: ProjectId,
     ) -> RenderedValue:
         kind = SELECTOR_VALUE_KINDS.get((SelectorKind(selector.kind), selector.version))
         if kind is None:
@@ -105,6 +127,8 @@ class SelectorValueReader:
                 return RenderedValue(kind, item.model_dump(mode="json"), (str(item.ref),))
             case OntologyTermsSelector():
                 return await self._term_cards(version, selector, subject)
+            case AcceptedInstanceDataSelector():
+                return await self._accepted_instance_data(kind, project_id)
             case FewShotExamplesSelector(examples=RankedExamples()):
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,
@@ -120,6 +144,14 @@ class SelectorValueReader:
                 )
             case _:
                 raise DmwError(ErrorCode.DEFINITION_INVALID, "This selector renders no value.")
+
+    async def _accepted_instance_data(
+        self, kind: ValueKind, project_id: ProjectId
+    ) -> RenderedValue:
+        if self._knowledge is None:
+            raise DmwError(ErrorCode.DEFINITION_INVALID, "Knowledge data reads are unavailable.")
+        accepted = await self._knowledge.accepted_instance_data(project_id)
+        return RenderedValue(kind, accepted.n_triples, accepted.results)
 
     async def _frozen(
         self,

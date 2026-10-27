@@ -69,6 +69,9 @@ export function valuePreview(kind: ValueKind, value: unknown): ValuePreview {
   if (kind === "workspace_file" && isJsonObject(value) && typeof value["path"] === "string") {
     return { kind: "text", text: value["path"] };
   }
+  if (kind === "html_page" && isJsonObject(value) && typeof value["title"] === "string") {
+    return { kind: "text", text: value["title"] };
+  }
   if (kind === "corpus_import" && isJsonObject(value) && typeof value["document_count"] === "number") {
     return { kind: "documents", count: value["document_count"] };
   }

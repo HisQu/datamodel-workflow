@@ -458,7 +458,8 @@ export type ValueKind =
   | "corpus_import"
   | "source_version"
   | "release_request"
-  | "release";
+  | "release"
+  | "html_page";
 export type Part = string;
 export type TurnId3 = string;
 export type ContractVersion = string;

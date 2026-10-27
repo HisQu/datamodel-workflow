@@ -564,7 +564,8 @@ export type ValueKind =
   | "corpus_import"
   | "source_version"
   | "release_request"
-  | "release";
+  | "release"
+  | "html_page";
 /**
  * Echoes the request's, so the server checks the memo key it recorded.
  */

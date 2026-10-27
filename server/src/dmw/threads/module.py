@@ -88,6 +88,7 @@ if TYPE_CHECKING:
         SessionTokens,
         ToolUploadTokens,
     )
+    from dmw.threads.preparation.selector_values import AcceptedInstanceDataReads
     from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
 
 TURN_MARGIN: Final = timedelta(minutes=5)
@@ -193,6 +194,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     change_set_curation: ChangeSetCuration | None = None,
     releases: KnowledgeReleases | None = None,
     release_permission: ReleasePermission | None = None,
+    accepted_instance_data: AcceptedInstanceDataReads | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
     hub_settings = settings.connector_hub
@@ -232,7 +234,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             tool_builder=ToolTurnBuilder(
                 content,
                 selectors,
-                SelectorValueReader(content, source_inputs),
+                SelectorValueReader(content, source_inputs, accepted_instance_data),
                 ToolPreparationPolicy(
                     maximum_inline_input_bytes=settings.tools.maximum_inline_input_bytes,
                     default_tool_timeout_seconds=settings.tools.default_tool_timeout_seconds,
