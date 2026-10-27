@@ -122,7 +122,7 @@ ACCOUNTS_COLLECTION_NAMES: Final = tuple(name for name, _ in _COLLECTION_INDEXES
 
 
 @final
-class AccountsStorage:
+class MongoAccountRecords:
     """The repositories, built without I/O, and the one-time index setup."""
 
     __slots__ = (

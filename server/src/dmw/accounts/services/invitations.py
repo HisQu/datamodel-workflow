@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.invitations import InvitationTerms, InvitedMembership
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.values import DisplayName, EmailAddress
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, PasswordHasher
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -89,7 +89,7 @@ class InvitationService:
     def __init__(  # noqa: PLR0913 - collaborators are injected by keyword
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         access: AccessControl,
         hasher: PasswordHasher,
         policy: PasswordPolicy,

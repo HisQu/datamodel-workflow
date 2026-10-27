@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 
     from dmw.accounts.domain.connectors import DeviceDescription
     from dmw.accounts.domain.permissions import Principal
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, SignatureVerifier
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import UserId
@@ -98,7 +98,7 @@ class ConnectorPairingService:
     def __init__(
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         signatures: SignatureVerifier,
         clock: Clock,
         policy: ConnectorPolicy,

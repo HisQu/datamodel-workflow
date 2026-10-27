@@ -37,7 +37,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.users import User
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -52,7 +52,7 @@ class MemberService:
     def __init__(
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,

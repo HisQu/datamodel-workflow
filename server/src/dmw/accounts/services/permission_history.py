@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.project_settings import ProjectSettingsChange
     from dmw.accounts.domain.projects import CuratorAssignment, ProjectRole
     from dmw.accounts.domain.users import AccountState, User
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.kernel.ids import ProjectId, UserId
@@ -48,7 +48,7 @@ _logger: Final = logging.getLogger(__name__)
 class PermissionHistoryService:
     __slots__ = ("_access", "_clock", "_storage")
 
-    def __init__(self, *, storage: AccountsStorage, access: AccessControl, clock: Clock) -> None:
+    def __init__(self, *, storage: AccountRecords, access: AccessControl, clock: Clock) -> None:
         self._storage = storage
         self._access = access
         self._clock = clock

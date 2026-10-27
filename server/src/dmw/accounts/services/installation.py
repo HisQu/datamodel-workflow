@@ -28,7 +28,7 @@ from dmw.kernel.ids import UserId
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.sessions import Session
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.projects import ProjectService
@@ -48,7 +48,7 @@ class InstallationService:
     def __init__(
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         sessions: SessionService,
         projects: ProjectService,
         history: PermissionHistoryService,

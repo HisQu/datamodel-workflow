@@ -14,7 +14,7 @@ import pytest_asyncio
 from dmw.accounts import PermissionChange, PermissionEvent, ProjectSettings
 from dmw.accounts.domain.identifiers import PermissionEventId
 from dmw.accounts.domain.project_settings import ProjectSettingsChange, project_settings_at
-from dmw.accounts.persistence.storage import AccountsStorage
+from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.kernel.ids import ProjectId
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.support import settings_with_local_configuration
@@ -24,6 +24,8 @@ if TYPE_CHECKING:
     from contextlib import AbstractAsyncContextManager
     from pathlib import Path
 
+    from dmw.accounts.persistence.ports import AccountRecords
+
 pytestmark = pytest.mark.asyncio
 
 NOON: Final = datetime(2026, 10, 28, 12, 0, 0, 125000, tzinfo=UTC)
@@ -31,17 +33,17 @@ NOON: Final = datetime(2026, 10, 28, 12, 0, 0, 125000, tzinfo=UTC)
 
 
 @asynccontextmanager
-async def _mongo(tmp_path: Path) -> AsyncIterator[AccountsStorage]:
+async def _mongo(tmp_path: Path) -> AsyncIterator[AccountRecords]:
     async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
-        yield AccountsStorage(connection)
+        yield MongoAccountRecords(connection)
 
 
 STORES: Final = (pytest.param(_mongo, id="mongo", marks=pytest.mark.mongo_integration),)
 
 
 @pytest_asyncio.fixture(params=STORES)
-async def records(request: pytest.FixtureRequest, tmp_path: Path) -> AsyncIterator[AccountsStorage]:
-    opened: Callable[[Path], AbstractAsyncContextManager[AccountsStorage]] = request.param
+async def records(request: pytest.FixtureRequest, tmp_path: Path) -> AsyncIterator[AccountRecords]:
+    opened: Callable[[Path], AbstractAsyncContextManager[AccountRecords]] = request.param
     async with opened(tmp_path) as stores:
         await stores.ensure_ready()
         yield stores
@@ -68,7 +70,7 @@ def _rule_record(project_id: ProjectId, settings: ProjectSettings, at: datetime)
 
 
 async def test_the_rules_in_force_are_the_last_record_made_by_then_as_the_history_folds(
-    records: AccountsStorage, tmp_path: Path
+    records: AccountRecords, tmp_path: Path
 ) -> None:
     """Read as one record, the rules agree with the fold of the whole history at every
     time: records written out of time order, at the same time and in the future included."""
