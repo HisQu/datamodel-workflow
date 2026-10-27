@@ -579,3 +579,12 @@ data:
 > What blockers or decisions came up, where do we stand, what is the plan?
 
 > With demo i mean a build that works
+
+## Tool auto-approval for development, and the demo defects (27 Oct, morning)
+
+> Can i set tools zo autoapprove for further development please, i don't want such a hold up every time
+
+On the six demo defects (split question, missing search field, stale status, project picker, approval hint, German
+texts):
+
+> These sound like minor issues fixable in the next half hour, can you do that?
