@@ -883,6 +883,58 @@ operations. The engine is decided after it.
 **Delegated (27 Oct).** He leaves the engine choice to the companion, decided on the benchmark.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-search-engine-is-the-companions-call-f31)
 
+**Benchmark (27 Oct, night)** (`.local/search-bench/report.md`, scripts beside it; 72,070 RG
+documents, three trials each, 19 word, abbreviation, AND and accent probes, p95 of common queries):
+
+| Engine | Memory while searching | Common-query p95 | Fuzzy | Phrase, AND/OR | Extra service |
+|---|---|---|---|---|---|
+| SQLite FTS5, v2's adapter as built | 43 MiB | 723 ms | no | engine yes, adapter no | none, in process |
+| MongoDB `$text` | 326 MiB (`mongod`) | 195 ms | no | weak, no general AND | none |
+| MongoDB Search, `$search` + `mongot` | 1,286 MiB (900 of it Java) | 7.5 ms | yes, 1 and 2 | yes, plus highlighting | Java/Lucene `mongot` |
+
+Rare words are fast in all three (1–8 ms). SQLite is slow only on very common terms ("dioc.",
+"cler.", "Johannes"): its query sorts every matching segment by BM25 across the version joins
+(`USE TEMP B-TREE FOR ORDER BY`), which is fixable. Self-managed MongoDB Search and Vector Search
+have been generally available since 1 July 2026 (SSPL). Vector search needs `mongot` and stored
+embeddings, roughly 0.2 GiB of raw vectors per document embedding of the RG, 0.66 GiB per segment.
+Semantics differ: v2's adapter requires every word in one segment, while v1 and both MongoDB
+variants allow AND across a document's subentries.
+
+**Decided by the companion on his delegation (27 Oct, night).**
+- **One search, two engines behind the existing `CorpusSearch` port.** One search operation over
+  all corpora the user may read, or a chosen selection. One typed query parser, independent of
+  the engine, with Simeon's syntax: quoted phrases, `AND`, `OR`, fuzzy `~1`/`~2`, and his parser
+  tests from `7d072dff` as acceptance cases. AND works at document level, across subentries, as in
+  v1.
+- **SQLite FTS5 stays the default.** Native, about 43 MiB, no Java, no extra service, which fits
+  his rule to prefer native, memory-light tools and runs on a plain PC. Its common-term bottleneck
+  gets fixed, with a measured target of p95 at or under 100 ms for the common probes on the RG,
+  rerun with the bench scripts. Phrases, OR and prefix come from FTS5 itself. Fuzzy matching on
+  SQLite is built natively if a tested approach meets the same target; otherwise fuzzy is offered
+  only by the second engine. A search across several corpora merges results with a defined rank
+  fusion and gets its own benchmark.
+- **MongoDB Search as an optional second engine**, switched on per installation, for complete
+  fuzzy matching and, later, vector search. It costs about 0.9 GiB more memory and runs Java, so
+  it's off by default. The setting says so plainly. This is the natural home for Simeon's further
+  search work after this version ships.
+- **Not chosen:** MongoDB `$text`. It has no fuzzy matching, no general AND and no highlighting,
+  so it can't carry Simeon's syntax.
+- **Why this way round.** His "i thought its cheap to do the mongo search thing" is true for
+  money (no fee self-managed) but not for memory: the Java process alone takes about 900 MiB. The
+  default stays light; the fast, complete engine is one switch away.
+
+**Changed by Johannes (27 Oct, night).** The configurability stays, with one change: **MongoDB
+Search (Simeon's version, `$search` with `mongot`) is the default.** An option added to the start
+command selects the light version, SQLite FTS5, instead. Later, other features may join a "light
+operation mode" for DMW, bundled with SQLite's reduced feature set. This is his choice over the
+native, memory-light preference for this one component: the default costs about 0.9 GiB more
+memory and runs Java; the light mode keeps the native path.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#simeons-search-as-the-default-sqlite-as-the-light-mode-f31)
+
+**Added (27 Oct, night).** The search can be switched out later; Simeon handles it, as the expert.
+DMW keeps the engine behind the `CorpusSearch` port so that a later switch stays his decision and
+stays cheap. [His words](sources/johannes-intent-2026-10-27-frontend.md#simeons-search-as-the-default-sqlite-as-the-light-mode-f31)
+
 **Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F32 · The connector: onboarding, a visible state, and cloud models only with permission
@@ -1212,3 +1264,51 @@ components as the canvas. The card title links to the step; Edit is visible with
   first fetch would fail.
 - **Last project administrator:** the role dropdown and **Remove** look usable; the refusal
   only comes from the server (`server/src/dmw/accounts/services/members.py:129-140`). Decided as F12.
+
+## Interpretations given to the orchestrator overnight (27 Oct), for his morning review
+
+He handed over for the night with: ask the companion if something is unclear, "verbatim to come
+back to my initial wording and handling interpretations"
+([his words](sources/johannes-intent-2026-10-27-frontend.md#hand-over-for-the-night-f11-to-f40)).
+The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (I-1 to I-10).
+
+- **I-4, the import at the morning demo.**
+  - **Answered:** the Thread-view version (the lean F16 form in the Thread view's preparation,
+    with "Run Workflow"), because his last word (F34) is "nothing starts in a modal … the modal is
+    gone" and he wanted "the things being done so far" done.
+  - **Interpretation:** "continue on the Import Documents form" means the form itself, not the
+    batch-4 dialog.
+  - **Interpretation:** fall back to the batch-4 dialog only if the move isn't working by morning.
+- **I-5, the split question.**
+  - **From his words:** with the split closed, ask "Open in split view?" with Yes and × (F31);
+    with it open, replace the pane beside the document (F26, F22).
+  - **Interpretation:** F34's "simple modal in case split view replacements are in order" is read
+    as that same question when the split is closed, not as a question before every replacement.
+  - **Our addition, not his:** ask before replacing a pane that holds an unsaved draft.
+- **I-7, versions.**
+  - **Corrected:** the project content gets its own version from 1.0.0 too ("initial version on
+    first project start at 1.0.0 for all things"), alongside items, corpora and Workflows.
+  - **Interpretation:** a prompt change is proposed as minor, with a hint at merge to choose major
+    if it changes what the step does. It is never a patch, since ADR-0028's editorial kind covers
+    only names, descriptions, labels and comments.
+- **F13, "Report a problem…" (asked by the P1 builder).**
+  - **Answered:** (b), not a modal. It becomes a route the workspace opens beside the current
+    page (`/report-a-problem?reference=<id>`), from the "?" menu and from an error's reference
+    link, so the error stays visible while you describe it.
+  - **From his words:** the entry point in the "?" menu and from the error box (F13), and "We can
+    get rid of as many popups as possible that block the usage of the rest of the app" (F34).
+  - **Interpretation:** a title-and-description form is not one of the short decisions he keeps
+    as modals. Because of "I would like not more pages", it appears in no section bar or
+    navigation list; it is only opened from "?" and from the reference.
+- **F23, how a kept memory reaches its review step (asked by P3, ADR-0031 D5).**
+  - **Answered:** `memory` becomes one data kind in ADR-0032 D1's closed set, a reference to
+    one memory; storage stays in `dmw.threads.memories`. P4, which owns ADR-0032, takes the
+    amendment.
+  - **From his words:** inputs and outputs with data types in DMW's vocabulary (F28), "adding
+    that vocabulary for those inherently needed processes" (F23), and "anything with the same
+    input and output type would be then selectable" (F37).
+  - **Interpretation:** each memory proposal gets a small "Keep a memory" Thread, keyed by the
+    memory, whose review step waits, linked both ways with the Thread and step it came from.
+    Open for the morning: whether the keep part should instead run inside the originating Thread
+    ("attached to any step, any thread anywhere").
+

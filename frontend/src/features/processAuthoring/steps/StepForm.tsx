@@ -5,7 +5,7 @@ import type { StepDefinition } from "../../../api/content/authoring/stepDecoders
 import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
-import AskTheAgentDialog from "../agent/AskTheAgentDialog";
+import { useHerePath, useThreadPreparation } from "../../threads/prepare";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import AddToChangeSet from "../draft/AddToChangeSet";
 import type { AuthoringOptions } from "../draft/authoringOptions";
@@ -51,7 +51,8 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
   const [step, setStep] = useState<StepDefinition>(() => base?.definition ?? newStepDefinition("tool"));
   const [prompt, setPrompt] = useState<PromptDraft>(() => (base?.definition.kind === "agent" ? promptDraftOf(base.definition.prompt) : NO_PROMPT));
   const [target] = useState<ItemTarget>(() => ({ itemId: base?.itemId ?? newItemId(), base: base?.reference ?? null }));
-  const [asking, setAsking] = useState(false);
+  const preparation = useThreadPreparation();
+  const here = useHerePath();
   const content = useMemo(() => stepContentOf(step), [step]);
   const { connectSaver, markSaved, requestClose } = useUnsavedDraft({ step, prompt }, closeRef === undefined ? 0 : 1);
   useImperativeHandle(closeRef, () => ({ requestClose }));
@@ -103,7 +104,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
             size="regular"
           />
           <span className="app-text-muted flex-1 text-xs">{t(`authoring.step.kindHints.${step.kind}`)}</span>
-          <AppButton variant="ghost" size="sm" onClick={() => { setAsking(true); }}>
+          <AppButton variant="ghost" size="sm" onClick={() => { preparation.prepare({ kind: "author", projectId, returnTo: here, itemKind: "step", draft: content, name: step.name }); }}>
             {t("authoring.step.withAgent")}
           </AppButton>
         </div>
@@ -146,7 +147,6 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
           notice={<p className={FORM_HELP_TEXT_CLASS}>{t(base === null ? "authoring.step.placeNotice" : "authoring.step.versionNotice")}</p>}
         />
       </div>
-      {asking ? <AskTheAgentDialog projectId={projectId} subject={{ kind: "draft", itemKind: "step", name: step.name, draft: content }} onClose={() => { setAsking(false); }} /> : null}
     </div>
   );
 }

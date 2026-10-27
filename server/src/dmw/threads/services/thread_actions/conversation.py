@@ -27,6 +27,7 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.lifecycles import StepProgressState, TurnEvent, TurnState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import ToolValueOutput, TurnRequestedPayload
+from dmw.threads.preparation.turn_inputs import input_values_not_taken
 from dmw.threads.protocol.turns import (
     AgentSetupKind,
     ProviderContact,
@@ -124,6 +125,7 @@ class Conversation:
         client_key: str,
         actor: UserId,
         agent_setup: AgentSetupKind = AgentSetupKind.EXTEND,
+        input_values: Mapping[str, JsonValue] | None = None,
     ) -> ThreadEntry:
         """A participant's explicit run: a reply, an on-request step, a rerun, or a step
         version ad hoc with chosen input entries (FR-WF-4). `agent_setup` `dmw_only` is
@@ -152,6 +154,8 @@ class Conversation:
             supersedes = _superseded_request(loaded, turn_kind, step_key)
             human_step_key = _human_step_key(loaded, turn_kind, step_key, step)
             if human_step_key is not None:
+                if input_values:
+                    raise input_values_not_taken(step_kind="human")
                 # A human step has no turn: running it again asks the participants again
                 # (threads.md T-7, `done -> in_progress: rerun`).
                 return await self._request_human_step(loaded, human_step_key, key, actor)
@@ -165,6 +169,7 @@ class Conversation:
                 requested_by=actor,
                 step=step,
                 input_entries=input_entries,
+                input_values=input_values,
                 agent_setup=agent_setup,
             )
             draft = await runner.turn_draft(loaded, plan)

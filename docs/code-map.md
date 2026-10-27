@@ -31,6 +31,7 @@ Owner: DMW server.
         - **`git_host/`** Routes of DMW's Git host: hosted sources, the workspace, mirrors and source connections.
         - **`project_content/`** Routes of a project's content: model versions, items, their usage, the ontology and the process graph.
         - **`reviews/`** Routes of review: curator decisions, working together in review, curation and discussions.
+        - **`versions/`** Routes of version labels (ADR-0033, built provisionally, awaiting acceptance).
       - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
       - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. A package of its own, beside the content routes, because the catalogue names the MCP endpoint's tools, whose package imports content route bodies.
@@ -47,6 +48,7 @@ Owner: DMW server.
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
     - **`persistence/`** Project content's app records, the part kept in MongoDB rather than Git: their ports, and adapters over the kernel's `DocumentCollection` port.
     - **`process/`** Process definitions: prompts, label lists, steps and Workflows (workflows.md).
+      - **`declarations/`** Typed inputs and outputs of steps and Workflows (ADR-0032 D2, D3, D7).
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
       - **`graph/`** The process graph: the DMW process vocabulary and the graph of a content version (process-governance.md PG-1, PG-2).
     - **`project/`** A project's content repository: item kinds and their files, item edits and diffs, RDF patches, competency question imports and the check requests of a model version (D-8 to D-13).
@@ -60,8 +62,10 @@ Owner: DMW server.
       - **`process/`** Use cases of process items: reads at exact versions, lifecycles, discovery, the process graph, libraries and their bindings, and item selector resolution (process-governance.md).
       - **`project/`** Reads of a project's content: its repository, item usage, ontology reads, reference vocabularies and term alignment.
       - **`reviews/`** Use cases of reviews: decisions and the merge rule, the inbox, units and marks, presence, review requests, bulk decisions, term candidates and discussions (reviews.md, curation-ui.md).
+      - **`versions/`** Use cases of version labels (ADR-0033, built provisionally, awaiting acceptance).
     - **`term_alignment/`** Term alignment against reference vocabularies (checks.md TA).
     - **`versioning/`** The version store: the port for what project content needs from Git, its pygit2 adapter, repository layout, branch operations and the item-by-item three-way merge (D-1, D-5).
+    - **`versions/`** Versions people can read: semantic version labels and the bumps DMW proposes (ADR-0033).
   - **`data/`** Knowledge data (module D). Specs: docs/components/checks.md (M2) and docs/components/knowledge-data.md (M6). *Owner: D Knowledge data.*
     - **`checks/`** The embedded check engine: shapes, competency question and consistency checks on native libraries, behind the kernel's `CheckEngine` (checks.md).
       - **`shacl/`** The SHACL engines behind the shapes check (checks.md, SHACL engines).
@@ -124,7 +128,7 @@ Owner: Web app.
 - **`serverStatus/`** The top-bar indicator of whether the server is reachable: it polls the server's readiness check (connected, database down, unreachable).
 - **`session/`** The browser session: its state machine and React provider (who is signed in, the CSRF token, permissions).
 - **`shared/`** Non-visual helpers shared across features: formatting, loading, references and IDs, the route table (`routing/`), the state-machine engine, local storage, and the line and field diffs (`diff/`).
-- **`shell/`** The app shell: top bar, section list, sidebar and the split view's side page. Layout primitives for pages are in `ui/layout/`.
+- **`shell/`** The app shell: the one top bar, the sections and each pane's sidebar. `workspace/` is the workspace owner (web-app.md WA-10): it places every page, holds the split view and is the only code that writes layout state. Features import it through `workspace/index.ts`. Layout primitives for pages are in `ui/layout/`.
 - **`theme/`** The theme provider and context, and all CSS: tokens, base styles and the themes.
 - **`ui/`** Reusable presentational components: buttons, content renderers, controls, feedback, form fields and sections (`forms/`), layout primitives, overlays and Tailwind class constants. Which job each one owns, and the lint check that keeps hand-built copies out, is in `../../shared-components.json`.
 

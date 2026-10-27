@@ -237,8 +237,10 @@ Each is how the builders proceed tonight unless the companion corrects it from h
   replace with simple modal in case split view replacements are in order".
 - **I-6 · The sidebar layout choice** (F34) is "a sidebar in each pane" or "only the active pane's
   sidebar".
-- **I-7 · The project content as a whole gets no semantic version.** He: "every item, corpus and
-  Workflow". A prompt change is proposed as minor, and can be lowered to patch.
+- **I-7 · The project content as a whole gets its own semantic version too, from 1.0.0**
+  (corrected by the companion from his words: "We should assign initial version on first project
+  start at 1.0.0 for all things"). A prompt change is proposed as minor, with the hint "major if
+  it changes what the step does"; that reading is ours.
 - **I-8 · A model's unknown context size is saved as a capability override item, reviewed**
   (ADR-0017). He: "saves the answer as a reviewed project setting".
 - **I-9 · Steps and resources are reached from the Workflow view's resources panel** (F36). He:
@@ -255,5 +257,5 @@ Each is how the builders proceed tonight unless the companion corrects it from h
    DMW's own.
 3. **The regest tab (F11):** may Daniel's script run, pinned, as a bridge until the native view
    exists? This needs Daniel's agreement too.
-4. **ADR-0033's two readings (I-7):** no version for the project content as a whole, and prompt
-   changes proposed as minor?
+4. **ADR-0033's reading of prompt changes (I-7):** proposed as minor, with the hint "major if it
+   changes what the step does"? (The content as a whole gets its own version, from his words.)

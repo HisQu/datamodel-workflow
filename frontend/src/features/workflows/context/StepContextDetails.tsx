@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { appPaths } from "../../../shared/routing/appPaths";
 import { limitsText, readName, sizeText } from "./contextText";
 import type { ResourceAccess } from "./resourceAccess";
 import { tokens, type AgentContext, type StepContext, type ToolContext } from "./stepContext";
@@ -46,7 +48,11 @@ function ReadRow({ read }: { read: ResourceAccess }) {
         {t(`workflows.context.access.${read.access}`)}
       </span>
       <span className="app-text-muted">{t(`workflows.context.resources.${read.resource}`)}</span>
-      <span className="app-title font-medium">{readName(read, t)}</span>
+      {read.reference === null ? (
+        <span className="app-title font-medium">{readName(read, t)}</span>
+      ) : (
+        <Link to={appPaths.item(read.reference)} className="app-link font-medium underline">{readName(read, t)}</Link>
+      )}
       <code className="app-text-muted">{`{${read.via}}`}</code>
       {from === null ? null : <span className="app-text-muted">{from}</span>}
       {limits === "" ? null : <span>{limits}</span>}

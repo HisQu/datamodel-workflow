@@ -2,6 +2,7 @@
   "connections": {
     "branch": "Branch",
     "corpus": "Korpus: {{name}}",
+    "details": "Details",
     "empty": "Dieses Projekt hat keine Quellverbindungen.",
     "host": "Host",
     "loading": "Quellverbindungen werden geladen…",
@@ -20,9 +21,14 @@
     },
     "title": "Quellverbindungen",
     "updateNow": "Jetzt aktualisieren",
+    "uploaded": "In DMW hochgeladen",
     "versions": "Quelle bei {{upstream}}, importiert {{imported}}"
   },
-  "corpus": {"label": "Korpus", "latest": "Latest version"},
+  "corpus": {
+    "allHidden": "Alle Korpora sind ausgeblendet. Haken Sie eines an, um seine Dokumente aufzulisten.",
+    "latest": "Neueste Version",
+    "shown": "Korpora in der Liste"
+  },
   "document": {
     "findingLatest": "Neueste Version wird gesucht…",
     "fullText": "Volltext",
@@ -96,6 +102,7 @@
     "openTool": "Werkzeug öffnen",
     "openToolHint": "Sieh nach, wie es arbeitet; „Den Agenten fragen“ auf seiner Seite macht eine neue Version.",
     "openWorkflow": "Workflow öffnen",
+    "otherProject": "Dieser Import wurde in einem anderen Projekt vorbereitet. Wählen Sie dieses Projekt oben, um fortzufahren, oder starten Sie den Import hier neu.",
     "replaceSegmentation": "Segmentierung dieses Korpus ersetzen (segmentiert jedes Dokument neu)",
     "result": {
       "connected": "„{{source}}“ aktualisiert jetzt „{{corpus}}“.",
@@ -136,7 +143,7 @@
     "title": "Dokumente importieren",
     "tool": "Werkzeug: {{name}}",
     "workflow": "Import-Workflow",
-    "workflowHint": "Läuft in einem Thread: Dort prüfst du, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
+    "workflowHint": "Läuft in einem Thread: Dort prüfen Sie, was er gefunden hat, und Kuratierende übernehmen das Ergebnis.",
     "workflowPinned": "Uploads in dieses Korpus führen den Workflow aus, den sein erster Upload gewählt hat, in einem Thread."
   },
   "index": {
@@ -145,7 +152,8 @@
     "noCorpusAskSomeone": "Bitten Sie jemanden, der in diesem Projekt mitarbeitet, Dokumente zu importieren.",
     "noCorpusTitle": "Dieses Projekt hat noch kein Korpus",
     "noProjectAction": "Zu den Projekten",
-    "noProjectTitle": "Wählen Sie zuerst ein Projekt"
+    "noProjectTitle": "Wählen Sie zuerst ein Projekt",
+    "openList": "Dokumentliste öffnen"
   },
   "list": {
     "empty": "Diese Korpusversion enthält keine Dokumente.",
@@ -172,10 +180,7 @@
     "printed": "S. {{page}} (PDF {{pdf}})",
     "range": "{{first}} bis {{last}}"
   },
-  "segment": {
-    "title": "Segment {{segmentPath}}",
-    "wholeDocument": "Ganzes Dokument"
-  },
+  "segment": {"title": "Segment {{segmentPath}}", "wholeDocument": "Ganzes Dokument"},
   "sidebar": {
     "chooseProject": "Wählen Sie ein Projekt, um seine Dokumente zu sehen.",
     "noCorpus": "Dieses Projekt hat noch kein Korpus."

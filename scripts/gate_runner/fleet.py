@@ -75,26 +75,36 @@ class Target:
 # (WSL and Docker included; every fleet run prints it, `Host memory during the gate`), plus the
 # host's eviction floor and a sampling margin; est_min is the measured run time plus a margin.
 # Until a target has a measurement, its ask stays the unmeasured first guess and says so.
+# The database targets count MongoDB Search's mongot beside mongod (capped at the gate's 2 GiB
+# like mongod): 1 GiB added on 27 Oct 2026, from its measured peak in the gate's stack, 0.6 GiB
+# of container memory (0.33 GiB RSS) after 2,000 searches.
 TARGETS: Final = {
     # Only this PC has the capability dmw.gate-local requires; it is the host `just gate` runs on.
     # est_min: 7.3 min measured (dmw-gate-this-pc-db301be9-e680, 26 Oct 2026, a fresh host-cache
-    # snapshot), plus a third for a host shared with other work. ram_gb: unmeasured.
+    # snapshot), plus a third for a host shared with other work. ram_gb: 10.1 GB peak rise measured
+    # (dmw-gate-this-pc-adc801d4-d281, 27 Oct 2026, MongoDB 9.0.4, 8 workers; 179 samples every
+    # 2 s), plus this PC's 4 GB eviction floor, plus 1.9 GB margin (about a fifth of the peak) for
+    # spikes between samples: 16; plus 1 GiB for mongot, which joined the default stack with the
+    # search package (P6: 0.6 GiB measured in the gate's stack, capped at 1 GiB): 17; plus 1 GiB
+    # for mongod's own 3 GiB limit, since its in-memory oplog as mongot's replica set pushed it past
+    # 2 GiB (dmw-gate-56d1202c, OOM-killed, 27 Oct 2026; 6.8 GB peak rise until then): 18.
     "this-pc": Target(
         kind="dmw.gate-local",
         where="this PC",
         cores=8,
-        ram_gb=10,
+        ram_gb=18,
         est_min=10,
         linux=sys.platform != "win32",
     ),
     # A Linux test host with Docker (office-pc). NRESE is deferred: its test runs only where its
     # image already is, and the summary names it as a host constraint where it is not. ram_gb and
-    # est_min: unmeasured (no run yet: the fleet refuses its compose stack on office-pc).
+    # est_min: unmeasured (no run yet: the fleet refuses its compose stack on office-pc); ram_gb
+    # plus mongot.
     "docker-host": Target(
         kind="dmw.gate",
         where="a Linux test host with Docker",
         cores=8,
-        ram_gb=10,
+        ram_gb=11,
         est_min=30,
         requires={"has": ["docker"], "os": "linux"},
         gate_options=("--exchange-if-built",),

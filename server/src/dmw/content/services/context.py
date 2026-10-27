@@ -11,6 +11,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.discovery.index import ProcessIndexes
 from dmw.content.process.graph.cache import ProcessGraphCache
 from dmw.content.services.change_sets.check_result_cache import CheckResultCache
+from dmw.content.services.versions.label_indexes import VersionLabelIndexes
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
-    from dmw.content.search.ports import CorpusSearch
+    from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import CandidateSettings
@@ -64,6 +65,7 @@ class ContentContext:
     check_engine: CheckEngine
     step_catalogue: StepCatalogue
     corpus_search: CorpusSearch
+    corpus_entry_index: CorpusEntryIndex
     maximum_search_query_characters: int
     maximum_listed_items: int
     maximum_edits_per_commit: int
@@ -83,6 +85,8 @@ class ContentContext:
     corpus_import_indexes: CorpusImportIndexes = field(default_factory=CorpusImportIndexes)
     process_indexes: ProcessIndexes = field(default_factory=ProcessIndexes)
     process_graphs: ProcessGraphCache = field(default_factory=ProcessGraphCache)
+    version_labels: VersionLabelIndexes = field(default_factory=VersionLabelIndexes)
+    """Semantic version labels, derived (ADR-0033, built provisionally)."""
 
     async def collection(
         self, collection_id: CollectionId, kind: CollectionKind | None = None

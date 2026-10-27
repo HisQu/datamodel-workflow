@@ -44,6 +44,7 @@ import ThreadsIndexPage from "../features/threads/list/ThreadsIndexPage";
 import BatchVitaPage from "../features/batches/BatchVitaPage";
 import BatchPage from "../features/batches/BatchPage";
 import ThreadPage from "../features/threads/page/ThreadPage";
+import ThreadPreparationPage from "../features/threads/prepare/ThreadPreparationPage";
 import WorkflowPage from "../features/workflows/page/WorkflowPage";
 import WorkflowsIndexPage from "../features/workflows/library/WorkflowsIndexPage";
 import AppShell from "../shell/AppShell";
@@ -102,6 +103,7 @@ export const APP_ROUTES: RouteObject[] = [
               },
               { path: ROUTE_PATTERNS.memories, element: <MemoriesPage />, handle: helpHandle("memories") },
               { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage />, handle: helpHandle("threads") },
+              { path: ROUTE_PATTERNS.threadPreparation, element: <ThreadPreparationPage />, handle: helpHandle("threads") },
               { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
               { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage />, handle: helpHandle("threads") },
               { path: ROUTE_PATTERNS.batch, element: <BatchPage />, handle: helpHandle("batches") },

@@ -27,7 +27,7 @@ async def prepare_entry_index(
     has none indexes it. A failure is logged and never fails the committed import."""
     try:
         await in_worker_thread(
-            lambda: context.corpus_search.index_entries(
+            lambda: context.corpus_entry_index.index_entries(
                 version,
                 lambda: indexed_documents(
                     context.open_store(version.collection_id), version.commit

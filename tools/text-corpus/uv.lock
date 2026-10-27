@@ -330,6 +330,7 @@ dev = [
     { name = "pyrudof", specifier = ">=0.3.29,<0.4" },
     { name = "pytest", specifier = ">=9.1,<10" },
     { name = "pytest-asyncio", specifier = ">=1.4,<2" },
+    { name = "pytest-xdist", specifier = ">=3.8,<4" },
     { name = "ruff", specifier = ">=0.17,<0.18" },
 ]
 

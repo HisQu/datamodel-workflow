@@ -1,0 +1,154 @@
+"""Declared inputs and outputs in `dmw-process@1` (ADR-0032 D6; built provisionally,
+awaiting acceptance). Pure.
+
+A step or Workflow version `wfdesc:hasInput` each input and `wfdesc:hasOutput` each output.
+Each is a `dmwp:Port` (a `p-plan:Variable`) typed `wfdesc:Input` or `wfdesc:Output`, with
+its `dmwp:key`, a `dmwp:dataKind` for each kind, `dmwp:required` and `dmwp:defaultValue`
+for an input, and `dmwp:destination` for a Workflow input. An input or output has the IRI
+of the port of its name (`<version>/inputs/<name>`, `<version>/outputs/<name>`, a
+Workflow's `<version>/exports/<name>`), so a slot's port and its input are one node.
+Binding inputs are not `p-plan:hasInputVar`: that stays a slot's, whose required ones a
+Workflow must wire (PG-3).
+
+What a version says alone is written with it (`item_triples.py`); what needs its pins
+resolved, a tool step's parameters and tool outputs, a Workflow's derived inputs and its
+exports' kinds, is written with the content version (`process_graph.py`).
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.process.declarations.model import WorkflowInputDeclaration
+from dmw.content.process.declarations.step_declarations import step_declarations
+from dmw.content.process.declarations.workflow_declarations import workflow_declarations
+from dmw.content.process.flattening import flatten_workflow
+from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.steps import StepContent
+from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.tools import ToolContent
+from dmw.content.process.workflows import WorkflowContent
+from dmw.kernel.errors import DmwError
+from dmw.kernel.json_forms import compact_json_text
+from dmw.kernel.rdf import Literal
+from dmw.kernel.rdf_vocabularies import P_PLAN, RDF_TYPE, WFDESC, XSD_BOOLEAN
+from dmw.kernel.refs import VersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+
+    from dmw.content.domain.project_items import ProcessItemVersion
+    from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
+    from dmw.content.process.flattening import DefinitionReader
+    from dmw.content.process.steps import StepDefinition
+    from dmw.content.process.tools import ToolInterface
+    from dmw.content.process.value_kinds import DataKind
+    from dmw.kernel.instance_iris import InstanceIris
+    from dmw.kernel.rdf import Iri
+
+type Statement = tuple[Iri, Iri, Iri | Literal]
+
+_TRUE: Final = Literal("true", XSD_BOOLEAN)
+_FALSE: Final = Literal("false", XSD_BOOLEAN)
+
+
+def declaration_statements(
+    subject: Iri,
+    inputs: Iterable[InputDeclaration],
+    outputs: Iterable[OutputDeclaration],
+    *,
+    outputs_are_exports: bool = False,
+) -> Iterator[Statement]:
+    """The statements of these inputs and outputs of the version `subject`."""
+    for declaration in inputs:
+        port = subject.child("inputs", declaration.name)
+        yield subject, WFDESC["hasInput"], port
+        yield from _port(port, declaration.name, WFDESC["Input"], declaration.kinds)
+        yield port, DMWP.term("required"), _TRUE if declaration.required else _FALSE
+        if declaration.default is not None:
+            text = compact_json_text(declaration.default, sort_keys=True)
+            yield port, DMWP.term("defaultValue"), Literal(text)
+        if isinstance(declaration, WorkflowInputDeclaration):
+            yield port, DMWP.term("destination"), Literal(declaration.destination)
+    for output in outputs:
+        port = subject.child("exports" if outputs_are_exports else "outputs", output.name)
+        yield subject, WFDESC["hasOutput"], port
+        yield from _port(port, output.name, WFDESC["Output"], (output.kind,))
+
+
+def pinned_declaration_statements(
+    versions: Iterable[ProcessItemVersion], iris: InstanceIris
+) -> Iterator[Statement]:
+    """What the steps and Workflows among `versions` declare once their pins resolve among
+    them: a tool step's parameters and tool outputs, a Workflow's derived inputs and its
+    exports' kinds. `versions`: a content version's items and its libraries' (PG-5).
+    Built-in tools are not among them, so a built-in tool step's parameters are left out."""
+    contents = {version.reference: version.content for version in versions}
+    read = contents.get
+    for reference, content in contents.items():
+        subject = iris.item_version(reference)
+        if isinstance(content, StepContent):
+            yield from _pinned_step(subject, content.definition, read)
+        elif isinstance(content, WorkflowContent):
+            yield from _pinned_workflow(subject, reference, content, read, len(contents))
+
+
+def _port(port: Iri, name: str, direction: Iri, kinds: Iterable[DataKind]) -> Iterator[Statement]:
+    for class_ in (DMWP.term("Port"), P_PLAN["Variable"], direction):
+        yield port, RDF_TYPE, class_
+    yield port, DMWP.term("key"), Literal(name)
+    for kind in kinds:
+        yield port, DMWP.term("dataKind"), Literal(kind.value)
+
+
+def _pinned_step(
+    subject: Iri, definition: StepDefinition, read: DefinitionReader
+) -> Iterator[Statement]:
+    tool = _item_tool(definition, read)
+    if tool is None:
+        return
+    alone = step_declarations(definition, None)
+    full = step_declarations(definition, tool)
+    known_inputs = {item.name for item in alone.inputs}
+    known_outputs = {item.name for item in alone.outputs}
+    yield from declaration_statements(
+        subject,
+        (item for item in full.inputs if item.name not in known_inputs),
+        (item for item in full.outputs if item.name not in known_outputs),
+    )
+
+
+def _pinned_workflow(
+    subject: Iri,
+    reference: VersionRef,
+    workflow: WorkflowContent,
+    read: DefinitionReader,
+    maximum_depth: int,
+) -> Iterator[Statement]:
+    try:
+        # Deeper than there are versions only through a cycle, which flattening refuses.
+        flat = flatten_workflow(reference, read, maximum_depth=maximum_depth)
+    except DmwError:
+        return
+    steps = {
+        step.key: step_declarations(step.definition, _item_tool(step.definition, read))
+        for step in flat.steps
+    }
+    declarations = workflow_declarations(workflow, flat, steps, read)
+    yield from declaration_statements(
+        subject,
+        declarations.inputs if declarations.inputs_derived else (),
+        declarations.outputs,
+        outputs_are_exports=True,
+    )
+
+
+def _item_tool(definition: StepDefinition, read: DefinitionReader) -> ToolInterface | None:
+    """A tool step's item tool among the versions; `None` for other steps and built-ins."""
+    if not isinstance(definition, ToolStepDefinition):
+        return None
+    reference = definition.tool_reference
+    if not isinstance(reference, VersionRef):
+        return None
+    content = read(reference)
+    return content.interface() if isinstance(content, ToolContent) else None

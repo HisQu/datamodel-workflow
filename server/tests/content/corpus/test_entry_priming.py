@@ -18,6 +18,8 @@ from dmw.content.public.corpus import (
     SourceVersionChange,
 )
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
+from dmw.content.search.sqlite_entry_index import SqliteEntryIndex
+from dmw.content.search.sqlite_files import CorpusIndexFiles
 from dmw.data import build_check_engine
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId, ProjectId, UserId
@@ -32,7 +34,7 @@ if TYPE_CHECKING:
 
     from dmw.content import ContentModule
     from dmw.content.domain.documents import DocumentListing
-    from dmw.content.search.ports import IndexedDocument, SearchMatch
+    from dmw.content.search.ports import IndexedDocument
     from dmw.kernel.config import DmwSettings
     from dmw.kernel.refs import CollectionVersionRef
 
@@ -41,10 +43,10 @@ ACTOR = UserId.generate()
 
 @final
 class UnwritableEntrySummaries:
-    """`CorpusSearch` whose import-time priming fails; selection still works."""
+    """`CorpusEntryIndex` whose import-time priming fails; selection still works."""
 
-    def __init__(self, search: SqliteCorpusSearch) -> None:
-        self._search = search
+    def __init__(self, entries: SqliteEntryIndex) -> None:
+        self._entries = entries
 
     def index_entries(
         self,
@@ -64,21 +66,8 @@ class UnwritableEntrySummaries:
         offset: int,
         limit: int,
     ) -> DocumentListing:
-        return self._search.search_entries(
+        return self._entries.search_entries(
             corpus_version, documents, query=query, offset=offset, limit=limit
-        )
-
-    def search(
-        self,
-        corpus_version: CollectionVersionRef,
-        documents: Callable[[], Sequence[IndexedDocument]],
-        *,
-        terms: Sequence[str],
-        segment_type: str | None,
-        limit: int,
-    ) -> list[SearchMatch]:
-        return self._search.search(
-            corpus_version, documents, terms=terms, segment_type=segment_type, limit=limit
         )
 
 
@@ -89,6 +78,7 @@ async def test_a_failed_priming_neither_fails_a_merge_nor_skips_its_import_liste
     # Spec C7: the merge is committed before priming; the source is still marked imported.
     check_engine = build_check_engine(settings.data.checks)
     check_engine.start()
+    files = CorpusIndexFiles(settings.content.search_index_directory)
     try:
         content = build_content_module_from_parts(
             settings.content,
@@ -96,9 +86,8 @@ async def test_a_failed_priming_neither_fails_a_merge_nor_skips_its_import_liste
             records=InMemoryContentRecords(),
             check_engine=check_engine,
             step_catalogue=ThreadsStepCatalogue(),
-            corpus_search=UnwritableEntrySummaries(
-                SqliteCorpusSearch(settings.content.search_index_directory)
-            ),
+            corpus_search=SqliteCorpusSearch(files),
+            corpus_entry_index=UnwritableEntrySummaries(SqliteEntryIndex(files)),
             iri_base=settings.data.identifiers.iri_base,
             project_curators=FixedProjectCurators(),
             now=lambda: datetime.now(UTC),

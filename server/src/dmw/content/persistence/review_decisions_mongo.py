@@ -22,8 +22,8 @@ from dmw.content.reviews.model import (
     ReviewDecision,
     ReviewDecisionId,
     ReviewDecisionKind,
-    VersionBump,
 )
+from dmw.content.versions.semantic_versions import VersionBump
 from dmw.kernel.ids import ChangeSetId, ItemId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -60,6 +60,8 @@ class _AcknowledgementDocument(StoredDocument):
 class _ReleaseDocument(StoredDocument):
     note: str
     version_bump: VersionBump | None
+    item_bumps: dict[str, VersionBump] = Field(default_factory=dict)
+    """By item ID; absent in decisions recorded before ADR-0033's labels."""
 
 
 class _DecisionDocument(StoredDocument):
@@ -148,7 +150,13 @@ def _document(decision: ReviewDecision) -> _DecisionDocument:
         at=decision.at,
         reviewer_grants=decision.reviewer_grants,
         release=(
-            _ReleaseDocument(note=decision.release.note, version_bump=decision.release.version_bump)
+            _ReleaseDocument(
+                note=decision.release.note,
+                version_bump=decision.release.version_bump,
+                item_bumps={
+                    str(item_id): bump for item_id, bump in decision.release.item_bumps.items()
+                },
+            )
             if decision.release is not None
             else None
         ),
@@ -197,7 +205,14 @@ def _decision(document: Document) -> ReviewDecision:
         at=stored.at,
         reviewer_grants=stored.reviewer_grants,
         release=(
-            ReleaseNote(note=stored.release.note, version_bump=stored.release.version_bump)
+            ReleaseNote(
+                note=stored.release.note,
+                version_bump=stored.release.version_bump,
+                item_bumps={
+                    ItemId.parse(item_id): bump
+                    for item_id, bump in stored.release.item_bumps.items()
+                },
+            )
             if stored.release is not None
             else None
         ),

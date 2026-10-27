@@ -107,8 +107,8 @@ function agentStepContext(step: AgentStepDefinition, bindings: Readonly<Record<s
   });
   const tools = offeredTools(step, sources.dmwTools);
   const sessionRead: ResourceAccess[] =
-    step.session.mode === "thread" ? [{ resource: "thread_history", name: "session", access: "session", via: "session", limits: [], size: null, from: null }] : [];
-  const toolReads = tools.filter((tool) => !tool.writes).map((tool): ResourceAccess => ({ resource: tool.resource, name: tool.name, access: "search", via: tool.name, limits: [], size: null, from: null }));
+    step.session.mode === "thread" ? [{ resource: "thread_history", name: "session", access: "session", via: "session", limits: [], size: null, from: null, reference: null }] : [];
+  const toolReads = tools.filter((tool) => !tool.writes).map((tool): ResourceAccess => ({ resource: tool.resource, name: tool.name, access: "search", via: tool.name, limits: [], size: null, from: null, reference: null }));
   const sections = text === null ? [] : promptSections(text);
   const promptTokens = tokens(sections.reduce((sum, section) => sum + section.characters, 0));
   const wholeBytes = placeholders.flatMap((placeholder) => placeholder.reads).reduce((sum, read) => sum + (read.access === "whole" && read.size?.bytes != null ? read.size.bytes : 0), 0);
@@ -117,8 +117,8 @@ function agentStepContext(step: AgentStepDefinition, bindings: Readonly<Record<s
   return {
     reads: [...placeholders.flatMap((placeholder) => placeholder.reads), ...sessionRead, ...toolReads],
     writes: [
-      { resource: step.output.kind === "change_set" ? "change_sets" : "step_output", name: step.output.kind, access: "whole", via: "output", limits: [], size: null, from: null },
-      ...tools.filter((tool) => tool.writes).map((tool): ResourceAccess => ({ resource: tool.resource, name: tool.name, access: "search", via: tool.name, limits: [], size: null, from: null })),
+      { resource: step.output.kind === "change_set" ? "change_sets" : "step_output", name: step.output.kind, access: "whole", via: "output", limits: [], size: null, from: null, reference: null },
+      ...tools.filter((tool) => tool.writes).map((tool): ResourceAccess => ({ resource: tool.resource, name: tool.name, access: "search", via: tool.name, limits: [], size: null, from: null, reference: null })),
     ],
     agent: {
       sections,
@@ -141,7 +141,7 @@ function toolStepContext(step: ToolStepDefinition, bindings: Readonly<Record<str
   const facts = sources.tools.get(step.tool) ?? null;
   return {
     reads: Object.entries(step.inputs).flatMap(([name, source]) => sourceAccess(name, source, source.source === "input" ? bindings[source.input] : undefined, sources)),
-    writes: step.propose === null ? [{ resource: "step_output", name: "outputs", access: "whole", via: "output", limits: [], size: null, from: null }] : [{ resource: "change_sets", name: "propose", access: "whole", via: "propose", limits: [], size: null, from: null }],
+    writes: step.propose === null ? [{ resource: "step_output", name: "outputs", access: "whole", via: "output", limits: [], size: null, from: null, reference: null }] : [{ resource: "change_sets", name: "propose", access: "whole", via: "propose", limits: [], size: null, from: null, reference: null }],
     agent: null,
     tool: {
       tool: facts?.name ?? step.tool,

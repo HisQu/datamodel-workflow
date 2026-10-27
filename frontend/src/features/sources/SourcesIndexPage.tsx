@@ -1,24 +1,36 @@
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { appPaths } from "../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
+import { usePaneSidebar } from "../../shell/workspace";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
 import SourceConnections from "./connections/SourceConnections";
-import ImportDialog from "./import/ImportDialog";
+import { useImportPreparation } from "./import/useImportPreparation";
 
 /**
  * `/documents` with no document open: says what to do next (UX-3) and lists the connected
- * sources. `/documents/import` is the same page with the import dialog open (web-app.md WA-9).
+ * sources. `/documents/import` is the same page with the import's preparation opened beside
+ * it (web-app.md WA-12).
  */
 export default function SourcesIndexPage({ importing = false }: { importing?: boolean }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const projects = useProjects();
   const { corpora, selectedCorpus } = useCorpusSelection();
   const mayImport = chosenProjectPermits(projects, "propose_change");
-  const [connectionsRevision, setConnectionsRevision] = useState(0);
+  const sidebar = usePaneSidebar();
+  const startImport = useImportPreparation();
+  // Once per visit of the address, as soon as the project allows it.
+  const importOpened = useRef(false);
+  useEffect(() => {
+    if (!importing) {
+      importOpened.current = false;
+    } else if (startImport !== null && !importOpened.current) {
+      importOpened.current = true;
+      startImport();
+    }
+  }, [importing, startImport]);
 
   let nextStep;
   if (projects.selectedProjectId === null) {
@@ -30,15 +42,23 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
   } else if (corpora?.status === "loaded" && selectedCorpus === null) {
     nextStep = (
       <StatusMessage tone="info" title={t("sources.index.noCorpusTitle")}>
-        {mayImport ? (
-          <Link to={appPaths.sourcesImport()} className="app-link underline">{t("sources.index.noCorpusAction")}</Link>
+        {startImport !== null ? (
+          <button type="button" className="app-link underline" onClick={startImport}>{t("sources.index.noCorpusAction")}</button>
         ) : (
           <p>{t("sources.index.noCorpusAskSomeone")}</p>
         )}
       </StatusMessage>
     );
   } else {
-    nextStep = <p className="app-text-muted text-sm">{t("sources.index.intro")}</p>;
+    // F24: with the document list closed, the hint opens it.
+    nextStep = (
+      <p className="app-text-muted text-sm">
+        {t("sources.index.intro")}
+        {sidebar === null || sidebar.isOpen ? null : (
+          <> <button type="button" className="app-link underline" onClick={sidebar.open}>{t("sources.index.openList")}</button></>
+        )}
+      </p>
+    );
   }
 
   return (
@@ -46,12 +66,9 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
       <h2 className="app-title text-xl font-bold">{t("sections.sources")}</h2>
       {nextStep}
       {projects.selectedProjectId === null ? null : (
-        <SourceConnections key={`${projects.selectedProjectId}/${connectionsRevision}`} projectId={projects.selectedProjectId} mayUpdate={mayImport}
+        <SourceConnections key={projects.selectedProjectId} projectId={projects.selectedProjectId} mayUpdate={mayImport}
           corpusNames={new Map(corpora?.status === "loaded" ? corpora.value.map((corpus) => [corpus.corpusId, corpus.name]) : [])} />
       )}
-      {importing ? (
-        <ImportDialog onClose={() => { void navigate(appPaths.sources()); }} onImported={() => { setConnectionsRevision((value) => value + 1); }} />
-      ) : null}
     </div>
   );
 }

@@ -99,7 +99,8 @@ _UNFINISHED_STATES: Final = (
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ThreadsModule:
     """Everything other code may ask of Threads. Call `recover` once at startup, after
-    `ensure_storage_ready`, and `maintenance.sweep` every few seconds."""
+    `ensure_storage_ready`, `maintenance.sweep` every few seconds, and `shut_down` once
+    the sweeps have stopped, before the database closes."""
 
     settings: ThreadsSettings
     storage: ThreadsStorage
@@ -153,6 +154,12 @@ class ThreadsModule:
         for thread in await storage.threads.list_not_closed():
             await self.runner.advance(thread.thread_id)
         await self.batches.scheduler.sweep()
+
+    async def shut_down(self) -> None:
+        """Close the connector connections, then let the work batch rounds left in the
+        background finish, so that none of it meets a closed database."""
+        await self.connector_hub.shut_down()
+        await self.batches.background.wait()
 
 
 def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword

@@ -40,6 +40,7 @@ async def world(threads_settings: DmwSettings) -> AsyncIterator[World]:
             try:
                 yield built
             finally:
+                await built.threads.shut_down()
                 await built.check_engine.stop()
     finally:
         drop_test_database(threads_settings)
@@ -59,6 +60,7 @@ async def processes_world(tmp_path: Path) -> AsyncIterator[World]:
             try:
                 yield built
             finally:
+                await built.threads.shut_down()
                 await built.check_engine.stop()
     finally:
         drop_test_database(settings)

@@ -45,12 +45,16 @@ export interface ResourceAccess {
   readonly size: ResourceSize | null;
   /** For `step_input`: the step and part it comes from. */
   readonly from: OutputPartReference | null;
+  /** The exact item version read, which its name links to; `null` where none is known. */
+  readonly reference: string | null;
 }
 
 /** What the reads resolve against, by the selector target's key (`targetKey`). */
 export interface ReadSources {
   readonly artifacts: ReadonlyMap<string, { readonly name: string; readonly facts: ArtifactFacts | null }>;
   readonly namedItems: ReadonlyMap<string, string>;
+  /** The exact version of each artifact and named item, by the same key. */
+  readonly itemReferences: ReadonlyMap<string, string>;
   readonly vocabularies: readonly BoundVocabulary[];
   /** Items of each kind at the latest content version. */
   readonly itemCounts: ReadonlyMap<string, number>;
@@ -63,13 +67,13 @@ const NO_SIZE = null;
 /** The reads of one placeholder or tool input. */
 export function sourceAccess(via: string, source: PlaceholderSource, binding: OutputPartReference | undefined, sources: ReadSources): ResourceAccess[] {
   if (source.source === "input") {
-    return [{ resource: "earlier_step", name: source.input, access: "step_input", via, limits: [], size: NO_SIZE, from: binding ?? null }];
+    return [{ resource: "earlier_step", name: source.input, access: "step_input", via, limits: [], size: NO_SIZE, from: binding ?? null, reference: null }];
   }
   return selectorAccess(via, source.selector, sources);
 }
 
 function selectorAccess(via: string, selector: Selector, sources: ReadSources): ResourceAccess[] {
-  const access = (resource: ResourceKind, name: string, mode: AccessMode, limits: LimitFact[], size: ResourceSize | null): ResourceAccess => ({
+  const access = (resource: ResourceKind, name: string, mode: AccessMode, limits: LimitFact[], size: ResourceSize | null, reference: string | null = null): ResourceAccess => ({
     resource,
     name,
     access: mode,
@@ -77,6 +81,7 @@ function selectorAccess(via: string, selector: Selector, sources: ReadSources): 
     limits,
     size,
     from: null,
+    reference,
   });
   switch (selector.kind) {
     case "earlier_results":
@@ -122,7 +127,7 @@ function selectorAccess(via: string, selector: Selector, sources: ReadSources): 
         access("label_list", sources.namedItems.get(key) ?? key, "whole", [
           { key: "include_guidelines", value: String(selector.include_guidelines) },
           { key: "include_examples", value: selector.include_examples },
-        ], NO_SIZE),
+        ], NO_SIZE, sources.itemReferences.get(key) ?? null),
       ];
     }
     case "item":
@@ -138,7 +143,7 @@ function itemAccess(via: string, item: ItemSelector, sources: ReadSources): Reso
   const key = sources.keyOf(item);
   const artifact = sources.artifacts.get(key);
   if (artifact === undefined) {
-    return [{ resource: "artifact", name: sources.namedItems.get(key) ?? key, access: "whole", via, limits: [], size: NO_SIZE, from: null }];
+    return [{ resource: "artifact", name: sources.namedItems.get(key) ?? key, access: "whole", via, limits: [], size: NO_SIZE, from: null, reference: sources.itemReferences.get(key) ?? null }];
   }
   const descriptor: ResourceAccess = {
     resource: "artifact",
@@ -148,6 +153,7 @@ function itemAccess(via: string, item: ItemSelector, sources: ReadSources): Reso
     limits: [],
     size: artifact.facts === null ? NO_SIZE : { items: null, bytes: artifact.facts.bytes, terms: null },
     from: null,
+    reference: sources.itemReferences.get(key) ?? null,
   };
   const files = (artifact.facts?.workspaceFiles ?? []).map((file): ResourceAccess => {
     const bound = sources.vocabularies.find((vocabulary) => vocabulary.name === file.name);
@@ -159,6 +165,7 @@ function itemAccess(via: string, item: ItemSelector, sources: ReadSources): Reso
       limits: [{ key: "path", value: file.path }],
       size: bound === undefined ? NO_SIZE : { items: null, bytes: null, terms: bound.terms },
       from: null,
+      reference: null,
     };
   });
   return [descriptor, ...files];

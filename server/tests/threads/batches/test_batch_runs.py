@@ -73,7 +73,7 @@ async def test_at_most_concurrency_items_run_and_a_finished_one_frees_a_slot(
         assert batch.unit_count == 4
         await world.threads.batches.controls.start(batch.batch_id, world.host)
         await socket.wait_for("turn.start", count=2)
-        await settle()
+        await settle(world, socket)
         assert len(started_turn_ids(socket)) == 2, "the third waits for a slot"
         view = await world.threads.batches.reads.view(batch.batch_id)
         assert view.progress.counts.of(BatchItemState.RUNNING) == 2
@@ -82,13 +82,13 @@ async def test_at_most_concurrency_items_run_and_a_finished_one_frees_a_slot(
         first, second = started_turn_ids(socket)
         await finish(socket, first)
         await socket.wait_for("turn.start", count=3)
-        await settle()
+        await settle(world, socket)
         assert len(started_turn_ids(socket)) == 3
         for turn_id in started_turn_ids(socket)[1:]:
             await finish(socket, turn_id)
         await socket.wait_for("turn.start", count=4)
         await finish(socket, started_turn_ids(socket)[3])
-        await settle()
+        await settle(world, socket)
 
     assert await _state(world.threads, batch.batch_id) is BatchState.COMPLETED
     view = await world.threads.batches.reads.view(batch.batch_id)
@@ -112,7 +112,7 @@ async def test_a_server_restart_mid_batch_repeats_no_turn(world: World) -> None:
         running = started_turn_ids(socket)[1:]
         for turn_id in running:
             socket.push("turn.accepted", {"turn_id": turn_id, "attempt": 1})
-        await settle()
+        await settle(world, socket)
     sent_before = started_turn_ids(socket)
 
     # The server stops and starts again; the connector kept running its two turns.
@@ -129,7 +129,7 @@ async def test_a_server_restart_mid_batch_repeats_no_turn(world: World) -> None:
             await finish(socket, turn_id)
         await socket.wait_for("turn.start", count=1)
         await finish(socket, started_turn_ids(socket)[0])
-        await settle()
+        await settle(world, socket)
     sent_after = started_turn_ids(socket)
 
     assert not set(sent_before) & set(sent_after), "no turn was sent again after the restart"
@@ -187,7 +187,7 @@ async def test_an_offline_connector_pauses_the_batch_and_its_return_resumes_it(
         await socket.wait_for("turn.start", count=2)
         in_flight = started_turn_ids(socket)[1]
         socket.push("turn.accepted", {"turn_id": in_flight, "attempt": 1})
-        await settle()
+        await settle(world, socket)
     before = started_turn_ids(socket)
 
     # The PC sleeps past the host grace: the batch pauses and its live Threads are saved.
@@ -218,7 +218,7 @@ async def test_an_offline_connector_pauses_the_batch_and_its_return_resumes_it(
         await finish(socket, in_flight)
         await socket.wait_for("turn.start", count=1)
         await finish(socket, started_turn_ids(socket)[0])
-        await settle()
+        await settle(world, socket)
     after = started_turn_ids(socket)
 
     assert in_flight not in after, "the turn in flight is never sent again"
@@ -239,7 +239,7 @@ async def test_a_failed_item_is_not_repeated_until_it_is_retried_as_a_new_attemp
         done, interrupted = started_turn_ids(socket)
         await finish(socket, done)
         await finish(socket, interrupted, outcome="failed", contact="possible")
-        await settle()
+        await settle(world, socket)
         assert await _state(world.threads, batch.batch_id) is BatchState.FAILED
         assert len(started_turn_ids(socket)) == 2, "a possibly paid call is not repeated"
         failed = next(
@@ -258,7 +258,7 @@ async def test_a_failed_item_is_not_repeated_until_it_is_retried_as_a_new_attemp
         third = started_turns(socket)[2]
         assert third["thread_id"] != str(failed.thread_id), "a new attempt is a new Thread"
         await finish(socket, str(third["turn_id"]))
-        await settle()
+        await settle(world, socket)
 
     assert await _state(world.threads, batch.batch_id) is BatchState.COMPLETED
     item = await world.threads.batches.storage.items.find(failed.key)
@@ -287,7 +287,7 @@ async def test_chunked_change_sets_group_the_annotations_of_finished_items(
         await socket.wait_for("turn.start", count=3)
         for start in started_turns(socket):
             await annotate_and_finish(world, socket, start)
-        await settle()
+        await settle(world, socket)
 
     assert await _state(world.threads, batch.batch_id) is BatchState.COMPLETED
     chunks = await world.threads.batches.storage.chunks.of_batch(batch.batch_id)
@@ -330,7 +330,7 @@ async def test_skipping_for_review_at_the_end_also_skips_an_optional_step_that_w
         await socket.wait_for("turn.start")
         for start in started_turns(socket):
             await annotate_and_finish(world, socket, start)
-        await settle()
+        await settle(world, socket)
 
     assert await _state(world.threads, batch.batch_id) is BatchState.COMPLETED
     (item,) = await world.threads.batches.storage.items.all_of(batch.batch_id)
@@ -371,7 +371,7 @@ async def test_human_steps_wait_in_the_queue_or_are_skipped_for_review_at_the_en
         await socket.wait_for("turn.start", count=2)
         for start in started_turns(socket):
             await annotate_and_finish(world, socket, start)
-        await settle()
+        await settle(world, socket)
 
     assert await _state(world.threads, skipped.batch_id) is BatchState.COMPLETED
     (skipped_item,) = await world.threads.batches.storage.items.all_of(skipped.batch_id)
@@ -399,7 +399,7 @@ async def test_human_steps_wait_in_the_queue_or_are_skipped_for_review_at_the_en
         client_key="review",
         actor=world.host,
     )
-    await settle()
+    await settle(world)
     assert await _state(world.threads, queued.batch_id) is BatchState.COMPLETED
 
 
@@ -419,7 +419,7 @@ async def test_three_failures_in_a_row_pause_the_batch_and_start_nothing_more(
                 contact="none",
                 code="agent_failed",
             )
-        await settle()
+        await settle(world, socket)
         view = await world.threads.batches.reads.view(batch.batch_id)
         assert (view.batch.state, view.batch.pause_reason) == (
             BatchState.PAUSED,
@@ -431,7 +431,7 @@ async def test_three_failures_in_a_row_pause_the_batch_and_start_nothing_more(
         await world.threads.batches.controls.resume(batch.batch_id, world.host)
         await socket.wait_for("turn.start", count=4)
         await finish(socket, started_turn_ids(socket)[-1])
-        await settle()
+        await settle(world, socket)
         resumed = await world.threads.batches.reads.batch(batch.batch_id)
         assert resumed.consecutive_failures == 0, "a done item ends the run of failures"
 
@@ -449,7 +449,7 @@ async def test_a_batch_survives_days_offline_and_repeats_no_paid_call(world: Wor
         await socket.wait_for("turn.start", count=2)
         in_flight = started_turn_ids(socket)[1]
         socket.push("turn.accepted", {"turn_id": in_flight, "attempt": 1})
-        await settle()
+        await settle(world, socket)
     before = started_turn_ids(socket)
 
     for _day in range(2):
@@ -474,12 +474,12 @@ async def test_a_batch_survives_days_offline_and_repeats_no_paid_call(world: Wor
         await world.threads.batches.scheduler.sweep()
         await socket.wait_for("turn.start", count=1)
         await finish(socket, started_turn_ids(socket)[0])
-        await settle()
+        await settle(world, socket)
         assert await _state(world.threads, batch.batch_id) is BatchState.FAILED
         await world.threads.batches.controls.retry_item(batch.batch_id, lost.key.index, world.host)
         await socket.wait_for("turn.start", count=2)
         await finish(socket, started_turn_ids(socket)[1])
-        await settle()
+        await settle(world, socket)
     after = started_turn_ids(socket)
 
     assert in_flight not in after, "the call that may have been paid is never sent again"
@@ -510,7 +510,7 @@ async def test_a_spent_route_budget_holds_the_batch_and_fails_nothing(world: Wor
     async with connected(world) as socket:
         batch = await planned_batch(world, version, concurrency=2)
         await world.threads.batches.controls.start(batch.batch_id, world.host)
-        await settle()
+        await settle(world, socket)
         view = await world.threads.batches.reads.view(batch.batch_id)
         assert (view.batch.state, view.held, view.held_until) == (
             BatchState.RUNNING,
@@ -525,5 +525,5 @@ async def test_a_spent_route_budget_holds_the_batch_and_fails_nothing(world: Wor
         await socket.wait_for("turn.start", count=2)
         for turn_id in started_turn_ids(socket):
             await finish(socket, turn_id)
-        await settle()
+        await settle(world, socket)
     assert await _state(world.threads, batch.batch_id) is BatchState.COMPLETED

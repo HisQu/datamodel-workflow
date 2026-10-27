@@ -5,7 +5,7 @@
 
 [[files]]
 path = "scripts/local_setup.py"
-lines = 591
+lines = 577
 reason = "The local setup command line with every subcommand; split by subcommand when next changed."
 
 [[files]]

@@ -14,20 +14,23 @@ can't run slash skills runs it.
 ## 1. Package checks
 
 Start a disposable MongoDB that your task owns, and point the checks at it. A database
-that merely answers on some port is not yours: never reuse one. The image is the one
-`versions.toml` pins; Docker picks a free loopback port. Like `just gate`, keep its data
-in memory (`--tmpfs`): on a Docker Desktop disk every index build waits for fsync, which
-makes the MongoDB tests many times slower.
+that merely answers on some port is not yours: never reuse one. It is the stack `just gate`
+starts: mongod as a single-node replica set with MongoDB Search's mongot beside it, the
+images `versions.toml` pins, on their own network, with data and index in memory (on a
+Docker Desktop disk every index build waits for fsync, which makes the MongoDB tests many
+times slower). Docker picks mongod's loopback port; mongot gets none. Without mongot the
+search tests skip, and a skipped `mongo_integration` test fails the gate.
 
 ```sh
 name="dmw-verify-<your task>"
-image=$(python scripts/pinned_versions.py image mongo)
-docker run --rm -d --name "$name" --label dmw.owner="<your task>" --memory 1g --cpus 1 \
-  --tmpfs /data/db --tmpfs /data/configdb -p 127.0.0.1::27017 "$image"
-trap 'docker rm -f -v "$name"' EXIT  # removes exactly this container, also when checks fail
-export DMW_TEST_MONGO_URL="mongodb://127.0.0.1:$(docker port "$name" 27017/tcp | head -n 1 | cut -d: -f2)"
+trap 'python scripts/mongo_search.py down "$name"' EXIT  # removes exactly its two containers and network
+export "$(python scripts/mongo_search.py up "$name" --owner "<your task>")"  # DMW_TEST_MONGO_URL=...
 just check
 ```
+
+`up` gives mongod and mongot 1 GiB each and one CPU by default (`--memory`,
+`--mongot-memory`, `--cpus`); mongot takes up to a minute to report SERVING on a busy PC.
+On a failed start it removes what it made and says why.
 
 `just check` runs the server (ruff, format, mypy, import contracts, pytest), the web app
 (`api:generate` output must be current; typecheck, lint, tests, size, build), the

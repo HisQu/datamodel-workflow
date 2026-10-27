@@ -1,7 +1,8 @@
-# DMW for local use: the web app, the server and MongoDB. `just configure-local docker`
-# first (it writes the secrets below), then `just up`, then open http://127.0.0.1:8080.
-# Only `web` is published, on 127.0.0.1. Another port: `just docker_port=8091
-# configure-local docker`; `just up` passes it on as LOCAL_DOCKER_WEB_PORT.
+# DMW for local use: the web app, the server, MongoDB and MongoDB Search's mongot. `just
+# configure-local docker` first (it writes the secrets below), then `just up`, then open
+# http://127.0.0.1:8080. Only `web` is published, on 127.0.0.1. Another port: `just
+# docker_port=8091 configure-local docker`; `just up` passes it on as LOCAL_DOCKER_WEB_PORT.
+# `just up --light` adds compose.light.yaml: no mongot, and the server's light mode.
 #
 # One public origin (Q-35): `web` serves the app and forwards /api/... (with WebSockets)
 # and /id/... to `server`, which is reachable only inside this network. On a server, a
@@ -54,28 +55,110 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+      mongo-setup:
+        condition: service_completed_successfully
+      mongot:
+        condition: service_healthy
 
   mongo:
     # pinned in versions.toml: image "mongo"
     image: mongo@sha256:dc28ed5a9d0fc616903c3f463bb1e53b92b49f441721b91926e87d90bf957ce8
-    # Authentication on; no port on the host (security review H-3). Only `server`, in
-    # this network, connects, as DMW's user with readWrite on its database alone. To look
-    # inside: `docker compose exec mongo mongosh`, then authenticate.
-    command: ["mongod", "--auth"]
-    # The root user and DMW's user, created once when the volume is empty.
-    env_file:
-      - path: .local/dmw/mongo.env
-        required: true
+    # Authentication on; no port on the host (security review H-3). Only `server` and
+    # `mongot`, in this network, connect, each as its own user. To look inside: `docker
+    # compose exec mongo mongosh`, then authenticate.
+    # A single-node replica set that names mongot: the command of scripts/mongo_search.py
+    # (Path A and the gate), plus authentication. mongo.env is a read-only file here, never
+    # the container's environment, so `docker inspect` shows no secret. The members' key and
+    # the root password go from it into a tmpfs, owner-read-only: mongod refuses a key others
+    # may read, and a bind mount from Windows carries no Unix permissions. The image creates
+    # the root user from MONGO_INITDB_ROOT_PASSWORD_FILE when the volume is empty.
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        install -d -o mongodb -g mongodb -m 700 /run/mongo
+        && sed -n 's/^MONGO_REPLICA_SET_KEY=//p' /run/secrets/mongo.env | tr -d '\r\n' > /run/mongo/keyfile
+        && sed -n 's/^MONGO_INITDB_ROOT_PASSWORD=//p' /run/secrets/mongo.env | tr -d '\r\n' > /run/mongo/root-password
+        && chown mongodb:mongodb /run/mongo/keyfile /run/mongo/root-password
+        && chmod 400 /run/mongo/keyfile /run/mongo/root-password
+        && export MONGO_INITDB_ROOT_USERNAME="$$(sed -n 's/^MONGO_INITDB_ROOT_USERNAME=//p' /run/secrets/mongo.env | tr -d '\r\n')"
+        MONGO_INITDB_ROOT_PASSWORD_FILE=/run/mongo/root-password
+        && exec docker-entrypoint.sh "$$@"
+      - docker-entrypoint.sh
+    command: ["mongod", "--bind_ip_all", "--replSet", "rs0", "--setParameter", "mongotHost=mongot:27028", "--setParameter", "searchIndexManagementHostAndPort=mongot:27028", "--setParameter", "skipAuthenticationToSearchIndexManagementServer=false", "--setParameter", "useGrpcForSearch=true", "--setParameter", "searchTLSMode=disabled", "--auth", "--keyFile", "/run/mongo/keyfile"]
+    # The root user, created once when the volume is empty; the other users are mongo-setup's.
     networks:
       - dmw
+    tmpfs:
+      - /run/mongo
     volumes:
       - mongo-data:/data/db
-      - ./scripts/mongo/create-dmw-user.js:/docker-entrypoint-initdb.d/create-dmw-user.js:ro
+      - ./.local/dmw/mongo.env:/run/secrets/mongo.env:ro
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
       interval: 5s
       timeout: 5s
       retries: 12
+
+  mongo-setup:
+    # pinned in versions.toml: image "mongo"
+    image: mongo@sha256:dc28ed5a9d0fc616903c3f463bb1e53b92b49f441721b91926e87d90bf957ce8
+    # Runs at every `just up`, then exits: as the root user, it initiates the replica set
+    # and brings DMW's and mongot's users up to mongo.env, on a new volume and an existing one
+    # alike (scripts/mongo/replica-set.js, which Path A and the gate run too). mongo.env is a
+    # read-only file here, read inside mongosh (scripts/mongo/compose-setup.js): no password
+    # is on the command line or in the container's environment.
+    entrypoint:
+      - mongosh
+      - mongodb://mongo:27017/admin?directConnection=true
+      - --quiet
+      - --file
+      - /setup/compose-setup.js
+    networks:
+      - dmw
+    volumes:
+      - ./.local/dmw/mongo.env:/run/secrets/mongo.env:ro
+      - ./scripts/mongo/compose-setup.js:/setup/compose-setup.js:ro
+      - ./scripts/mongo/replica-set.js:/setup/replica-set.js:ro
+    restart: "no"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  mongot:
+    # pinned in versions.toml: image "mongot"
+    image: mongodb/mongodb-community-search@sha256:d6ead1b6b012a6cc9446701a1b367e361b9337ba69d9da999586c63ea7103445
+    # MongoDB Search (content.md D-16), DMW's default search engine. It runs on Java: Johannes
+    # chose it over rule:native-low-memory for this one component (docs/decisions-frontend.md
+    # F31). No port on the host; only mongod reaches it, at mongot:27028. Its start writes the
+    # password file from mongot.env (scripts/mongo_search.py, MONGOT_START).
+    entrypoint:
+      - bash
+      - -c
+      - printf %s "$$MONGOT_PASSWORD" > /run/mongot/passwordFile && chmod 400 /run/mongot/passwordFile && unset MONGOT_PASSWORD && exec /mongot-community/mongot --config /etc/mongot/mongot.yml
+    env_file:
+      - path: .local/dmw/mongot.env
+        required: true
+    labels:
+      dmw.owner: compose
+    mem_limit: 1g
+    cpus: 2
+    networks:
+      - dmw
+    tmpfs:
+      - /run/mongot
+    volumes:
+      - ./scripts/mongo/mongot.yml:/etc/mongot/mongot.yml:ro
+      - mongot-data:/data/mongot
+    healthcheck:
+      test: ["CMD", "curl", "--silent", "--fail", "localhost:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+    depends_on:
+      mongo-setup:
+        condition: service_completed_successfully
 
 # A fixed subnet, so the server can trust `web` by address, and `web` can trust the
 # gateway, where the published port's connections (the host's TLS proxy) come from. If it
@@ -90,4 +173,5 @@ networks:
 
 volumes:
   mongo-data:
+  mongot-data:
   server-data:

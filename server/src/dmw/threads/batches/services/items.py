@@ -9,7 +9,6 @@ is left as it is. Syncing reads the child's log and moves the item by its state 
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from dataclasses import dataclass, replace
 from datetime import timedelta
@@ -49,8 +48,7 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.protocol.turns import AgentSetupKind
 
 if TYPE_CHECKING:
-    from collections.abc import Coroutine
-
+    from dmw.kernel.background_tasks import BackgroundTasks
     from dmw.kernel.config import BatchRunSettings
     from dmw.kernel.ids import ThreadId
     from dmw.threads.batches.domain.observation import ChildObservation
@@ -76,22 +74,24 @@ class SyncOutcome:
 @final
 class BatchItems:
     __slots__ = (
+        "_background",
         "_context",
         "_hosting",
-        "_later_tasks",
         "_policy",
         "_starts",
         "_storage",
         "_syncing",
     )
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - the parts an item needs
         self,
         context: ServiceContext,
         starts: ThreadStarts,
         hosting: Hosting,
         storage: BatchStorage,
         policy: BatchRunSettings,
+        *,
+        background: BackgroundTasks,
     ) -> None:
         self._context = context
         self._starts = starts
@@ -99,7 +99,7 @@ class BatchItems:
         self._storage = storage
         self._policy = policy
         self._syncing: set[str] = set()
-        self._later_tasks: set[asyncio.Task[None]] = set()
+        self._background = background
 
     async def start(self, batch: BatchRecord, item: BatchItemRecord) -> None:
         """Move a pending item to `running` and start its attempt's child Thread."""
@@ -154,7 +154,7 @@ class BatchItems:
             # This may run inside the child's own append, while its runner holds the
             # Thread's lock: the skip runs once that append has returned. It follows from
             # the log, so a round after a stop does it again if it was lost.
-            self._later(
+            self._background.start(
                 self._skip_waiting_step(
                     batch, thread_id, observed.waiting_step, loaded.view.last_number
                 )
@@ -271,11 +271,6 @@ class BatchItems:
                     "A batch could not skip a waiting step; the next round tries again",
                     extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
                 )
-
-    def _later(self, work: Coroutine[object, object, None]) -> None:
-        task = asyncio.get_running_loop().create_task(work)
-        self._later_tasks.add(task)
-        task.add_done_callback(self._later_tasks.discard)
 
     async def _start_thread(self, batch: BatchRecord, item: BatchItemRecord) -> ThreadId:
         key = item.attempt_key.thread_creation_key

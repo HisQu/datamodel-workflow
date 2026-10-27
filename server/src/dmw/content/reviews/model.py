@@ -18,8 +18,9 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.domain.project_items import ChangeSetView, CheckRunId
     from dmw.content.project.item_kinds import ItemLocation
+    from dmw.content.versions.semantic_versions import VersionBump
     from dmw.kernel.checks import CheckStatus
-    from dmw.kernel.ids import ChangeSetId, UserId
+    from dmw.kernel.ids import ChangeSetId, ItemId, UserId
     from dmw.kernel.refs import GitObjectId
 
 
@@ -89,21 +90,19 @@ class MergeAcknowledgement:
     open_findings: OpenFindings
 
 
-class VersionBump(StrEnum):
-    """How big the merged change is, as v1 asked at publish (built provisionally)."""
-
-    MAJOR = "major"
-    MINOR = "minor"
-    PATCH = "patch"
+_NO_ITEM_BUMPS: Final[Mapping[ItemId, VersionBump]] = MappingProxyType({})
 
 
 @dataclass(frozen=True, slots=True)
 class ReleaseNote:
-    """What a merge says to readers of the model's history: a changelog line and how big
-    the change is (v1's publish dialog). Optional; the merge reason stays the record."""
+    """What the person merging confirms for the version labels (ADR-0033 D3, built
+    provisionally, awaiting acceptance): the change line, how big the change is for the
+    project content as a whole, and for each modified item. Optional; the merge reason stays
+    the record. A subject without a confirmed bump gets DMW's proposal."""
 
     note: str
     version_bump: VersionBump | None
+    item_bumps: Mapping[ItemId, VersionBump] = _NO_ITEM_BUMPS
 
 
 @dataclass(frozen=True, slots=True)

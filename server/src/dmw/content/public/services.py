@@ -31,13 +31,25 @@ from dmw.content.services.corpus.impact import (
     ImpactReport,
     ImpactReportService,
 )
+from dmw.content.services.process.process_contracts import (
+    CompatibleProcesses,
+    Preparation,
+    PreparedWorkflow,
+    PrepareIntent,
+    ProcessContractService,
+)
 from dmw.content.services.process.process_items import (
     ItemReview,
     ProcessItemService,
     StoredCapabilityOverrides,
 )
 from dmw.content.services.process.process_lifecycles import RunScope
-from dmw.content.services.process.workflow_listing import WorkflowListing, WorkflowListingEntry
+from dmw.content.services.process.process_listing import (
+    StepListing,
+    StepListingEntry,
+    WorkflowListing,
+    WorkflowListingEntry,
+)
 from dmw.content.services.project.item_usage import (
     ItemUsageReport,
     ItemUsageService,
@@ -93,6 +105,7 @@ __all__ = [
     "ChangeSetService",
     "CheckedInstanceData",
     "CollectionVersionService",
+    "CompatibleProcesses",
     "CorpusChangeSetService",
     "CorpusChangeSetView",
     "CorpusDocumentChange",
@@ -128,7 +141,11 @@ __all__ = [
     "OntologyTermDetails",
     "OntologyTermListing",
     "PinAdmission",
+    "Preparation",
+    "PrepareIntent",
+    "PreparedWorkflow",
     "PresenceView",
+    "ProcessContractService",
     "ProcessItemService",
     "ProjectChangeSetService",
     "ProjectContentService",
@@ -141,6 +158,8 @@ __all__ = [
     "ReviewService",
     "ReviewUnitsState",
     "RunScope",
+    "StepListing",
+    "StepListingEntry",
     "StoredCapabilityOverrides",
     "TermAlignmentService",
     "TermSearchResult",

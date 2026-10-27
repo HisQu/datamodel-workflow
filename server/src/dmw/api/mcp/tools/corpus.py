@@ -183,7 +183,15 @@ def _outline(
 
 
 class SearchCorpusInput(McpToolSchema):
-    query: Annotated[str, Field(min_length=1, max_length=500)]
+    query: Annotated[
+        str,
+        Field(
+            min_length=1,
+            max_length=500,
+            description='Words, all required in a document; "…" a phrase within one segment; '
+            "OR between alternatives; word~1 or word~2 fuzzy where the installation has it.",
+        ),
+    ]
     segment_type: str | None = None
     limit: Annotated[int, Field(ge=1)] = 20
 
@@ -204,7 +212,8 @@ class SearchCorpusOutput(McpToolSchema):
 class SearchCorpus(TypedTool[SearchCorpusInput]):
     name: ClassVar[str] = "search_corpus"
     description: ClassVar[str] = (
-        "Search the Thread's corpus version for segments that hold every word of the query."
+        "Search the Thread's corpus version: documents that hold every word of the query, "
+        "each with the segment where it matches most and a snippet."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(
@@ -231,8 +240,8 @@ class SearchCorpus(TypedTool[SearchCorpusInput]):
                 "The Thread binds no corpus version.",
                 details={"resource_kind": "corpus_version"},
             )
-        result = await context.content.corpora.search_documents(
-            CollectionVersionRef.parse(corpus_text),
+        result = await context.content.corpus_search.search(
+            [CollectionVersionRef.parse(corpus_text)],
             arguments.query,
             segment_type=arguments.segment_type,
             limit=min(arguments.limit, context.settings.maximum_search_results),
@@ -248,8 +257,8 @@ class SearchCorpus(TypedTool[SearchCorpusInput]):
             for hit in result.hits
         ]
         return ToolResult(
-            output=SearchCorpusOutput(corpus_version=str(result.corpus_version), hits=hits),
+            output=SearchCorpusOutput(corpus_version=corpus_text, hits=hits),
             recorded_arguments={"query": arguments.query, "segment_type": arguments.segment_type},
             result_summary={"hits": len(hits)},
-            references_read=(str(result.corpus_version),),
+            references_read=(corpus_text,),
         )

@@ -3,8 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
-import AskTheAgentDialog from "../../processAuthoring/agent/AskTheAgentDialog";
-import type { AgentSubject } from "../../processAuthoring/agent/agentSubject";
+import { editIntent, useHerePath, useThreadPreparation, type ItemAtVersion } from "../../threads/prepare";
 import { useUserPreferences } from "../../profile/preferences/userPreferences";
 import type { LoadedProcess } from "../data/processCatalogue";
 import DensityControl from "../graph/DensityControl";
@@ -56,7 +55,8 @@ export default function ProcessView({ process, display, onDisplayChange, progres
   const expanded = expandedByUser ?? (startOpen ? allExpandable : NOTHING);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const [showContext, setShowContext] = useState(false);
-  const [asking, setAsking] = useState<AgentSubject | null>(null);
+  const preparation = useThreadPreparation();
+  const here = useHerePath();
   const graph = useMemo(() => workflowGraph(process.workflow, process.catalogue, expanded), [process, expanded]);
   const states = useMemo(() => (progress === null ? NO_PROGRESS : graphProgress(graph, progress)), [graph, progress]);
 
@@ -69,7 +69,10 @@ export default function ProcessView({ process, display, onDisplayChange, progres
   const toggleCard = useCallback((nodeId: string) => {
     setOpened((current) => toggled(current, nodeId));
   }, []);
-  const askAgent = useMemo(() => (contextProjectId === null ? null : (subject: AgentSubject) => { setAsking(subject); }), [contextProjectId]);
+  const askAgent = useMemo(
+    () => (contextProjectId === null ? null : (item: ItemAtVersion) => { preparation.prepare(editIntent(contextProjectId, item, here)); }),
+    [contextProjectId, preparation, here],
+  );
   const actions = useMemo<GraphActions>(() => ({ toggle, toggleCard, stepLinkInThread, askAgent }), [toggle, toggleCard, stepLinkInThread, askAgent]);
   const allOpen = allExpandable.size > 0 && [...allExpandable].every((id) => expanded.has(id));
 
@@ -131,15 +134,6 @@ export default function ProcessView({ process, display, onDisplayChange, progres
           <WorkflowOutline graph={graph} states={states} />
         )}
       </div>
-      {asking === null || contextProjectId === null ? null : (
-        <AskTheAgentDialog
-          projectId={contextProjectId}
-          subject={asking}
-          onClose={() => {
-            setAsking(null);
-          }}
-        />
-      )}
     </GraphActionsContext.Provider>
   );
 }

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { isAbortError } from "../../api/http/httpClient";
 import { toUiError } from "../../errors/uiError";
 import type { LoadState } from "./useLoad";
@@ -21,4 +22,15 @@ export function loadAfterTypingPause<T>(load: (signal: AbortSignal) => Promise<T
     );
   }, TYPING_PAUSE_MILLISECONDS);
   return () => { globalThis.clearTimeout(timer); controller.abort(); };
+}
+
+/** The trimmed query once typing pauses, for a `useLoad` keyed on it; clearing takes effect at once. */
+export function useQueryAfterTypingPause(query: string): string {
+  const [paused, setPaused] = useState(query.trim());
+  useEffect(() => {
+    const next = query.trim();
+    const timer = globalThis.setTimeout(() => { setPaused(next); }, next === "" ? 0 : TYPING_PAUSE_MILLISECONDS);
+    return () => { globalThis.clearTimeout(timer); };
+  }, [query]);
+  return paused;
 }

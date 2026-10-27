@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ANNOTATE_AND_MODEL, denseWorkflow, fixtureCatalogue, fixtureWorkflow } from "../model/processFixtures";
 import { workflowGraph } from "../model/workflowGraph";
-import { EDGE_KIND_ORDER, EDGE_KINDS, edgeClassName, ON_REQUEST_MEANING } from "./edgeKinds";
+import { EDGE_KIND_ORDER, EDGE_KINDS, edgeClassName } from "./edgeKinds";
 
 /** A locale's texts by dotted key, as i18next reads `workflows.json`. */
 function texts(language: string): ReadonlyMap<string, unknown> {
@@ -19,14 +19,16 @@ function texts(language: string): ReadonlyMap<string, unknown> {
 }
 
 describe("edge kinds", () => {
-  it("explain every kind of edge the graph draws, in the legend's order, in English and German", () => {
+  it("name every kind of edge the graph draws in the legend, with its meaning, in English and German", () => {
     const drawn = new Set([...workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set()).edges, ...workflowGraph(denseWorkflow(4), fixtureCatalogue(), new Set()).edges].map((edge) => edge.kind));
     expect([...drawn].every((kind) => EDGE_KIND_ORDER.includes(kind))).toBe(true);
     expect([...EDGE_KIND_ORDER].sort()).toEqual(Object.keys(EDGE_KINDS).sort());
     for (const language of ["en", "de"]) {
       const locale = texts(language);
-      for (const meaning of [...EDGE_KIND_ORDER.map((kind) => EDGE_KINDS[kind].meaning), ON_REQUEST_MEANING]) {
-        expect(typeof locale.get(meaning), `${language} ${meaning}`).toBe("string");
+      for (const sample of [...EDGE_KIND_ORDER.map((kind) => EDGE_KINDS[kind].sample), "waitsForRun"]) {
+        for (const key of [`workflows.legend.samples.${sample}`, `workflows.legend.meanings.${sample}`]) {
+          expect(typeof locale.get(key), `${language} ${key}`).toBe("string");
+        }
       }
     }
   });

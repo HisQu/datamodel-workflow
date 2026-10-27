@@ -165,7 +165,7 @@ async def submit(world: World, socket: FakeConnectorSocket, start: dict[str, obj
         active, drafts, prefixes="", document=None
     )
     await finish(socket, turn)
-    await settle()
+    await settle(world, socket)
 
 
 def _lose_one_assembly_write(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
@@ -271,7 +271,7 @@ async def test_failed_dependency_or_context_never_requests_a_turn(
         else:
             await submit(world, socket, started_turns(socket)[0])
         await submit(world, socket, started_turns(socket)[1])
-        await settle()
+        await settle(world, socket)
         await world.threads.batches.scheduler.sweep()
         items = await world.threads.batches.storage.items.all_of(batch.batch_id)
         assert items[1].state is BatchItemState.FAILED

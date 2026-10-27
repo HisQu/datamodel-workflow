@@ -1,0 +1,363 @@
+"""A step version's inputs and outputs: declared, or derived on read (ADR-0032 D2; built
+provisionally, awaiting acceptance).
+
+A step that declares `declared_inputs` or `declared_outputs` gives them as stored. A step
+without them, every version written before ADR-0032, gets them derived from what it
+already says, so its bytes and version stay as they are (as with P-18):
+
+- **Bindings.** A `subject_text` selector reads the Thread's subject, so the step takes
+  `subject`: a document or a segment, with the segment type when it renders segments of
+  one type, and a document set when it renders the selection (W-15). A `source_scope` that
+  names documents or segments of the bound corpus, or a proposal into the bound corpus,
+  takes `corpus`. A `source_version` selector takes `source_version`. All are required:
+  preparation fails without them.
+- **Slots** (W-4): one input per slot, with the kinds it accepts and its `required`.
+- **Tool parameters** (P-2): one input per parameter of the pinned tool, with its scalar
+  kind. Its default is the step's value, else the tool's default; it is required only
+  when it has neither.
+- **Outputs**: the step's parts (W-6), or a tool step's tool outputs and `result` when it
+  proposes.
+
+Slots and tool parameters stay apart: a slot input takes `ValueKind`s and a parameter
+input one `ScalarDataKind`. `input_target` says what an input fills. Pure.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final
+
+from dmw.content.corpus.source_scopes import (
+    CorpusScope,
+    DocumentsScope,
+    ExceptScope,
+    IntersectionScope,
+    MetadataScope,
+    SegmentRefsScope,
+    SegmentsScope,
+    UnionScope,
+)
+from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
+from dmw.content.process.selectors import (
+    SegmentTypeScope,
+    SourceScopeSelector,
+    SourceVersionSelector,
+    SubjectTextSelector,
+)
+from dmw.content.process.step_inputs import InputSource, SelectorSource
+from dmw.content.process.steps import AgentStepDefinition, ChangeSetOutput, OutputPartName
+from dmw.content.process.tool_steps import (
+    CorpusProposalTarget,
+    ProposalTarget,
+    ToolStepDefinition,
+)
+from dmw.content.process.value_kinds import (
+    RouteDataKind,
+    ScalarDataKind,
+    SubjectDataKind,
+    ValueKind,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from pydantic import JsonValue
+
+    from dmw.content.corpus.source_scopes import SourceScope
+    from dmw.content.process.step_inputs import InputSlot, PlaceholderSource
+    from dmw.content.process.steps import StepDefinition
+    from dmw.content.process.tools import ToolInterface, ToolParameter
+    from dmw.content.process.value_kinds import DataKind
+    from dmw.content.project.item_kinds import ProjectItemKind
+
+SUBJECT_INPUT: Final = "subject"
+CORPUS_INPUT: Final = "corpus"
+SOURCE_VERSION_INPUT: Final = "source_version"
+MODEL_INPUT: Final = "model"
+_BINDING_SUFFIX: Final = "_binding"
+"""Added to a binding input's name when a slot or parameter of the step has that name, with
+a number after it while that is taken too."""
+
+
+class InputTarget(StrEnum):
+    """What a step input fills."""
+
+    SLOT = "slot"
+    """The input slot of its name (W-4)."""
+    PARAMETER = "parameter"
+    """The tool parameter of its name (P-2)."""
+    BINDING = "binding"
+    """A Thread binding its selectors read: the subject, the corpus or the source version."""
+
+
+@dataclass(frozen=True, slots=True)
+class StepDeclarations:
+    inputs: tuple[InputDeclaration, ...]
+    outputs: tuple[OutputDeclaration, ...]
+    inputs_derived: bool
+    """`True` when the step stores no `declared_inputs`."""
+    outputs_derived: bool
+
+    def required_inputs(self) -> tuple[InputDeclaration, ...]:
+        return tuple(declaration for declaration in self.inputs if declaration.required)
+
+
+def step_declarations(definition: StepDefinition, tool: ToolInterface | None) -> StepDeclarations:
+    """The step's inputs and outputs. `tool`, a tool step's pinned tool or built-in; `None`
+    when it does not resolve, so its parameters and tool outputs are unknown."""
+    return StepDeclarations(
+        inputs=(
+            definition.declared_inputs
+            if definition.declared_inputs is not None
+            else derived_inputs(definition, tool)
+        ),
+        outputs=(
+            definition.declared_outputs
+            if definition.declared_outputs is not None
+            else derived_outputs(definition, tool)
+        ),
+        inputs_derived=definition.declared_inputs is None,
+        outputs_derived=definition.declared_outputs is None,
+    )
+
+
+def input_target(definition: StepDefinition, declaration: InputDeclaration) -> InputTarget:
+    """What a step input fills: the slot of its name, else, if it takes a scalar, the tool
+    parameter of its name (P-2), else a binding."""
+    if declaration.name in definition.slots():
+        return InputTarget.SLOT
+    if isinstance(definition, ToolStepDefinition) and any(
+        isinstance(kind, ScalarDataKind) for kind in declaration.kinds
+    ):
+        return InputTarget.PARAMETER
+    return InputTarget.BINDING
+
+
+def value_inputs(definition: StepDefinition) -> frozenset[str]:
+    """The slots a step run's value can fill: those a placeholder or a tool input reads
+    (W-4). A slot only a few-shot ranking reads takes an entry, not a value."""
+    return frozenset(
+        source.input for source in _sources(definition) if isinstance(source, InputSource)
+    )
+
+
+def binding_of(declaration: InputDeclaration) -> str:
+    """The binding a binding input fills, by its kinds: `corpus`, `source_version`,
+    `model`, or else `subject`."""
+    if SubjectDataKind.CORPUS in declaration.kinds:
+        return CORPUS_INPUT
+    if ValueKind.SOURCE_VERSION in declaration.kinds:
+        return SOURCE_VERSION_INPUT
+    if RouteDataKind.MODEL in declaration.kinds:
+        return MODEL_INPUT
+    return SUBJECT_INPUT
+
+
+def derived_inputs(
+    definition: StepDefinition, tool: ToolInterface | None
+) -> tuple[InputDeclaration, ...]:
+    slots = definition.slots()
+    parameters = {} if tool is None else dict(tool.parameters)
+    taken = {*slots, *parameters}
+    inputs = [
+        *_binding_inputs(definition, taken),
+        *(
+            _slot_input(name, slot, _slot_description(definition, name, tool))
+            for name, slot in slots.items()
+        ),
+        *(
+            _parameter_input(name, parameter, definition)
+            for name, parameter in parameters.items()
+            if name not in slots
+        ),
+    ]
+    return tuple(inputs)
+
+
+def derived_outputs(
+    definition: StepDefinition, tool: ToolInterface | None
+) -> tuple[OutputDeclaration, ...]:
+    if isinstance(definition, ToolStepDefinition):
+        parts = definition.output_part_kinds_for({} if tool is None else tool.outputs)
+    else:
+        parts = definition.output_part_kinds()
+    proposed = _proposed_item_kinds(definition)
+    return tuple(
+        OutputDeclaration(
+            name=name,
+            kind=_first_kind(kinds),
+            item_kinds=proposed if name == OutputPartName.RESULT.value else (),
+        )
+        for name, kinds in parts.items()
+    )
+
+
+def _proposed_item_kinds(definition: StepDefinition) -> tuple[ProjectItemKind, ...]:
+    """The item kinds the change set in a step's `result` may hold."""
+    if isinstance(definition, AgentStepDefinition) and isinstance(
+        definition.output, ChangeSetOutput
+    ):
+        return definition.output.allowed_item_kinds
+    if (
+        isinstance(definition, ToolStepDefinition)
+        and definition.propose is not None
+        and isinstance(definition.propose.target, ProposalTarget)
+    ):
+        return (definition.propose.target.kind,)
+    return ()
+
+
+def _first_kind(kinds: frozenset[ValueKind]) -> ValueKind:
+    """A part's kind; a part that may hold several (a reviewed slot that accepts several)
+    is declared with the first in `ValueKind`'s order."""
+    return next(kind for kind in ValueKind if kind in kinds)
+
+
+def _sources(definition: StepDefinition) -> Iterable[PlaceholderSource]:
+    if isinstance(definition, AgentStepDefinition):
+        return definition.placeholders.values()
+    if isinstance(definition, ToolStepDefinition):
+        return definition.inputs.values()
+    return ()
+
+
+def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDeclaration]:
+    selectors = [
+        source.selector for source in _sources(definition) if isinstance(source, SelectorSource)
+    ]
+    subject_reads = [
+        selector for selector in selectors if isinstance(selector, SubjectTextSelector)
+    ]
+    inputs: list[InputDeclaration] = []
+    if subject_reads:
+        inputs.append(_subject_input(_free_name(SUBJECT_INPUT, taken), subject_reads))
+    proposes_into_corpus = (
+        isinstance(definition, ToolStepDefinition)
+        and definition.propose is not None
+        and isinstance(definition.propose.target, CorpusProposalTarget)
+    )
+    if proposes_into_corpus or any(
+        isinstance(selector, SourceScopeSelector) and _reads_corpus(selector.scope)
+        for selector in selectors
+    ):
+        inputs.append(
+            _binding(
+                _free_name(CORPUS_INPUT, taken),
+                (SubjectDataKind.CORPUS,),
+                "The corpus version the Thread is bound to.",
+            )
+        )
+    if any(isinstance(selector, SourceVersionSelector) for selector in selectors):
+        inputs.append(
+            _binding(
+                _free_name(SOURCE_VERSION_INPUT, taken),
+                (ValueKind.SOURCE_VERSION,),
+                "The commit of a hosted source the Thread is bound to.",
+            )
+        )
+    return inputs
+
+
+def _subject_input(name: str, reads: list[SubjectTextSelector]) -> InputDeclaration:
+    kinds: list[DataKind] = [SubjectDataKind.DOCUMENT, SubjectDataKind.SEGMENT]
+    if any(read.scope == "selection" for read in reads):
+        kinds.append(SubjectDataKind.DOCUMENT_SET)
+    segment_types = {
+        read.scope.segment_type for read in reads if isinstance(read.scope, SegmentTypeScope)
+    }
+    return _binding(
+        name,
+        tuple(kinds),
+        "The document, segment or selected entries the Thread works on.",
+        segment_type=next(iter(segment_types)) if len(segment_types) == 1 else None,
+    )
+
+
+def _reads_corpus(scope: SourceScope) -> bool:
+    match scope:
+        case (
+            CorpusScope()
+            | DocumentsScope()
+            | MetadataScope()
+            | SegmentsScope()
+            | SegmentRefsScope()
+        ):
+            return True
+        case UnionScope():
+            return any(_reads_corpus(part) for part in scope.union)
+        case IntersectionScope():
+            return any(_reads_corpus(part) for part in scope.intersection)
+        case ExceptScope():
+            return any(_reads_corpus(part) for part in scope.except_)
+        case _:
+            return False
+
+
+def _free_name(name: str, taken: set[str]) -> str:
+    """`name`, or the first of `<name>_binding`, `<name>_binding_2`, … no slot or parameter
+    of the step has, so `input_target` calls it a binding."""
+    candidates = (name, f"{name}{_BINDING_SUFFIX}")
+    free = next((candidate for candidate in candidates if candidate not in taken), None)
+    number = 2
+    while free is None:
+        candidate = f"{name}{_BINDING_SUFFIX}_{number}"
+        free = None if candidate in taken else candidate
+        number += 1
+    return free
+
+
+def _binding(
+    name: str, kinds: tuple[DataKind, ...], description: str, *, segment_type: str | None = None
+) -> InputDeclaration:
+    return InputDeclaration(
+        name=name,
+        kinds=kinds,
+        required=True,
+        label=_label(name),
+        description=description,
+        segment_type=segment_type,
+    )
+
+
+def _slot_input(name: str, slot: InputSlot, description: str) -> InputDeclaration:
+    return InputDeclaration(
+        name=name,
+        kinds=tuple(slot.accepts),
+        required=slot.required,
+        label=_label(name),
+        description=description,
+    )
+
+
+def _slot_description(definition: StepDefinition, slot: str, tool: ToolInterface | None) -> str:
+    """The description of the tool input a tool step's slot fills, if it has one."""
+    if not isinstance(definition, ToolStepDefinition) or tool is None:
+        return ""
+    for tool_input, source in definition.inputs.items():
+        declared = tool.inputs.get(tool_input)
+        if isinstance(source, InputSource) and source.input == slot and declared is not None:
+            return declared.description or ""
+    return ""
+
+
+def _parameter_input(
+    name: str, parameter: ToolParameter, definition: StepDefinition
+) -> InputDeclaration:
+    values: Mapping[str, JsonValue] = (
+        definition.parameters if isinstance(definition, ToolStepDefinition) else {}
+    )
+    default: JsonValue = values.get(name, parameter.default)
+    return InputDeclaration(
+        name=name,
+        kinds=(ScalarDataKind(parameter.type),),
+        required=default is None,
+        default=default,
+        label=_label(name),
+        description=parameter.description or "",
+        parameter=parameter,
+    )
+
+
+def _label(name: str) -> str:
+    return name.replace("_", " ").capitalize()

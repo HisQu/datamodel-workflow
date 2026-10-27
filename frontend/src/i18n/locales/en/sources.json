@@ -2,6 +2,7 @@
   "connections": {
     "branch": "Branch",
     "corpus": "Corpus: {{name}}",
+    "details": "Details",
     "empty": "This project has no source connections.",
     "host": "Host",
     "loading": "Loading source connections…",
@@ -20,9 +21,14 @@
     },
     "title": "Source connections",
     "updateNow": "Update now",
+    "uploaded": "Uploaded to DMW",
     "versions": "Upstream at {{upstream}}, imported {{imported}}"
   },
-  "corpus": {"label": "Corpus", "latest": "Latest version"},
+  "corpus": {
+    "allHidden": "All corpora are hidden. Tick one to list its documents.",
+    "latest": "Latest version",
+    "shown": "Corpora in the list"
+  },
   "document": {
     "findingLatest": "Finding the latest version…",
     "fullText": "Full text",
@@ -96,6 +102,7 @@
     "openTool": "Open the tool",
     "openToolHint": "See how it works; “Ask the agent” on its page makes a new version.",
     "openWorkflow": "Open the Workflow",
+    "otherProject": "This import was prepared in another project. Choose that project in the top bar to continue, or start the import again here.",
     "replaceSegmentation": "Replace the segmentation of this corpus (re-segments every document)",
     "result": {
       "connected": "“{{source}}” now updates “{{corpus}}”.",
@@ -145,7 +152,8 @@
     "noCorpusAskSomeone": "Ask a contributor of this project to import documents.",
     "noCorpusTitle": "This project has no corpus yet",
     "noProjectAction": "Go to projects",
-    "noProjectTitle": "Choose a project first"
+    "noProjectTitle": "Choose a project first",
+    "openList": "Open the document list"
   },
   "list": {
     "empty": "This corpus version has no documents.",
@@ -172,10 +180,7 @@
     "printed": "p. {{page}} (PDF {{pdf}})",
     "range": "{{first}} to {{last}}"
   },
-  "segment": {
-    "title": "Segment {{segmentPath}}",
-    "wholeDocument": "Whole document"
-  },
+  "segment": {"title": "Segment {{segmentPath}}", "wholeDocument": "Whole document"},
   "sidebar": {
     "chooseProject": "Choose a project to see its documents.",
     "noCorpus": "This project has no corpus yet."

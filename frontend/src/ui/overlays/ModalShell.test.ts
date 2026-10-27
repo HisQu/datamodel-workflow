@@ -8,7 +8,7 @@ import ModalShell from "./ModalShell";
 interface HarnessProps {
   /** The child dialog can't close, as while it saves. */
   childPending?: boolean;
-  /** The child's first field focuses itself on mount, as AskTheAgentDialog's does. */
+  /** The child's first field focuses itself on mount, as a form field with autofocus does. */
   childFocusesItself?: boolean;
   /** The parent's button that opened the child goes away while the child is open. */
   openerGoes?: boolean;

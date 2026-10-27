@@ -151,7 +151,7 @@ async def test_a_project_runs_a_library_step_with_its_own_bound_data(
         latest, RoleItemSelector(role=ROLE), ProjectItemKind.LABEL_LIST
     )
     assert str(resolved) == labels
-    listing = await content_module.process_items.list_workflows(latest, text_filter=None)
+    listing = await content_module.process_contracts.list_workflows(latest, text_filter=None)
     (entry,) = listing.workflows
     assert (str(entry.reference), entry.library) == (flow, library)
     found = await content_module.process_items.find_item(latest, VersionRef.parse(step).item_id)

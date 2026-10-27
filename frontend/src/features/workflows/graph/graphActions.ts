@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { AgentSubject } from "../../processAuthoring/agent/agentSubject";
+import type { ItemAtVersion } from "../../threads/prepare";
 
 /**
  * What a node's controls do, given by the view that draws the graph: React Flow passes
@@ -15,8 +15,8 @@ export interface GraphActions {
    * while it has none. The function is `null` outside a Thread.
    */
   readonly stepLinkInThread: ((progressKey: string) => string | null) | null;
-  /** Starts the process assistant on an item; `null` without a project to ask in. */
-  readonly askAgent: ((subject: AgentSubject) => void) | null;
+  /** Prepares work on an item in the Thread view (WA-11); `null` without a project to ask in. */
+  readonly askAgent: ((item: ItemAtVersion) => void) | null;
 }
 
 /**

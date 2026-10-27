@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { kindsText } from "../graph/nodeText";
 import { Link } from "react-router";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
@@ -86,7 +87,7 @@ export default function NodeInspector({ draft, stepKey, catalogue, ports, proble
                 key={slot}
                 label={
                   <>
-                    <span className="font-mono font-semibold">{slot}</span> · {input.accepts.join(", ")} · {input.required ? t("authoring.step.required") : t("authoring.step.optional")}
+                    <span className="font-mono font-semibold">{slot}</span> · {kindsText(input.accepts, t)} · {t(input.required ? "workflows.node.port.needs.required" : "workflows.node.port.needs.optional")}
                   </>
                 }
                 hint={offered.length === 0 && bound === undefined ? t("workflows.edit.noSources") : undefined}
