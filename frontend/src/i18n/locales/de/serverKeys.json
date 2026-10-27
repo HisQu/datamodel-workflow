@@ -22,7 +22,7 @@
   "hostOffline": "DMW-Server offline",
   "hostOnline": "DMW-Server online",
   "hostPaysAllowed": "Host darf für andere zahlen",
-  "hostPaysHelp": "Nur wenn du die Bedingungen des Anbieters geprüft hast: Wenn die Schlüsselnutzung einer Person die Anfragen einer anderen bezahlt, verstößt das bei vielen Anbietern gegen die Bedingungen und kann zur Sperre des Schlüssels führen. Der Host jedes Threads muss außerdem zustimmen.",
+  "hostPaysHelp": "Nur wenn Sie die Bedingungen des Anbieters geprüft haben: Wenn die Schlüsselnutzung einer Person die Anfragen einer anderen bezahlt, verstößt das bei vielen Anbietern gegen die Bedingungen und kann zur Sperre des Schlüssels führen. Der Host jedes Threads muss außerdem zustimmen.",
   "intro": "API-Schlüssel, die der Server für Personen ohne Connector nutzt. Schlüssel werden verschlüsselt und nie wieder angezeigt. Nur Personen mit Freigabe dürfen sie nutzen, im Rahmen ihres Budgets.",
   "issueGrant": "Nutzung freigeben",
   "keyDetails": "…{{hint}} · {{models}} LLMs · hinzugefügt {{time}}",
@@ -32,7 +32,7 @@
   "kindHelp": {
     "pool": "Der Pool zahlt für alle in der Installation, deren eigene Freigabe einen Turn nicht abdeckt. Es gibt höchstens einen; er koppelt keinen DMW-Server.",
     "standard": "Budgets zählen je Kalendermonat. Ein leeres Feld heißt: keine Grenze. Die Person zahlt für die Turns, die sie auslöst.",
-    "trial": "Ein Testzugang gilt 14 Tage mit kleinem Budget, sofern du nichts anderes setzt, und erreicht nur Schlüssel, die Testzugänge erlauben."
+    "trial": "Ein Testzugang gilt 14 Tage mit kleinem Budget, sofern Sie nichts anderes setzen, und erreicht nur Schlüssel, die Testzugänge erlauben."
   },
   "kinds": {"pool": "Pool", "standard": "Standard", "trial": "Testzugang"},
   "noGrants": "Noch darf niemand die Schlüssel des Servers nutzen.",

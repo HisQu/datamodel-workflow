@@ -26,8 +26,8 @@
     "title": "Kuratierung"
   },
   "dataset": {
-    "copyDigest": "Copy the package digest",
-    "copyIri": "Copy the dataset's IRI",
+    "copyDigest": "Prüfsumme des Pakets kopieren",
+    "copyIri": "IRI des Datensatzes kopieren",
     "earlierRevision": "Frühere Revision; standardmäßig nicht ausgewählt.",
     "fields": {
       "description": "Beschreibung",
@@ -36,7 +36,7 @@
       "title": "Titel"
     },
     "metadata": "Metadaten",
-    "noAccepted": "Noch keine angenommenen Ergebnisse. Nimm zuerst Ergebnisse an.",
+    "noAccepted": "Noch keine angenommenen Ergebnisse. Nehmen Sie zuerst Ergebnisse an.",
     "noVersions": "Noch keine Version.",
     "oneRevision": "Die Auswahl einer Revision ersetzt die bisher gewählte Revision derselben Versionslinie.",
     "problems": {
@@ -57,13 +57,13 @@
     "quads_other": "{{count}} Quads"
   },
   "extraction": {
-    "copyIri": "Copy the result's IRI",
+    "copyIri": "IRI des Ergebnisses kopieren",
     "generatedWhen": "{{generation}}, {{time}}",
     "instanceHint": "Jede Aussage zeigt die Stelle der Quelle, die sie belegt. Individuen behalten ihre IRI, wenn jemand das Ergebnis prüft und ändert.",
     "instanceStatements_one": "{{count}} Aussage der Instanzdaten",
     "instanceStatements_other": "{{count}} Aussagen der Instanzdaten",
     "openThread": "Im Thread öffnen",
-    "pickStatement": "Wähle eine Aussage, um zu sehen, woher sie stammt.",
+    "pickStatement": "Wählen Sie eine Aussage, um zu sehen, woher sie stammt.",
     "saysTriples": "Was sie sagt",
     "showTriples": "Technische Details: die Tripel",
     "statements_one": "{{count}} extrahierte Aussage",
@@ -81,8 +81,8 @@
     "findDocument": "Starten Sie einen Extraktions-Workflow an einem Dokument unter Dokumente.",
     "intro": "Instanzdaten, die Threads aus Dokumenten extrahiert haben, jedes Ergebnis mit seinen genauen Textstellen und seiner Provenienz. Eine Kuratorin oder ein Kurator der Labelliste nimmt es an oder lehnt es ab; angenommene Ergebnisse werden mit „Veröffentlichen…“ veröffentlicht.",
     "noExtractions": "Hier gibt es keine Extraktionsergebnisse.",
-    "statementsBy_one": "{{count}} statement, {{generation}}",
-    "statementsBy_other": "{{count}} statements, {{generation}}",
+    "statementsBy_one": "{{count}} Aussage, {{generation}}",
+    "statementsBy_other": "{{count}} Aussagen, {{generation}}",
     "statementsResults_one": "{{count}} Ergebnis",
     "statementsResults_other": "{{count}} Ergebnisse",
     "statements_one": "{{count}} Aussage",
@@ -100,7 +100,7 @@
     "skipped": "Bereits entschieden; übersprungen: {{sources}}",
     "workingState": "Arbeitsstand von {{name}}"
   },
-  "openResearchSpace": "Open in ResearchSpace",
+  "openResearchSpace": "In ResearchSpace öffnen",
   "provenance": {
     "recordedOnly": "Jeder Wert hier wurde von DMW aufgezeichnet, als es geschah; keiner stammt aus dem Text des LLM.",
     "rows": {
@@ -139,7 +139,7 @@
     "download": "Herunterladen",
     "downloadAlways": "Jede Veröffentlichung lässt sich auch als Datei herunterladen (N-Quads oder TriG), jedes Mal genau dieselben Bytes.",
     "made": "Veröffentlichung {{number}} von „{{title}}“ ist erstellt.",
-    "metadataFirst": "Das ist die erste Veröffentlichung des Projekts: Sie legt die Reihe der Veröffentlichungen an. Gib ihr einen Titel und eine Lizenz.",
+    "metadataFirst": "Das ist die erste Veröffentlichung des Projekts: Sie legt die Reihe der Veröffentlichungen an. Geben Sie ihr einen Titel und eine Lizenz.",
     "metadataFromLast": "Aus der letzten Veröffentlichung übernommen; Änderungen gelten ab dieser Veröffentlichung.",
     "metadataInDialog": "Titel, Lizenz und Beschreibung werden im Veröffentlichungsdialog auf der Seite Datenmodell gesetzt.",
     "modelVersion": "Datenmodellversion",

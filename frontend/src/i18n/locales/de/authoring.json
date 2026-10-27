@@ -484,7 +484,7 @@
     "withAgent": "Stattdessen mit dem Agenten schreiben"
   },
   "unsaved": {
-    "body": "Speichere deine Änderungen als Entwurf in einem Änderungssatz, verwirf sie oder bearbeite sie weiter.",
+    "body": "Speichern Sie Ihre Änderungen als Entwurf in einem Änderungssatz, verwerfen Sie sie oder bearbeiten Sie sie weiter.",
     "drop": "Verwerfen",
     "keep": "Weiter bearbeiten",
     "save": "Als Entwurf speichern",
