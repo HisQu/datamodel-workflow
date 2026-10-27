@@ -4,9 +4,9 @@ the cleanup flags, retires, expires and purges. Fictional people and texts only.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 
@@ -25,12 +25,11 @@ from dmw.kernel.ids import ProjectId, TurnId, UserId
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import (
     AgentMemoryPolicy,
-    MemoryActor,
     MemoryDraft,
     MemoryEvent,
+    MemoryRights,
     MemoryScope,
     MemoryState,
-    ProjectMemoryPolicy,
     SourceDraft,
     TurnTools,
 )
@@ -100,8 +99,10 @@ async def _save(
     )
 
 
-def _owner(world: World, *, administers: bool = False) -> MemoryActor:
-    return MemoryActor(user_id=world.host, administers_project=administers)
+MEMBER_RIGHTS: Final = MemoryRights(
+    read=True, keep=True, edit=False, approve=False, administer=False
+)
+"""A reader under the shipped rules: keeps project memories, edits only their own."""
 
 
 async def test_a_kept_passage_is_read_back_verbatim_and_never_invented(world: World) -> None:
@@ -137,7 +138,9 @@ async def test_a_kept_passage_is_read_back_verbatim_and_never_invented(world: Wo
     assert foreign.value.code is ErrorCode.RESOURCE_NOT_FOUND
 
 
-async def test_agent_saves_follow_the_projects_policy_per_scope(world: World) -> None:
+async def test_agent_saves_follow_the_project_policy_and_the_hosts_own(world: World) -> None:
+    """Project scope follows the project's policy; personal scope the host's own setting
+    (ADR-0031 D5)."""
     memories = world.threads.memories.memories
     entry = await _passage(world, await _thread(world))
     personal = await _save(world, entry, MemoryScope.PERSONAL)
@@ -145,19 +148,17 @@ async def test_agent_saves_follow_the_projects_policy_per_scope(world: World) ->
     assert (personal.state, project.state) == (MemoryState.ACTIVE, MemoryState.PROPOSED)
     assert project.reason == "Later turns model persons the same way."
 
+    permissions = world.memory_permissions
+    permissions.rights_of[world.host] = MEMBER_RIGHTS
     with pytest.raises(DmwError) as not_admin:
-        await memories.set_policy(
-            world.project_id,
-            ProjectMemoryPolicy(personal=AgentMemoryPolicy.OFF, project=AgentMemoryPolicy.KEEP),
-            _owner(world),
-        )
+        await memories.set_policy(world.project_id, AgentMemoryPolicy.KEEP, world.host)
     assert not_admin.value.code is ErrorCode.PERMISSION_DENIED
-    await memories.set_policy(
-        world.project_id,
-        ProjectMemoryPolicy(personal=AgentMemoryPolicy.OFF, project=AgentMemoryPolicy.KEEP),
-        _owner(world, administers=True),
-    )
+    del permissions.rights_of[world.host]
+    await memories.set_policy(world.project_id, AgentMemoryPolicy.KEEP, world.host)
     assert (await _save(world, entry, MemoryScope.PROJECT)).state is MemoryState.ACTIVE
+    permissions.personal_policies[world.host] = AgentMemoryPolicy.CONFIRM
+    assert (await _save(world, entry, MemoryScope.PERSONAL)).state is MemoryState.PROPOSED
+    permissions.personal_policies[world.host] = AgentMemoryPolicy.OFF
     with pytest.raises(DmwError) as off:
         await _save(world, entry, MemoryScope.PERSONAL)
     assert off.value.code is ErrorCode.PERMISSION_DENIED
@@ -186,11 +187,11 @@ async def test_a_confirmed_correction_retires_the_memory_it_replaces(world: Worl
     )
     assert correction.state is MemoryState.PROPOSED
     assert (await memories.visible(old.memory_id, world.host)).state is MemoryState.ACTIVE
-    confirmed = await memories.change(correction.memory_id, MemoryEvent.CONFIRM, _owner(world))
+    confirmed = await memories.change(correction.memory_id, MemoryEvent.CONFIRM, world.host)
     assert confirmed.confirmed_by == world.host
     assert (await memories.visible(old.memory_id, world.host)).state is MemoryState.RETIRED
     with pytest.raises(DmwError) as by_hand:
-        await memories.change(old.memory_id, MemoryEvent.FLAG_STALE, _owner(world))
+        await memories.change(old.memory_id, MemoryEvent.FLAG_STALE, world.host)
     assert by_hand.value.code is ErrorCode.PERMISSION_DENIED
 
 
@@ -214,13 +215,18 @@ async def test_personal_memories_stay_their_owners_and_out_of_other_turns(world:
     with pytest.raises(DmwError) as hidden:
         await memories.read_for_turn(world.project_id, colleague, [mine.memory_id])
     assert hidden.value.code is ErrorCode.RESOURCE_NOT_FOUND
-    stranger = MemoryActor(user_id=colleague, administers_project=False)
+    world.memory_permissions.rights_of[colleague] = MEMBER_RIGHTS
     with pytest.raises(DmwError) as not_theirs:
-        await memories.delete(shared.memory_id, stranger)
+        await memories.delete(shared.memory_id, colleague)
     assert not_theirs.value.code is ErrorCode.PERMISSION_DENIED
-    await memories.delete(
-        shared.memory_id, MemoryActor(user_id=colleague, administers_project=True)
-    )
+    with pytest.raises(DmwError) as not_approver:
+        await memories.change(shared.memory_id, MemoryEvent.RETIRE, colleague)
+    assert not_approver.value.code is ErrorCode.PERMISSION_DENIED
+    # The project's edit rule names the colleague's role: any project memory, not personal.
+    world.memory_permissions.rights_of[colleague] = replace(MEMBER_RIGHTS, edit=True)
+    with pytest.raises(DmwError):
+        await memories.delete(mine.memory_id, colleague)
+    await memories.delete(shared.memory_id, colleague)
     with pytest.raises(DmwError):
         await memories.visible(shared.memory_id, world.host)
 

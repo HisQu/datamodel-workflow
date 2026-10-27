@@ -14,6 +14,7 @@ from dmw.accounts.domain.connector_setup_guide import (
 )
 from dmw.accounts.domain.credentials import PasswordHash
 from dmw.accounts.domain.preferences import (
+    PersonalMemoryPolicy,
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
@@ -56,9 +57,13 @@ class _PreferencesDocument(StoredDocument):
     """The user's own view settings; each one added later reads as its default."""
 
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
+    personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.KEEP
 
     def domain(self) -> UserPreferences:
-        return UserPreferences(workflow_graph_density=self.workflow_graph_density)
+        return UserPreferences(
+            workflow_graph_density=self.workflow_graph_density,
+            personal_memory_policy=self.personal_memory_policy,
+        )
 
 
 class _ConnectorSetupGuideDocument(StoredDocument):
@@ -348,6 +353,8 @@ class UserRepository:
         fields: dict[str, object] = {}
         if change.workflow_graph_density is not None:
             fields["preferences.workflow_graph_density"] = change.workflow_graph_density.value
+        if change.personal_memory_policy is not None:
+            fields["preferences.personal_memory_policy"] = change.personal_memory_policy.value
         if not fields:
             return await self.preferences_of(user_id)
         document = await self._collection.find_one_and_update(

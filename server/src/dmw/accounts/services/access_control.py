@@ -1,5 +1,6 @@
 """`AccessControl`: looks up a principal's project access (their own membership and the
-roles their groups hold, F18), the project's rules where an action depends on them (F17),
+roles their groups hold, F18), the project's rules where an action depends on them (F17,
+ADR-0031 D5),
 and the installation's member permissions (ST-1), and asks the pure `can`."""
 
 from __future__ import annotations
@@ -8,6 +9,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.groups import strongest_role
 from dmw.accounts.domain.permissions import (
+    RULED_ACTIONS,
     Action,
     InstallationResource,
     ItemResource,
@@ -54,9 +56,7 @@ class AccessControl:
             principal,
             action,
             resource,
-            await self._project_access(
-                principal, resource, with_rules=action is Action.MAKE_RELEASE
-            ),
+            await self._project_access(principal, resource, with_rules=action in RULED_ACTIONS),
             await self._member_permissions(resource),
         )
 
@@ -130,7 +130,7 @@ class AccessControl:
             user_id=principal.user_id,
             role=role,
             curation_scopes=frozenset(assignment.scope for assignment in assignments),
-            release_roles=(await self._rules.of(project_id)).release_roles
+            rule_roles=(await self._rules.of(project_id)).rule_roles()
             if with_rules and role is not None and isinstance(resource, ProjectResource)
             else None,
         )

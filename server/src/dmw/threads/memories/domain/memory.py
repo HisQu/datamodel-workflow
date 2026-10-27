@@ -33,8 +33,9 @@ class OriginKind(StrEnum):
 
 
 class AgentMemoryPolicy(StrEnum):
-    """What becomes of a memory an agent saves, per project and scope (MEM-2).
-    Built provisionally, awaiting acceptance."""
+    """What becomes of a memory an agent saves (MEM-2): for project scope the project's
+    setting, for personal scope the host's own (ADR-0031 D5). Built provisionally,
+    awaiting acceptance."""
 
     KEEP = "keep"
     """Active at once, as Claude Code and Copilot keep what the agent saves in a turn."""
@@ -60,17 +61,6 @@ class MemoryOrigin:
     """The person who kept it, or the host whose agent saved it."""
     turn_id: TurnId | None
     """The turn that saved it; `None` for a person."""
-
-
-@dataclass(frozen=True, slots=True)
-class ProjectMemoryPolicy:
-    """The agent memory policy of one project, for each scope."""
-
-    personal: AgentMemoryPolicy
-    project: AgentMemoryPolicy
-
-    def for_scope(self, scope: MemoryScope) -> AgentMemoryPolicy:
-        return self.personal if scope is MemoryScope.PERSONAL else self.project
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

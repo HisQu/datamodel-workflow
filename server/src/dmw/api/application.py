@@ -46,7 +46,7 @@ from dmw.api.threads_ports import (
     AccountsChangeSetCuration,
     AccountsConnectorIdentity,
     AccountsLibraryPinPermission,
-    AccountsMemoryCleanupPermission,
+    AccountsMemoryPermissions,
     AccountsParticipantDirectory,
     AccountsSessionTokens,
     AccountsToolUploadTokens,
@@ -187,7 +187,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                     ),
                 ),
                 participants=AccountsParticipantDirectory(accounts),
-                memory_cleanup_permission=AccountsMemoryCleanupPermission(accounts),
+                memory_permissions=AccountsMemoryPermissions(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
                 change_set_curation=AccountsChangeSetCuration(accounts, content),
                 # Module C hands Thread outputs that are data to D (K-2).
