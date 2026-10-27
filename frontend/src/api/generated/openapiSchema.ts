@@ -4741,6 +4741,11 @@ export interface components {
              * @description `<flat step key>.<input>`: where a value for it goes.
              */
             destination: string;
+            /**
+             * Item Kinds
+             * @description With `takes_item`: the item kinds whose versions may fill it. A version of a project subtype is checked on the version when the step runs.
+             */
+            item_kinds?: components["schemas"]["ProjectItemKind"][];
             /** Label */
             label: string;
             /**
@@ -10645,6 +10650,11 @@ export interface components {
             default: components["schemas"]["JsonValue"];
             /** Description */
             description: string;
+            /**
+             * Item Kinds
+             * @description With `takes_item`: the item kinds whose versions may fill it. A version of a project subtype is checked on the version when the step runs.
+             */
+            item_kinds?: components["schemas"]["ProjectItemKind"][];
             /** Label */
             label: string;
             /**

@@ -1,0 +1,46 @@
+"""What an input's types tell the web app beyond fitting (ADR-0032 D8; built provisionally,
+awaiting acceptance): each accepted type's lineage, by which the app picks a view, and the
+item kinds whose versions may fill it, which its picker offers. Both come from the type
+model the input is fitted in; neither widens what fits (`fitting.py` decides that). Pure.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dmw.content.process.datatypes.base_types import REPRESENTATIONS
+from dmw.content.process.datatypes.type_model import item_class
+from dmw.content.process.graph.item_classes import KIND_CLASSES
+from dmw.content.process.value_kinds import ValueKind
+
+if TYPE_CHECKING:
+    from dmw.content.process.datatypes.type_model import TypeLineage, TypeModel
+    from dmw.content.process.declarations.model import InputDeclaration
+    from dmw.content.project.item_kinds import ProjectItemKind
+
+
+def lineages_of(declaration: InputDeclaration, types: TypeModel) -> tuple[TypeLineage, ...]:
+    """Each type the input accepts with every data type it extends, in the order of
+    `accepts`: the web app picks a view by these and fits nothing by them."""
+    return tuple(types.lineage(reference.type) for reference in declaration.accepts)
+
+
+def item_kinds_of(declaration: InputDeclaration, types: TypeModel) -> tuple[ProjectItemKind, ...]:
+    """The item kinds whose versions may fill one item of the input: a kind whose class is
+    an accepted type or extends it, or a kind an accepted project type extends (a review
+    Workflow is a Workflow). Whether a version of the kind carries the project type is
+    checked on the version when the step runs (`fitting._fits_item`)."""
+    wanted = [
+        reference.type
+        for reference in declaration.accepts
+        if not reference.many
+        and (base := types.base_of(reference.type)) is not None
+        and REPRESENTATIONS[base].value_kind is ValueKind.ITEM
+    ]
+    return tuple(
+        kind
+        for kind in KIND_CLASSES
+        if any(
+            types.is_a(item_class(kind), iri) or types.is_a(iri, item_class(kind)) for iri in wanted
+        )
+    )

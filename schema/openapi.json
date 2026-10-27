@@ -1023,6 +1023,12 @@
             "title": "Destination",
             "type": "string"
           },
+          "item_kinds": {
+            "description": "With `takes_item`: the item kinds whose versions may fill it. A version of a project subtype is checked on the version when the step runs.",
+            "items": {"$ref": "#/components/schemas/ProjectItemKind"},
+            "title": "Item Kinds",
+            "type": "array"
+          },
           "label": {"title": "Label", "type": "string"},
           "lineages": {
             "description": "Each accepted type's lineage, in the order of `accepts`.",
@@ -10670,6 +10676,12 @@
             "description": "The step's default; `null` if it has none."
           },
           "description": {"title": "Description", "type": "string"},
+          "item_kinds": {
+            "description": "With `takes_item`: the item kinds whose versions may fill it. A version of a project subtype is checked on the version when the step runs.",
+            "items": {"$ref": "#/components/schemas/ProjectItemKind"},
+            "title": "Item Kinds",
+            "type": "array"
+          },
           "label": {"title": "Label", "type": "string"},
           "lineages": {
             "description": "Each accepted type's lineage, in the order of `accepts`.",

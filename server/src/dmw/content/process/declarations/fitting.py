@@ -35,6 +35,7 @@ from dmw.content.process.datatypes.base_types import (
 )
 from dmw.content.process.datatypes.type_model import item_class
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
+from dmw.content.process.declarations.input_types import lineages_of
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import (
     takes_only_bindings,
@@ -119,7 +120,7 @@ class PreparedInput:
     default: JsonValue
     """The default that applies without a run value: the Workflow's, else the step's."""
     lineages: tuple[TypeLineage, ...] = ()
-    """Each accepted type's lineage (`lineages_of`)."""
+    """Each accepted type's lineage (`input_types.lineages_of`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,12 +258,6 @@ def readiness(  # noqa: PLR0913 - the type model by keyword
             )
             reasons.append(_reason(code, declaration))
     return Readiness(inputs=tuple(prepared), reasons=tuple(reasons))
-
-
-def lineages_of(declaration: InputDeclaration, types: TypeModel) -> tuple[TypeLineage, ...]:
-    """Each type the input accepts with every data type it extends, in the closure the
-    input is fitted in (D8): the web app picks a view by these and fits nothing by them."""
-    return tuple(types.lineage(reference.type) for reference in declaration.accepts)
 
 
 def unresolved() -> DisabledReason:

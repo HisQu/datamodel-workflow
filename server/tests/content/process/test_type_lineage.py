@@ -10,12 +10,8 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.process.datatypes.base_types import BaseType
 from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
-from dmw.content.process.declarations.fitting import (
-    fills,
-    lineages_of,
-    picked_reference,
-    value_fits,
-)
+from dmw.content.process.declarations.fitting import fills, picked_reference, value_fits
+from dmw.content.process.declarations.input_types import item_kinds_of, lineages_of
 from dmw.content.process.declarations.model import InputDeclaration
 from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
 from dmw.content.process.workflows import WorkflowContent
@@ -133,3 +129,12 @@ def test_a_value_that_names_a_version_is_read_by_the_server_not_taken_as_given()
     assert str(claimed) == _VERSION
     unnamed: JsonValue = {"ref": None, "kind": "workflow", "content": {}}
     assert picked_reference(review, unnamed, types) is None
+
+
+def test_an_item_input_offers_the_kinds_that_may_fill_it() -> None:
+    types = _types()
+    review = _input(TypeRef(type=f"{EX}ReviewWorkflow"))
+    assert item_kinds_of(review, types) == (ProjectItemKind.WORKFLOW,)
+    any_item = _input(TypeRef.of_base(BaseType.ITEM_VERSION))
+    assert ProjectItemKind.PROMPT in item_kinds_of(any_item, types)
+    assert item_kinds_of(_input(TypeRef(type=f"{EX}AnnualReport")), types) == ()

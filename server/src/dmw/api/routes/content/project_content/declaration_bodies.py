@@ -23,6 +23,7 @@ from dmw.content.public.process import (
     ValueSource,
     WorkflowInputDeclaration,
 )
+from dmw.content.public.project import ProjectItemKind
 
 
 class Body(BaseModel):
@@ -144,6 +145,11 @@ class PlannedInputBody(DeclaredInputBody):
         default_factory=list,
         description="Each accepted type's lineage, in the order of `accepts`.",
     )
+    item_kinds: list[ProjectItemKind] = Field(
+        default_factory=list,
+        description="With `takes_item`: the item kinds whose versions may fill it. A "
+        "version of a project subtype is checked on the version when the step runs.",
+    )
 
     @classmethod
     def of_planned(cls, planned: PlannedInput) -> Self:
@@ -157,6 +163,7 @@ class PlannedInputBody(DeclaredInputBody):
             takes_value=planned.takes_value,
             takes_item=planned.takes_item,
             lineages=[TypeLineageBody.of(lineage) for lineage in planned.lineages],
+            item_kinds=list(planned.item_kinds),
         )
 
 
