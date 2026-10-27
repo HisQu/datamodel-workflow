@@ -22,6 +22,7 @@
     "frameTitle": "Seite neben der Hauptseite",
     "open": "Eine zweite Seite neben dieser öffnen",
     "question": {
+      "hint": "Ja zeigt sie neben dieser Seite; × öffnet sie stattdessen hier.",
       "single": "Nein, hier öffnen",
       "title": "In geteilter Ansicht öffnen?",
       "yes": "Ja"

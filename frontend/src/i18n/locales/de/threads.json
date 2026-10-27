@@ -5,7 +5,7 @@
     "detach": "Speichern (offline gehen)",
     "goLive": "Live schalten …",
     "handOff": "Übergeben …",
-    "more": "More",
+    "more": "Mehr",
     "reopen": "Wieder öffnen"
   },
   "answering": {
@@ -83,8 +83,8 @@
     "editAndTryAgain": "Bearbeiten und erneut versuchen…",
     "editQuestion": "Ein geänderter Schritt ergibt eine neue Workflow-Version. Diesen Workflow aktualisieren oder einen neuen davon ableiten?",
     "failed": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Nichts wird von selbst wiederholt.",
-    "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfe also den Verlauf, bevor du es erneut versuchst.",
-    "goLiveToRun": "Schalte den Thread auf deinem Connector live, um seine Schritte auszuführen.",
+    "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfen Sie also den Verlauf, bevor Sie es erneut versuchen.",
+    "goLiveToRun": "Schalten Sie den Thread auf Ihrem Connector live, um seine Schritte auszuführen.",
     "hostRuns": "Nur der Host führt die Schritte dieses Threads aus. Verzweige ihn, um sie selbst auszuführen.",
     "inputs": {
       "changed": "Für diesen Lauf geändert",
@@ -117,7 +117,7 @@
       "needsInput": "Braucht Eingaben",
       "ready": "Bereit",
       "running": "Läuft",
-      "waitingForYou": "Wartet auf dich"
+      "waitingForYou": "Wartet auf Sie"
     },
     "swap": "Gegen einen anderen Schritt tauschen…",
     "tryAgain": "Erneut versuchen",
@@ -238,20 +238,20 @@
   },
   "header": {
     "forkOf": "Abgezweigt aus",
-    "forkOfEntry": "the original Thread, at #{{number}}",
+    "forkOfEntry": "dem ursprünglichen Thread, bei #{{number}}",
     "forks_one": "{{count}} Abzweigung:",
     "forks_other": "{{count}} Abzweigungen:",
     "hosting": {
       "others": {
-        "detached": "Hosted by {{host}}",
-        "offline": "{{host}}'s connector is offline",
-        "online": "On {{host}}'s connector"
+        "detached": "Gehostet von {{host}}",
+        "offline": "Der Connector von {{host}} ist offline",
+        "online": "Auf dem Connector von {{host}}"
       },
-      "withRoute": "{{hosting}}, with {{route}}",
+      "withRoute": "{{hosting}}, mit {{route}}",
       "yours": {
-        "detached": "Hosted by you",
-        "offline": "Your connector is offline",
-        "online": "On your connector"
+        "detached": "Von Ihnen gehostet",
+        "offline": "Ihr Connector ist offline",
+        "online": "Auf Ihrem Connector"
       }
     },
     "importedExample": "Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}}. Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt.",
@@ -381,8 +381,8 @@
     "submitEdited": "Änderungen senden",
     "superseded": "Durch ein neueres Ergebnis ersetzt. Der Schritt wird erneut gefragt, sobald der frühere Schritt gelaufen ist; eine Antwort hier ändert nichts.",
     "title": "Menschlicher Schritt {{step}}",
-    "workspaceFile": "Pfad der Datei in deinem Arbeitsordner ({{suffixes}})",
-    "workspaceFileHint": "Relativ zu dem Arbeitsordner, den dein Connector für Werkzeuge öffnet. Die Datei bleibt auf deinem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."
+    "workspaceFile": "Pfad der Datei in Ihrem Arbeitsordner ({{suffixes}})",
+    "workspaceFileHint": "Relativ zu dem Arbeitsordner, den Ihr Connector für Werkzeuge öffnet. Die Datei bleibt auf Ihrem PC; der nächste Schritt liest sie dort und hält ihre SHA-256 fest."
   },
   "inbox": {
     "badge_one": "{{count}} Host-Angebot wartet",
@@ -392,10 +392,10 @@
     "title": "Angebote für Sie"
   },
   "index": {
-    "empty": "No Threads yet. Start one on a document, or run a Workflow.",
-    "nothingNeedsYou": "Nothing needs you right now. Pick a Thread on the left to read on.",
-    "pickDocument": "Pick a document",
-    "pickWorkflow": "Choose a Workflow"
+    "empty": "Noch keine Threads. Starten Sie einen an einem Dokument oder führen Sie einen Workflow aus.",
+    "nothingNeedsYou": "Gerade braucht nichts Sie. Wählen Sie links einen Thread, um weiterzulesen.",
+    "pickDocument": "Ein Dokument wählen",
+    "pickWorkflow": "Einen Workflow wählen"
   },
   "list": {
     "chooseProject": "Wählen Sie ein Projekt, um seine Threads zu sehen.",
@@ -433,11 +433,11 @@
     "annotationsUnplaced": "Nicht im Text gezeigt:",
     "annotations_one": "{{count}} Annotation von <document/> mit Labels aus <labels/>",
     "annotations_other": "{{count}} Annotationen von <document/> mit Labels aus <labels/>",
-    "changeSetProposed": "Proposed a change set.",
+    "changeSetProposed": "Hat einen Änderungssatz vorgeschlagen.",
     "instanceData_one": "{{count}} Aussage der Instanzdaten zu <document/> nach dem Datenmodell <model/>",
     "instanceData_other": "{{count}} Aussagen der Instanzdaten zu <document/> nach dem Datenmodell <model/>",
     "openReview": "Review öffnen",
-    "stepResult": "{{step}}: result",
+    "stepResult": "{{step}}: Ergebnis",
     "title": "Ergebnis des Schritts"
   },
   "page": {"loading": "Thread wird geladen …"},
@@ -447,7 +447,7 @@
       "about": "Zum Element ({{kind}})",
       "agent": "Mit dem Agenten",
       "agentHint": "Ein freier Thread: Der Agent liest das Element in dieser Version und schlägt einen Änderungssatz zur Prüfung vor.",
-      "answerHint": "Füllt die erste Antwort, nach der dieser Workflow fragt; du sendest sie dort.",
+      "answerHint": "Füllt die erste Antwort, nach der dieser Workflow fragt; Sie senden sie dort.",
       "byHand": "Von Hand",
       "byHandHint": "Öffnet das Formular des Elements hier. Speichern schlägt einen Änderungssatz zur Prüfung vor.",
       "byHandNote": "Das Formular öffnet sich in diesem Bereich.",
@@ -462,7 +462,7 @@
     "documents": {
       "chosen_one": "{{count}} Dokument",
       "chosen_other": "{{count}} Dokumente",
-      "hint": "Suche nach Schlüssel oder Titel. Das erste Dokument ist der Gegenstand.",
+      "hint": "Suchen Sie nach Schlüssel oder Titel. Das erste Dokument ist der Gegenstand.",
       "limit": "Eine Arbeit umfasst höchstens {{count}} Dokumente.",
       "none": "Keine Dokumente gefunden.",
       "overlap": "Dieses Dokument ist schon gewählt, oder es enthält ein gewähltes Segment oder liegt darin.",
@@ -474,7 +474,7 @@
     "earlier": {
       "branch": "Von einem Schritt verzweigen…",
       "continue": "Fortsetzen",
-      "hint": "Starte unten neu, oder setze einen davon fort, oder verzweige von einem seiner Schritte. Eine Verzweigung ist ein neuer Thread; der frühere Lauf bleibt, wie er ist.",
+      "hint": "Starten Sie unten neu, setzen Sie einen davon fort, oder verzweigen Sie von einem seiner Schritte. Eine Verzweigung ist ein neuer Thread; der frühere Lauf bleibt, wie er ist.",
       "open": "Öffnen",
       "title": "Frühere Läufe auf diesem Dokument",
       "workflow": "Workflow"
@@ -485,7 +485,7 @@
       "point": "Verzweigen ab",
       "pointHint": "Eine Verzweigung vor einem Schritt behält alles vor dem neuesten Versuch dieses Schritts und führt den Schritt in der Verzweigung erneut aus."
     },
-    "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starte erneut vom Dokument, vom Workflow oder von der Thread-Liste aus.",
+    "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Workflow oder von der Thread-Liste aus.",
     "invalidTitle": "Nichts vorzubereiten",
     "label": "Vorbereiten",
     "notYetBody": "Diese Art Arbeit startet noch auf ihrer eigenen Seite. Sie zieht bald in die Thread-Ansicht um.",
@@ -495,14 +495,14 @@
       "contentVersionHint": "Die Version der Workflows, Prompts und des Datenmodells, mit der der Thread läuft. Standard ist die neueste.",
       "corpus": "Korpus: {{corpus}} in der neuesten Version.",
       "free": "Kein Workflow",
-      "freeHint": "Ein freies Gespräch. Schritte kannst du später trotzdem ausführen.",
+      "freeHint": "Ein freies Gespräch. Schritte können Sie später trotzdem ausführen.",
       "freeTitle": "Neuer Thread",
-      "hostHint": "Du bist der Host. Der Agent arbeitet, sobald du den Thread auf deinem Connector live schaltest.",
+      "hostHint": "Sie sind der Host. Der Agent arbeitet, sobald Sie den Thread auf Ihrem Connector live schalten.",
       "loadingVersions": "Inhaltsversionen werden geladen…",
       "loadingWorkflows": "Workflows werden geladen…",
       "newThread": "Neuer Thread",
       "newest": "Neueste",
-      "noContentBody": "Dieses Projekt ist neu: Es hat noch keine Inhaltsversion und keine Workflows. Starte jetzt ein freies Gespräch; das legt die erste, leere Inhaltsversion des Projekts an.",
+      "noContentBody": "Dieses Projekt ist neu: Es hat noch keine Inhaltsversion und keine Workflows. Starten Sie jetzt ein freies Gespräch; das legt die erste, leere Inhaltsversion des Projekts an.",
       "noContentTitle": "Noch keine Workflows",
       "noCorpus": "In Dokumente ist kein Korpus gewählt.",
       "noWorkflows": "Diese Inhaltsversion hat keine Workflows.",
@@ -574,14 +574,15 @@
     "approveOnThisPc": "Auf diesem PC freigeben",
     "copyCommand": "Befehl kopieren",
     "copyVersion": "Werkzeugversion kopieren",
-    "inCheckout": "Auf diesem PC, im DMW-Ordner (v2):",
-    "message": "Dieser Schritt lief nicht. Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie, und nur die Person, der der PC gehört, kann sie erlauben. Sie gibt sie dort einmal frei: auf der Freigabeseite des Connectors oder in einem Terminal. Aus der Web-App kann niemand sie freigeben.",
-    "pageHint": "Öffnet die Freigabeseite deines Connectors. Sie funktioniert in einem Browser auf dem PC, auf dem der Connector läuft; die Seite fordert beim Connector einen Anmeldelink an, und von hier wird nichts freigegeben.",
+    "inCheckout": "Läuft der Connector aus einem DMW-Checkout mit just, im Ordner v2:",
+    "inTerminal": "Oder in einem Terminal auf diesem PC:",
+    "message": "Dieser Schritt wartet auf eine Freigabe. Er führt eine neue Version eines Werkzeugs auf dem PC aus, dessen Connector diesen Thread hostet, und nur die Person, der dieser PC gehört, kann sie erlauben. Sie gibt diese Version einmal an ihrem Connector frei: auf seiner Freigabeseite oder in einem Terminal. Aus der Web-App kann niemand sie freigeben.",
+    "pageHint": "Öffnet die Freigabeseite Ihres Connectors. Sie funktioniert in einem Browser auf dem PC, auf dem der Connector läuft; die Seite fordert beim Connector einen Anmeldelink an, und von hier wird nichts freigegeben.",
     "retry": "Schritt wiederholen",
     "retryByHost": "Nach der Freigabe wiederholt, wer den Thread ausführt, den Schritt.",
     "title": "{{tool}} auf dem PC des Hosts freigeben",
     "version": "Werkzeug {{tool}}, Version {{version}}",
-    "withoutJust": "Oder ohne just, mit den Einstellungen des laufenden Connectors (dasselbe DMW_CONNECTOR_DATA_DIRECTORY):"
+    "withConfig": "Wurde der Connector mit --config gestartet, geben Sie dieselbe Option an."
   },
   "toolCall": {
     "failed": "{{tool}} fehlgeschlagen: {{reason}}",
@@ -607,9 +608,9 @@
   },
   "toolStep": {
     "checks": {
-      "cannotRun": "{{count}} could not run",
-      "failed": "{{count}} failed",
-      "passed": "{{count}} passed"
+      "cannotRun": "{{count}} konnten nicht laufen",
+      "failed": "{{count}} fehlgeschlagen",
+      "passed": "{{count}} bestanden"
     },
     "running": "running…"
   },
@@ -617,9 +618,9 @@
     "builtInRuntime": "Eingebaut, Server {{version}}",
     "documents_one": "{{count}} Dokument für das Korpus des Threads, hochgeladen",
     "documents_other": "{{count}} Dokumente für das Korpus des Threads, hochgeladen",
-    "duration": "Duration",
-    "environmentLabel": "Environment",
-    "inputFileLabel": "Workspace file for {{input}}",
+    "duration": "Dauer",
+    "environmentLabel": "Umgebung",
+    "inputFileLabel": "Datei im Arbeitsordner für {{input}}",
     "memoized": "Gespeicherte Ergebnisse wiederverwendet",
     "modelUse": "Embedding-Modell-Nutzung",
     "more_one": "und {{count}} weiteres",
@@ -627,12 +628,12 @@
     "newItem": "Neues Element ({{kind}}), zur Prüfung vorzuschlagen",
     "onRuntime": "auf dem Connector ({{runtime}})",
     "onServer": "auf dem Server",
-    "openItem": "Open the item",
+    "openItem": "Das Element öffnen",
     "output": "Ergebnis {{part}}",
     "outputs": "Ergebnisse:",
     "parameters": "Parameter",
     "proposes": "Schlägt vor",
-    "ranOn": "Ran on",
+    "ranOn": "Lief auf",
     "reportedBy": "Gemeldet von",
     "reporters": {"connector": "Connector", "server": "Server"},
     "requested": "Werkzeugschritt {{step}} angefordert, {{route}}:",
@@ -669,7 +670,7 @@
       "counts": "{{skills}} eigene Skills, {{servers}} MCP-Server, {{files}} Anweisungsdateien",
       "digest": "Prüfsumme der Einrichtung",
       "dmw_only": "Lief nur mit DMW",
-      "extend": "Lief mit deiner Einrichtung + DMW",
+      "extend": "Lief mit Ihrer Einrichtung + DMW",
       "hooks": "Hooks",
       "memory": "Agent-Gedächtnis",
       "memoryRead": "lesen: {{read}}, speichern: aus",
@@ -681,11 +682,11 @@
       "servers": "MCP-Server",
       "title": "Agent-Einrichtung",
       "tryDmwOnly": "Nur mit DMW versuchen",
-      "tryDmwOnlyHelp": "Führt dies erneut aus, ohne deine eigenen Anweisungen, Skills, MCP-Server und Plugins, um zu sehen, ob sie den Fehler verursacht haben."
+      "tryDmwOnlyHelp": "Führt dies erneut aus, ohne Ihre eigenen Anweisungen, Skills, MCP-Server und Plugins, um zu sehen, ob sie den Fehler verursacht haben."
     },
     "answers": "Antwortet auf Anforderung",
     "apiRoute": "API {{route}}, {{model}}",
-    "askedAgent": "Asked the agent: {{what}}",
+    "askedAgent": "Den Agenten gefragt: {{what}}",
     "basedOn": "Eingabe berücksichtigt bis",
     "capabilitiesUnknown": "DMW kannte {{capabilities}} des LLM beim Start dieses Turns nicht; er lief trotzdem.",
     "connector": "Connector",
@@ -701,7 +702,7 @@
       "turn_note": "Hinweis"
     },
     "localToolCall": "{{title}} ({{kind}}, {{status}})",
-    "outcome": "Outcome",
+    "outcome": "Ergebnis",
     "outcomes": {
       "cancelled": "Abgebrochen",
       "completed": "Abgeschlossen",
@@ -713,7 +714,7 @@
     "providerContacts": {"confirmed": "ja", "none": "nein", "possible": "vielleicht"},
     "redacted": "Aus dem Ergebnis wurden Geheimnisse entfernt: {{patterns}}.",
     "reply": "eine Antwort",
-    "route": "Runs on",
+    "route": "Läuft auf",
     "session": "Sitzung",
     "sessionModes": {"continue": "fortgesetzt", "fresh": "neu", "isolated": "isoliert"},
     "tools": "Werkzeuge"
@@ -728,10 +729,10 @@
     "running": "Agent arbeitet"
   },
   "usage": {
-    "cost": "Cost {{cost}}",
+    "cost": "Kosten {{cost}}",
     "summary": "Tokens rein {{input}}, raus {{output}}, zwischengespeichert {{cached}} · Kosten {{cost}}",
-    "title": "Usage",
-    "tokens": "Tokens in {{input}}, out {{output}}, cached {{cached}}",
+    "title": "Verbrauch",
+    "tokens": "Tokens ein {{input}}, aus {{output}}, zwischengespeichert {{cached}}",
     "unknown": "unbekannt"
   },
   "versions": {

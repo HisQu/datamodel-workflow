@@ -1,4 +1,4 @@
-import { Fragment, useCallback } from "react";
+import { Fragment, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { readProject } from "../../api/projectsApi";
@@ -17,17 +17,24 @@ import RulesSections from "./rules/RulesSections";
 /**
  * `/projects/<id>/settings`: what belongs to one project (web-app.md WA-5): members, their
  * roles and curations, the groups it gives roles (F18), the project's rules, what the
- * installation sets, its export (F11), and the permission history. Opening it does not switch
- * the chosen project; the heading names it.
+ * installation sets, its export (F11), and the permission history. Opening it makes its project
+ * the chosen one, so the project menu names the project whose settings show.
  */
 export default function ProjectSettingsPage() {
   const { t } = useTranslation();
   const { projectId = "" } = useParams();
   const loadProject = useCallback((signal: AbortSignal) => readProject(projectId, signal), [projectId]);
   const { state: project, reload: reloadProject, refresh: refreshProject } = useLoad(loadProject);
-  const { refreshSelectedProject } = useProjects();
+  const { selectProject, refreshSelectedProject } = useProjects();
   const loadSettings = useCallback((signal: AbortSignal) => readProjectSettings(projectId, signal), [projectId]);
   const { state: settings, reload: reloadSettings, refresh: refreshSettings } = useLoad(loadSettings);
+
+  // Once per opened project, and only one the user may see, so a mistyped address doesn't replace
+  // the choice and a later choice from the project menu stays.
+  const shownProjectId = project.status === "loaded" ? project.value.project.projectId : null;
+  useEffect(() => {
+    if (shownProjectId !== null) selectProject(shownProjectId);
+  }, [shownProjectId, selectProject]);
 
   // Roles, groups and rules decide what the user may do here and in the chosen project (F17, F18).
   const permissionsChanged = () => { refreshProject(); refreshSelectedProject(); };

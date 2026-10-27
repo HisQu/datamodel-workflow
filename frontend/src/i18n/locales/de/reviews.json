@@ -26,7 +26,7 @@
     },
     "notRun": "Diese Version wurde nicht geprüft.",
     "process": "Prozessprüfungen",
-    "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Eine Verletzung musst du beim Zusammenführen bestätigen.",
+    "processNote": "Shapes und Fragen des Prozessgraphen: Konventionen, Wiederverwendung und der Lebenszyklus der Prozesselemente. Eine Verletzung müssen Sie beim Zusammenführen bestätigen.",
     "ruleSet_one": "Gelaufen: {{name}}, {{count}} Regel ({{rules}}). Bestanden heißt nur, dass diese Regel nichts gefunden hat.",
     "ruleSet_other": "Gelaufen: {{name}}, {{count}} Regeln ({{rules}}). Bestanden heißt nur, dass diese Regeln nichts gefunden haben.",
     "status": {"cannot_run": "Nicht ausführbar", "fail": "Fehlgeschlagen", "pass": "Bestanden"},
@@ -50,16 +50,16 @@
     "inbox": {
       "approved": "Jedes Element freigegeben",
       "askedBy": "Gebeten von {{names}}",
-      "askedYou": "{{name}} bat dich:",
-      "badge_one": "{{count}} Änderungssatz wartet auf deine Entscheidung",
-      "badge_other": "{{count}} Änderungssätze warten auf deine Entscheidung",
+      "askedYou": "{{name}} bat Sie:",
+      "badge_one": "{{count}} Änderungssatz wartet auf Ihre Entscheidung",
+      "badge_other": "{{count}} Änderungssätze warten auf Ihre Entscheidung",
       "checks": {"cannot_run": "Prüfungen konnten nicht laufen", "fail": "Prüfungen schlagen fehl"},
       "duplicates_one": "{{count}} mögliche Dublette zu klären",
       "duplicates_other": "{{count}} mögliche Dubletten zu klären",
       "mergedAgo": "übernommen {{ago}}",
       "sections": {
         "myOpenProposals": {
-          "empty": "Du hast keine offenen Vorschläge. Schlage eine Änderung aus einem Thread oder der Ontologie vor.",
+          "empty": "Sie haben keine offenen Vorschläge. Schlagen Sie eine Änderung aus einem Thread oder der Ontologie vor.",
           "title": "Meine offenen Vorschläge",
           "why": "Worauf jeder noch wartet."
         },
@@ -69,22 +69,22 @@
           "why": "Die letzten zehn übernommenen Änderungssätze."
         },
         "sentBackToMe": {
-          "empty": "Nichts wurde an dich zurückgegeben.",
+          "empty": "Nichts wurde an Sie zurückgegeben.",
           "title": "An mich zurückgegeben",
-          "why": "Deine Vorschläge, die eine Kuratorin oder ein Kurator mit Kommentaren zurückgegeben hat."
+          "why": "Ihre Vorschläge, die eine Kuratorin oder ein Kurator mit Kommentaren zurückgegeben hat."
         },
         "waitingForMe": {
-          "empty": "Nichts wartet auf deine Entscheidung.",
+          "empty": "Nichts wartet auf Ihre Entscheidung.",
           "title": "Wartet auf mich",
-          "why": "Du kuratierst ein geändertes Element, oder jemand hat dich um Durchsicht gebeten."
+          "why": "Sie kuratieren ein geändertes Element, oder jemand hat Sie um Durchsicht gebeten."
         }
       },
       "seeAll": "Alle Prüfungen ansehen",
       "sentBackBy": "Zurückgegeben von {{name}}:",
-      "toApprove": "Deine Freigabe",
+      "toApprove": "Ihre Freigabe",
       "waitingApprovals_one": "Wartet auf {{count}} Freigabe",
       "waitingApprovals_other": "Wartet auf {{count}} Freigaben",
-      "youAsked": "Du batest {{name}}:"
+      "youAsked": "Sie baten {{name}}:"
     },
     "labels": {
       "added": "Hinzugefügt: {{name}}",
@@ -115,7 +115,7 @@
       "here": "Gerade hier:",
       "isHere": "Auch hier: {{names}}",
       "label": "Wer diese Prüfung offen hat",
-      "newHead": "Dieser Änderungssatz hat einen neuen Stand, seit du ihn geöffnet hast. Markierungen an unveränderten Einheiten gelten weiter.",
+      "newHead": "Dieser Änderungssatz hat einen neuen Stand, seit Sie ihn geöffnet haben. Markierungen an unveränderten Einheiten gelten weiter.",
       "reload": "Neu laden"
     },
     "requests": {
@@ -124,7 +124,7 @@
       "choose": "Mitglied wählen",
       "curates": "{{name}}, kuratiert {{items}}",
       "decline": "Ablehnen",
-      "declineReason": "Warum du ablehnst",
+      "declineReason": "Warum Sie ablehnen",
       "nobody": "Kein anderes Mitglied ist in diesem Projekt.",
       "none": "Niemand wurde gebeten, sich das anzusehen.",
       "note": "Worauf soll die Person achten?",
@@ -405,7 +405,7 @@
     },
     "mergeApprovals": {"by": "nach Freigabe durch {{names}}", "none": "ohne gesonderte Freigabe"},
     "none": "Noch hat niemand entschieden.",
-    "notCurator": "Du kuratierst keines der geänderten Elemente: Du kannst mitdiskutieren, aber nicht entscheiden.",
+    "notCurator": "Sie kuratieren keines der geänderten Elemente: Sie können mitdiskutieren, aber nicht entscheiden.",
     "outdated": "zu einer früheren Version",
     "resubmit": "Erneut zur Prüfung einreichen",
     "resubmitReason": "Änderungen wie erbeten vorgenommen.",
@@ -426,7 +426,7 @@
     "items_one": "{{count}} Element",
     "items_other": "{{count}} Elemente",
     "views": {"for_me": "Für mich", "merged": "Zuletzt übernommen", "open": "Offen"},
-    "yourTurn": "deine Entscheidung"
+    "yourTurn": "Ihre Entscheidung"
   },
   "item": {
     "added_one": "{{count}} Aussage hinzugefügt",
@@ -482,7 +482,7 @@
     "infoExplained_other": "{{count}} zur Information: nichts Verbundenes verwendet sie"
   },
   "lifecycle": {
-    "deprecatedNote": "Läuft noch, aber neue Pins werden gemeldet. Wechsle zum Ersatz.",
+    "deprecatedNote": "Läuft noch, aber neue Pins werden gemeldet. Wechseln Sie zum Ersatz.",
     "noReplacement": "Nichts ersetzt es.",
     "reason": "Grund: {{reason}}",
     "replacedBy": "Ersetzt durch",

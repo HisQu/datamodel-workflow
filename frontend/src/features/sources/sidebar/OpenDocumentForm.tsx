@@ -9,8 +9,7 @@ import Field from "../../../ui/forms/Field";
 
 /**
  * Open a document by its reference, `ID` or `ID@version`, or a segment by its reference
- * `ID@version#segment path`. Full-text search across
- * documents, terms and Threads comes later (UX-4, milestone M4).
+ * `ID@version#segment path`. Full-text search is the sidebar's `CorpusSearch` (F20).
  */
 export default function OpenDocumentForm() {
   const { t } = useTranslation();

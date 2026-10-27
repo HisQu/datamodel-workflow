@@ -17,7 +17,8 @@
       "running": "Aktualisierungs-Thread läuft",
       "up_to_date": "Auf dem neuesten Stand",
       "update_available": "Aktualisierung verfügbar",
-      "waiting_for_host": "Warten, bis der Connector des Hosts online ist"
+      "waiting_for_host": "Warten, bis der Connector des Hosts online ist",
+      "waiting_for_you": "Aktualisierung wartet auf Sie"
     },
     "title": "Quellverbindungen",
     "updateNow": "Jetzt aktualisieren",
@@ -48,10 +49,10 @@
     "asDocuments": "Die Dateien werden hochgeladen, und der Import-Workflow wandelt sie in einem Thread um. Kuratierende prüfen das Ergebnis.",
     "asJsonLines": "Eine JSON-Lines-Datei wird direkt importiert, als neue Korpusversion.",
     "blockers": {
-      "chooseFiles": "Wähle zuerst eine Datei oder einen Ordner.",
-      "enterRemote": "Gib zuerst die Adresse des Repositorys an.",
-      "nameCorpus": "Gib dem Korpus zuerst einen Namen.",
-      "noContentYet": "Dieses Projekt hat noch keine Inhalte und daher keinen Import-Workflow. Füge die DMW-Bibliothek hinzu, damit es so beginnt wie neue Projekte, mit „Ingest text documents“.",
+      "chooseFiles": "Wählen Sie zuerst eine Datei oder einen Ordner.",
+      "enterRemote": "Geben Sie zuerst die Adresse des Repositorys an.",
+      "nameCorpus": "Geben Sie dem Korpus zuerst einen Namen.",
+      "noContentYet": "Dieses Projekt hat noch keine Inhalte und daher keinen Import-Workflow. Fügen Sie die DMW-Bibliothek hinzu, damit es so beginnt wie neue Projekte, mit „Ingest text documents“.",
       "noImportWorkflow": "Dieses Projekt hat keinen Import-Workflow. Neue Projekte bekommen „Ingest text documents“ aus der DMW-Bibliothek; hefte die Bibliothek in den Bindungen dieses Projekts an, um ihn hier zu haben. Eine JSON-Lines-Datei braucht keinen.",
       "workflowsFailed": "Die Import-Workflows ließen sich nicht lesen; siehe die Meldung oben.",
       "workflowsLoading": "Der Import-Workflow wird gesucht …"
@@ -100,7 +101,7 @@
     "newCorpusName": "Name des neuen Korpus",
     "notPermitted": "Wählen Sie ein Projekt, in dem Sie Änderungen vorschlagen dürfen, um Dokumente zu importieren.",
     "openTool": "Werkzeug öffnen",
-    "openToolHint": "Sieh nach, wie es arbeitet; „Den Agenten fragen“ auf seiner Seite macht eine neue Version.",
+    "openToolHint": "Sehen Sie nach, wie es arbeitet; „Den Agenten fragen“ auf seiner Seite macht eine neue Version.",
     "openWorkflow": "Workflow öffnen",
     "otherProject": "Dieser Import wurde in einem anderen Projekt vorbereitet. Wählen Sie dieses Projekt oben, um fortzufahren, oder starten Sie den Import hier neu.",
     "replaceSegmentation": "Segmentierung dieses Korpus ersetzen (segmentiert jedes Dokument neu)",
@@ -110,7 +111,7 @@
       "counts": "Hinzugefügt {{added}}, geändert {{modified}}, entfernt {{removed}}, unverändert {{unchanged}}.",
       "documentsVersion": "Das Korpus ist jetzt bei Version {{version}}.",
       "firstFetch": {
-        "failed": "Der erste Abruf ist fehlgeschlagen; die Verbindung ist gespeichert. Prüfe Adresse und Branch. Ein privates Repository lässt sich noch nicht abrufen: DMW liest nur, was jeder ohne Anmeldung lesen kann.",
+        "failed": "Der erste Abruf ist fehlgeschlagen; die Verbindung ist gespeichert. Prüfen Sie Adresse und Branch. Ein privates Repository lässt sich noch nicht abrufen: DMW liest nur, was jeder ohne Anmeldung lesen kann.",
         "fetched": "Der erste Abruf ist da.",
         "unchanged": "Der erste Abruf fand auf diesem Branch noch keine Commits."
       },
@@ -172,7 +173,7 @@
     "invalid": "Geben Sie eine Dokument-ID ein, optional gefolgt von @ und einer Version sowie # und einem Segment.",
     "label": "Ein Dokument oder Segment über seine Referenz öffnen",
     "placeholder": "ID, ID@Version oder ID@Version#Segment",
-    "syntax": "ID, ID@version or ID@version#segment"
+    "syntax": "ID, ID@Version oder ID@Version#Segment"
   },
   "pages": {
     "openPdf": "PDF bei {{pages}} öffnen (neuer Tab)",
