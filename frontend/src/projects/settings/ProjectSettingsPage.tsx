@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { Fragment, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { readProject } from "../../api/projectsApi";
@@ -7,6 +7,7 @@ import { useProjects } from "../projectContext";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import { RELEASE_ACTION } from "../../features/knowledgeData/releases/releasePermission";
 import ExportSection from "./export/ExportSection";
 import GroupsSection from "./groups/GroupsSection";
 import PermissionHistoryPanel from "./history/PermissionHistoryPanel";
@@ -40,11 +41,14 @@ export default function ProjectSettingsPage() {
         <Link to={appPaths.projects()} className="app-link text-sm">{t("projects.settings.allProjects")}</Link>
         <h2 className="app-title text-xl font-bold">{t("projects.settings.title", { project: summary.name })}</h2>
       </header>
-      <MembersSection key={summary.projectId} projectId={summary.projectId} projectName={summary.name} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} />
-      <GroupsSection key={`groups-${summary.projectId}`} projectId={summary.projectId} permitted={permittedActions} onChanged={permissionsChanged} />
-      <RulesSections key={summary.projectId} projectId={summary.projectId} settings={settings.value} permitted={permittedActions} onChanged={() => { refreshSettings(); permissionsChanged(); }} />
-      <ExportSection key={`export-${summary.projectId}`} projectId={summary.projectId} canRelease={permittedActions.has("propose_change")} />
-      {permittedActions.has("manage_members") ? <PermissionHistoryPanel key={summary.projectId} projectId={summary.projectId} /> : null}
+      {/* One key for every section: another project starts them all afresh. */}
+      <Fragment key={summary.projectId}>
+        <MembersSection projectId={summary.projectId} projectName={summary.name} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} />
+        <GroupsSection projectId={summary.projectId} permitted={permittedActions} onChanged={permissionsChanged} />
+        <RulesSections projectId={summary.projectId} settings={settings.value} permitted={permittedActions} onChanged={() => { refreshSettings(); permissionsChanged(); }} />
+        <ExportSection projectId={summary.projectId} canRelease={permittedActions.has(RELEASE_ACTION)} />
+        {permittedActions.has("manage_members") ? <PermissionHistoryPanel projectId={summary.projectId} /> : null}
+      </Fragment>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useLoad } from "../../shared/loading/useLoad";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import PageNav from "../../ui/navigation/PageNav";
 import ReleaseButton from "../knowledgeData/releases/ReleaseButton";
+import { RELEASE_ACTION } from "../knowledgeData/releases/releasePermission";
 import { listModelVersions } from "./modelVersions";
 import type { DataModelContext } from "./page/dataModelContext";
 import { DATA_MODEL_TABS, dataModelTabOfPath, dataModelTabPath, namesOneResource, tabShowsModelVersion } from "./page/dataModelTabs";
@@ -37,7 +38,7 @@ export default function OntologyPage() {
           )}
         </>
       ) : (
-        <ProjectDataModel key={projectId} projectId={projectId} canRelease={chosenProjectPermits(projects, "propose_change")} />
+        <ProjectDataModel key={projectId} projectId={projectId} canRelease={chosenProjectPermits(projects, RELEASE_ACTION)} />
       )}
     </div>
   );
