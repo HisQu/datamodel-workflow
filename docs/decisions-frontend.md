@@ -530,6 +530,63 @@ curation or merge rule in the project; a person gets the most a membership or gr
 
 **Passed on.** Yes, 27 Oct, night, for the morning demo (not needed by then).
 
+## F19 · Four pages: Documents, Threads, Workflows, Ontology (or Datamodel)
+
+**At stake.** The top bar has seven sections (`frontend/src/shell/appSections.ts:18-25`).
+Reviews is the change-set review page with an inbox of what waits for you
+(`docs/components/curation-ui.md`, CU-10); change sets come from Threads, Workflow edits,
+Ontology edits and imports. Memories is the catalogue of kept notes and Thread passages
+(`docs/components/memory.md`). F11 already folds Data into the Ontology page.
+
+**Decision (27 Oct).** Only four pages: Documents, Threads, Workflows and Ontology. Memories
+and Reviews are not pages; they, like the other sub-pages, become functions built into
+those four. He suggests renaming Ontology to "Datamodel", a better fit for other projects.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#four-pages-several-corpora-tools-in-chats-and-prompts-memories-f19-to-f21)
+**Open:** where reviews and memories live inside the four pages; whether the rename is decided.
+
+**Passed on.** No.
+
+## F20 · Several corpora on the Documents page
+
+**At stake.** A project can hold several corpora; the Documents sidebar shows one at a time
+through a single choice (`features/sources/sidebar/SourcesSidebar.tsx:25`, `CorpusSelector`).
+
+**Decision (27 Oct).** The Documents page tells several corpora apart: a search can run in the
+context of one corpus, and corpora can be deselected so the sidebar's preview and fetching
+leave them out. (His "libraries" meant corpora.)
+[His words](sources/johannes-intent-2026-10-27-frontend.md#four-pages-several-corpora-tools-in-chats-and-prompts-memories-f19-to-f21)
+
+**Passed on.** No.
+
+## F21 · Inserting tools and skills in Threads and prompts (direction, under discussion)
+
+**His direction (27 Oct).** Tool libraries belong with Workflows and Threads. In Threads and in
+prompts you insert a tool by typing `@Toolname`, with suggestions narrowing as you type, as
+other tools do it; possibly a written form with parameters such as
+`{{Toolname:propertya:propertyb}}`. It should use exactly what the parser behind the prompt
+uses. He sees skills as a special case of a tool, a macro that inserts Markdown with
+parameters, and memories as a kind of skill, and wants the Memories page gone in a proper
+setup.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#four-pages-several-corpora-tools-in-chats-and-prompts-memories-f19-to-f21)
+
+**How it works today.**
+- The agent is Claude Code or Codex on the person's PC, through the connector. DMW gives it
+  its tools over MCP (`POST /api/mcp`, Streamable HTTP, `docs/components/mcp-endpoint.md`).
+  The model calls a tool by name with JSON arguments that match the tool's schema (standard
+  function calling); a step decides which tools are visible.
+- Skills are `SKILL.md` folders (Agent Skills format, P-8). The connector puts them into the
+  agent's own skill folder, or the agent reads them through DMW's MCP (`list_skills`,
+  `read_skill`; P-10). The agent loads one when it fits.
+- A step's prompt has `{placeholders}` such as `{corpus}` and `{guideline}`, filled from the step's
+  bound inputs (`server/seed/library/items/prompts/`).
+- In a Thread, `@` suggests the agent and members (`features/threads/composer/MentionSuggestions.tsx`).
+  The spec lets a message request a skill as `/<name>` for the next reply
+  (`docs/components/processes.md:371`); the composer suggests no skills or tools.
+
+**Not decided yet:** the syntax and what an inserted tool or skill does.
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`

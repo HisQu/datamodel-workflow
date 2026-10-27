@@ -131,3 +131,20 @@ With a screenshot of RG's Members and roles (Cora, project administrator, every 
 Hanna, contributor, Skill and Tool):
 
 > Fodun one more thing, it would be nice to have groups: Like permission groups users can fall into that can be set up so you don'T have to individually assign perms for everysingle user
+
+## Four pages, several corpora, tools in chats and prompts, memories (F19 to F21)
+
+With a screenshot of the Memories page:
+
+> I like that there is a memories section, but i don'T think it fits the pages, like it does not belong to the pages. Same for Reviews. Reviews sit in threads, and they are build in with their view right? I am not sure why they are a separate page. We only really have the Documents, Threads, Workflows and Ontology view where Ontolgoy could just be Datamodel page that makes it more of a fitting name for other projects maybe
+>
+> The other sub pages all fall udner specific fucntionalities that need to be built into the other pages as well
+
+On "what did you mean by "the Documents page needs some way to distinguish between
+libraries"? I see two readings":
+
+> I thought libraries were corpora, i ment distinguishing between multiple corpora loaded if thats a feature, so that in asearch you can search in the context of a specific one for example or have some corpora deselected for the sidebar for preview and fetching
+>
+> libraries as in tool libraries are thigns that i would attribute with workflows and threads, so in threads and prompts we need to be able to isnert them via some sort of `@Toolname` comment, and have then a preview with selectable tools based on the letters we already have written down, jsut liek other tools do it, industry standard (or we can write it out with like {{Toolname:propertya:propertyb:propertyc}} or somethign liek that, so for tool calls you might have to then add parameters like a function call right, so the properties give you that possibility, and i mean i am no expert here, but it shoudl just use exactly what is used to pass those to the parser that sits behind the prompt. Can you explain how that system works at the moment, i would assume we used some sort of industry standard system for tool calls and skill invokes in chats. For me these are kinda one and the same thing, where skills are just a special case of one type of tool: A macro for inserting markdown text with some parameters
+>
+> In the end we are not ourselves the model provider so there must be  system in palce that works with the existing models and a proper MCP server i suppsoe. Maybe explai nthat next. Becaue it might give us some better direction how to remove the useless Memory page and have a proper etup for things, because memories are also just skills really of a certain kind if i am not misaken?
