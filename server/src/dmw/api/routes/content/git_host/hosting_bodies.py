@@ -13,6 +13,7 @@ from dmw.content.public.git_host import MirrorStatus, MountPolicy, RefOrigin
 if TYPE_CHECKING:
     from dmw.content.public.git_host import (
         MirrorFetchResult,
+        MirrorIn,
         MountedSource,
         RefUpdated,
         WorkspaceView,
@@ -47,6 +48,19 @@ class RepositoryBody(_Body):
             created_at=record.created_at,
             archived_at=record.archived_at,
             clone_path=f"/git/{record.collection_id}.git",
+        )
+
+
+class SourceBody(RepositoryBody):
+    upstream_remote: str | None = Field(
+        description="The upstream the source mirrors; null for one that gets uploads or pushes."
+    )
+
+    @classmethod
+    def of_source(cls, record: CollectionRecord, mirror: MirrorIn | None) -> Self:
+        return cls(
+            **RepositoryBody.of(record).model_dump(),
+            upstream_remote=None if mirror is None else mirror.remote,
         )
 
 
