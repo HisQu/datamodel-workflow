@@ -10,6 +10,7 @@
   "allScopes": "Alle Bereiche",
   "empty": "Hier sind keine Erinnerungen.",
   "inThread": {
+    "keptHere": "Die Erinnerung, die dieser Thread behält",
     "title_one": "{{count}} Erinnerung aus diesem Thread behalten",
     "title_other": "{{count}} Erinnerungen aus diesem Thread behalten"
   },

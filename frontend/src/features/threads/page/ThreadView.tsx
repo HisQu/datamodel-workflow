@@ -5,6 +5,7 @@ import { chosenProjectPermits, useProjects } from "../../../projects/projectCont
 import Composer from "../composer/Composer";
 import KeepAsMemory from "../../memories/keep/KeepAsMemory";
 import ThreadMemories from "../../memories/ThreadMemories";
+import { agentMemorySave } from "../../memories/agentSave";
 import { useMemberNames } from "../data/useMemberNames";
 import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
@@ -93,6 +94,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   }, [client, threadId, highlightedEntry, base, loadingEarlier, live]);
 
   const superseded = useMemo(() => supersededRequests(entries), [entries]);
+  // A memory an agent saves here shows in the Thread's memories at once (ADR-0031 D5).
+  const memorySaves = useMemo(() => entries.filter((entry) => entry.payload.kind === "tool_call" && agentMemorySave(entry.payload) !== null).length, [entries]);
   const followsWorkflow = overview.workflow !== null;
   const focus = useStepFocus({
     process: loadedProcess,
@@ -136,7 +139,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>
         {followsWorkflow ? <CurrentStep focus={focus} progress={facts.workflowProgress} runner={runner} /> : null}
-        <ThreadMemories projectId={overview.projectId} threadId={threadId} />
+        <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} />
         <div className="sticky bottom-0 z-10 pb-2">
           <Composer

@@ -9,6 +9,12 @@ export interface ShippedWorkflow {
   readonly contentVersion: string;
 }
 
+/** The Workflow for one shipped job among `workflows`: one the project runs first; `null` for none. */
+export function shippedWorkflowOf(workflows: readonly WorkflowSummary[], purpose: WorkflowPurpose): WorkflowSummary | null {
+  const matching = workflows.filter((candidate) => candidate.purpose === purpose);
+  return matching.find((candidate) => candidate.runsInProject) ?? matching[0] ?? null;
+}
+
 /**
  * The Workflow that does one shipped job in this project ("Edit an item", "Keep a memory",
  * ADR-0031): found by the purpose the library marks it with (D3), never by name or ID. A
@@ -18,8 +24,7 @@ export function useShippedWorkflow(projectId: string, purpose: WorkflowPurpose):
   const load = useCallback(
     async (signal: AbortSignal): Promise<ShippedWorkflow> => {
       const listing = await listWorkflows(projectId, null, signal);
-      const matching = listing.workflows.filter((candidate) => candidate.purpose === purpose);
-      return { workflow: matching.find((candidate) => candidate.runsInProject) ?? matching[0] ?? null, contentVersion: listing.version };
+      return { workflow: shippedWorkflowOf(listing.workflows, purpose), contentVersion: listing.version };
     },
     [projectId, purpose],
   );

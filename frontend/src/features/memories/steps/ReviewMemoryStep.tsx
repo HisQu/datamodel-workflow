@@ -12,6 +12,7 @@ import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { reviewedMemoryOf } from "../../threads/entries/humanStepResponse";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import PassageList from "../keep/PassageList";
+import { notifyMemoriesChanged } from "../memoryEvents";
 import MemoryWording from "./MemoryWording";
 
 interface ReviewMemoryStepProps {
@@ -43,12 +44,13 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
   const decide = (choice: MemoryDecision) => {
     submit(async () => {
       await answerHumanStep(threadId, { answersEntry: entry.number, comment: null, choice, result: null, clientRequestId: newClientKey() });
+      notifyMemoriesChanged();
     });
   };
   return (
     <div className="space-y-3">
       <MemoryWording projectId={projectId} memory={memory} onChanged={refresh} />
-      <PassageList passages={memory.sources.map((source) => ({ key: `${source.entry}:${source.text}`, quote: source.text, entry: parseThreadEntryRef(source.entry)?.number ?? source.entry }))} />
+      <PassageList full={true} passages={memory.sources.map((source) => ({ key: `${source.entry}:${source.text}`, quote: source.text, entry: parseThreadEntryRef(source.entry)?.number ?? source.entry }))} />
       {memory.mayConfirm ? (
         <div className="flex flex-wrap gap-2">
           <AppButton variant="primary" size="sm" disabled={busy} onClick={() => { decide("confirm"); }}>{t("memories.action.confirm")}</AppButton>

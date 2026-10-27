@@ -90,7 +90,8 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   // Shipped Workflows for one job (editing, memories) start from their own actions.
-  const workflows = (listing.value?.workflows ?? []).filter((candidate) => candidate.purpose === null);
+  // A Workflow the caller asked for stays, even a shipped one ("Run this Workflow").
+  const workflows = (listing.value?.workflows ?? []).filter((candidate) => candidate.purpose === null || candidate.reference === intent.workflow);
   // The Workflow by item: at another content version it has another exact version.
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   const title = runTitle(workflow?.name ?? null, entries, t);

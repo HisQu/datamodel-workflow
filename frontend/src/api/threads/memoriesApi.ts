@@ -106,11 +106,17 @@ function decodePolicy(value: unknown): MemoryPolicy {
 const memoriesPath = (projectId: string, rest = ""): `/${string}` => `/projects/${encodeURIComponent(projectId)}/memories${rest}`;
 const policyPath = (projectId: string): `/${string}` => `/projects/${encodeURIComponent(projectId)}/memory-policy`;
 
-/** The catalogue: by state and scope, or, with `attachedTo`, the memories kept from one Thread. */
-export function listMemories(projectId: string, state: MemoryState | null, scope: MemoryScope | null, signal?: AbortSignal, attachedTo: string | null = null): Promise<readonly Memory[]> {
+/** Which Thread's memories: those kept from it (`attachedTo`), or the one it keeps (`keptIn`, its own small Thread). */
+export interface MemoryThreadFilter {
+  readonly attachedTo?: string;
+  readonly keptIn?: string;
+}
+
+/** The catalogue: by state and scope, or one Thread's memories. */
+export function listMemories(projectId: string, state: MemoryState | null, scope: MemoryScope | null, signal?: AbortSignal, thread: MemoryThreadFilter = {}): Promise<readonly Memory[]> {
   return requestJson({
     method: "GET",
-    path: withQuery(memoriesPath(projectId), { state, scope, attached_to: attachedTo }),
+    path: withQuery(memoriesPath(projectId), { state, scope, attached_to: thread.attachedTo ?? null, kept_in: thread.keptIn ?? null }),
     signal,
     decodeResponse: (body) => readArray(body, "memories", decodeMemory),
   });

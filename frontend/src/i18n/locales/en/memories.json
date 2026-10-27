@@ -10,6 +10,7 @@
   "allScopes": "All scopes",
   "empty": "No memories here.",
   "inThread": {
+    "keptHere": "The memory this Thread keeps",
     "title_one": "{{count}} memory kept from this Thread",
     "title_other": "{{count}} memories kept from this Thread"
   },

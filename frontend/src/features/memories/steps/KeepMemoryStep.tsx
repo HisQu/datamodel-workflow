@@ -6,6 +6,7 @@ import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { inputText } from "../../threads/entries/humanStepResponse";
 import KeepMemoryForm from "../keep/KeepMemoryForm";
 import { PASSAGES_INPUT, readPassagesInput } from "../keep/passageInput";
+import { notifyMemoriesChanged } from "../memoryEvents";
 
 interface KeepMemoryStepProps {
   readonly threadId: string;
@@ -31,7 +32,10 @@ export default function KeepMemoryStep({ threadId, projectId, entry, payload }: 
     <KeepMemoryForm
       sources={sources}
       mayShare={mayShare}
-      onKeep={(memory) => answerHumanStep(threadId, { answersEntry: entry.number, comment: null, choice: null, result: null, memory: { ...memory, sources: [...memory.sources] }, clientRequestId: newClientKey() })}
+      onKeep={async (memory) => {
+        await answerHumanStep(threadId, { answersEntry: entry.number, comment: null, choice: null, result: null, memory: { ...memory, sources: [...memory.sources] }, clientRequestId: newClientKey() });
+        notifyMemoriesChanged();
+      }}
     />
   );
 }

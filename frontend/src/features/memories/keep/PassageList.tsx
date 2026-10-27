@@ -8,14 +8,18 @@ export interface ListedPassage {
   readonly entry: number | string;
 }
 
-/** The passages a memory quotes, as the keep preparation and the keep step show them. */
-export default function PassageList({ passages, className = "space-y-2" }: { passages: readonly ListedPassage[]; className?: string }) {
+/**
+ * The passages a memory quotes, as the keep preparation and the keep and review steps show
+ * them. `full` shows each passage whole, as a review must (an approver confirms exactly what
+ * it quotes); otherwise each is shortened to a preview.
+ */
+export default function PassageList({ passages, className = "space-y-2", full = false }: { passages: readonly ListedPassage[]; className?: string; full?: boolean }) {
   const { t } = useTranslation();
   return (
     <ul className={className}>
       {passages.map((passage) => (
         <li key={passage.key} className="app-card-muted space-y-1 border-l-4 border-l-[var(--app-accent)] p-2 text-sm">
-          <blockquote>{passagePreview(passage.quote, 400)}</blockquote>
+          <blockquote className="whitespace-pre-wrap">{full ? passage.quote : passagePreview(passage.quote, 400)}</blockquote>
           <p className="app-text-muted text-xs">{t("memories.keep.fromEntry", { number: passage.entry })}</p>
         </li>
       ))}

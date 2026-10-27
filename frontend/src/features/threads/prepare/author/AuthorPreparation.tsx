@@ -14,7 +14,7 @@ import Field from "../../../../ui/forms/Field";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import type { PreparationViewProps } from "../preparationView";
-import { useShippedWorkflow } from "../shippedWorkflow";
+import { shippedWorkflowOf } from "../shippedWorkflow";
 import { startAuthoring, startEdit } from "../startCommands";
 import { authoringTitle, byHandPath, preparedMessage, type ItemIntent } from "./authorChoices";
 
@@ -37,10 +37,6 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   const load = useCallback((signal: AbortSignal) => listWorkflows(projectId, null, signal), [projectId]);
   const { state: listing, reload } = useLoad(load);
   const handPath = byHandPath(intent);
-  // An edit by hand is a Thread of the library's "Edit an item" (ADR-0031 D2); without one
-  // (no library pinned that ships it), the form opens on its own page, as before.
-  const editItem = useShippedWorkflow(projectId, "edit_item");
-  const editWorkflow = intent.kind === "edit" && editItem.state.status === "loaded" ? editItem.state.value.workflow : null;
   const [way, setWay] = useState(WITH_THE_AGENT);
   const [message, setMessage] = useState(() => preparedMessage(intent, t));
   const { state: submission, submit } = useSubmission();
@@ -49,6 +45,9 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   // Shipped Workflows for one job (editing, memories) start from their own actions.
   const workflows = listing.value.workflows.filter((candidate) => candidate.purpose === null);
+  // An edit by hand is a Thread of the library's "Edit an item" (ADR-0031 D2); without one
+  // (no library pinned that ships it), the form opens on its own page, as before.
+  const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listing.value.workflows, "edit_item") : null;
   const workflow = workflows.find((candidate) => candidate.reference === way) ?? null;
   const byHand = way === BY_HAND && handPath !== null;
 
