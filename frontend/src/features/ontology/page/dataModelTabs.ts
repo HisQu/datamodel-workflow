@@ -25,6 +25,12 @@ export function dataModelTabOfPath(pathname: string): DataModelTab {
   return FIXED_TAB_PATTERNS.find(([, path]) => matchPath({ path, end: false }, pathname) !== null)?.[0] ?? "model";
 }
 
+/** Whether the path names one extraction result or one release: those pages read their own
+ * resource, so they show without a chosen project, as they did before the tabs. */
+export function namesOneResource(pathname: string): boolean {
+  return [ROUTE_PATTERNS.extraction, ROUTE_PATTERNS.release].some((path) => matchPath(path, pathname) !== null);
+}
+
 /** The tabs that show one model version, so the header's version picker applies to them. */
 export function tabShowsModelVersion(tab: DataModelTab): tab is VersionedTab {
   return tab === "model" || tab === "checks";

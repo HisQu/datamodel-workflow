@@ -8,7 +8,7 @@ import PageNav from "../../ui/navigation/PageNav";
 import ReleaseButton from "../knowledgeData/releases/ReleaseButton";
 import { listModelVersions } from "./modelVersions";
 import type { DataModelContext } from "./page/dataModelContext";
-import { DATA_MODEL_TABS, dataModelTabOfPath, dataModelTabPath, tabShowsModelVersion } from "./page/dataModelTabs";
+import { DATA_MODEL_TABS, dataModelTabOfPath, dataModelTabPath, namesOneResource, tabShowsModelVersion } from "./page/dataModelTabs";
 import ModelVersionPicker from "./page/ModelVersionPicker";
 
 /**
@@ -22,14 +22,19 @@ export default function OntologyPage() {
   const { t } = useTranslation();
   const projects = useProjects();
   const projectId = projects.selectedProjectId;
+  const { pathname } = useLocation();
   return (
     <div className="flex-1 space-y-4 p-4">
       {projectId === null ? (
         <>
           <h2 className="app-title text-xl font-semibold">{t("ontologyViewer.title")}</h2>
-          <StatusMessage tone="info" title={t("ontologyViewer.noProjectTitle")}>
-            {t("ontologyViewer.noProjectBody")}
-          </StatusMessage>
+          {namesOneResource(pathname) ? (
+            <Outlet />
+          ) : (
+            <StatusMessage tone="info" title={t("ontologyViewer.noProjectTitle")}>
+              {t("ontologyViewer.noProjectBody")}
+            </StatusMessage>
+          )}
         </>
       ) : (
         <ProjectDataModel key={projectId} projectId={projectId} canRelease={chosenProjectPermits(projects, "propose_change")} />
