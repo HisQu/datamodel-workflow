@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
+import threading
+from typing import TYPE_CHECKING, Literal
+
 import pytest
 
+from dmw.accounts.adapters import argon2_password_hasher
 from dmw.accounts.adapters.argon2_password_hasher import Argon2PasswordHasher
 from dmw.accounts.domain.credentials import Password, PasswordHash, PasswordPolicy
 from dmw.kernel.config import PasswordHashingSettings
 from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Coroutine
 
 FAST = PasswordHashingSettings(time_cost=1, memory_cost_kibibytes=8192, parallelism=1)
 STRONGER = PasswordHashingSettings(time_cost=2, memory_cost_kibibytes=8192, parallelism=1)
@@ -45,6 +53,64 @@ async def test_malformed_stored_hash_is_an_internal_error_not_a_mismatch() -> No
         await Argon2PasswordHasher(FAST).verify(PasswordHash("not-a-hash"), PASSWORD)
 
     assert raised.value.code is ErrorCode.INTERNAL_ERROR
+
+
+class _BlockingArgon2:
+    """Stands in for argon2-cffi: each call holds its worker thread until released."""
+
+    def __init__(self) -> None:
+        self.started = 0
+        self.first_started = threading.Event()
+        self.release = threading.Event()
+
+    def _compute(self) -> None:
+        self.started += 1
+        self.first_started.set()
+        self.release.wait(timeout=10)
+
+    def hash(self, _plaintext: str) -> str:
+        self._compute()
+        return "$argon2id$fictional"
+
+    def verify(self, _encoded: str, _plaintext: str) -> bool:
+        self._compute()
+        return True
+
+
+@pytest.mark.parametrize("operation", ["hash", "verify"])
+@pytest.mark.asyncio
+async def test_a_cancelled_caller_holds_its_permit_until_its_worker_ends(
+    operation: Literal["hash", "verify"], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    native = _BlockingArgon2()
+    monkeypatch.setattr(argon2_password_hasher, "Argon2Hasher", lambda **_: native)
+    hasher = Argon2PasswordHasher(
+        PasswordHashingSettings(
+            time_cost=1,
+            memory_cost_kibibytes=8192,
+            parallelism=1,
+            maximum_concurrent_verifications=1,
+        )
+    )
+
+    def call() -> Coroutine[object, object, object]:
+        if operation == "hash":
+            return hasher.hash(PASSWORD)
+        return hasher.verify(PasswordHash("$argon2id$fictional"), PASSWORD)
+
+    first = asyncio.create_task(call())
+    await asyncio.to_thread(native.first_started.wait, 10)
+    first.cancel()
+    second = asyncio.create_task(call())
+    await asyncio.sleep(0.1)
+    started_while_first_ran = native.started
+    native.release.set()
+
+    assert started_while_first_ran == 1, "the second computation waits for the first worker"
+    with pytest.raises(asyncio.CancelledError):
+        await first
+    await second
+    assert native.started == 2
 
 
 @pytest.mark.parametrize(
