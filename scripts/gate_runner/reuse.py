@@ -52,8 +52,14 @@ REUSABLE_INPUTS: Final[Mapping[str, tuple[str, ...]]] = {
     # The clients read the generated schemas and the shared ESLint layer rule from outside their
     # folder; their dependencies come from their own lock files, inside it.
     "check-web": ("frontend/", "schema/", "scripts/eslint-layer-order.mjs"),
-    # The GTA pin is in the connector's configuration defaults, inside its folder.
-    "check-connector": ("connector/", "schema/", "scripts/eslint-layer-order.mjs"),
+    # The GTA pin is in the connector's configuration defaults, inside its folder. A test checks
+    # that its readable-JSON writer is the web app's file.
+    "check-connector": (
+        "connector/",
+        "schema/",
+        "scripts/eslint-layer-order.mjs",
+        "frontend/src/shared/formatting/readableJson.ts",
+    ),
     "check-tool-researchspace-config": (
         "tools/researchspace-config/",
         "compose.researchspace.yml",

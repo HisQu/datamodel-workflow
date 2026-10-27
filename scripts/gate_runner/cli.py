@@ -331,7 +331,11 @@ def run_in_snapshot(  # noqa: PLR0913
         failure = str(error)
         raise
     finally:
-        phases.write(results, snapshot / "server" / OUTCOME_REPORT, failure)
+        try:
+            phases.write(results, snapshot / "server" / OUTCOME_REPORT, failure)
+        except OSError as error:
+            # The record must not hide the gate's own outcome.
+            print(f"\nThe phase log could not be written to {results}: {error}", flush=True)
         phases.print_table()
         if arguments.clean:
             remove_tree(snapshot)
