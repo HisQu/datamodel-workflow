@@ -1537,7 +1537,7 @@ a shared Thread everyone's requests spend the host's subscription (`docs/compone
 T-8, T-9); that holds for someone else's Thread, not for your own.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#after-lunch-going-live-the-step-view-input-cards-person-given-inputs-f55-f56-f61-w-7)
 
-**Passed on.** Yes, 27 Oct, before lunch (the direction; the explanation follows).
+**Passed on.** Yes, 27 Oct, after lunch (decided version).
 
 ## F56 · The current step: generated input cards, prefilled
 
@@ -1560,7 +1560,7 @@ derived from the underlying data model and machinery.
 **Found while explaining:** "units · Fehlt" in his screenshot is the text of the entry being worked
 on. The Thread was started from the Workflows page, so no document was ever chosen (F28, F31).
 
-**Passed on.** Yes, 27 Oct, before lunch (the direction; the clarification follows).
+**Passed on.** Yes, 27 Oct, after lunch (decided version).
 
 ## F57 · The connector flow, and the demo's revoked connectors
 
@@ -1632,7 +1632,7 @@ mean (with ADR-0032's revision to open, ontology-defined types).
 "some versioned project item"; "Typ nicht deklariert" means the item has no data type yet;
 "Version 429729" is a hash.
 
-**Passed on.** The colours only, 27 Oct, before lunch.
+**Passed on.** Yes, 27 Oct, after lunch (decided version).
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
@@ -1744,4 +1744,4 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
   required input may stay unwired if the Workflow declares it as given by a person; validation
   still refuses undeclared holes; DMW asks for it where it's needed, at the step or recursively at
   the waiting step. [His words](sources/johannes-intent-2026-10-27-frontend.md#after-lunch-going-live-the-step-view-input-cards-person-given-inputs-f55-f56-f61-w-7)
-
+  Passed on to the orchestrator and the defaults-wiring helper, 27 Oct, after lunch.
