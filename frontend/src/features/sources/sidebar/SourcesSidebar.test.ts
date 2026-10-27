@@ -117,4 +117,20 @@ describe("Documents sidebar with several corpora", () => {
     await act(async () => { row?.click(); await Promise.resolve(); });
     expect(shownPath).toBe("/documents/letters-1@d1");
   });
+
+  // Spec: F20 with WA-12: the search follows the sidebar's corpora, also one an import in the other pane just made.
+  it("searches a corpus the other pane just imported", async () => {
+    vi.mocked(searchApi.searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "sqlite_fts5", features: [] }, hits: [] });
+    window.localStorage.setItem("dmw.hiddenCorpora.project", JSON.stringify(["letters", "plays"]));
+    await render();
+    vi.mocked(corporaApi.listCorpora).mockResolvedValueOnce([corpusOf("letters", "Fictional letters"), corpusOf("plays", "Fictional plays"), corpusOf("charters", "Fictional charters")]);
+    await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: "dmw.corporaChanged.project" })); await Promise.resolve(); });
+    const field = host.querySelector<HTMLInputElement>("input[type=search]");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "charter");
+      field?.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise((resolve) => { setTimeout(resolve, TYPING_PAUSE_MILLISECONDS + 50); });
+    });
+    expect(vi.mocked(searchApi.searchCorpora).mock.lastCall?.[1]).toMatchObject({ scope: { corpusIds: ["charters"] } });
+  });
 });

@@ -8,7 +8,8 @@ import { readProject } from "../../api/projectsApi";
 import ProjectSettingsPage from "./ProjectSettingsPage";
 
 const selectProject = vi.fn();
-vi.mock("../projectContext", () => ({ useProjects: () => ({ selectedProjectId: "earlier", selectProject, refreshSelectedProject: vi.fn() }) }));
+let selectedProjectId = "earlier";
+vi.mock("../projectContext", () => ({ useProjects: () => ({ selectedProjectId, selectProject, refreshSelectedProject: vi.fn() }) }));
 vi.mock("../../api/projectsApi", () => ({ readProject: vi.fn() }));
 vi.mock("../../api/settingsApi", () => ({ readProjectSettings: vi.fn(() => new Promise(() => undefined)) }));
 
@@ -36,6 +37,10 @@ it("makes the page's project the chosen one once it loads", async () => {
   vi.mocked(readProject).mockResolvedValue({ project: { projectId: "other", name: "Fictional other" }, permittedActions: new Set() } as never);
   await open("other");
   expect(selectProject).toHaveBeenCalledExactlyOnceWith("other");
+  // A later choice from the project menu, while this page stays open, is kept.
+  selectedProjectId = "third";
+  await open("other");
+  expect(selectProject).toHaveBeenCalledOnce();
 });
 
 it("keeps the choice for a project the user cannot open", async () => {

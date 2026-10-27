@@ -4,7 +4,7 @@ import { readThread } from "../../../api/threads/threadsApi";
 import { listProjectMembers } from "../../../api/projectsApi";
 import { readStringList } from "../../../api/content/contentDecoders";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import { threadDisplayStatus } from "../../threads/status/threadStatus";
+import { threadDisplayStatus, threadStatusFacts } from "../../threads/status/threadStatus";
 import { latestUpdateRequest, type UpdateThread } from "./connectionState";
 
 export interface SourceConnection {
@@ -80,13 +80,7 @@ export async function listSourceConnections(projectId: string, signal: AbortSign
 /** The update Thread's status from its overview: the server's step progress, not only whether it is live. */
 function updateThreadOf(overview: ThreadOverview): UpdateThread {
   return {
-    status: threadDisplayStatus({
-      state: overview.state,
-      openTurnState: overview.openTurn === null ? undefined : overview.openTurn.state,
-      openHumanStepEntry: overview.openHumanStepEntry,
-      lastTurnFailed: false,
-      stepFailed: Object.values(overview.workflowProgress).includes("failed"),
-    }),
+    status: threadDisplayStatus(threadStatusFacts(overview, null, [])),
     connectorOnline: overview.connectorOnline,
   };
 }

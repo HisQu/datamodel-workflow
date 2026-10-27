@@ -30,8 +30,11 @@ export interface CorpusSearchProps {
   projectId: string;
   /** The host decides where a hit opens: a document pane, a Thread's input list, … */
   onSelectHit: (hit: CorpusSearchHit) => void;
-  /** The corpora the host already left out, as the Documents sidebar's shown corpora (F20); the search then offers no choice of its own. */
-  excludedCorpusIds?: ReadonlySet<string>;
+  /**
+   * The corpora as a host that already holds them gives them: the Documents sidebar's list and
+   * the ones it leaves out (F20). The search then neither loads them nor offers a choice of its own.
+   */
+  corpora?: { readonly list: readonly CorpusSummary[]; readonly excluded: ReadonlySet<string> };
 }
 
 /**
@@ -39,16 +42,20 @@ export interface CorpusSearchProps {
  * search syntax, the corpora to cover, and the documents found with their best segment. It
  * neither routes nor starts work; the host does both through `onSelectHit`.
  */
-export default function CorpusSearch({ projectId, onSelectHit, excludedCorpusIds }: CorpusSearchProps) {
+export default function CorpusSearch({ projectId, onSelectHit, corpora: hosted }: CorpusSearchProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [ownExcluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
-  const excluded = excludedCorpusIds ?? ownExcluded;
+  const excluded = hosted?.excluded ?? ownExcluded;
   const [limit, setLimit] = useState(HITS_PER_STEP);
   const searched = useQueryAfterTypingPause(query);
   const engine = useLoad(readSearchEngine).state;
-  const corpora = useLoad(useCallback((signal: AbortSignal) => listCorpora(projectId, signal), [projectId])).state;
-  const corpusList = corpora.status === "loaded" ? corpora.value : NO_CORPORA;
+  const hostedCorpora = hosted !== undefined;
+  const corpora = useLoad(useCallback(
+    (signal: AbortSignal) => (hostedCorpora ? Promise.resolve(NO_CORPORA) : listCorpora(projectId, signal)),
+    [projectId, hostedCorpora],
+  )).state;
+  const corpusList = hosted?.list ?? (corpora.status === "loaded" ? corpora.value : NO_CORPORA);
   const scope = useMemo(() => scopeOf(corpusList, excluded), [corpusList, excluded]);
   const load = useCallback(
     (signal: AbortSignal): Promise<CorpusSearchResult | null> => searched === "" || scope === null
@@ -65,7 +72,7 @@ export default function CorpusSearch({ projectId, onSelectHit, excludedCorpusIds
   return (
     <div className="space-y-2">
       <SearchQueryField query={query} onQueryChange={changeQuery} fuzzy={fuzzy} label={t("search.corpora.field")} />
-      {excludedCorpusIds === undefined && corpusList.length > 1 ? <CorpusChoice corpora={corpusList} excluded={excluded} onExcludedChange={changeExcluded} /> : null}
+      {!hostedCorpora && corpusList.length > 1 ? <CorpusChoice corpora={corpusList} excluded={excluded} onExcludedChange={changeExcluded} /> : null}
       {corpora.status === "failed" ? <ErrorNotice error={corpora.error} compact /> : null}
       {scope === null ? <EmptyState size="small">{t("search.corpora.noneTicked")}</EmptyState> : null}
       {results.status === "failed" && isFuzzyRefusal(results.error) ? (

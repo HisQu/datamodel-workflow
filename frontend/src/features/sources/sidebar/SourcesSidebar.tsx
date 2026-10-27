@@ -20,6 +20,8 @@ import { useDocumentList } from "./useDocumentList";
 import { useDocumentNavigation } from "./useDocumentNavigation";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 
+const NO_CORPORA: readonly CorpusSummary[] = [];
+
 /**
  * The Documents sidebar: opening by reference, DMW's one search over the shown corpora, the corpora it
  * lists, and per shown corpus browsing and its document list. Hidden corpora are not loaded (F20).
@@ -28,7 +30,7 @@ export default function SourcesSidebar() {
   const { t } = useTranslation();
   const projects = useProjects();
   const { corpora, selectedCorpus, hiddenCorpusIds, reloadCorpora } = useCorpusSelection();
-  const loaded = corpora?.status === "loaded" ? corpora.value : [];
+  const loaded = corpora?.status === "loaded" ? corpora.value : NO_CORPORA;
   const shown = loaded.filter((corpus) => !hiddenCorpusIds.has(corpus.corpusId));
   const startImport = useImportPreparation();
   const navigate = useNavigate();
@@ -44,7 +46,7 @@ export default function SourcesSidebar() {
       {projects.selectedProjectId === null ? null : (
         <CorpusSearch
           projectId={projects.selectedProjectId}
-          excludedCorpusIds={hiddenCorpusIds}
+          corpora={{ list: loaded, excluded: hiddenCorpusIds }}
           onSelectHit={(hit) => { void navigate(appPaths.sourceDocument(hit.document, hit.segmentPath)); }}
         />
       )}
