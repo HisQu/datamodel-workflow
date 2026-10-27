@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
@@ -19,6 +19,7 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.placements import (
     PLACEMENT_STATE_MACHINE,
+    PinOrderEntry,
     PlacementEvent,
     PlacementState,
     ThreadPlacement,
@@ -175,18 +176,26 @@ class PlacementRepository:
         return woken
 
 
+class StoredPinOrderEntry(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    thread_id: uuid.UUID
+    pinned_at: datetime
+
+
 class StoredPinOrder(StoredDocument):
     pin_order_id: uuid.UUID = Field(alias="_id")
     user_id: uuid.UUID
     project_id: uuid.UUID
-    thread_ids: list[uuid.UUID]
+    entries: list[StoredPinOrderEntry]
 
 
 @final
 class PinOrderRepository:
     """`threads_pin_orders`: each person's order of their pins in a project (F44), one record
     written whole, so of two orders sent at once one wins entirely (Sol, 27 Oct). Kept apart
-    from the placements: a pin, settle or snooze never writes it back."""
+    from the placements, which never write it: each entry names the pin it orders, so an
+    entry for a pin since removed is ignored when read and dropped by the next order."""
 
     __slots__ = ("_collection",)
 
@@ -209,35 +218,37 @@ class PinOrderRepository:
             ]
         )
 
-    async def find(self, user_id: UserId, project_id: ProjectId) -> list[ThreadId]:
+    async def find(self, user_id: UserId, project_id: ProjectId) -> list[PinOrderEntry]:
         found = await self._collection.find_one(
             {"user_id": user_id.value, "project_id": project_id.value}
         )
         if found is None:
             return []
-        return [ThreadId(thread_id) for thread_id in StoredPinOrder.from_document(found).thread_ids]
+        return [
+            PinOrderEntry(thread_id=ThreadId(entry.thread_id), pinned_at=entry.pinned_at)
+            for entry in StoredPinOrder.from_document(found).entries
+        ]
 
-    async def save(self, user_id: UserId, project_id: ProjectId, order: Sequence[ThreadId]) -> None:
+    async def save(
+        self, user_id: UserId, project_id: ProjectId, entries: Sequence[PinOrderEntry]
+    ) -> None:
         key: Document = {"user_id": user_id.value, "project_id": project_id.value}
-        fields = {"thread_ids": [thread_id.value for thread_id in order]}
+        stored_entries = [
+            StoredPinOrderEntry(thread_id=entry.thread_id.value, pinned_at=entry.pinned_at)
+            for entry in entries
+        ]
+        fields = {"entries": [entry.model_dump(mode="python") for entry in stored_entries]}
         if await self._collection.update_one(key, {"$set": fields}):
             return
         stored = StoredPinOrder(
             pin_order_id=uuid.uuid4(),
             user_id=user_id.value,
             project_id=project_id.value,
-            thread_ids=[thread_id.value for thread_id in order],
+            entries=stored_entries,
         )
         if await self._collection.insert_one(stored.to_document()) is InsertOutcome.DUPLICATE_KEY:
             # Written by another request in between: this one is the later write.
             await self._collection.update_one(key, {"$set": fields})
-
-    async def remove(self, user_id: UserId, project_id: ProjectId, thread_id: ThreadId) -> None:
-        """Unpinned or settled: pinned again later, it starts without a place, as in T3 Code."""
-        await self._collection.update_one(
-            {"user_id": user_id.value, "project_id": project_id.value},
-            {"$pull": {"thread_ids": thread_id.value}},
-        )
 
 
 def _snoozed_before(thread_id: ThreadId, before: datetime) -> Document:

@@ -9,8 +9,9 @@ unpinned, so it has no record.
 Pins follow T3 Code: pinning un-settles a Thread and ends its snooze; settling unpins it;
 snoozing keeps the pin, and the list shows a snoozed Thread under Snoozed until it wakes. As
 T3 Code's dragged pins, a pin may have a place among the person's pins: dragging sends the
-whole new order, kept apart from the placements (`checked_pin_order`), and a pinned Thread
-takes its place in it when read (`listed_placements`); pins without one follow, newest
+whole new order, kept apart from the placements, each entry naming the pin it orders by
+when that pin began (`pin_order_entries`). A pinned Thread takes its place when read, only
+from an entry for its current pin (`listed_placements`); pins without one follow, newest
 Thread first.
 
 A snoozed Thread wakes in two ways. Its time passes: the web app reads that from
@@ -187,23 +188,53 @@ def checked_pin_order(order: Sequence[ThreadId]) -> tuple[ThreadId, ...]:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PinOrderEntry:
+    thread_id: ThreadId
+    pinned_at: datetime
+    """The pin it orders, by when that pin began. Pinned again later, the Thread has another
+    pin, so an entry left from the earlier one is ignored (Sol, 27 Oct)."""
+
+
+def pin_order_entries(
+    order: Sequence[ThreadId], placements: Sequence[ThreadPlacement]
+) -> tuple[PinOrderEntry, ...]:
+    """A person's new pin order as stored: an entry for each Thread pinned now, naming its
+    pin. A Thread no longer pinned is left out, and nothing else is kept from earlier orders."""
+    pinned = {
+        placement.thread_id: placement.pinned_at
+        for placement in placements
+        if placement.pinned_at is not None
+    }
+    return tuple(
+        PinOrderEntry(thread_id=thread_id, pinned_at=pinned[thread_id])
+        for thread_id in checked_pin_order(order)
+        if thread_id in pinned
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ListedPlacement:
     placement: ThreadPlacement
     pin_rank: int | None
-    """While pinned and in the person's pin order: its place there, from 0 (T3 Code's
-    `pinOrderKey`)."""
+    """While pinned and its current pin is in the person's pin order: its place there, from 0
+    (T3 Code's `pinOrderKey`)."""
 
 
 def listed_placements(
-    placements: Sequence[ThreadPlacement], pin_order: Sequence[ThreadId]
+    placements: Sequence[ThreadPlacement], pin_order: Sequence[PinOrderEntry]
 ) -> list[ListedPlacement]:
-    """The person's placements with their pins' places. Only a pinned Thread takes one, so an
-    order sent from a stale tab can't bring back a pin another tab removed (Sol, 27 Oct)."""
-    ranks = {thread_id: rank for rank, thread_id in enumerate(pin_order)}
+    """The person's placements with their pins' places. A place counts only for the pin its
+    entry names, so neither a stale order nor one from before an unpin and a new pin brings an
+    old place back (Sol, 27 Oct)."""
+    ranks = {(entry.thread_id, entry.pinned_at): rank for rank, entry in enumerate(pin_order)}
     return [
         ListedPlacement(
             placement=placement,
-            pin_rank=ranks.get(placement.thread_id) if placement.pinned_at is not None else None,
+            pin_rank=(
+                ranks.get((placement.thread_id, placement.pinned_at))
+                if placement.pinned_at is not None
+                else None
+            ),
         )
         for placement in placements
     ]

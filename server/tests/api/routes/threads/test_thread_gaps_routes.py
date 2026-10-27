@@ -303,7 +303,7 @@ def test_a_new_pin_order_places_only_threads_still_pinned(api_world: ApiWorld) -
     _ok(world, "POST", place, world.headers, json={"event": "pin"})
     _ok(world, "PUT", order, world.headers, json={"thread_ids": [elsewhere, world.thread_id]})
     (pinned,) = each(_ok(world, "GET", placements, world.headers))
-    assert at(pinned, "pin_rank") == 1
+    assert at(pinned, "pin_rank") == 0, "a Thread not pinned takes no entry"
 
     _ok(world, "POST", place, world.headers, json={"event": "unpin"})
     _ok(world, "PUT", order, world.headers, json={"thread_ids": [world.thread_id]})

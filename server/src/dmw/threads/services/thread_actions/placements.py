@@ -22,8 +22,8 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
     NEEDS_AN_IDLE_THREAD,
     activity_of,
-    checked_pin_order,
     listed_placements,
+    pin_order_entries,
     placed,
     require_idle_for,
 )
@@ -120,10 +120,6 @@ class ThreadPlacements:
             current = await repository.find(user_id, thread.thread_id)
             placement = placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
             await repository.save(user_id, thread.project_id, placement)
-        if current.pinned_at is not None and placement.pinned_at is None:
-            await self._context.storage.pin_orders.remove(
-                user_id, thread.project_id, thread.thread_id
-            )
         await self._events.publish(
             ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
@@ -133,10 +129,11 @@ class ThreadPlacements:
         self, user_id: UserId, project_id: ProjectId, order: Sequence[ThreadId]
     ) -> None:
         """The person's new pin order, as one write of its own (Sol, 27 Oct): it writes no
-        placement, so it never brings back a pin another tab just removed, and of two orders
-        sent at once one wins entirely."""
-        checked = checked_pin_order(order)
-        await self._context.storage.pin_orders.save(user_id, project_id, checked)
+        placement, and of two orders sent at once one wins entirely. Each entry names the pin
+        it orders, as read now; a pin removed or replaced meanwhile doesn't take the place."""
+        storage = self._context.storage
+        entries = pin_order_entries(order, await storage.placements.of_project(user_id, project_id))
+        await storage.pin_orders.save(user_id, project_id, entries)
         await self._events.publish(
             ThreadPlacementChanged(project_id=project_id, user_ids=(user_id,))
         )

@@ -823,10 +823,14 @@ Thread, its log and the other participants' lists don't change.
   order, all their pins, not only those the list's filter shows, in one request after any pin
   the drop needs (Sol, 27 Oct). Module C keeps it apart from the placements, as one record per
   person and project written whole (`threads_pin_orders`), so of two orders sent at once one
-  wins entirely, and no pin, settle or snooze writes it back. A pin takes its place from it
-  when the list is read, and only while pinned (`listed_placements`), so an order from a stale
-  tab can't bring back a pin another tab removed; unpinning or settling takes the Thread out of
-  the order, so pinned again it starts without a place, as in T3 Code.
+  wins entirely, and no pin, settle or snooze writes it. Each entry names the pin it orders,
+  by when that pin began (`pinned_at`, kept through snoozes and pinning again, gone on unpin or
+  settle), as read when the order is written (`pin_order_entries`); a Thread not pinned then
+  gets none. A pin takes its place when the list is read, only from an entry for its current
+  pin (`listed_placements`), so neither a stale order nor one from before an unpin brings an old
+  place back, and a Thread pinned again starts without a place, as in T3 Code. Entries for
+  removed pins are ignored until the next order drops them; nothing cleans up after an unpin
+  (Sol, 27 Oct).
   The browser makes no order keys (T3 Code's `threadSort` makes them in the client; here the
   places are module C's own). The browser's own drag events carry it (the app has no drag
   library). Keyboard: Alt+↑ and Alt+↓ on a pin move it past the pin shown above or below.
