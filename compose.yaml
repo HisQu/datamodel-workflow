@@ -67,30 +67,33 @@ services:
     # `mongot`, in this network, connect, each as its own user. To look inside: `docker
     # compose exec mongo mongosh`, then authenticate.
     # A single-node replica set that names mongot: the command of scripts/mongo_search.py
-    # (Path A and the gate), plus authentication. The members' key comes from mongo.env into a
-    # tmpfs, owner-read-only: mongod refuses a key others may read, and a bind mount from
-    # Windows carries no Unix permissions.
+    # (Path A and the gate), plus authentication. mongo.env is a read-only file here, never
+    # the container's environment, so `docker inspect` shows no secret. The members' key and
+    # the root password go from it into a tmpfs, owner-read-only: mongod refuses a key others
+    # may read, and a bind mount from Windows carries no Unix permissions. The image creates
+    # the root user from MONGO_INITDB_ROOT_PASSWORD_FILE when the volume is empty.
     entrypoint:
       - bash
       - -c
       - >-
         install -d -o mongodb -g mongodb -m 700 /run/mongo
-        && printf %s "$$MONGO_REPLICA_SET_KEY" > /run/mongo/keyfile
-        && chown mongodb:mongodb /run/mongo/keyfile && chmod 400 /run/mongo/keyfile
-        && unset MONGO_REPLICA_SET_KEY MONGOT_PASSWORD
+        && sed -n 's/^MONGO_REPLICA_SET_KEY=//p' /run/secrets/mongo.env | tr -d '\r\n' > /run/mongo/keyfile
+        && sed -n 's/^MONGO_INITDB_ROOT_PASSWORD=//p' /run/secrets/mongo.env | tr -d '\r\n' > /run/mongo/root-password
+        && chown mongodb:mongodb /run/mongo/keyfile /run/mongo/root-password
+        && chmod 400 /run/mongo/keyfile /run/mongo/root-password
+        && export MONGO_INITDB_ROOT_USERNAME="$$(sed -n 's/^MONGO_INITDB_ROOT_USERNAME=//p' /run/secrets/mongo.env | tr -d '\r\n')"
+        MONGO_INITDB_ROOT_PASSWORD_FILE=/run/mongo/root-password
         && exec docker-entrypoint.sh "$$@"
       - docker-entrypoint.sh
     command: ["mongod", "--bind_ip_all", "--replSet", "rs0", "--setParameter", "mongotHost=mongot:27028", "--setParameter", "searchIndexManagementHostAndPort=mongot:27028", "--setParameter", "skipAuthenticationToSearchIndexManagementServer=false", "--setParameter", "useGrpcForSearch=true", "--setParameter", "searchTLSMode=disabled", "--auth", "--keyFile", "/run/mongo/keyfile"]
     # The root user, created once when the volume is empty; the other users are mongo-setup's.
-    env_file:
-      - path: .local/dmw/mongo.env
-        required: true
     networks:
       - dmw
     tmpfs:
       - /run/mongo
     volumes:
       - mongo-data:/data/db
+      - ./.local/dmw/mongo.env:/run/secrets/mongo.env:ro
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
       interval: 5s

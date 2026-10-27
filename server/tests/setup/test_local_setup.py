@@ -303,10 +303,13 @@ def test_the_compose_file_publishes_no_mongodb_port_and_turns_on_authentication(
     assert '"--auth", "--keyFile"' in databases
     assert "mongo.env" in databases
     assert "replica-set.js" in databases, "the users are brought up to date on every volume"
-    setup = databases.split("\n  mongo-setup:\n", 1)[1].split("\n  mongot:\n", 1)[0]
-    assert "env_file" not in setup, "no secret in the short-lived container's configuration"
+    mongo, rest = databases.split("\n  mongo-setup:\n", 1)
+    setup = rest.split("\n  mongot:\n", 1)[0]
+    for service in (mongo, setup):
+        assert "env_file" not in service, "no secret in a container's configuration"
+        assert "./.local/dmw/mongo.env:/run/secrets/mongo.env:ro" in service
+    assert "MONGO_INITDB_ROOT_PASSWORD_FILE=/run/mongo/root-password" in mongo
     assert "--password" not in setup, "no secret on mongosh's command line"
-    assert "./.local/dmw/mongo.env:/run/secrets/mongo.env:ro" in setup
     assert "mongodb://mongo:27017" not in compose.split("\n  mongo:\n", 1)[0], (
         "the server's URL carries DMW's user"
     )
