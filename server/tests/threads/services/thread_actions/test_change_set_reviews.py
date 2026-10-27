@@ -345,14 +345,14 @@ async def test_a_notice_lost_at_a_stop_is_written_at_startup(
 ) -> None:
     """ADR-0026-D4: events are the fast path; B stays the truth, and startup reconciles."""
 
-    async def lost(outcomes: ReviewOutcomes, event: object) -> None:
-        del outcomes, event
+    async def lost(outcomes: ReviewOutcomes, change_set_id: object) -> None:
+        del outcomes, change_set_id  # the server stops before the notice is written
 
     loaded, request, change_set = await _review_waiting(world)
     curator = UserId.generate()
     world.curation.curators.add(curator)
     with monkeypatch.context() as patch:
-        patch.setattr(ReviewOutcomes, "on_outcome_recorded", lost)
+        patch.setattr(ReviewOutcomes, "note", lost)
         await _answer(
             world,
             loaded,
@@ -381,18 +381,30 @@ async def test_a_skip_while_the_decision_is_recorded_refuses_the_answer_and_keep
     curator = UserId.generate()
     world.curation.curators.add(curator)
     decide = ReviewService.decide
+    thread_id = loaded.thread.thread_id
+    skips: list[asyncio.Task[object]] = []
+
+    async def skipped() -> None:
+        while (await world.threads.runner.load(thread_id)).view.open_human_step is not None:  # noqa: ASYNC110 - the log is the only signal of another request
+            await asyncio.sleep(0.01)
 
     async def decide_while_skipped(self: ReviewService, *args: object, **kwargs: object) -> object:
         recorded = await decide(self, *args, **kwargs)  # type: ignore[arg-type]
-        current = await world.threads.runner.load(loaded.thread.thread_id)
-        await world.threads.hosting.workflow_action(
-            loaded.thread.thread_id,
-            event=WorkflowEventKind.SKIPPED,
-            step_key="review",
-            workflow=None,
-            expected_last_entry=current.view.last_number,
-            actor=world.host,
+        current = await world.threads.runner.load(thread_id)
+        # Another request skips the step meanwhile; it appends without the runner's lock.
+        skips.append(
+            asyncio.create_task(
+                world.threads.hosting.workflow_action(
+                    thread_id,
+                    event=WorkflowEventKind.SKIPPED,
+                    step_key="review",
+                    workflow=None,
+                    expected_last_entry=current.view.last_number,
+                    actor=world.host,
+                )
+            )
         )
+        await asyncio.wait_for(skipped(), timeout=10)
         return recorded
 
     monkeypatch.setattr(ReviewService, "decide", decide_while_skipped)
@@ -401,7 +413,8 @@ async def test_a_skip_while_the_decision_is_recorded_refuses_the_answer_and_keep
             world, loaded, request, ReviewDecisionKind.APPROVE, change_set.head, by=curator
         )
     assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
-    after = await world.threads.runner.load(loaded.thread.thread_id)
+    await asyncio.wait_for(skips[0], timeout=10)
+    after = await world.threads.runner.load(thread_id)
     assert after.view.step_progress["review"].state is StepProgressState.SKIPPED
 
 
