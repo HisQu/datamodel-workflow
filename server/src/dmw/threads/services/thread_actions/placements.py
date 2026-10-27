@@ -101,6 +101,7 @@ class ThreadPlacements:
         event: PlacementEvent,
         *,
         snoozed_until: datetime | None,
+        pin_order_key: str | None = None,
     ) -> ThreadPlacement:
         runner = self._context.runner
         repository = self._context.storage.placements
@@ -111,7 +112,13 @@ class ThreadPlacements:
                 loaded = await runner.load(thread.thread_id)
                 require_idle_for(event, activity_of(loaded.view))
             current = await repository.find(user_id, thread.thread_id)
-            placement = placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
+            placement = placed(
+                current,
+                event,
+                now=self._context.now(),
+                snoozed_until=snoozed_until,
+                pin_order_key=pin_order_key,
+            )
             await repository.save(user_id, thread.project_id, placement)
         await self._events.publish(
             ThreadPlacementChanged(

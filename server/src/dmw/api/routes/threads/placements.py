@@ -27,6 +27,8 @@ class PlaceThreadBody(_Body):
     event: PlacementEvent
     snoozed_until: AwareDatetime | None = None
     """For `snooze` only: when the Thread wakes."""
+    pin_order_key: str | None = None
+    """For `pin` only, when dragged into place: where it sorts among the pins."""
 
 
 class ThreadPlacementBody(_Body):
@@ -34,6 +36,8 @@ class ThreadPlacementBody(_Body):
     state: PlacementState
     pinned_at: datetime | None
     """While pinned: the person's Pinned section holds it (unless snoozed)."""
+    pin_order_key: str | None
+    """While pinned and dragged into place: the Pinned section sorts by it."""
     settled_at: datetime | None
     snoozed_at: datetime | None
     """When the snooze began: a person's input asked for after it wakes the Thread early."""
@@ -49,6 +53,7 @@ class ThreadPlacementBody(_Body):
             thread_id=str(placement.thread_id),
             state=placement.state,
             pinned_at=placement.pinned_at,
+            pin_order_key=placement.pin_order_key,
             settled_at=placement.settled_at,
             snoozed_at=placement.snoozed_at,
             snoozed_until=placement.snoozed_until,
@@ -85,6 +90,10 @@ async def place_thread(
             details={"field": "event"},
         )
     placement = await caller.threads.placements.place(
-        caller.principal.user_id, thread, body.event, snoozed_until=body.snoozed_until
+        caller.principal.user_id,
+        thread,
+        body.event,
+        snoozed_until=body.snoozed_until,
+        pin_order_key=body.pin_order_key,
     )
     return ThreadPlacementBody.of(placement)

@@ -46,6 +46,7 @@ class StoredPlacement(StoredDocument):
     snoozed_until: datetime | None
     woke_at: datetime | None = None
     pinned_at: datetime | None = None
+    pin_order_key: str | None = None
     returned_at: datetime | None = None
 
     def placement(self) -> ThreadPlacement:
@@ -53,6 +54,7 @@ class StoredPlacement(StoredDocument):
             thread_id=ThreadId(self.thread_id),
             state=self.state,
             pinned_at=self.pinned_at,
+            pin_order_key=self.pin_order_key,
             settled_at=self.settled_at,
             snoozed_at=self.snoozed_at,
             snoozed_until=self.snoozed_until,
@@ -125,6 +127,7 @@ class PlacementRepository:
             "snoozed_until": placement.snoozed_until,
             "woke_at": placement.woke_at,
             "pinned_at": placement.pinned_at,
+            "pin_order_key": placement.pin_order_key,
             "returned_at": placement.returned_at,
         }
         if await self._collection.update_one(key, {"$set": fields}):
@@ -140,6 +143,7 @@ class PlacementRepository:
             snoozed_until=placement.snoozed_until,
             woke_at=placement.woke_at,
             pinned_at=placement.pinned_at,
+            pin_order_key=placement.pin_order_key,
             returned_at=placement.returned_at,
         )
         if await self._collection.insert_one(stored.to_document()) is InsertOutcome.DUPLICATE_KEY:

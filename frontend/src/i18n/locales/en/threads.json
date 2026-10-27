@@ -401,6 +401,7 @@
     "fork": "Fork",
     "placement": {
       "custom": "Another time",
+      "dropToPin": "Drop here to pin",
       "pin": "Pin",
       "pinned": "Pinned",
       "presets": {

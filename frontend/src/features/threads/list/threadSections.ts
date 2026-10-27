@@ -52,10 +52,17 @@ function wakeTime(thread: PlacedThread, now: number): number {
 /**
  * T3 Code's orders (its `Sidebar.logic` and `threadSort`), with module C's activity times (Sol
  * S3): Active by the latest of start, return, turn requested, turn finished and wake; Working by
- * the later of start and what a person last wrote; pins nobody moved newest Thread first.
+ * the later of start and what a person last wrote; Pinned by drag order, then newest Thread.
  */
 const ORDER: Readonly<Record<ThreadSection, (now: number) => (left: PlacedThread, right: PlacedThread) => number>> = {
-  pinned: () => newestFirst((thread) => time(thread.summary.createdAt)),
+  pinned: () => (left, right) => {
+    // T3 Code's `threadSort`: dragged pins by their key, then the others newest Thread first.
+    const leftKey = left.placement?.pinOrderKey ?? null;
+    const rightKey = right.placement?.pinOrderKey ?? null;
+    if (leftKey !== null && rightKey !== null) return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : left.summary.threadId.localeCompare(right.summary.threadId);
+    if (leftKey !== null || rightKey !== null) return leftKey !== null ? -1 : 1;
+    return newestFirst((thread) => time(thread.summary.createdAt))(left, right);
+  },
   active: (now) =>
     newestFirst((thread) =>
       Math.max(

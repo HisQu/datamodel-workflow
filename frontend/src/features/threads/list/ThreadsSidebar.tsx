@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ChevronRightIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useMatch } from "react-router";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
@@ -20,6 +20,7 @@ import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { threadSections, type PlacedThread, type ThreadSection } from "./threadSections";
+import { planPinMove, planThreadDrop, type DropSection, type DropTarget, type PlacementChange } from "./threadDrops";
 import { useStoredOpen } from "../../../ui/layout/useStoredOpen";
 
 type ThreadFilter = "all" | "mine" | "shared";
@@ -115,6 +116,7 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   const selectedThreadId = threadMatch?.params.threadId ?? offerMatch?.params.threadId ?? null;
   const { state, reload } = useProjectThreads(projectId);
   const placements = useThreadPlacements(projectId);
+  const [dragged, setDragged] = useState<string | null>(null);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const shown = state.value.filter((summary) => matchesFilter(summary, filter, currentUserId));
@@ -122,9 +124,20 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
     return <p className="app-text-muted px-2 py-3 text-xs">{t(`threads.list.empty.${filter}`)}</p>;
   }
   const sections = threadSections(shown, placements.byThread, placements.now);
-  const rows = (threads: readonly PlacedThread[]) => (
+  const apply = (changes: readonly PlacementChange[]) => {
+    for (const change of changes) placements.place(change.threadId, change.event, undefined, change.pinOrderKey);
+  };
+  const dropOn = (target: DropTarget) => {
+    if (dragged !== null) apply(planThreadDrop(sections, dragged, target));
+    setDragged(null);
+  };
+  const dropZone = (section: DropSection) => ({
+    onDragOver: (event: DragEvent) => { if (dragged !== null) event.preventDefault(); },
+    onDrop: (event: DragEvent) => { event.preventDefault(); dropOn({ section, beforeThreadId: null }); },
+  });
+  const rows = (threads: readonly PlacedThread[], section: ThreadSection) => (
     <ul className="space-y-0.5">
-      {threads.map(({ summary, place, placement }) => (
+      {threads.map(({ summary, place, placement }, index) => (
         <ThreadListRow
           key={summary.threadId}
           summary={summary}
@@ -134,6 +147,22 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
           snoozedUntil={placement?.snoozedUntil ?? null}
           pinned={placement?.pinnedAt != null}
           onPlace={(event, until) => { placements.place(summary.threadId, event, until); }}
+          drag={
+            section === "working"
+              ? undefined
+              : {
+                  onStart: () => { setDragged(summary.threadId); },
+                  onEnd: () => { setDragged(null); },
+                  ...(section === "pinned"
+                    ? {
+                        onDropOnRow: (before: boolean) => {
+                          dropOn({ section: "pinned", beforeThreadId: before ? summary.threadId : (threads[index + 1]?.summary.threadId ?? null) });
+                        },
+                        onMove: (direction: "up" | "down") => { apply(planPinMove(sections, summary.threadId, direction)); },
+                      }
+                    : {}),
+                }
+          }
         />
       ))}
     </ul>
@@ -141,15 +170,29 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   return (
     <nav aria-label={t("threads.list.title")} className="space-y-2">
       {placements.error === null ? null : <ErrorNotice error={placements.error} compact={true} />}
-      {sections.pinned.length === 0 ? null : (
-        <section aria-label={t("threads.list.placement.pinned")} className="app-divider-bottom border-b pb-1">
-          {rows(sections.pinned)}
+      {sections.pinned.length === 0 ? (
+        dragged === null ? null : (
+          <p {...dropZone("pinned")} className="app-text-muted rounded border border-dashed px-2 py-2 text-xs">
+            {t("threads.list.placement.dropToPin")}
+          </p>
+        )
+      ) : (
+        <section {...dropZone("pinned")} aria-label={t("threads.list.placement.pinned")} className="app-divider-bottom border-b pb-1">
+          {rows(sections.pinned, "pinned")}
         </section>
       )}
-      {rows(sections.active)}
+      <div {...dropZone("active")} className={dragged === null ? undefined : "min-h-6 rounded outline-dashed outline-1"}>
+        {rows(sections.active, "active")}
+      </div>
       {SHELVES.map((shelf) => (
-        <Shelf key={shelf} shelf={shelf} threads={sections[shelf]} selectedThreadId={selectedThreadId}>
-          {rows}
+        <Shelf
+          key={shelf}
+          shelf={shelf}
+          threads={sections[shelf]}
+          selectedThreadId={selectedThreadId}
+          dropZone={shelf === "settled" && dragged !== null ? dropZone("settled") : undefined}
+        >
+          {(threads) => rows(threads, shelf)}
         </Shelf>
       ))}
     </nav>
@@ -163,6 +206,8 @@ interface ShelfProps {
   shelf: (typeof SHELVES)[number];
   threads: readonly PlacedThread[];
   selectedThreadId: string | null;
+  /** While a Thread is dragged: Settled takes it (T3 Code settles a Thread dropped there). */
+  dropZone?: { onDragOver: (event: DragEvent) => void; onDrop: (event: DragEvent) => void } | undefined;
   children: (threads: readonly PlacedThread[]) => ReactNode;
 }
 
@@ -170,13 +215,13 @@ interface ShelfProps {
  * Working, Snoozed or Settled Threads, as T3 Code's shelves: collapsed by default, kept open
  * or closed in this browser, and while collapsed still showing the Thread that is open.
  */
-function Shelf({ shelf, threads, selectedThreadId, children }: ShelfProps) {
+function Shelf({ shelf, threads, selectedThreadId, dropZone, children }: ShelfProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useStoredOpen(`dmw.threads.shelf.${shelf}`, false);
-  if (threads.length === 0) return null;
+  if (threads.length === 0 && dropZone === undefined) return null;
   const shown = open ? threads : threads.filter((thread) => thread.summary.threadId === selectedThreadId);
   return (
-    <section>
+    <section {...dropZone} className={dropZone === undefined ? undefined : "rounded outline-dashed outline-1"}>
       <button
         type="button"
         aria-expanded={open}

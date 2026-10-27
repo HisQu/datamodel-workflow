@@ -19,6 +19,8 @@ export interface ThreadPlacement {
   readonly state: PlacementState;
   /** ISO 8601, while pinned: the person's Pinned section holds it, unless it is snoozed. */
   readonly pinnedAt: string | null;
+  /** While pinned and dragged into place: the Pinned section sorts by it (T3 Code's `pinOrderKey`). */
+  readonly pinOrderKey: string | null;
   /** ISO 8601, while settled. */
   readonly settledAt: string | null;
   /** ISO 8601: when the snooze began; a person's input asked for after it wakes the Thread early. */
@@ -37,6 +39,7 @@ function decodePlacement(body: unknown): ThreadPlacement {
     threadId: readString(placement, "thread_id"),
     state: readOneOf(placement, "state", PLACEMENT_STATES),
     pinnedAt: readNullableString(placement, "pinned_at"),
+    pinOrderKey: readNullableString(placement, "pin_order_key"),
     settledAt: readNullableString(placement, "settled_at"),
     snoozedAt: readNullableString(placement, "snoozed_at"),
     snoozedUntil: readNullableString(placement, "snoozed_until"),
@@ -56,8 +59,13 @@ export function listThreadPlacements(projectId: string, signal?: AbortSignal): P
 }
 
 /** Settle, un-settle, snooze (until `snoozedUntil`), wake, pin or unpin a Thread in the person's list. */
-export function placeThread(threadId: string, event: PersonPlacementEvent, snoozedUntil: string | null = null): Promise<ThreadPlacement> {
-  const body = { event, snoozed_until: snoozedUntil } satisfies ApiSchema<"PlaceThreadBody">;
+export function placeThread(
+  threadId: string,
+  event: PersonPlacementEvent,
+  snoozedUntil: string | null = null,
+  pinOrderKey: string | null = null,
+): Promise<ThreadPlacement> {
+  const body = { event, snoozed_until: snoozedUntil, pin_order_key: pinOrderKey } satisfies ApiSchema<"PlaceThreadBody">;
   return requestJson({
     method: "POST",
     path: `/threads/${encodeURIComponent(threadId)}/placement`,

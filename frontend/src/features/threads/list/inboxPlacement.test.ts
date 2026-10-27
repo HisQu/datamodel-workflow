@@ -3,7 +3,7 @@ import type { ThreadPlacement } from "../../../api/threads/placementsApi";
 import { inboxPlace, nextWakeAt, snoozePresets } from "./inboxPlacement";
 
 const snoozed: ThreadPlacement = {
-  threadId: "t1", state: "snoozed", settledAt: null, snoozedAt: "2026-10-27T11:00:00Z", snoozedUntil: "2026-10-27T15:00:00Z", wokeAt: null, pinnedAt: null, returnedAt: null,
+  threadId: "t1", state: "snoozed", settledAt: null, snoozedAt: "2026-10-27T11:00:00Z", snoozedUntil: "2026-10-27T15:00:00Z", wokeAt: null, pinnedAt: null, pinOrderKey: null, returnedAt: null,
 };
 const NOON = Date.parse("2026-10-27T12:00:00Z");
 

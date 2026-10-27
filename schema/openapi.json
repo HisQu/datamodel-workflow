@@ -10480,6 +10480,13 @@
         "additionalProperties": false,
         "properties": {
           "event": {"$ref": "#/components/schemas/PlacementEvent"},
+          "pin_order_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Pin Order Key"
+          },
           "snoozed_until": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -16209,6 +16216,13 @@
       "ThreadPlacementBody": {
         "additionalProperties": false,
         "properties": {
+          "pin_order_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Pin Order Key"
+          },
           "pinned_at": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -16258,6 +16272,7 @@
           "thread_id",
           "state",
           "pinned_at",
+          "pin_order_key",
           "settled_at",
           "snoozed_at",
           "snoozed_until",

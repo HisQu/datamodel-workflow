@@ -8,11 +8,12 @@ import { inboxPlace, nextWakeAt } from "../list/inboxPlacement";
 import { useLiveProject } from "../live/threadLiveContext";
 
 export interface ThreadPlacements {
-  /** The person's settled and snoozed Threads by ID; empty until loaded. */
+  /** The person's placed (pinned, settled or snoozed) Threads by ID; empty until loaded. */
   readonly byThread: ReadonlyMap<string, ThreadPlacement>;
   /** The time the list's places are read at: it moves on when a snooze ends. */
   readonly now: number;
-  readonly place: (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date) => void;
+  /** `pinOrderKey` with `pin` only: where a dragged pin sorts. */
+  readonly place: (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date, pinOrderKey?: string) => void;
   /** The last settle, snooze or wake that failed, until the next one succeeds. */
   readonly error: UiError | null;
 }
@@ -59,8 +60,8 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
   }, [wakeAt]);
 
   const place = useCallback(
-    (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date) => {
-      placeThread(threadId, event, snoozedUntil?.toISOString() ?? null).then(
+    (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date, pinOrderKey?: string) => {
+      placeThread(threadId, event, snoozedUntil?.toISOString() ?? null, pinOrderKey ?? null).then(
         () => {
           setError(null);
           setNow(Date.now());

@@ -784,10 +784,12 @@ Thread, its log and the other participants' lists don't change.
   does so after each `thread_list` too, as a reconnect may have missed a notice. No reader
   depends on the order of the bus's handlers (Sol round 3, S5).
 - **Storage.** `threads_placements` holds one record per person and Thread once they placed it,
-  with `pinned_at`, `settled_at`, `snoozed_at`, `snoozed_until`, `woke_at` and `returned_at`; a
+  with `pinned_at`, `pin_order_key`, `settled_at`, `snoozed_at`, `snoozed_until`, `woke_at` and
+  `returned_at`; a
   record that ends active, unpinned and never returned is deleted again.
 - **Routes.** `GET /projects/{p}/thread-placements` lists the caller's placed Threads;
-  `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`. Both need
+  `POST /threads/{t}/placement` takes `event`, for `snooze` `snoozed_until`, and for `pin`
+  optionally `pin_order_key`. Both need
   `read_project`. Each Thread list line also carries `created_at` and the times of the newest
   turn requested, turn finished and thing a person wrote (a message or an answer), which
   module C notes as entries are appended (`activity_field`) and the list's order counts.
@@ -802,11 +804,24 @@ Thread, its log and the other participants' lists don't change.
   Thread is in the first that fits: snoozed, settled, pinned, working, else active (Woke among
   them). Orders (Sol S3): Active by the latest of its start, its return, its newest turn
   requested or finished, and its wake; Working by the later of its start and what a person
-  last wrote; other entries move nothing. Pinned newest Thread first (T3 Code's
-  order for pins nobody dragged; DMW has no dragging); Snoozed by wake time, soonest first;
+  last wrote; other entries move nothing. Pinned by the person's order keys, then pins nobody
+  dragged, newest Thread first (T3 Code's order); Snoozed by wake time, soonest first;
   Settled by settle time, newest first. Live, Saved and Closed are statuses, not sections: they
   show as the row's badge. The Threads page's "needs you" groups (Input, Failed, Working) read
   the same sections and order, so snoozed and settled Threads stay out of them too.
+- **Dragging** (orchestrator, 27 Oct: "mirror it fully"; T3 Code's drop planner in
+  `Sidebar.logic`), in `features/threads/list/threadDrops.ts`, pure, and the sidebar makes the
+  changes it names. Dropped on Pinned (or the "Drop here to pin" zone while nothing is pinned),
+  a Thread is pinned at that place, or the pins are reordered. Dropped on Active, a pinned,
+  settled or snoozed Thread comes back: unpinned, un-settled, or woken (and unpinned). Dropped on
+  Settled, it is settled, where it may be. A working Thread doesn't move. Active keeps its
+  activity order, as T3 Code's does while its Working shelf is on (its default); T3 Code's manual
+  Active order only applies with that shelf off, which DMW doesn't offer. The order is T3 Code's
+  order keys (`orderKeys.ts`: short lowercase keys, never ending in `a`, one taken between the
+  neighbours' or all spread evenly again), stored per person as the placement's `pin_order_key`,
+  which module C checks (`is_pin_order_key`) and keeps until the Thread is unpinned or settled.
+  The browser's own drag events carry it (the app has no drag library). Keyboard: Alt+↑ and
+  Alt+↓ on a pin move it one place.
 - **Snooze choices** follow T3 Code: in 1 hour, in 3 hours, this evening at 18:00 while that is
   over an hour away, tomorrow at 9:00, next Monday at 9:00 unless that is tomorrow, or a time of
   one's own.

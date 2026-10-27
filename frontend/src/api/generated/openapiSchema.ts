@@ -10547,6 +10547,8 @@ export interface components {
         /** PlaceThreadBody */
         PlaceThreadBody: {
             event: components["schemas"]["PlacementEvent"];
+            /** Pin Order Key */
+            pin_order_key?: string | null;
             /** Snoozed Until */
             snoozed_until?: string | null;
         };
@@ -14060,6 +14062,8 @@ export interface components {
         };
         /** ThreadPlacementBody */
         ThreadPlacementBody: {
+            /** Pin Order Key */
+            pin_order_key: string | null;
             /** Pinned At */
             pinned_at: string | null;
             /** Returned At */

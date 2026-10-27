@@ -401,3 +401,24 @@ def test_a_step_waiting_for_the_pc_owners_tool_approval_holds_no_turn_so_it_can_
     rejected = TURN_STATE_MACHINE.apply(TurnState.DISPATCHED, TurnEvent.REJECTED_FINAL)
     assert (rejected, rejected.is_final) == (TurnState.FAILED, True)
     assert can_settle_or_snooze(IDLE)
+
+
+def test_a_dragged_pin_keeps_its_order_key_until_unpinned() -> None:
+    """T3 Code's pinOrderKey: dragging a pin into place gives it a key; pinning again with a key
+    moves it; unpinning and settling drop it. Only pinning takes one, and only a valid one."""
+    pinned = placed(ACTIVE, PlacementEvent.PIN, now=NOW, snoozed_until=None, pin_order_key="m")
+    assert (pinned.pinned_at, pinned.pin_order_key) == (NOW, "m")
+    moved = placed(pinned, PlacementEvent.PIN, now=LATER, snoozed_until=None, pin_order_key="d")
+    assert (moved.pinned_at, moved.pin_order_key) == (NOW, "d")
+    snoozed = placed(moved, PlacementEvent.SNOOZE, now=NOW, snoozed_until=LATER)
+    assert snoozed.pin_order_key == "d"
+    assert placed(moved, PlacementEvent.UNPIN, now=NOW, snoozed_until=None).pin_order_key is None
+    assert placed(moved, PlacementEvent.SETTLE, now=NOW, snoozed_until=None).pin_order_key is None
+    for event, key in (
+        (PlacementEvent.PIN, "ma"),
+        (PlacementEvent.PIN, "M"),
+        (PlacementEvent.UNPIN, "m"),
+    ):
+        with pytest.raises(DmwError) as raised:
+            placed(moved, event, now=NOW, snoozed_until=None, pin_order_key=key)
+        assert raised.value.code is ErrorCode.INVALID_VALUE

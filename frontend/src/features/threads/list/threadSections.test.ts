@@ -24,7 +24,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   ...facts,
 });
 const placement = (threadId: string, facts: Partial<ThreadPlacement>): ThreadPlacement => ({
-  threadId, state: "active", pinnedAt: null, settledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null, returnedAt: null, ...facts,
+  threadId, state: "active", pinnedAt: null, pinOrderKey: null, settledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null, returnedAt: null, ...facts,
 });
 const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[]) => {
   const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW);

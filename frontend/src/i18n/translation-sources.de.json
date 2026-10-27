@@ -2533,6 +2533,7 @@
   "threads.list.filters.shared": "e3c4b39d6d501347",
   "threads.list.fork": "8e5b1a73152cf01c",
   "threads.list.placement.custom": "0403778ace71644d",
+  "threads.list.placement.dropToPin": "e80c7a0e8069c256",
   "threads.list.placement.pin": "ff1cee74414621d8",
   "threads.list.placement.pinned": "f20c879465551f0d",
   "threads.list.placement.presets.evening": "db7dd4660c80520a",

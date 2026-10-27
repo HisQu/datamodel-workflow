@@ -415,6 +415,7 @@
     "fork": "Fork",
     "placement": {
       "custom": "Andere Zeit",
+      "dropToPin": "Zum Anheften hier ablegen",
       "pin": "Anheften",
       "pinned": "Angeheftet",
       "presets": {
