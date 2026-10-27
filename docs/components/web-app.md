@@ -515,8 +515,10 @@ Documents, Threads, Workflows and Data model.
   `purpose: edit_item`, and asks its first step with the item's `VersionRef`. The step's view
   is the item's form (`ItemEditForm`, shared with the item's edit page). `AddToChangeSet`
   answers the step with the change set it saved, through a small context
-  (`processAuthoring/draft/changeSetStep.ts`). Without such a Workflow, the form opens on its
-  own page, as before (transitional). Terms, prompts and skills don't have their step view yet.
+  (`processAuthoring/draft/changeSetStep.ts`). There is no other way: every project pins the
+  DMW library, which ships the Workflow, so the bare form outside a Thread is gone (ADR-0037
+  D6, E-1); while none is listed, "by hand" isn't offered. Terms, prompts and skills don't
+  have their step view yet.
 - **Memories (D5).** "Keep as memory" prepares "Keep a memory" beside its Thread (WA-11, no
   modal). Start makes the memory's own Thread and asks its keep step with `passages` (JSON text,
   `features/memories/keep/passageInput.ts`, a seam until ADR-0032's open types) and `origin`.
