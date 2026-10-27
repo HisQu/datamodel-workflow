@@ -172,7 +172,6 @@
   },
   "details": {
     "after": "{{start}}, nach Schritt {{step}}",
-    "askNamed": "Den Agenten zu {{name}} fragen",
     "budget": "Höchstens {{count, number}} Eingabe-Tokens.",
     "capabilities": {
       "reasoning": "Reasoning",
@@ -183,9 +182,7 @@
     "contextWindow": "einen Kontext von {{count, number}} Tokens",
     "corpus": "das Korpus",
     "earlierResults": "frühere Ergebnisse dieses Threads",
-    "edit": "Bearbeiten …",
     "editNamed": "{{name}} bearbeiten",
-    "editsProposed": "Änderungen werden als Änderungssatz zur Prüfung vorgeschlagen.",
     "entry": "Der bearbeitete Eintrag",
     "fromStep": "aus Schritt {{step}}, {{part}}",
     "givesAnnotations": {
@@ -335,26 +332,32 @@
     "new": "Etwas Neues anlegen",
     "newHint": "Ein Schritt, Skill, Artefakt oder eine Labelliste öffnet sein Formular; ein Workflow, Prompt oder Werkzeug wird mit dem Agenten geschrieben. Jedes wird in einem Änderungssatz zur Prüfung vorgeschlagen."
   },
+  "layout": {
+    "help": {
+      "horizontal": "Die Hauptlinie von links nach rechts, ihre Eingaben darüber",
+      "vertical": "Die Hauptlinie links von oben nach unten, ihre Eingaben daneben: für Telefone und die geteilte Ansicht"
+    },
+    "options": {"horizontal": "Waagerecht", "vertical": "Senkrecht"}
+  },
   "legend": {
     "help": "Was jedes Zeichen bedeutet",
     "label": "Was die Zeichen bedeuten",
     "meanings": {
-      "dataType": "Was der Anschluss nimmt oder gibt, etwa Text oder Annotationen, in Worten. „Typ nicht deklariert“ heißt: Die Definition des Schritts nennt keinen.",
-      "optional": "Der Schritt kann ohne Wert für diese Eingabe laufen.",
+      "inputNeed": "Durchgezogener Rand: Ein Wert muss vorliegen, bevor der Schritt läuft; ein Standardwert kann ihn liefern. Gepunktet: Der Schritt läuft auch ohne.",
       "passesResult": "Die Ausgabe eines früheren Schritts füllt diese Eingabe. Die Linie trägt einen Wert.",
+      "portLabel": "Wofür der Anschluss da ist, dann in Worten, was er nimmt oder gibt, etwa Text oder Annotationen. „Typ nicht deklariert“: Die Definition des Schritts nennt keinen.",
       "readsSaved": "Eine gespeicherte oder vorbereitete Eingabe aus der Reihe darüber füllt diese Eingabe. Auch das sind Daten.",
-      "required": "Ein Wert muss vorliegen, bevor der Schritt laufen kann. Ein Standardwert kann ihn liefern.",
       "then": "Dieser Schritt folgt auf jenen. Die Linie übergibt keinen Wert.",
       "unused": "Nichts in diesem Workflow nutzt diese Ausgabe. Die Ausgabe fehlt nicht, und der Schritt ist nicht optional.",
       "waitsForRun": "Dieser Schritt startet erst, wenn Sie Ausführen wählen. Seine Datenlinien behalten ihren eigenen Stil."
     },
-    "rule": "Kreise sind Anschlüsse. Pfeile zeigen die Richtung. Kreuzungen verbinden nicht. Laufzustände tragen beschriftete Abzeichen.",
+    "portSample": "corpus · Text",
+    "rule": "Kreise sind Anschlüsse. Pfeile zeigen die Richtung. Kreuzungen verbinden nicht.",
     "samples": {
-      "dataType": "Datentyp",
-      "optional": "Optionale Eingabe",
+      "inputNeed": "Erforderliche, optionale Eingabe",
       "passesResult": "Übergibt ein Ergebnis",
+      "portLabel": "Name · Datentyp",
       "readsSaved": "Liest eine gespeicherte Eingabe",
-      "required": "Erforderliche Eingabe",
       "then": "Dann",
       "unused": "Ausgabe später nicht genutzt",
       "waitsForRun": "Wartet auf Ausführen"

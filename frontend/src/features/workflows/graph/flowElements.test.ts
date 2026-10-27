@@ -39,7 +39,7 @@ function elements(graph: WorkflowGraph, editing: boolean) {
       frameAnchors: null,
       open: false,
       details: null,
-      interaction: cardInteraction(node, editing ? EDITING : undefined, null),
+      interaction: cardInteraction(node, "", editing ? EDITING : undefined, { stepLinkInThread: null, edits: false }),
     }),
   );
 }

@@ -5,13 +5,13 @@ import { workflowGraph } from "../model/workflowGraph";
 import { nodeAddress } from "./nodeAddress";
 
 describe("nodeAddress", () => {
-  // F36, F40: opening a step and editing it are one action, from within its Workflow.
-  it("opens a readable step editable in the Workflow it is in", () => {
+  // F51: a card's name is for viewing; Edit opens the edit Thread instead.
+  it("opens a step's own page at the pinned version, not the Workflow's editor", () => {
     const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set());
     const step = graph.nodes.find((node) => node.kind === "step" && node.step !== null);
     if (step?.kind !== "step") {
       throw new Error("the fixture has no readable step");
     }
-    expect(nodeAddress(step)).toBe(appPaths.workflowEditStep(step.inWorkflow, step.stepKey));
+    expect(nodeAddress(step)).toBe(appPaths.item(step.reference));
   });
 });

@@ -12,20 +12,28 @@ export type WorkflowGraphDensity = ApiSchema<"WorkflowGraphDensity">;
 
 export const WORKFLOW_GRAPH_DENSITIES = enumMembers<WorkflowGraphDensity>({ compact: true, standard: true, detailed: true });
 
+export type WorkflowGraphLayout = ApiSchema<"WorkflowGraphLayout">;
+
+export const WORKFLOW_GRAPH_LAYOUTS = enumMembers<WorkflowGraphLayout>({ horizontal: true, vertical: true });
+
 export interface UserPreferences {
   readonly workflowGraphDensity: WorkflowGraphDensity;
+  readonly workflowGraphLayout: WorkflowGraphLayout;
 }
 
 export type UserPreferencesChange = Partial<UserPreferences>;
 
 /** What an account without stored settings reads as; the server's defaults. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard" };
+export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal" };
 
 const PATH = "/accounts/users/me/preferences";
 
 function decodePreferences(body: unknown): UserPreferences {
   const preferences = readObject(body, "view settings");
-  return { workflowGraphDensity: readOneOf(preferences, "workflow_graph_density", WORKFLOW_GRAPH_DENSITIES) };
+  return {
+    workflowGraphDensity: readOneOf(preferences, "workflow_graph_density", WORKFLOW_GRAPH_DENSITIES),
+    workflowGraphLayout: readOneOf(preferences, "workflow_graph_layout", WORKFLOW_GRAPH_LAYOUTS),
+  };
 }
 
 export function readUserPreferences(signal?: AbortSignal): Promise<UserPreferences> {
@@ -33,6 +41,9 @@ export function readUserPreferences(signal?: AbortSignal): Promise<UserPreferenc
 }
 
 export function changeUserPreferences(change: UserPreferencesChange): Promise<UserPreferences> {
-  const body: ApiSchema<"UserPreferencesChangeBody"> = change.workflowGraphDensity === undefined ? {} : { workflow_graph_density: change.workflowGraphDensity };
+  const body: ApiSchema<"UserPreferencesChangeBody"> = {
+    ...(change.workflowGraphDensity === undefined ? {} : { workflow_graph_density: change.workflowGraphDensity }),
+    ...(change.workflowGraphLayout === undefined ? {} : { workflow_graph_layout: change.workflowGraphLayout }),
+  };
   return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodePreferences });
 }

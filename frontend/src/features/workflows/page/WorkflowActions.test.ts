@@ -13,7 +13,6 @@ vi.mock("../../threads/prepare", async (original) => ({ ...await original<object
 const REFERENCE = "01a15806-0000-7000-8000-000000000001@b02d5cd6a6548a048db75c2bf57e130ceaa6f9ff";
 let container: HTMLDivElement;
 let root: Root;
-const onEdit = vi.fn();
 
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -22,7 +21,7 @@ beforeEach(async () => {
   root = createRoot(container);
   await act(async () => {
     await Promise.resolve();
-    root.render(createElement(WorkflowActions, { projectId: "fictional-project", reference: REFERENCE, name: "Fictional Workflow", onEdit }));
+    root.render(createElement(WorkflowActions, { projectId: "fictional-project", reference: REFERENCE, name: "Fictional Workflow" }));
   });
 });
 
@@ -39,8 +38,8 @@ function button(label: string): HTMLButtonElement {
   return found;
 }
 
-it("puts running first, then editing and asking the agent", () => {
-  expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).toEqual(["workflows.view.run", "workflows.edit.open", "authoring.ask.button"]);
+it("puts running first, then editing; asking the agent is part of the edit Thread (F51)", () => {
+  expect([...container.querySelectorAll("button")].map((candidate) => candidate.textContent)).toEqual(["workflows.view.run", "workflows.edit.open"]);
 });
 
 it("runs the Workflow by preparing a run of this exact version, beside this page, with no document", async () => {
@@ -54,11 +53,8 @@ it("runs the Workflow by preparing a run of this exact version, beside this page
   });
 });
 
-it("edits in place, and asks the agent by preparing work on this Workflow version", async () => {
+it("edits by preparing the edit Thread on this Workflow version, never a modal", async () => {
   await act(async () => { button("workflows.edit.open").click(); await Promise.resolve(); });
-  expect(onEdit).toHaveBeenCalledTimes(1);
-  expect(dialogs.prepare).not.toHaveBeenCalled();
-  await act(async () => { button("authoring.ask.button").click(); await Promise.resolve(); });
   expect(dialogs.prepare).toHaveBeenCalledExactlyOnceWith({
     kind: "edit",
     projectId: "fictional-project",

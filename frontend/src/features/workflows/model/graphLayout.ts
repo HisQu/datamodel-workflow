@@ -1,4 +1,6 @@
 import dagre from "@dagrejs/dagre";
+import type { WorkflowGraphLayout } from "../../../api/userPreferencesApi";
+import { placeColumn } from "./columnLayout";
 import { channelGap, skipLanesDepth, skipPlan } from "./skipChannels";
 import { graphLevels, type GraphLevels } from "./graphLevels";
 import { isExpandable, type GraphNode, type WorkflowGraph } from "./workflowGraph";
@@ -7,7 +9,8 @@ import { isExpandable, type GraphNode, type WorkflowGraph } from "./workflowGrap
  * Where each node of a `WorkflowGraph` goes (P-14). The main pipeline is one straight
  * row, left to right, its cards aligned at the top so that their port rows line up; the
  * inputs of each level sit in a band above it, each cluster of
- * inputs over the first pipeline step it feeds. Clusters are laid out by dagre from top to
+ * inputs over the first pipeline step it feeds. Vertical (F59, the user's setting), the
+ * pipeline is a column on the left and each cluster sits to its right (`columnLayout`). Clusters are laid out by dagre from top to
  * bottom, so independent inputs stand side by side and a chain of inputs flows down into
  * the pipeline. An expanded node is a frame around its own
  * level's layout, which follows the same rules, so every depth looks alike.
@@ -42,19 +45,32 @@ export interface Size {
   readonly height: number;
 }
 
-interface Placed extends Size {
+/** The size of a node drawn as a card; an open frame is sized by what it holds. */
+export type CardSize = (node: GraphNode) => Size;
+
+/** Which way the pipeline runs: the user's setting (F59). */
+export type GraphOrientation = WorkflowGraphLayout;
+
+/** A level's inputs that lead first to `anchor`, laid out together from (0, 0). */
+export interface InputCluster {
+  /** The first pipeline step they lead to; `null` for none. */
+  readonly anchor: string | null;
+  readonly members: readonly string[];
+  readonly size: Size;
+}
+
+/** A node's box while its level is laid out, before the level is moved to start at (0, 0). */
+export interface PlacedBox extends Size {
   x: number;
   y: number;
 }
 
-/** The size of a node drawn as a card; an open frame is sized by what it holds. */
-export type CardSize = (node: GraphNode) => Size;
-
 /** `cardSize` sizes the cards: the view's from their ports and density, the editor's fixed. */
-export function layoutWorkflowGraph(graph: WorkflowGraph, cardSize: CardSize): ReadonlyMap<string, NodeBox> {
+export function layoutWorkflowGraph(graph: WorkflowGraph, cardSize: CardSize, orientation: GraphOrientation = "horizontal"): ReadonlyMap<string, NodeBox> {
   const boxes = new Map<string, NodeBox>();
   const plan = skipPlan(graph);
   layoutLevel(null, {
+    orientation,
     levels: graphLevels(graph),
     boxes,
     cardSize,
@@ -65,23 +81,39 @@ export function layoutWorkflowGraph(graph: WorkflowGraph, cardSize: CardSize): R
 }
 
 interface LayoutContext {
+  readonly orientation: GraphOrientation;
   readonly levels: GraphLevels;
   readonly boxes: Map<string, NodeBox>;
   readonly cardSize: CardSize;
   /** How many edges skip steps at a level: each takes a lane under its row (`skipChannels`). */
   readonly skipsAt: (parentId: string | null) => number;
-  /** The gap between two neighbouring pipeline cards: room for the channels beside them. */
+  /** The gap between two neighbouring pipeline cards: room for the channels beside (vertical: between) them. */
   readonly gapAfter: (left: string, right: string) => number;
 }
 
 /** Lays out one level's nodes from (0, 0) and returns the size they take. */
 function layoutLevel(parentId: string | null, context: LayoutContext): Size {
   const nodes = context.levels.childrenOf(parentId);
-  const placed = new Map<string, Placed>(nodes.map((node) => [node.id, { x: 0, y: 0, ...nodeSize(node, context) }]));
+  const placed = new Map<string, PlacedBox>(nodes.map((node) => [node.id, { x: 0, y: 0, ...nodeSize(node, context) }]));
   const main = nodes.filter((node) => node.band === "main");
   const inputs = nodes.filter((node) => node.band === "input");
   const levelEdges = context.levels.edgesAt(parentId);
+  const clusters = inputClusters(inputs, main, levelEdges).map(({ anchor, members }): InputCluster => ({ anchor, members, size: layoutCluster(members, levelEdges, placed) }));
+  const lanes = context.skipsAt(parentId);
+  if (context.orientation === "vertical") {
+    const { channelsRight } = placeColumn(main, clusters, placed, { gapAfter: context.gapAfter, lanes });
+    const size = normalise(nodes, placed, context);
+    // The channels right of the column belong to the level, with inputs beside it or not.
+    return { width: Math.max(size.width, channelsRight), height: size.height };
+  }
+  const rowBottom = placeRow(main, inputs.length > 0, clusters, placed, context);
+  const size = normalise(nodes, placed, context);
+  // The lanes of edges that skip steps run under the row: the level holds them too.
+  return { width: size.width, height: Math.max(size.height, rowBottom + skipLanesDepth(lanes)) };
+}
 
+/** The pipeline left to right, each cluster in the band above the first step it feeds; returns the row's bottom. */
+function placeRow(main: readonly GraphNode[], hasInputs: boolean, clusters: readonly InputCluster[], placed: ReadonlyMap<string, PlacedBox>, context: LayoutContext): number {
   let x = 0;
   main.forEach((node, index) => {
     const box = mustGet(placed, node.id);
@@ -90,36 +122,31 @@ function layoutLevel(parentId: string | null, context: LayoutContext): Size {
     x += box.width + (next === undefined ? GRAPH_LAYOUT.stepGap : context.gapAfter(node.id, next.id));
   });
 
-  const clusters = inputClusters(inputs, main, levelEdges);
   let clusterLeft = Number.NEGATIVE_INFINITY;
   let bandHeight = 0;
-  const laidClusters: { members: readonly string[]; left: number; size: Size }[] = [];
-  for (const { anchor, members } of clusters) {
-    const size = layoutCluster(members, levelEdges, placed);
+  const lefts: number[] = [];
+  for (const { anchor, size } of clusters) {
     const anchorBox = anchor === null ? null : mustGet(placed, anchor);
     const wanted = anchorBox === null ? x : anchorBox.x + anchorBox.width / 2 - size.width / 2;
     const left = Math.max(wanted, clusterLeft);
-    laidClusters.push({ members, left, size });
+    lefts.push(left);
     clusterLeft = left + size.width + GRAPH_LAYOUT.clusterGap;
     bandHeight = Math.max(bandHeight, size.height);
   }
   // Inputs sit on the band's floor, right above the pipeline.
-  for (const { members, left, size } of laidClusters) {
+  clusters.forEach(({ members, size }, index) => {
     for (const id of members) {
       const box = mustGet(placed, id);
-      box.x += left;
+      box.x += lefts[index] ?? 0;
       box.y += bandHeight - size.height;
     }
-  }
+  });
 
-  const rowTop = inputs.length === 0 ? 0 : bandHeight + GRAPH_LAYOUT.bandGap;
+  const rowTop = hasInputs ? bandHeight + GRAPH_LAYOUT.bandGap : 0;
   for (const node of main) {
     mustGet(placed, node.id).y = rowTop;
   }
-  const size = normalise(nodes, placed, context);
-  // The lanes of edges that skip steps run under the row: the level holds them too.
-  const rowBottom = Math.max(0, ...main.map((node) => rowTop + mustGet(placed, node.id).height));
-  return { width: size.width, height: Math.max(size.height, rowBottom + skipLanesDepth(context.skipsAt(parentId))) };
+  return Math.max(0, ...main.map((node) => rowTop + mustGet(placed, node.id).height));
 }
 
 function nodeSize(node: GraphNode, context: LayoutContext): Size {
@@ -176,7 +203,7 @@ function inputClusters(inputs: readonly GraphNode[], main: readonly GraphNode[],
 }
 
 /** Lays out one cluster with dagre, top to bottom, from (0, 0). */
-function layoutCluster(members: readonly string[], edges: readonly (readonly [string, string])[], placed: ReadonlyMap<string, Placed>): Size {
+function layoutCluster(members: readonly string[], edges: readonly (readonly [string, string])[], placed: ReadonlyMap<string, PlacedBox>): Size {
   const graph = new dagre.graphlib.Graph();
   graph.setGraph({ rankdir: "TB", nodesep: GRAPH_LAYOUT.clusterGap, ranksep: GRAPH_LAYOUT.bandGap, marginx: 0, marginy: 0 });
   graph.setDefaultEdgeLabel(() => ({}));
@@ -214,13 +241,15 @@ function layoutCluster(members: readonly string[], edges: readonly (readonly [st
 }
 
 /** Moves the level to start at (0, 0), records its boxes and returns its size. */
-function normalise(nodes: readonly GraphNode[], placed: ReadonlyMap<string, Placed>, context: LayoutContext): Size {
+function normalise(nodes: readonly GraphNode[], placed: ReadonlyMap<string, PlacedBox>, context: LayoutContext): Size {
   const boxes = nodes.map((node) => ({ id: node.id, box: mustGet(placed, node.id) }));
   const left = Math.min(0, ...boxes.map(({ box }) => box.x));
+  // Only a column puts inputs above its first card's top.
+  const top = Math.min(0, ...boxes.map(({ box }) => box.y));
   let width = 0;
   let height = 0;
   for (const { id, box } of boxes) {
-    const shifted = { x: box.x - left, y: box.y, width: box.width, height: box.height };
+    const shifted = { x: box.x - left, y: box.y - top, width: box.width, height: box.height };
     // Children are relative to their frame: moving a frame moves nothing inside it.
     context.boxes.set(id, shifted);
     width = Math.max(width, shifted.x + shifted.width);
@@ -229,7 +258,7 @@ function normalise(nodes: readonly GraphNode[], placed: ReadonlyMap<string, Plac
   return { width, height };
 }
 
-function mustGet<V>(map: ReadonlyMap<string, V>, key: string): V {
+export function mustGet<V>(map: ReadonlyMap<string, V>, key: string): V {
   const value = map.get(key);
   if (value === undefined) {
     throw new Error(`graph layout: no node ${key}`);

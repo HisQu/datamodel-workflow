@@ -15,8 +15,11 @@ export interface GraphActions {
    * while it has none. The function is `null` outside a Thread.
    */
   readonly stepLinkInThread: ((progressKey: string) => string | null) | null;
-  /** Prepares work on an item in the Thread view (WA-11); `null` without a project to ask in. */
-  readonly askAgent: ((item: ItemAtVersion) => void) | null;
+  /**
+   * A card's Edit: prepares the edit Thread on its item, beside the graph (F51, WA-11); `null`
+   * without a project to edit in.
+   */
+  readonly edit: ((item: ItemAtVersion) => void) | null;
 }
 
 /**

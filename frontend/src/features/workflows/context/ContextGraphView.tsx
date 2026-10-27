@@ -5,6 +5,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import type { LoadedProcess } from "../data/processCatalogue";
 import type { GraphDensity } from "../model/cardGeometry";
+import type { GraphOrientation } from "../model/graphLayout";
 import type { CanvasSizing } from "../graph/WorkflowCanvas";
 import type { WorkflowGraph } from "../model/workflowGraph";
 import { contextEntries, numberedStepReferences } from "./contextEntries";
@@ -22,6 +23,7 @@ interface ContextGraphViewProps {
   states: ReadonlyMap<string, StepProgressState>;
   canvas: CanvasSizing;
   density: GraphDensity;
+  orientation: GraphOrientation;
   opened: ReadonlySet<string>;
   stepLinkInThread: ((progressKey: string) => string | null) | null;
 }
@@ -31,7 +33,7 @@ interface ContextGraphViewProps {
  * card names its known tokens or its tool's model use and timeout, and the panel beside the
  * canvas says, step by step, what is read and how.
  */
-export default function ContextGraphView({ projectId, process, graph, states, canvas, density, opened, stepLinkInThread }: ContextGraphViewProps) {
+export default function ContextGraphView({ projectId, process, graph, states, canvas, density, orientation, opened, stepLinkInThread }: ContextGraphViewProps) {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => loadContextSources(projectId, process.catalogue, numberedStepReferences(process), signal), [projectId, process]);
   const { state, reload } = useLoad(load);
@@ -47,7 +49,7 @@ export default function ContextGraphView({ projectId, process, graph, states, ca
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1">
         <Suspense fallback={<LoadingIndicator label={t("workflows.view.loading")} className="py-10" />}>
-          <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} opened={opened} cardLines={lines} stepLinkInThread={stepLinkInThread} />
+          <WorkflowCanvas graph={graph} catalogue={process.catalogue} states={states} className="app-card overflow-hidden" sizing={canvas} density={density} orientation={orientation} opened={opened} cardLines={lines} stepLinkInThread={stepLinkInThread} />
         </Suspense>
       </div>
       <LoadStatus state={state} loadingLabel={t("workflows.context.loading")} loadingClassName="app-context-panel py-10" onRetry={reload} failedClassName="app-context-panel" />

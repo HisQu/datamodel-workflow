@@ -49,4 +49,10 @@
 
   --app-topbar-bg: #2c4465;
   --app-topbar-bg-hover: #233752;
+
+  /* Step kinds in the Workflow graph (F61): a slight tint and a strip, text unchanged. */
+  --app-step-tool: #2f7d78;
+  --app-step-agent: #5b5fc7;
+  --app-step-person: #b8642a;
+  --app-step-tint: 7%;
 }
