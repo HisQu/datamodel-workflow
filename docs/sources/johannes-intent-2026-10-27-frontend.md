@@ -1010,3 +1010,8 @@ With a screenshot of the DMW project's Data model page ("This version has no ont
 twice, Structured / Turtle):
 
 > i also would like to know, how i can view the turtle file of the actual datamodel for the DMW why is it missing in the DMW project
+
+With a screenshot of the companion's links to `dmw-process.ttl`, `upstream-fco.ttl` and
+`upstream-fco-extraction.ttl`:
+
+> i don't liek that i want to know why i can't see it properly where it belongs, i would assume its the output of the DMW s own project no?

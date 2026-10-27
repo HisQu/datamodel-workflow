@@ -1812,6 +1812,15 @@ the DMW project. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-
 **Proposal (not yet accepted):** build ADR-0029's V-c pin with the vocabulary rework, so the DMW
 project's Data model page shows the vocabulary (Structured and Turtle) from the one file (V5).
 
+**His direction (28 Oct).** Not as file links: the vocabulary is the output of the DMW project
+itself, and is seen there, where it belongs. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-regests-tab-and-the-dmw-projects-own-data-model-f64-f73)
+**Proposal, refined (not yet accepted):** the DMW project's data model *is* the process vocabulary.
+With each release, the installation's load (ADR-0037 D1) writes the release's `dmw-process.ttl` into
+the read-only DMW project as its ontology module, versioned like a release (F29), and the server
+reads the same file, so there is one truth. Every project inherits it with the DMW basis (F63) and
+extends it in its own extension module (ADR-0029 V-c). This settles ADR-0029's V-question within
+ADR-0037's read-only core.
+
 **Passed on.** No.
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
