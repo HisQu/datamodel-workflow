@@ -90,7 +90,8 @@ def _constraints(parameter: ToolParameter | None) -> dict[str, JsonValue]:
                 bounds["maximum"] = parameter.maximum
             return bounds
         case StringParameter(pattern=pattern) if pattern is not None:
-            return {"pattern": pattern}
+            # JSON Schema matches a pattern anywhere; a tool parameter matches it whole.
+            return {"pattern": f"^(?:{pattern})$"}
         case EnumParameter(values=values):
             return {"enum": list(values)}
         case _:

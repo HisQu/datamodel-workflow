@@ -5,6 +5,7 @@ Fictional content only."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
@@ -26,6 +27,7 @@ from dmw.content.process.tools import (
     EnumParameter,
     IntegerParameter,
     ModelUse,
+    StringParameter,
     ToolInput,
     ToolInterface,
 )
@@ -250,3 +252,19 @@ def test_a_parameter_input_keeps_the_pinned_parameters_bounds() -> None:
     assert [reason.code for reason in prepared.reasons] == [DisabledCode.INVALID_VALUE]
     limit = at(form_schema(prepared.inputs), "properties", "limit")
     assert (at(limit, "minimum"), at(limit, "maximum")) == (1, 10)
+
+
+def test_the_exported_pattern_matches_whole_values_as_the_tool_does() -> None:
+    code = StringParameter(type="string", pattern="[A-Z]+")
+    tool = replace(_TOOL, parameters=MappingProxyType({"code": code}))
+    (declaration,) = [
+        item
+        for item in step_declarations(_tool_step({}).definition, tool).inputs
+        if item.name == "code"
+    ]
+    exposed = WorkflowInputDeclaration(**declaration.model_dump(), destination="check.code")
+    prepared = readiness((exposed,), (), {}, {})
+    pattern = str(at(form_schema(prepared.inputs), "properties", "code", "pattern"))
+    # JSON Schema's `pattern` matches anywhere in the value, as `re.search` does.
+    for value in ("abcXYZ", "XYZ"):
+        assert (re.search(pattern, value) is not None) is value_fits(declaration, value)
