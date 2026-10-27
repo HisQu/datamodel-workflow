@@ -379,13 +379,9 @@ ignore_imports = [
     "dmw.threads.memories -> dmw.kernel.persistence.ports",
     # MONGO-02: A's repositories return the kernel's InsertOutcome; the next slice names it.
     "dmw.accounts.services.connector_pairing -> dmw.kernel.persistence.documents",
-    "dmw.accounts.services.curators -> dmw.kernel.persistence.documents",
     "dmw.accounts.services.first_administrator -> dmw.kernel.persistence.documents",
-    "dmw.accounts.services.groups -> dmw.kernel.persistence.documents",
     "dmw.accounts.services.installation -> dmw.kernel.persistence.documents",
     "dmw.accounts.services.invitations -> dmw.kernel.persistence.documents",
-    "dmw.accounts.services.members -> dmw.kernel.persistence.documents",
-    "dmw.accounts.services.projects -> dmw.kernel.persistence.documents",
     "dmw.accounts.services.registration -> dmw.kernel.persistence.documents",
     # MONGO-04: server keys return InsertOutcome, and their hosts service builds its own
     # records from the connection; the next slice injects named ones.

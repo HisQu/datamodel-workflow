@@ -27,8 +27,11 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import CuratorAssignmentId
     from dmw.accounts.domain.permissions import Principal, Resource
-    from dmw.accounts.persistence.curators import CuratorAssignmentRepository
-    from dmw.accounts.persistence.projects import MembershipRepository, ProjectRepository
+    from dmw.accounts.persistence.ports.projects import (
+        CuratorAssignmentRecords,
+        MembershipRecords,
+        ProjectRecords,
+    )
     from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
@@ -51,13 +54,13 @@ class AccessControl:
 
     def __init__(  # noqa: PLR0913 - the repositories and services it reads
         self,
-        memberships: MembershipRepository,
-        curator_assignments: CuratorAssignmentRepository,
+        memberships: MembershipRecords,
+        curator_assignments: CuratorAssignmentRecords,
         installed: InstalledSettings,
         rules: RulesInForce,
         groups: GroupAccess,
         *,
-        projects: ProjectRepository,
+        projects: ProjectRecords,
         users: UserRepository,
     ) -> None:
         self._projects = projects

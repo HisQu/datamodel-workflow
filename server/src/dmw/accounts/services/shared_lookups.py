@@ -11,7 +11,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from dmw.accounts.domain.projects import Project
     from dmw.accounts.domain.users import AccountEvent, User
-    from dmw.accounts.persistence.projects import ProjectRepository
+    from dmw.accounts.persistence.ports.projects import ProjectRecords
     from dmw.accounts.persistence.users import UserRepository
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.state_machine import StateMachine
@@ -58,7 +58,7 @@ def lost_transition_error[StateT: StrEnum, EventT: StrEnum](
     )
 
 
-async def existing_project(projects: ProjectRepository, project_id: ProjectId) -> Project:
+async def existing_project(projects: ProjectRecords, project_id: ProjectId) -> Project:
     project = await projects.find_by_id(project_id)
     if project is None:
         raise not_found(ResourceKindName.PROJECT, "No project has this ID.")

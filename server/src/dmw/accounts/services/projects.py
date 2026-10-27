@@ -18,7 +18,6 @@ from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.services.shared_lookups import existing_project
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
-from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -96,7 +95,7 @@ class ProjectService:
             created_at=now,
             starts_with_dmw_library=starts_with_dmw_library,
         )
-        if await self._storage.projects.insert(project) is InsertOutcome.DUPLICATE_KEY:
+        if not await self._storage.projects.insert(project):
             raise DmwError(ErrorCode.INTERNAL_ERROR, "A new project ID is not unique.")
         # Without transactions this is a second write. If it fails, the project has no
         # member, and an administrator, who manages every project, adds one.

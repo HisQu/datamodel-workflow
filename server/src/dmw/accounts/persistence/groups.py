@@ -12,13 +12,13 @@ from dmw.accounts.domain.groups import Group, GroupGrant, GroupMember, GroupName
 from dmw.accounts.domain.identifiers import GroupGrantId, GroupId, GroupMembershipId
 from dmw.accounts.domain.projects import ProjectRole
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
+from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 GROUPS_COLLECTION_NAME: Final = "accounts_groups"
 GROUP_MEMBERS_COLLECTION_NAME: Final = "accounts_group_members"
@@ -105,9 +105,12 @@ class GroupRepository:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def insert(self, group: Group) -> InsertOutcome:
-        """`DUPLICATE_KEY` if its scope has a group of that name."""
-        return await self._collection.insert_one(_group_document(group).to_document())
+    async def insert(self, group: Group) -> bool:
+        """True if written; false if its scope has a group of that name."""
+        return (
+            await self._collection.insert_one(_group_document(group).to_document())
+            is InsertOutcome.INSERTED
+        )
 
     async def replace(self, group: Group) -> bool:
         """Store a changed name or parent; False if the group is gone. The caller checks
@@ -148,8 +151,8 @@ class GroupMemberRepository:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def insert(self, member: GroupMember) -> InsertOutcome:
-        """`DUPLICATE_KEY` if the person is in the group already."""
+    async def insert(self, member: GroupMember) -> bool:
+        """True if written; false if the person is in the group already."""
         document = _GroupMemberDocument(
             id=GroupMembershipId.generate().value,
             group_id=member.group_id.value,
@@ -157,7 +160,7 @@ class GroupMemberRepository:
             added_by=member.added_by.value,
             added_at=member.added_at,
         )
-        return await self._collection.insert_one(document.to_document())
+        return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
     async def groups_of(self, user_id: UserId) -> list[GroupId]:
         """The groups the person was put into themselves, not those around them."""
@@ -199,8 +202,8 @@ class GroupGrantRepository:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def insert(self, grant: GroupGrant) -> InsertOutcome:
-        """`DUPLICATE_KEY` if the project gives the group a role already."""
+    async def insert(self, grant: GroupGrant) -> bool:
+        """True if written; false if the project gives the group a role already."""
         document = _GroupGrantDocument(
             id=GroupGrantId.generate().value,
             project_id=grant.project_id.value,
@@ -209,7 +212,7 @@ class GroupGrantRepository:
             granted_by=grant.granted_by.value,
             granted_at=grant.granted_at,
         )
-        return await self._collection.insert_one(document.to_document())
+        return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
     async def change_role(
         self, project_id: ProjectId, group_id: GroupId, role: ProjectRole
