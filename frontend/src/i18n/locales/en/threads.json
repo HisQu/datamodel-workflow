@@ -14,7 +14,6 @@
     "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"}
   },
   "composer": {
-    "agentCandidate": "the agent",
     "cancelTurn": "Cancel",
     "cancelling": "Cancelling…",
     "cannotWrite": {
@@ -22,8 +21,6 @@
       "savedNotHost": "This Thread is saved: the host is offline, so only they can write. Fork it to continue on your own."
     },
     "label": "Message",
-    "memberCandidate": "member",
-    "mentions": "Mentions",
     "outlook": {
       "answersNow": "The agent will answer.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
@@ -33,7 +30,20 @@
     },
     "placeholder": "Write a message, or {{mention}} to ask the agent",
     "queue": "Queue for the agent",
-    "send": "Send"
+    "send": "Send",
+    "suggestions": {
+      "kinds": {
+        "agent": "agent",
+        "document": "document",
+        "member": "member",
+        "memory": "memory",
+        "prompt": "prompt template",
+        "skill": "skill",
+        "tool": "tool"
+      },
+      "label": "Suggestions",
+      "someFailed": "Some suggestions could not be loaded."
+    }
   },
   "current": {
     "defaults": {

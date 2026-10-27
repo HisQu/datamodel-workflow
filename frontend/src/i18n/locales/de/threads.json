@@ -17,7 +17,6 @@
     }
   },
   "composer": {
-    "agentCandidate": "der Agent",
     "cancelTurn": "Abbrechen",
     "cancelling": "Wird abgebrochen …",
     "cannotWrite": {
@@ -25,8 +24,6 @@
       "savedNotHost": "Dieser Thread ist gespeichert: Der Host ist offline, also kann nur er schreiben. Zweigen Sie ihn ab, um selbst weiterzumachen."
     },
     "label": "Nachricht",
-    "memberCandidate": "Mitglied",
-    "mentions": "Erwähnungen",
     "outlook": {
       "answersNow": "Der Agent wird antworten.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
@@ -36,7 +33,20 @@
     },
     "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ nennt ein Mitglied.",
     "queue": "Für den Agenten einreihen",
-    "send": "Senden"
+    "send": "Senden",
+    "suggestions": {
+      "kinds": {
+        "agent": "Agent",
+        "document": "Dokument",
+        "member": "Mitglied",
+        "memory": "Erinnerung",
+        "prompt": "Prompt-Vorlage",
+        "skill": "Skill",
+        "tool": "Werkzeug"
+      },
+      "label": "Vorschläge",
+      "someFailed": "Einige Vorschläge konnten nicht geladen werden."
+    }
   },
   "current": {
     "defaults": {
