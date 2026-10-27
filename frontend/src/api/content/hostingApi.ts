@@ -1,5 +1,5 @@
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readBoolean, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
 
 /**
  * Imports through DMW's Git host (`docs/components/content.md` D-18): Cloud creates the
@@ -70,8 +70,4 @@ export function uploadDocuments(corpusId: string, archive: Blob, workflow: strin
       return { ...readImportedSource(body), createdSource: readBoolean(body, "created_source"), commit: readNullableString(body, "commit"), fileCount: readInteger(body, "file_count") };
     },
   });
-}
-
-export function fetchSourceMirror(sourceId: string): Promise<"fetched" | "unchanged"> {
-  return requestJson({ method: "POST", path: `/sources/${encodeURIComponent(sourceId)}/mirror/fetch`, decodeResponse: (body) => readOneOf(readObject(body, "mirror fetch"), "status", ["fetched", "unchanged"]) });
 }

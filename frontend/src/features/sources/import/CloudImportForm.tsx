@@ -1,7 +1,8 @@
 import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { fetchSourceMirror, importFromCloud, type UpdatePolicy } from "../../../api/content/hostingApi";
+import { importFromCloud, type UpdatePolicy } from "../../../api/content/hostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { isProblemWithCode, toUiError } from "../../../errors/uiError";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import ChoiceCard from "../../../ui/forms/ChoiceCard";
 import Field from "../../../ui/forms/Field";
@@ -23,7 +24,7 @@ type IntervalChoice = keyof typeof INTERVALS;
 /**
  * Cloud (web-app.md WA-9, F16): the repository, the corpus and the import Workflow; one
  * action creates the hosted source, its mirror and the connection (content.md D-18), then
- * fetches once, which runs the Workflow in a Thread. Only public https:// repositories can
+ * asks the connection for the import of the fetched head, which runs the Workflow in a Thread. Only public https:// repositories can
  * be fetched yet; the address hint and a failed first fetch say so.
  */
 export default function CloudImportForm({ projectId, onImported }: { projectId: string; onImported: () => void }) {
@@ -49,15 +50,17 @@ export default function CloudImportForm({ projectId, onImported }: { projectId: 
         const opened = await openTargetCorpus(target);
         corpus.imported(opened.corpusId, "fromInput");
         const source = await importFromCloud(projectId, { remote: remote.trim(), corpusId: opened.corpusId, policy, branch: branch.trim(), intervalSeconds: INTERVALS[fetchInterval], workflow });
-        // The new connection shows in the list now; its update follows the first fetch.
+        // The new connection shows in the list now.
         onImported();
         let firstFetch: "fetched" | "unchanged" | "failed";
         try {
-          firstFetch = await fetchSourceMirror(source.sourceId);
-          // "On request" waits for someone to ask: connecting and running the import is asking, for this first commit.
-          if (firstFetch === "fetched" && policy === "on_demand") await requestSourceUpdate(source);
-        } catch {
-          firstFetch = "failed";
+          // Module B's update request fetches the repository and asks for the import of its head, under either policy:
+          // connecting and running the import asks for this first commit.
+          await requestSourceUpdate(source);
+          firstFetch = "fetched";
+        } catch (caught) {
+          // Its only refusal for a connection just made: the branch has no commit yet.
+          firstFetch = isProblemWithCode(toUiError(caught), "invalid_value") ? "unchanged" : "failed";
         }
         setOutcome({ kind: "cloud", corpusName: opened.name, source, firstFetch });
         setRemote("");

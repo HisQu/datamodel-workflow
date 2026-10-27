@@ -51,7 +51,8 @@ export default function LocalImportForm({ projectId, onImported }: { projectId: 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const target = corpus.target();
-    const workflow = update.workflow?.reference ?? null;
+    // A corpus with uploads runs the Workflow its first upload pinned; only a first upload chooses.
+    const workflow = (pinned.state.status === "loaded" ? pinned.state.value : null) ?? update.workflow?.reference ?? null;
     if (picked === null || target === null) return;
     setOutcome(null);
     submit(async () => {

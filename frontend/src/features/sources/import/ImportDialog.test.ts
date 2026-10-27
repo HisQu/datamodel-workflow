@@ -50,7 +50,6 @@ vi.mock("../../../api/content/hostingApi", () => ({
   readUploadWorkflow: vi.fn(() => Promise.resolve(null)),
   uploadDocuments: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "Fictional plays", connectionId: "connection", createdSource: true, commit: "c".repeat(40), fileCount: 2 })),
   importFromCloud: vi.fn(() => Promise.resolve({ sourceId: "source", sourceName: "letters", connectionId: "connection" })),
-  fetchSourceMirror: vi.fn(() => Promise.resolve("fetched")),
 }));
 vi.mock("../../../api/content/corporaApi", () => ({
   createCorpus: vi.fn(),
@@ -145,12 +144,16 @@ describe("Lokal", () => {
   // Spec: F16: the form shows the Workflow that runs; a corpus's later uploads run the one its first upload pinned.
   it("shows the Workflow a corpus's uploads run, not a choice the upload would ignore", async () => {
     vi.mocked(hostingApi.readUploadWorkflow).mockResolvedValueOnce("letters@pinned");
+    vi.mocked(workflowsApi.listWorkflows).mockRejectedValueOnce(new Error("The Workflow listing is down."));
     await render(createElement(LocalImportForm, { projectId: "project", onImported: vi.fn() }));
     await act(async () => { await Promise.resolve(); });
 
     expect(document.body.textContent).toContain("Ingest letters");
     expect(document.body.textContent).toContain("Uploads into this corpus run the Workflow its first upload chose");
     expect(document.body.querySelector("select option[value='ingest@pinned']")).toBeNull();
+    await pick([file("a.txt", "a")], false);
+    await click("Upload and run the import");
+    expect(vi.mocked(hostingApi.uploadDocuments).mock.calls[0]?.[2]).toBe("letters@pinned");
   });
 
   // Spec: the 27 Oct defect: a project without content has no import Workflow, and the form says so beside the button.
@@ -190,12 +193,11 @@ describe("Cloud", () => {
     expect(hostingApi.importFromCloud).toHaveBeenCalledWith("project", {
       remote: "https://example.invalid/team/letters.git", corpusId: "corpus", policy: "automatic", branch: "main", intervalSeconds: 86_400, workflow: "ingest@pinned",
     });
-    expect(hostingApi.fetchSourceMirror).toHaveBeenCalledWith("source");
+    expect(connectionsApi.requestSourceUpdate).toHaveBeenCalledWith(expect.objectContaining({ sourceId: "source", connectionId: "connection" }));
     expect(document.body.textContent).toContain("“letters” now updates “Fictional plays”.");
-    expect(connectionsApi.requestSourceUpdate).not.toHaveBeenCalled();
   });
 
-  // Spec: F16: "Connect and run the import" runs it, also when later commits wait to be asked for.
+  // Spec: F16: "Connect and run the import" runs it, also when later commits wait to be asked for: one update request.
   it("asks for the first import of an On request connection", async () => {
     await render(createElement(CloudImportForm, { projectId: "project", onImported: vi.fn() }));
     await type("Repository address", "https://example.invalid/team/letters.git");
