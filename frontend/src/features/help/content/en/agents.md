@@ -39,8 +39,11 @@ Which models an agent offers is what it showed in its most recent session on tha
 
 ## Sign an agent in for DMW {#sign-in}
 
-Each agent runs on your PC in a profile of its own, apart from your own settings and
-logins, so you sign it in once for DMW:
+Each agent keeps its DMW login and sessions in a profile of its own on your PC, apart from
+your own logins. Claude Code and Codex also leave your own settings out; OpenCode still reads
+its global configuration from your user folder.
+
+Sign each agent in once for DMW:
 
 - on the **Connectors** page, press **Sign in on this PC** on the agent's card; or
 - in a terminal on the PC: `dmw-connector agents login claude-code` (or `codex`,

@@ -42,8 +42,12 @@ gezeigt hat.
 
 ## Einen Agenten für DMW anmelden {#sign-in}
 
-Jeder Agent läuft auf Ihrem PC in einem eigenen Profil, getrennt von Ihren eigenen
-Einstellungen und Anmeldungen. Melden Sie ihn deshalb einmal für DMW an:
+Jeder Agent hält seine DMW-Anmeldung und seine Sitzungen auf Ihrem PC in einem eigenen
+Profil, getrennt von Ihren eigenen Anmeldungen. Claude Code und Codex lassen auch Ihre
+eigenen Einstellungen außen vor; OpenCode liest weiterhin seine globale Konfiguration aus Ihrem
+Benutzerordner.
+
+Melden Sie jeden Agenten einmal für DMW an:
 
 - auf der Seite **Connectors** mit **Auf diesem PC anmelden** auf der Karte des Agenten; oder
 - in einem Terminal auf dem PC: `dmw-connector agents login claude-code` (oder `codex`,
