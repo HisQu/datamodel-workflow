@@ -77,8 +77,9 @@ STEERING_PREFIXES: Final = ("NODE_", "NPM_CONFIG_", "UV_", "PYTHON", "VITE", "GI
 STEERING_NAMES: Final = frozenset({"LANG", "TZ"})
 UNSTEERING_NAMES: Final = frozenset({"GIT_SSH_COMMAND"})
 """Set by a fleet job to fetch the pinned GTA commit (gta_input.py): how, not what."""
-KNOWN_DMW_SETTINGS: Final = frozenset[str]()
-"""DMW_ settings a check's result does not depend on."""
+KNOWN_DMW_SETTINGS: Final = frozenset({"DMW_WORKERS"})
+"""DMW_ settings a check's result does not depend on: the worker budget sets how many
+processes share the work, not what passes."""
 
 
 @dataclass(frozen=True, slots=True)

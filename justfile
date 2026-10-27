@@ -38,6 +38,8 @@ huggingface_hub_version := "0.36.0"
 # The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
 nrese_commit := "fcd512258ecbc43f50c0fed91e95220a3c83d6e1"
 nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
+# The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: DMW_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
+workers := env("DMW_WORKERS", "")
 
 # List the recipes.
 default:
@@ -216,7 +218,7 @@ qlever-down:
 
 # Build the official NRESE Dockerfile from the upstream OWL-RS checkout.
 nrese-build source=("https://github.com/Krarilotus/OWL-RS.git#" + nrese_commit):
-    docker build --build-arg CARGO_BUILD_JOBS=4 -t {{nrese_image}} "{{source}}"
+    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} -t {{nrese_image}} "{{source}}"
 
 nrese-up $DMW_NRESE_IMAGE=nrese_image:
     docker compose -f compose.exchange.yml up --detach nrese
@@ -315,7 +317,7 @@ check-server-static:
 
 # The server tests; the MongoDB tests run only with DMW_TEST_MONGO_URL set.
 check-server-tests:
-    uv run --directory server pytest
+    uv run --directory server pytest {{ if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup" } }}
 
 # Type check, lint, tests, size checks and build of the web app.
 check-web:
