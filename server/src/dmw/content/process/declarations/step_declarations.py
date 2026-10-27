@@ -12,14 +12,15 @@ already says, so its bytes and version stay as they are (as with P-18):
   takes `corpus`. A `source_version` selector takes `source_version`. All are required:
   preparation fails without them.
 - **Slots** (W-4): one input per slot, with the kinds it accepts and its `required`.
-- **Tool parameters** (P-2): one input per parameter of the pinned tool, with its scalar
-  kind. Its default is the step's value, else the tool's default; it is required only
-  when it has neither.
+- **Tool parameters** (P-2): one input per parameter of the pinned tool, of its
+  parameter type's base (`datatypes/base_types.py`). Its default is the step's value, else
+  the tool's default; it is required only when it has neither.
 - **Outputs**: the step's parts (W-6), or a tool step's tool outputs and `result` when it
-  proposes.
+  proposes, each with every type it may give; a change set names the item classes it may
+  hold.
 
-Slots and tool parameters stay apart: a slot input takes `ValueKind`s and a parameter
-input one `ScalarDataKind`. `input_target` says what an input fills. Pure.
+Stored short names become type references (`TypeRef.of_stored`). `input_target` says what
+an input fills. Pure.
 """
 
 from __future__ import annotations
@@ -38,6 +39,13 @@ from dmw.content.corpus.source_scopes import (
     SegmentsScope,
     UnionScope,
 )
+from dmw.content.process.datatypes.base_types import (
+    REPRESENTATIONS,
+    BaseType,
+    parameter_base,
+)
+from dmw.content.process.datatypes.type_model import core_types, item_class
+from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
 from dmw.content.process.selectors import (
     SegmentTypeScope,
@@ -52,12 +60,7 @@ from dmw.content.process.tool_steps import (
     ProposalTarget,
     ToolStepDefinition,
 )
-from dmw.content.process.value_kinds import (
-    RouteDataKind,
-    ScalarDataKind,
-    SubjectDataKind,
-    ValueKind,
-)
+from dmw.content.process.value_kinds import ValueKind
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -65,10 +68,10 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.corpus.source_scopes import SourceScope
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.step_inputs import InputSlot, PlaceholderSource
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface, ToolParameter
-    from dmw.content.process.value_kinds import DataKind
     from dmw.content.project.item_kinds import ProjectItemKind
 
 SUBJECT_INPUT: Final = "subject"
@@ -122,16 +125,26 @@ def step_declarations(definition: StepDefinition, tool: ToolInterface | None) ->
     )
 
 
-def input_target(definition: StepDefinition, declaration: InputDeclaration) -> InputTarget:
-    """What a step input fills: the slot of its name, else, if it takes a scalar, the tool
-    parameter of its name (P-2), else a binding."""
+def input_target(
+    definition: StepDefinition, declaration: InputDeclaration, types: TypeModel | None = None
+) -> InputTarget:
+    """What a step input fills: the slot of its name; else a binding when it takes only
+    Thread bindings; else, in a tool step, the tool parameter of its name (P-2); else a
+    binding. `types`: the closure's type model, for an input of a project type; the core's
+    when `None`."""
     if declaration.name in definition.slots():
         return InputTarget.SLOT
-    if isinstance(definition, ToolStepDefinition) and any(
-        isinstance(kind, ScalarDataKind) for kind in declaration.kinds
-    ):
+    if isinstance(definition, ToolStepDefinition) and not takes_only_bindings(declaration, types):
         return InputTarget.PARAMETER
     return InputTarget.BINDING
+
+
+def takes_only_bindings(declaration: InputDeclaration, types: TypeModel | None = None) -> bool:
+    """Whether every type the input accepts is a Thread binding (W-5): a corpus entry, a
+    corpus, a source version or a model route."""
+    model = types or core_types()
+    bases = [model.base_of(reference.type) for reference in declaration.accepts]
+    return all(base is not None and REPRESENTATIONS[base].binding for base in bases)
 
 
 def value_inputs(definition: StepDefinition) -> frozenset[str]:
@@ -142,16 +155,22 @@ def value_inputs(definition: StepDefinition) -> frozenset[str]:
     )
 
 
-def binding_of(declaration: InputDeclaration) -> str:
-    """The binding a binding input fills, by its kinds: `corpus`, `source_version`,
+def binding_of(declaration: InputDeclaration, types: TypeModel | None = None) -> str:
+    """The binding a binding input fills, by its types' bases: `corpus`, `source_version`,
     `model`, or else `subject`."""
-    if SubjectDataKind.CORPUS in declaration.kinds:
-        return CORPUS_INPUT
-    if ValueKind.SOURCE_VERSION in declaration.kinds:
-        return SOURCE_VERSION_INPUT
-    if RouteDataKind.MODEL in declaration.kinds:
-        return MODEL_INPUT
+    model = types or core_types()
+    bases = {model.base_of(reference.type) for reference in declaration.accepts}
+    for base, binding in _BINDINGS:
+        if base in bases:
+            return binding
     return SUBJECT_INPUT
+
+
+_BINDINGS: Final = (
+    (BaseType.CORPUS, CORPUS_INPUT),
+    (BaseType.SOURCE_VERSION, SOURCE_VERSION_INPUT),
+    (BaseType.MODEL_ROUTE, MODEL_INPUT),
+)
 
 
 def derived_inputs(
@@ -182,15 +201,26 @@ def derived_outputs(
         parts = definition.output_part_kinds_for({} if tool is None else tool.outputs)
     else:
         parts = definition.output_part_kinds()
-    proposed = _proposed_item_kinds(definition)
+    held = tuple(item_class(kind) for kind in _proposed_item_kinds(definition))
     return tuple(
         OutputDeclaration(
             name=name,
-            kind=_first_kind(kinds),
-            item_kinds=proposed if name == OutputPartName.RESULT.value else (),
+            produces=tuple(
+                _output_type(kind, held if name == OutputPartName.RESULT.value else ())
+                for kind in ValueKind
+                if kind in kinds
+            ),
         )
         for name, kinds in parts.items()
     )
+
+
+def _output_type(kind: ValueKind, held: tuple[str, ...]) -> TypeRef:
+    """A part's type; a proposal's change set names the item classes it may hold."""
+    reference = TypeRef.of_stored(kind)
+    if kind is ValueKind.CHANGE_SET and held:
+        return reference.model_copy(update={"holds": held})
+    return reference
 
 
 def _proposed_item_kinds(definition: StepDefinition) -> tuple[ProjectItemKind, ...]:
@@ -206,12 +236,6 @@ def _proposed_item_kinds(definition: StepDefinition) -> tuple[ProjectItemKind, .
     ):
         return (definition.propose.target.kind,)
     return ()
-
-
-def _first_kind(kinds: frozenset[ValueKind]) -> ValueKind:
-    """A part's kind; a part that may hold several (a reviewed slot that accepts several)
-    is declared with the first in `ValueKind`'s order."""
-    return next(kind for kind in ValueKind if kind in kinds)
 
 
 def _sources(definition: StepDefinition) -> Iterable[PlaceholderSource]:
@@ -244,7 +268,7 @@ def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDe
         inputs.append(
             _binding(
                 _free_name(CORPUS_INPUT, taken),
-                (SubjectDataKind.CORPUS,),
+                (TypeRef.of_base(BaseType.CORPUS),),
                 "The corpus version the Thread is bound to.",
             )
         )
@@ -252,7 +276,7 @@ def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDe
         inputs.append(
             _binding(
                 _free_name(SOURCE_VERSION_INPUT, taken),
-                (ValueKind.SOURCE_VERSION,),
+                (TypeRef.of_stored(ValueKind.SOURCE_VERSION),),
                 "The commit of a hosted source the Thread is bound to.",
             )
         )
@@ -260,17 +284,22 @@ def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDe
 
 
 def _subject_input(name: str, reads: list[SubjectTextSelector]) -> InputDeclaration:
-    kinds: list[DataKind] = [SubjectDataKind.DOCUMENT, SubjectDataKind.SEGMENT]
-    if any(read.scope == "selection" for read in reads):
-        kinds.append(SubjectDataKind.DOCUMENT_SET)
+    """A document, a segment (of the one segment type the step renders, if it names one),
+    and, when a selector renders the selection, several corpus entries (W-15)."""
     segment_types = {
         read.scope.segment_type for read in reads if isinstance(read.scope, SegmentTypeScope)
     }
+    accepts = [
+        TypeRef.of_base(BaseType.DOCUMENT),
+        TypeRef(
+            type=BaseType.SEGMENT.value,
+            segment_type=next(iter(segment_types)) if len(segment_types) == 1 else None,
+        ),
+    ]
+    if any(read.scope == "selection" for read in reads):
+        accepts.append(TypeRef.of_base(BaseType.CORPUS_ENTRY, many=True))
     return _binding(
-        name,
-        tuple(kinds),
-        "The document, segment or selected entries the Thread works on.",
-        segment_type=next(iter(segment_types)) if len(segment_types) == 1 else None,
+        name, tuple(accepts), "The document, segment or selected entries the Thread works on."
     )
 
 
@@ -307,23 +336,16 @@ def _free_name(name: str, taken: set[str]) -> str:
     return free
 
 
-def _binding(
-    name: str, kinds: tuple[DataKind, ...], description: str, *, segment_type: str | None = None
-) -> InputDeclaration:
+def _binding(name: str, accepts: tuple[TypeRef, ...], description: str) -> InputDeclaration:
     return InputDeclaration(
-        name=name,
-        kinds=kinds,
-        required=True,
-        label=_label(name),
-        description=description,
-        segment_type=segment_type,
+        name=name, accepts=accepts, required=True, label=_label(name), description=description
     )
 
 
 def _slot_input(name: str, slot: InputSlot, description: str) -> InputDeclaration:
     return InputDeclaration(
         name=name,
-        kinds=tuple(slot.accepts),
+        accepts=tuple(TypeRef.of_stored(kind) for kind in slot.accepts),
         required=slot.required,
         label=_label(name),
         description=description,
@@ -350,7 +372,7 @@ def _parameter_input(
     default: JsonValue = values.get(name, parameter.default)
     return InputDeclaration(
         name=name,
-        kinds=(ScalarDataKind(parameter.type),),
+        accepts=(TypeRef.of_base(parameter_base(parameter.type)),),
         required=default is None,
         default=default,
         label=_label(name),

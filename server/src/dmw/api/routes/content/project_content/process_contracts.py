@@ -3,8 +3,9 @@
 `read_project` in the project.
 
 Each reads the project's own items and those of the libraries it pins, at a model version
-(the latest if none is named). An input lists its kinds, one or more, so a union reads
-"Text or Annotations" (R-10). `prepare` answers what can start from what is at hand, with
+(the latest if none is named). An input lists the data types it accepts, one or more, so
+a union reads "Text or Annotations" (R-10); a type is a class IRI with its cardinality and
+facets (ADR-0032 D1). `prepare` answers what can start from what is at hand, with
 the start form; its reasons are codes the web app words in each language.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
@@ -18,14 +19,13 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.content.public.process import (
-    AvailableKind,
-    DataKind,
     DisabledCode,
+    GivenType,
     InputDeclaration,
     OutputDeclaration,
     PreparedInput,
+    TypeRef,
     ValueSource,
-    WantedOutput,
     WorkflowInputDeclaration,
 )
 from dmw.content.public.services import (
@@ -50,29 +50,23 @@ class _Body(BaseModel):
 
 class DeclaredInputBody(_Body):
     name: str
-    kinds: list[DataKind] = Field(description="One or more: it takes a value of any of them.")
+    accepts: list[TypeRef] = Field(
+        description="One or more data types: it takes a value of any of them."
+    )
     required: bool
     default: JsonValue = Field(description="The step's default; `null` if it has none.")
     label: str
     description: str
-    segment_type: str | None = Field(
-        default=None, description="With `segment`: the segment type it takes; `null`: any."
-    )
-    item_kind: str | None = Field(
-        default=None, description="With `item`: the item kind it takes; `null`: any."
-    )
 
     @classmethod
     def of(cls, declaration: InputDeclaration) -> Self:
         return cls(
             name=declaration.name,
-            kinds=list(declaration.kinds),
+            accepts=list(declaration.accepts),
             required=declaration.required,
             default=declaration.default,
             label=declaration.label,
             description=declaration.description,
-            segment_type=declaration.segment_type,
-            item_kind=None if declaration.item_kind is None else declaration.item_kind.value,
         )
 
 
@@ -91,19 +85,11 @@ class DeclaredWorkflowInputBody(DeclaredInputBody):
 
 class DeclaredOutputBody(_Body):
     name: str
-    kind: DataKind
-    item_kinds: list[str] = Field(
-        default_factory=list,
-        description="With `item` or `change_set`: the item kinds it may hold; empty: any.",
-    )
+    produces: list[TypeRef] = Field(description="One or more data types: it gives one of them.")
 
     @classmethod
     def of(cls, declaration: OutputDeclaration) -> Self:
-        return cls(
-            name=declaration.name,
-            kind=declaration.kind,
-            item_kinds=[kind.value for kind in declaration.item_kinds],
-        )
+        return cls(name=declaration.name, produces=list(declaration.produces))
 
 
 class StepListingEntryBody(_Body):
@@ -191,12 +177,15 @@ class PrepareBody(_Body):
     version: str | None = Field(
         default=None, description="Commit ID of the model version; the latest if none."
     )
-    available: list[AvailableKind] = Field(
+    available: list[GivenType] = Field(
         default_factory=list,
-        description="What it starts from, such as `[{kind: document}]`; empty: nothing.",
+        description="What it starts from, each with its classes, such as "
+        "`[{types: ['https://w3id.org/hisqu/dmw/process#Document']}]`; empty: nothing.",
     )
-    wanted_output: WantedOutput | None = Field(
-        default=None, description="What it wants made, such as `{kind: corpus_import}`."
+    wanted_output: TypeRef | None = Field(
+        default=None,
+        description="What it wants made, such as "
+        "`{type: 'https://w3id.org/hisqu/dmw/process#CorpusImport'}`.",
     )
     workflow: str | None = Field(
         default=None,
@@ -211,7 +200,7 @@ class PrepareBody(_Body):
 class DisabledReasonBody(_Body):
     code: DisabledCode
     input: str | None
-    kinds: list[DataKind]
+    accepts: list[TypeRef]
 
 
 class PreparedInputBody(DeclaredWorkflowInputBody):
@@ -237,7 +226,7 @@ class PreparedWorkflowBody(_Body):
     disabled_reasons: list[DisabledReasonBody]
     inputs: list[PreparedInputBody]
     form_schema: dict[str, JsonValue] = Field(
-        description="The start form as JSON Schema 2020-12; DMW's kinds are `x-dmw-kinds`."
+        description="The start form as JSON Schema 2020-12; DMW's data types are `x-dmw-types`."
     )
 
 
@@ -258,7 +247,7 @@ class PreparationBody(_Body):
                     ready=prepared.readiness.ready,
                     disabled_reasons=[
                         DisabledReasonBody(
-                            code=reason.code, input=reason.input, kinds=list(reason.kinds)
+                            code=reason.code, input=reason.input, accepts=list(reason.accepts)
                         )
                         for reason in prepared.readiness.reasons
                     ],

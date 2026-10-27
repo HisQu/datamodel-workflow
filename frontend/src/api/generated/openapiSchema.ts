@@ -4499,16 +4499,6 @@ export interface components {
             connector_id: string;
         };
         Author: components["schemas"]["UserAuthor"] | components["schemas"]["AgentAuthor"] | components["schemas"]["SystemAuthor"];
-        /**
-         * AvailableKind
-         * @description A kind at hand: what a Thread starts from, or a value an earlier step gave.
-         */
-        AvailableKind: {
-            item_kind?: components["schemas"]["ProjectItemKind"] | null;
-            kind: components["schemas"]["DataKind"];
-            /** Segment Type */
-            segment_type?: string | null;
-        };
         /** AvatarBody */
         AvatarBody: {
             /** Version */
@@ -6313,7 +6303,6 @@ export interface components {
             /** User Id */
             user_id: string;
         };
-        DataKind: components["schemas"]["ValueKind"] | components["schemas"]["SubjectDataKind"] | components["schemas"]["RouteDataKind"] | components["schemas"]["ScalarDataKind"];
         /** DatasetBody */
         DatasetBody: {
             /**
@@ -6544,45 +6533,39 @@ export interface components {
         };
         /** DeclaredInputBody */
         DeclaredInputBody: {
+            /**
+             * Accepts
+             * @description One or more data types: it takes a value of any of them.
+             */
+            accepts: components["schemas"]["TypeRef"][];
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
             description: string;
-            /**
-             * Item Kind
-             * @description With `item`: the item kind it takes; `null`: any.
-             */
-            item_kind?: string | null;
-            /**
-             * Kinds
-             * @description One or more: it takes a value of any of them.
-             */
-            kinds: components["schemas"]["DataKind"][];
             /** Label */
             label: string;
             /** Name */
             name: string;
             /** Required */
             required: boolean;
-            /**
-             * Segment Type
-             * @description With `segment`: the segment type it takes; `null`: any.
-             */
-            segment_type?: string | null;
         };
         /** DeclaredOutputBody */
         DeclaredOutputBody: {
-            /**
-             * Item Kinds
-             * @description With `item` or `change_set`: the item kinds it may hold; empty: any.
-             */
-            item_kinds?: string[];
-            kind: components["schemas"]["DataKind"];
             /** Name */
             name: string;
+            /**
+             * Produces
+             * @description One or more data types: it gives one of them.
+             */
+            produces: components["schemas"]["TypeRef"][];
         };
         /** DeclaredWorkflowInputBody */
         DeclaredWorkflowInputBody: {
+            /**
+             * Accepts
+             * @description One or more data types: it takes a value of any of them.
+             */
+            accepts: components["schemas"]["TypeRef"][];
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -6592,27 +6575,12 @@ export interface components {
              * @description `<flat step key>.<step input>`: the step input it fills; the input name is after the last dot.
              */
             destination: string;
-            /**
-             * Item Kind
-             * @description With `item`: the item kind it takes; `null`: any.
-             */
-            item_kind?: string | null;
-            /**
-             * Kinds
-             * @description One or more: it takes a value of any of them.
-             */
-            kinds: components["schemas"]["DataKind"][];
             /** Label */
             label: string;
             /** Name */
             name: string;
             /** Required */
             required: boolean;
-            /**
-             * Segment Type
-             * @description With `segment`: the segment type it takes; `null`: any.
-             */
-            segment_type?: string | null;
         };
         /** DeclineReviewRequestBody */
         DeclineReviewRequestBody: {
@@ -6763,11 +6731,11 @@ export interface components {
         DisabledCode: "missing_context" | "missing_input" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input";
         /** DisabledReasonBody */
         DisabledReasonBody: {
+            /** Accepts */
+            accepts: components["schemas"]["TypeRef"][];
             code: components["schemas"]["DisabledCode"];
             /** Input */
             input: string | null;
-            /** Kinds */
-            kinds: components["schemas"]["DataKind"][];
         };
         /** DiscussionBody */
         DiscussionBody: {
@@ -7549,6 +7517,23 @@ export interface components {
              * @default git
              */
             label: string;
+        };
+        /** GivenType */
+        GivenType: {
+            /**
+             * Holds
+             * @default []
+             */
+            holds: string[];
+            /**
+             * Many
+             * @default false
+             */
+            many: boolean;
+            /** Segment Type */
+            segment_type?: string | null;
+            /** Types */
+            types: string[];
         };
         /** GrantBody */
         GrantBody: {
@@ -8400,20 +8385,17 @@ export interface components {
         };
         /** InputDeclaration */
         InputDeclaration: {
+            /** Accepts */
+            accepts: components["schemas"]["TypeRef"][];
             default?: components["schemas"]["JsonValue"];
             /** Description */
             description: string;
-            item_kind?: components["schemas"]["ProjectItemKind"] | null;
-            /** Kinds */
-            kinds: components["schemas"]["DataKind"][];
             label: components["schemas"]["ItemName"];
             /** Name */
             name: string;
             parameter?: components["schemas"]["ToolParameter"] | null;
             /** Required */
             required: boolean;
-            /** Segment Type */
-            segment_type?: string | null;
         };
         /**
          * InputPurpose
@@ -9873,14 +9855,10 @@ export interface components {
         OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["InstanceDataOutput"] | components["schemas"]["ChangeSetOutput"];
         /** OutputDeclaration */
         OutputDeclaration: {
-            /**
-             * Item Kinds
-             * @default []
-             */
-            item_kinds: components["schemas"]["ProjectItemKind"][];
-            kind: components["schemas"]["DataKind"];
             /** Name */
             name: string;
+            /** Produces */
+            produces: components["schemas"]["TypeRef"][];
         };
         /**
          * OutputKind
@@ -10215,9 +10193,9 @@ export interface components {
         PrepareBody: {
             /**
              * Available
-             * @description What it starts from, such as `[{kind: document}]`; empty: nothing.
+             * @description What it starts from, each with its classes, such as `[{types: ['https://w3id.org/hisqu/dmw/process#Document']}]`; empty: nothing.
              */
-            available?: components["schemas"]["AvailableKind"][];
+            available?: components["schemas"]["GivenType"][];
             /**
              * Values
              * @description This run's values, by exposed input name.
@@ -10230,8 +10208,8 @@ export interface components {
              * @description Commit ID of the model version; the latest if none.
              */
             version?: string | null;
-            /** @description What it wants made, such as `{kind: corpus_import}`. */
-            wanted_output?: components["schemas"]["WantedOutput"] | null;
+            /** @description What it wants made, such as `{type: 'https://w3id.org/hisqu/dmw/process#CorpusImport'}`. */
+            wanted_output?: components["schemas"]["TypeRef"] | null;
             /**
              * Workflow
              * @description The Workflow version picked first; it is prepared even if it is not eligible, so its reasons show why.
@@ -10240,6 +10218,11 @@ export interface components {
         };
         /** PreparedInputBody */
         PreparedInputBody: {
+            /**
+             * Accepts
+             * @description One or more data types: it takes a value of any of them.
+             */
+            accepts: components["schemas"]["TypeRef"][];
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -10249,27 +10232,12 @@ export interface components {
              * @description `<flat step key>.<step input>`: the step input it fills; the input name is after the last dot.
              */
             destination: string;
-            /**
-             * Item Kind
-             * @description With `item`: the item kind it takes; `null`: any.
-             */
-            item_kind?: string | null;
-            /**
-             * Kinds
-             * @description One or more: it takes a value of any of them.
-             */
-            kinds: components["schemas"]["DataKind"][];
             /** Label */
             label: string;
             /** Name */
             name: string;
             /** Required */
             required: boolean;
-            /**
-             * Segment Type
-             * @description With `segment`: the segment type it takes; `null`: any.
-             */
-            segment_type?: string | null;
             /** @description The value from its source; `null` from the context. */
             value: components["schemas"]["JsonValue"];
             value_source: components["schemas"]["ValueSource"];
@@ -10282,7 +10250,7 @@ export interface components {
             disabled_reasons: components["schemas"]["DisabledReasonBody"][];
             /**
              * Form Schema
-             * @description The start form as JSON Schema 2020-12; DMW's kinds are `x-dmw-kinds`.
+             * @description The start form as JSON Schema 2020-12; DMW's data types are `x-dmw-types`.
              */
             form_schema: {
                 [key: string]: components["schemas"]["JsonValue"];
@@ -11824,11 +11792,6 @@ export interface components {
          */
         RouteCondition: "usable" | "rate_limited" | "blocked";
         /**
-         * RouteDataKind
-         * @enum {string}
-         */
-        RouteDataKind: "model";
-        /**
          * RouteKind
          * @enum {string}
          */
@@ -11938,12 +11901,6 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["SavedStepBody"][];
         };
-        /**
-         * ScalarDataKind
-         * @description The types of tool parameters (P-2): `tools.py` names its parameter models by them.
-         * @enum {string}
-         */
-        ScalarDataKind: "string" | "integer" | "number" | "boolean" | "enum";
         /** ScopeBatchSource */
         ScopeBatchSource: {
             /**
@@ -12850,12 +12807,6 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
-        /**
-         * SubjectDataKind
-         * @description What a Thread works on: its bindings, which selectors read (W-5, ADR-0032 D1).
-         * @enum {string}
-         */
-        SubjectDataKind: "document" | "segment" | "document_set" | "corpus";
         /**
          * SubjectKind
          * @enum {string}
@@ -14273,6 +14224,23 @@ export interface components {
             records: components["schemas"]["UsageRecord"][];
             total: components["schemas"]["UsageTotals"];
         };
+        /** TypeRef */
+        TypeRef: {
+            /**
+             * Holds
+             * @default []
+             */
+            holds: string[];
+            /**
+             * Many
+             * @default false
+             */
+            many: boolean;
+            /** Segment Type */
+            segment_type?: string | null;
+            /** Type */
+            type: string;
+        };
         /** UnionScope */
         UnionScope: {
             /** Union */
@@ -14614,11 +14582,6 @@ export interface components {
             /** Workflow */
             workflow: string | null;
         };
-        /** WantedOutput */
-        WantedOutput: {
-            item_kind?: components["schemas"]["ProjectItemKind"] | null;
-            kind: components["schemas"]["DataKind"];
-        };
         /** WorkflowActionBody */
         WorkflowActionBody: {
             /**
@@ -14708,22 +14671,19 @@ export interface components {
         WorkflowGraphDensity: "compact" | "standard" | "detailed";
         /** WorkflowInputDeclaration */
         WorkflowInputDeclaration: {
+            /** Accepts */
+            accepts: components["schemas"]["TypeRef"][];
             default?: components["schemas"]["JsonValue"];
             /** Description */
             description: string;
             /** Destination */
             destination: string;
-            item_kind?: components["schemas"]["ProjectItemKind"] | null;
-            /** Kinds */
-            kinds: components["schemas"]["DataKind"][];
             label: components["schemas"]["ItemName"];
             /** Name */
             name: string;
             parameter?: components["schemas"]["ToolParameter"] | null;
             /** Required */
             required: boolean;
-            /** Segment Type */
-            segment_type?: string | null;
         };
         /** WorkflowListingBody */
         WorkflowListingBody: {

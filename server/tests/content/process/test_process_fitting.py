@@ -9,11 +9,12 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.process.datatypes.base_types import BaseType
+from dmw.content.process.datatypes.type_model import core_types, item_class
+from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
 from dmw.content.process.declarations.fitting import (
-    AvailableKind,
     DisabledCode,
     ValueSource,
-    WantedOutput,
     gives,
     readiness,
     value_fits,
@@ -21,7 +22,6 @@ from dmw.content.process.declarations.fitting import (
 )
 from dmw.content.process.declarations.form_schema import form_schema
 from dmw.content.process.declarations.model import OutputDeclaration, WorkflowInputDeclaration
-from dmw.content.process.value_kinds import ScalarDataKind, SubjectDataKind, ValueKind
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.project import CreateItem
 from dmw.content.services.process.process_contracts import PrepareIntent
@@ -35,20 +35,23 @@ from tests.support import admit_any_pins
 if TYPE_CHECKING:
     from dmw.content import ContentModule
 
-DOCUMENT: Final = AvailableKind(kind=SubjectDataKind.DOCUMENT)
+TYPES: Final = core_types()
+DOCUMENT: Final = GivenType(types=(BaseType.DOCUMENT.value,))
 
 PASSAGES: Final = WorkflowInputDeclaration(
     name="subject",
-    kinds=(SubjectDataKind.DOCUMENT, SubjectDataKind.SEGMENT),
+    accepts=(
+        TypeRef.of_base(BaseType.DOCUMENT),
+        TypeRef(type=BaseType.SEGMENT.value, segment_type="paragraph"),
+    ),
     required=True,
     label="Subject",
     description="",
-    segment_type="paragraph",
     destination="annotate.subject",
 )
 LIMIT: Final = WorkflowInputDeclaration(
     name="limit",
-    kinds=(ScalarDataKind.INTEGER,),
+    accepts=(TypeRef.of_base(BaseType.INTEGER),),
     required=True,
     label="Limit",
     description="",
@@ -57,57 +60,60 @@ LIMIT: Final = WorkflowInputDeclaration(
 
 
 def test_a_document_or_a_segment_of_the_named_type_fills_a_subject() -> None:
-    assert workflow_eligible((PASSAGES,), (), (DOCUMENT,), None)
-    paragraph = AvailableKind(kind=SubjectDataKind.SEGMENT, segment_type="paragraph")
-    row = AvailableKind(kind=SubjectDataKind.SEGMENT, segment_type="row")
-    assert workflow_eligible((PASSAGES,), (), (paragraph,), None)
-    assert not workflow_eligible((PASSAGES,), (), (row,), None)
-    assert not workflow_eligible((PASSAGES,), (), (), None)
+    assert workflow_eligible((PASSAGES,), (), (DOCUMENT,), None, TYPES)
+    paragraph = GivenType(types=(BaseType.SEGMENT.value,), segment_type="paragraph")
+    row = GivenType(types=(BaseType.SEGMENT.value,), segment_type="row")
+    assert workflow_eligible((PASSAGES,), (), (paragraph,), None, TYPES)
+    assert not workflow_eligible((PASSAGES,), (), (row,), None, TYPES)
+    assert not workflow_eligible((PASSAGES,), (), (), None, TYPES)
 
 
 def test_started_from_a_document_only_workflows_that_take_one_are_offered() -> None:
-    assert workflow_eligible((LIMIT,), (), (), None)
-    assert not workflow_eligible((LIMIT,), (), (DOCUMENT,), None)
+    assert workflow_eligible((LIMIT,), (), (), None, TYPES)
+    assert not workflow_eligible((LIMIT,), (), (DOCUMENT,), None, TYPES)
 
 
 def test_an_item_of_a_kind_is_given_by_a_change_set_that_may_hold_it() -> None:
-    proposal = OutputDeclaration(
-        name="result", kind=ValueKind.CHANGE_SET, item_kinds=(ProjectItemKind.PROMPT,)
+    holds_prompts = TypeRef(
+        type=BaseType.CHANGE_SET.value, holds=(item_class(ProjectItemKind.PROMPT),)
     )
-    prompt = WantedOutput(kind=ValueKind.ITEM, item_kind=ProjectItemKind.PROMPT)
-    assert gives((proposal,), prompt)
-    assert not gives((proposal,), WantedOutput(kind=ValueKind.ITEM, item_kind=ProjectItemKind.TOOL))
+    proposal = OutputDeclaration(name="result", produces=(holds_prompts,))
+    prompt = TypeRef(type=item_class(ProjectItemKind.PROMPT))
+    assert gives((proposal,), prompt, TYPES)
+    assert not gives((proposal,), TypeRef(type=item_class(ProjectItemKind.TOOL)), TYPES)
 
 
 def test_values_come_from_the_most_specific_source_and_reasons_are_codes() -> None:
     inputs = (PASSAGES, LIMIT)
-    stepped = readiness(inputs, (DOCUMENT,), {}, {"match.limit": 5}, {})
+    stepped = readiness(inputs, (DOCUMENT,), {}, {"match.limit": 5}, {}, types=TYPES)
     assert [(item.source, item.value) for item in stepped.inputs] == [
         (ValueSource.CONTEXT, None),
         (ValueSource.STEP_DEFAULT, 5),
     ]
     assert stepped.ready
 
-    run = readiness(inputs, (DOCUMENT,), {"limit": 9}, {"match.limit": 5}, {"match.limit": 7})
+    run = readiness(
+        inputs, (DOCUMENT,), {"limit": 9}, {"match.limit": 5}, {"match.limit": 7}, types=TYPES
+    )
     assert [item.source for item in run.inputs] == [ValueSource.CONTEXT, ValueSource.RUN_VALUE]
     assert run.inputs[1].default == 7
 
-    blocked = readiness(inputs, (), {"limit": "many", "other": 1}, {}, {})
+    blocked = readiness(inputs, (), {"limit": "many", "other": 1}, {}, {}, types=TYPES)
     assert [(reason.code, reason.input) for reason in blocked.reasons] == [
         (DisabledCode.UNKNOWN_INPUT, "other"),
         (DisabledCode.MISSING_CONTEXT, "subject"),
         (DisabledCode.INVALID_VALUE, "limit"),
     ]
-    assert blocked.reasons[1].kinds == PASSAGES.kinds
-    assert form_schema(blocked.inputs)["required"] == ["subject"]
+    assert blocked.reasons[1].accepts == PASSAGES.accepts
+    assert form_schema(blocked.inputs, TYPES)["required"] == ["subject"]
 
 
-def test_a_value_fits_its_kinds() -> None:
-    assert value_fits(LIMIT, 3)
-    assert not value_fits(LIMIT, value=True)
-    text = LIMIT.model_copy(update={"kinds": (ValueKind.TEXT,)})
-    assert value_fits(text, "A fictional note.")
-    assert not value_fits(text, 3)
+def test_a_value_fits_its_types() -> None:
+    assert value_fits(LIMIT, 3, TYPES)
+    assert not value_fits(LIMIT, True, TYPES)  # noqa: FBT003 - a Boolean is not an integer
+    text = LIMIT.model_copy(update={"accepts": (TypeRef.of_base(BaseType.TEXT),)})
+    assert value_fits(text, "A fictional note.", TYPES)
+    assert not value_fits(text, 3, TYPES)
 
 
 @pytest.mark.asyncio
@@ -128,7 +134,7 @@ async def test_prepare_offers_a_library_workflow_from_a_document(
         True,
     )
 
-    def intent(available: tuple[AvailableKind, ...], workflow: str | None) -> PrepareIntent:
+    def intent(available: tuple[GivenType, ...], workflow: str | None) -> PrepareIntent:
         return PrepareIntent(
             version=latest,
             available=available,

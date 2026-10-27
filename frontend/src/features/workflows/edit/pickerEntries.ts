@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { itemIdOf } from "../../../api/content/processDefinitions";
-import type { DataKind } from "../../../api/content/workflowsApi";
-import { kindsText } from "../graph/nodeText";
+import type { DataTypeRef } from "../../../api/content/workflowsApi";
+import { typesText } from "../graph/nodeText";
 import type { PaletteItem } from "./paletteDrag";
 import type { PickerItems, ProposedIn } from "./pickerItems";
 
@@ -15,7 +15,7 @@ export type PickerSource = { readonly kind: "own" } | { readonly kind: "library"
 
 export interface PickerPort {
   readonly name: string;
-  readonly kinds: readonly DataKind[];
+  readonly types: readonly DataTypeRef[];
   /** For an input: whether the step needs it; `null` for an output. */
   readonly need: "required" | "optional" | null;
 }
@@ -46,8 +46,8 @@ export function pickerGroups(items: PickerItems, selfItemId: string): readonly P
       item: { kind: "step", reference: step.reference, name: step.name },
       stepKind: step.stepKind,
       description: step.description,
-      takes: step.inputs.map((input) => ({ name: input.label === "" ? input.name : input.label, kinds: input.kinds, need: input.required ? "required" : "optional" })),
-      gives: step.outputs.map((output) => ({ name: output.name, kinds: [output.kind], need: null })),
+      takes: step.inputs.map((input) => ({ name: input.label === "" ? input.name : input.label, types: input.accepts, need: input.required ? "required" : "optional" })),
+      gives: step.outputs.map((output) => ({ name: output.name, types: output.produces, need: null })),
       stepCount: null,
       proposedIn: step.proposedIn,
     };
@@ -79,7 +79,7 @@ export function searchPicker(groups: readonly PickerGroup[], query: string, t: T
     return groups;
   }
   const text = (entry: PickerEntry) =>
-    [entry.item.name, entry.description, ...[...entry.takes, ...entry.gives].flatMap((port) => [port.name, kindsText(port.kinds, t)])].join(" ").toLocaleLowerCase();
+    [entry.item.name, entry.description, ...[...entry.takes, ...entry.gives].flatMap((port) => [port.name, typesText(port.types, t)])].join(" ").toLocaleLowerCase();
   return groups.map((group) => ({ ...group, entries: group.entries.filter((entry) => words.every((word) => text(entry).includes(word))) })).filter((group) => group.entries.length > 0);
 }
 

@@ -216,6 +216,9 @@ async def fitted_values(
         plan.input_values,
         filled_otherwise=wired | frozenset(plan.input_entries),
         workflow_defaults=await _workflow_defaults(content, view, plan),
+        types=await content.process_contracts.type_model(
+            CollectionVersionRef.parse(view.bindings.content_version)
+        ),
     )
     problems = fitted.problems
     if problems:

@@ -7,6 +7,7 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, cast
 
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.declarations.fitting import (
     readiness,
     workflow_defaults_by_destination,
@@ -44,13 +45,16 @@ if TYPE_CHECKING:
 
 PROMPT: Final = f"{ItemId.generate()}@{'b' * 40}"
 PROPOSE: Final = cast("AgentStepDefinition", proposal_step(PROMPT).definition)
+TYPES: Final = core_types()
 
 
 def _problems(
     values: dict[str, JsonValue], filled: frozenset[str] = frozenset({"annotations"})
 ) -> list[tuple[DisabledCode, str | None]]:
     inputs = step_declarations(PROPOSE, None).inputs
-    fitted = step_values(PROPOSE, inputs, values, filled_otherwise=filled, workflow_defaults={})
+    fitted = step_values(
+        PROPOSE, inputs, values, filled_otherwise=filled, workflow_defaults={}, types=TYPES
+    )
     return [(problem.code, problem.input) for problem in fitted.problems]
 
 
@@ -68,6 +72,7 @@ def test_values_are_checked_against_the_declared_inputs() -> None:
         {"subject": "a document"},
         filled_otherwise=frozenset(),
         workflow_defaults={},
+        types=TYPES,
     ).problems
     assert (problem.code, problem.input) == (DisabledCode.NOT_A_VALUE_INPUT, "subject")
 
@@ -124,6 +129,7 @@ def test_a_slot_without_a_value_takes_the_workflows_default_then_the_steps() -> 
             values,
             filled_otherwise=frozenset({"annotations"}),
             workflow_defaults=defaults,
+            types=TYPES,
         )
         assert result.problems == ()
         return dict(result.values)
@@ -155,6 +161,7 @@ def test_a_default_that_does_not_fit_is_refused_naming_its_source() -> None:
             values,
             filled_otherwise=frozenset({"annotations"}),
             workflow_defaults=defaults,
+            types=TYPES,
         ).problems
         assert (problem.code, problem.input, problem.source) == (
             DisabledCode.INVALID_VALUE,
@@ -171,7 +178,7 @@ def _nested_child() -> tuple[dict[VersionRef, object], VersionRef]:
     parent_ref = VersionRef(item_id=ItemId.generate(), version=GitObjectId("e" * 40))
     default = {
         "name": "feedback",
-        "kinds": ["text"],
+        "accepts": [{"type": "https://w3id.org/hisqu/dmw/process#Text"}],
         "required": False,
         "default": "Child default",
         "label": "Feedback",
@@ -220,7 +227,7 @@ def test_prepare_and_a_run_give_a_twice_nested_childs_default_alike() -> None:
     nesting = cast("WorkflowContent", contents[nesting_ref])
     exposed = {
         "name": "feedback",
-        "kinds": ["text"],
+        "accepts": [{"type": "https://w3id.org/hisqu/dmw/process#Text"}],
         "required": True,
         "label": "Feedback",
         "description": "",
@@ -251,7 +258,9 @@ def test_prepare_and_a_run_give_a_twice_nested_childs_default_alike() -> None:
     inputs = workflow_declarations(root, flat, steps, read).inputs
     (feedback,) = [item for item in inputs if item.destination == f"{key}.feedback"]
 
-    prepared = readiness((feedback,), (), {}, {}, workflow_defaults_by_destination(flat, read))
+    prepared = readiness(
+        (feedback,), (), {}, {}, workflow_defaults_by_destination(flat, read), types=TYPES
+    )
     (step,) = [item for item in flat.steps if item.key == key]
     run = step_values(
         step.definition,
@@ -259,6 +268,7 @@ def test_prepare_and_a_run_give_a_twice_nested_childs_default_alike() -> None:
         {},
         filled_otherwise=frozenset({"annotations"}),
         workflow_defaults=workflow_defaults_at(flat, key, read),
+        types=TYPES,
     )
     assert prepared.ready
     assert (prepared.inputs[0].source, prepared.inputs[0].value) == (

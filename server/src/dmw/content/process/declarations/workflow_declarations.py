@@ -10,8 +10,8 @@ conservatively from its flattened steps, never from unconnected graph ports (R-2
 - **Bindings.** What a step reads of the Thread's bindings: its subject, corpus or source
   version. Bindings are fixed when a Thread starts, so a binding any step requires is
   required from the start; its destination is the first step that reads it. Where steps
-  read the subject differently, the Workflow takes the kinds all of them take, and the
-  first segment type one of them names.
+  read the subject differently, the Workflow takes the types all of them take, many
+  only where all take many, and the first segment type one of them names.
 - **Sub-workflows' inputs.** The stored inputs of each nested Workflow, their
   destinations read below its flat key, without their defaults.
 - **Required inputs nothing fills.** A required slot no binding wires, and a required tool
@@ -42,10 +42,10 @@ from dmw.content.process.workflows import WorkflowContent
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.content.process.datatypes.type_refs import TypeRef
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.declarations.step_declarations import StepDeclarations
     from dmw.content.process.flattening import DefinitionReader, FlatStep, FlatWorkflow
-    from dmw.content.process.value_kinds import DataKind
 
 _MAXIMUM_NAME_LENGTH: Final = 63
 
@@ -154,14 +154,25 @@ def _exposed(name: str, declaration: InputDeclaration, step: FlatStep) -> Workfl
 def _merged(
     earlier: WorkflowInputDeclaration, declaration: InputDeclaration
 ) -> WorkflowInputDeclaration:
-    shared: tuple[DataKind, ...] = tuple(
-        kind for kind in earlier.kinds if kind in declaration.kinds
+    later = {reference.type: reference for reference in declaration.accepts}
+    shared = tuple(
+        _narrowed(reference, later[reference.type])
+        for reference in earlier.accepts
+        if reference.type in later
     )
     return earlier.model_copy(
         update={
-            "kinds": shared or earlier.kinds,
+            "accepts": shared or earlier.accepts,
             "required": earlier.required or declaration.required,
-            "segment_type": earlier.segment_type or declaration.segment_type,
+        }
+    )
+
+
+def _narrowed(earlier: TypeRef, later: TypeRef) -> TypeRef:
+    return earlier.model_copy(
+        update={
+            "many": earlier.many and later.many,
+            "segment_type": earlier.segment_type or later.segment_type,
         }
     )
 

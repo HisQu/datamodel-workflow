@@ -12,14 +12,10 @@ corpus (Q-30), and derived data stays on the host's PC with only its manifest in
 Agent steps keep their routes (W-6; extraction annotations go to module D through the
 knowledge handoff).
 
-`DataKind` is ADR-0032's one closed set of what a step or Workflow input or output can be
-(D1; built provisionally, awaiting acceptance). It is `ValueKind` together with three
-small groups of other things an input names: the subjects a Thread is bound to, a model
-route, and the scalars of tool parameters. They stay apart from `ValueKind`, not as new
-members of it, because they are no values a step part holds: a subject is a binding a
-selector reads, and a scalar is a tool parameter (P-2). So a slot or a tool output still
-names only a `ValueKind`, and the type checker keeps it that way. No member of one group
-renames a member of another; `item` is `ValueKind.ITEM`. Adding a kind is a change here.
+A value kind is a stored short name: slots and tools name what they take and give by it,
+and Thread log values record it. What a step or Workflow input or output can be is an open
+data type of the process vocabulary (ADR-0032 D1); each value kind means one of its base
+types (`datatypes/base_types.py`), and the adapters here check those bases' values.
 """
 
 from __future__ import annotations
@@ -82,44 +78,6 @@ class ValueKind(StrEnum):
     """One commit of a hosted source, `<collection id>@<commit>`, with the paths a tool
     reads. The connector materialises exactly that commit's selected files and checks the
     commit ID before the run (ADR-0022)."""
-
-
-class SubjectDataKind(StrEnum):
-    """What a Thread works on: its bindings, which selectors read (W-5, ADR-0032 D1)."""
-
-    DOCUMENT = "document"
-    SEGMENT = "segment"
-    """A segment of a document; an input may name the segment type it takes."""
-    DOCUMENT_SET = "document_set"
-    """Several entries of the bound corpus: the Thread's selection (W-15)."""
-    CORPUS = "corpus"
-    """The bound corpus version as a whole."""
-
-
-class RouteDataKind(StrEnum):
-    MODEL = "model"
-    """An agent or API route (F32)."""
-
-
-class ScalarDataKind(StrEnum):
-    """The types of tool parameters (P-2): `tools.py` names its parameter models by them."""
-
-    STRING = "string"
-    INTEGER = "integer"
-    NUMBER = "number"
-    BOOLEAN = "boolean"
-    ENUM = "enum"
-
-
-type DataKind = ValueKind | SubjectDataKind | RouteDataKind | ScalarDataKind
-"""What an input or output of a step or Workflow can be (ADR-0032 D1)."""
-
-DATA_KIND_GROUPS: Final = (ValueKind, SubjectDataKind, RouteDataKind, ScalarDataKind)
-
-
-def data_kinds() -> tuple[DataKind, ...]:
-    """Every data kind, group by group."""
-    return tuple(kind for group in DATA_KIND_GROUPS for kind in group)
 
 
 class OutputDestination(StrEnum):

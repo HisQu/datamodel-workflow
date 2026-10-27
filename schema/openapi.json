@@ -1028,29 +1028,6 @@
           {"$ref": "#/components/schemas/SystemAuthor"}
         ]
       },
-      "AvailableKind": {
-        "additionalProperties": false,
-        "description": "A kind at hand: what a Thread starts from, or a value an earlier step gave.",
-        "properties": {
-          "item_kind": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectItemKind"},
-              {"type": "null"}
-            ]
-          },
-          "kind": {"$ref": "#/components/schemas/DataKind"},
-          "segment_type": {
-            "anyOf": [
-              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Segment Type"
-          }
-        },
-        "required": ["kind"],
-        "title": "AvailableKind",
-        "type": "object"
-      },
       "AvatarBody": {
         "additionalProperties": false,
         "properties": {
@@ -4115,14 +4092,6 @@
         "title": "CuratorAssignmentBody",
         "type": "object"
       },
-      "DataKind": {
-        "anyOf": [
-          {"$ref": "#/components/schemas/ValueKind"},
-          {"$ref": "#/components/schemas/SubjectDataKind"},
-          {"$ref": "#/components/schemas/RouteDataKind"},
-          {"$ref": "#/components/schemas/ScalarDataKind"}
-        ]
-      },
       "DatasetBody": {
         "additionalProperties": false,
         "properties": {
@@ -4453,60 +4422,49 @@
       "DeclaredInputBody": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "description": "One or more data types: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Accepts",
+            "type": "array"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
           },
           "description": {"title": "Description", "type": "string"},
-          "item_kind": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `item`: the item kind it takes; `null`: any.",
-            "title": "Item Kind"
-          },
-          "kinds": {
-            "description": "One or more: it takes a value of any of them.",
-            "items": {"$ref": "#/components/schemas/DataKind"},
-            "title": "Kinds",
-            "type": "array"
-          },
           "label": {"title": "Label", "type": "string"},
           "name": {"title": "Name", "type": "string"},
-          "required": {"title": "Required", "type": "boolean"},
-          "segment_type": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `segment`: the segment type it takes; `null`: any.",
-            "title": "Segment Type"
-          }
+          "required": {"title": "Required", "type": "boolean"}
         },
-        "required": ["name", "kinds", "required", "default", "label", "description"],
+        "required": ["name", "accepts", "required", "default", "label", "description"],
         "title": "DeclaredInputBody",
         "type": "object"
       },
       "DeclaredOutputBody": {
         "additionalProperties": false,
         "properties": {
-          "item_kinds": {
-            "description": "With `item` or `change_set`: the item kinds it may hold; empty: any.",
-            "items": {"type": "string"},
-            "title": "Item Kinds",
+          "name": {"title": "Name", "type": "string"},
+          "produces": {
+            "description": "One or more data types: it gives one of them.",
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Produces",
             "type": "array"
-          },
-          "kind": {"$ref": "#/components/schemas/DataKind"},
-          "name": {"title": "Name", "type": "string"}
+          }
         },
-        "required": ["name", "kind"],
+        "required": ["name", "produces"],
         "title": "DeclaredOutputBody",
         "type": "object"
       },
       "DeclaredWorkflowInputBody": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "description": "One or more data types: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Accepts",
+            "type": "array"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
@@ -4517,33 +4475,19 @@
             "title": "Destination",
             "type": "string"
           },
-          "item_kind": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `item`: the item kind it takes; `null`: any.",
-            "title": "Item Kind"
-          },
-          "kinds": {
-            "description": "One or more: it takes a value of any of them.",
-            "items": {"$ref": "#/components/schemas/DataKind"},
-            "title": "Kinds",
-            "type": "array"
-          },
           "label": {"title": "Label", "type": "string"},
           "name": {"title": "Name", "type": "string"},
-          "required": {"title": "Required", "type": "boolean"},
-          "segment_type": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `segment`: the segment type it takes; `null`: any.",
-            "title": "Segment Type"
-          }
+          "required": {"title": "Required", "type": "boolean"}
         },
-        "required": ["name", "kinds", "required", "default", "label", "description", "destination"],
+        "required": [
+          "name",
+          "accepts",
+          "required",
+          "default",
+          "label",
+          "description",
+          "destination"
+        ],
         "title": "DeclaredWorkflowInputBody",
         "type": "object"
       },
@@ -4750,6 +4694,11 @@
       "DisabledReasonBody": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Accepts",
+            "type": "array"
+          },
           "code": {"$ref": "#/components/schemas/DisabledCode"},
           "input": {
             "anyOf": [
@@ -4757,14 +4706,9 @@
               {"type": "null"}
             ],
             "title": "Input"
-          },
-          "kinds": {
-            "items": {"$ref": "#/components/schemas/DataKind"},
-            "title": "Kinds",
-            "type": "array"
           }
         },
-        "required": ["code", "input", "kinds"],
+        "required": ["code", "input", "accepts"],
         "title": "DisabledReasonBody",
         "type": "object"
       },
@@ -6041,6 +5985,44 @@
           "label": {"default": "git", "maxLength": 100, "title": "Label", "type": "string"}
         },
         "title": "GitTokenRequestBody",
+        "type": "object"
+      },
+      "GivenType": {
+        "additionalProperties": false,
+        "properties": {
+          "holds": {
+            "default": [],
+            "items": {
+              "maxLength": 2000,
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Holds",
+            "type": "array"
+          },
+          "many": {"default": false, "title": "Many", "type": "boolean"},
+          "segment_type": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Segment Type"
+          },
+          "types": {
+            "items": {
+              "maxLength": 2000,
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 21,
+            "minItems": 1,
+            "title": "Types",
+            "type": "array"
+          }
+        },
+        "required": ["types"],
+        "title": "GivenType",
         "type": "object"
       },
       "GrantBody": {
@@ -7436,21 +7418,15 @@
       "InputDeclaration": {
         "additionalProperties": false,
         "properties": {
-          "default": {"$ref": "#/components/schemas/JsonValue"},
-          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
-          "item_kind": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectItemKind"},
-              {"type": "null"}
-            ]
-          },
-          "kinds": {
-            "items": {"$ref": "#/components/schemas/DataKind"},
+          "accepts": {
+            "items": {"$ref": "#/components/schemas/TypeRef"},
             "maxItems": 10,
             "minItems": 1,
-            "title": "Kinds",
+            "title": "Accepts",
             "type": "array"
           },
+          "default": {"$ref": "#/components/schemas/JsonValue"},
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "label": {"$ref": "#/components/schemas/ItemName"},
           "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"},
           "parameter": {
@@ -7459,16 +7435,9 @@
               {"type": "null"}
             ]
           },
-          "required": {"title": "Required", "type": "boolean"},
-          "segment_type": {
-            "anyOf": [
-              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Segment Type"
-          }
+          "required": {"title": "Required", "type": "boolean"}
         },
-        "required": ["name", "kinds", "required", "label", "description"],
+        "required": ["name", "accepts", "required", "label", "description"],
         "title": "InputDeclaration",
         "type": "object"
       },
@@ -9803,17 +9772,16 @@
       "OutputDeclaration": {
         "additionalProperties": false,
         "properties": {
-          "item_kinds": {
-            "default": [],
-            "items": {"$ref": "#/components/schemas/ProjectItemKind"},
-            "maxItems": 20,
-            "title": "Item Kinds",
+          "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"},
+          "produces": {
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Produces",
             "type": "array"
-          },
-          "kind": {"$ref": "#/components/schemas/DataKind"},
-          "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"}
+          }
         },
-        "required": ["name", "kind"],
+        "required": ["name", "produces"],
         "title": "OutputDeclaration",
         "type": "object"
       },
@@ -10363,8 +10331,8 @@
         "additionalProperties": false,
         "properties": {
           "available": {
-            "description": "What it starts from, such as `[{kind: document}]`; empty: nothing.",
-            "items": {"$ref": "#/components/schemas/AvailableKind"},
+            "description": "What it starts from, each with its classes, such as `[{types: ['https://w3id.org/hisqu/dmw/process#Document']}]`; empty: nothing.",
+            "items": {"$ref": "#/components/schemas/GivenType"},
             "title": "Available",
             "type": "array"
           },
@@ -10384,10 +10352,10 @@
           },
           "wanted_output": {
             "anyOf": [
-              {"$ref": "#/components/schemas/WantedOutput"},
+              {"$ref": "#/components/schemas/TypeRef"},
               {"type": "null"}
             ],
-            "description": "What it wants made, such as `{kind: corpus_import}`."
+            "description": "What it wants made, such as `{type: 'https://w3id.org/hisqu/dmw/process#CorpusImport'}`."
           },
           "workflow": {
             "anyOf": [
@@ -10404,6 +10372,12 @@
       "PreparedInputBody": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "description": "One or more data types: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "title": "Accepts",
+            "type": "array"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."
@@ -10414,31 +10388,9 @@
             "title": "Destination",
             "type": "string"
           },
-          "item_kind": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `item`: the item kind it takes; `null`: any.",
-            "title": "Item Kind"
-          },
-          "kinds": {
-            "description": "One or more: it takes a value of any of them.",
-            "items": {"$ref": "#/components/schemas/DataKind"},
-            "title": "Kinds",
-            "type": "array"
-          },
           "label": {"title": "Label", "type": "string"},
           "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
-          "segment_type": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "description": "With `segment`: the segment type it takes; `null`: any.",
-            "title": "Segment Type"
-          },
           "value": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The value from its source; `null` from the context."
@@ -10447,7 +10399,7 @@
         },
         "required": [
           "name",
-          "kinds",
+          "accepts",
           "required",
           "default",
           "label",
@@ -10470,7 +10422,7 @@
           },
           "form_schema": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
-            "description": "The start form as JSON Schema 2020-12; DMW's kinds are `x-dmw-kinds`.",
+            "description": "The start form as JSON Schema 2020-12; DMW's data types are `x-dmw-types`.",
             "title": "Form Schema",
             "type": "object"
           },
@@ -12905,11 +12857,6 @@
         "title": "RouteCondition",
         "type": "string"
       },
-      "RouteDataKind": {
-        "enum": ["model"],
-        "title": "RouteDataKind",
-        "type": "string"
-      },
       "RouteKind": {
         "enum": ["agent", "api_key"],
         "title": "RouteKind",
@@ -13103,12 +13050,6 @@
         "required": ["change_set", "steps"],
         "title": "SavedWorkflowBody",
         "type": "object"
-      },
-      "ScalarDataKind": {
-        "description": "The types of tool parameters (P-2): `tools.py` names its parameter models by them.",
-        "enum": ["string", "integer", "number", "boolean", "enum"],
-        "title": "ScalarDataKind",
-        "type": "string"
       },
       "ScopeBatchSource": {
         "additionalProperties": false,
@@ -14586,12 +14527,6 @@
         "required": ["key", "workflow", "role"],
         "title": "SubWorkflowUse",
         "type": "object"
-      },
-      "SubjectDataKind": {
-        "description": "What a Thread works on: its bindings, which selectors read (W-5, ADR-0032 D1).",
-        "enum": ["document", "segment", "document_set", "corpus"],
-        "title": "SubjectDataKind",
-        "type": "string"
       },
       "SubjectKind": {
         "enum": ["change_set", "item", "ontology_term", "thread_entry", "collection_version"],
@@ -17133,6 +17068,39 @@
         "title": "TurnUsage",
         "type": "object"
       },
+      "TypeRef": {
+        "additionalProperties": false,
+        "properties": {
+          "holds": {
+            "default": [],
+            "items": {
+              "maxLength": 2000,
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Holds",
+            "type": "array"
+          },
+          "many": {"default": false, "title": "Many", "type": "boolean"},
+          "segment_type": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Segment Type"
+          },
+          "type": {
+            "maxLength": 2000,
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": ["type"],
+        "title": "TypeRef",
+        "type": "object"
+      },
       "UnionScope": {
         "additionalProperties": false,
         "properties": {
@@ -17794,21 +17762,6 @@
         "title": "VersionsUsed",
         "type": "object"
       },
-      "WantedOutput": {
-        "additionalProperties": false,
-        "properties": {
-          "item_kind": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectItemKind"},
-              {"type": "null"}
-            ]
-          },
-          "kind": {"$ref": "#/components/schemas/DataKind"}
-        },
-        "required": ["kind"],
-        "title": "WantedOutput",
-        "type": "object"
-      },
       "WorkflowActionBody": {
         "additionalProperties": false,
         "properties": {
@@ -18005,6 +17958,13 @@
       "WorkflowInputDeclaration": {
         "additionalProperties": false,
         "properties": {
+          "accepts": {
+            "items": {"$ref": "#/components/schemas/TypeRef"},
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Accepts",
+            "type": "array"
+          },
           "default": {"$ref": "#/components/schemas/JsonValue"},
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "destination": {
@@ -18012,19 +17972,6 @@
             "minLength": 3,
             "title": "Destination",
             "type": "string"
-          },
-          "item_kind": {
-            "anyOf": [
-              {"$ref": "#/components/schemas/ProjectItemKind"},
-              {"type": "null"}
-            ]
-          },
-          "kinds": {
-            "items": {"$ref": "#/components/schemas/DataKind"},
-            "maxItems": 10,
-            "minItems": 1,
-            "title": "Kinds",
-            "type": "array"
           },
           "label": {"$ref": "#/components/schemas/ItemName"},
           "name": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Name", "type": "string"},
@@ -18034,16 +17981,9 @@
               {"type": "null"}
             ]
           },
-          "required": {"title": "Required", "type": "boolean"},
-          "segment_type": {
-            "anyOf": [
-              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Segment Type"
-          }
+          "required": {"title": "Required", "type": "boolean"}
         },
-        "required": ["name", "kinds", "required", "label", "description", "destination"],
+        "required": ["name", "accepts", "required", "label", "description", "destination"],
         "title": "WorkflowInputDeclaration",
         "type": "object"
       },

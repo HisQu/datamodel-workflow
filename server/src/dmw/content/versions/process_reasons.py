@@ -63,8 +63,8 @@ def _prompt_reasons(
 
 @dataclass(frozen=True, slots=True)
 class _Signature:
-    """What a step takes and gives: each input's accepted kinds and whether it is
-    required, and each output part's kinds (None where the step's tool decides them)."""
+    """What a step takes and gives: each input's accepted types and whether it is
+    required, and each output part's types (None where the step's tool decides them)."""
 
     inputs: Mapping[str, tuple[frozenset[str], bool]]
     outputs: Mapping[str, frozenset[str]] | None
@@ -74,7 +74,7 @@ def _step_signature(step: StepContent) -> _Signature:
     declarations = step_declarations(step.definition, tool=None)
     inputs = {
         declaration.name: (
-            frozenset(kind.value for kind in declaration.kinds),
+            frozenset(reference.model_dump_json() for reference in declaration.accepts),
             declaration.required,
         )
         for declaration in declarations.inputs
@@ -82,7 +82,9 @@ def _step_signature(step: StepContent) -> _Signature:
     if step.definition.kind == "tool" and declarations.outputs_derived:
         return _Signature(inputs, None)
     outputs = {
-        declaration.name: frozenset({declaration.kind.value})
+        declaration.name: frozenset(
+            reference.model_dump_json() for reference in declaration.produces
+        )
         for declaration in declarations.outputs
     }
     return _Signature(inputs, outputs)

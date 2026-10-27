@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
-import { VALUE_KINDS } from "../../../api/content/authoring/selectorDecoders";
 import { builtInToolName } from "../../../api/content/processDefinitions";
-import type { DataKind } from "../../../api/content/workflowsApi";
+import type { DataTypeRef } from "../../../api/content/workflowsApi";
+import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { Selector } from "../../../api/content/authoring/selectorDecoders";
 import type { HumanStepDefinition } from "../../../api/content/authoring/stepDecoders";
@@ -70,10 +70,32 @@ export function portType(port: GraphPort, t: TFunction): string {
   return kindsText(port.kinds, t);
 }
 
-/** Data kinds in words, as `portType` says them: a value kind as a Thread names it, any other by its own words. */
-export function kindsText(kinds: readonly DataKind[], t: TFunction): string {
-  const valueKinds: readonly string[] = VALUE_KINDS;
-  const words = kinds.map((kind) => t(valueKinds.includes(kind) ? `threads.toolTurn.valueKinds.${kind}` : `workflows.node.dataKinds.${kind}`));
+/** Value kinds in words, as `portType` says them: as a Thread names them. */
+export function kindsText(kinds: readonly ValueKind[], t: TFunction): string {
+  return unionText(
+    kinds.map((kind) => t(`threads.toolTurn.valueKinds.${kind}`)),
+    t,
+  );
+}
+
+const PROCESS_NAMESPACE = "https://w3id.org/hisqu/dmw/process#";
+
+/**
+ * Data types in words (ADR-0032 D1): a core type by its word, a project's type by its
+ * class name; "several …" where it takes or gives many.
+ */
+export function typesText(types: readonly DataTypeRef[], t: TFunction): string {
+  return unionText(
+    types.map((reference) => {
+      const name = reference.type.slice(Math.max(reference.type.lastIndexOf("#"), reference.type.lastIndexOf("/")) + 1);
+      const word = reference.type.startsWith(PROCESS_NAMESPACE) ? t(`workflows.node.dataTypes.${name}`, { defaultValue: spaced(name) }) : spaced(name);
+      return reference.many ? t("workflows.node.port.many", { type: word }) : word;
+    }),
+    t,
+  );
+}
+
+function unionText(words: readonly string[], t: TFunction): string {
   const last = words.at(-1);
   if (last === undefined) {
     return t("workflows.node.port.typeNotDeclared");
