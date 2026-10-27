@@ -280,7 +280,7 @@ check-agents-size:
 check-python-size:
     python scripts/check_python_size.py
 
-# Fail if a rule with one owner is written again: a child environment outside the connector's childProcess/, or a second SPARQL SERVICE guard (scripts/one_owner_baseline.toml lists today's).
+# Fail if a rule with one owner is written again: a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
 check-one-owner:
     python scripts/check_one_owner.py
 
