@@ -291,6 +291,24 @@ def test_settling_and_snoozing_place_a_thread_in_the_callers_list_only(
     assert only_the_log.status_code == 422
 
 
+def test_a_dragged_pin_keeps_its_place_in_the_stored_placement(api_world: ApiWorld) -> None:
+    """F44: a pin dragged into place stores its order key; the listing reads it back, a move
+    replaces it while the pin keeps its time, and unpinning leaves nothing to list."""
+    world = api_world
+    place = f"/api/threads/{world.thread_id}/placement"
+    placements = f"/api/projects/{world.project_id}/thread-placements"
+
+    _ok(world, "POST", place, world.headers, json={"event": "pin", "pin_order_key": "m"})
+    (pinned,) = each(_ok(world, "GET", placements, world.headers))
+    assert at(pinned, "pin_order_key") == "m"
+    assert at(pinned, "pinned_at") is not None
+    _ok(world, "POST", place, world.headers, json={"event": "pin", "pin_order_key": "d"})
+    (moved,) = each(_ok(world, "GET", placements, world.headers))
+    assert (at(moved, "pin_order_key"), at(moved, "pinned_at")) == ("d", at(pinned, "pinned_at"))
+    _ok(world, "POST", place, world.headers, json={"event": "unpin"})
+    assert _ok(world, "GET", placements, world.headers) == [], "unpinned, nothing is stored"
+
+
 def test_a_review_step_asks_the_curators_of_its_items(api_world: ApiWorld) -> None:
     """F44 (Johannes, 27 Oct): a person step wakes only the people it asks. For a change set
     review those are who curate one of its items, as module A answers it for the review
