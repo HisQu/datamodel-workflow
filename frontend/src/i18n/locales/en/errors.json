@@ -299,6 +299,8 @@
       "title": "The server reported a problem"
     }
   },
+  "referenceLabel": "Reference {{requestId}}",
+  "reportThis": "Report this problem",
   "requestReference": "If you report this, quote the reference {{requestId}}.",
   "retry": "Try again",
   "serverUnreachable": {

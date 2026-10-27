@@ -3,16 +3,6 @@
   "accountRoles": {"administrator": "Administration", "member": "Mitglied"},
   "displayName": "Name",
   "email": "E-Mail",
-  "issueBodyHelp": "Markdown wird unterstützt. Ihr Benutzername wird automatisch ergänzt.",
-  "issueBodyLabel": "Beschreibung",
-  "issueBodyPlaceholder": "Was haben Sie getan, was ist passiert und was hatten Sie erwartet?",
-  "issueReportHint": "Melden Sie dem DMW-Team einen Fehler oder etwas, das schwer zu bedienen ist.",
-  "issueReportSending": "Wird gesendet …",
-  "issueReportSent": "Danke. Ihre Meldung wurde gesendet.",
-  "issueReportSubmit": "Meldung senden",
-  "issueReportTitle": "Problem melden",
-  "issueTitleLabel": "Titel",
-  "issueTitlePlaceholder": "Kurze Zusammenfassung des Problems",
   "logout": "Abmelden",
   "notifySignUps": "E-Mail bei neuen Registrierungen (wenn für diese Installation aktiviert)",
   "pages": {
@@ -22,7 +12,6 @@
     "memories": "Meine Erinnerungen"
   },
   "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres Connectors und wenn ein Thread Sie fragt. Siehe",
-  "reportIssue": "Problem melden",
   "threadView": {
     "condensed": "Kompakt",
     "condensedDescription": "Die Aufrufe jedes Turns sind in einer aufklappbaren Zeile zusammengefasst.",

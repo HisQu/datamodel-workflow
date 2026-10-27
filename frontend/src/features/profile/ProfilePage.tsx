@@ -10,7 +10,6 @@ import DefinitionListItem from "../../ui/layout/DefinitionListItem";
 import SignUpNotifications from "./SignUpNotifications";
 import ThreadViewPreferences from "./ThreadViewPreferences";
 import WorkflowViewPreferences from "./WorkflowViewPreferences";
-import IssueReportForm from "./IssueReportForm";
 import Chip from "../../ui/feedback/Chip";
 
 /** `/profile`: the account, inside the profile area (`ProfileLayout`). */
@@ -22,7 +21,6 @@ export default function ProfilePage() {
       {session.status === "signedIn" ? <AccountDetails account={session.session.account} /> : null}
       <ThreadViewPreferences />
       <WorkflowViewPreferences />
-      <IssueReportForm />
     </div>
   );
 }

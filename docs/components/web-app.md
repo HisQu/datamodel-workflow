@@ -184,9 +184,14 @@ Status: decided by Johannes on 26 Oct (F7), built against this section
 ([F7](../decisions-frontend.md#f7--help-inside-the-app),
 [his words](../sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)).
 
-- A **?** button at the right end of the top bar opens a short menu (the same `MenuButton`):
-  **Help on this page**, **Guide**, **Glossary**. Each opens the guide in its own window,
-  as the guide link did, so it can be read beside the page.
+- A **?** button in the top bar, left of **Profile**, opens a short menu (the same
+  `MenuButton`): **Help on this page**, **Guide**, **Glossary**. Each opens the guide in its
+  own window, as the guide link did, so it can be read beside the page.
+- **Report a problem…** (F13, 27 Oct) ends the menu and opens the one report dialog
+  (`frontend/src/features/issueReports/`); the profile page no longer has its own. An error
+  box's request reference is a link to the same dialog, with the reference filled in, as
+  Sentry's and GitHub's error pages do. Outside the working app (sign-in, setup) the box
+  still asks the user to quote the reference.
 - **Help on this page** opens the article for the current page. Each route names its
   article in its `handle` (`frontend/src/app/appRoutes.tsx`), so there is one route table;
   `frontend/src/features/help/helpArticles.ts` says where each article is. An article is

@@ -3,16 +3,6 @@
   "accountRoles": {"administrator": "Administrator", "member": "Member"},
   "displayName": "Name",
   "email": "Email",
-  "issueBodyHelp": "Markdown is supported. Your user name is added automatically.",
-  "issueBodyLabel": "Description",
-  "issueBodyPlaceholder": "What did you do, what happened, and what did you expect?",
-  "issueReportHint": "Tell the DMW team about an error or something that is hard to use.",
-  "issueReportSending": "Sending…",
-  "issueReportSent": "Thank you. Your report was sent.",
-  "issueReportSubmit": "Send report",
-  "issueReportTitle": "Report a problem",
-  "issueTitleLabel": "Title",
-  "issueTitlePlaceholder": "Short summary of the problem",
   "logout": "Sign out",
   "notifySignUps": "Email me when someone signs up (when enabled for this installation)",
   "pages": {
@@ -22,7 +12,6 @@
     "memories": "My memories"
   },
   "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your connector's permission profile, and when a Thread asks you. See",
-  "reportIssue": "Report a problem",
   "threadView": {
     "condensed": "Condensed",
     "condensedDescription": "Each turn’s calls fold into one line you can open.",

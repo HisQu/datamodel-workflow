@@ -299,6 +299,8 @@
       "title": "Der Server meldet ein Problem"
     }
   },
+  "referenceLabel": "Referenz {{requestId}}",
+  "reportThis": "Dieses Problem melden",
   "requestReference": "Wenn Sie das melden, nennen Sie bitte die Referenz {{requestId}}.",
   "retry": "Erneut versuchen",
   "serverUnreachable": {

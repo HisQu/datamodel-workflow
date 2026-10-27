@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router";
 import UnsavedDraftGuard from "../features/processAuthoring/draft/UnsavedDraftGuard";
+import IssueReportProvider from "../features/issueReports/IssueReportProvider";
 import ItemNameProvider from "../features/items/ItemNameProvider";
 import SourceDocumentProvider from "../features/sources/document/SourceDocumentProvider";
 import CorpusSelectionProvider from "../features/sources/corpus/CorpusSelectionProvider";
@@ -34,7 +35,9 @@ export default function AppShell() {
         <SourceDocumentProvider>
           <CorpusSelectionProvider>
             <ThreadLiveProvider>
-              <ShellLayout />
+              <IssueReportProvider>
+                <ShellLayout />
+              </IssueReportProvider>
             </ThreadLiveProvider>
           </CorpusSelectionProvider>
         </SourceDocumentProvider>

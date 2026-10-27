@@ -116,10 +116,10 @@ export default function TopBar({ variant, sidebarOpen, onOpenSidebar, split }: T
               {t("administration.title")}
             </TopbarControl>
           ) : null}
-          <TopbarControl as="link" to={appPaths.profile()} className="mr-1">
+          <HelpMenu className="mr-1" />
+          <TopbarControl as="link" to={appPaths.profile()} className="mr-2">
             {t("app.profile")}
           </TopbarControl>
-          <HelpMenu className="mr-2" />
         </>
       ) : null}
     </header>
