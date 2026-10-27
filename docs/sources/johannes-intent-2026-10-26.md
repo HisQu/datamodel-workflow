@@ -946,3 +946,8 @@ On the assessment's "how you could have saved time" table (GTA for provider loop
 > (ledger session tomorrow) ok
 >
 > (reuse v1's GitHub App) Uff i don'T know what v1s hisqu app is?! explai nthis
+
+
+## Constant memory and performance issues (27 Oct, evening)
+
+> If there is constant issues on memopry and performance get sol helpers to investigate and propose a recommendation how to deal with it, remember the design principles from our own introspective and always check that thigns are fixed on the right ownership and abstraction level, and question design code, do dedublicate and not reinvent the wheel every time
