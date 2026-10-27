@@ -14488,6 +14488,8 @@ export interface components {
         };
         /** UserPreferencesBody */
         UserPreferencesBody: {
+            /** Open Help In New Tab */
+            open_help_in_new_tab: boolean;
             workflow_graph_density: components["schemas"]["WorkflowGraphDensity"];
         };
         /**
@@ -14495,6 +14497,8 @@ export interface components {
          * @description The settings to change; a setting left out stays as it is.
          */
         UserPreferencesChangeBody: {
+            /** Open Help In New Tab */
+            open_help_in_new_tab?: boolean | null;
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;
         };
         /** ValidationError */

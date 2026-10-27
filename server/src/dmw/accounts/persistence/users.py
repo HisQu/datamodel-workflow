@@ -56,9 +56,13 @@ class _PreferencesDocument(StoredDocument):
     """The user's own view settings; each one added later reads as its default."""
 
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
+    open_help_in_new_tab: bool = True
 
     def domain(self) -> UserPreferences:
-        return UserPreferences(workflow_graph_density=self.workflow_graph_density)
+        return UserPreferences(
+            workflow_graph_density=self.workflow_graph_density,
+            open_help_in_new_tab=self.open_help_in_new_tab,
+        )
 
 
 class _ConnectorSetupGuideDocument(StoredDocument):
@@ -348,6 +352,8 @@ class UserRepository:
         fields: dict[str, object] = {}
         if change.workflow_graph_density is not None:
             fields["preferences.workflow_graph_density"] = change.workflow_graph_density.value
+        if change.open_help_in_new_tab is not None:
+            fields["preferences.open_help_in_new_tab"] = change.open_help_in_new_tab
         if not fields:
             return await self.preferences_of(user_id)
         document = await self._collection.find_one_and_update(

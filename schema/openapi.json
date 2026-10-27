@@ -17550,9 +17550,10 @@
       "UserPreferencesBody": {
         "additionalProperties": false,
         "properties": {
+          "open_help_in_new_tab": {"title": "Open Help In New Tab", "type": "boolean"},
           "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"}
         },
-        "required": ["workflow_graph_density"],
+        "required": ["workflow_graph_density", "open_help_in_new_tab"],
         "title": "UserPreferencesBody",
         "type": "object"
       },
@@ -17560,6 +17561,13 @@
         "additionalProperties": false,
         "description": "The settings to change; a setting left out stays as it is.",
         "properties": {
+          "open_help_in_new_tab": {
+            "anyOf": [
+              {"type": "boolean"},
+              {"type": "null"}
+            ],
+            "title": "Open Help In New Tab"
+          },
           "workflow_graph_density": {
             "anyOf": [
               {"$ref": "#/components/schemas/WorkflowGraphDensity"},

@@ -25,6 +25,8 @@ class WorkflowGraphDensity(StrEnum):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserPreferences:
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
+    open_help_in_new_tab: bool = True
+    """Whether the web app opens help in its own tab, or in place of the page (web-app.md WA-6)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -32,3 +34,4 @@ class UserPreferencesChange:
     """The settings to change; `None` leaves a setting as it is."""
 
     workflow_graph_density: WorkflowGraphDensity | None = None
+    open_help_in_new_tab: bool | None = None
