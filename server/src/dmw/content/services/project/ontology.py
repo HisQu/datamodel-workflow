@@ -17,10 +17,14 @@ from dmw.content.conflicts.item_usage import connected_item_usages
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.ontology.model_graph import ModuleGraph, model_graph
 from dmw.content.ontology.reads import matching_terms, ontology_slice
+from dmw.content.ontology.schema_graph import schema_graph
+from dmw.content.ontology.slice.render import slice_text
+from dmw.content.ontology.slice.selection import select_ontology_slice, slice_index
 from dmw.content.ontology.term_cards import TermRelations, term_card_values, term_relations
 from dmw.content.ontology.term_details import term_details
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
+from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -33,7 +37,10 @@ if TYPE_CHECKING:
 
     from dmw.content.conflicts.item_usage import ItemUsage
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
-    from dmw.content.ontology.reads import SliceContent
+    from dmw.content.ontology.reads import SliceContent, SliceWalk
+    from dmw.content.ontology.schema_graph import SchemaGraph
+    from dmw.content.ontology.slice.model import SelectedSlice, SliceRequest
+    from dmw.content.ontology.slice.selection import SliceIndex
     from dmw.content.ontology.term_details import TermDetails
     from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.services.context import ContentContext
@@ -104,13 +111,33 @@ class OntologySlice:
     content: SliceContent
 
 
+@dataclass(frozen=True, slots=True)
+class EntrySlice:
+    """The ontology slice for one entry (D-19), with the version it was read at."""
+
+    content_version: CollectionVersionRef
+    modules_read: tuple[VersionRef, ...]
+    selected: SelectedSlice
+    text: str
+    """The slice as a prompt reads it (`render.slice_text`)."""
+
+
+@dataclass(slots=True)
+class _Derived:
+    """What the slice and the walks read, built once per cached model version."""
+
+    graph: SchemaGraph
+    indexes: dict[tuple[str, ...], SliceIndex]
+
+
 @final
 class OntologyService:
-    __slots__ = ("_cache", "_cache_lock", "_context")
+    __slots__ = ("_cache", "_cache_lock", "_context", "_derived")
 
     def __init__(self, context: ContentContext) -> None:
         self._context = context
         self._cache: OrderedDict[CollectionVersionRef, ModelGraph] = OrderedDict()
+        self._derived: dict[CollectionVersionRef, _Derived] = {}
         self._cache_lock = threading.Lock()
 
     async def search_terms(
@@ -164,7 +191,9 @@ class OntologyService:
         *,
         depth: int,
         modules: Sequence[ItemId] | None,
+        walk: SliceWalk | None = None,
     ) -> OntologySlice:
+        """The terms' triples, widened by `depth` steps of the walk (D-15)."""
         if not iris or not 0 <= depth <= MAXIMUM_SLICE_DEPTH:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
@@ -172,13 +201,89 @@ class OntologyService:
                 details={"field": "iris", "rule": "range"},
             )
         model = await self._model(content_version, modules)
-        content = await in_worker_thread(lambda: ontology_slice(model, iris, depth=depth))
+
+        def read() -> SliceContent:
+            graph = None if modules is not None else self._derived_of(content_version, model).graph
+            return ontology_slice(model, iris, depth=depth, graph=graph, walk=walk)
+
+        content = await in_worker_thread(read)
         return OntologySlice(
             content_version=content_version,
             modules_read=tuple(module.reference for module in model.modules),
             depth=depth,
             content=content,
         )
+
+    async def select_slice(
+        self,
+        content_version: CollectionVersionRef,
+        request: SliceRequest,
+        triggers: tuple[str, ...],
+    ) -> EntrySlice:
+        """The ontology slice for one entry's evidence (D-19). The index is built on the
+        first call for a version and its trigger properties (the project's `term_properties` role
+        `trigger`), then reused."""
+        model = await self._model(content_version, None)
+
+        def select() -> tuple[SelectedSlice, SliceIndex]:
+            derived = self._derived_of(content_version, model)
+            with self._cache_lock:
+                index = derived.indexes.get(triggers)
+            if index is None:
+                index = slice_index(model, triggers, derived.graph)
+                with self._cache_lock:
+                    derived.indexes[triggers] = index
+            return select_ontology_slice(index, request), index
+
+        selected, index = await in_worker_thread(select)
+        return EntrySlice(
+            content_version=content_version,
+            modules_read=tuple(module.reference for module in model.modules),
+            selected=selected,
+            text=slice_text(selected, index.names, index.graph, version=str(content_version)),
+        )
+
+    async def retired_terms_in(
+        self, content_version: CollectionVersionRef, turtle: str
+    ) -> tuple[str, ...]:
+        """The terms a Turtle text uses that the version marks `owl:deprecated` (an example
+        that uses one is not eligible any more, vector-search.md V-7). Q-OS-5 d, accepted by
+        Johannes, 2026-10-27."""
+        model = await self._model(content_version, None)
+        if not any(term.deprecated for term in model.terms.values()):
+            return ()
+        used = await self.terms_in(content_version, turtle)
+        return tuple(iri for iri in used if model.terms[iri].deprecated)
+
+    async def terms_in(self, content_version: CollectionVersionRef, turtle: str) -> tuple[str, ...]:
+        """The version's declared terms a Turtle text names, sorted: what an example's model
+        uses (D-19)."""
+        model = await self._model(content_version, None)
+        syntax = self._context.item_files.rdf.syntax
+        limit = self._context.item_files.rdf.limits.maximum_item_triples
+        parsed = await in_worker_thread(
+            lambda: syntax.parse_turtle(turtle.encode(), maximum_triples=limit)
+        )
+        used = {
+            term.value
+            for triple in parsed.triples
+            for term in (triple.subject, triple.predicate, triple.object)
+            if isinstance(term, Iri)
+        }
+        return tuple(sorted(used & model.terms.keys()))
+
+    def _derived_of(self, content_version: CollectionVersionRef, model: ModelGraph) -> _Derived:
+        """Synchronous: call it in a worker."""
+        with self._cache_lock:
+            derived = self._derived.get(content_version)
+        if derived is None:
+            derived = _Derived(graph=schema_graph(model), indexes={})
+            with self._cache_lock:
+                derived = self._derived.setdefault(content_version, derived)
+                for stale in set(self._derived) - set(self._cache):
+                    if stale != content_version:
+                        del self._derived[stale]
+        return derived
 
     async def term_details(
         self, content_version: CollectionVersionRef, iri: str

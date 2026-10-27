@@ -131,7 +131,8 @@ input.
 | `read_source_text` | `reference`: a `VersionRef`, a `SegmentRef`, or a document key resolved at the bound corpus version; `offset?` (code points); `max_characters?`; `include_segments?` | `document` (`VersionRef`), `segment` (`SegmentRef` or null), `key`, `metadata`, `text`, `offset`, `total_characters`, `truncated`, optional `segments` tree with each segment's path, ref and span | `read_project` |
 | `search_corpus` | `query` (1–500 characters, DMW's one search syntax: [content.md D-16](content.md#d-16--corpus-search-m3)), `segment_type?`, `limit?` | `corpus_version`, `hits: [{segment, document, document_key, snippet, score}]`: documents, each with the segment where it matches most | `read_project` |
 | `search_ontology_terms` | `query` (label or IRI text), `term_kinds?`, `limit?` | `content_version`, `terms: [{iri, kind, labels, definition, module}]`; the model only | `read_project` |
-| `read_ontology_slice` | `iris` (1–50), `depth?` 0–2, `format?`: `turtle` or `term_cards` | `content_version`, `modules` read (`VersionRef`s), the slice, `missing_iris`, `truncated` | `read_project` |
+| `read_ontology_slice` | `iris` (1–50), `depth?` 0–2, `format?`: `turtle` or `term_cards`, `relations?` (schema-graph relations: `subclass_of`, `subproperty_of`, `domain`, `range`, `restricts`, `restricts_to`, `instance_of`, `inverse_of`, `equivalent_to`), `direction?` (`outgoing`, `incoming`, `both`), `connect?` | `content_version`, `modules` read (`VersionRef`s), the slice, its `edges`, with `connect` the `paths` joining the terms, `missing_iris`, `truncated` | `read_project` |
+| `select_ontology_slice` | `text?` (a passage, ≤ 20,000 characters), `iris?` (≤ 20 anchors); one of them | `content_version`, `modules`, the slice as compact cards (`slice`), `terms: [{iri, tier, why}]`, `candidates`, `status` (content D-19) | `read_project` |
 | `read_term_cards` | `iris` (1–50), `annotation_properties?` (≤ 20) | `content_version`, `modules`, `cards` (kind, labels, definition, parents, domain, range, module, the annotations asked for), `unknown_iris` | `read_project` |
 | `find_term_usage` | `iri` | `content_version`, `domain_of`, `range_of`, `subclasses`, `items` naming the term (shapes, questions, examples, label lists, process items) | `read_project` |
 | `read_competency_questions` | `tags?`, `query?`, `include_sparql?`, `limit?` | `content_version`, `questions: [{question_ref, question, tags, sparql, example_answer}]` | `read_project` |
@@ -309,7 +310,8 @@ An agent reviews a change set, or answers the review of its own, without the rev
 |---|---|---|
 | `read_source_text` | B `corpora.open_document`, `open_segment`, document by key at a version | by key |
 | `search_corpus` | B `corpus_search.search([corpus version], query, segment type, limit)` behind the `CorpusSearch` port: MongoDB Search by default, SQLite FTS5 in light mode (D-16), each index built on first use from the document blobs and reused for unchanged blobs | yes |
-| `search_ontology_terms`, `read_ontology_slice` | B `ontology.search_terms`, `ontology.slice(content version, IRIs, depth)` over the canonical RDF items (content D-9) | yes |
+| `search_ontology_terms`, `read_ontology_slice` | B `ontology.search_terms`, `ontology.slice(content version, IRIs, depth, walk)` over the canonical RDF items (content D-9) and the schema graph (D-15) | yes |
+| `select_ontology_slice` | B `term_alignments.trigger_properties(content version)`, then `ontology.select_slice(content version, request, triggers)` (content D-19) | yes |
 | `read_competency_questions` | B `project_content.list_items` and `open_item` for competency questions, filtered | filter only |
 | `search_threads`, `read_thread_entries` | C `search.search_threads`, `threads.read_entries` | in C |
 | `propose_change_set` | B `project_change_sets.propose_change_set` and `commit_item_edits`, with `ReplaceItem.expected_version` and a new `PatchRdfItem` edit | the two edit changes |

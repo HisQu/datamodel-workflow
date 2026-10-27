@@ -51,6 +51,7 @@ def term_card_values(
             "range": list(term.range),
             "module": str(term.module),
             "annotations": {prop: annotations.get((term.iri, prop), []) for prop in wanted},
+            **({"deprecated": True} if term.deprecated else {}),
         }
         for term in terms
     ]

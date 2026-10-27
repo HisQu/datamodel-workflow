@@ -371,6 +371,11 @@ check-tool-nrese-check-ab:
     uv run --directory tools/nrese-check-ab --project ../../server mypy
     uv run --directory tools/nrese-check-ab --project ../../server lint-imports --no-cache
     uv run --directory tools/nrese-check-ab --project ../../server pytest
+    uv run --directory tools/ontology-slice-eval --project ../../server ruff check
+    uv run --directory tools/ontology-slice-eval --project ../../server ruff format --check
+    uv run --directory tools/ontology-slice-eval --project ../../server mypy
+    uv run --directory tools/ontology-slice-eval --project ../../server lint-imports --no-cache
+    uv run --directory tools/ontology-slice-eval --project ../../server pytest
 
 # Run every offline generator into a temp folder and fail if a committed generated file differs (GTA is left out: it needs SSH).
 check-generated:

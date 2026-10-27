@@ -16,6 +16,7 @@ from dmw.api.mcp.tools.model import (
     ReadCompetencyQuestions,
     ReadOntologySlice,
     SearchOntologyTerms,
+    SelectOntologySlice,
 )
 from dmw.api.mcp.tools.outputs import (
     ProposeChangeSet,
@@ -55,6 +56,7 @@ MCP_TOOLS: Final[Mapping[str, McpTool]] = MappingProxyType(
             SearchCorpus(),
             SearchOntologyTerms(),
             ReadOntologySlice(),
+            SelectOntologySlice(),
             ReadTermCards(),
             FindTermUsage(),
             ReadCompetencyQuestions(),

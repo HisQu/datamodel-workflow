@@ -167,7 +167,11 @@ class FewShotExampleReader:
                 if item.kind is not ProjectItemKind.FEW_SHOT_EXAMPLE or len(found) >= maximum:
                     continue
                 opened = await project_content.open_item(item.reference)
-                if isinstance(opened, FewShotExampleVersion) and wanted <= set(opened.content.tags):
+                if (
+                    isinstance(opened, FewShotExampleVersion)
+                    and wanted <= set(opened.content.tags)
+                    and await self._content.examples.eligible(version, opened)  # V-7, Q-OS-5
+                ):
                     found.append(item.reference)
             offset += len(page.items)
             if not page.items or offset >= page.total_item_count:

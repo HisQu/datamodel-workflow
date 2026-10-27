@@ -16,6 +16,9 @@ through D's check contract), and outputs the report as a `check_report`.
 `builtin:release_dataset@1` and `builtin:export_release@1` release, and publish, what a
 person confirmed in the review step of "Release the knowledge data" (`ReleaseEffects`).
 
+`builtin:select_ontology_slice@1` asks module B for the ontology slice of an entry (content
+D-19); it reads only, so it is run again after a stop.
+
 Once a claim's lease runs out, after a stop or a stall, the next sweep of any process takes
 the turn over (`take_over`, in the runner's background) and recovers it. A result its
 holder kept on the turn's record is recorded as it is. Otherwise it is run again only where
@@ -51,6 +54,7 @@ from dmw.threads.preparation.step_catalogue.catalogue import (
     MERGE_CHANGE_SET,
     RUN_CHECKS,
 )
+from dmw.threads.preparation.step_catalogue.ontology_slice_catalogue import SELECT_ONTOLOGY_SLICE
 from dmw.threads.preparation.step_catalogue.release_catalogue import RELEASE_TOOLS
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
 from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
@@ -59,6 +63,7 @@ from dmw.threads.services.tool_turns.batch_tools import BatchTools
 from dmw.threads.services.tool_turns.builtin_claims import BuiltinTurnClaim, ClaimLost
 from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
 from dmw.threads.services.tool_turns.memory_cleanup_tools import MemoryCleanupTools, is_cleanup_tool
+from dmw.threads.services.tool_turns.ontology_slice_tool import ontology_slice_outputs
 from dmw.threads.services.tool_turns.release_effects import ReleaseEffects
 from dmw.threads.services.tool_turns.tool_turn_results import (
     TOOL_OUTPUT_KEY_PREFIX,
@@ -87,7 +92,9 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 
-_RECONCILED_BY_OWNER: Final = frozenset({RUN_CHECKS, MERGE_CHANGE_SET, *RELEASE_TOOLS})
+_RECONCILED_BY_OWNER: Final = frozenset(
+    {RUN_CHECKS, MERGE_CHANGE_SET, SELECT_ONTOLOGY_SLICE, *RELEASE_TOOLS}
+)
 """Built-in tools safe to run again after a stop: their owner reconciles the effect."""
 
 
@@ -290,6 +297,8 @@ class BuiltinToolRunner:
             return await self._merges.run(claim, request)
         if tool in RELEASE_TOOLS:
             return await self._releases.run(tool, claim.turn, request)
+        if tool == SELECT_ONTOLOGY_SLICE:
+            return await ontology_slice_outputs(self._content, request)
         if tool != RUN_CHECKS:
             raise DmwError(
                 ErrorCode.TOOL_RUNTIME_UNAVAILABLE,

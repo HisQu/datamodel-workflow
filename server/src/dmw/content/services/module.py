@@ -48,6 +48,7 @@ from dmw.content.services.process.process_lifecycles import ProcessLifecycleServ
 from dmw.content.services.process.project_libraries import ProjectLibraryService
 from dmw.content.services.process.project_starts import ProjectStartService
 from dmw.content.services.process.type_contracts import TypeContractService
+from dmw.content.services.project.example_eligibility import ExampleEligibility
 from dmw.content.services.project.item_usage import ItemUsageService
 from dmw.content.services.project.ontology import OntologyService
 from dmw.content.services.project.project_content import ProjectContentService
@@ -119,6 +120,8 @@ class ContentModule:
     """A new project's first content: the libraries it pins and their starters (F16)."""
     item_usage: ItemUsageService
     ontology: OntologyService
+    examples: ExampleEligibility
+    """Which accepted examples still count at a version (vector-search.md V-7)."""
     instance_data: InstanceDataService
     """The gate of an extraction's instance data: model terms and shapes (K-9)."""
     term_alignments: TermAlignmentService
@@ -384,6 +387,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_starts=ProjectStartService(context, project_content, project_libraries),
         item_usage=ItemUsageService(context, project_content, process_items),
         ontology=ontology,
+        examples=ExampleEligibility(context, ontology, version_labels),
         instance_data=InstanceDataService(context, ontology),
         term_alignments=TermAlignmentService(context, project_change_sets),
         reference_vocabularies=ReferenceVocabularyService(context),

@@ -33,6 +33,10 @@
     "similar": {
       "accepts": ["item_refs"],
       "required": false
+    },
+    "slice": {
+      "accepts": ["text"],
+      "required": false
     }
   },
   "item_id": "01a15806-d722-75c5-a78e-28b5c3d2a8e7",
@@ -76,9 +80,10 @@
       "source": "selector"
     },
     "plan": {"input": "plan", "source": "input"},
-    "review_comment": {"input": "review_comment", "source": "input"}
+    "review_comment": {"input": "review_comment", "source": "input"},
+    "slice": {"input": "slice", "source": "input"}
   },
-  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@af993bd3f853c5a742cd28b844a5fe752aaabef6",
+  "prompt": "01a15806-d722-75c5-a78e-28aded45cfe9@0c602484c8ad72c334b67ffa48fb278d7ef3ab47",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -94,6 +99,10 @@
     {
       "skill": "01a15d32-8da9-7427-9015-c3e747819458@524d00872a487b4305b8836261e11a48c5571bc1",
       "use": "offered"
+    },
+    {
+      "skill": "01a17ef4-3ae3-7912-ac98-26aa653b1ac2@19d5575b399ce6f93b0bde5f669e7324e7895820",
+      "use": "requested"
     }
   ],
   "tools": {
@@ -101,6 +110,7 @@
       "find_term_usage",
       "propose_change_set",
       "read_competency_questions",
+      "select_ontology_slice",
       "read_ontology_slice",
       "read_term_cards",
       "run_checks",

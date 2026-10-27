@@ -21,6 +21,10 @@
     "review_comment": {
       "accepts": ["text"],
       "required": false
+    },
+    "slice": {
+      "accepts": ["text"],
+      "required": false
     }
   },
   "item_id": "01a15be0-160b-72ba-b0a9-ed5d8a1f13bd",
@@ -48,9 +52,10 @@
       },
       "source": "selector"
     },
-    "review_comment": {"input": "review_comment", "source": "input"}
+    "review_comment": {"input": "review_comment", "source": "input"},
+    "slice": {"input": "slice", "source": "input"}
   },
-  "prompt": "01a15bd9-bbeb-777e-87b8-07771a3d94b3@3b8f80de4a5281e48971363f5788ec7aa010857c",
+  "prompt": "01a15bd9-bbeb-777e-87b8-07771a3d94b3@4d20f288954611ae0b633acdce99a2355064c1cc",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -62,12 +67,17 @@
     {
       "skill": "01a15806-d722-75c5-a78e-28c4184a6f2b@31b69c3ad4369d2572b354bc26f44b019ce7b00e",
       "use": "requested"
+    },
+    {
+      "skill": "01a17ef4-3ae3-7912-ac98-26aa653b1ac2@19d5575b399ce6f93b0bde5f669e7324e7895820",
+      "use": "requested"
     }
   ],
   "tools": {
     "dmw": [
       "search_ontology_terms",
       "read_term_cards",
+      "select_ontology_slice",
       "read_ontology_slice",
       "find_term_usage",
       "read_competency_questions",

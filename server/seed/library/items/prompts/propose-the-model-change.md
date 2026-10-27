@@ -19,6 +19,12 @@ A participant checked these. Every annotation must be represented in your model.
 
 {annotations}
 
+## The ontology slice
+
+The part of the ontology this entry most likely needs: the terms its words, trigger forms, annotations and similar examples name, their parents and the properties around them, each with why. May be empty. Start from it, read a card in full before you rely on a term, and widen only for what it does not cover (ontology-slice).
+
+{slice}
+
 ## Term candidates
 
 {candidates}

@@ -158,6 +158,10 @@ class ScopeResolver:
             tags = opened.content.tags if isinstance(opened, FewShotExampleVersion) else ()
             if not set(scope.items.filter.tags) <= set(tags):
                 continue
+            if isinstance(
+                opened, FewShotExampleVersion
+            ) and not await self.content.examples.eligible(version, opened):
+                continue  # a retired term, or older than the cut-off (V-7, Q-OS-5)
             text = await item_text(self.content, reference)
             self.manifest.add(table, str(reference), "item", text)
         return table

@@ -208,6 +208,11 @@ class TermAlignmentService:
         self._context = context
         self._change_sets = change_sets
 
+    async def trigger_properties(self, version: CollectionVersionRef) -> tuple[str, ...]:
+        """The properties the project's term properties list under `trigger` at a version."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
+        return await in_worker_thread(lambda: project_trigger_properties(self._context, version))
+
     async def change_set_alignments(self, change_set_id: ChangeSetId) -> ChangeSetAlignments:
         compared = await self._change_sets.compared_versions(change_set_id)
         await self._context.collection(compared.collection_id, CollectionKind.PROJECT_CONTENT)
