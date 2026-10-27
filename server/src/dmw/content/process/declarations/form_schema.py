@@ -1,14 +1,16 @@
 """A Workflow's start form as JSON Schema (ADR-0032 D7; built provisionally, awaiting
 acceptance): an export for rendering, never the stored contract (option C). Each input is
-a property with its label, description and default; DMW's kinds, which JSON Schema has no
-words for, are the annotations `x-dmw-kinds`, `x-dmw-segment-type` and `x-dmw-item-kind`.
-A context input is a reference text the context fills. Pure.
+a property with its label, description and default; DMW's data types, which JSON Schema
+has no words for, are the annotation `x-dmw-types`: the type references it accepts (D1).
+A scalar's JSON type comes from its base, a type that takes many is an array of them, and
+a context input is a reference text the context fills. Pure.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.datatypes.base_types import REPRESENTATIONS, BaseType
 from dmw.content.process.declarations.fitting import ValueSource, is_context_input
 from dmw.content.process.tools import (
     EnumParameter,
@@ -16,42 +18,34 @@ from dmw.content.process.tools import (
     NumberParameter,
     StringParameter,
 )
-from dmw.content.process.value_kinds import ScalarDataKind, ValueKind
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.content.process.datatypes.type_model import TypeModel
     from dmw.content.process.declarations.fitting import PreparedInput
     from dmw.content.process.declarations.input_sources import AskedInput
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.tools import ToolParameter
-    from dmw.content.process.value_kinds import DataKind
 
 JSON_SCHEMA_DIALECT: Final = "https://json-schema.org/draft/2020-12/schema"
-_SCALAR_TYPES: Final[dict[DataKind, str]] = {
-    ScalarDataKind.STRING: "string",
-    ScalarDataKind.INTEGER: "integer",
-    ScalarDataKind.NUMBER: "number",
-    ScalarDataKind.BOOLEAN: "boolean",
-    ScalarDataKind.ENUM: "string",
-    ValueKind.TEXT: "string",
-    ValueKind.CHOICE: "string",
-}
+_STRING_BASES: Final = frozenset({BaseType.CHOICE})
+"""Text bases no tool parameter type names."""
 
 
 def form_schema(
-    inputs: tuple[PreparedInput, ...], asked: tuple[AskedInput, ...] = ()
+    inputs: tuple[PreparedInput, ...], types: TypeModel, asked: tuple[AskedInput, ...] = ()
 ) -> dict[str, JsonValue]:
     """An object schema with one property per input, and one per step input the start
     asks for, by destination, with the step it goes to as `x-dmw-step`. `required` lists
-    the required ones that still need a value."""
+    the required ones that still need a value; `types`, the closure's type model."""
     properties: dict[str, JsonValue] = {
-        prepared.declaration.name: _property(prepared.declaration, prepared.value)
+        prepared.declaration.name: _property(prepared.declaration, prepared.value, types)
         for prepared in inputs
     }
     for item in asked:
         properties[item.destination] = {
-            **_property(item.input.declaration, item.input.value),
+            **_property(item.input.declaration, item.input.value, types),
             "x-dmw-step": item.step_key,
         }
     return {
@@ -70,26 +64,44 @@ def form_schema(
     }
 
 
-def _property(declaration: InputDeclaration, value: JsonValue) -> dict[str, JsonValue]:
+def _property(
+    declaration: InputDeclaration, value: JsonValue, types: TypeModel
+) -> dict[str, JsonValue]:
     schema: dict[str, JsonValue] = {
         "title": declaration.label,
-        "x-dmw-kinds": [kind.value for kind in declaration.kinds],
+        "x-dmw-types": [reference.model_dump(mode="json") for reference in declaration.accepts],
     }
     if declaration.description:
         schema["description"] = declaration.description
-    types = {_SCALAR_TYPES.get(kind) for kind in declaration.kinds}
-    if is_context_input(declaration):
+    if is_context_input(declaration, types):
         schema["type"] = "string"
-    elif len(types) == 1 and None not in types:
-        schema["type"] = types.pop()
-    schema.update(_constraints(declaration.parameter))
+    else:
+        schema.update(_json_type(declaration, types))
     if value is not None:
         schema["default"] = value
-    if declaration.segment_type is not None:
-        schema["x-dmw-segment-type"] = declaration.segment_type
-    if declaration.item_kind is not None:
-        schema["x-dmw-item-kind"] = declaration.item_kind.value
     return schema
+
+
+def _json_type(declaration: InputDeclaration, types: TypeModel) -> dict[str, JsonValue]:
+    """The JSON type when every type the input accepts is a scalar of one JSON type, with
+    the tool parameter's constraints; an array of them when each takes many."""
+    json_types = {
+        _scalar_json_type(types.base_of(reference.type)) for reference in declaration.accepts
+    }
+    if len(json_types) != 1 or None in json_types:
+        return {}
+    scalar: dict[str, JsonValue] = {"type": json_types.pop(), **_constraints(declaration.parameter)}
+    if all(reference.many for reference in declaration.accepts):
+        return {"type": "array", "items": scalar}
+    return scalar
+
+
+def _scalar_json_type(base: BaseType | None) -> str | None:
+    if base is None:
+        return None
+    if base in _STRING_BASES:
+        return "string"
+    return REPRESENTATIONS[base].parameter_type
 
 
 def _constraints(parameter: ToolParameter | None) -> dict[str, JsonValue]:

@@ -44,6 +44,7 @@ if TYPE_CHECKING:
         InputDeclaration,
         PromptTemplate,
         StepDefinition,
+        TypeModel,
     )
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
@@ -225,14 +226,18 @@ async def fitted_values(  # noqa: PLR0913 - the step, then the run by keyword
         outline.step(plan.step_key) if outline is not None and plan.step_key is not None else None
     )
     wires = outline_step.input_bindings if outline_step is not None else {}
+    types = await content.process_contracts.type_model(
+        CollectionVersionRef.parse(view.bindings.content_version)
+    )
     fitted = step_values(
         step,
         inputs,
         await _items_read(
-            content, view, inputs, {**_start_values(view, plan), **plan.input_values}
+            content, view, inputs, {**_start_values(view, plan), **plan.input_values}, types
         ),
         workflow_defaults=await _workflow_defaults(content, view, plan),
         wires=wires,
+        types=types,
         facts=wiring_facts(view),
         entries=frozenset(plan.input_entries),
     )
@@ -268,10 +273,12 @@ async def _items_read(
     view: PathView,
     inputs: tuple[InputDeclaration, ...],
     values: Mapping[str, JsonValue],
+    types: TypeModel,
 ) -> Mapping[str, JsonValue]:
-    """The values, each version reference picked for an `item` input (module B's
-    `picked_reference`) read as the item itself, `{ref, kind, content}` (F38: the web app's
-    picker sends the reference, and the server, not the client, reads what it names). A
+    """The values, each version reference picked for an input of an item type (module B's
+    `picked_reference`, by `types`) read as the item itself, `{ref, kind, content}` (F38:
+    the web app's picker sends the reference, and the server, not the client, reads what it
+    names). A
     value that fits as given, such as text for an input that also takes text, stays. The
     item must be in the Thread's content version or a library it pins
     (`RESOURCE_NOT_FOUND` otherwise); any other value stays as given, for `step_values`
@@ -281,7 +288,7 @@ async def _items_read(
     read: dict[str, JsonValue] = dict(values)
     for name, value in values.items():
         declaration = declarations.get(name)
-        reference = None if declaration is None else picked_reference(declaration, value)
+        reference = None if declaration is None else picked_reference(declaration, value, types)
         if reference is None:
             continue
         await content.process_items.find_item(version, reference.item_id)

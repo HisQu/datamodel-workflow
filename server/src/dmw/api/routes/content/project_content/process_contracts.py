@@ -3,8 +3,9 @@
 `read_project` in the project.
 
 Each reads the project's own items and those of the libraries it pins, at a model version
-(the latest if none is named). An input lists its kinds, one or more, so a union reads
-"Text or Annotations" (R-10). `prepare` answers what can start from what is at hand, with
+(the latest if none is named). An input lists the data types it accepts, one or more, so
+a union reads "Text or Annotations" (R-10); a type is a class IRI with its cardinality and
+facets (ADR-0032 D1). `prepare` answers what can start from what is at hand, with
 the start form; its reasons are codes the web app words in each language.
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
@@ -27,10 +28,10 @@ from dmw.api.routes.content.project_content.declaration_bodies import (
     StepPlanBody,
 )
 from dmw.content.public.process import (
-    AvailableKind,
+    GivenType,
     PreparedInput,
+    TypeRef,
     ValueSource,
-    WantedOutput,
 )
 from dmw.content.public.services import (
     Preparation,
@@ -134,12 +135,15 @@ class PrepareBody(Body):
     version: str | None = Field(
         default=None, description="Commit ID of the model version; the latest if none."
     )
-    available: list[AvailableKind] = Field(
+    available: list[GivenType] = Field(
         default_factory=list,
-        description="What it starts from, such as `[{kind: document}]`; empty: nothing.",
+        description="What it starts from, each with its classes, such as "
+        "`[{types: ['https://w3id.org/hisqu/dmw/process#Document']}]`; empty: nothing.",
     )
-    wanted_output: WantedOutput | None = Field(
-        default=None, description="What it wants made, such as `{kind: corpus_import}`."
+    wanted_output: TypeRef | None = Field(
+        default=None,
+        description="What it wants made, such as "
+        "`{type: 'https://w3id.org/hisqu/dmw/process#CorpusImport'}`.",
     )
     workflow: str | None = Field(
         default=None,
@@ -184,7 +188,7 @@ class PreparedWorkflowBody(Body):
         "destination: a required one nothing fills, or one given a value."
     )
     form_schema: dict[str, JsonValue] = Field(
-        description="The start form as JSON Schema 2020-12; DMW's kinds are `x-dmw-kinds`."
+        description="The start form as JSON Schema 2020-12; DMW's data types are `x-dmw-types`."
     )
 
     @classmethod

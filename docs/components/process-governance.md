@@ -157,10 +157,13 @@ Q-77's option (b).
 
 **As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D6's terms;
 2026-10-27, awaiting acceptance).** A step or Workflow version `wfdesc:hasInput` and
-`wfdesc:hasOutput` its declared or derived inputs and outputs. Each is a `dmwp:Port` typed
-`wfdesc:Input` or `wfdesc:Output`, with `dmwp:dataKind`, `dmwp:required`,
-`dmwp:defaultValue` and, for a Workflow input, `dmwp:destination`. `dmwp:valueKind` is a
-subproperty of `dmwp:dataKind` and written with it. Binding inputs are not
+`wfdesc:hasOutput` its declared or derived inputs and outputs. Each is a `dmwp:Port`
+(also a `schema:FormalParameter`) typed `wfdesc:Input` or `wfdesc:Output`, with a
+`dmwp:dataType` for each data type it accepts or may give (a class under `dmwp:Data`,
+ADR-0032 D1, as revised on 27 Oct), `schema:multipleValues`, `dmwp:holds` and
+`dmwp:segmentType` where they apply, `dmwp:required`, `dmwp:defaultValue` and, for a
+Workflow input, `dmwp:destination`. A slot's port also keeps `dmwp:valueKind`, the short
+name its file stores. Binding inputs are not
 `p-plan:hasInputVar`, so PG-3's slot-wiring shapes see only slots. What needs pins
 resolved is written with the content version (PG-2). D6's shapes come after acceptance.
 

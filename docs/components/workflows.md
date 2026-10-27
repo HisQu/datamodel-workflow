@@ -157,13 +157,15 @@ per-entry guideline filter (`legacy/pipelines/NER/src/ner/scripts/prompt_creatio
 **As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D1, D2;
 2026-10-27, awaiting acceptance).** Slots keep `{accepts, required}` and selectors stay how
 a step reads bound data. A step version may also store `declared_inputs`
-(`{name, kinds, required, default, label, description, segment_type?, item_kind?}`) and
-`declared_outputs` (`{name, kind}`). An old version gets them derived on read, so its bytes
-and version stay as they are. Each slot is an input with the kinds it accepts. A
-`subject_text` read is the input `subject`: a document or segment, with the segment type
-when it renders one type, and a document set when it renders the selection. The kinds are
-one closed set, `DataKind` (`content/process/value_kinds.py`): `ValueKind` plus subjects, a
-model route and tool scalars. A step run may give values for its declared inputs; a value
+(`{name, accepts, required, default, label, description}`) and `declared_outputs`
+(`{name, produces}`). `accepts` and `produces` are type references, `{type, many?,
+segment_type?, holds?}`, whose `type` is a class under `dmwp:Data` of the process vocabulary
+or of the project's pinned ontology modules (ADR-0032 D1 as revised on 27 Oct;
+`content/process/datatypes/`). An old version gets them derived on read, so its bytes and
+version stay as they are. Each slot is an input with the types its stored value kinds mean
+(`annotations` is `Annotation`, many). A `subject_text` read is the input `subject`: a
+document or a segment, with the segment type when it renders one type, and several corpus
+entries when it renders the selection. A step run may give values for its declared inputs; a value
 fills the slot its placeholder reads (`content/process/declarations/`).
 
 ### W-5 · Definitions pin definitions; data is bound at run time

@@ -16,6 +16,8 @@ run at that version reads them (PG-5). The rules of what fits are in
   fills which input, what each step waits for, and the step inputs nothing fills, which
   the start asks for by destination (Johannes, 27 Oct, point 8).
 - `step_plans(version, workflow, facts)`: the same plans for a Thread, with what has run.
+- `type_model(version)`: the data types of the version's pinned closure, the core's and
+  those of its own and its libraries' ontology modules (D1), which every fit reads.
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.process.datatypes.type_model import core_types
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
     DisabledReason,
@@ -69,10 +72,15 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.process.declarations.fitting import AvailableKind, WantedOutput
+    from dmw.content.process.datatypes.type_model import TypeModel
+    from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
     from dmw.content.process.declarations.model import WorkflowInputDeclaration
+    from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.process.project_libraries import ProjectLibraryService
+    from dmw.content.services.process.project_libraries import (
+        ProjectLibraryService,
+        SearchedModules,
+    )
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
@@ -88,9 +96,9 @@ class PrepareIntent:
     """What a start, an import or an authoring entry point has at hand (D7)."""
 
     version: CollectionVersionRef
-    available: tuple[AvailableKind, ...]
+    available: tuple[GivenType, ...]
     """What it starts from: a document, a segment of a type, a corpus, a value."""
-    wanted_output: WantedOutput | None
+    wanted_output: TypeRef | None
     """What it wants made: a corpus import, an item of a kind; `None`: anything."""
     workflow: VersionRef | None
     """The Workflow picked first; `None` prepares every eligible one."""
@@ -159,24 +167,31 @@ class ProcessContractService:
     async def compatible_processes(
         self,
         version: CollectionVersionRef,
-        available: tuple[AvailableKind, ...],
-        wanted_output: WantedOutput | None,
+        available: tuple[GivenType, ...],
+        wanted_output: TypeRef | None,
     ) -> CompatibleProcesses:
         """The steps whose required inputs the kinds at hand fill and the Workflows that
         can start from them, each giving the wanted output if one is named."""
         steps = await self.list_steps(version, text_filter=None)
         workflows = await self.list_workflows(version, text_filter=None)
+        types = await self.type_model(version)
         return CompatibleProcesses(
             version=version,
             steps=tuple(
                 entry
                 for entry in steps.steps
                 if step_fits(
-                    entry.declarations.inputs, entry.declarations.outputs, available, wanted_output
+                    entry.declarations.inputs,
+                    entry.declarations.outputs,
+                    available,
+                    wanted_output,
+                    types,
                 )
             ),
             workflows=tuple(
-                entry for entry in workflows.workflows if _eligible(entry, available, wanted_output)
+                entry
+                for entry in workflows.workflows
+                if _eligible(entry, available, wanted_output, types)
             ),
         )
 
@@ -190,11 +205,24 @@ class ProcessContractService:
             entries = compatible.workflows
         else:
             entries = (await self._workflow_entry(intent.version, intent.workflow),)
-        prepared = tuple(_prepared(entry, intent) for entry in entries)
+        types = await self.type_model(intent.version)
+        prepared = tuple(_prepared(entry, intent, types) for entry in entries)
         if intent.workflow is not None:
             # The Workflow picked first is shown step by step, its prompts prefilled (F56).
             prepared = await in_worker_thread(lambda: self._with_prompts(intent.version, prepared))
         return Preparation(version=intent.version, workflows=prepared)
+
+    async def type_model(self, version: CollectionVersionRef) -> TypeModel:
+        """The data types of the version's pinned closure (D1)."""
+        context = self._context
+
+        def build() -> TypeModel:
+            modules = searched_modules(context, version)
+            return context.process_graphs.type_model(
+                version, lambda: closure_types(modules, context.item_files)
+            )
+
+        return await in_worker_thread(build)
 
     async def workflow_defaults(
         self, version: CollectionVersionRef, workflow: VersionRef, step_key: str
@@ -336,18 +364,30 @@ def _needle(text_filter: str | None) -> str:
     return text_filter.casefold().strip() if text_filter else ""
 
 
-def _eligible(
-    entry: WorkflowListingEntry,
-    available: tuple[AvailableKind, ...],
-    wanted_output: WantedOutput | None,
-) -> bool:
-    declarations = entry.declarations
-    return declarations.resolved and workflow_eligible(
-        declarations.inputs, declarations.outputs, available, wanted_output
+def closure_types(modules: SearchedModules, codec: ItemFileCodec) -> TypeModel:
+    """The core's data types and those of the closure's ontology modules. Synchronous."""
+    return core_types().extended(
+        triple
+        for content in modules.ontology_module_files()
+        for triple in codec.rdf.parse(content).graph.triples
     )
 
 
-def _prepared(entry: WorkflowListingEntry, intent: PrepareIntent) -> PreparedWorkflow:
+def _eligible(
+    entry: WorkflowListingEntry,
+    available: tuple[GivenType, ...],
+    wanted_output: TypeRef | None,
+    types: TypeModel,
+) -> bool:
+    declarations = entry.declarations
+    return declarations.resolved and workflow_eligible(
+        declarations.inputs, declarations.outputs, available, wanted_output, types
+    )
+
+
+def _prepared(
+    entry: WorkflowListingEntry, intent: PrepareIntent, types: TypeModel
+) -> PreparedWorkflow:
     exposed = entry.declarations.inputs
     by_name, by_destination = _by_name_and_destination(exposed, intent.values)
     step_defaults: dict[str, JsonValue] = {
@@ -356,7 +396,9 @@ def _prepared(entry: WorkflowListingEntry, intent: PrepareIntent) -> PreparedWor
         for declaration in declarations.inputs
         if declaration.default is not None
     }
-    prepared = readiness(exposed, intent.available, by_name, step_defaults, entry.workflow_defaults)
+    prepared = readiness(
+        exposed, intent.available, by_name, step_defaults, entry.workflow_defaults, types=types
+    )
     plans: tuple[StepPlan, ...] = ()
     if entry.flat is not None:
         values = {
@@ -364,8 +406,10 @@ def _prepared(entry: WorkflowListingEntry, intent: PrepareIntent) -> PreparedWor
             **{item.destination: by_name[item.name] for item in exposed if item.name in by_name},
         }
         facts = WiringFacts(available=intent.available, values=values)
-        plans = step_plans(entry.flat, entry.step_declarations, entry.workflow_defaults, facts)
-    asked = _asked_at_start(plans, frozenset(item.destination for item in exposed))
+        plans = step_plans(
+            entry.flat, entry.step_declarations, entry.workflow_defaults, facts, types=types
+        )
+    asked = _asked_at_start(plans, frozenset(item.destination for item in exposed), types)
     reasons = (
         *(() if entry.declarations.resolved else (unresolved(),)),
         *prepared.reasons,
@@ -377,7 +421,7 @@ def _prepared(entry: WorkflowListingEntry, intent: PrepareIntent) -> PreparedWor
         readiness=Readiness(inputs=prepared.inputs, reasons=reasons),
         steps=plans,
         asked=asked,
-        form_schema=form_schema(prepared.inputs, asked),
+        form_schema=form_schema(prepared.inputs, types, asked),
     )
 
 
@@ -400,7 +444,9 @@ def _by_name_and_destination(
     return by_name, by_destination
 
 
-def _asked_at_start(plans: tuple[StepPlan, ...], exposed: frozenset[str]) -> tuple[AskedInput, ...]:
+def _asked_at_start(
+    plans: tuple[StepPlan, ...], exposed: frozenset[str], types: TypeModel
+) -> tuple[AskedInput, ...]:
     """The step inputs the start asks for that no exposed input fills: a required one
     nothing fills, and one given a value by destination. Context inputs are the Thread's
     bindings, which what the start starts from fills."""
@@ -409,7 +455,7 @@ def _asked_at_start(plans: tuple[StepPlan, ...], exposed: frozenset[str]) -> tup
         for plan in plans
         for item in plan.inputs
         if (asked := AskedInput(step_key=plan.key, input=item)).destination not in exposed
-        and not is_context_input(item.declaration)
+        and not is_context_input(item.declaration, types)
         and (
             (item.source is ValueSource.MISSING and item.declaration.required)
             or item.source is ValueSource.RUN_VALUE
@@ -424,7 +470,7 @@ def _reasons_of(plans: tuple[StepPlan, ...], asked: AskedInput) -> tuple[Disable
 
 def _at_destination(reason: DisabledReason, asked: AskedInput) -> DisabledReason:
     """A step's reason about an input the start asks for, naming it by destination."""
-    return DisabledReason(reason.code, asked.destination, reason.kinds, reason.source)
+    return DisabledReason(reason.code, asked.destination, reason.accepts, reason.source)
 
 
 def _unknown_destinations(
