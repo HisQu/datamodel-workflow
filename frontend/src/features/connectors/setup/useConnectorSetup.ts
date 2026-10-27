@@ -27,8 +27,9 @@ export function loadConnectorSetup(isAdministrator: boolean, signal?: AbortSigna
 }
 
 /**
- * The guide's state and progress for a signed-in view, asked again while the tab is visible:
- * often while the guide waits on the PC, now and then otherwise, never in a hidden tab.
+ * The guide's state and progress for a signed-in view, asked again while the guide is active
+ * and the tab is visible: often while it waits on the PC, now and then otherwise. A guide put
+ * away or not met yet is read once, so the account menu's glow costs nothing then.
  */
 export function useConnectorSetup(): LoadHandle<ConnectorSetupView> {
   const { session } = useSession();
@@ -36,8 +37,10 @@ export function useConnectorSetup(): LoadHandle<ConnectorSetupView> {
   const load = useCallback((signal: AbortSignal) => loadConnectorSetup(isAdministrator, signal), [isAdministrator]);
   const handle = useLoad(load);
   const phase = handle.state.status === "loaded" ? handle.state.value.progress.phase : null;
+  const active = handle.state.status === "loaded" && handle.state.value.guide.state === "active";
   const { refresh } = handle;
   useEffect(() => {
+    if (!active) return undefined;
     const waiting = phase === "needs_pairing" || phase === "needs_first_report";
     const timer = window.setInterval(() => {
       if (!document.hidden) refresh();
@@ -45,7 +48,7 @@ export function useConnectorSetup(): LoadHandle<ConnectorSetupView> {
     return () => {
       window.clearInterval(timer);
     };
-  }, [phase, refresh]);
+  }, [active, phase, refresh]);
   return handle;
 }
 
