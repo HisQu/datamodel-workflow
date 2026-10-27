@@ -58,6 +58,10 @@ def test_items_match_by_name_description_or_body_in_the_one_syntax() -> None:
     assert [hit.item for hit in search_items(_query("chancry~1"), "", items, limit=10)] == [
         glossary
     ]
+    assert [hit.item for hit in search_items(_query("cahncery~1"), "", items, limit=10)] == [
+        glossary  # one transposition is one edit
+    ]
+    assert search_items(_query("cahncry~1"), "", items, limit=10) == ()
     assert search_items(_query("chancery harbour"), "", items, limit=10) == ()
 
 
