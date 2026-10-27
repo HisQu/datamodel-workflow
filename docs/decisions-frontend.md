@@ -1259,7 +1259,7 @@ name, above the document count.
 This refines F35 (they belong in the sidebar, not on the page).
 [His words](sources/johannes-intent-2026-10-27-frontend.md#demo-feedback-round-27-oct-morning-sidebar-buttons-the-split-question-a-clean-demo-settling-threads-the-split-scroll-bug-f41-to-f45)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, before lunch.
 
 ## F42 · The split question: buttons that say what they do, and × cancels
 
@@ -1272,7 +1272,7 @@ what they do (for example "Open beside" and "Open here"); × closes the dialog a
 action; a click outside the dialog cancels too. Supersedes F31's "× starts in the single view".
 [His words](sources/johannes-intent-2026-10-27-frontend.md#demo-feedback-round-27-oct-morning-sidebar-buttons-the-split-question-a-clean-demo-settling-threads-the-split-scroll-bug-f41-to-f45)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, before lunch.
 
 ## F43 · A clean demo before the next build
 
@@ -1281,7 +1281,7 @@ Threads (testmodelling, Draft competency questions…, Ready A …, Update Reper
 to…, Build the annotation guideline …) are gone, and the demo starts clean.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#demo-feedback-round-27-oct-morning-sidebar-buttons-the-split-question-a-clean-demo-settling-threads-the-split-scroll-bug-f41-to-f45)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, before lunch.
 
 ## F44 · Settle and snooze Threads, as in T3 Code
 
@@ -1292,7 +1292,7 @@ snoozed: a snoozed Thread wakes again after a chosen time and shows a "Woke" bad
 again; a snoozed thread wakes early only when it asks for something or fails, and completed runs
 keep it snoozed (the T3 thread-list tool's description in this session).
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, before lunch.
 
 ## F45 · Split view: each pane scrolls on its own
 
@@ -1305,7 +1305,7 @@ doesn't scroll, and nothing can be scrolled out of view. It belongs to the one w
 F34 (the shell's layout), not to each page.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#demo-feedback-round-27-oct-morning-sidebar-buttons-the-split-question-a-clean-demo-settling-threads-the-split-scroll-bug-f41-to-f45)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, before lunch.
 
 ## F46 · The Connectors page leads with "Set up my PC"
 
@@ -1327,7 +1327,7 @@ redundant there and goes. Explanations like it live behind the "?" help menu (F7
 page's help article.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-set-up-my-pc-first-f46)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, before lunch.
 
 ## F47 · Getting the connector: as simple as possible
 
@@ -1419,7 +1419,7 @@ certificate through DFN and GÉANT's certificate service, via the university's I
 real users get the installer. Also saved in the companion's project memory (`connector-code-signing`).
 [His words](sources/johannes-intent-2026-10-27-frontend.md#keep-the-signing-route-a-tray-icon-for-the-connector-f47-f50)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, before lunch.
 
 ## F48 · Actions are buttons, not text links
 
@@ -1433,7 +1433,7 @@ page or document, and not several in a row.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#actions-as-proper-buttons-not-links-f48)
 **To do with it:** a check through the app for actions shown as links, as part of the F34 cleanup.
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, before lunch.
 
 ## F49 · Connectors shown per provider, as in T3 Code
 
@@ -1455,7 +1455,7 @@ it there; it says plainly where to connect Claude and how to add OpenCode.
 for example a small "This PC" line under the cards.
 **To check:** OpenCode through its own ACP mode, as a supported provider.
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, before lunch.
 
 ## F50 · The connector in the tray: always visible, in the user's control
 
@@ -1475,7 +1475,129 @@ with a menu: the server it is connected to and the account; the agents and wheth
 notification; "Show logs"; "Quit". The installer of F47 puts it there; the pairing page then says
 "Look for the DMW icon next to the clock".
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, before lunch.
+
+## F51 · The Workflow graph: view first, Edit on every card opens a Thread
+
+**At stake.** Clicking a card in the graph opens a modal for editing the whole Workflow. Opened
+cards offer "Edit…" and "Ask the agent".
+
+**Decision (27 Oct, second demo round).** The standard action is simpler: viewing the Workflow.
+Every card, steps and inputs alike, has an Edit button for that one element. Edit opens a Thread
+(the edit Thread of F36), not a modal; inside a Thread a modal is acceptable, as discussed (F34's
+split question). "Ask the agent" goes: the edit Thread offers the agent or the manual way (F36).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+
+**Passed on.** Yes, 27 Oct, before lunch.
+
+## F52 · "Run this Workflow" carries the Workflow into the Thread
+
+**Defect (27 Oct, second demo round).** After "Run this Workflow…" the Thread view doesn't load the
+chosen Workflow as the one being run. Decision: the chosen Workflow carries over as the context; the
+Thread view may still offer going back to choose another one.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+
+**Passed on.** Yes, 27 Oct, before lunch.
+
+## F53 · Closing the split keeps the active pane
+
+**Defect (27 Oct, second demo round).** The split button, with both panes open, closes the right
+pane. Decision: closing keeps the active pane (F22) open and closes the other.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+
+**Passed on.** Yes, 27 Oct, before lunch.
+
+## F54 · Thread states named as in T3 Code
+
+**Decision (27 Oct, second demo round).** "Waiting for you" ("Wartet auf Sie") becomes "Input"
+("Eingabe"); Thread states use the same names as T3 Code throughout.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+
+**Passed on.** Yes, 27 Oct, before lunch.
+
+## F55 · Going live happens on its own
+
+**At stake.** A new Thread is "Saved" and says "Put the Thread live on your connector to run its
+steps"; the user has to press "Go live…" and pick a connector and agent.
+
+**Decision (27 Oct, second demo round).** When a connector is connected, this is automatic for a
+Thread you open or start yourself. Only taking over someone else's Thread makes an explicit step
+sensible. He asked why the design exists and what the industry standard is; that explanation
+follows after lunch.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+**For the build (interpretation):** use the connector and agent the person used last, or the only
+ready one; show which one runs it in a small line with a "Change" button.
+
+**Passed on.** Yes, 27 Oct, before lunch (the direction; the explanation follows).
+
+## F56 · The current step: generated input cards, prefilled
+
+**Decision (27 Oct, second demo round).** The current-step view is simpler: the step's input cards
+are generated, and everything that already has a value is prefilled, for example a prewritten
+prompt. This sharpens F33. He doesn't understand many of the view's lines ("Nur Menschen lesen
+das", "Ausführen wartet auf: units", "Aus dem Projekt", "Fehlt" …); a clarification follows after
+lunch, and the wording is to be cut down.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+
+**Passed on.** Yes, 27 Oct, before lunch (the direction; the clarification follows).
+
+## F57 · The connector flow, and the demo's revoked connectors
+
+**Findings (27 Oct, second demo round).**
+- He revoked the demo's two connectors while testing ("2 widerrufene Connectors"); both demo
+  connector logs now end with "This PC was revoked in the web app. Pair it again to use it."
+- His own "Kraris-GPTler connector" is paired but not running: `dmw-connector run` is not
+  installed, and pairing asked him to add `[[servers]] origin = "http://localhost:5173"` to
+  `%APPDATA%\DMW\connector\connector.toml` by hand; that file does not exist. So nothing runs.
+- The flow has too much text and too many steps: the guide, the "Agent und Connector" dialog and
+  the Connectors page each explain it differently.
+
+**Decision (27 Oct, second demo round).** Much simpler (F47 to F50): pairing writes its own
+configuration and starts the connector; no manual file edits, no terminal commands; one short
+message in one place.
+**For the demo now:** re-pair or replace the two revoked demo connectors so Threads can run again.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+
+**Passed on.** Yes, 27 Oct, before lunch.
+
+## F58 · Fork, with GitHub's fork icon
+
+**Decision (27 Oct, second demo round).** "Abzweigen" reads as a literal translation. The button
+shows GitHub's fork icon, with a clear label or tooltip.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+
+**Passed on.** Yes, 27 Oct, before lunch.
+
+## F59 · A vertical layout for Workflow graphs
+
+**Decision (27 Oct, second demo round).** A setting to switch the graph to a vertical layout: the
+main line runs top to bottom on the left, the inputs and extras sit to the side. For phones, other
+devices and the split view.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+
+**Passed on.** Yes, 27 Oct, before lunch.
+
+## F60 · A shorter legend
+
+**Decision (27 Oct, second demo round).** The legend has redundant entries (for example "Wartet auf
+Ausführen" shown twice, once as a chip and once as text). Keep what is useful and make it concise.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+
+**Passed on.** Yes, 27 Oct, before lunch.
+
+## F61 · Card kinds in the graph (open, after lunch)
+
+**His words (27 Oct, second demo round).** He doesn't understand the "Corpus description" artifact
+card (Edit, Ask the agent, "Erstellt von: Von Hand erstellt", Version 429729, "Typ nicht
+deklariert"). He asks what artifacts, sub-workflows and label lists have in common, whether the
+architecture can be unified, and expects tool steps, agent steps and person steps. Step kinds should
+differ slightly in colour, fitting the theme. He also asks what "corpus · Item" means.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+**Workable now:** a slight colour per step kind (tool, agent, person) that fits the theme.
+**After lunch:** what the input cards are, whether they unify, what "Item" and "Type not declared"
+mean (with ADR-0032's revision to open, ontology-defined types).
+
+**Passed on.** The colours only, 27 Oct, before lunch.
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
