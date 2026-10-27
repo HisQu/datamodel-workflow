@@ -25,7 +25,7 @@ export function connectionStatus(connection: SourceConnection, thread: UpdateThr
     case "closed":
     case "failed":
       return "failed";
-    case "waitingForHuman":
+    case "input":
       return "waiting_for_you";
     case "working":
     case "live":

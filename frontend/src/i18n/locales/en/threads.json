@@ -106,7 +106,7 @@
       "needsInput": "Needs input",
       "ready": "Ready",
       "running": "Running",
-      "waitingForYou": "Waiting for you"
+      "waitingForYou": "Input"
     },
     "swap": "Swap for another step…",
     "tryAgain": "Try again",
@@ -392,6 +392,27 @@
     "filterLabel": "Show Threads",
     "filters": {"all": "All", "mine": "Mine", "shared": "Shared"},
     "fork": "Fork",
+    "placement": {
+      "custom": "Another time",
+      "presets": {
+        "evening": "This evening",
+        "hour": "In 1 hour",
+        "nextWeek": "Next week",
+        "threeHours": "In 3 hours",
+        "tomorrow": "Tomorrow"
+      },
+      "settle": "Settle",
+      "settleTitle": "Settle: out of the list until you un-settle it",
+      "settled": "Settled ({{count}})",
+      "snooze": "Snooze",
+      "snoozeMenu": "Snooze “{{title}}”",
+      "snoozed": "Snoozed ({{count}})",
+      "snoozedUntil": "until {{time}}",
+      "unsettle": "Un-settle",
+      "wake": "Wake now",
+      "woke": "Woke",
+      "wokeTitle": "Its snooze has ended. Opening it dismisses this."
+    },
     "title": "Threads",
     "unread": "New entries"
   },
@@ -494,9 +515,9 @@
       "subject": "subject"
     },
     "earlier": {
-      "branch": "Branch from a step…",
+      "branch": "Fork from a step…",
       "continue": "Continue",
-      "hint": "Start fresh below, or continue one of these, or branch from one of its steps. A branch is a new Thread; the earlier run stays as it is.",
+      "hint": "Start fresh below, or continue one of these, or fork from one of its steps. A fork is a new Thread; the earlier run stays as it is.",
       "open": "Open",
       "title": "Earlier runs on this document",
       "workflow": "Workflow"
@@ -504,8 +525,8 @@
     "fork": {
       "atEntry": "Entry #{{entry}}, as it is",
       "beforeStep": "Before “{{step}}” (entry #{{entry}})",
-      "point": "Branch from",
-      "pointHint": "Branching before a step keeps everything before that step's newest attempt and runs the step again in the branch."
+      "point": "Fork from",
+      "pointHint": "Forking before a step keeps everything before that step's newest attempt and runs the step again in the fork."
     },
     "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
     "invalidTitle": "Nothing to prepare",
@@ -559,7 +580,7 @@
       "author": "Make a new item",
       "batch": "Run on many documents",
       "edit": "Work on an item",
-      "fork": "Branch this Thread",
+      "fork": "Fork this Thread",
       "import": "Import documents",
       "memory": "Keep as memory",
       "release": "Release the knowledge data",
@@ -593,6 +614,10 @@
       "explanation": "The last turn or a step failed. Open the Thread to see why.",
       "label": "Failed"
     },
+    "input": {
+      "explanation": "A person step waits for an answer from a participant.",
+      "label": "Input"
+    },
     "live": {
       "explanation": "The host's connector is online; the agent can answer.",
       "label": "Live"
@@ -600,10 +625,6 @@
     "saved": {
       "explanation": "No connector runs this Thread now. Only the host can write; others can fork it.",
       "label": "Saved"
-    },
-    "waitingForHuman": {
-      "explanation": "A human step waits for an answer from a participant.",
-      "label": "Waiting for you"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
   },

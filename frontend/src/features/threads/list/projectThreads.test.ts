@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { receivedThreadLine, receivedThreadList, shownThreads, subscribingProjectList } from "./projectThreads";
+import { receivedPlacementsChange, receivedThreadLine, receivedThreadList, shownThreads, subscribingProjectList } from "./projectThreads";
 
 const PROJECT = "0192f0c6-0000-7000-8000-0000000000p1";
 
@@ -68,5 +68,13 @@ describe("a followed project's Thread list", () => {
     expect(shownThreads(read, subscribingProjectList(PROJECT, followed))).toBe(read);
     expect(shownThreads(read, { ...followed, delivery: "failed" })).toBe(read);
     expect(shownThreads(null, undefined)).toBeNull();
+  });
+
+  // Spec: F44, Sol S5: the person's placements are read again on each notice, and after each list, as a reconnect may have missed one.
+  it("counts placement notices, and each list on (re)subscribing", () => {
+    const following = receivedThreadList(subscribingProjectList(PROJECT), [OLDER]);
+    const noticed = receivedPlacementsChange(receivedThreadLine(following, NEWER));
+    const resubscribed = receivedThreadList(subscribingProjectList(PROJECT, noticed), [OLDER, NEWER]);
+    expect([following.placementsChanged, noticed.placementsChanged, resubscribed.placementsChanged]).toEqual([1, 2, 3]);
   });
 });

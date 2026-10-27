@@ -6,6 +6,7 @@ import { newClientKey, postMessage } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import ForkIcon from "../../../ui/icons/ForkIcon";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import { changeThreadSettings } from "../data/settingsChanges";
 import { useThreadContext } from "../page/threadPageContext";
@@ -78,7 +79,10 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
     return (
       <div className="app-surface space-y-2 rounded border p-3">
         <p className="app-text text-sm">{t(`threads.composer.cannotWrite.${outlook.availability.reason}`)}</p>
-        <AppButton variant="secondary" size="sm" onClick={onFork}>{t("threads.fork.atLatest")}</AppButton>
+        <AppButton variant="secondary" size="sm" title={t("threads.fork.explanation")} onClick={onFork}>
+          <ForkIcon />
+          {t("threads.fork.atLatest")}
+        </AppButton>
         {outlook.agentBusy ? <TurnControls /> : null}
       </div>
     );

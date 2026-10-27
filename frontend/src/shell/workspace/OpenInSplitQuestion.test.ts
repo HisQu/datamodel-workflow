@@ -22,16 +22,18 @@ afterEach(async () => { await act(async () => { await Promise.resolve(); root.un
 const dialog = () => document.querySelector("[role=dialog]") as HTMLElement;
 const button = (name: string) => [...dialog().querySelectorAll("button")].find((candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent) === name);
 
-// Spec: F31, I-5: with the split closed, "Open in split view?" offers Yes and ×; × opens in the single view; outside or Escape cancels.
-it("shows both choices: Yes splits, × opens here, Escape and a click outside cancel", async () => {
-  expect(dialog().textContent).toContain("× opens it here instead");
-  await act(async () => { await Promise.resolve(); button("Yes")?.click(); });
+// Spec: F42 (superseding F31's ×): "Open here" and "Open beside" say what they do; ×, Escape and a click outside cancel.
+it("opens here or beside by its two buttons, and ×, Escape and a click outside cancel", async () => {
+  expect(dialog().textContent).not.toContain("×");
+  await act(async () => { await Promise.resolve(); button("Open beside")?.click(); });
   expect(answer.split).toHaveBeenCalledOnce();
-  await act(async () => { await Promise.resolve(); button("No, open it here")?.click(); });
+  await act(async () => { await Promise.resolve(); button("Open here")?.click(); });
   expect(answer.single).toHaveBeenCalledOnce();
+  await act(async () => { await Promise.resolve(); button("Close")?.click(); });
   await act(async () => { await Promise.resolve(); dialog().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
   const overlay = dialog().parentElement as HTMLElement;
   await act(async () => { await Promise.resolve(); overlay.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); });
-  expect(answer.cancel).toHaveBeenCalledTimes(2);
+  expect(answer.cancel).toHaveBeenCalledTimes(3);
+  expect(answer.split).toHaveBeenCalledOnce();
   expect(answer.single).toHaveBeenCalledOnce();
 });

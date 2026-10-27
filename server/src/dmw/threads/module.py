@@ -27,6 +27,7 @@ from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from dmw.threads.events import (
     ThreadEntryAppended,
     ThreadListingChanged,
+    ThreadPlacementChanged,
     ThreadStateChanged,
     TurnProgressed,
 )
@@ -51,6 +52,7 @@ from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetRevi
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
 from dmw.threads.services.thread_actions.offers import Offers
+from dmw.threads.services.thread_actions.placements import ThreadPlacements
 from dmw.threads.services.thread_actions.review_outcomes import ReviewOutcomes
 from dmw.threads.services.thread_actions.source_updates import SourceUpdates
 from dmw.threads.services.thread_actions.thread_control import Hosting
@@ -118,6 +120,8 @@ class ThreadsModule:
     hosting: Hosting
     offers: Offers
     reads: ThreadReads
+    placements: ThreadPlacements
+    """Where each person keeps a Thread in their list: settled or snoozed (F44)."""
     route_options: RouteOptions
     tool_support: ToolSupport
     connector_hub: ConnectorHub
@@ -389,6 +393,11 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             ),
         ),
     )
+    placements = ThreadPlacements(context, events)
+    # A placement write is announced on its own (ThreadPlacementChanged), so the order of
+    # these two doesn't decide what a browser sees (Sol S5).
+    events.subscribe(ThreadEntryAppended, placements.on_entry_appended)
+    events.subscribe(ThreadPlacementChanged, live.on_placement_changed)
     events.subscribe(ThreadEntryAppended, live.on_entry_appended)
     events.subscribe(ThreadStateChanged, live.on_state_changed)
     events.subscribe(ThreadListingChanged, live.on_listing_changed)
@@ -426,6 +435,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         hosting=hosting,
         offers=Offers(context, starts),
         reads=reads,
+        placements=placements,
         route_options=RouteOptions(context, capabilities),
         tool_support=ToolSupport(
             context,

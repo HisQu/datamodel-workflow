@@ -8,7 +8,9 @@ last number seen.
 A project subscription (Q-62) answers with the project's Thread list, then pushes each
 Thread's new list line whenever it changes, in order; a reconnect is the same
 `subscribe_project`, which sends the list again. The list line is the same model as
-`GET /projects/{p}/threads` returns (Q-61).
+`GET /projects/{p}/threads` returns (Q-61). It also tells the person when their own
+placements in the project changed (F44: settled, snoozed, woken); the browser reads them
+again over HTTP, and does so after a new list too, as a reconnect may have missed one.
 """
 
 from __future__ import annotations
@@ -176,6 +178,14 @@ class ThreadListedMessage(LiveModel):
     thread: ThreadListing
 
 
+class ThreadPlacementsChangedMessage(LiveModel):
+    """The person's settled and snoozed Threads in a followed project changed (F44); read
+    them again: `GET /projects/{p}/thread-placements`."""
+
+    type: Literal["thread_placements_changed"]
+    project_id: str
+
+
 class LiveErrorMessage(LiveModel):
     type: Literal["error"]
     thread_id: str | None
@@ -192,6 +202,7 @@ type ServerToBrowserMessage = Annotated[
     | TurnSnapshotMessage
     | ThreadListMessage
     | ThreadListedMessage
+    | ThreadPlacementsChangedMessage
     | LiveErrorMessage,
     Field(discriminator="type"),
 ]

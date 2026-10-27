@@ -5,6 +5,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
+import ForkIcon from "../../../ui/icons/ForkIcon";
 import StartBatchDialog from "../../batches/StartBatchDialog";
 import SaveAsWorkflowDialog from "../../workflowSaving/SaveAsWorkflowDialog";
 import type { MemberCandidate } from "../composer/mentions";
@@ -113,7 +114,8 @@ export default function ThreadActions({ lastEntryNumber, members }: ThreadAction
         </AppButton>
       )}
       {onForkAt === null ? null : (
-        <AppButton variant={layout.forkLeads ? "primary" : "secondary"} size="sm" onClick={() => { onForkAt(lastEntryNumber); }}>
+        <AppButton variant={layout.forkLeads ? "primary" : "secondary"} size="sm" title={t("threads.fork.explanation")} onClick={() => { onForkAt(lastEntryNumber); }}>
+          <ForkIcon />
           {t("threads.fork.atLatest")}
         </AppButton>
       )}

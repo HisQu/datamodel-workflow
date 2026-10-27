@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -11,6 +10,7 @@ import ConnectorCard from "./ConnectorCard";
 import SetupGuideLink from "../setup/SetupGuideLink";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /** `/profile/connectors`: the user's paired connectors, and revoking them. */
 export default function ConnectorsPage() {
@@ -28,9 +28,9 @@ export default function ConnectorsPage() {
         <p className="app-text-muted text-sm">{t("connectors.list.intro")}</p>
         <p className="app-text text-sm">{t("connectors.list.pairHint")}</p>
         <PairCommand />
-        <Link to={appPaths.connectorPairing()} className="app-action-link inline-block text-sm font-semibold">
+        <ButtonLink to={appPaths.connectorPairing()}>
           {t("connectors.list.enterCode")}
-        </Link>
+        </ButtonLink>
       </div>
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
       {state.status === "loaded" ? <ConnectorLists connectors={state.value} onRevoked={reload} /> : null}

@@ -8,7 +8,7 @@ import { readSidePaneMessage, type LeaveRequest, type MainPaneMessage } from "./
 import { useSidebarLayout } from "./sidebarLayoutPreference";
 import { useLegacyLinks } from "./useLegacyLinks";
 import { initialSplitState, nextSplitState, type SplitEvent, type SplitState } from "./splitState";
-import { defaultSidePath, mainPathOf, sidePathOf, splitAddress } from "./workspaceAddress";
+import { defaultSidePath, isSplitClosing, mainPathOf, sidePathOf, splitAddress, splitClosingState } from "./workspaceAddress";
 import type { WorkspaceBinding } from "./workspaceContext";
 import type { AppPath, OpenOptions, PaneId, Workspace } from "./workspaceTypes";
 
@@ -34,7 +34,7 @@ export interface WorkspaceOwner {
   readonly frameRef: RefObject<HTMLIFrameElement | null>;
   /** The top bar's section: it replaces the pane last worked in (F22). */
   readonly openSection: (path: AppPath) => void;
-  /** The top bar's split button: opens the default second page, or closes it. */
+  /** The top bar's split button: opens the default second page, or closes the split keeping the active pane (F53). */
   readonly toggleSplit: () => void;
   readonly activate: (pane: PaneId) => void;
   /** The route waiting for the answer to "Open in split view?", or `null`. */
@@ -62,7 +62,7 @@ export function useWorkspaceOwner(): WorkspaceOwner {
   }, []);
 
   if (addressSide !== state.addressSide) {
-    setState(nextSplitState(state, { type: "addressRead", side: addressSide }));
+    setState(nextSplitState(state, { type: "addressRead", side: addressSide, closing: isSplitClosing(location.state) }));
   }
 
   // A link in the main pane names only its own path: keep the second pane beside it.
@@ -100,14 +100,23 @@ export function useWorkspaceOwner(): WorkspaceOwner {
   );
   const leave = useCallback(
     (request: LeaveRequest) => {
-      if (request === "close") {
-        dispatch({ type: "closed" });
-        void navigate(splitAddress(mainPath, null));
-      } else if (state.side !== null) {
-        void navigate(splitAddress(state.side, mainPath));
+      if (state.side === null) {
+        return;
+      }
+      switch (request) {
+        case "close":
+          void navigate(splitAddress(mainPath, null), { state: splitClosingState() });
+          break;
+        case "keepSide":
+          // The main pane's own draft guard asks before its page goes; stopped there, the split stays.
+          void navigate(splitAddress(state.side, null), { state: splitClosingState() });
+          break;
+        case "swap":
+          void navigate(splitAddress(state.side, mainPath));
+          break;
       }
     },
-    [dispatch, navigate, mainPath, state.side],
+    [navigate, mainPath, state.side],
   );
   // Closing or swapping removes the frame's page: its own draft guard decides first (WA-10).
   const askFrameToLeave = useCallback(
@@ -213,9 +222,9 @@ export function useWorkspaceOwner(): WorkspaceOwner {
     if (state.side === null) {
       showBeside(defaultSidePath(location.pathname));
     } else {
-      close();
+      askFrameToLeave(state.active === "side" ? "keepSide" : "close");
     }
-  }, [state.side, showBeside, close, location.pathname]);
+  }, [state.side, state.active, showBeside, askFrameToLeave, location.pathname]);
   const answer = useMemo(
     () => ({
       split: () => {

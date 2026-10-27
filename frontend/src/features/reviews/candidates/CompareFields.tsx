@@ -7,6 +7,7 @@ import { predicateKey } from "./candidateModel";
 import { changeToneClass } from "../../../ui/styles/changeStyles";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
+import AppButton from "../../../ui/buttons/AppButton";
 
 /**
  * The new term and its possible duplicate side by side, field by field (CU-6), with v1's
@@ -90,15 +91,16 @@ export default function CompareFields({
         </tbody>
       </table>
       {same.length > 0 ? (
-        <button
-          type="button"
-          className="app-link text-xs underline"
+        <AppButton
+          variant="ghost"
+          size="xs"
+          aria-expanded={showSame}
           onClick={() => {
             setShowSame(!showSame);
           }}
         >
           {showSame ? t("reviews.curation.compare.hideSame") : t("reviews.curation.compare.showSame", { count: same.length })}
-        </button>
+        </AppButton>
       ) : null}
     </div>
   );

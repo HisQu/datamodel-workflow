@@ -6,12 +6,12 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
-import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import { FORM_HELP_TEXT_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import HelpArticleLink from "../../help/HelpArticleLink";
 import { loadProcess } from "../../workflows/data/processCatalogue";
 import { projectProcessReader } from "../../workflows/data/projectProcessReader";
 import { importToolsOf, type ImportWorkflowChoice } from "./importSetup";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /**
  * The import Workflow the form runs (F16): which one, the tool it runs by name, and a way
@@ -64,9 +64,9 @@ function ImportTools({ projectId, workflow, showName = false }: { projectId: str
         <li key={tool.reference} className="flex flex-wrap items-center gap-2">
           <span className={FORM_HELP_TEXT_CLASS}>{t("sources.import.tool", { name: tool.name })}</span>
           {builtInToolName(tool.reference) !== null ? null : (
-            <Link to={appPaths.item(tool.reference)} target="_blank" rel="noreferrer" className={buttonClassName("secondary", "xs")} title={t("sources.import.openToolHint")}>
+            <ButtonLink to={appPaths.item(tool.reference)} target="_blank" rel="noreferrer" size="xs" title={t("sources.import.openToolHint")}>
               {t("sources.import.openTool")}
-            </Link>
+            </ButtonLink>
           )}
         </li>
       ))}

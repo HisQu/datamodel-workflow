@@ -43,7 +43,7 @@ describe("source connection state", () => {
   it("shows a failed step and a waiting human step of a live update Thread as such", () => {
     const running = { ...connection, requests: [{ newCommit: "B", state: "started", thread: "thread" }] } as const;
     expect(connectionStatus(running, { status: "failed", connectorOnline: true })).toBe("failed");
-    expect(connectionStatus(running, { status: "waitingForHuman", connectorOnline: true })).toBe("waiting_for_you");
+    expect(connectionStatus(running, { status: "input", connectorOnline: true })).toBe("waiting_for_you");
   });
   it("keeps the current Thread link when historical requests precede it", () => {
     const current = { newCommit: "B", state: "started", thread: "current" } as const;

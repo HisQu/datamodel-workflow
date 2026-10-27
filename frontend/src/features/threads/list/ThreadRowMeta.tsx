@@ -1,7 +1,7 @@
-import { ArrowsRightLeftIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
+import ForkIcon from "../../../ui/icons/ForkIcon";
 import { classNames } from "../../../ui/styles/classNames";
 
 interface ThreadRowMetaProps {
@@ -20,7 +20,12 @@ export default function ThreadRowMeta({ hostName, lastActivityAt, fork, classNam
   const { t, i18n } = useTranslation();
   return (
     <span className={classNames("app-text-muted flex min-w-0 items-center gap-1.5 text-xs", className)}>
-      {fork ? <ArrowsRightLeftIcon className="h-3 w-3 shrink-0" aria-label={t("threads.list.fork")} /> : null}
+      {fork ? (
+        <span className="shrink-0" title={t("threads.list.fork")}>
+          <ForkIcon className="h-3 w-3" />
+          <span className="sr-only">{t("threads.list.fork")}</span>
+        </span>
+      ) : null}
       <span className="flex min-w-0 whitespace-nowrap">
         {hostName === null ? null : (
           <>

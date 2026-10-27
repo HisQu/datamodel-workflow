@@ -1,4 +1,4 @@
-import { ArrowsRightLeftIcon, LinkIcon } from "@heroicons/react/24/outline";
+import { LinkIcon } from "@heroicons/react/24/outline";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
@@ -6,6 +6,7 @@ import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { formatThreadEntryRef } from "../../../shared/references/threadReferences";
 import PersonAvatar from "../../../ui/avatars/PersonAvatar";
 import IconButton from "../../../ui/buttons/IconButton";
+import ForkIcon from "../../../ui/icons/ForkIcon";
 import { useCopyToClipboard } from "../../../ui/content/useCopyToClipboard";
 import { classNames } from "../../../ui/styles/classNames";
 import { useThreadContext } from "../page/threadPageContext";
@@ -87,7 +88,7 @@ export function EntryTools({ entry }: { entry: ThreadEntry }) {
       </IconButton>
       {onForkAt === null ? null : (
         <IconButton label={t("threads.entry.forkHere", { number: entry.number })} onClick={() => { onForkAt(entry.number); }} className="h-6 w-6 p-1">
-          <ArrowsRightLeftIcon className="h-3.5 w-3.5" />
+          <ForkIcon className="h-3.5 w-3.5" />
         </IconButton>
       )}
     </span>

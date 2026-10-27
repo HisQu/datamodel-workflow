@@ -11,6 +11,7 @@ export type ServerToBrowserMessage =
   | TurnSnapshotMessage
   | ThreadListMessage
   | ThreadListedMessage
+  | ThreadPlacementsChangedMessage
   | LiveErrorMessage;
 export type At = string;
 export type Author = UserAuthor | AgentAuthor | SystemAuthor;
@@ -850,6 +851,8 @@ export type Threads = ThreadListing[];
 export type Type5 = "thread_list";
 export type ProjectId4 = string;
 export type Type6 = "thread_listed";
+export type ProjectId5 = string;
+export type Type7 = "thread_placements_changed";
 /**
  * Stable machine-readable error code.
  */
@@ -877,13 +880,13 @@ export type Title7 = string;
 /**
  * URI of the problem type: urn:dmw:error:<code>.
  */
-export type Type7 = string;
+export type Type8 = string;
 /**
  * Set when a project subscription failed.
  */
-export type ProjectId5 = string | null;
+export type ProjectId6 = string | null;
 export type ThreadId8 = string | null;
-export type Type8 = "error";
+export type Type9 = "error";
 
 /**
  * Contiguous entries of the Thread's path, in order, right after the last one sent.
@@ -1947,11 +1950,19 @@ export interface ThreadListedMessage {
   thread: ThreadListing;
   type: Type6;
 }
+/**
+ * The person's settled and snoozed Threads in a followed project changed (F44); read
+ * them again: `GET /projects/{p}/thread-placements`.
+ */
+export interface ThreadPlacementsChangedMessage {
+  project_id: ProjectId5;
+  type: Type7;
+}
 export interface LiveErrorMessage {
   problem: ProblemDetails;
-  project_id?: ProjectId5;
+  project_id?: ProjectId6;
   thread_id: ThreadId8;
-  type: Type8;
+  type: Type9;
 }
 /**
  * RFC 9457 problem details, with DMW's extension members `code`, `request_id` and
@@ -1965,7 +1976,7 @@ export interface ProblemDetails {
   request_id: RequestId;
   status: Status1;
   title: Title7;
-  type: Type7;
+  type: Type8;
 }
 /**
  * Structured facts about this occurrence.

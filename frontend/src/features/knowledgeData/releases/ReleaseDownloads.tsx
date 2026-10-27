@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { packageUrl } from "../../../api/knowledgeData/knowledgeDataApi";
 import { PACKAGE_FORMATS, type DatasetVersionSummary } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import CopyReference from "../../../ui/content/CopyReference";
-import { buttonClassName } from "../../../ui/styles/buttonStyles";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /**
  * A release's file download (K-7): the same bytes every time. A version made before the
@@ -19,9 +19,9 @@ export default function ReleaseDownloads({ datasetId, version }: { datasetId: st
         {PACKAGE_FORMATS.map((format) => {
           const name = t(`data.export.formats.${format}`);
           return (
-            <a key={format} className={buttonClassName("secondary", "sm")} href={packageUrl(datasetId, version.number, format)} download>
+            <ButtonLink key={format} href={packageUrl(datasetId, version.number, format)} download>
               {checked ? name : t("data.releaseChecks.uncheckedFormat", { format: name })}
-            </a>
+            </ButtonLink>
           );
         })}
         <span className="app-text-muted flex items-center gap-1 text-xs">

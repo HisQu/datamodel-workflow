@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { refreshConnectorCapabilities, type ListedConnector } from "../../../api/connectorsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -8,6 +7,7 @@ import ConnectorExplanation from "../ConnectorExplanation";
 import PairCommand from "../PairCommand";
 import ConnectorRoutes from "../management/ConnectorRoutes";
 import { pcConnectorsOf } from "./setupProgress";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /**
  * The guide's step bodies (onboarding.md OB-1), each standing alone. Getting the connector and
@@ -54,7 +54,7 @@ export function PairStep() {
         <p className="app-text text-sm">{t("connectors.setup.pair.body")}</p>
         <PairCommand />
         <p className="app-help-text text-xs">{t("connectors.setup.pair.notFound")}</p>
-        <Link to={appPaths.connectorPairing()} className="app-action-link inline-block text-sm font-semibold">{t("connectors.list.enterCode")}</Link>
+        <ButtonLink to={appPaths.connectorPairing()}>{t("connectors.list.enterCode")}</ButtonLink>
       </section>
       <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p>
     </div>
@@ -106,9 +106,9 @@ export function DoneStep() {
       <StatusMessage tone="success" title={t("connectors.setup.done.title")}>
         <p>{t("connectors.setup.done.body")}</p>
       </StatusMessage>
-      <div className="flex flex-wrap gap-3 text-sm">
-        <Link to={appPaths.sources()} className="app-action-link font-semibold">{t("connectors.setup.done.startThread")}</Link>
-        <Link to={appPaths.profileConnectors()} className="app-action-link">{t("connectors.setup.done.connectors")}</Link>
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink to={appPaths.sources()} variant="primary">{t("connectors.setup.done.startThread")}</ButtonLink>
+        <ButtonLink to={appPaths.profileConnectors()}>{t("connectors.setup.done.connectors")}</ButtonLink>
       </div>
     </div>
   );

@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from dmw.threads.events import (
         ThreadEntryAppended,
         ThreadListingChanged,
+        ThreadPlacementChanged,
         ThreadStateChanged,
         TurnProgressed,
     )
@@ -196,6 +197,11 @@ class LiveHub:
 
     async def on_listing_changed(self, event: ThreadListingChanged) -> None:
         await self._feed.thread_changed(list(self._connections), event.thread_id, event.project_id)
+
+    async def on_placement_changed(self, event: ThreadPlacementChanged) -> None:
+        await self._feed.placements_changed(
+            list(self._connections), event.project_id, event.user_ids
+        )
 
     async def on_turn_progressed(self, event: TurnProgressed) -> None:
         turn_text = str(event.turn_id)

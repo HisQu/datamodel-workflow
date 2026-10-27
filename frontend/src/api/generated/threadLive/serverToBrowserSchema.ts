@@ -1741,6 +1741,17 @@ export const serverToBrowserSchema: object = {
       "title": "ThreadListing",
       "type": "object"
     },
+    "ThreadPlacementsChangedMessage": {
+      "additionalProperties": false,
+      "description": "The person's settled and snoozed Threads in a followed project changed (F44); read\nthem again: `GET /projects/{p}/thread-placements`.",
+      "properties": {
+        "project_id": {"title": "Project Id", "type": "string"},
+        "type": {"const": "thread_placements_changed", "title": "Type", "type": "string"}
+      },
+      "required": ["type", "project_id"],
+      "title": "ThreadPlacementsChangedMessage",
+      "type": "object"
+    },
     "ThreadSettings": {
       "additionalProperties": false,
       "description": "The host's settings of one Thread.",
@@ -3333,6 +3344,7 @@ export const serverToBrowserSchema: object = {
     {"$ref": "#/$defs/TurnSnapshotMessage"},
     {"$ref": "#/$defs/ThreadListMessage"},
     {"$ref": "#/$defs/ThreadListedMessage"},
+    {"$ref": "#/$defs/ThreadPlacementsChangedMessage"},
     {"$ref": "#/$defs/LiveErrorMessage"}
   ],
   "title": "ServerToBrowserMessage"

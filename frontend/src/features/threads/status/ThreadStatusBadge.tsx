@@ -7,7 +7,7 @@ import type { ThreadDisplayStatus } from "./threadStatus";
 const STATUS_TONE: Readonly<Record<ThreadDisplayStatus, ChipTone>> = {
   live: "success",
   working: "info",
-  waitingForHuman: "warning",
+  input: "warning",
   failed: "danger",
   saved: "neutral",
   closed: "neutral",

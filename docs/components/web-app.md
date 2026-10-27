@@ -337,9 +337,14 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   term tree and detail. The document's beside pane (SB-01), the Thread's Document and Ontology
   buttons with their pane (SB-02), and "Open ontology beside" (F26) go.
 - **Opening beside** replaces the other pane, or opens one. When the split is closed, an action
-  that opens beside asks once: "Open in split view?" Yes opens it; × opens the route in the
-  single view; a click outside cancels the action (F31). Only an unsaved draft in the replaced
-  pane asks again, through the existing draft guard.
+  that opens beside asks once: "Open in split view?" with two buttons named for what they do,
+  "Open beside" and "Open here"; ×, Escape and a click outside cancel the action (F42, which
+  supersedes F31's "× opens here"). Only an unsaved draft in the replaced pane asks again,
+  through the existing draft guard.
+- **Scrolling** (F45). Each pane's page and sidebar scroll on their own; the window never
+  scrolls, and nothing can be scrolled out of view. The shell owns this, not each page: the
+  shell's containers clip, and while the workspace shows, the body clips every overlay placed
+  in it, so nothing makes the document taller than the window.
 - **Narrow screens.** Below 1024 px one pane shows, with a toggle between the two that keeps
   both positions.
 - **Preferences.** Profile › Preferences holds the sidebar layout, language and theme (F34, F14
@@ -350,9 +355,12 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
 - `frontend/src/shell/workspace/` holds the owner; `index.ts` is its public module. `useWorkspace()`
   also gives `pane`, the pane the caller renders in. The split is an explicit state machine
   (`splitState.ts`): the owner's state leads, and the address follows. A link inside the main pane
-  names only that pane's path, and the owner adds `split` back. Only closing closes the split.
-- The split question follows F31: Yes opens the split, × opens the route in the single view, and
-  Escape or a click outside cancels. "Only an unsaved draft in the replaced pane asks again" is our
+  names only that pane's path, and the owner adds `split` back. Only closing closes the split:
+  the owner's closing navigation carries the close, so a draft guard that stops it leaves the
+  split as it was. The top bar's split button keeps the active pane and closes the other (F53);
+  a page's own "close this pane" in the second pane keeps the main pane.
+- The split question follows F42: "Open beside" opens the split, "Open here" opens the route in
+  the single view, and ×, Escape or a click outside cancels. "Only an unsaved draft in the replaced pane asks again" is our
   addition, not his words. The draft guard no longer asks when only the other pane changes.
 - The second pane is still the frame. It renders a sidebar and the page, without a top bar.
   Replacing it sends the frame where to go, so its own history and draft guard work.

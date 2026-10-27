@@ -29,7 +29,7 @@ it("groups what needs someone: waiting for a person, failed, at work; in list or
     thread("waiting-too", { state: "saved", openHumanStepEntry: 7 }),
   ]);
   expect(groups.map((group) => [group.status, group.threads.map((summary) => summary.threadId)])).toEqual([
-    ["waitingForHuman", ["waiting", "waiting-too"]],
+    ["input", ["waiting", "waiting-too"]],
     ["failed", ["failed"]],
     ["working", ["working"]],
   ]);

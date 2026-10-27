@@ -6,7 +6,6 @@ import { ITEM_KINDS, type ItemKind } from "../../../api/content/reviewDecoders";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
-import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import type { ItemAtVersion } from "../../threads/prepare";
 import { promptSections } from "../context/stepContext";
 import type { GraphNode } from "../model/workflowGraph";
@@ -14,6 +13,7 @@ import { cardDetails, type DetailContext, type DetailValue } from "./detailLines
 import { useGraphActions } from "./graphActions";
 import { ArtifactLinksOf } from "./NodeControls";
 import { nodeAddress } from "./nodeAddress";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /**
  * An open card's settings (P-14; design D14): what the user can do first, so Edit… is in
@@ -109,9 +109,9 @@ function CardActions({ node, title }: { node: GraphNode; title: string }) {
     <div className="app-flow-details-actions">
       <div className="flex flex-wrap items-center gap-1.5">
         {edit === null ? null : (
-          <Link to={edit} className={buttonClassName("secondary", "xs")} aria-label={t("workflows.details.editNamed", { name: title })}>
+          <ButtonLink to={edit} size="xs" aria-label={t("workflows.details.editNamed", { name: title })}>
             {t("workflows.details.edit")}
-          </Link>
+          </ButtonLink>
         )}
         {askAgent === null || actions.ask === null ? null : (
           <AppButton

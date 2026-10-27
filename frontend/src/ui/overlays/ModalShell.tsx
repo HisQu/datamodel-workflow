@@ -8,12 +8,10 @@ type ModalSize = "md" | "lg" | "xl" | "2xl" | "4xl" | "5xl" | "6xl";
 interface ModalShellProps {
   title: string;
   subtitle?: string;
-  /** The × button; also Escape, unless `onDismiss` is given. */
+  /** The × button and Escape. */
   onClose: () => void;
-  /** Escape and a click outside the dialog, where they mean something other than × (WA-10's split question). */
-  onDismiss?: () => void;
-  /** The × button's name, where "Close" doesn't say what it does. */
-  closeLabel?: string;
+  /** A click outside the dialog closes it too, where nothing typed can be lost (the split question, F42). */
+  closeOnOutsideClick?: boolean;
   /** While something is being saved: Escape and the close button wait. */
   closeDisabled?: boolean;
   headerActions?: React.ReactNode;
@@ -44,8 +42,7 @@ export default function ModalShell({
   title,
   subtitle,
   onClose,
-  onDismiss,
-  closeLabel,
+  closeOnOutsideClick = false,
   closeDisabled = false,
   headerActions,
   size = "2xl",
@@ -63,7 +60,7 @@ export default function ModalShell({
     <div
       ref={overlayRef}
       className={`fixed inset-0 ${zIndexClassName} app-modal-overlay flex items-center justify-center p-4`}
-      onMouseDown={onDismiss === undefined ? undefined : (event) => { if (event.target === event.currentTarget) onDismiss(); }}
+      onMouseDown={closeOnOutsideClick && !closeDisabled ? (event) => { if (event.target === event.currentTarget) onClose(); } : undefined}
     >
       <div
         ref={dialogRef}
@@ -72,7 +69,7 @@ export default function ModalShell({
         aria-labelledby={titleId}
         aria-describedby={subtitle === undefined ? undefined : subtitleId}
         tabIndex={-1}
-        onKeyDown={(event) => { handleModalKeys(event, closeDisabled, onDismiss ?? onClose); }}
+        onKeyDown={(event) => { handleModalKeys(event, closeDisabled, onClose); }}
         className={`app-modal-container relative flex max-h-[92vh] w-full ${SIZE_CLASS[size]} flex-col overflow-hidden outline-none`}
       >
         <DialogHeader
@@ -81,7 +78,6 @@ export default function ModalShell({
           subtitle={subtitle}
           subtitleId={subtitleId}
           onClose={onClose}
-          closeLabel={closeLabel}
           closeDisabled={closeDisabled}
           actions={headerActions}
           className="px-6 py-4"

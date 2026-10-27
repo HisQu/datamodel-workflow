@@ -76,9 +76,9 @@ function RequestReference({ requestId }: { requestId: string }) {
   }
   return (
     <p className="mt-2 text-xs">
-      <button type="button" className="app-link underline" onClick={() => { openIssueReport({ reference: requestId }); }}>
+      <AppButton variant="secondary" size="xs" onClick={() => { openIssueReport({ reference: requestId }); }}>
         {t("errors.reportThis")}
-      </button>
+      </AppButton>
       {" · "}
       <span className="break-all font-mono">{t("errors.referenceLabel", { requestId })}</span>
     </p>

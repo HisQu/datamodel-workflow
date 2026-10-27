@@ -6,7 +6,7 @@ import { listedStatusFacts, threadDisplayStatus, type ThreadDisplayStatus } from
  * wait for a person, failed, or are at work, in that order. The sidebar lists every Thread,
  * so the page doesn't repeat the full list. Pure, so the grouping is tested in one place.
  */
-export const ATTENTION_STATUSES = ["waitingForHuman", "failed", "working"] as const satisfies readonly ThreadDisplayStatus[];
+export const ATTENTION_STATUSES = ["input", "failed", "working"] as const satisfies readonly ThreadDisplayStatus[];
 
 export type AttentionStatus = (typeof ATTENTION_STATUSES)[number];
 
