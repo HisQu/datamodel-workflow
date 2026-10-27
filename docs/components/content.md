@@ -970,11 +970,13 @@ and of the push rules below. Code: `server/src/dmw/content/git_host/`, routes in
   repository; module A decides `read_repository` and `push_repository`. Internal refs are
   hidden from fetch; partial-clone filters are allowed.
 - **B stays the only ref writer.** A push is read first (`pkt_line.py`): the push policy
-  (`push_policy.py`) decides each ref before Git receives a byte, and a refused push gets
-  Git's own `ng` report with the reason. Otherwise Git receives the pack into the
-  namespace `refs/namespaces/q/` and `GitRepositoryHost.accept_push` moves the
-  allowed refs with the same compare-and-swap merges use. One push per repository at a
-  time. **Departure from the plan row:** the quarantine is a Git namespace in the same
+  (`push_policy.py`) decides each ref before Git receives a byte, the version store must be
+  able to hold it, and a refused push gets Git's own `ng` report with the reason.
+  Otherwise Git receives the pack into the namespace `refs/namespaces/q/` and
+  `GitRepositoryHost.accept_push` moves the pushed refs Git applied there with the same
+  compare-and-swap merges use; a ref missing from the namespace is never read as a
+  deletion. A ref the host then refuses is reported `ng` instead of Git's `ok`. One push
+  per repository at a time. **Departure from the plan row:** the quarantine is a Git namespace in the same
   repository, not a second intake repository; objects of a refused or lost push stay
   unreferenced until Git collects them.
 - **Push policy (provisional).** Project content and corpora: `main` refused, other

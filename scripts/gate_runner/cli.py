@@ -8,7 +8,8 @@ import contextlib
 import os
 import subprocess
 import sys
-from typing import TYPE_CHECKING
+import tempfile
+from pathlib import Path
 
 import pinned_versions
 
@@ -31,9 +32,6 @@ from .outcomes import forbidden_outcomes
 from .runs import GateRun
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
 from .static_checks import static_checks_beside
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def default_workers() -> int:
@@ -96,6 +94,9 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
     mongo_image = versions.images["mongo"].reference
     exchange = Exchange.read(git_show(ROOT, "compose.exchange.yml"))
     nrese_image = nrese_image_tag()
+    # The run's own short temporary root. Under pytest's default root and a worker folder, a
+    # test's repository ref passed MAX_PATH, which libgit2 cannot read on Windows.
+    temporary = Path(tempfile.gettempdir()) / gate_run.run_id
     pytest = [
         tool("uv"),
         "run",
@@ -110,6 +111,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
         f"--junitxml={OUTCOME_REPORT}",
         "-p",
         "no:cacheprovider",
+        f"--basetemp={temporary}",
         # Tests marked with one xdist_group share a worker: a stack they restart, a seed.
         f"--numprocesses={arguments.workers}",
         "--dist=loadgroup",
@@ -153,6 +155,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
             message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
             raise GateError(message)
     finally:
+        remove_tree(temporary)
         if arguments.clean:
             remove_tree(snapshot)
     print(

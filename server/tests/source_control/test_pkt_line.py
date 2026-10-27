@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from dmw.content.git_host.pkt_line import FLUSH, parse_push_commands, refusal_report
+from dmw.content.git_host.pkt_line import FLUSH, parse_push_commands, push_report
 from dmw.kernel.errors import DmwError, ErrorCode
 
 ZERO = "0" * 40
@@ -47,7 +47,7 @@ def test_an_incomplete_list_asks_for_more_and_a_malformed_one_is_refused() -> No
         parse_push_commands(_request(b"push-cert\0report-status\n"))
 
 
-def test_the_refusal_report_names_each_ref_and_is_wrapped_for_side_band() -> None:
+def test_the_push_report_names_each_ref_and_is_wrapped_for_side_band() -> None:
     commands = parse_push_commands(
         _request(
             f"{ZERO} {NEW} refs/heads/main\0report-status side-band-64k\n".encode(),
@@ -56,13 +56,13 @@ def test_the_refusal_report_names_each_ref_and_is_wrapped_for_side_band() -> Non
     )
     assert commands is not None
 
-    report = refusal_report(
+    report = push_report(
         commands.commands, {"refs/heads/main": "Reviewed merge only."}, commands.capabilities
     )
 
     assert report.endswith(FLUSH)
     assert b"ng refs/heads/main Reviewed merge only." in report
-    assert b"ng refs/heads/fix another ref in this push was refused" in report
+    assert b"ok refs/heads/fix\n" in report
     assert report[4:5] == b"\x01"
-    plain = refusal_report(commands.commands, {}, frozenset({"report-status"}))
+    plain = push_report(commands.commands, {}, frozenset({"report-status"}))
     assert plain.startswith(b"000eunpack ok\n")
