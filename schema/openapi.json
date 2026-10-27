@@ -6939,7 +6939,8 @@
           "members_create_projects",
           "member_project_limit",
           "creator_curates",
-          "new_projects"
+          "new_projects",
+          "new_project_libraries"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -6990,6 +6991,13 @@
             "title": "Member Project Limit"
           },
           "members_create_projects": {"title": "Members Create Projects", "type": "boolean"},
+          "new_project_libraries": {
+            "description": "The libraries every new project pins at its creation (built provisionally). Send them back unchanged to keep them.",
+            "items": {"type": "string"},
+            "maxItems": 20,
+            "title": "New Project Libraries",
+            "type": "array"
+          },
           "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"}
         },
         "required": [
@@ -10022,7 +10030,13 @@
       "ProjectCreationBody": {
         "additionalProperties": false,
         "properties": {
-          "name": {"title": "Name", "type": "string"}
+          "name": {"title": "Name", "type": "string"},
+          "pin_new_project_libraries": {
+            "default": true,
+            "description": "Whether the project starts with the installation's libraries for new projects pinned (built provisionally). A seed that brings its own bindings says false.",
+            "title": "Pin New Project Libraries",
+            "type": "boolean"
+          }
         },
         "required": ["name"],
         "title": "ProjectCreationBody",
@@ -15985,6 +15999,21 @@
         "title": "UpdateRequestState",
         "type": "string"
       },
+      "UploadSourceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {"title": "Connection Id", "type": "string"},
+          "source": {"$ref": "#/components/schemas/RepositoryBody"},
+          "workflow": {
+            "description": "The import Workflow every upload runs, '<item>@<blob>'.",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": ["source", "connection_id", "workflow"],
+        "title": "UploadSourceBody",
+        "type": "object"
+      },
       "UsageBody": {
         "additionalProperties": false,
         "properties": {
@@ -16571,9 +16600,21 @@
             "type": "boolean"
           },
           "reference": {"title": "Reference", "type": "string"},
+          "runs_in_project": {
+            "description": "The project runs it: one of its own, or a library Workflow its bindings name. Pickers offer these first.",
+            "title": "Runs In Project",
+            "type": "boolean"
+          },
           "step_count": {"title": "Step Count", "type": "integer"}
         },
-        "required": ["reference", "name", "description", "step_count", "reads_source_version"],
+        "required": [
+          "reference",
+          "name",
+          "description",
+          "step_count",
+          "reads_source_version",
+          "runs_in_project"
+        ],
         "title": "WorkflowListingEntryBody",
         "type": "object"
       },
@@ -24427,6 +24468,88 @@
       }
     },
     "/api/corpora/{corpus_id}/source-imports": {
+      "get": {
+        "operationId": "read_upload_source_api_corpora__corpus_id__source_imports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corpus_id",
+            "required": true,
+            "schema": {"title": "Corpus Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {"$ref": "#/components/schemas/UploadSourceBody"},
+                    {"type": "null"}
+                  ],
+                  "title": "Response Read Upload Source Api Corpora  Corpus Id  Source Imports Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The corpus's upload source and the Workflow its uploads run; null before one",
+        "tags": ["source imports"]
+      },
       "post": {
         "operationId": "upload_documents_api_corpora__corpus_id__source_imports_post",
         "parameters": [
@@ -27637,6 +27760,104 @@
           }
         },
         "summary": "An item's versions with who or what made each, and the steps, skills and Workflows that read it at a model version (the latest if none is named)",
+        "tags": ["project content"]
+      }
+    },
+    "/api/projects/{project_id}/content/new-project-libraries": {
+      "post": {
+        "description": "An older project without content, such as one made before new projects pinned the\nDMW library, starts the way a new project does (F16): the same pins, admitted as the\nadministrator's who chose them, and the same starters. Needs `propose_change`, as\nopening a project's content does.",
+        "operationId": "gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectContentBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A project without content gains the installation's libraries for new projects, as a new project does (built provisionally)",
         "tags": ["project content"]
       }
     },

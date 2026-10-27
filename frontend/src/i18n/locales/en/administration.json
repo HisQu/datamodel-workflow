@@ -12,6 +12,7 @@
       "creator_curates": "creator curates",
       "member_project_limit": "project limit",
       "members_create_projects": "members create projects",
+      "new_project_libraries": "libraries for new projects",
       "new_projects": "rules for new projects"
     },
     "newProjects": "New projects start with",

@@ -16,7 +16,7 @@ export const SELF_MERGE_VALUES = enumMembers<SelfMerge>({ allowed: true, only_wi
 export type ProjectRuleName = ApiSchema<"ProjectRuleName">;
 export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true, pinning_projects: true });
 export type InstallationSettingName = ApiSchema<"InstallationSettingName">;
-const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true });
+const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, new_project_libraries: true });
 const PROJECT_ROLES = enumMembers<ProjectRole>({ reader: true, contributor: true, project_administrator: true });
 
 /** The kind of change a merge rule is for; the server names the kinds (ADR-0028-D2). */
@@ -45,6 +45,8 @@ export interface InstallationSettings {
   readonly creatorCurates: boolean;
   /** The rules a new project starts with. */
   readonly newProjects: ProjectRules;
+  /** The libraries every new project pins at its creation, by project ID (built provisionally); kept as they are when saved. */
+  readonly newProjectLibraries: readonly string[];
 }
 
 export interface SettingsChange {
@@ -134,6 +136,7 @@ function decodeInstallation(settings: JsonObject): InstallationSettings {
     memberProjectLimit: readNullableInteger(settings, "member_project_limit"),
     creatorCurates: readBoolean(settings, "creator_curates"),
     newProjects: decodeRules(readObject(settings["new_projects"], "new project rules")),
+    newProjectLibraries: readArray(settings["new_project_libraries"] ?? [], "libraries for new projects", (project) => readString({ project }, "project")),
   };
 }
 
@@ -171,5 +174,6 @@ function encodeInstallation(settings: InstallationSettings): ApiSchema<"Installa
     member_project_limit: settings.memberProjectLimit,
     creator_curates: settings.creatorCurates,
     new_projects: encodeRules(settings.newProjects),
+    new_project_libraries: [...settings.newProjectLibraries],
   };
 }

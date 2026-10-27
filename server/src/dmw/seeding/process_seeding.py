@@ -359,8 +359,9 @@ def _seed_bindings(seed: ProcessSeed) -> SeedItem | None:
 
 
 def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> None:
-    """A library's bindings first, as their own merged change set, so its history and
-    items are checked as a library's: their floating item IDs name project data (PG-5)."""
+    """A library's bindings first, with the starters they name, as their own merged change
+    set, so its history and items are checked as a library's: their floating item IDs name
+    project data (PG-5)."""
     item = _seed_bindings(seed)
     if item is None or not isinstance(item.file.content, ArtifactContent):
         return
@@ -369,9 +370,13 @@ def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> N
         return
     if api.item_reference(project_id, str(item.file.item_id)) is not None:
         return
+    starter_ids = set(bindings.starters.values())
+    declared = [item, *(other for other in seed.items if str(other.file.item_id) in starter_ids)]
     title = change_set_title(seed.name, "module")
-    proposed = api.propose_change_set(project_id, title, [_edit(item, "create")])
-    _require_stored_as_written(proposed, [item], seed.name)
+    proposed = api.propose_change_set(
+        project_id, title, [_edit(declared_item, "create") for declared_item in declared]
+    )
+    _require_stored_as_written(proposed, declared, seed.name)
     merge_loader_change_set(
         api, proposed.change_set.change_set_id, f"{title}: declare the library first."
     )

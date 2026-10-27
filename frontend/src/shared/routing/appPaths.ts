@@ -82,6 +82,9 @@ export const ROUTE_PATTERNS = {
 /** Where the app opens after sign-in, and for `/` once signed in. */
 export const HOME_PATH = ROUTE_PATTERNS.sources;
 
+/** The fragment of the profile page's preferences section. */
+export const PROFILE_PREFERENCES_ANCHOR = "preferences";
+
 /** An exact item version to add to the Workflow editor's local draft. */
 export const WORKFLOW_ADD_PARAMETER = "add";
 
@@ -110,6 +113,8 @@ export const appPaths = {
   register: () => ROUTE_PATTERNS.register,
   profile: () => ROUTE_PATTERNS.profile,
   profileConnectors: () => ROUTE_PATTERNS.profileConnectors,
+  /** The profile page's "Personal preferences": language, theme and view defaults (F14). */
+  profilePreferences: () => `${ROUTE_PATTERNS.profile}#${PROFILE_PREFERENCES_ANCHOR}`,
   /** Administrators: inviting to DMW and registrations waiting for approval. */
   administrationAccounts: () => ROUTE_PATTERNS.administrationAccounts,
   /** Administrators: the API keys the server holds and who may use them (ADR-0023). */

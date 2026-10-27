@@ -73,7 +73,8 @@ export async function listSourceConnections(projectId: string, signal: AbortSign
   return lists.flat();
 }
 
-export async function requestSourceUpdate(connection: SourceConnection): Promise<void> {
+/** Ask the connection to import its newest commit now: the update of an `on_demand` connection, or a first import. */
+export async function requestSourceUpdate(connection: Pick<SourceConnection, "sourceId" | "connectionId">): Promise<void> {
   await requestJson({
     method: "POST", path: `${connectionPath(connection.sourceId)}/${encodeURIComponent(connection.connectionId)}/update`,
     decodeResponse: (body) => { readObject(body, "requested source update"); },

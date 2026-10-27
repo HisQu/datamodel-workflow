@@ -1539,7 +1539,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The corpus's upload source and the Workflow its uploads run; null before one */
+        get: operations["read_upload_source_api_corpora__corpus_id__source_imports_get"];
         put?: never;
         /** Upload local documents as the next commit of the corpus's upload source */
         post: operations["upload_documents_api_corpora__corpus_id__source_imports_post"];
@@ -2088,6 +2089,29 @@ export interface paths {
         get: operations["read_item_usage_api_projects__project_id__content_items_by_id__item_id__usage_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/new-project-libraries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A project without content gains the installation's libraries for new projects, as a new project does (built provisionally)
+         * @description An older project without content, such as one made before new projects pinned the
+         *     DMW library, starts the way a new project does (F16): the same pins, admitted as the
+         *     administrator's who chose them, and the same starters. Needs `propose_change`, as
+         *     opening a project's content does.
+         */
+        post: operations["gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7715,7 +7739,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "new_project_libraries";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -7748,6 +7772,11 @@ export interface components {
             member_project_limit: number | null;
             /** Members Create Projects */
             members_create_projects: boolean;
+            /**
+             * New Project Libraries
+             * @description The libraries every new project pins at its creation (built provisionally). Send them back unchanged to keep them.
+             */
+            new_project_libraries?: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
         };
         /**
@@ -9585,6 +9614,12 @@ export interface components {
         ProjectCreationBody: {
             /** Name */
             name: string;
+            /**
+             * Pin New Project Libraries
+             * @description Whether the project starts with the installation's libraries for new projects pinned (built provisionally). A seed that brings its own bindings says false.
+             * @default true
+             */
+            pin_new_project_libraries: boolean;
         };
         /** ProjectItemEntryBody */
         ProjectItemEntryBody: {
@@ -13175,6 +13210,17 @@ export interface components {
          * @enum {string}
          */
         UpdateRequestState: "pending" | "started" | "proposed" | "failed";
+        /** UploadSourceBody */
+        UploadSourceBody: {
+            /** Connection Id */
+            connection_id: string;
+            source: components["schemas"]["RepositoryBody"];
+            /**
+             * Workflow
+             * @description The import Workflow every upload runs, '<item>@<blob>'.
+             */
+            workflow: string;
+        };
         /** UsageBody */
         UsageBody: {
             /** Cost */
@@ -13450,6 +13496,11 @@ export interface components {
             reads_source_version: boolean;
             /** Reference */
             reference: string;
+            /**
+             * Runs In Project
+             * @description The project runs it: one of its own, or a library Workflow its bindings name. Pickers offer these first.
+             */
+            runs_in_project: boolean;
             /** Step Count */
             step_count: number;
         };
@@ -21233,6 +21284,87 @@ export interface operations {
             };
         };
     };
+    read_upload_source_api_corpora__corpus_id__source_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corpus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadSourceBody"] | null;
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     upload_documents_api_corpora__corpus_id__source_imports_post: {
         parameters: {
             query?: {
@@ -24339,6 +24471,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectContentBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

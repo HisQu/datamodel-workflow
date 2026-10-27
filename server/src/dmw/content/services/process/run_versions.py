@@ -1,8 +1,9 @@
-"""The item versions a run of a Workflow reads through reviewed definitions (PG-5, JD-2).
+"""A Workflow as a run reads it through reviewed definitions (PG-5, JD-2).
 
 A run resolves the pins inside reviewed items where their blob is, in the content version
-and the library versions it pins (`SearchedModules`). This collects what those pins name:
-the Workflow, its sub-workflows and steps as flattening resolves them, and every exact
+and the library versions it pins (`SearchedModules`). `flatten_in` gives the Workflow's
+steps as one sequence, resolved there. `run_versions` collects what those pins name: the
+Workflow, its sub-workflows and steps as flattening resolves them, and every exact
 version their definitions pin in structured fields (`structured_references`), transitively,
 each only if it resolves there. References a caller names pass the reference scope instead
 (`ProjectLibraryService.may_reference`). Synchronous, for worker threads.
@@ -14,10 +15,12 @@ from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.definition_references import structured_references
+from dmw.content.process.flattening import flatten_workflow
 from dmw.content.project.project_repository import item_version_from
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
+    from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.flattening import FlatWorkflow
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.services.process.project_libraries import SearchedModules
@@ -25,6 +28,21 @@ if TYPE_CHECKING:
 MAXIMUM_RUN_VERSIONS: Final = 10_000
 """Item versions one Workflow's pins name at most; a larger closure is a stored-content
 problem, so the walk stops there."""
+
+
+def flatten_in(
+    modules: SearchedModules, reference: VersionRef, codec: ItemFileCodec
+) -> FlatWorkflow:
+    """The Workflow's steps as one sequence, its pins found in `modules`."""
+
+    def read(pinned: VersionRef) -> ProcessContent | None:
+        # A library that cannot be searched fails the run with its own cause.
+        item_version = item_version_from(modules.read_blob, pinned, codec)
+        return item_version.content if isinstance(item_version, ProcessItemVersion) else None
+
+    return flatten_workflow(
+        reference, read, maximum_depth=codec.definition_limits.maximum_workflow_depth
+    )
 
 
 def run_versions(

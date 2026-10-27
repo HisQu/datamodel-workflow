@@ -20,37 +20,47 @@ interface CorpusTargetFieldsProps {
   onChange: (draft: CorpusTargetDraft) => void;
   corpora: readonly CorpusSummary[];
   segmentationInvalid: boolean;
-  /** A JSON Lines import may re-segment an existing corpus; imports through a source may not. */
-  allowReplaceSegmentation: boolean;
+  /**
+   * Only a JSON Lines import is cut by a segmentation given here, and may re-segment an
+   * existing corpus. Imports through a source take the converter's segments, which follow
+   * what the import Workflow reads (F16).
+   */
+  jsonLines: boolean;
 }
 
-/** The corpus an import goes into: an existing one, or a new one with its name and segmentation. */
-export default function CorpusTargetFields({ draft, onChange, corpora, segmentationInvalid, allowReplaceSegmentation }: CorpusTargetFieldsProps) {
+/**
+ * The corpus an import goes into: an existing one, or a new one by its name, and for JSON
+ * Lines its segmentation. While the project has no corpus there is nothing to choose: the
+ * name alone (F16).
+ */
+export default function CorpusTargetFields({ draft, onChange, corpora, segmentationInvalid, jsonLines }: CorpusTargetFieldsProps) {
   const { t } = useTranslation();
   const corpus = corpora.find((candidate) => candidate.corpusId === draft.corpusId) ?? null;
   return (
     <div className="space-y-3">
-      <Field label={t("sources.import.corpus")}>
-        {(control) => (
-          <select {...control} className={FORM_SELECT_CLASS} value={draft.corpusId}
-            onChange={(event) => { onChange({ ...draft, corpusId: event.target.value, replaceSegmentation: false }); }}>
-            {corpora.map((candidate) => <option key={candidate.corpusId} value={candidate.corpusId}>{candidate.name}</option>)}
-            <option value={NEW_CORPUS}>{t("sources.import.newCorpus")}</option>
-          </select>
-        )}
-      </Field>
+      {corpora.length === 0 ? null : (
+        <Field label={t("sources.import.corpus")}>
+          {(control) => (
+            <select {...control} className={FORM_SELECT_CLASS} value={draft.corpusId}
+              onChange={(event) => { onChange({ ...draft, corpusId: event.target.value, replaceSegmentation: false }); }}>
+              {corpora.map((candidate) => <option key={candidate.corpusId} value={candidate.corpusId}>{candidate.name}</option>)}
+              <option value={NEW_CORPUS}>{t("sources.import.newCorpus")}</option>
+            </select>
+          )}
+        </Field>
+      )}
       {corpus === null ? (
-        <Field label={t("sources.import.newCorpusName")}>
+        <Field label={t(corpora.length === 0 ? "sources.import.corpusName" : "sources.import.newCorpusName")}>
           {(control) => <input {...control} className={FORM_CONTROL_CLASS} value={draft.newName} required onChange={(event) => { onChange({ ...draft, newName: event.target.value }); }} />}
         </Field>
-      ) : allowReplaceSegmentation ? (
+      ) : jsonLines ? (
         <OptionLabel>
           <input type="checkbox" className="app-checkbox" checked={draft.replaceSegmentation}
             onChange={(event) => { onChange({ ...draft, replaceSegmentation: event.target.checked, segmentationText: event.target.checked ? segmentationText(corpus.segmentation) : draft.segmentationText }); }} />
           {t("sources.import.replaceSegmentation")}
         </OptionLabel>
       ) : null}
-      {corpus === null || draft.replaceSegmentation ? (
+      {jsonLines && (corpus === null || draft.replaceSegmentation) ? (
         <SegmentationEditor text={draft.segmentationText} invalid={segmentationInvalid} onChange={(text) => { onChange({ ...draft, segmentationText: text }); }} />
       ) : null}
     </div>

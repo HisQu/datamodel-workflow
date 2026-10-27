@@ -2,10 +2,12 @@
   "content": {
     "libraries": {},
     "module": "library",
-    "roles": {}
+    "roles": {},
+    "starters": {"segmentation_rules": "01a17ad1-2147-702e-a8c0-f15bf4b9616f"},
+    "workflows": ["01a17af9-081d-72ed-bd7f-bcf87be71537"]
   },
   "derived_from": [],
-  "description": "Declares this project a library whose items read project data only by role.",
+  "description": "Declares this project a library whose items read project data only by role, and what a new project starts with.",
   "format": "dmw-artifact/1",
   "item_id": "01a159cd-064c-7528-8e57-b566652ff468",
   "media_type": "application/json",

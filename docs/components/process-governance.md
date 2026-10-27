@@ -789,6 +789,33 @@ brings (R-2); a library marker in the web app's Workflow picker and item pages; 
 proposals (GW-8); `role_unbound` as an error code of its own. Pins from a project's own items
 into a library were added on 2026-10-26 (the "Definition checks" row above).
 
+## As built: new projects pin libraries (F16, 2026-10-27)
+
+Built provisionally, awaiting acceptance: the default decides what a new project runs.
+
+- **Module A** holds the list (accounts.md ST-1, `new_project_libraries`) and admits the
+  pins as the administrator who chose them. `just seed-library` adds the DMW library
+  (`dmw-seed-processes --pin-into-new-projects`). A project made by a seed says
+  `pin_new_project_libraries: false`: the seed brings its own bindings.
+- **Module B** (`services/process/project_starts.py`) writes the new project's first
+  content as one commit on `main`, on the creator's behalf, as its workspace is made: the
+  bindings pinning each library at its latest version, and a copy of each **starter** the
+  library names. It is not a change set, since nothing exists yet to review; the edits are
+  planned, checked and pin-admitted as a change set's are. If it fails, the project
+  stands without content, as before. An older project without content gains the same
+  later (`POST /projects/{id}/content/new-project-libraries`, `propose_change`, the import
+  dialog's "Add the DMW library"); one with content changes its pins by change set.
+- **Starters** (`dmw-bindings/1`, optional `starters: {role: item}`, a library's only): for
+  a role its items read, the library's own artifact a new project starts from. The copy is
+  the project's own item, `derived_from` the library item version, bound to the role, and
+  changes by change set like any item. PS-4 and this section's "a library binds no roles"
+  hold: a starter is no binding. A project that pins a library later binds its own items.
+  The DMW library offers "Segmentation rules" for `segmentation_rules`, which "Ingest text
+  documents" reads (`server/seed/library/README.md`).
+- Tests: `tests/api/test_new_project_libraries.py` (a member who cannot read the library
+  creates a project that pins it, with the starter copied and bound; a seeded project
+  starts empty).
+
 ## Carry-over
 
 None. v1 had no process model of its own; its workflow is evidence of intent only

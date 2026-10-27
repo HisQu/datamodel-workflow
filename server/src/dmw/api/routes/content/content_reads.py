@@ -73,6 +73,10 @@ class WorkflowListingEntryBody(_Body):
         description="A step reads the Thread's bound source version: the Workflow can "
         "update a corpus from a hosted source."
     )
+    runs_in_project: bool = Field(
+        description="The project runs it: one of its own, or a library Workflow its bindings "
+        "name. Pickers offer these first."
+    )
 
 
 class WorkflowListingBody(_Body):
@@ -90,6 +94,7 @@ class WorkflowListingBody(_Body):
                     description=entry.description,
                     step_count=entry.step_count,
                     reads_source_version=entry.reads_source_version,
+                    runs_in_project=entry.runs_in_project,
                 )
                 for entry in listing.workflows
             ],

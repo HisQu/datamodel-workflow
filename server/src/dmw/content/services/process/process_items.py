@@ -21,16 +21,15 @@ from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.artifacts import ArtifactContent, ArtifactMediaType
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
 from dmw.content.process.definition_files import parse_definition
-from dmw.content.process.flattening import flatten_workflow
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skill_rendering import BundledToolSummary, render_skill
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
-from dmw.content.process.steps import StepContent, reads_source_version
+from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.project.project_repository import item_version_from, list_item_files
+from dmw.content.project.project_repository import list_item_files
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.item_resolution import ItemResolution
@@ -41,13 +40,17 @@ from dmw.content.services.process.process_repository import (
 )
 from dmw.content.services.process.project_libraries import (
     ProjectLibraryService,
-    SearchedModules,
     bindings_at,
     searched_modules,
     searched_modules_with,
 )
-from dmw.content.services.process.run_versions import run_versions
+from dmw.content.services.process.run_versions import flatten_in, run_versions
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
+from dmw.content.services.process.workflow_listing import (
+    WorkflowListing,
+    WorkflowListingEntry,
+    workflow_entries,
+)
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
@@ -76,27 +79,6 @@ class ItemReview:
 
     author: UserId
     reviewers: tuple[UserId, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class WorkflowListingEntry:
-    reference: VersionRef
-    name: str
-    description: str
-    step_count: int
-    library: ProjectId | None = None
-    """The library project the Workflow comes from; `None` for the project's own (PG-5)."""
-    reads_source_version: bool = False
-    """A step reads the bound source version: the Workflow can update a corpus from a
-    hosted source (content.md D-18)."""
-
-
-@dataclass(frozen=True, slots=True)
-class WorkflowListing:
-    """The Workflows of one model version, in creation order: a project's library."""
-
-    version: CollectionVersionRef
-    workflows: tuple[WorkflowListingEntry, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,7 +201,9 @@ class ProcessItemService(ItemResolution):
         cannot be searched."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         return await in_worker_thread(
-            lambda: _flatten_in(self._context, searched_modules(self._context, version), reference)
+            lambda: flatten_in(
+                searched_modules(self._context, version), reference, self._context.item_files
+            )
         )
 
     async def run_versions(
@@ -232,7 +216,7 @@ class ProcessItemService(ItemResolution):
 
         def collect() -> frozenset[VersionRef]:
             modules = searched_modules(self._context, version)
-            flat = _flatten_in(self._context, modules, workflow)
+            flat = flatten_in(modules, workflow, self._context.item_files)
             return run_versions(flat, modules, self._context.item_files)
 
         return await in_worker_thread(collect)
@@ -376,6 +360,8 @@ class ProcessItemService(ItemResolution):
         needle = text_filter.casefold().strip() if text_filter else ""
         libraries = await self._libraries.library_versions(version)
         modules = ((version, None), *((pin.version, pin.project_id) for pin in libraries))
+        own_bindings = await self._libraries.bindings(version)
+        named = frozenset(() if own_bindings is None else own_bindings.bindings.workflows)
 
         def read_listing() -> WorkflowListing:
             # Pins resolve as a run at this version resolves them, library Workflows too.
@@ -383,7 +369,14 @@ class ProcessItemService(ItemResolution):
             entries: list[WorkflowListingEntry] = []
             for module_version, library in modules:
                 entries.extend(
-                    _workflow_entries(self._context, searched, module_version, library, needle)
+                    workflow_entries(
+                        self._context,
+                        searched,
+                        module_version,
+                        library,
+                        needle=needle,
+                        named=named,
+                    )
                 )
             return WorkflowListing(version=version, workflows=tuple(entries))
 
@@ -416,66 +409,6 @@ class ProcessItemService(ItemResolution):
         if not isinstance(item_version, ProcessItemVersion) or item_version.kind is not kind:
             raise _wrong_kind(reference, kind)
         return item_version.content
-
-
-def _workflow_entries(
-    context: ContentContext,
-    searched: SearchedModules,
-    version: CollectionVersionRef,
-    library: ProjectId | None,
-    needle: str,
-) -> list[WorkflowListingEntry]:
-    """The Workflows of one module version whose name or description holds `needle`."""
-    store = context.open_store(version.collection_id)
-    entries: list[WorkflowListingEntry] = []
-    for item_file in list_item_files(store, version.commit):
-        if item_file.location.kind is not ProjectItemKind.WORKFLOW:
-            continue
-        workflow = parse_definition(required_blob(store, item_file.file.blob)).content
-        if not isinstance(workflow, WorkflowContent):
-            continue
-        if needle and needle not in f"{workflow.name}\n{workflow.description}".casefold():
-            continue
-        reference = VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
-        entries.append(
-            WorkflowListingEntry(
-                reference=reference,
-                name=workflow.name,
-                description=workflow.description,
-                step_count=len(workflow.steps),
-                library=library,
-                reads_source_version=_reads_source_version(context, searched, reference),
-            )
-        )
-    return entries
-
-
-def _flatten_in(
-    context: ContentContext, searched: SearchedModules, reference: VersionRef
-) -> FlatWorkflow:
-    """The Workflow's steps as one sequence, its pins found in `searched`."""
-    codec = context.item_files
-
-    def read(pinned: VersionRef) -> ProcessContent | None:
-        # A library that cannot be searched fails the run with its own cause.
-        item_version = item_version_from(searched.read_blob, pinned, codec)
-        return item_version.content if isinstance(item_version, ProcessItemVersion) else None
-
-    return flatten_workflow(
-        reference, read, maximum_depth=codec.definition_limits.maximum_workflow_depth
-    )
-
-
-def _reads_source_version(
-    context: ContentContext, searched: SearchedModules, reference: VersionRef
-) -> bool:
-    """Whether a step of the flattened Workflow, sub-workflows included, reads the bound
-    source version; `False` for a Workflow whose pins do not resolve."""
-    try:
-        plan = _flatten_in(context, searched, reference)
-    except DmwError:
-        return False
-    return any(reads_source_version(step.definition) for step in plan.steps)
 
 
 def _artifact_text(artifact: ArtifactContent) -> str:

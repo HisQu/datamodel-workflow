@@ -2,15 +2,17 @@
 every seed.
 
 The library holds only generic process items, the base process shapes and questions, and
-bindings that declare it a library; its items read project data only by role and pin each
-other exactly; its files are canonical and pinned; its history replays the versions
-saved runs name. The library's process shapes find no violation in any seed's process
-graph, a project's checked together with the library it pins (process-governance.md A3,
-PS-1 to PS-12), so every seed can pin the library.
+bindings that declare it a library and name the starters a new project copies; its items
+read project data only by role and pin each other exactly; its files are canonical and
+pinned; its history replays the versions saved runs name. The library's process shapes
+find no violation in any seed's process graph, a project's checked together with the
+library it pins (process-governance.md A3, PS-1 to PS-12), so every seed can pin the
+library.
 """
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +22,7 @@ import pytest
 
 from dmw.content.domain.project_items import ProcessItemVersion
 from dmw.content.process.bindings import ModuleKind, ProjectBindings
+from dmw.content.process.definition_values import RoleItemSelector
 from dmw.content.process.graph.item_classes import PROCESS_ITEM_KINDS
 from dmw.content.process.graph.process_graph import (
     LibraryGraphInput,
@@ -49,11 +52,17 @@ from tests.content.conftest import settings_for
 from tests.seed.annual_reports_files import loaded_items
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from dmw.content.process.definition_values import ItemSelector
     from tests.seed.seed_files import SeedItem
 
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 LIBRARY: Final = SEEDS / "library"
 SHAPES: Final = LIBRARY / "items" / "shapes" / "dmw-process-shapes.ttl"
+CONVERTER_RULES: Final = (
+    SEEDS.parents[1] / "tools" / "text-corpus" / "dmw_text_corpus" / "default_rules.json"
+)
 GENERIC_KINDS: Final = frozenset(
     {
         ProjectItemKind.WORKFLOW,
@@ -82,41 +91,79 @@ def _library_items() -> tuple[SeedItem, ...]:
     return loaded_items(LIBRARY / "items")
 
 
-def test_the_library_holds_generic_items_and_declares_itself_a_library() -> None:
-    items = _library_items()
-    seed = read_process_seed(LIBRARY)
-
-    assert {item.kind for item in items} <= GENERIC_KINDS
-    bindings = [
+def _library_bindings(items: tuple[SeedItem, ...]) -> list[ProjectBindings]:
+    return [
         ProjectBindings.model_validate(item.version.content.content)
         for item in items
         if isinstance(item.version, ProcessItemVersion)
         and isinstance(item.version.content, ArtifactContent)
         and item.version.content.schema_name == BINDINGS_SCHEMA
     ]
-    assert [binding.module for binding in bindings] == [ModuleKind.LIBRARY]
-    assert seed.history, "the versions saved runs of other projects name"
 
 
-def test_library_items_read_project_data_only_by_role() -> None:
-    floating: list[str] = []
-    for item in _library_items():
-        if not isinstance(item.version, ProcessItemVersion):
-            continue
-        content = item.version.content
-        if isinstance(content, StepContent):
+def _step_item_selectors(items: tuple[SeedItem, ...]) -> Iterator[tuple[str, ItemSelector]]:
+    """Each item selector of a step's inputs and placeholders, after `<file>: <name>`."""
+    for item in items:
+        if isinstance(item.version, ProcessItemVersion) and isinstance(
+            content := item.version.content, StepContent
+        ):
             sources = {
                 **getattr(content.definition, "placeholders", {}),
                 **getattr(content.definition, "inputs", {}),
             }
-            floating.extend(
-                f"{item.path.name}: {name}"
-                for name, source in sources.items()
-                if isinstance(source, SelectorSource)
-                for named in item_selectors_of(source.selector)
-                if isinstance(named, FloatingItemSelector)
-            )
-        elif isinstance(content, SkillContent):
+            for name, source in sources.items():
+                if isinstance(source, SelectorSource):
+                    for named in item_selectors_of(source.selector):
+                        yield f"{item.path.name}: {name}", named
+
+
+def test_the_library_holds_generic_items_and_declares_itself_a_library() -> None:
+    items = _library_items()
+    seed = read_process_seed(LIBRARY)
+
+    assert {item.kind for item in items} <= GENERIC_KINDS
+    assert [binding.module for binding in _library_bindings(items)] == [ModuleKind.LIBRARY]
+    assert seed.history, "the versions saved runs of other projects name"
+
+
+def test_each_starter_is_a_library_artifact_for_a_role_its_steps_read() -> None:
+    # Spec: F16, ADR-0021: a project created with the library pinned copies each starter and
+    # binds the role to the copy, so "Ingest text documents" runs on its first click.
+    items = _library_items()
+    (bindings,) = _library_bindings(items)
+    artifacts = {
+        str(item.version.reference.item_id): item.version.content
+        for item in items
+        if isinstance(item.version, ProcessItemVersion)
+        and isinstance(item.version.content, ArtifactContent)
+    }
+    roles_read = {
+        named.role
+        for _, named in _step_item_selectors(items)
+        if isinstance(named, RoleItemSelector)
+    }
+
+    assert set(bindings.starters) == {"segmentation_rules"}
+    assert set(bindings.starters) <= roles_read
+    for target in bindings.starters.values():
+        assert str(target) in artifacts
+    rules = artifacts[str(bindings.starters["segmentation_rules"])]
+    assert rules.schema_name == "dmw-text-segmentation/1"
+    assert rules.content == json.loads(CONVERTER_RULES.read_text(encoding="utf-8"))
+
+
+def test_library_items_read_project_data_only_by_role() -> None:
+    items = _library_items()
+    floating = [
+        shown
+        for shown, named in _step_item_selectors(items)
+        if isinstance(named, FloatingItemSelector)
+    ]
+    for item in items:
+        if not isinstance(item.version, ProcessItemVersion):
+            continue
+        content = item.version.content
+        if isinstance(content, SkillContent):
             floating.extend(
                 f"{item.path.name}: {bundled.path}"
                 for bundled in content.files

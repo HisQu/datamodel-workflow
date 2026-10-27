@@ -928,11 +928,12 @@ being one example. As built, without a server change:
   Microsoft markitdown was evaluated and not used: it requires magika with onnxruntime
   (168 MB installed against 23 MB) and joins PDF pages. No row in the carry-over matrix,
   which records v1 sources only.
-- **As a process:** the seed `server/seed/text-corpus` has the Workflow "Ingest text
-  documents" (a reviewed tool converts the files of the bound source version, staged for
+- **As a process:** the DMW library has the Workflow "Ingest text documents" (moved from
+  the seed `server/seed/text-corpus` on 27 Oct, F16, so every new project has it; a
+  reviewed tool converts the files of the bound source version, staged for
   the run (D-18; until 26 Oct it read a folder of the host's workspace); a participant
-  checks the findings; a curator merges) and a generic "Annotate a document".
-  Walkthrough: [docs/demo/mvp2/own-corpus.md](../demo/mvp2/own-corpus.md).
+  checks the findings; a curator merges). The seed keeps a generic "Annotate a document"
+  and pins the library. Walkthrough: [docs/demo/mvp2/own-corpus.md](../demo/mvp2/own-corpus.md).
 
 ## As built: segment subjects and annotation offsets (2026-10-20)
 

@@ -35,10 +35,9 @@ from dmw.content.services.process.process_items import (
     ItemReview,
     ProcessItemService,
     StoredCapabilityOverrides,
-    WorkflowListing,
-    WorkflowListingEntry,
 )
 from dmw.content.services.process.process_lifecycles import RunScope
+from dmw.content.services.process.workflow_listing import WorkflowListing, WorkflowListingEntry
 from dmw.content.services.project.item_usage import (
     ItemUsageReport,
     ItemUsageService,
