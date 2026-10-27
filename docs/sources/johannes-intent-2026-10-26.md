@@ -951,3 +951,14 @@ On the assessment's "how you could have saved time" table (GTA for provider loop
 ## Constant memory and performance issues (27 Oct, evening)
 
 > If there is constant issues on memopry and performance get sol helpers to investigate and propose a recommendation how to deal with it, remember the design principles from our own introspective and always check that thigns are fixed on the right ownership and abstraction level, and question design code, do dedublicate and not reinvent the wheel every time
+
+
+## The DMW core and bundled agents (27 Oct, evening)
+
+On whether the installation merges by itself only in its own DMW project:
+
+> I am unsure what that means, i would hope that there isa release core for the DMW itself which comeswith the software release/rollout, and the PRs to that DMW are only project specific, while ofc projects can manually post PRs to us, i would leave them to it expandign their own DMW base methodology to their liking
+
+On whether Claude Code and Codex keep coming bundled with the connector:
+
+> We should give the option for choice
