@@ -1,6 +1,6 @@
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
-import { Link, useMatch } from "react-router";
+import { Link, useMatch, useNavigate } from "react-router";
 import type { CorpusSummary } from "../../../api/content/corporaApi";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -9,6 +9,7 @@ import { formatCollectionVersionRef, parseDocumentAddress } from "../../../share
 import CopyReference from "../../../ui/content/CopyReference";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_SECTION_TITLE_CLASS } from "../../../ui/styles/formStyles";
+import { CorpusSearch } from "../../search";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import ShownCorporaChoice from "../corpus/ShownCorporaChoice";
 import { useImportPreparation } from "../import/useImportPreparation";
@@ -20,8 +21,8 @@ import { useDocumentNavigation } from "./useDocumentNavigation";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
- * The Documents sidebar: opening by reference, the corpora it lists, and per shown corpus browsing and
- * its document list. Hidden corpora are not loaded (F20).
+ * The Documents sidebar: opening by reference, DMW's one search over the shown corpora, the corpora it
+ * lists, and per shown corpus browsing and its document list. Hidden corpora are not loaded (F20).
  */
 export default function SourcesSidebar() {
   const { t } = useTranslation();
@@ -30,6 +31,7 @@ export default function SourcesSidebar() {
   const loaded = corpora?.status === "loaded" ? corpora.value : [];
   const shown = loaded.filter((corpus) => !hiddenCorpusIds.has(corpus.corpusId));
   const startImport = useImportPreparation();
+  const navigate = useNavigate();
 
   return (
     <div className="space-y-4 px-3 py-4">
@@ -39,6 +41,13 @@ export default function SourcesSidebar() {
           <Link to={appPaths.projects()} className="app-link underline">{t("sources.sidebar.chooseProject")}</Link>
         </p>
       ) : null}
+      {projects.selectedProjectId === null ? null : (
+        <CorpusSearch
+          projectId={projects.selectedProjectId}
+          excludedCorpusIds={hiddenCorpusIds}
+          onSelectHit={(hit) => { void navigate(appPaths.sourceDocument(hit.document, hit.segmentPath)); }}
+        />
+      )}
       {corpora === null ? null : <LoadStatus state={corpora} loadingLabel={t("common.loading")} onRetry={reloadCorpora} compact />}
       {corpora?.status === "loaded" && selectedCorpus === null ? (
         <p className="app-text-muted px-1 text-xs">{t("sources.sidebar.noCorpus")}</p>

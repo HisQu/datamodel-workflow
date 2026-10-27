@@ -30,6 +30,8 @@ export interface CorpusSearchProps {
   projectId: string;
   /** The host decides where a hit opens: a document pane, a Thread's input list, … */
   onSelectHit: (hit: CorpusSearchHit) => void;
+  /** The corpora the host already left out, as the Documents sidebar's shown corpora (F20); the search then offers no choice of its own. */
+  excludedCorpusIds?: ReadonlySet<string>;
 }
 
 /**
@@ -37,10 +39,11 @@ export interface CorpusSearchProps {
  * search syntax, the corpora to cover, and the documents found with their best segment. It
  * neither routes nor starts work; the host does both through `onSelectHit`.
  */
-export default function CorpusSearch({ projectId, onSelectHit }: CorpusSearchProps) {
+export default function CorpusSearch({ projectId, onSelectHit, excludedCorpusIds }: CorpusSearchProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
-  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  const [ownExcluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  const excluded = excludedCorpusIds ?? ownExcluded;
   const [limit, setLimit] = useState(HITS_PER_STEP);
   const searched = useQueryAfterTypingPause(query);
   const engine = useLoad(readSearchEngine).state;
@@ -62,7 +65,7 @@ export default function CorpusSearch({ projectId, onSelectHit }: CorpusSearchPro
   return (
     <div className="space-y-2">
       <SearchQueryField query={query} onQueryChange={changeQuery} fuzzy={fuzzy} label={t("search.corpora.field")} />
-      {corpusList.length > 1 ? <CorpusChoice corpora={corpusList} excluded={excluded} onExcludedChange={changeExcluded} /> : null}
+      {excludedCorpusIds === undefined && corpusList.length > 1 ? <CorpusChoice corpora={corpusList} excluded={excluded} onExcludedChange={changeExcluded} /> : null}
       {corpora.status === "failed" ? <ErrorNotice error={corpora.error} compact /> : null}
       {scope === null ? <EmptyState size="small">{t("search.corpora.noneTicked")}</EmptyState> : null}
       {results.status === "failed" && isFuzzyRefusal(results.error) ? (
