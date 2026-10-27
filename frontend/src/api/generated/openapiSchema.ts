@@ -29360,6 +29360,10 @@ export interface operations {
         parameters: {
             query?: {
                 content_version?: string | null;
+                /** @description Only pages a Thread of this Workflow version made. */
+                workflow?: string | null;
+                /** @description Only pages of this tool output. */
+                output?: string | null;
                 limit?: number;
             };
             header?: never;

@@ -15,13 +15,11 @@ import { useHerePath, useThreadPreparation } from "../../threads/prepare";
 import { resolveModelVersion, versionName } from "../modelVersions";
 import { useDataModel } from "../page/dataModelContext";
 import RegestFrame from "./RegestFrame";
-
-/** What a Workflow exports when it renders a page (the `html_page` value kind). */
-const PAGE_OUTPUT_KIND = "html_page";
+import { REGEST_PAGE_OUTPUT, regestWorkflowOf } from "./regestWorkflow";
 
 interface RegestsAtVersion {
   readonly page: HtmlPage | null;
-  /** The Workflow that renders the page, found by what it exports; `null` if the project has none. */
+  /** "Render the regests" at this version; `null` if the project's library lacks it. */
   readonly workflow: string | null;
 }
 
@@ -57,10 +55,11 @@ function VersionRegests({ projectId, commit, reference, name }: { projectId: str
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const load = useCallback(async (signal: AbortSignal): Promise<RegestsAtVersion> => {
-    const [pages, listing] = await Promise.all([listHtmlPages(projectId, reference, 1, signal), listWorkflows(projectId, commit, signal)]);
-    const rendering = listing.workflows.filter((workflow) => workflow.outputKinds.includes(PAGE_OUTPUT_KIND));
-    const workflow = [...rendering].sort((left, right) => Number(right.runsInProject) - Number(left.runsInProject))[0];
-    return { page: pages[0] ?? null, workflow: workflow?.reference ?? null };
+    const workflow = regestWorkflowOf((await listWorkflows(projectId, commit, signal)).workflows);
+    if (workflow === null) return { page: null, workflow: null };
+    // Only pages "Render the regests" made at this version: another Workflow's HTML is no regest page.
+    const pages = await listHtmlPages(projectId, { contentVersion: reference, workflow: workflow.reference, output: REGEST_PAGE_OUTPUT }, 1, signal);
+    return { page: pages[0] ?? null, workflow: workflow.reference };
   }, [projectId, commit, reference]);
   const { state, reload } = useLoad(load);
   return (
@@ -73,7 +72,7 @@ function VersionRegests({ projectId, commit, reference, name }: { projectId: str
           <AppButton
             variant="secondary"
             size="sm"
-            onClick={() => { preparation.prepare({ kind: "run", projectId, workflow: state.value.workflow, entries: [], returnTo: here }); }}
+            onClick={() => { preparation.prepare({ kind: "run", projectId, workflow: state.value.workflow, entries: [], contentVersion: reference, returnTo: here }); }}
           >
             {t("ontologyViewer.regests.render")}
           </AppButton>

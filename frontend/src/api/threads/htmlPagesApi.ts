@@ -19,11 +19,19 @@ export interface HtmlPage {
   readonly recordedAt: string;
 }
 
-/** The project's pages made at `contentVersion`, newest first. */
-export function listHtmlPages(projectId: string, contentVersion: string, limit: number, signal?: AbortSignal): Promise<readonly HtmlPage[]> {
+/** Which pages to list: those made at a model version, by a Workflow version, as a tool output. */
+export interface HtmlPageFilter {
+  readonly contentVersion: string;
+  /** The Workflow `VersionRef` whose Thread made the page. */
+  readonly workflow: string;
+  readonly output: string;
+}
+
+/** The project's pages that fit `filter`, newest first. */
+export function listHtmlPages(projectId: string, filter: HtmlPageFilter, limit: number, signal?: AbortSignal): Promise<readonly HtmlPage[]> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/projects/${encodeURIComponent(projectId)}/html-pages`, { content_version: contentVersion, limit }),
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/html-pages`, { content_version: filter.contentVersion, workflow: filter.workflow, output: filter.output, limit }),
     signal,
     decodeResponse: (value) => readArray(value, "HTML pages", decodeHtmlPage),
   });

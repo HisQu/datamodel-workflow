@@ -32967,6 +32967,34 @@
             }
           },
           {
+            "description": "Only pages a Thread of this Workflow version made.",
+            "in": "query",
+            "name": "workflow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 200, "minLength": 3, "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only pages a Thread of this Workflow version made.",
+              "title": "Workflow"
+            }
+          },
+          {
+            "description": "Only pages of this tool output.",
+            "in": "query",
+            "name": "output",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 100, "minLength": 1, "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only pages of this tool output.",
+              "title": "Output"
+            }
+          },
+          {
             "in": "query",
             "name": "limit",
             "required": false,

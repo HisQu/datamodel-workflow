@@ -171,13 +171,23 @@ class ThreadReads:
         return listed
 
     async def html_pages(
-        self, project_id: ProjectId, *, content_version: str | None, limit: int
+        self,
+        project_id: ProjectId,
+        *,
+        content_version: str | None,
+        workflow: str | None = None,
+        output: str | None = None,
+        limit: int,
     ) -> list[HtmlPageListing]:
-        """The project's rendered pages, newest first; with `content_version`, only those
-        made at that model version."""
+        """The project's rendered pages, newest first; only those made at `content_version`,
+        by the Workflow version `workflow` and as its tool output `output`, for each given."""
         page = min(max(limit, 1), self._context.policy.maximum_entries_per_page)
         return await self._context.storage.html_pages.newest(
-            project_id, content_version=content_version, limit=page
+            project_id,
+            content_version=content_version,
+            workflow=workflow,
+            output=output,
+            limit=page,
         )
 
     async def html_page(self, thread_id: ThreadId, entry_number: int) -> KeptHtmlPage:

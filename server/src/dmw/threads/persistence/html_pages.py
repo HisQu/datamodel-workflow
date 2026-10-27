@@ -151,12 +151,21 @@ class HtmlPageRepository:
         return await self._collection.insert_one(StoredHtmlPage.of(page).to_document())
 
     async def newest(
-        self, project_id: ProjectId, *, content_version: str | None, limit: int
+        self,
+        project_id: ProjectId,
+        *,
+        content_version: str | None,
+        workflow: str | None = None,
+        output: str | None = None,
+        limit: int,
     ) -> list[HtmlPageListing]:
-        """The project's pages, newest first; with `content_version`, those made at it."""
-        query: dict[str, object] = {"project_id": project_id.value}
-        if content_version is not None:
-            query["content_version"] = content_version
+        """The project's pages, newest first; each filter given keeps only the pages recorded
+        with that model version, Workflow version or output."""
+        filters = {"content_version": content_version, "workflow": workflow, "output": output}
+        query: dict[str, object] = {
+            "project_id": project_id.value,
+            **{field: value for field, value in filters.items() if value is not None},
+        }
         found = await self._collection.find_many(
             query,
             sort=(("recorded_at", SortDirection.DESCENDING), ("_id", SortDirection.DESCENDING)),

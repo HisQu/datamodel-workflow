@@ -212,6 +212,34 @@ async def test_a_rendered_page_is_kept_and_listed_at_the_model_version(world: Wo
     assert other == [], "listed only at the model version the turn read"
 
 
+async def test_pages_are_listed_by_the_workflow_and_output_that_made_them(world: World) -> None:
+    """A page belongs to the view of the Workflow that made it: another Workflow's HTML page at
+    the same model version is not this one's (the Regests tab, review R3)."""
+    world.knowledge.accepted = ACCEPTED
+    pipeline, version = await _page_workflow(world)
+    loaded = await _start(world, pipeline, version)
+    await _run_as_the_connector(world, loaded, PAGE.encode())
+    reads = world.threads.reads
+
+    (mine,) = await reads.html_pages(
+        world.project_id, content_version=str(version), workflow=pipeline, output="page", limit=1
+    )
+    assert mine.thread_id == loaded.thread.thread_id
+    other_workflow = f"{pipeline.split('@')[0]}@{'0' * 40}"
+    assert (
+        await reads.html_pages(
+            world.project_id, content_version=str(version), workflow=other_workflow, limit=1
+        )
+        == []
+    )
+    assert (
+        await reads.html_pages(
+            world.project_id, content_version=str(version), output="report", limit=1
+        )
+        == []
+    )
+
+
 async def test_a_page_that_is_not_utf8_fails_the_turn_and_keeps_nothing(world: World) -> None:
     world.knowledge.accepted = ACCEPTED
     pipeline, version = await _page_workflow(world)

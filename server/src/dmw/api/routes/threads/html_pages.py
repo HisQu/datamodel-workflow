@@ -65,16 +65,28 @@ class HtmlPageBody(BaseModel):
     summary="The HTML pages the project's tool turns rendered, newest first",
     responses=THREAD_RESPONSES,
 )
-async def list_html_pages(
+async def list_html_pages(  # noqa: PLR0913, PLR0917 - path, three filters, page size, caller
     project_id: str,
     caller: Caller,
     content_version: Annotated[str | None, Query(min_length=3, max_length=200)] = None,
+    workflow: Annotated[
+        str | None,
+        Query(
+            min_length=3,
+            max_length=200,
+            description="Only pages a Thread of this Workflow version made.",
+        ),
+    ] = None,
+    output: Annotated[
+        str | None,
+        Query(min_length=1, max_length=100, description="Only pages of this tool output."),
+    ] = None,
     limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE,
 ) -> list[HtmlPageBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     listings = await caller.threads.reads.html_pages(
-        project, content_version=content_version, limit=limit
+        project, content_version=content_version, workflow=workflow, output=output, limit=limit
     )
     return [HtmlPageBody.of(listing) for listing in listings]
 
