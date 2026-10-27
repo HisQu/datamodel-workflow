@@ -35,14 +35,17 @@ from dmw.content.process.catalogue import (
     ToolResource,
 )
 from dmw.content.process.datatypes.base_types import BaseType
-from dmw.content.process.datatypes.type_model import TypeModel, core_types
+from dmw.content.process.datatypes.type_model import (
+    TypeLineage,
+    TypeModel,
+    core_types,
+)
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
     DisabledReason,
     PreparedInput,
     ValueSource,
-    picked_reference,
     value_fits,
     workflow_defaults_at,
 )
@@ -55,6 +58,10 @@ from dmw.content.process.declarations.input_sources import (
     as_destinations,
     at_step,
     step_values,
+)
+from dmw.content.process.declarations.item_references import (
+    listed_references,
+    picked_reference,
 )
 from dmw.content.process.declarations.model import (
     InputDeclaration,
@@ -357,6 +364,7 @@ __all__ = [
     "ToolRuntime",
     "ToolStepDefinition",
     "ToolStepLimits",
+    "TypeLineage",
     "TypeModel",
     "TypeRef",
     "UploadedFile",
@@ -377,6 +385,7 @@ __all__ = [
     "core_types",
     "dmw_vocabulary_summaries",
     "input_target",
+    "listed_references",
     "parameter_value_problem",
     "parse_tool_reference",
     "picked_reference",

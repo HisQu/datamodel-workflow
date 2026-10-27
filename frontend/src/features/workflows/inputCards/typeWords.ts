@@ -19,13 +19,13 @@ export function kindsText(kinds: readonly ValueKind[], t: TFunction): string {
 
 /**
  * Data types in words (ADR-0032 D1): a core type by its word, a project's type by its
- * class name; "several …" where it takes or gives many.
+ * class name in words; "several …" where it takes or gives many.
  */
 export function typesText(types: readonly DataTypeRef[], t: TFunction): string {
   return unionText(
     types.map((reference) => {
       const name = reference.type.slice(Math.max(reference.type.lastIndexOf("#"), reference.type.lastIndexOf("/")) + 1);
-      const word = reference.type.startsWith(PROCESS_NAMESPACE) ? t(`workflows.node.dataTypes.${name}`, { defaultValue: spaced(name) }) : spaced(name);
+      const word = reference.type.startsWith(PROCESS_NAMESPACE) ? t(`workflows.node.dataTypes.${name}`, { defaultValue: spaced(name) }) : className(name);
       return reference.many ? t("workflows.node.port.many", { type: word }) : word;
     }),
     t,
@@ -44,6 +44,13 @@ function unionText(words: readonly string[], t: TFunction): string {
 export function itemTypeText({ kind, many }: SourceItemKind, t: TFunction): string {
   const word = t(`reviews.kinds.${kind}`, { defaultValue: spaced(kind) });
   return many ? t("workflows.node.port.many", { type: word }) : word;
+}
+
+/** A project's class by its local name: `AnnualReport` → "Annual report", `review_comment` → "Review comment". */
+function className(name: string): string {
+  const words = spaced(name).replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+  const [first = "", ...rest] = words.split(" ");
+  return [first, ...rest.map((word) => (/^[A-Z][a-z]/.test(word) ? word.toLowerCase() : word))].join(" ");
 }
 
 /** `review_comment` → "review comment". */

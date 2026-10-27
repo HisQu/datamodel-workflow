@@ -47,6 +47,7 @@ from dmw.content.services.process.process_items import ProcessItemService
 from dmw.content.services.process.process_lifecycles import ProcessLifecycleService
 from dmw.content.services.process.project_libraries import ProjectLibraryService
 from dmw.content.services.process.project_starts import ProjectStartService
+from dmw.content.services.process.type_contracts import TypeContractService
 from dmw.content.services.project.item_usage import ItemUsageService
 from dmw.content.services.project.ontology import OntologyService
 from dmw.content.services.project.project_content import ProjectContentService
@@ -107,6 +108,8 @@ class ContentModule:
     process_items: ProcessItemService
     process_contracts: ProcessContractService
     """What steps and Workflows take and give, and which fit (ADR-0032 D7)."""
+    type_contracts: TypeContractService
+    """One data type as a pinned closure has it (ADR-0032 D9)."""
     process_discovery: ProcessDiscoveryService
     process_graphs: ProcessGraphService
     process_lifecycles: ProcessLifecycleService
@@ -358,6 +361,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
     source_connections = SourceConnectionService(hosting, seed_baseline=seed_sources.baseline)
     corpus_change_sets.on_source_imported(source_connections.imported_into)
+    process_contracts = ProcessContractService(context, project_libraries)
     return ContentModule(
         review_history=ReviewHistoryService(context, project_change_sets),
         version_labels=version_labels,
@@ -371,7 +375,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_content=project_content,
         project_change_sets=project_change_sets,
         process_items=process_items,
-        process_contracts=ProcessContractService(context, project_libraries),
+        process_contracts=process_contracts,
+        type_contracts=TypeContractService(context, process_contracts),
         process_discovery=ProcessDiscoveryService(context),
         process_graphs=ProcessGraphService(context),
         process_lifecycles=ProcessLifecycleService(context, project_content, process_items),

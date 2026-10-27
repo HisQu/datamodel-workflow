@@ -155,7 +155,8 @@ class ReadDmwTerm(TypedTool[ReadDmwTermInput]):
     name: ClassVar[str] = "read_dmw_term"
     description: ClassVar[str] = (
         "Read one term of DMW's own vocabularies (dmwp:, dmwt:) by IRI, with its parents, "
-        "children, siblings and the properties that use it."
+        "children, siblings and the properties that use it. The core only: for a project's "
+        "or library's type, or a type as this Thread's pinned closure has it, read_data_type."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT
     call_line: ClassVar[CallLine | None] = CallLine(

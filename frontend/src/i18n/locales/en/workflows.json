@@ -341,7 +341,11 @@
     "new": "Make something new",
     "newHint": "A step, skill, artifact or label list opens its form; a Workflow, prompt or tool is written with the agent. Each is proposed in a change set for review."
   },
-  "inputCard": {"edit": "Edit", "version": "Version {{version}}"},
+  "inputCard": {
+    "edit": "Edit",
+    "shownAs": "Shown as {{view}}; only {{type}} fits",
+    "version": "Version {{version}}"
+  },
   "layout": {
     "help": {
       "horizontal": "The main line left to right, its inputs above it",

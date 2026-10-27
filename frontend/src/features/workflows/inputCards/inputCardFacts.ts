@@ -7,6 +7,8 @@ import { sourceItemKind } from "../model/graphSources";
 import type { SourceGraphNode } from "../model/workflowGraph";
 import type { ItemFacts, ItemOrigin } from "./itemFacts";
 import { itemTypeText, typesText } from "./typeWords";
+import { lineageOf } from "../../../api/content/typeLineage";
+import { resolvePresentation } from "../presentation/resolvePresentation";
 
 /**
  * One input card's facts (F61, F56), built here once for both places that show inputs: the
@@ -25,6 +27,11 @@ export interface InputCardFacts {
   readonly origin: string | null;
   /** The item Edit opens the edit Thread on; `null`: no Edit. */
   readonly edit: ItemAtVersion | null;
+  /**
+   * "Shown as Document; only Annual report fits": a type without a view of its own is shown
+   * with its nearest ancestor's (ADR-0032 D8), and still accepts only itself; `null` otherwise.
+   */
+  readonly shownAs?: string | null;
 }
 
 /** A source in the graph's input band, with the item Edit opens (`editTarget`). */
@@ -37,14 +44,27 @@ export function sourceCardFacts(node: SourceGraphNode, title: string, t: TFuncti
  * the graph shows a source (its class, version, origin and Edit); else its declared types.
  */
 export function plannedCardFacts(input: PlannedInput, item: ItemFacts | null, t: TFunction): InputCardFacts {
-  if (item === null) return { type: typesText(input.accepts, t), version: null, origin: null, edit: null };
+  const shownAs = shownAsText(input, t);
+  if (item === null) return { type: typesText(input.accepts, t), version: null, origin: null, edit: null, shownAs };
   const kind = ITEM_KINDS.find((candidate) => candidate === item.kind);
   return {
     type: itemTypeText({ kind: item.kind, many: false }, t),
     version: item.version,
     origin: originOf(item.origin, t),
     edit: kind === undefined ? null : { itemKind: kind, name: item.name, reference: item.reference },
+    shownAs,
   };
+}
+
+/** Which ancestor's view shows the input's first type, where it has none of its own. */
+function shownAsText(input: PlannedInput, t: TFunction): string | null {
+  const [first] = input.accepts;
+  if (first === undefined) return null;
+  const operation = input.takesValue && !input.takesItem ? "edit" : "inspect";
+  const resolved = resolvePresentation(lineageOf(first, input.lineages), operation);
+  if (resolved === null || resolved.via === "own") return null;
+  const view = typesText([{ ...first, type: resolved.presentation.target, many: false }], t);
+  return t("workflows.inputCard.shownAs", { view, type: typesText([{ ...first, many: false }], t) });
 }
 
 /** "Version 1.2.0 · Made by hand": the line a card shows under its name; `null` when it knows neither. */

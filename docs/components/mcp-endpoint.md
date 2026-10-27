@@ -139,6 +139,7 @@ input.
 | `read_reference_concept` | `iri`, `vocabulary?` | `content_version`, `vocabularies`, `concept` in full with its neighbourhood, or null | `read_project` |
 | `search_dmw_vocabulary` | `query` (1–500), `vocabularies?` (`dmw-process`, `dmw-terms`), `kinds?`, `offset?`, `limit?` (default 10), `token_budget?` (200–8000, default 1500) | `vocabularies: [{name, version, namespace, terms}]`, `total_matches`, `cards`, `next_offset`, `cut_by_budget` ([DMW vocabularies](#dmw-vocabularies)) | `read_project` |
 | `read_dmw_term` | `iri` | `vocabularies`, `term` in full with its neighbourhood, or null | `read_project` |
+| `read_data_type` | `iri`, `limit?` (1–50, default 20) | `content_version`, `core_vocabularies`, `ontology_modules` read; `iri`, `status` (`usable`, `no_single_base`, `not_a_data_type`, `unknown`), `defined_in`, `term` or null; `base`, `lineage` (the type and each data type it extends, more specific first, with labels); `representation`; `filled_inputs` and `giving_outputs` (step and Workflow ports with every alternative, versions, tool) with totals; `extension` ([Data types](#data-types)) | `read_project` |
 | `search_threads` | `query`, `limit?`, `include_this_thread?` | `hits: [{entry, thread_title, author_label, at, snippet}]` in this project | `read_project` |
 | `read_thread_entries` | `entry` (`ThreadEntryRef`), `before?`, `after?` (0–20) | entries on that entry's path: kind, author label, time, text or summary | `read_project` |
 | `list_skills` | none | the step's `skills: [{name, description, use, skill}]` | `read_project`; only the turn's skills (processes.md P-10) |
@@ -245,6 +246,32 @@ given its DMW parent by search (core-skills.md CSK-3).
   file's SHA-256 (`dmw-process@sha256:…`); `references_read` names both.
 - **Resource.** Both tools read process items' vocabulary (`process_items` in the
   Workflow view's map), and need no binding.
+- **Scope.** `read_dmw_term` reads the server's core vocabulary files only: the core a
+  Thread runs with, since the core is in code (ADR-0029 V-c), but not the project's or its
+  libraries' ontology modules. A project or library type, and any type as a Thread's
+  pinned closure has it, is `read_data_type`'s.
+
+### Data types
+
+`read_data_type` (ADR-0032 D9) is the one bounded read of a data type as the Thread's
+pinned closure has it, for an agent that reuses or extends types (types-tooling R5).
+
+- **Owner.** Module B's `TypeContractService` (`content/services/process/type_contracts.py`)
+  builds the contract from the existing owners: the type model of the content version's
+  pinned closure (`process_contracts.type_model`) for the lineage and base, D7's fit rules
+  for the ports, the step and Workflow listings for the versions, and the vocabulary index
+  for labels and definitions (`read_dmw_term`'s own read for a core term). The tool only
+  carries it.
+- **Pins.** The Thread's `content_version`, with the library versions it pins; every
+  ontology module read is named by its exact `VersionRef`, and the core by its vocabulary
+  version. A library's later version changes nothing for a Thread pinned to an earlier
+  one.
+- **Bounded.** At most `limit` filled inputs and giving outputs, with their totals. Each
+  port keeps its whole list of alternatives, each with its cardinality and facets.
+- **Presentation.** The lineage is also the order the web app tries for a view, the
+  base's last (ADR-0032 D8); which classes have a view is the web app's.
+- **Limit.** The core is the server's build. A Thread does not record the core vocabulary
+  version it started with, so after a server upgrade a running Thread reads the new core.
 
 ### Change sets
 
@@ -288,6 +315,7 @@ An agent reviews a change set, or answers the review of its own, without the rev
 | `propose_change_set` | B `project_change_sets.propose_change_set` and `commit_item_edits`, with `ReplaceItem.expected_version` and a new `PatchRdfItem` edit | the two edit changes |
 | `run_checks` | B `project_change_sets.run_checks` | no |
 | `search_dmw_vocabulary`, `read_dmw_term` | B `search_dmw_vocabularies`, `read_dmw_term` over `dmw_vocabulary_files` (`content/process/graph/dmw_vocabularies.py`) | registered 2026-10-21 |
+| `read_data_type` | B `type_contracts.contract(content version, IRI, limit)` | registered 2026-10-27, provisional (ADR-0032 D9) |
 | `read_change_set`, `resubmit_change_set` | B `project_change_sets`, `reviews.review_view`, `review_marks.units_and_marks`, `candidates.list_candidates`, `discussions.discussion_of`, `project_change_sets.resubmit_change_set`; C `tool_support.change_set_opened_here` | registered 2026-10-21 |
 | `submit_annotations` | B label list read; C `tool_support.record_step_output`, which validates and anchors | in C |
 | `propose_term_candidates` | B `dmw.content.candidates` (curation-ui.md CU-6): candidate proposals for a change set's head, `source: tool_run` or `agent_turn` | registered 2026-10-21 |

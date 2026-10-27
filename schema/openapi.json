@@ -1023,7 +1023,19 @@
             "title": "Destination",
             "type": "string"
           },
+          "item_kinds": {
+            "description": "With `takes_item`: the item kinds whose versions may fill it. A version of a project subtype is checked on the version when the step runs.",
+            "items": {"$ref": "#/components/schemas/ProjectItemKind"},
+            "title": "Item Kinds",
+            "type": "array"
+          },
           "label": {"title": "Label", "type": "string"},
+          "lineages": {
+            "description": "Each accepted type's lineage, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
+            "title": "Lineages",
+            "type": "array"
+          },
           "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "step_key": {
@@ -9004,6 +9016,21 @@
         "title": "LineageBody",
         "type": "object"
       },
+      "LineageClassBody": {
+        "additionalProperties": false,
+        "properties": {
+          "extends": {
+            "description": "Every class it extends, itself left out.",
+            "items": {"type": "string"},
+            "title": "Extends",
+            "type": "array"
+          },
+          "iri": {"title": "Iri", "type": "string"}
+        },
+        "required": ["iri", "extends"],
+        "title": "LineageClassBody",
+        "type": "object"
+      },
       "ListedOpenTurn": {
         "additionalProperties": false,
         "properties": {
@@ -10641,7 +10668,19 @@
             "description": "The step's default; `null` if it has none."
           },
           "description": {"title": "Description", "type": "string"},
+          "item_kinds": {
+            "description": "With `takes_item`: the item kinds whose versions may fill it. A version of a project subtype is checked on the version when the step runs.",
+            "items": {"$ref": "#/components/schemas/ProjectItemKind"},
+            "title": "Item Kinds",
+            "type": "array"
+          },
           "label": {"title": "Label", "type": "string"},
+          "lineages": {
+            "description": "Each accepted type's lineage, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
+            "title": "Lineages",
+            "type": "array"
+          },
           "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "takes_item": {
@@ -10809,6 +10848,12 @@
             "type": "string"
           },
           "label": {"title": "Label", "type": "string"},
+          "lineages": {
+            "description": "Each accepted type's lineage, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
+            "title": "Lineages",
+            "type": "array"
+          },
           "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "value": {
@@ -17825,6 +17870,29 @@
         },
         "required": ["records", "total"],
         "title": "TurnUsage",
+        "type": "object"
+      },
+      "TypeLineageBody": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its most specific base type; `null` when it has none or two.",
+            "title": "Base"
+          },
+          "classes": {
+            "description": "The type and every data type it extends in the pinned closure, more specific before less (ADR-0032 D8): what the web app picks a view by. A view of an ancestor never widens what the input accepts.",
+            "items": {"$ref": "#/components/schemas/LineageClassBody"},
+            "title": "Classes",
+            "type": "array"
+          },
+          "type": {"title": "Type", "type": "string"}
+        },
+        "required": ["type", "base", "classes"],
+        "title": "TypeLineageBody",
         "type": "object"
       },
       "TypeRef": {
