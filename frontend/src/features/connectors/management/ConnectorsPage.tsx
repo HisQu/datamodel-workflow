@@ -4,6 +4,7 @@ import { listConnectors, type ListedConnector } from "../../../api/connectorsApi
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import ExpandableSection from "../../../ui/layout/ExpandableSection";
+import GetTheConnector from "../GetTheConnector";
 import PairCommand from "../PairCommand";
 import ProviderCards from "../providers/ProviderCards";
 import SetUpMyPcButton from "../setup/SetUpMyPcButton";
@@ -28,6 +29,7 @@ export default function ConnectorsPage() {
         <h1 className="app-title text-xl font-semibold">{t("connectors.list.title")}</h1>
         <p className="app-text-muted text-sm">{t("connectors.list.intro")}</p>
         <SetUpMyPcButton />
+        <GetTheConnector />
         <div className="space-y-2">
           <p className="app-help-text text-xs">{t("connectors.list.pairAlternative")}</p>
           <PairCommand />

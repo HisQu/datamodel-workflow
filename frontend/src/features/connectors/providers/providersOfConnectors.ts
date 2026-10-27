@@ -37,7 +37,11 @@ export interface ProviderCard {
    * online PC's own page, at its agents (connector.md TA-4, F49), named by PC. The address is
    * the PC's loopback, so it opens only in a browser on that PC; the page asks for sign-in.
    */
-  readonly connectOn: readonly { readonly pcLabel: string; readonly url: string }[];
+  /**
+   * Whether a PC that runs its page has it not ready: then the card offers the page's link,
+   * `dmw-connector://agents`, which the PC the browser runs on answers (CI-4.8).
+   */
+  readonly connectable: boolean;
 }
 
 const AGENT_STATES: Readonly<Record<AgentStatus, ProviderState>> = {
@@ -51,12 +55,12 @@ interface Sighting {
   readonly card: Pick<ProviderCard, "key" | "kind" | "routeId" | "name">;
   readonly pc: ProviderOnPc;
   readonly models: number;
-  readonly pageUrl: string | null;
+  readonly hasPage: boolean;
 }
 
 function sightingsOf(connector: ListedConnector): Sighting[] {
   const { status } = connector;
-  const pageUrl = status.online ? status.approvalPageUrl : null;
+  const hasPage = status.online && status.approvalPageUrl !== null;
   const onPc = (state: ProviderState, problem: string | null): ProviderOnPc => ({
     connectorId: connector.connectorId,
     pcLabel: connector.device.label,
@@ -68,7 +72,7 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
       card: { key: `agent:${agent.agentId}`, kind: "agent" as const, routeId: agent.agentId, name: agent.title ?? agent.agentId },
       pc: onPc(AGENT_STATES[agent.status], agent.status === "ready" ? null : agent.problem),
       models: agent.models.length,
-      pageUrl,
+      hasPage,
     })),
     ...status.apiRoutes.map((route) => {
       const blocked = route.providerState === "invalid_key" || route.providerState === "insufficient_credits";
@@ -77,7 +81,7 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
         card: { key: `api_key:${route.routeId}`, kind: "api_key" as const, routeId: route.routeId, name: route.routeId },
         pc: onPc(state, state === "ready" ? null : route.problem),
         models: route.models.length,
-        pageUrl: null,
+        hasPage: false,
       };
     }),
   ];
@@ -97,9 +101,7 @@ export function providerCardsOf(connectors: readonly ListedConnector[]): Provide
       state: best.pc.state,
       models: Math.max(...sightings.map((sighting) => sighting.models)),
       pcs: sightings.map((sighting) => sighting.pc),
-      connectOn: best.pc.state === "ready"
-        ? []
-        : sightings.flatMap((sighting) => (sighting.pageUrl === null || sighting.pc.state === "ready" ? [] : [{ pcLabel: sighting.pc.pcLabel, url: `${sighting.pageUrl}#agents` }])),
+      connectable: best.pc.state !== "ready" && sightings.some((sighting) => sighting.hasPage && sighting.pc.state !== "ready"),
     };
   });
   return cards.sort((left, right) => (left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === "agent" ? -1 : 1));
