@@ -56,7 +56,7 @@ def _upstream(tmp_path: Path) -> Path:
 def _seed(tmp_path: Path, commit: str, *, all_records: bool) -> Path:
     directory = tmp_path / "seed"
     (directory / "items/tools").mkdir(parents=True)
-    tool = SEED_DIRECTORY.parent / "library/items/tools/convert-rg-source.py"
+    tool = SEED_DIRECTORY.parent / "rg-library/items/tools/convert-rg-source.py"
     shutil.copyfile(tool, directory / "items/tools/converter.py")
     (directory / "corpus").mkdir()
     segmentation = (SEED_DIRECTORY / "corpus/segmentation.json").read_bytes()
@@ -68,7 +68,7 @@ def _seed(tmp_path: Path, commit: str, *, all_records: bool) -> Path:
     source = {
         "repository": str(_upstream(tmp_path)),
         "commit": commit,
-        "converter": "01a15f71-83d3-7424-aef1-aba9d04678f6@" + git_blob_id(tool.read_bytes()),
+        "converter": "01a17e05-0f00-75e0-8961-abb1bb6a944c@" + git_blob_id(tool.read_bytes()),
         "converter_version": "fixture-converter/1",
         "selection": "all" if all_records else ["fictional-1"],
         "payload_sha256": sha256_digest(payload),

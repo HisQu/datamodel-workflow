@@ -7,6 +7,10 @@ Git's state and completes the record, so nothing stays half done.
 
 Who may do what is decided by module A before these calls; they receive the actor only.
 Review decisions call the transitions here (reviews.md R-1).
+
+A review decision is written into the record, with its transition or alone, and copied to
+the decision log after. Outcomes and Thread answers wait in the record's outbox until module
+C confirms them. A stop between these writes loses nothing (ADR-0026, option A).
 """
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ from dmw.content.domain.change_sets import (
     ChangeSetRecord,
     ChangeSetState,
 )
-from dmw.content.reviews.model import REVIEW_OUTCOMES
+from dmw.content.reviews.model import REVIEW_OUTCOMES, ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.branch_operations import (
     close_change_set_branch_as_scrapped,
@@ -50,6 +54,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
+    from dmw.content.reviews.model import ReviewDecision
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import TreeChange, VersionStore
     from dmw.kernel.fencing import FencingToken
@@ -58,6 +63,8 @@ if TYPE_CHECKING:
 
 _FENCE_ATTEMPTS: Final = 3
 """Writes that may race a fence raise on the record before it gives up."""
+_OUTBOX_BATCH: Final = 100
+"""Records the outbox sweep settles in one round."""
 
 
 @final
@@ -178,6 +185,105 @@ class ChangeSetService:
             details={"change_set_id": str(change_set_id)},
         )
 
+    async def record_decision(
+        self, decision: ReviewDecision, *, fence: FencingToken | None = None
+    ) -> ReviewDecision:
+        """Write `decision` into its change set's record, in one write conditional on the
+        record's revision, and copy it to the decision log. Returns the decision it repeats
+        instead, if one was recorded with the same answer key or, for a merge, on the same
+        head: one merge intent per head. With `fence`, a newer admitted token refuses the
+        write; admitting one changes the revision, so a holder whose claim was taken over
+        cannot record a decision after the check (ADR-0026, option A)."""
+        for _attempt in range(_FENCE_ATTEMPTS):
+            record = await self.change_set(decision.change_set_id)
+            if fence is not None:
+                _require_fence(record, fence)
+            repeated = await self._repeated(record, decision)
+            if repeated is not None:
+                await self.copy_decisions(record)
+                return repeated
+            updated = _with_decision(replace(record, revision=record.revision + 1), decision)
+            try:
+                await self._context.records.change_sets.replace(updated)
+            except DmwError as error:
+                if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT:
+                    raise
+                continue
+            await self.copy_decisions(updated)
+            return decision
+        raise DmwError(
+            ErrorCode.CONTENT_VERSION_CONFLICT,
+            "The change set kept changing while the decision was recorded; try again.",
+            details={"change_set_id": str(decision.change_set_id)},
+        )
+
+    async def decision_for_answer(
+        self, change_set_id: ChangeSetId, answer_key: str | None
+    ) -> ReviewDecision | None:
+        """The decision a Thread answer with this key carried, copied or not yet."""
+        if answer_key is None:
+            return None
+        record = await self.change_set(change_set_id)
+        pending = next((d for d in record.pending_decisions if d.answer_key == answer_key), None)
+        if pending is not None:
+            return pending
+        return await self._context.records.review_decisions.find_by_answer_key(
+            change_set_id, answer_key
+        )
+
+    async def merge_intent(
+        self, record: ChangeSetRecord, head: GitObjectId
+    ) -> ReviewDecision | None:
+        """The merge decision recorded on `head`, copied to the decision log first if a stop
+        left it in the record."""
+        await self.copy_decisions(record)
+        return next(
+            (
+                d
+                for d in await self._context.records.review_decisions.list_for(record.change_set_id)
+                if d.kind is ReviewDecisionKind.MERGE and d.reviewed_head == head
+            ),
+            None,
+        )
+
+    async def copy_decisions(self, record: ChangeSetRecord) -> None:
+        """Copy the decisions written with `record` to the decision log, then drop them from
+        the record. Each keeps its ID, so copying one twice changes nothing."""
+        if not record.pending_decisions:
+            return
+        decisions = self._context.records.review_decisions
+        for decision in record.pending_decisions:
+            await decisions.insert(decision)
+        await self._context.records.change_sets.clear_pending_decisions(
+            record.change_set_id, [decision.decision_id for decision in record.pending_decisions]
+        )
+
+    async def settle_outbox(self) -> list[ChangeSetRecord]:
+        """Copy the decisions a stop left in their records, and return the records whose
+        Thread notices module C has not confirmed yet: the outbox (ADR-0026-D4)."""
+        await self._context.records.ensure_ready()
+        records = await self._context.records.change_sets.list_with_outbox(_OUTBOX_BATCH)
+        for record in records:
+            await self.copy_decisions(record)
+        return [
+            record
+            for record in records
+            if record.undelivered_outcomes or record.undelivered_answers
+        ]
+
+    async def confirm_delivered(
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        outcomes: Sequence[int] = (),
+        answers: Sequence[str] = (),
+    ) -> None:
+        """Module C has delivered these notices to its Threads: drop them from the outbox."""
+        if outcomes or answers:
+            await self._context.records.change_sets.clear_delivered(
+                change_set_id, outcomes=outcomes, answers=answers
+            )
+
     async def require_effect_fence(
         self, change_set_id: ChangeSetId, fence: FencingToken | None
     ) -> None:
@@ -229,11 +335,17 @@ class ChangeSetService:
         return await self._record(record, ChangeSetEvent.MERGE, actor, reason, merge=merge)
 
     async def send_back_change_set(
-        self, change_set_id: ChangeSetId, *, reviewed_head: GitObjectId, actor: UserId, reason: str
+        self,
+        change_set_id: ChangeSetId,
+        *,
+        reviewed_head: GitObjectId,
+        actor: UserId,
+        reason: str,
+        decision: ReviewDecision | None = None,
     ) -> ChangeSetRecord:
         """Return `reviewed_head` with feedback; the branch stays and takes commits. A commit
         on another head before the branch is confirmed at it conflicts; one after it follows
-        the send-back."""
+        the send-back. `decision` is written in the same write as the transition."""
         record = await self.change_set(change_set_id)
         await in_worker_thread(
             lambda: confirm_change_set_head(
@@ -242,7 +354,9 @@ class ChangeSetService:
                 head=reviewed_head,
             )
         )
-        return await self._record(record, ChangeSetEvent.SEND_BACK, actor, reason)
+        return await self._record(
+            record, ChangeSetEvent.SEND_BACK, actor, reason, decision=decision
+        )
 
     async def resubmit_change_set(
         self, change_set_id: ChangeSetId, *, actor: UserId, reason: str
@@ -257,9 +371,11 @@ class ChangeSetService:
         actor: UserId,
         reason: str,
         reviewed_head: GitObjectId | None = None,
+        decision: ReviewDecision | None = None,
     ) -> ChangeSetRecord:
         """Close it as redundant or outdated; its commits stay under an archive ref. With
-        `reviewed_head`, only that head: a commit on the branch since conflicts."""
+        `reviewed_head`, only that head: a commit on the branch since conflicts. `decision`
+        is written in the same write as the transition."""
         record = await self.change_set(change_set_id)
         CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.SCRAP)
 
@@ -271,7 +387,7 @@ class ChangeSetService:
                 )
 
         await in_worker_thread(scrap_in_git)
-        return await self._record(record, ChangeSetEvent.SCRAP, actor, reason)
+        return await self._record(record, ChangeSetEvent.SCRAP, actor, reason, decision=decision)
 
     async def reopen_change_set(
         self, change_set_id: ChangeSetId, *, actor: UserId, reason: str
@@ -287,7 +403,7 @@ class ChangeSetService:
         await in_worker_thread(reopen_in_git)
         return await self._record(record, ChangeSetEvent.REOPEN, actor, reason)
 
-    async def _record(
+    async def _record(  # noqa: PLR0913 - one transition, by keyword
         self,
         record: ChangeSetRecord,
         event: ChangeSetEvent,
@@ -295,12 +411,20 @@ class ChangeSetService:
         reason: str,
         *,
         merge: ChangeSetMergeFacts | None = None,
+        decision: ReviewDecision | None = None,
     ) -> ChangeSetRecord:
         entry = ChangeSetHistoryEntry(
             event=event, actor=actor, at=self._context.now(), reason=reason
         )
         updated = record.after(entry, merge=merge)
+        if event in REVIEW_OUTCOMES:
+            updated = replace(
+                updated, undelivered_outcomes=(*updated.undelivered_outcomes, len(record.history))
+            )
+        if decision is not None:
+            updated = _with_decision(updated, decision)
         await self._context.records.change_sets.replace(updated)
+        await self.copy_decisions(updated)
         events = self._context.events
         if event in REVIEW_OUTCOMES and events is not None:
             collection = await self._context.collection(record.collection_id)
@@ -310,6 +434,47 @@ class ChangeSetService:
                 )
             )
         return updated
+
+    async def _repeated(
+        self, record: ChangeSetRecord, decision: ReviewDecision
+    ) -> ReviewDecision | None:
+        """The decision recorded before that `decision` repeats: the same Thread answer, or
+        a merge of the same head."""
+
+        def repeats(earlier: ReviewDecision) -> bool:
+            if decision.answer_key is not None and earlier.answer_key == decision.answer_key:
+                return True
+            return (
+                decision.kind is ReviewDecisionKind.MERGE
+                and earlier.kind is ReviewDecisionKind.MERGE
+                and earlier.reviewed_head == decision.reviewed_head
+            )
+
+        pending = next((d for d in record.pending_decisions if repeats(d)), None)
+        if pending is not None:
+            return pending
+        # Read after the record: a decision is dropped from it only once it is copied there.
+        if decision.answer_key is not None:
+            answered = await self._context.records.review_decisions.find_by_answer_key(
+                record.change_set_id, decision.answer_key
+            )
+            if answered is not None:
+                return answered
+        if decision.kind is not ReviewDecisionKind.MERGE:
+            return None
+        return await self.merge_intent(record, decision.reviewed_head)
+
+
+def _with_decision(record: ChangeSetRecord, decision: ReviewDecision) -> ChangeSetRecord:
+    """`record` holding `decision` to copy, and its Thread answer to confirm, if it has one."""
+    answers = record.undelivered_answers
+    if decision.answer_key is not None:
+        answers = (*answers, decision.answer_key)
+    return replace(
+        record,
+        pending_decisions=(*record.pending_decisions, decision),
+        undelivered_answers=answers,
+    )
 
 
 def _require_fence(record: ChangeSetRecord, fence: FencingToken) -> None:

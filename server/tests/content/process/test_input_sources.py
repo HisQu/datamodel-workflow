@@ -14,13 +14,15 @@ from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
     ValueSource,
-    picked_reference,
 )
 from dmw.content.process.declarations.input_sources import (
     NOTHING_RAN,
     WiringFacts,
     step_plans,
     step_values,
+)
+from dmw.content.process.declarations.item_references import (
+    picked_reference,
 )
 from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import step_declarations

@@ -283,7 +283,7 @@ provider ([connector.md CN-12](connector.md#cn-12--crash-reconnect-and-the-journ
 | Server stops after `turn_requested`, before dispatch | The turn is `queued`; it is dispatched when the host's connector is online. |
 | Server stops after dispatch, before storing `turn.accepted` | It re-sends `turn.start` with the same turn ID; the connector answers with the turn's state instead of starting it again. |
 | The agent calls a tool before the hub has stored `turn.accepted` | The call, from the turn's own agent session, is the turn's acceptance ([mcp-endpoint.md, step 2](mcp-endpoint.md#handling-one-tool-call)); any other session is refused. |
-| A server process stops or stalls while it runs a built-in turn | The turn's claim has a lease (`threads.tools.builtin_lease_seconds`, 30) that its holder renews while it runs. Once it runs out, the next sweep of any process (every few seconds, and at startup) takes the turn over with a newer fencing token and recovers it: finished from its recorded result or outputs, run again where the effect's owner reconciles it (the checks, the merge), otherwise `turn_interrupted`. The effect's owner refuses the stalled holder's older token; module B does for a merge ([ADR-0026-D5](../adr/0026-reviews-and-server-actions-as-process-steps.md#adr-0026-d5--durable-execution-and-restart)). |
+| A server process stops or stalls while it runs a built-in turn | The turn's claim has a lease (`threads.tools.builtin_lease_seconds`, 30) that its holder renews while it runs. Once it runs out, the next sweep of any process (every few seconds, and at startup) takes the turn over with a newer fencing token and recovers it: finished from its recorded result or outputs, run again where the effect's owner reconciles it (the checks, the merge), otherwise `turn_interrupted`. The effect's owner refuses the stalled holder's older token; module B does for a merge ([ADR-0026-D5](../adr/0026-reviews-and-server-actions-as-process-steps.md#adr-0026-d5--durable-execution-and-restart)). A tool turn's result is first kept on the turn's record, in one write conditional on the claim's token, and its entries are written from it; so the stalled holder cannot record its result either ([option A](../adr/0026-reviews-and-server-actions-as-process-steps.md#6-option-a-accepted-by-johannes-2026-10-27)). |
 | Connection lost during a turn | The connector goes on, keeps the result, and delivers it on reconnect; delivery is idempotent. |
 | Connector stops during a turn | On restart its journal reports the turn `failed`, `turn_interrupted`, `provider_contact: possible`. |
 | Connector never returns | After `turn_orphan_timeout_seconds`: `failed`, `connector_lost`, `provider_contact: possible`. |
@@ -733,37 +733,111 @@ open, or differs, it is listed here.
 
 ## As built: settling and snoozing Threads (F44, 2026-10-27)
 
-As in T3 Code, a person can settle (archive) a Thread or snooze it until a chosen time; a
-snoozed Thread wakes with a "Woke" badge. The placement is the person's own: the Thread, its
-log and the other participants' lists don't change.
+As in T3 Code, a person can settle (archive) a Thread, snooze it until a chosen time, and pin
+it; a snoozed Thread wakes with a "Woke" badge. The placement is the person's own: the
+Thread, its log and the other participants' lists don't change.
 
 - **State machine.** `thread_placement` (`threads/domain/placements.py`): `active` →
   `settle` → `settled` → `unsettle` → `active`; `active`, `snoozed` or `woke` → `snooze` (a time
   after now) → `snoozed`; `snoozed` or `woke` → `wake` → `active`; `snoozed` or `woke` → `settle`
-  → `settled`; `snoozed` → `thread_asked` → `woke`. Other moves are `illegal_state_transition`;
-  a missing or past time is `invalid_value`. People send the first four; `thread_asked` only
-  comes from the log, and the route refuses it.
-- **Early wake.** On each appended entry, module C wakes every person's snooze of that Thread
-  that began before it, when the entry asks for a person step or a turn failed
-  (`wakes_snoozes`); finished work keeps it snoozed. A conditional update per snooze, so a
-  settle or wake written meanwhile stays. Recorded, not read from the list's status, so
-  answering the Thread doesn't undo the badge (Sol round 1, S2).
+  → `settled`; `snoozed` → `thread_woke` → `woke`; `pin` from any state → `active`, `unpin`
+  keeps the state (a settled Thread has no pin). Other moves are `illegal_state_transition`; a
+  missing or past time is `invalid_value`. People send all but `thread_woke`, which only comes
+  from the log; the route refuses it.
+- **Pins** (Johannes, 27 Oct: "pinnable in the sidebar like in t3 code"), as T3 Code: pinning
+  un-settles a Thread and ends its snooze, settling unpins it, snoozing keeps the pin, and
+  pinning again keeps the first pin time. Pinning is open at any time; a woken Thread stays
+  Woke when pinned (Sol S2). Each return to the
+  active list (un-settle, wake, pin from Settled or Snoozed) sets `returned_at`, which the
+  active order counts.
+- **What can be settled or snoozed** (Johannes, 27 Oct: "Working threads are not
+  snoozeable"; T3 Code's server refuses to snooze with a pending approval or user-input
+  request, and to settle a running Thread or one with a pending question). A Thread with an
+  open turn (queued, sent, running or being cancelled) or a person step waiting for an answer
+  can't be settled or snoozed: `thread_busy`, with `details.reason` `working` or `input` and
+  `details.event` (`require_idle_for`). The service decides under the Thread's lock, the one
+  turns are requested under, from the folded log, so no turn starts between the check and the
+  write (Sol S4). Un-settling and waking stay open. Each list line carries
+  `can_settle_or_snooze`, from the same rule (`can_settle_or_snooze`), and the web app offers
+  Settle and Snooze only then. Settling ends a snooze, as in T3 Code. A tool step
+  waiting for the PC owner's approval holds no turn: the connector rejects a tool version not
+  yet approved there (`tool_consent_required`, not retriable), the turn ends failed and the
+  step waits for a retry, so such a Thread can be snoozed (T3 Code would refuse a pending
+  approval; DMW has none pending in the Thread).
+- **Early wake** (Johannes, 27 Oct: "Yes to all 3"). On each appended entry, module C wakes
+  snoozes of that Thread begun before it (`snooze_wake_of`): a turn requested (work starting,
+  by a message to the agent, an automatic step, or the host's connector coming back to a due
+  step) wakes everyone's; a person step requested wakes only the people who may answer it,
+  by the rules its answer is checked by (Sol S1): nobody in a closed Thread; for a change set
+  review, its curators; for a memory review, whoever may confirm or discard it (the memories
+  module's `reviewers_among`), also while saved; otherwise the Thread's writers (only its
+  host while saved, `may_write`) who may comment. Module A answers the two facts it owns
+  (`PersonStepAudience`: who may comment, who curates the items). A turn's end wakes nothing: its
+  start already did. A conditional update per snooze, so a settle or wake written meanwhile
+  stays. Recorded, not read from the list's status, so answering the Thread doesn't undo the
+  badge; it stays until the person opens the Thread, by any path (the Thread page ends it,
+  Sol S5), or settles or snoozes it again, as in T3 Code.
 - **Live notice.** Every placement write, a person's or an early wake, publishes
   `ThreadPlacementChanged` after it is stored. The live hub's project feed sends those people's
   sockets that follow the project `thread_placements_changed` (no payload beyond the project),
   in the project's order with the list lines, and the browser reads its placements again. It
   does so after each `thread_list` too, as a reconnect may have missed a notice. No reader
   depends on the order of the bus's handlers (Sol round 3, S5).
-- **Storage.** `threads_placements` holds one record per person and Thread while it is settled,
-  snoozed or woke, with `snoozed_at`, `snoozed_until` and `woke_at`; an active Thread has none.
-- **Routes.** `GET /projects/{p}/thread-placements` lists the caller's settled and snoozed
-  Threads; `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`. Both
-  need `read_project`.
+- **Storage.** `threads_placements` holds one record per person and Thread once they placed it,
+  with `pinned_at`, `settled_at`, `snoozed_at`, `snoozed_until`, `woke_at` and
+  `returned_at`; a
+  record that ends active, unpinned and never returned is deleted again.
+- **Routes.** `GET /projects/{p}/thread-placements` lists the caller's placed Threads;
+  `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`;
+  `PUT /projects/{p}/thread-placements/pin-order` takes the caller's pinned Threads in their
+  new order (`thread_ids`). All three need
+  `read_project`. Each Thread list line also carries `created_at` and the times of the newest
+  turn requested, turn finished and thing a person wrote (a message or an answer), which
+  module C notes as entries are appended (`activity_field`) and the list's order counts.
 - **Woke** in the web app (`features/threads/list/inboxPlacement.ts`): a `woke` placement, or a
   snooze whose time has come (that can't be undone). The list reads the placements again on
-  the live notice. Opening a woke Thread from the list wakes it, which ends the
-  badge. Snoozed and settled Threads sit in their own sections under the list; Snooze asks
-  until when in a dialog, and a relative choice counts from the click.
+  the live notice. Opening a woke Thread from the list wakes it, which ends the badge. Snooze
+  asks until when in a dialog, and a relative choice counts from the click.
+- **Sections and order** (`features/threads/list/threadSections.ts`, the one owner; read from
+  T3 Code's `Sidebar.logic` and `threadSort`). The sidebar has T3 Code's sections: Pinned (with
+  a divider), Active, then the shelves Working, Snoozed and Settled, each collapsed until opened
+  and remembered in the browser; a collapsed shelf still shows the Thread that is open. A
+  Thread is in the first that fits: snoozed, settled, pinned, working, else active (Woke among
+  them). Orders (Sol S3): Active by the latest of its start, its return, its newest turn
+  requested or finished, and its wake; Working by the later of its start and what a person
+  last wrote; other entries move nothing. Pinned by the person's pin order, then pins nobody
+  dragged, newest Thread first (T3 Code's order); Snoozed by wake time, soonest first;
+  Settled by settle time, newest first. Live, Saved and Closed are statuses, not sections: they
+  show as the row's badge. The Threads page's "needs you" groups (Input, Failed, Working) read
+  the same sections and order, so snoozed and settled Threads stay out of them too.
+- **Dragging** (orchestrator, 27 Oct: "mirror it fully"; T3 Code's drop planner in
+  `Sidebar.logic`), in `features/threads/list/threadDrops.ts`, pure, and the sidebar makes the
+  changes it names. Dropped on Pinned (or the "Drop here to pin" zone while nothing is pinned),
+  a Thread is pinned at that place, or the pins are reordered. Dropped on Active, a pinned,
+  settled or snoozed Thread comes back: unpinned, un-settled, or woken (and unpinned). Dropped on
+  Settled, it is settled, where it may be. A working Thread doesn't move. Active keeps its
+  activity order, as T3 Code's does while its Working shelf is on (its default); T3 Code's manual
+  Active order only applies with that shelf off, which DMW doesn't offer. Dropping a pin on
+  itself changes nothing, and a drop on a pin's lower half goes just after it among all the
+  pins, so a pin the filter hides keeps its place. A reorder is the person's whole new pin
+  order, all their pins, not only those the list's filter shows, in one request after any pin
+  the drop needs (Sol, 27 Oct). Module C keeps it apart from the placements, as one record per
+  person and project written whole (`threads_pin_orders`), so of two orders sent at once one
+  wins entirely, and no pin, settle or snooze writes it. Each entry names the pin it orders,
+  by when that pin began (`pinned_at`, kept through snoozes and pinning again, gone on unpin or
+  settle), as read when the order is written (`pin_order_entries`); a Thread not pinned then
+  gets none. A pin takes its place when the list is read, only from an entry for its current
+  pin (`listed_placements`), so neither a stale order nor one from before an unpin brings an old
+  place back, and a Thread pinned again starts without a place, as in T3 Code. Entries for
+  removed pins are ignored until the next order drops them; nothing cleans up after an unpin
+  (Sol, 27 Oct). Known limit, accepted at the end of the drag-ordering budget (Sol's final
+  check of `5f76924b`): MongoDB keeps times to the millisecond, so a person who unpins and pins
+  the same Thread again within one millisecond, with an order written for the first pin, gets
+  its old place back. Only two requests inside that millisecond can do it; a unique pin ID would
+  close it if it ever matters.
+  The browser makes no order keys (T3 Code's `threadSort` makes them in the client; here the
+  places are module C's own). The browser's own drag events carry it (the app has no drag
+  library). Keyboard: Alt+↑ and Alt+↓ on a pin move it past the pin shown above or below.
 - **Snooze choices** follow T3 Code: in 1 hour, in 3 hours, this evening at 18:00 while that is
   over an hour away, tomorrow at 9:00, next Monday at 9:00 unless that is tomorrow, or a time of
   one's own.
@@ -1175,15 +1249,21 @@ provisionally, awaiting acceptance.
   over and finishes it from the outputs it recorded, runs it again when its effect's
   owner reconciles it (the checks, the merge), or records `turn_interrupted` (T-11). The
   merge step has B admit its token before A is asked, so B refuses a stalled holder's
-  merge even when the new holder was refused.
+  merge even when the new holder was refused. B writes the merge decision into the change
+  set's record, conditional on its revision, which admitting a newer token changes; a
+  stalled holder therefore records no merge intent (option A, 2026-10-27).
 - **One review subject.** Module B records which Thread step decides each change set; the
   first review step requested for it claims it. Answers and merges from any other Thread,
   a fork included, are refused with the review Thread named. Reviews and inbox rows name
   it (ADR-0031 D4).
 - **Outcomes.** B publishes `ChangeSetOutcomeRecorded` for a send-back, a scrap or a merge.
   Each origin Thread and the review Thread gets one `outcome_notice` entry per outcome,
-  read from B's history; startup reconciles open Threads. The Thread shows its
-  `latest_outcome`; "completed" keeps its execution meaning.
+  read from B's history. B also saves each outcome, and each decision a curator's answer
+  carried, in the change set's outbox, in the same write; C confirms them once they are in
+  its Threads. Every process sweeps the outbox at startup and each maintenance round, so a
+  stop between B's write and C's entry loses nothing. Startup still reconciles open
+  Threads, for outcomes recorded before the outbox (ADR-0026, option A). The Thread shows
+  its `latest_outcome`; "completed" keeps its execution meaning.
 - **Routes as adapters.** Where a review subject exists, the decide and merge routes answer
   through that step. Change sets made outside any Workflow are still decided directly until
   ensured review Threads exist.

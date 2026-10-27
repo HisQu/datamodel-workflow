@@ -8,6 +8,8 @@ import type { AgentReport, ApiRouteReport, CapabilityFact, CapabilityReport, Mod
 import { protocolTimestamp } from "../protocol/identifiers.js";
 import { offeredModelsOf } from "../routes/acp/acpSessionOpener.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
+import { agentProgramLine, checkAgentProgram, programFingerprint, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
+import { agentCompatibility, type AgentCompatibility } from "./agentCompatibility.js";
 import type { AgentObservations } from "./agentObservations.js";
 import { probeAgent, refreshAgentModels, type AgentProbeOptions, type AgentProbeResult, type ModelRefreshResult } from "./agentProbe.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
@@ -25,6 +27,10 @@ import { reportedProblem, type ReportedProblem } from "./reportedProblem.js";
 
 interface AgentState {
   probe: AgentProbeResult | null;
+  /** The person's own install of the agent program (O-3); `null` for an agent without a known program. */
+  program: AgentProgramCheck | null;
+  /** What `programFingerprint` gave when the agent was last discovered; a change means discovering it again. */
+  fingerprint: string | null;
   /** A status learned later than the probe, such as a login request (CN-4). */
   observedStatus: { readonly status: Exclude<AgentReport["status"], "ready">; readonly detail: string } | null;
   models: readonly OfferedModel[];
@@ -92,19 +98,25 @@ export class CapabilityReporter implements AgentObservations {
 
   /** `initialize` and the agent's model catalogue, both read only (CN-4). */
   private async discoverAgent(agentId: string, agent: AgentConfiguration): Promise<void> {
-    const [probe, catalogue] = await Promise.all([
+    const [probe, catalogue, program] = await Promise.all([
       probeAgent(agentId, agent, this.dependencies.probeOptions).catch(
         (): AgentProbeResult => ({ kind: "failed", detail: "the probe failed unexpectedly", adapter: null }),
       ),
       this.readCatalogue(agentId, agent),
+      checkAgentProgram(agent, this.dependencies.probeOptions.dataDirectory).catch(() => null),
     ]);
+    const fingerprint = programFingerprint(agent);
+    // Facts seen in sessions belong to the program that ran them: a replaced program starts over.
     const previous = this.agents.get(agentId);
+    const kept = previous !== undefined && previous.fingerprint === fingerprint ? previous : undefined;
     this.agents.set(agentId, {
       probe,
+      program,
+      fingerprint,
       observedStatus: null,
-      models: previous?.models ?? [],
-      modelsObservedAt: previous?.modelsObservedAt ?? null,
-      sessionFacts: previous?.sessionFacts ?? [],
+      models: kept?.models ?? [],
+      modelsObservedAt: kept?.modelsObservedAt ?? null,
+      sessionFacts: kept?.sessionFacts ?? [],
       catalogue,
     });
   }
@@ -234,6 +246,26 @@ export class CapabilityReporter implements AgentObservations {
   }
 
   /** Calls the change listeners when another process (a probe) recorded facts. */
+  /**
+   * Watches each agent's program (provider-updates report §4): when one appears, goes, moves or
+   * is replaced in place, as a self-updating CLI does, that agent is discovered again. A stat
+   * per agent per check; nothing is started unless something changed.
+   */
+  watchAgentPrograms(intervalMilliseconds: number): () => void {
+    let checking = false;
+    const check = (): void => {
+      if (checking) return;
+      checking = true;
+      const changed = Object.entries(this.dependencies.configuration.agents).flatMap(([agentId, agent]) => {
+        const known = this.agents.get(agentId);
+        return agent !== undefined && known !== undefined && programFingerprint(agent) !== known.fingerprint ? [agentId] : [];
+      });
+      void Promise.all(changed.map((agentId) => this.recheckAgent(agentId))).finally(() => { checking = false; });
+    };
+    const timer = setInterval(check, intervalMilliseconds);
+    return () => { clearInterval(timer); };
+  }
+
   watchFactStore(intervalMilliseconds: number): () => void {
     return this.dependencies.factStore.watch(() => { this.notifyChange(); }, intervalMilliseconds);
   }
@@ -336,8 +368,31 @@ export class CapabilityReporter implements AgentObservations {
     const title = probe?.kind === "initialized" ? (probe.agentInfo?.title ?? probe.agentInfo?.name ?? null) : null;
     if (state?.observedStatus) return { status: state.observedStatus.status, detail: state.observedStatus.detail, title };
     if (probe?.kind === "initialized") return { status: "ready", detail: null, title };
+    // A missing program is said in its one line, with its install page (O-3).
+    if (probe?.kind === "not_installed") return { status: probe.kind, detail: agentProgramLine(state?.program ?? null) ?? probe.detail, title };
     if (probe !== null) return { status: probe.kind, detail: probe.detail, title };
     return { status: "failed", detail: "The agent has not been probed yet.", title };
+  }
+
+  /** Whether the agent can run DMW turns, as discovered (provider-updates report §4); `null` when not installed. */
+  agentCompatibility(agentId: string): AgentCompatibility | null {
+    return agentCompatibility(this.agents.get(agentId)?.probe ?? null);
+  }
+
+  /** The adapter that runs the agent, as `package version`; `null` before it was resolved. */
+  agentAdapter(agentId: string): string | null {
+    const adapter = this.agents.get(agentId)?.probe?.adapter ?? null;
+    return adapter === null ? null : `${adapter.package}${adapter.version === null ? "" : ` ${adapter.version}`}`;
+  }
+
+  /** What the connector found of the agent's program, for the PC's own page and the tray (O-3). */
+  agentProgram(agentId: string): AgentProgramCheck | null {
+    return this.agents.get(agentId)?.program ?? null;
+  }
+
+  /** "Check again" (O-3): every agent looked for, probed and reported anew. */
+  async recheckAgents(): Promise<void> {
+    await Promise.all(Object.keys(this.dependencies.configuration.agents).map((agentId) => this.recheckAgent(agentId)));
   }
 
   /**

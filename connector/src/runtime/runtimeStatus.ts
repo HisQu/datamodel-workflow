@@ -1,0 +1,101 @@
+import type { AgentPageEntry } from "../approvalPage/agentControl.js";
+import type { HubConnectionState } from "../hubClient/connectionStates.js";
+
+/**
+ * How the running connector is, in one word the tray turns into a colour (F50, plan CI-4.4):
+ * - `starting`: connecting to the server;
+ * - `ready`: connected, with an agent ready;
+ * - `needs_you`: connected, but waiting for the person (a tool approval, or no agent ready);
+ * - `error`: the server can't be reached or refused this PC.
+ */
+export type StatusLevel = "starting" | "ready" | "needs_you" | "error";
+
+/** A short label for a menu and the detail beside it; the connector words both, the tray only shows them. */
+export interface StatusSummary {
+  readonly level: StatusLevel;
+  readonly label: string;
+  readonly detail: string | null;
+}
+
+/** An agent as the tray lists it: the PC's own page's entry, without what only the page needs. */
+export type StatusAgent = Pick<
+  AgentPageEntry,
+  "agent_id" | "title" | "state" | "version" | "program_line" | "install_url" | "compatibility" | "compatibility_detail" | "program_path" | "ownership" | "adapter"
+>;
+
+/** The connector's status for the tray (`run --tray`), never a secret and never a path to a key. */
+export interface ConnectorStatus {
+  readonly format: "dmw-connector-status/1";
+  readonly summary: StatusSummary;
+  readonly server: string | null;
+  readonly connector_id: string | null;
+  readonly turns_running: number;
+  readonly approvals_waiting: number;
+  readonly agents: readonly StatusAgent[];
+  readonly log_folder: string;
+}
+
+export interface RunningFacts {
+  readonly server: string;
+  readonly connectorId: string;
+  readonly hub: HubConnectionState;
+  readonly turnsRunning: number;
+  readonly approvalsWaiting: number;
+  readonly agents: readonly AgentPageEntry[];
+  readonly logFolder: string;
+}
+
+/** The status of a connector that runs. Pure: the one place that decides the summary. */
+export function runningStatus(facts: RunningFacts): ConnectorStatus {
+  const agents = facts.agents.filter((agent) => agent.state !== "off").map(statusAgent);
+  return {
+    format: "dmw-connector-status/1",
+    summary: summaryOf(facts, agents),
+    server: facts.server,
+    connector_id: facts.connectorId,
+    turns_running: facts.turnsRunning,
+    approvals_waiting: facts.approvalsWaiting,
+    agents,
+    log_folder: facts.logFolder,
+  };
+}
+
+/** The status of a connector that could not start, such as one not paired yet; `run` ends after it. */
+export function stoppedStatus(summary: StatusSummary, logFolder: string, server: string | null = null): ConnectorStatus {
+  return { format: "dmw-connector-status/1", summary, server, connector_id: null, turns_running: 0, approvals_waiting: 0, agents: [], log_folder: logFolder };
+}
+
+function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusSummary {
+  const host = hostOf(facts.server);
+  switch (facts.hub) {
+    case "idle":
+    case "connecting":
+    case "authenticating":
+    case "greeting":
+      return { level: "starting", label: `Connecting to ${host}…`, detail: null };
+    case "backing_off":
+      return { level: "error", label: `Can't reach ${host}`, detail: "The connector tries again by itself." };
+    case "stopped":
+      return { level: "error", label: `Disconnected from ${host}`, detail: null };
+    case "ready":
+      break;
+  }
+  if (facts.approvalsWaiting > 0) {
+    return { level: "needs_you", label: facts.approvalsWaiting === 1 ? "A tool waits for your approval" : `${String(facts.approvalsWaiting)} tools wait for your approval`, detail: "Open the approvals to answer." };
+  }
+  if (!agents.some((agent) => agent.state === "ready" && agent.compatibility !== "incompatible")) {
+    const line = agents.find((agent) => agent.program_line !== null)?.program_line ?? agents.find((agent) => agent.compatibility === "incompatible")?.compatibility_detail ?? null;
+    return { level: "needs_you", label: "No agent is ready on this PC", detail: line ?? "Set up an agent: install it, then sign in on this PC's page." };
+  }
+  if (facts.turnsRunning > 0) return { level: "ready", label: facts.turnsRunning === 1 ? "Working on a turn" : `Working on ${String(facts.turnsRunning)} turns`, detail: `Connected to ${host}` };
+  return { level: "ready", label: `Connected to ${host}`, detail: null };
+}
+
+function statusAgent(agent: AgentPageEntry): StatusAgent {
+  const { agent_id, title, state, version, program_line, install_url, compatibility, compatibility_detail, program_path, ownership, adapter } = agent;
+  return { agent_id, title, state, version, program_line, install_url, compatibility, compatibility_detail, program_path, ownership, adapter };
+}
+
+function hostOf(origin: string): string {
+  return URL.canParse(origin) ? new URL(origin).host : origin;
+}

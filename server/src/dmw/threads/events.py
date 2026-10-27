@@ -45,10 +45,10 @@ class ThreadListingChanged(DomainEvent):
 
 @dataclass(frozen=True, slots=True)
 class ThreadPlacementChanged(DomainEvent):
-    """These people's placement of the Thread was written (F44): settled, snoozed, woken.
-    Published after the write, so a browser that reads its placements then sees it."""
+    """These people's placements in the project were written (F44): a Thread settled, snoozed,
+    woken or pinned, or their pin order. Published after the write, so a browser that reads its
+    placements then sees it."""
 
-    thread_id: ThreadId
     project_id: ProjectId
     user_ids: tuple[UserId, ...]
 

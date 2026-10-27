@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -19,8 +20,13 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.kernel.refs import GitObjectId
 from dmw.threads.domain.lifecycles import StepProgressState, TurnState
-from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
+from dmw.threads.domain.tool_turn_entries import ToolRunOutcome, ToolTurnFinishedPayload
+from dmw.threads.protocol.turns import ProviderContact, TurnOutcome
+from dmw.threads.services.tool_turns.builtin_claims import ClaimLost
 from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
+from dmw.threads.services.tool_turns.change_set_merges import ChangeSetMerges
+from dmw.threads.services.tool_turns.tool_turn_results import ToolTurnResults
+from dmw.threads.services.turns.turn_results import EMPTY_USAGE
 from tests.threads.services.thread_actions.test_change_set_reviews import (
     _approve_and_ask_to_merge,
     _review_waiting,
@@ -225,3 +231,81 @@ async def test_a_stale_holder_is_refused_after_the_new_holder_was_refused(
         )
     assert stale.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
     assert stale.value.details["reason"] == "stale_fencing_token"
+
+
+async def test_a_stale_holder_loses_the_result_write_to_the_new_holder(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-0026 option A, S2: the stalled holder confirmed its claim, then stalled past its
+    lease. Once another process took the turn over, its result write is refused on the
+    turn's record, whether it comes before the new holder records or after; only the new
+    holder's result is in the log."""
+    loaded, change_set, stalled, stalled_runner = await _stalled_merge(world, monkeypatch)
+    confirmed = await stalled_runner._claims.confirm(stalled)  # noqa: SLF001 - the holder's own read
+    assert confirmed is not None
+    stale_run = ToolRunOutcome(
+        outcome=TurnOutcome.FAILED,
+        outputs={},
+        runtime=None,
+        memoized=False,
+        usage=EMPTY_USAGE,
+        provider_contact=ProviderContact.NONE,
+        problem=None,
+        connector_id=None,
+        started_at=None,
+        finished_at=None,
+        reported_by="server",
+        input_files={},
+    )
+    results = stalled_runner._results  # noqa: SLF001 - the stalled holder's recorder
+
+    world.clock.advance(_lease(world) + timedelta(seconds=1))
+    (expired,) = await stalled_runner.expired()
+    new_claim = await stalled_runner._claims.take_over(expired)  # noqa: SLF001 - claimed, not yet recovered
+    assert new_claim is not None
+    with pytest.raises(ClaimLost):
+        await results.record(confirmed, stale_run, fence=stalled.token)
+    await BuiltinToolRunner._recover(stalled_runner, new_claim)  # noqa: SLF001 - the new holder recovers
+    with pytest.raises(ClaimLost):
+        await results.record(confirmed, stale_run, fence=stalled.token)
+
+    (finished,) = await _merge_results(world, loaded)
+    assert finished.outcome is TurnOutcome.COMPLETED
+    change_set_id = ChangeSetId.parse(change_set.change_set_id)
+    assert (await world.content.change_sets.change_set(change_set_id)).state is (
+        ChangeSetState.MERGED
+    )
+
+
+async def test_a_result_kept_before_a_stop_is_recorded_without_running_again(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-0026 option A, S2: the holder kept its result on the turn's record and stopped
+    before writing the entries. The process that takes the turn over records that result
+    and does not run the tool again."""
+    loaded, _change_set, claim, runner = await _stalled_merge(world, monkeypatch)
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            ToolTurnResults, "_write_entries", AsyncMock(side_effect=RuntimeError("stop"))
+        )
+        with pytest.raises(RuntimeError, match="stop"):
+            await BuiltinToolRunner._run(runner, claim)  # noqa: SLF001 - the holder runs, then stops
+    (kept,) = await _merge_turns(world, loaded)
+    assert kept.recorded_run is not None
+    assert kept.recorded_run.outcome is TurnOutcome.COMPLETED
+    assert await _merge_results(world, loaded) == []
+
+    runs = AsyncMock(side_effect=AssertionError("the merge ran again"))
+    world.clock.advance(_lease(world) + timedelta(seconds=1))
+    with monkeypatch.context() as patch:
+        patch.setattr(ChangeSetMerges, "run", runs)
+        other = world.restarted()
+        await other.runner.take_over_server_turns()
+        await other.runner.recoveries.wait()
+
+    runs.assert_not_called()
+    (finished,) = await _merge_results(world, loaded)
+    assert finished.outcome is TurnOutcome.COMPLETED
+    (turn,) = await _merge_turns(world, loaded)
+    assert turn.state is TurnState.COMPLETED
+    assert turn.recorded_run is None, "cleared once the result entry is recorded"

@@ -154,8 +154,8 @@ occurs in the subject (case-insensitive). They are the deterministic form of v1 
 per-entry guideline filter (`legacy/pipelines/NER/src/ner/scripts/prompt_creation.py`,
 `filter_and_simplify_guidelines`).
 
-**As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D1, D2;
-2026-10-27, awaiting acceptance).** Slots keep `{accepts, required}` and selectors stay how
+**As built ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D1, D2;
+accepted 2026-10-27, evening).** Slots keep `{accepts, required}` and selectors stay how
 a step reads bound data. A step version may also store `declared_inputs`
 (`{name, accepts, required, default, label, description}`) and `declared_outputs`
 (`{name, produces}`). `accepts` and `produces` are type references, `{type, many?,
@@ -242,8 +242,8 @@ span and stores half-open code-point offsets into the document text, like segmen
 (content D-4). Turning accepted annotations into curated, versioned data is review
 (M5) and open in Q-43.
 
-**As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D2;
-2026-10-27, awaiting acceptance).** A step's parts are its declared outputs, each with one
+**As built ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D2;
+accepted 2026-10-27, evening).** A step's parts are its declared outputs, each with one
 kind, and a proposal's `result` also lists the item kinds its change set may hold. A
 reviewed slot that accepts several kinds is declared with the first in `ValueKind`'s order.
 Wiring still checks the part's kinds, not the declaration.
@@ -285,8 +285,8 @@ Wiring still checks the part's kinds, not the declaration.
 - A Workflow never locks a Thread (FR-WF-4): participants can always talk, run any step
   ad hoc, skip, rerun or leave the path ([threads.md T-7](threads.md#t-7--the-runner-is-a-pure-decision-over-the-log)).
 
-**As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D3, D7;
-2026-10-27, awaiting acceptance).** A Workflow version may store `declared_inputs`, each
+**As built ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D3, D7;
+accepted 2026-10-27, evening).** A Workflow version may store `declared_inputs`, each
 with its `destination` (`<flat step key>.<input>`); its outputs are its exports. An old
 version's inputs are derived from its flattened steps, never from unconnected ports: each
 binding a step reads (the subject, the corpus, the source version), with the first step
@@ -298,9 +298,9 @@ input's value and source (run value, context, Workflow default, step default), r
 reason codes and a JSON Schema start form. Having every input defaulted never changes a
 step's `start`.
 
-**As built provisionally: defaults and wiring ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md)
+**As built: defaults and wiring ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md)
 D4, D7; Johannes, 27 Oct, point 8 of [the morning decisions](../sources/johannes-intent-2026-10-26.md);
-awaiting acceptance).** Module B plans each step (`process/declarations/input_sources.py`),
+accepted that evening).** Module B plans each step (`process/declarations/input_sources.py`),
 before a start and while a Thread runs. Each input gets a source, the most specific first:
 
 1. this run's value;

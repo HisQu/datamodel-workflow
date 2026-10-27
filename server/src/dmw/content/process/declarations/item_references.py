@@ -1,0 +1,90 @@
+"""The item versions a value names, which the server reads in its place before a step runs
+(F38; ADR-0032 D7, built provisionally, awaiting acceptance): a reference a person picked or
+typed, or the `ref` of an item value, alone or in a list. The classes a step's input is then
+fitted by are the version's own, never the ones a value claims. Pure.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dmw.content.process.datatypes.base_types import REPRESENTATIONS
+from dmw.content.process.declarations.fitting import value_fits
+from dmw.content.process.value_kinds import ItemValue, ValueKind, value_problems
+from dmw.kernel.errors import DmwError
+from dmw.kernel.refs import VersionRef
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from dmw.content.process.datatypes.type_model import TypeModel
+    from dmw.content.process.declarations.model import InputDeclaration
+
+
+def picked_reference(
+    declaration: InputDeclaration, value: JsonValue, types: TypeModel
+) -> VersionRef | None:
+    """The version reference a person picked for an input of an item type, where the value
+    does not fit as given, or the version an item value names: the server reads the item
+    it names before the step runs, and refuses one it cannot find (F38), so the classes
+    checked are the version's, not the ones a value claims. A plan counts it as given;
+    `None` for any other value."""
+    if not takes_one_item(declaration, types):
+        return None
+    if isinstance(value, dict) and not value_problems(ValueKind.ITEM, value):
+        named = ItemValue.model_validate(value).ref
+        return None if named is None else VersionRef.parse(named)
+    if not isinstance(value, str):
+        return None
+    if value_fits(declaration, value, types):
+        return None
+    try:
+        return VersionRef.parse(value)
+    except DmwError:
+        return None
+
+
+def listed_references(
+    declaration: InputDeclaration, value: JsonValue, types: TypeModel
+) -> tuple[VersionRef | None, ...] | None:
+    """For a list given to an input that takes many items, the version each element names,
+    which the server reads in its place as `picked_reference` does for one: an item value's
+    `ref` always, a reference text only where the list does not fit as given (a list of
+    text for an input that also takes text stays text). `None` per element that names
+    none, and `None` for any other input or value."""
+    if not isinstance(value, list) or not _takes_many_items(declaration, types):
+        return None
+    texts_are_references = not value_fits(declaration, value, types)
+    return tuple(_named_version(element, texts_are_references) for element in value)
+
+
+def _named_version(element: JsonValue, texts_are_references: bool) -> VersionRef | None:  # noqa: FBT001
+    if isinstance(element, dict) and not value_problems(ValueKind.ITEM, element):
+        named = ItemValue.model_validate(element).ref
+        return None if named is None else VersionRef.parse(named)
+    if isinstance(element, str) and texts_are_references:
+        try:
+            return VersionRef.parse(element)
+        except DmwError:
+            return None
+    return None
+
+
+def _takes_many_items(declaration: InputDeclaration, types: TypeModel) -> bool:
+    return any(
+        reference.many
+        and (base := types.base_of(reference.type)) is not None
+        and REPRESENTATIONS[base].value_kind is ValueKind.ITEM
+        for reference in declaration.accepts
+    )
+
+
+def takes_one_item(declaration: InputDeclaration, types: TypeModel) -> bool:
+    """Whether the input takes one item version: one of its types has the item base
+    (`ItemVersion`, or a class that extends it, such as a Workflow)."""
+    return any(
+        not reference.many
+        and (base := types.base_of(reference.type)) is not None
+        and REPRESENTATIONS[base].value_kind is ValueKind.ITEM
+        for reference in declaration.accepts
+    )

@@ -18,9 +18,6 @@ server:
 web:
     npm --prefix frontend run dev
 
-seed-library email *flags:
-    uv run --no-sync --directory server dmw-seed-processes --project 'DMW library' --email '{{email}}' --server '{{origin}}' --seed-directory seed/library {{flags}}
-
-# The folder is relative to where you invoke just; libraries in seed.json load first.
+# The folder is relative to where you invoke just; libraries in seed.json load first. The server installs the DMW library itself.
 load-project folder email project *flags:
     uv run --no-sync --directory server dmw-seed-processes --project '{{project}}' --email '{{email}}' --server '{{origin}}' --seed-directory '{{join(invocation_directory_native(), folder)}}' {{flags}}

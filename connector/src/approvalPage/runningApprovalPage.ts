@@ -9,16 +9,30 @@ import { openInBrowser, removePageAddress, writePageAddress } from "./pageAddres
 /** Opening the browser unasked happens at most this often. */
 const unpromptedOpenIntervalMilliseconds = 10 * 60 * 1000;
 
+/** A part of the page a link can open at (plan CI-4.8). */
+export type PageSection = "agents" | "approvals";
+
+/** What came of a request to open the page signed in. */
+export type PageOpening = "opened" | "no_page" | "browser_never" | "too_soon";
+
 /** The approval page as `run` holds it: its address, and what to do when a tool waits. */
 export interface RunningApprovalPage {
   /** `null` when the page is turned off or could not listen. */
   readonly url: string | null;
   /** A tool version waits: print a fresh sign-in link, and open it if the owner allowed that. */
   toolWaits(): void;
+  /**
+   * The person asked for the page from the tray or a `dmw-connector://agents` link (plan
+   * CI-4.8): open it at `section` with a fresh one-time sign-in link, which only the
+   * connector can make. Any web page can open such a link, so it opens at most every few seconds.
+   */
+  openSignedIn(section: PageSection): PageOpening;
   stop(): Promise<void>;
 }
 
-const noPage: RunningApprovalPage = { url: null, toolWaits: () => undefined, stop: () => Promise.resolve() };
+const noPage: RunningApprovalPage = { url: null, toolWaits: () => undefined, openSignedIn: () => "no_page", stop: () => Promise.resolve() };
+
+const requestedOpenIntervalMilliseconds = 5 * 1000;
 
 /**
  * Starts the page for `run` (connector.md TA-1). Sign-in links go to the owner's terminal
@@ -60,12 +74,20 @@ export async function startApprovalPage(
   logger.log("info", "approval_page_listening", { url: page.url });
   say(`Tool approvals and agents on this PC: ${page.url} (sign in with the link printed when a tool waits, or \`dmw-connector tools page\`).`);
   const unprompted = new Throttle(unpromptedOpenIntervalMilliseconds);
+  const requested = new Throttle(requestedOpenIntervalMilliseconds);
   return {
     url: page.url,
     toolWaits() {
       const link = page.signInLink();
       say(`Approve it on this PC: ${link}`);
       if (settings.page.open_browser === "on_request" && unprompted.tryNow()) open(link);
+    },
+    openSignedIn(section) {
+      // `never` means no browser opens, asked or not.
+      if (settings.page.open_browser === "never") return "browser_never";
+      if (!requested.tryNow()) return "too_soon";
+      open(`${page.signInLink()}&section=${section}`);
+      return "opened";
     },
     async stop() {
       removePageAddress(serverDirectory);

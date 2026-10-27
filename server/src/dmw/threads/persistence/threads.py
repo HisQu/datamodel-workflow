@@ -30,7 +30,9 @@ from dmw.kernel.persistence.documents import (
 )
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads.domain.entries import EntryKind
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
+from dmw.threads.domain.placements import ThreadActivity
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
@@ -38,6 +40,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.persistence.documents import DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
 
 THREADS_COLLECTION_NAME: Final = "threads_threads"
@@ -69,6 +72,10 @@ class StoredThread(StoredDocument):
     """The newest entry's number on the path, whether or not projected yet."""
     last_entry_at: datetime
     subject: str | None = None
+    latest_turn_requested_at: datetime | None = None
+    latest_turn_finished_at: datetime | None = None
+    latest_person_written_at: datetime | None = None
+    """A person's message or answer: T3 Code's "user-authored message" (F44's list order)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +99,16 @@ class ThreadRecord:
     last_entry_number: int
     last_entry_at: datetime
     subject: str | None = None
+    latest_turn_requested_at: datetime | None = None
+    latest_turn_finished_at: datetime | None = None
+    latest_person_written_at: datetime | None = None
+
+    def activity(self) -> ThreadActivity:
+        """What it does now, as its projection has it: settling and snoozing ask (F44)."""
+        return ThreadActivity(
+            working=self.open_turn_id is not None,
+            asks_for_input=self.open_human_step_entry is not None,
+        )
 
     @classmethod
     def of(cls, stored: StoredThread) -> ThreadRecord:
@@ -119,6 +136,9 @@ class ThreadRecord:
             workflow_step_failed=stored.workflow_step_failed,
             last_entry_number=max(stored.last_entry_number, stored.projected_through),
             last_entry_at=stored.last_entry_at,
+            latest_turn_requested_at=stored.latest_turn_requested_at,
+            latest_turn_finished_at=stored.latest_turn_finished_at,
+            latest_person_written_at=stored.latest_person_written_at,
         )
 
 
@@ -189,12 +209,14 @@ class ThreadRepository:
         )
         return ThreadRecord.of(StoredThread.from_document(found)) if found is not None else None
 
-    async def note_appended(self, thread_id: ThreadId, number: int, at: datetime) -> None:
-        """Move the newest entry's number and time forward; never back."""
-        await self._collection.update_one(
-            {"_id": thread_id.value},
-            {"$max": {"last_entry_number": number, "last_entry_at": at}},
-        )
+    async def note_appended(self, thread_id: ThreadId, entry: ThreadEntry) -> None:
+        """Move the newest entry's number and time forward, and the time of its kind of
+        activity (`activity_field`); never back."""
+        moved: dict[str, object] = {"last_entry_number": entry.number, "last_entry_at": entry.at}
+        field = activity_field(entry)
+        if field is not None:
+            moved[field] = entry.at
+        await self._collection.update_one({"_id": thread_id.value}, {"$max": moved})
 
     async def project(self, view: PathView, *, last_entry_at: datetime) -> bool:
         """Write the projection of `view`, unless a newer one is stored already; True if
@@ -311,3 +333,17 @@ def _search_filter(
     if excluded is not None:
         filters["_id"] = {"$ne": excluded.value}
     return filters
+
+
+def activity_field(entry: ThreadEntry) -> str | None:
+    """Which of the Thread list's activity times an entry moves (F44, T3 Code's orders): a turn
+    requested or finished, or something a person wrote. Others move only the newest entry."""
+    match entry.kind:
+        case EntryKind.TURN_REQUESTED | EntryKind.TOOL_TURN_REQUESTED:
+            return "latest_turn_requested_at"
+        case EntryKind.TURN_FINISHED | EntryKind.TOOL_TURN_FINISHED:
+            return "latest_turn_finished_at"
+        case EntryKind.MESSAGE | EntryKind.HUMAN_INPUT if entry.author.kind == "user":
+            return "latest_person_written_at"
+        case _:
+            return None

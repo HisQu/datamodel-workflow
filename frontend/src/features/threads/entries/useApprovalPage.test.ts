@@ -20,7 +20,8 @@ function connector(connectorId: string, online: boolean, approvalPageUrl: string
 describe("the approval page a step's notice offers (connector.md TA-4)", () => {
   it("is the Thread's connector's page, when that connector is the viewer's own and online", () => {
     const own = [connector("host-pc", true, page), connector("other-pc", true, "http://127.0.0.1:40000/")];
-    expect(approvalPageOf(own, "host-pc")).toBe(page);
+    // The DMW Connector app on the host's PC opens its page there, signed in (CI-4.8).
+    expect(approvalPageOf(own, "host-pc")).toBe("dmw-connector://approvals");
   });
 
   it("is offered to nobody else, and not while the connector is offline or reports no page", () => {

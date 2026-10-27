@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.project_items import CheckRun
     from dmw.content.impact.model import ImpactRecord
     from dmw.content.reviews.marks import ReviewMark
-    from dmw.content.reviews.model import ReviewDecision
+    from dmw.content.reviews.model import ReviewDecision, ReviewDecisionId
     from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId
     from dmw.content.reviews.subjects import ReviewSubject
     from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
@@ -98,6 +98,24 @@ class ChangeSetRecords(Protocol):
         raise `CONTENT_VERSION_CONFLICT` and change nothing."""
         ...
 
+    async def list_with_outbox(self, limit: int) -> list[ChangeSetRecord]:
+        """Records with pending decisions or undelivered notices, oldest first."""
+        ...
+
+    async def clear_pending_decisions(
+        self, change_set_id: ChangeSetId, decision_ids: Sequence[ReviewDecisionId]
+    ) -> None:
+        """Drop decisions copied to the decision log, the revision as it is. A write from an
+        older read that still holds them has them copied again, which changes nothing."""
+        ...
+
+    async def clear_delivered(
+        self, change_set_id: ChangeSetId, *, outcomes: Sequence[int], answers: Sequence[str]
+    ) -> None:
+        """Drop notices module C confirmed, the revision as it is. At worst a write from an
+        older read has one delivered again, which its key makes harmless."""
+        ...
+
 
 class CheckRunRecords(Protocol):
     async def insert(self, run: CheckRun) -> None: ...
@@ -118,7 +136,13 @@ class ConflictCheckRecords(Protocol):
 
 
 class ReviewDecisionRecords(Protocol):
-    async def insert(self, decision: ReviewDecision) -> None: ...
+    async def insert(self, decision: ReviewDecision) -> None:
+        """Copy a decision from its change set's record; one copied before stays as it is."""
+        ...
+
+    async def find_by_answer_key(
+        self, change_set_id: ChangeSetId, answer_key: str
+    ) -> ReviewDecision | None: ...
 
     async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewDecision]:
         """The change set's decisions, oldest first."""

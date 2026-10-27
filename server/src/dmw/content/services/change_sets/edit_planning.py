@@ -1,12 +1,13 @@
 """Item edits planned as tree changes on a commit of a project's content (D-11, D-12):
-new pins admitted and checked first, every edit validated against the bindings the commit
-leaves, and no new item may take an ID another project's content holds (D-3)."""
+new pins admitted and checked first, no required library unpinned (ADR-0037 D2), every
+edit validated against the bindings the commit leaves, and no new item may take an ID
+another project's content holds (D-3)."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.content.project.bindings_edits import bindings_changes, pins_written
+from dmw.content.project.bindings_edits import bindings_changes, pins_dropped, pins_written
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.project_repository import ontology_module_files
 from dmw.content.services.context import in_worker_thread
@@ -53,12 +54,26 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
     """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
     creates an item whose ID another project holds. Pins first: definitions may use them.
     `admit_pins` is asked about the pins the edits write anew compared with `at_commit`,
-    the commit they are written on, so a pin kept at its version is not asked again."""
+    the commit they are written on, so a pin kept at its version is not asked again. An edit
+    that drops the pin of a required library is `DEFINITION_INVALID`."""
     if bindings_changes(edits):
         stored = await libraries.bindings(CollectionVersionRef(collection_id, at_commit))
         written = pins_written(None if stored is None else stored.bindings, edits)
         if written:
             await admit_pins(written)
+        dropped = (
+            pins_dropped(stored, edits) & await context.required_libraries.required_libraries()
+        )
+        if dropped:
+            raise DmwError(
+                ErrorCode.DEFINITION_INVALID,
+                "Every project keeps the DMW library pinned. Replace a Workflow of it with "
+                "one of the project's own instead of unpinning it.",
+                details={
+                    "rule": "required_library",
+                    "libraries": ", ".join(sorted(str(library) for library in dropped)),
+                },
+            )
     await libraries.require_valid_pins(collection_id, edits)
 
     def plan_edits() -> PlannedItemEdits:

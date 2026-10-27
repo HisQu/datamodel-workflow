@@ -47,7 +47,9 @@ class HttpResponse:
     body: bytes
 
 
-INSTALLATION_SETTINGS_PATH: Final = "/accounts/installation-settings"
+DMW_LIBRARY_NAME: Final = "DMW library"
+"""How seeds name the installation's DMW library (ADR-0037): the project the server loads it
+into, marked as the installation's, whatever its name now ("DMW"). Recorded pins keep it."""
 
 
 class HttpTransport(Protocol):
@@ -78,6 +80,7 @@ class _StartedSessionRead(_Read):
 class ProjectSummary(_Read):
     id: str
     name: str
+    installation_owned: bool = False
 
 
 class CuratorAssignment(_Read):
@@ -214,33 +217,22 @@ class DmwApiClient:
         message = f"No project named {name!r} is visible to this user."
         raise SeedingFailedError(message)
 
-    def create_project(self, name: str) -> ProjectSummary:
-        """A new project without the installation's libraries for new projects: a seed
-        brings its own bindings."""
-        body: JsonValue = {"name": name, "pin_new_project_libraries": False}
-        return self._call("POST", "/projects", ProjectSummary, json_body=body)
+    def library_named(self, name: str) -> ProjectSummary:
+        """The library a seed names: `DMW_LIBRARY_NAME` is the installation's own project,
+        which the server loads; any other name is a project of that name."""
+        if name != DMW_LIBRARY_NAME:
+            return self.project_named(name)
+        for project in self.projects():
+            if project.installation_owned:
+                return project
+        message = "The server holds no DMW library yet; it loads it at its start."
+        raise SeedingFailedError(message)
 
-    def pin_into_new_projects(self, library_id: str) -> bool:
-        """Add the library to the installation's libraries for new projects; `False` if it
-        is there already. Administrators only."""
-        records = self.json("GET", INSTALLATION_SETTINGS_PATH, query={"limit": "1"})
-        if not isinstance(records, list) or not records or not isinstance(records[-1], dict):
-            message = "The server sent no installation settings."
-            raise SeedingFailedError(message)
-        settings = records[-1].get("settings")
-        if not isinstance(settings, dict):
-            message = "The server sent no installation settings."
-            raise SeedingFailedError(message)
-        current = settings.get("new_project_libraries")
-        libraries = [str(library) for library in current] if isinstance(current, list) else []
-        if library_id in libraries:
-            return False
-        body: JsonValue = {
-            "settings": {**settings, "new_project_libraries": [*libraries, library_id]},
-            "reason": "Seeded library: every new project pins it.",
-        }
-        self.json("PUT", INSTALLATION_SETTINGS_PATH, json_body=body)
-        return True
+    def create_project(self, name: str) -> ProjectSummary:
+        """A new project that starts empty: a seed brings its own bindings, which pin the
+        DMW library, or the server pins it at its next start (ADR-0037 D2)."""
+        body: JsonValue = {"name": name, "start_with_dmw_library": False}
+        return self._call("POST", "/projects", ProjectSummary, json_body=body)
 
     def curator_assignments(self, project_id: str) -> list[CuratorAssignment]:
         return self._call_list("GET", f"/projects/{project_id}/curators", CuratorAssignment)

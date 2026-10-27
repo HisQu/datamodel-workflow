@@ -13,6 +13,13 @@ if TYPE_CHECKING:
     from dmw.threads.domain.path_types import PathView
 
 
+def may_write(view: PathView, actor: UserId) -> bool:
+    """While saved, only the host appends; others read and fork. Closed is read-only."""
+    if view.state is ThreadState.CLOSED:
+        return False
+    return view.state is not ThreadState.SAVED or str(actor) == view.host
+
+
 def require_writer(view: PathView, actor: UserId) -> None:
     """While saved, only the host appends; others read and fork. Closed is read-only."""
     if view.state is ThreadState.CLOSED:

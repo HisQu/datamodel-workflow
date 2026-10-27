@@ -415,6 +415,9 @@
     "fork": "Fork",
     "placement": {
       "custom": "Andere Zeit",
+      "dropToPin": "Zum Anheften hier ablegen",
+      "pin": "Anheften",
+      "pinned": "Angeheftet",
       "presets": {
         "evening": "Heute Abend",
         "hour": "In 1 Stunde",
@@ -429,10 +432,12 @@
       "snoozeMenu": "„{{title}}“ zurückstellen",
       "snoozed": "Zurückgestellt ({{count}})",
       "snoozedUntil": "bis {{time}}",
+      "unpin": "Lösen",
       "unsettle": "Zurückholen",
       "wake": "Jetzt wecken",
       "woke": "Geweckt",
-      "wokeTitle": "Die Zurückstellung ist vorbei. Öffnen blendet das aus."
+      "wokeTitle": "Die Zurückstellung ist vorbei. Öffnen blendet das aus.",
+      "working": "Arbeitet ({{count}})"
     },
     "title": "Threads",
     "unread": "Neue Einträge"

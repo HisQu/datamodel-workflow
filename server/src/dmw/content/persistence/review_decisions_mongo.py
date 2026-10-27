@@ -1,6 +1,8 @@
 """Review decisions over the document-collection port (`content_review_decisions`).
 
-Append-only: a decision is written once and never changed (reviews.md R-1).
+Append-only: a decision is written once and never changed (reviews.md R-1). It is first
+written inside its change set's record, in that record's conditional write, and copied here
+afterwards under its own ID, so copying it again changes nothing (ADR-0026, option A).
 """
 
 from __future__ import annotations
@@ -13,7 +15,6 @@ from pydantic import Field
 
 from dmw.content.conflicts.model import ConflictCheckId
 from dmw.content.domain.project_items import CheckRunId
-from dmw.content.persistence.record_support import require_inserted
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
 from dmw.content.reviews.model import (
     MergeAcknowledgement,
@@ -22,12 +23,13 @@ from dmw.content.reviews.model import (
     ReviewDecision,
     ReviewDecisionId,
     ReviewDecisionKind,
+    ThreadAnswer,
 )
 from dmw.content.versions.semantic_versions import VersionBump
 from dmw.kernel.ids import ChangeSetId, ItemId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
-from dmw.kernel.refs import GitObjectId
+from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
 if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import Document, DocumentCollection
@@ -64,7 +66,7 @@ class _ReleaseDocument(StoredDocument):
     """By item ID; absent in decisions recorded before ADR-0033's labels."""
 
 
-class _DecisionDocument(StoredDocument):
+class DecisionDocument(StoredDocument):
     id: uuid.UUID = Field(alias="_id")
     change_set_id: uuid.UUID
     reviewed_head: str
@@ -78,6 +80,9 @@ class _DecisionDocument(StoredDocument):
     reviewer_grants: tuple[str, ...] = ()
     # Added with the merge's release note (curation-ui.md, v1 parity); older ones have none.
     release: _ReleaseDocument | None = None
+    # Added with option A of ADR-0026; older decisions have none.
+    answer_key: str | None = None
+    answered_request: str | None = None
 
 
 @final
@@ -89,14 +94,31 @@ class MongoReviewDecisionRecords:
             name="change_set_at",
             keys=(("change_set_id", SortDirection.ASCENDING), ("at", SortDirection.ASCENDING)),
         ),
+        IndexDefinition(
+            name="one_decision_per_answer",
+            keys=(
+                ("change_set_id", SortDirection.ASCENDING),
+                ("answer_key", SortDirection.ASCENDING),
+            ),
+            unique=True,
+            partial_filter={"answer_key": {"$type": "string"}},
+        ),
     )
 
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
     async def insert(self, decision: ReviewDecision) -> None:
-        outcome = await self._collection.insert_one(_document(decision).to_document())
-        require_inserted(outcome, "review_decision")
+        """Copy a decision from its change set's record; one copied before is left as it is."""
+        await self._collection.insert_one(decision_document(decision).to_document())
+
+    async def find_by_answer_key(
+        self, change_set_id: ChangeSetId, answer_key: str
+    ) -> ReviewDecision | None:
+        document = await self._collection.find_one(
+            {"change_set_id": change_set_id.value, "answer_key": answer_key}
+        )
+        return None if document is None else _decision(document)
 
     async def list_for(self, change_set_id: ChangeSetId) -> list[ReviewDecision]:
         documents = await self._collection.find_many(
@@ -107,9 +129,9 @@ class MongoReviewDecisionRecords:
         return [_decision(document) for document in documents]
 
 
-def _document(decision: ReviewDecision) -> _DecisionDocument:
+def decision_document(decision: ReviewDecision) -> DecisionDocument:
     acknowledgement = decision.acknowledgement
-    return _DecisionDocument(
+    return DecisionDocument(
         id=decision.decision_id.value,
         change_set_id=decision.change_set_id.value,
         reviewed_head=str(decision.reviewed_head),
@@ -160,11 +182,18 @@ def _document(decision: ReviewDecision) -> _DecisionDocument:
             if decision.release is not None
             else None
         ),
+        answer_key=decision.answer_key,
+        answered_request=(
+            str(decision.thread_answer.request) if decision.thread_answer is not None else None
+        ),
     )
 
 
 def _decision(document: Document) -> ReviewDecision:
-    stored = _DecisionDocument.from_document(document)
+    return decision_of(DecisionDocument.from_document(document))
+
+
+def decision_of(stored: DecisionDocument) -> ReviewDecision:
     acknowledgement = stored.acknowledgement
     return ReviewDecision(
         decision_id=ReviewDecisionId(stored.id),
@@ -214,6 +243,13 @@ def _decision(document: Document) -> ReviewDecision:
                 },
             )
             if stored.release is not None
+            else None
+        ),
+        thread_answer=(
+            ThreadAnswer(
+                key=stored.answer_key, request=ThreadEntryRef.parse(stored.answered_request)
+            )
+            if stored.answer_key is not None and stored.answered_request is not None
             else None
         ),
     )

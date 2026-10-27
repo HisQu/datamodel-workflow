@@ -27,7 +27,9 @@ from dmw.threads.memories.services.sources import SourceDraft
 from dmw.threads.services.thread_actions.memory_answers import KeptMemory
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import UserId
+    from collections.abc import Collection
+
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.domain.entries import HumanStepInput, HumanStepRequestedPayload
     from dmw.threads.memories.services.memories import Memories
     from dmw.threads.persistence.storage import ThreadsStorage
@@ -48,6 +50,26 @@ class MemoryStepAnswers:
     def __init__(self, memories: Memories, storage: ThreadsStorage) -> None:
         self._memories = memories
         self._storage = storage
+
+    async def reviewers_among(
+        self, project_id: ProjectId, request: HumanStepRequestedPayload, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        """Who among `people` may confirm or discard the memory a review step shows, by the
+        rule `review` checks (`may_review`); nobody if the step names no memory."""
+        try:
+            memory_id = _memory_id(request.reviewed_input())
+        except DmwError:
+            return frozenset()
+        found: set[UserId] = set()
+        for person in people:
+            try:
+                memory = await self._memories.visible(memory_id, person)
+            except DmwError:
+                continue
+            rights = await self._memories.rights(project_id, person)
+            if memory.project_id == project_id and may_review(memory, person, rights):
+                found.add(person)
+        return frozenset(found)
 
     async def keep(
         self,

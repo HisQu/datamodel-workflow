@@ -4,6 +4,7 @@ import { listConnectors, type ListedConnector } from "../../../api/connectorsApi
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import ExpandableSection from "../../../ui/layout/ExpandableSection";
+import GetTheConnector from "../GetTheConnector";
 import PairCommand from "../PairCommand";
 import ProviderCards from "../providers/ProviderCards";
 import SetUpMyPcButton from "../setup/SetUpMyPcButton";
@@ -11,6 +12,7 @@ import ConnectorPcLine from "./ConnectorPcLine";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
+import HelpArticleLink from "../../help/HelpArticleLink";
 
 /**
  * `/profile/connectors` (F46, F49): "Set up my PC" first, the pair command as the alternative;
@@ -28,6 +30,7 @@ export default function ConnectorsPage() {
         <h1 className="app-title text-xl font-semibold">{t("connectors.list.title")}</h1>
         <p className="app-text-muted text-sm">{t("connectors.list.intro")}</p>
         <SetUpMyPcButton />
+        <GetTheConnector />
         <div className="space-y-2">
           <p className="app-help-text text-xs">{t("connectors.list.pairAlternative")}</p>
           <PairCommand />
@@ -40,7 +43,10 @@ export default function ConnectorsPage() {
       {state.status === "loaded" ? (
         <>
           <section className="space-y-2" aria-labelledby="connector-providers">
-            <h2 id="connector-providers" className="app-title text-base font-semibold">{t("connectors.providers.title")}</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="connector-providers" className="app-title text-base font-semibold">{t("connectors.providers.title")}</h2>
+              <HelpArticleLink article="agents" />
+            </div>
             <ProviderCards connectors={state.value} />
           </section>
           <ConnectorLists connectors={state.value} onRevoked={reload} />

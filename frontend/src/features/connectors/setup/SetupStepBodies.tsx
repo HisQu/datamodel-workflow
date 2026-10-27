@@ -4,14 +4,16 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ConnectorExplanation from "../ConnectorExplanation";
+import GetTheConnector from "../GetTheConnector";
 import PairCommand from "../PairCommand";
 import ProviderCards from "../providers/ProviderCards";
 import { pcConnectorsOf } from "./setupProgress";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /**
- * The guide's step bodies (onboarding.md OB-1), each standing alone. Getting the connector and
- * API keys are today's instructions: how the connector is downloaded is still open (OB-3, OB-Q1).
+ * The guide's step bodies (onboarding.md OB-1), each standing alone. The connector comes as an
+ * installer from this server's release channel (F47, OB-Q1); the pair command stays the
+ * alternative for people who use a terminal.
  */
 
 const COMMAND_CLASS = "app-code-line block w-fit px-2 py-1 font-mono text-xs";
@@ -46,8 +48,7 @@ export function PairStep() {
     <div className="space-y-4">
       <section className="space-y-2">
         <h3 className="app-title text-sm font-semibold">{t("connectors.setup.get.title")}</h3>
-        <p className="app-text text-sm">{t("connectors.setup.get.node")}</p>
-        <p className="app-text text-sm">{t("connectors.setup.get.today")}</p>
+        <GetTheConnector />
       </section>
       <section className="space-y-2">
         <h3 className="app-title text-sm font-semibold">{t("connectors.setup.pair.title")}</h3>

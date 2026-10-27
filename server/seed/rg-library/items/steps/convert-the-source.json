@@ -1,0 +1,38 @@
+{
+  "description": "Convert the bound commit of the hosted source and propose the corpus update for curator review.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "source": {
+      "selector": {
+        "kind": "source_version",
+        "paths": [
+          "rg_json/rg1.json",
+          "rg_json/rg2.json",
+          "rg_json/rg3.json",
+          "rg_json/rg4.json",
+          "rg_json/rg5.json",
+          "rg_json/rg6.json",
+          "rg_json/rg7.json",
+          "rg_json/rg8.json",
+          "rg_json/rg9.json",
+          "rg_json/rg10.json"
+        ],
+        "version": 1
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a17e05-107e-7148-812b-cfa57951ced0",
+  "kind": "tool",
+  "limits": null,
+  "name": "Convert the source",
+  "parameters": {},
+  "propose": {
+    "as": {"corpus": "bound", "kind": "corpus", "mode": "replace_all"},
+    "output": "corpus",
+    "title": "Update the corpus from the source"
+  },
+  "requirements": [],
+  "tool": "01a17e05-0f00-75e0-8961-abb1bb6a944c@203afae0d2fa7bd40420f0b7b6c26c6babd78fd7"
+}

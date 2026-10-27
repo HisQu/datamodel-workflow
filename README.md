@@ -379,9 +379,9 @@ What is in the example: [server/seed/annual-reports/README.md](server/seed/annua
 
 ### Bare install and separate project packages
 
-Installation starts with no projects. The DMW standard library ships as loadable data;
-load it explicitly with `just seed-library ada.curator@example.invalid`, then load a
-project through its seed package and the HTTP loader. The optional examples above and RG
+Installation starts with one project, "DMW": the server installs the DMW library there at
+every start, and every project pins it ([ADR-0037](docs/adr/0037-the-dmw-library-is-part-of-dmw.md)).
+Load a project through its seed package and the HTTP loader. The optional examples above and RG
 below are project imports. The [distribution boundary](docs/distribution.md) lists the
 release contents, bare-package setup, loading commands and the proposed future DMW-data
 repository. `just package-platform` builds the platform source package without project

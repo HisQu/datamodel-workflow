@@ -33,6 +33,11 @@ from dmw.content.corpus.segment_changes import (
 from dmw.content.domain.change_sets import CHANGE_SET_STATE_MACHINE, ChangeSetEvent, ChangeSetState
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.segmentation import check_segmentation_limits
+from dmw.content.services.change_sets.proposal_retries import (
+    commit_initial,
+    ensure_proposal_branch,
+    reserve_proposal,
+)
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus.corpus_change_set_reads import (
     CorpusDocumentChange,
@@ -139,46 +144,90 @@ class CorpusChangeSetService:
         origin: ChangeSetOrigin,
         provenance: CorpusImportProvenance,
         record_unchanged: bool = False,
+        client_key: str | None = None,
     ) -> CorpusChangeSetView | None:
-        """Open a change set holding the import; `None` if it would change nothing."""
+        """Open a change set holding the import; `None` if it would change nothing. With
+        `client_key`, repeating the call resumes the change set it opened, so a tool turn's
+        result recorded again after a stop proposes once (ADR-0026, option A)."""
         await self._context.collection(corpus_id, CollectionKind.CORPUS)
         check_import_records(request.records, self._context.import_limits)
         if request.segmentation is not None:
             check_segmentation_limits(request.segmentation, self._context.segmentation_limits)
+        if client_key is not None:
+            opened = await self._context.records.change_sets.find_by_client_key(
+                corpus_id, actor, client_key
+            )
+            if opened is not None:
+                await ensure_proposal_branch(self._context, opened)
+                return await self._commit_import(opened, request, title, provenance, actor)
         main_head = await in_worker_thread(lambda: self._main_head(corpus_id))
         planned = await in_worker_thread(lambda: self._plan(corpus_id, request, main_head))
         if not planned.has_changes and not record_unchanged:
             return None
-        record = await self._change_sets.open_change_set(
-            collection_id=corpus_id,
-            title=title,
-            actor=actor,
-            origin=origin,
-            corpus_import=provenance,
-        )
-        # The branch starts where `main` is now; plan again if an import moved it meanwhile.
-        base = record.base_commit
-        plan = (
-            planned
-            if base == main_head
-            else await in_worker_thread(lambda: self._plan(corpus_id, request, base))
-        )
-        await self._context.records.item_locations.register(corpus_id, plan.added_item_ids)
-        description = CommitDescription(
-            message="\n".join(
-                (_import_message(title, plan), "", *provenance.commit_message_lines())
-            ),
-            author=actor,
-        )
-        await in_worker_thread(
-            lambda: commit_on_branch(
-                self._context.open_store(corpus_id),
-                branch=change_set_branch_reference(record.change_set_id),
-                expected_head=base,
-                changes=plan.changes,
-                description=description,
+        if client_key is None:
+            record = await self._change_sets.open_change_set(
+                collection_id=corpus_id,
+                title=title,
+                actor=actor,
+                origin=origin,
+                corpus_import=provenance,
             )
+        else:
+            record = await reserve_proposal(
+                self._context,
+                collection_id=corpus_id,
+                base=main_head,
+                actor=actor,
+                client_key=client_key,
+                title=title,
+                description="",
+                origin=origin,
+                corpus_import=provenance,
+            )
+        return await self._commit_import(
+            record, request, title, provenance, actor, planned=(main_head, planned)
         )
+
+    async def _commit_import(  # noqa: PLR0913 - the facts of one proposal
+        self,
+        record: ChangeSetRecord,
+        request: CorpusImportRequest,
+        title: str,
+        provenance: CorpusImportProvenance,
+        actor: UserId,
+        *,
+        planned: tuple[GitObjectId, CorpusImportPlan] | None = None,
+    ) -> CorpusChangeSetView:
+        """Commit the import on the change set's branch, unless a call with the same key did."""
+        corpus_id, base = record.collection_id, record.base_commit
+        store = self._context.open_store(corpus_id)
+        branch = change_set_branch_reference(record.change_set_id)
+        commit: Callable[[], GitObjectId] | None = None
+        if await in_worker_thread(lambda: store.read_reference(branch)) == base:
+            # The branch starts where `main` was at the open; plan again if `main` moved.
+            plan = (
+                planned[1]
+                if planned is not None and planned[0] == base
+                else await in_worker_thread(lambda: self._plan(corpus_id, request, base))
+            )
+            await self._context.records.item_locations.register(corpus_id, plan.added_item_ids)
+            description = CommitDescription(
+                message="\n".join(
+                    (_import_message(title, plan), "", *provenance.commit_message_lines())
+                ),
+                author=actor,
+            )
+
+            def commit() -> GitObjectId:
+                return commit_on_branch(
+                    store,
+                    branch=branch,
+                    expected_head=base,
+                    changes=plan.changes,
+                    description=description,
+                )
+
+        await commit_initial(self._context, record, commit)
         return await self.view(record.change_set_id)
 
     async def corpus_change_set(

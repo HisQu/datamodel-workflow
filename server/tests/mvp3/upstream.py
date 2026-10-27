@@ -101,13 +101,21 @@ def bind_library(state: RoundTrip) -> None:
     )
     state.library_project_id = library.project_id
     state.library_version = api.project_content(library.project_id).latest_version
+    # The source converter left the DMW library for an RG library (ADR-0037 D4).
+    rg_library = seed_processes(
+        api,
+        read_process_seed(Path(__file__).parents[2] / "seed/rg-library"),
+        project_name="Fictional RG library",
+        user=user,
+    )
+    rg_library_version = api.project_content(rg_library.project_id).latest_version
     workflows = {
-        "update_source": "01a15f71-83d3-7424-aef1-ababa09ee2cc",
-        "extract": "01a15e6f-3a8e-702a-97f7-3ac811a95a50",
-        "correct": "01a15ec0-9928-7280-ba3b-cedf2aabee48",
+        "update_source": (rg_library.project_id, "01a17e05-1203-77a8-9c68-728782c41f6d"),
+        "extract": (library.project_id, "01a15e6f-3a8e-702a-97f7-3ac811a95a50"),
+        "correct": (library.project_id, "01a15ec0-9928-7280-ba3b-cedf2aabee48"),
     }
-    for role, item in workflows.items():
-        reference = api.item_reference(library.project_id, item)
+    for role, (project_id, item) in workflows.items():
+        reference = api.item_reference(project_id, item)
         assert reference is not None
         state.library_references[role] = reference
     edits: list[JsonValue] = [
@@ -160,9 +168,12 @@ def bind_library(state: RoundTrip) -> None:
                 "schema": "dmw-bindings/1",
                 "content": {
                     "module": "project",
-                    "libraries": {library.project_id: state.library_version},
+                    "libraries": {
+                        library.project_id: state.library_version,
+                        rg_library.project_id: rg_library_version,
+                    },
                     "roles": roles,
-                    "workflows": list(workflows.values()),
+                    "workflows": [item for _, item in workflows.values()],
                 },
             },
         }

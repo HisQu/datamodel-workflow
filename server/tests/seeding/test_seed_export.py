@@ -140,7 +140,7 @@ class _FakeApi:
         ]
         self._files = {entry.reference: files[entry.item_id] for entry in self._entries}
 
-    def project_named(self, name: str) -> ProjectSummary:
+    def library_named(self, name: str) -> ProjectSummary:
         assert name == PROJECT_NAME
         return ProjectSummary(id="project-1", name=PROJECT_NAME)
 

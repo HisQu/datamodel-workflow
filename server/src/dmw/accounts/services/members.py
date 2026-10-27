@@ -25,6 +25,7 @@ from dmw.accounts.domain.projects import (
     ProjectRole,
     is_last_project_administrator,
 )
+from dmw.accounts.domain.users import AccountKind
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -143,6 +144,7 @@ class MemberService:
     ) -> ProjectMember:
         await self._access.require(principal, Action.MANAGE_MEMBERS, ProjectResource(project_id))
         membership = await self._existing_membership(project_id, user_id)
+        await self._keep_the_installation(user_id)
         if role is not ProjectRole.PROJECT_ADMINISTRATOR:
             await self._keep_a_project_administrator(membership)
         changed = await self._storage.memberships.change_role(project_id, user_id, role)
@@ -159,6 +161,7 @@ class MemberService:
         """Remove a member and their curator assignments in the project."""
         await self._access.require(principal, Action.MANAGE_MEMBERS, ProjectResource(project_id))
         membership = await self._existing_membership(project_id, user_id)
+        await self._keep_the_installation(user_id)
         await self._keep_a_project_administrator(membership)
         if not await self._storage.memberships.delete(project_id, user_id):
             raise self._membership_not_found()
@@ -169,6 +172,17 @@ class MemberService:
         for assignment in assignments:
             await self._history.curation_revoked(assignment, actor=principal.user_id)
         await self._history.membership_revoked(project_id, user_id, actor=principal.user_id)
+
+    async def _keep_the_installation(self, user_id: UserId) -> None:
+        """Raise if `user_id` is the installation's account: it administers its own project,
+        the DMW project, and loads its library there (ADR-0037 D5)."""
+        user = await self._storage.users.find_by_id(user_id)
+        if user is not None and user.kind is AccountKind.INSTALLATION:
+            raise DmwError(
+                ErrorCode.PERMISSION_DENIED,
+                "The installation's own account keeps its place in the project.",
+                details={"action": Action.MANAGE_MEMBERS.value, "reason": "installation"},
+            )
 
     async def _keep_a_project_administrator(self, leaving: Membership) -> None:
         """Raise if `leaving` is the project's only project administrator."""

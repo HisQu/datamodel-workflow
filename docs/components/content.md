@@ -1216,3 +1216,22 @@ free Thread could not start.
   propose one in the Workflow library (linked), or have an administrator load the DMW
   example library and pin it in the project's bindings. Only **Start** opens the content;
   opening the dialog changes nothing.
+
+## As built: the DMW library every project pins (ADR-0037, 2026-10-27)
+
+- **Required libraries.** `build_content_module(required_libraries=…)` takes a port
+  (`RequiredLibraries`) through which module A names the libraries every project keeps
+  pinned: the DMW project's, once the installation has one. Edit planning
+  (`plan_project_edits`), the path every writer takes, refuses an edit that drops one from a
+  project's bindings, including removing the bindings artifact (`definition_invalid`, rule
+  `required_library`). Without module A the port names none.
+- **Project starts** (`services/process/project_starts.py`): `start` writes a new project's
+  first content, its bindings pinning the library at its latest version with a copy of each
+  starter; `pin` gives a project with items the pin, one commit on `main` by the
+  installation; `pin_edit` is the one edit that pins a library at its latest version,
+  keeping the rest of the stored bindings as written. `pin` commits it; the offer of a newer
+  version proposes it as a change set keyed by version. The API composes them with module A
+  (`api/dmw_library.py`); process-governance.md, "As built: the DMW library is part of DMW".
+- **Finding a seed's project.** `find_project_of_item` names the project whose content an
+  item was committed to (D-3), by which the installation finds the library a person loaded
+  before ADR-0037.

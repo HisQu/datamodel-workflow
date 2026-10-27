@@ -17,9 +17,9 @@
     ["runtime"],
     ["approvalPage", "capabilities", "turns"],
     ["routes"],
-    ["gta", "hubClient", "pairing"],
+    ["gta", "hubClient", "pairing", "agentPrograms"],
     ["tools"],
-    ["identity", "journal", "mcp", "workspaces"],
+    ["identity", "journal", "mcp", "workspaces", "packaged"],
     ["config", "protocol", "secrets"],
     ["childProcess", "jsonSchema", "logging", "stateMachine", "storage", "timing"]
   ],

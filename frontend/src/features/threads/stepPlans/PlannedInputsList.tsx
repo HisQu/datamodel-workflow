@@ -45,8 +45,8 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
  * where it has one, and in plain words where that value comes from, such as "Filled by ‹step›
  * when it runs". An input a value can fill, and that no step or the Thread fills, is an
  * editable field; a change shows as such and resets. Where items are picked, an `item` input
- * takes one chosen with the library picker (F38), of any kind, as a slot names its value kind,
- * not the item's; module B plans the reference as given, and the run reads the item it names.
+ * takes one chosen with the library picker (F38), of the kinds module B says may fill it; module B
+ * plans the reference as given, and the run reads the item it names and checks its classes.
  * Required ones first (R-5).
  */
 export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, pickItemsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
@@ -90,7 +90,8 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             {pickIn !== undefined ? (
               <LibraryPicker
                 projectId={pickIn}
-                kinds={ITEM_KINDS}
+                // The kinds module B says may fill it; a project subtype is checked on the version when the step runs.
+                kinds={input.itemKinds.length === 0 ? ITEM_KINDS : input.itemKinds}
                 // The item it holds, picked here or prefilled, by name.
                 buttonLabel={reference === null ? t("threads.current.inputs.choose") : (item?.name ?? reference)}
                 buttonAccessibleName={t("threads.current.inputs.chooseFor", { name: input.label })}
@@ -101,9 +102,9 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
               />
             ) : null}
             {editable && !(pickIn !== undefined && input.accepts.length === 1) ? (
-              <ValueEditor label={input.label} accepts={input.accepts} value={given ?? prefilled} onChange={(value) => { onChange({ ...values, [key]: value }); }} />
+              <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={given ?? prefilled} onChange={(value) => { onChange({ ...values, [key]: value }); }} />
             ) : editable ? null : prefilled === null ? null : typeof prefilled === "boolean" ? (
-              <ValueEditor label={input.label} accepts={input.accepts} value={prefilled} disabled={true} onChange={() => undefined} />
+              <ValueEditor label={input.label} accepts={input.accepts} lineages={input.lineages} value={prefilled} disabled={true} onChange={() => undefined} />
             ) : (
               <p className={VALUE_PREVIEW_CLASS}>{item === null ? shownValue(prefilled) : item.name}</p>
             )}

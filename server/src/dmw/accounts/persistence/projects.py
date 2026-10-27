@@ -26,6 +26,13 @@ MEMBERSHIPS_COLLECTION_NAME: Final = "accounts_memberships"
 PROJECT_INDEXES: Final = (
     IndexDefinition(name="created_at", keys=(("created_at", SortDirection.ASCENDING),)),
     IndexDefinition(name="created_by", keys=(("created_by", SortDirection.ASCENDING),)),
+    IndexDefinition(
+        # At most one project is the installation's own (ADR-0037 D5).
+        name="installation_owned_unique",
+        keys=(("installation_owned", SortDirection.ASCENDING),),
+        unique=True,
+        partial_filter={"installation_owned": True},
+    ),
 )
 MEMBERSHIP_INDEXES: Final = (
     IndexDefinition(
@@ -42,6 +49,8 @@ class _ProjectDocument(StoredDocument):
     name: str
     created_by: uuid.UUID
     created_at: datetime
+    # Added with the DMW project; older records are no installation's.
+    installation_owned: bool = False
 
 
 class _MembershipDocument(StoredDocument):
@@ -60,6 +69,7 @@ def _project_from(document: Document) -> Project:
         name=ProjectName(stored.name),
         created_by=UserId(stored.created_by),
         created_at=stored.created_at,
+        installation_owned=stored.installation_owned,
     )
 
 
@@ -86,6 +96,7 @@ class ProjectRepository:
             name=project.name.text,
             created_by=project.created_by.value,
             created_at=project.created_at,
+            installation_owned=project.installation_owned,
         )
         return await self._collection.insert_one(document.to_document())
 
@@ -104,6 +115,19 @@ class ProjectRepository:
             query, sort=(("created_at", SortDirection.ASCENDING),), limit=None
         )
         return [_project_from(document) for document in documents]
+
+    async def find_installation_owned(self) -> Project | None:
+        """The installation's own project, "DMW", if it has one (ADR-0037 D5)."""
+        document = await self._collection.find_one({"installation_owned": True})
+        return _project_from(document) if document is not None else None
+
+    async def adopt(self, project_id: ProjectId, name: ProjectName) -> bool:
+        """Make the project the installation's own under `name`; who created it stays.
+        False if it does not exist; `DUPLICATE_KEY` from the index if another one is."""
+        return await self._collection.update_one(
+            {"_id": project_id.value},
+            {"$set": {"installation_owned": True, "name": name.text}},
+        )
 
     async def count_created_by(self, user_id: UserId) -> int:
         return await self._collection.count({"created_by": user_id.value})

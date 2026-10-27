@@ -54,6 +54,23 @@ class ProjectCurators(Protocol):
         ...
 
 
+class RequiredLibraries(Protocol):
+    """The libraries every project keeps pinned, from accounts (module A): the DMW library
+    once the installation has it (ADR-0037 D2). No edit drops their pins."""
+
+    async def required_libraries(self) -> frozenset[ProjectId]: ...
+
+
+class _NoRequiredLibraries:
+    """For compositions without module A, such as tests of module B alone."""
+
+    async def required_libraries(self) -> frozenset[ProjectId]:
+        return frozenset()
+
+
+NO_REQUIRED_LIBRARIES: Final[RequiredLibraries] = _NoRequiredLibraries()
+
+
 @dataclass(frozen=True, slots=True)
 class ContentContext:
     provider: VersionStoreProvider
@@ -90,6 +107,7 @@ class ContentContext:
     """Semantic version labels, derived (ADR-0033, built provisionally)."""
     events: EventBus | None = None
     """Where module B tells others what it recorded (ADR-0026-D4); none in some tests."""
+    required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES
 
     async def collection(
         self, collection_id: CollectionId, kind: CollectionKind | None = None

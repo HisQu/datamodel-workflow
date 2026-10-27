@@ -1,14 +1,28 @@
-"""Where a Thread sits in one person's Thread list: active, settled or snoozed (F44).
+"""Where a Thread sits in one person's Thread list: active, settled or snoozed, and pinned or
+not (F44).
 
-As in T3 Code: settling moves a Thread out of the active list until it is un-settled, and
-snoozing hides it until a chosen time. A placement is the person's own; the Thread and the
-other participants' lists don't change. A Thread nobody placed is active, so only settled
-and snoozed placements are stored.
+As in T3 Code: settling moves a Thread out of the active list until it is un-settled, snoozing
+hides it until a chosen time, and pinning keeps it at the top. A placement is the person's own;
+the Thread and the other participants' lists don't change. A Thread nobody placed is active and
+unpinned, so it has no record.
 
-A snoozed Thread wakes in two ways, as in T3 Code. Its time passes: the web app reads that
-from `snoozed_until`, which can't be undone. Or it asks for input or fails after the snooze
-began: module C records that as `woke` when the entry is appended, so the badge stays until
-the person opens the Thread, settles it or snoozes it again.
+Pins follow T3 Code: pinning un-settles a Thread and ends its snooze; settling unpins it;
+snoozing keeps the pin, and the list shows a snoozed Thread under Snoozed until it wakes. As
+T3 Code's dragged pins, a pin may have a place among the person's pins: dragging sends the
+whole new order, kept apart from the placements, each entry naming the pin it orders by
+when that pin began (`pin_order_entries`). A pinned Thread takes its place when read, only
+from an entry for its current pin (`listed_placements`); pins without one follow, newest
+Thread first.
+
+A snoozed Thread wakes in two ways. Its time passes: the web app reads that from
+`snoozed_until`, which can't be undone. Or the Thread wakes it (Johannes, 27 Oct): it starts
+working after the snooze began, which wakes everyone's snooze, or it asks for a person step,
+which wakes only the people it asks. Module C records that as `woke` when the entry is
+appended, so the badge stays until the person opens the Thread.
+
+What can be settled or snoozed follows T3 Code, and Johannes (27 Oct): a working Thread can't
+be snoozed ("Working threads are not snoozeable"), nor one waiting for a person's input, and T3
+Code's server refuses to settle a running Thread or one with a pending question alike.
 """
 
 from __future__ import annotations
@@ -21,9 +35,11 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from datetime import datetime
 
     from dmw.kernel.ids import ThreadId
+    from dmw.threads.domain.path_types import PathView
 
 
 class PlacementState(StrEnum):
@@ -40,14 +56,24 @@ class PlacementEvent(StrEnum):
     SNOOZE = "snooze"
     WAKE = "wake"
     """Ends a snooze early, or dismisses the Woke badge once it has ended."""
-    THREAD_ASKED = "thread_asked"
-    """The Thread asked for input or failed after the snooze began; module C's own event."""
+    PIN = "pin"
+    UNPIN = "unpin"
+    THREAD_WOKE = "thread_woke"
+    """After the snooze began, the Thread started working or asked this person for a person
+    step; module C's own event."""
 
 
 PERSON_PLACEMENT_EVENTS: Final = frozenset(
-    {PlacementEvent.SETTLE, PlacementEvent.UNSETTLE, PlacementEvent.SNOOZE, PlacementEvent.WAKE}
+    {
+        PlacementEvent.SETTLE,
+        PlacementEvent.UNSETTLE,
+        PlacementEvent.SNOOZE,
+        PlacementEvent.WAKE,
+        PlacementEvent.PIN,
+        PlacementEvent.UNPIN,
+    }
 )
-"""The events a person sends; `thread_asked` comes only from the Thread's log."""
+"""The events a person sends; `thread_woke` comes only from the Thread's log."""
 
 
 PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
@@ -55,32 +81,163 @@ PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
     transitions=[
         Transition(PlacementState.ACTIVE, PlacementEvent.SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.SNOOZED, PlacementEvent.SETTLE, PlacementState.SETTLED),
+        Transition(PlacementState.WOKE, PlacementEvent.SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.SETTLED, PlacementEvent.UNSETTLE, PlacementState.ACTIVE),
         Transition(PlacementState.ACTIVE, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
         Transition(PlacementState.SNOOZED, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
-        Transition(PlacementState.SNOOZED, PlacementEvent.WAKE, PlacementState.ACTIVE),
-        Transition(PlacementState.SNOOZED, PlacementEvent.THREAD_ASKED, PlacementState.WOKE),
-        Transition(PlacementState.WOKE, PlacementEvent.WAKE, PlacementState.ACTIVE),
-        Transition(PlacementState.WOKE, PlacementEvent.SETTLE, PlacementState.SETTLED),
         Transition(PlacementState.WOKE, PlacementEvent.SNOOZE, PlacementState.SNOOZED),
+        Transition(PlacementState.SNOOZED, PlacementEvent.WAKE, PlacementState.ACTIVE),
+        Transition(PlacementState.WOKE, PlacementEvent.WAKE, PlacementState.ACTIVE),
+        Transition(PlacementState.SNOOZED, PlacementEvent.THREAD_WOKE, PlacementState.WOKE),
+        # Pinning brings a Thread back to the active list, as in T3 Code.
+        Transition(PlacementState.ACTIVE, PlacementEvent.PIN, PlacementState.ACTIVE),
+        Transition(PlacementState.SETTLED, PlacementEvent.PIN, PlacementState.ACTIVE),
+        Transition(PlacementState.SNOOZED, PlacementEvent.PIN, PlacementState.ACTIVE),
+        # A woken Thread stays Woke when pinned: only opening it ends the badge (Johannes).
+        Transition(PlacementState.WOKE, PlacementEvent.PIN, PlacementState.WOKE),
+        # A settled Thread has no pin (settling unpins it), so it can't be unpinned.
+        Transition(PlacementState.ACTIVE, PlacementEvent.UNPIN, PlacementState.ACTIVE),
+        Transition(PlacementState.SNOOZED, PlacementEvent.UNPIN, PlacementState.SNOOZED),
+        Transition(PlacementState.WOKE, PlacementEvent.UNPIN, PlacementState.WOKE),
     ],
 )
+
+_RETURNS: Final = frozenset({PlacementEvent.UNSETTLE, PlacementEvent.WAKE, PlacementEvent.PIN})
+"""The events that take a Thread from Settled or Snoozed back to the active list."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ThreadPlacement:
     thread_id: ThreadId
     state: PlacementState
+    pinned_at: datetime | None = None
     settled_at: datetime | None = None
     snoozed_at: datetime | None = None
-    """When the snooze began: input asked for or a failure after it wakes the Thread early."""
+    """When the snooze began: work or a person step asked for after it wakes the Thread early."""
     snoozed_until: datetime | None = None
     woke_at: datetime | None = None
-    """When the Thread asked for input or failed, while `woke`."""
+    """When the Thread woke the snooze, while `woke`."""
+    returned_at: datetime | None = None
+    """When the person last brought it back to the active list: the active order counts it,
+    as T3 Code's does."""
 
 
 def active_placement(thread_id: ThreadId) -> ThreadPlacement:
     return ThreadPlacement(thread_id=thread_id, state=PlacementState.ACTIVE)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ThreadActivity:
+    """What the Thread is doing now, as far as settling and snoozing go."""
+
+    working: bool
+    """It has an open turn: queued, sent to the connector, running or being cancelled."""
+    asks_for_input: bool
+    """A person step waits for an answer."""
+
+
+NEEDS_AN_IDLE_THREAD: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.SNOOZE})
+"""Un-settling, waking and pinning take a Thread back to the list, so they stay open."""
+
+
+def activity_of(view: PathView) -> ThreadActivity:
+    """What the Thread does now, from its folded log (the projection mirrors it)."""
+    return ThreadActivity(
+        working=view.open_turn is not None, asks_for_input=view.open_human_step is not None
+    )
+
+
+def can_settle_or_snooze(activity: ThreadActivity) -> bool:
+    """Neither working nor waiting for a person's input; the Thread list carries it."""
+    return not (activity.working or activity.asks_for_input)
+
+
+def require_idle_for(event: PlacementEvent, activity: ThreadActivity) -> None:
+    """A working Thread can't be settled or snoozed (Johannes, 27 Oct; T3 Code), nor one that
+    waits for a person's input (T3 Code refuses a pending question alike)."""
+    if event not in NEEDS_AN_IDLE_THREAD:
+        return
+    if activity.working:
+        raise DmwError(
+            ErrorCode.THREAD_BUSY,
+            f"A working Thread can't be {event.value}d. Try again once its turn has ended.",
+            details={"reason": "working", "event": event.value},
+        )
+    if activity.asks_for_input:
+        raise DmwError(
+            ErrorCode.THREAD_BUSY,
+            f"This Thread waits for a person's input and can't be {event.value}d. "
+            "Answer the step first.",
+            details={"reason": "input", "event": event.value},
+        )
+
+
+MAXIMUM_PIN_ORDER: Final = 1000
+"""The most pins one new order may name."""
+
+
+def checked_pin_order(order: Sequence[ThreadId]) -> tuple[ThreadId, ...]:
+    """A person's new pin order, as dragging sends it: each Thread once, a bounded number."""
+    if len(order) > MAXIMUM_PIN_ORDER or len(set(order)) != len(order):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            f"A pin order names each Thread once, at most {MAXIMUM_PIN_ORDER} of them.",
+            details={"field": "thread_ids"},
+        )
+    return tuple(order)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PinOrderEntry:
+    thread_id: ThreadId
+    pinned_at: datetime
+    """The pin it orders, by when that pin began. Pinned again later, the Thread has another
+    pin, so an entry left from the earlier one is ignored (Sol, 27 Oct)."""
+
+
+def pin_order_entries(
+    order: Sequence[ThreadId], placements: Sequence[ThreadPlacement]
+) -> tuple[PinOrderEntry, ...]:
+    """A person's new pin order as stored: an entry for each Thread pinned now, naming its
+    pin. A Thread no longer pinned is left out, and nothing else is kept from earlier orders."""
+    pinned = {
+        placement.thread_id: placement.pinned_at
+        for placement in placements
+        if placement.pinned_at is not None
+    }
+    return tuple(
+        PinOrderEntry(thread_id=thread_id, pinned_at=pinned[thread_id])
+        for thread_id in checked_pin_order(order)
+        if thread_id in pinned
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ListedPlacement:
+    placement: ThreadPlacement
+    pin_rank: int | None
+    """While pinned and its current pin is in the person's pin order: its place there, from 0
+    (T3 Code's `pinOrderKey`)."""
+
+
+def listed_placements(
+    placements: Sequence[ThreadPlacement], pin_order: Sequence[PinOrderEntry]
+) -> list[ListedPlacement]:
+    """The person's placements with their pins' places. A place counts only for the pin its
+    entry names, so neither a stale order nor one from before an unpin and a new pin brings an
+    old place back (Sol, 27 Oct)."""
+    ranks = {(entry.thread_id, entry.pinned_at): rank for rank, entry in enumerate(pin_order)}
+    return [
+        ListedPlacement(
+            placement=placement,
+            pin_rank=(
+                ranks.get((placement.thread_id, placement.pinned_at))
+                if placement.pinned_at is not None
+                else None
+            ),
+        )
+        for placement in placements
+    ]
 
 
 def placed(
@@ -94,24 +251,46 @@ def placed(
     if (event is PlacementEvent.SNOOZE) != (snoozed_until is not None):
         raise DmwError(
             ErrorCode.INVALID_VALUE,
-            "Snoozing needs the time to wake at; settling, un-settling and waking take none.",
+            "Snoozing needs the time to wake at; nothing else takes one.",
             details={"field": "snoozed_until", "event": event.value},
         )
     target = PLACEMENT_STATE_MACHINE.apply(current.state, event)
+    pinned_at = _pinned_at(current, event, now)
+    returned_at = now if event in _RETURNS and current.state is not target else current.returned_at
     match target:
         case PlacementState.ACTIVE:
-            return active_placement(current.thread_id)
+            return ThreadPlacement(
+                thread_id=current.thread_id,
+                state=target,
+                pinned_at=pinned_at,
+                returned_at=returned_at,
+            )
         case PlacementState.SETTLED:
-            return ThreadPlacement(thread_id=current.thread_id, state=target, settled_at=now)
+            return ThreadPlacement(
+                thread_id=current.thread_id,
+                state=target,
+                settled_at=now,
+                returned_at=returned_at,
+            )
         case PlacementState.WOKE:
             return ThreadPlacement(
                 thread_id=current.thread_id,
                 state=target,
+                pinned_at=pinned_at,
                 snoozed_at=current.snoozed_at,
                 snoozed_until=current.snoozed_until,
-                woke_at=now,
+                woke_at=current.woke_at if current.state is target else now,
+                returned_at=returned_at,
             )
         case PlacementState.SNOOZED:
+            if current.state is PlacementState.SNOOZED and event is PlacementEvent.UNPIN:
+                return ThreadPlacement(
+                    thread_id=current.thread_id,
+                    state=target,
+                    snoozed_at=current.snoozed_at,
+                    snoozed_until=current.snoozed_until,
+                    returned_at=returned_at,
+                )
             if snoozed_until is None or snoozed_until <= now:
                 raise DmwError(
                     ErrorCode.INVALID_VALUE,
@@ -121,6 +300,19 @@ def placed(
             return ThreadPlacement(
                 thread_id=current.thread_id,
                 state=target,
+                pinned_at=pinned_at,
                 snoozed_at=now,
                 snoozed_until=snoozed_until,
+                returned_at=returned_at,
             )
+
+
+def _pinned_at(current: ThreadPlacement, event: PlacementEvent, now: datetime) -> datetime | None:
+    """Pinning keeps the first pin time; unpinning and settling drop it; the rest keep it."""
+    match event:
+        case PlacementEvent.PIN:
+            return current.pinned_at or now
+        case PlacementEvent.UNPIN | PlacementEvent.SETTLE:
+            return None
+        case _:
+            return current.pinned_at

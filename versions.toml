@@ -120,3 +120,19 @@ ref = "v6"
 [[action]]
 name = "astral-sh/setup-uv"
 ref = "v10.3.0"
+
+# The connector's tray build and release (ADR-0036), by exact commit: the stable branch's
+# commit, whose toolchain input defaults to stable, as `@stable` did.
+[[action]]
+name = "dtolnay/rust-toolchain"
+ref = "b725eda525362e7cf34af9a7243cac1e3f01a7ec"
+
+# The commit of tag v7.
+[[action]]
+name = "actions/upload-artifact"
+ref = "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+
+# The commit of tag v8.
+[[action]]
+name = "actions/download-artifact"
+ref = "9000827ccba6bdab643e8b6fd33ac0654aef8333"

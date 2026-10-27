@@ -7,7 +7,7 @@ alone. No `from __future__ import annotations`: FastAPI reads route annotations 
 from datetime import datetime
 from typing import Self
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from dmw.accounts import Action
@@ -29,25 +29,41 @@ class PlaceThreadBody(_Body):
     """For `snooze` only: when the Thread wakes."""
 
 
+class PinOrderBody(_Body):
+    thread_ids: list[str]
+    """Your pinned Threads in the project, in their new order. One no longer pinned is
+    skipped; pins left out keep their place."""
+
+
 class ThreadPlacementBody(_Body):
     thread_id: str
     state: PlacementState
+    pinned_at: datetime | None
+    """While pinned: the person's Pinned section holds it (unless snoozed)."""
+    pin_rank: int | None
+    """In the list, while pinned and in your pin order: its place there, from 0. The answer to
+    a single placement leaves it empty; the list reads it again."""
     settled_at: datetime | None
     snoozed_at: datetime | None
-    """When the snooze began: input asked for or a failure after it wakes the Thread early."""
+    """When the snooze began: a person's input asked for after it wakes the Thread early."""
     snoozed_until: datetime | None
     woke_at: datetime | None
-    """When the Thread asked for input or failed, while `woke`."""
+    """When the Thread woke the snooze (work started, or a person step asked for), while `woke`."""
+    returned_at: datetime | None
+    """When the person last brought it back to the active list; the active order counts it."""
 
     @classmethod
-    def of(cls, placement: ThreadPlacement) -> Self:
+    def of(cls, placement: ThreadPlacement, *, pin_rank: int | None = None) -> Self:
         return cls(
             thread_id=str(placement.thread_id),
             state=placement.state,
+            pinned_at=placement.pinned_at,
+            pin_rank=pin_rank,
             settled_at=placement.settled_at,
             snoozed_at=placement.snoozed_at,
             snoozed_until=placement.snoozed_until,
             woke_at=placement.woke_at,
+            returned_at=placement.returned_at,
         )
 
 
@@ -60,7 +76,9 @@ async def list_thread_placements(project_id: str, caller: Caller) -> list[Thread
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     placements = await caller.threads.placements.of_project(caller.principal.user_id, project)
-    return [ThreadPlacementBody.of(placement) for placement in placements]
+    return [
+        ThreadPlacementBody.of(listed.placement, pin_rank=listed.pin_rank) for listed in placements
+    ]
 
 
 @placements_router.post(
@@ -79,6 +97,23 @@ async def place_thread(
             details={"field": "event"},
         )
     placement = await caller.threads.placements.place(
-        caller.principal.user_id, thread, body.event, snoozed_until=body.snoozed_until
+        caller.principal.user_id,
+        thread,
+        body.event,
+        snoozed_until=body.snoozed_until,
     )
     return ThreadPlacementBody.of(placement)
+
+
+@placements_router.put(
+    "/projects/{project_id}/thread-placements/pin-order",
+    summary="Put your pinned Threads in this project in a new order",
+    status_code=204,
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def order_pinned_threads(project_id: str, body: PinOrderBody, caller: Caller) -> Response:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    order = [ThreadId.parse(thread_id) for thread_id in body.thread_ids]
+    await caller.threads.placements.order_pins(caller.principal.user_id, project, order)
+    return Response(status_code=204)

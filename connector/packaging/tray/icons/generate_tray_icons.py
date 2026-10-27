@@ -2,13 +2,18 @@
 # requires-python = ">=3.12"
 # dependencies = ["pillow==12.*"]
 # ///
-"""Tray and app icons of the DMW Connector, derived from DMW's own symbol (F50).
+"""Tray icons of the DMW Connector: DMW's logo itself, its M in the state's colour (F50).
 
-Source: frontend/public/icons/dmw-icon-256.ico (navy D and W, gold M, white disc). Every pixel
-of the 256 px art is split into its share of white, navy and gold, so the M can take the state
-colour while the D and W stay DMW's. The 16 and 32 px icons are tuned per size: strokes are
-thickened before downscaling and edges sharpened after, and the badges (the second cue beside
-colour) are drawn pixel by pixel. Run from the repository root:
+Johannes, 27 Oct: the tray icon must "not just be a circle but the logo of the DMW". So the
+icon is the D-M-W monogram of frontend/public/icons/dmw-icon-256.ico without its white disc,
+cropped to the letters so they fill the tray's square. Every pixel of the 256 px art is split
+into its share of white, navy and gold, so the M can take the state colour while the D and W
+stay DMW navy. The 16 and 32 px designs are tuned per size: strokes are thickened before
+downscaling and edges sharpened after. A thin light outline keeps the navy letters apart from
+a dark taskbar; on a light one it disappears.
+
+States (Johannes's brief): green ready, amber needs you, red error, grey off. Run from the
+repository root:
 
     uv run --no-project connector/packaging/tray/icons/generate_tray_icons.py [--preview <png>]
 """
@@ -19,7 +24,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 REPOSITORY = Path(__file__).resolve().parents[4]
 SOURCE_ICON = REPOSITORY / "frontend" / "public" / "icons" / "dmw-icon-256.ico"
@@ -29,7 +34,6 @@ TRAY_FOLDER = TAURI_FOLDER / "icons" / "tray"
 WHITE = (254, 254, 254)
 NAVY = (1, 37, 94)
 GOLD = (219, 154, 2)
-DIMMED_NAVY = (107, 114, 128)
 
 
 @dataclass(frozen=True)
@@ -37,18 +41,15 @@ class State:
     name: str
     letter_colour: tuple[int, int, int]  # the M
     frame_colour: tuple[int, int, int]  # the D and W
-    badge: str | None  # glyph name, or None for no badge
-    badge_colour: tuple[int, int, int] = (0, 0, 0)
 
 
-# Ready keeps a calm green, needs attention a red-orange that can't be taken for DMW's gold.
+# Amber is lighter and yellower than DMW's gold, red is a clear red, so neither reads as the
+# logo's own colours; off greys the whole monogram.
 STATES = [
-    State("starting", GOLD, NAVY, None),
-    State("ready", (43, 147, 72), NAVY, None),
-    State("working", (28, 100, 209), NAVY, "dots", (28, 100, 209)),
-    State("attention", (217, 72, 15), NAVY, "exclamation", (217, 72, 15)),
-    State("offline", (156, 163, 175), DIMMED_NAVY, "bar", (75, 85, 99)),
-    State("paused", (156, 163, 175), DIMMED_NAVY, "pause", (75, 85, 99)),
+    State("ready", (34, 160, 70), NAVY),
+    State("needs-you", (245, 166, 35), NAVY),
+    State("error", (220, 38, 38), NAVY),
+    State("off", (156, 163, 175), (107, 114, 128)),
 ]
 
 
@@ -57,38 +58,10 @@ class SizeTuning:
     thicken: int  # max-filter radius at 256 px before downscaling
     edge_low: float  # coverage below this becomes empty
     edge_high: float  # coverage above this becomes full
-    badge: int  # badge diameter in pixels, without its white ring
 
 
-TUNING = {16: SizeTuning(thicken=1, edge_low=0.25, edge_high=0.6, badge=7), 32: SizeTuning(thicken=2, edge_low=0.12, edge_high=0.78, badge=13)}
-
-# Badge glyphs, hand-drawn per size: "#" is a white pixel on the badge colour.
-GLYPHS = {
-    7: {
-        "exclamation": ["...#...", "...#...", "...#...", "...#...", ".......", "...#...", "......."],
-        "bar": [".......", ".......", ".......", ".#####.", ".......", ".......", "......."],
-        "pause": [".......", "..#.#..", "..#.#..", "..#.#..", "..#.#..", "..#.#..", "......."],
-        "dots": [".......", ".......", ".......", ".#.#.#.", ".......", ".......", "......."],
-    },
-    13: {
-        "exclamation": [
-            ".............", "......##.....", ".....###.....", ".....###.....", ".....###.....", ".....###.....",
-            "......#......", "......#......", ".............", ".....###.....", ".....###.....", ".............", ".............",
-        ],
-        "bar": [
-            ".............", ".............", ".............", ".............", ".............", "..#########..",
-            "..#########..", ".............", ".............", ".............", ".............", ".............", ".............",
-        ],
-        "pause": [
-            ".............", ".............", "....##.##....", "....##.##....", "....##.##....", "....##.##....",
-            "....##.##....", "....##.##....", "....##.##....", ".............", ".............", ".............", ".............",
-        ],
-        "dots": [
-            ".............", ".............", ".............", ".............", ".............", "..##.##.##...",
-            "..##.##.##...", ".............", ".............", ".............", ".............", ".............", ".............",
-        ],
-    },
-}
+TUNING = {16: SizeTuning(thicken=2, edge_low=0.22, edge_high=0.62), 32: SizeTuning(thicken=2, edge_low=0.15, edge_high=0.75)}
+OUTLINE = (250, 250, 250, 235)
 
 
 def source_art() -> Image.Image:
@@ -120,10 +93,19 @@ def element_masks(art: Image.Image) -> tuple[Image.Image, Image.Image]:
     return navy, gold
 
 
-def tuned_mask(mask: Image.Image, size: int, tuning: SizeTuning) -> Image.Image:
+def letters_square(navy: Image.Image, gold: Image.Image) -> tuple[int, int, int, int]:
+    """The square around the letters, so they fill the icon instead of the disc."""
+    union = ImageChops.lighter(navy, gold).point(lambda value: 255 if value > 40 else 0)
+    left, top, right, bottom = union.getbbox() or (0, 0, 256, 256)
+    side = max(right - left, bottom - top) + 6
+    centre_x, centre_y = (left + right) // 2, (top + bottom) // 2
+    return centre_x - side // 2, centre_y - side // 2, centre_x - side // 2 + side, centre_y - side // 2 + side
+
+
+def tuned_mask(mask: Image.Image, square: tuple[int, int, int, int], size: int, tuning: SizeTuning) -> Image.Image:
     if tuning.thicken > 0:
         mask = mask.filter(ImageFilter.MaxFilter(2 * tuning.thicken + 1))
-    small = mask.resize((size, size), Image.BOX)
+    small = mask.crop(square).resize((size, size), Image.BOX)
 
     def sharpen(value: int) -> int:
         coverage = (value / 255 - tuning.edge_low) / (tuning.edge_high - tuning.edge_low)
@@ -133,43 +115,17 @@ def tuned_mask(mask: Image.Image, size: int, tuning: SizeTuning) -> Image.Image:
     return small.point(sharpen)
 
 
-def disc(size: int) -> Image.Image:
-    """The white disc with a faint outline, so it holds on light taskbars too."""
-    scale = 8
-    big = Image.new("RGBA", (size * scale, size * scale), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(big)
-    draw.ellipse((0, 0, size * scale - 1, size * scale - 1), fill=(60, 64, 72, 80))
-    draw.ellipse((scale, scale, size * scale - 1 - scale, size * scale - 1 - scale), fill=(*WHITE, 255))
-    return big.resize((size, size), Image.LANCZOS)
-
-
-def badge(state: State, size: int, tuning: SizeTuning) -> tuple[Image.Image, tuple[int, int]]:
-    diameter = tuning.badge
-    ring = diameter + 2
-    image = Image.new("RGBA", (ring, ring), (0, 0, 0, 0))
-    scale = 8
-    big = Image.new("RGBA", (ring * scale, ring * scale), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(big)
-    draw.ellipse((0, 0, ring * scale - 1, ring * scale - 1), fill=(*WHITE, 255))
-    draw.ellipse((scale, scale, ring * scale - 1 - scale, ring * scale - 1 - scale), fill=(*state.badge_colour, 255))
-    image.alpha_composite(big.resize((ring, ring), Image.LANCZOS))
-    for row, line in enumerate(GLYPHS[diameter][state.badge]):
-        for column, cell in enumerate(line):
-            if cell == "#":
-                image.putpixel((column + 1, row + 1), (*WHITE, 255))
-    return image, (size - ring, size - ring)
-
-
-def tray_icon(state: State, size: int, navy: Image.Image, gold: Image.Image) -> Image.Image:
+def tray_icon(state: State, size: int, navy: Image.Image, gold: Image.Image, square: tuple[int, int, int, int]) -> Image.Image:
     tuning = TUNING[size]
-    icon = disc(size)
-    for mask, colour in ((tuned_mask(navy, size, tuning), state.frame_colour), (tuned_mask(gold, size, tuning), state.letter_colour)):
-        layer = Image.new("RGBA", (size, size), (*colour, 255))
-        layer.putalpha(mask)
+    frame = tuned_mask(navy, square, size, tuning)
+    letter = tuned_mask(gold, square, size, tuning)
+    # The outline: the letters grown by one pixel, under them.
+    outline = ImageChops.lighter(frame, letter).filter(ImageFilter.MaxFilter(3))
+    icon = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for mask, colour in ((outline, OUTLINE), (frame, (*state.frame_colour, 255)), (letter, (*state.letter_colour, 255))):
+        layer = Image.new("RGBA", (size, size), colour)
+        layer.putalpha(ImageChops.multiply(mask, Image.new("L", (size, size), colour[3])))
         icon.alpha_composite(layer)
-    if state.badge is not None:
-        badge_image, position = badge(state, size, tuning)
-        icon.alpha_composite(badge_image, position)
     return icon
 
 
@@ -179,7 +135,7 @@ def preview(icons: dict[tuple[str, int], Image.Image], art: Image.Image, path: P
     zoom = {16: 6, 32: 3}
     cell, label_width, header = 120, 110, 40
     columns = [(size, name, colour) for size in (16, 32) for name, colour in backgrounds]
-    rows = [state.name for state in STATES] + ["plain downscale"]
+    rows = [state.name for state in STATES] + ["old (disc)"]
     sheet = Image.new("RGB", (label_width + cell * len(columns), header + cell * len(rows)), (255, 255, 255))
     draw = ImageDraw.Draw(sheet)
     for index, (size, name, _) in enumerate(columns):
@@ -190,7 +146,7 @@ def preview(icons: dict[tuple[str, int], Image.Image], art: Image.Image, path: P
         for index, (size, _, colour) in enumerate(columns):
             left = label_width + index * cell
             draw.rectangle((left, top, left + cell - 2, top + cell - 2), fill=colour)
-            icon = icons[(row, size)] if row != "plain downscale" else art.resize((size, size), Image.LANCZOS)
+            icon = icons[(row, size)] if row != "old (disc)" else art.resize((size, size), Image.LANCZOS)
             sheet.paste(icon, (left + 8, top + 8), icon)
             enlarged = icon.resize((size * zoom[size], size * zoom[size]), Image.NEAREST)
             sheet.paste(enlarged, (left + cell - 2 - 8 - enlarged.width, top + cell - 2 - 8 - enlarged.height), enlarged)
@@ -204,11 +160,14 @@ def main() -> None:
 
     art = source_art()
     navy, gold = element_masks(art)
+    square = letters_square(navy, gold)
     TRAY_FOLDER.mkdir(parents=True, exist_ok=True)
+    for old in TRAY_FOLDER.glob("tray-*.png"):
+        old.unlink()
     icons = {}
     for state in STATES:
         for size in TUNING:
-            icon = tray_icon(state, size, navy, gold)
+            icon = tray_icon(state, size, navy, gold, square)
             icon.save(TRAY_FOLDER / f"tray-{state.name}-{size}.png")
             icons[(state.name, size)] = icon
     # The installer and executable use the source .ico itself (tauri.conf.json); Tauri also

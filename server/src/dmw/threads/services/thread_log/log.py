@@ -139,7 +139,7 @@ class ThreadLog:
     ) -> None:
         # Metadata uses $max; notifications tell readers to re-read durable entries.
         # Both may be repeated, including after a post-insert interruption.
-        await self._storage.threads.note_appended(thread.thread_id, entry.number, entry.at)
+        await self._storage.threads.note_appended(thread.thread_id, entry)
         await self._events.publish(
             ThreadEntryAppended(
                 thread_id=thread.thread_id,

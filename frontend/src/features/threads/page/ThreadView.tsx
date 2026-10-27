@@ -27,6 +27,7 @@ import UpcomingSteps from "./currentStep/UpcomingSteps";
 import { useStepFocus } from "./currentStep/useStepFocus";
 import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import { useAcknowledgeWoke } from "../data/useThreadPlacements";
 
 /** A Workflow left or completed has no current step. */
 const NO_PROGRESS: Readonly<Record<string, never>> = {};
@@ -62,6 +63,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const projects = useProjects();
   const client = useThreadLiveClient();
   const people = useMemberNames(overview.projectId);
+  useAcknowledgeWoke(overview.projectId, threadId);
   const preparation = useThreadPreparation();
   const process = useThreadProcess(overview.workflow, overview.projectId);
   const loadedProcess = process.state.status === "loaded" ? process.state.value : null;

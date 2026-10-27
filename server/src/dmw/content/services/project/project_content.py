@@ -225,6 +225,18 @@ class ProjectContentService:
             raise _item_version_not_found(str(item_id))
         return await self._context.collection(collection_id, CollectionKind.PROJECT_CONTENT)
 
+    async def find_project_of_item(self, item_id: ItemId) -> ProjectId | None:
+        """The project whose content an item was committed to, if any: an item ID names one
+        place on a server (D-3), so this finds where a seed's item was loaded."""
+        await self._context.records.ensure_ready()
+        collection_id = await self._context.records.item_locations.collection_of(item_id)
+        if collection_id is None:
+            return None
+        record = await self._context.records.collections.find(collection_id)
+        if record is None or record.kind is not CollectionKind.PROJECT_CONTENT:
+            return None
+        return record.project_id
+
 
 def _item_entry(store: VersionStore, item_file: StoredItemFile) -> ProjectItemEntry:
     kind = item_file.location.kind

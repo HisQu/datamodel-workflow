@@ -1,0 +1,231 @@
+"""The DMW library, part of DMW itself (ADR-0037): installed at every start, pinned by
+every project, newer versions offered for review. Module A names the installation and its
+project "DMW" and admits the pins as the installation; module B writes them.
+
+- `installing_dmw_library` runs `install_dmw_library` once per start, in the background,
+  so the server serves from the start: it finds or adopts the DMW project, has the shipped
+  library loaded into it through the API, then reconciles every project
+  (`keep_every_project_pinning`).
+- `start_new_project` gives a project just created the library, with its starters, once
+  this start's load has published it (`PublishedDmwLibrary`): never a version still loading.
+- `RequiredDmwLibrary` tells module B which library no project may unpin.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import threading
+from contextlib import asynccontextmanager
+from typing import TYPE_CHECKING, Final, Protocol, final
+
+from dmw.api.in_process import InProcessApi
+from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
+from dmw.kernel.errors import DmwError
+from dmw.kernel.structured_logging import log_fields
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Mapping
+
+    from starlette.types import ASGIApp
+
+    from dmw.accounts import AccountsModule
+    from dmw.content import ContentModule
+    from dmw.content.public.services import PinAdmission
+    from dmw.kernel.ids import ItemId, ProjectId, UserId
+
+_logger: Final = logging.getLogger(__name__)
+UPDATE_TITLE: Final = "Update the DMW library"
+_UPDATE_KEY_PREFIX: Final = "dmw-library-update:"
+
+
+class DmwLibrarySeed(Protocol):
+    """The DMW library this release ships, as the composition root gives it."""
+
+    @property
+    def declaring_item(self) -> ItemId:
+        """The library's bindings artifact, which its first load writes: the project that
+        holds it holds the DMW library, whoever loaded it there."""
+        ...
+
+    def load(self, api: InProcessApi, project_id: ProjectId) -> None:
+        """Load the library into the project through `api`, adding only what is missing;
+        synchronous. Raises if a step fails; what was loaded before stays."""
+        ...
+
+
+@final
+class RequiredDmwLibrary:
+    """`RequiredLibraries` over module A: the DMW project, once the installation has one."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def required_libraries(self) -> frozenset[ProjectId]:
+        project = await self._accounts.installation.dmw_project()
+        return frozenset() if project is None else frozenset({project})
+
+
+@final
+class PublishedDmwLibrary:
+    """The DMW library new projects pin: set when this start's load has finished, so no
+    project pins a version still loading; projects made meanwhile get it in the
+    reconciliation that follows (ADR-0037 D2). Unset while the server ships no library."""
+
+    __slots__ = ("project",)
+
+    def __init__(self) -> None:
+        self.project: ProjectId | None = None
+
+
+@asynccontextmanager
+async def installing_dmw_library(
+    application: ASGIApp, resources: ApplicationResources, seed: DmwLibrarySeed | None
+) -> AsyncIterator[dict[str, ApplicationResources]]:
+    """While the application runs: the lifespan's state, and the DMW library's installation
+    if it ships one. On exit, a load still running stops at its next request and is
+    awaited."""
+    state = {APPLICATION_RESOURCES_STATE_KEY: resources}
+    published = resources.dmw_library
+    if seed is None or published is None:
+        yield state
+        return
+    stop = threading.Event()
+    task = asyncio.create_task(
+        install_dmw_library(
+            application,
+            state,
+            accounts=resources.accounts,
+            content=resources.content,
+            seed=seed,
+            stop=stop,
+            published=published,
+        )
+    )
+    try:
+        yield state
+    finally:
+        stop.set()
+        await task
+
+
+async def install_dmw_library(  # noqa: PLR0913 - the application and the modules it composes
+    application: ASGIApp,
+    state: Mapping[str, object],
+    *,
+    accounts: AccountsModule,
+    content: ContentModule,
+    seed: DmwLibrarySeed,
+    stop: threading.Event,
+    published: PublishedDmwLibrary,
+) -> None:
+    """Ensure the DMW library at the version this release ships, publish it for new
+    projects, then the pin in every project. A failure is logged and left for the next
+    start; the server keeps serving. `stop` ends the load at its next request, when the
+    server shuts down."""
+    try:
+        await accounts.ensure_storage_ready()
+        holder = await content.project_content.find_project_of_item(seed.declaring_item)
+        project = await accounts.installation.own_dmw_project(holder)
+        started = await accounts.installation.open_session()
+        try:
+            api = InProcessApi(
+                application, state, asyncio.get_running_loop(), started.token.value, stop
+            )
+            await asyncio.to_thread(seed.load, api, project)
+        finally:
+            await accounts.installation.close_session(started.session)
+        if not stop.is_set():
+            published.project = project
+            await keep_every_project_pinning(accounts, content, project)
+    except Exception:
+        _logger.exception("The DMW library could not be installed; the next start tries again")
+
+
+async def installation_admission(accounts: AccountsModule, project_id: ProjectId) -> PinAdmission:
+    """The installation admits the DMW library's pin into a project (ADR-0037 D2), with
+    module A's one admission (JD-2)."""
+    principal = await accounts.installation.principal()
+
+    async def admit(libraries: frozenset[ProjectId]) -> None:
+        await accounts.project_settings.require_pinnable(principal, project_id, libraries)
+
+    return admit
+
+
+async def start_new_project(
+    resources: ApplicationResources, project_id: ProjectId, creator: UserId
+) -> None:
+    """A project just created starts pinning the DMW library, with its starters, on its
+    creator's behalf. While this start's load runs there is none to pin; the reconciliation
+    after it pins it then. A failure leaves the project without content, logged."""
+    accounts, content = resources.accounts, resources.content
+    library = None if resources.dmw_library is None else resources.dmw_library.project
+    if library is None or library == project_id:
+        return
+    try:
+        await content.project_starts.start(
+            project_id,
+            library,
+            actor=creator,
+            admit_pins=await installation_admission(accounts, project_id),
+        )
+    except DmwError as error:
+        _logger.warning(
+            "The DMW library was not pinned into the new project",
+            extra=log_fields(error_code=error.code.identifier, project=str(project_id)),
+        )
+
+
+async def keep_every_project_pinning(
+    accounts: AccountsModule, content: ContentModule, library: ProjectId
+) -> None:
+    """Every project pins the DMW library (D2): one without it gets it now, by the
+    installation; one that pins an older version is offered the latest as a change set for
+    its curators to review (D3), once per version. A project that fails is logged and
+    tried again at the next start."""
+    installation = await accounts.installation.principal()
+    for project in await accounts.projects.list_visible(installation):
+        if project.id == library:
+            continue
+        try:
+            admission = await installation_admission(accounts, project.id)
+            pinned = await content.project_starts.pin(
+                project.id, library, actor=installation.user_id, admit_pins=admission
+            )
+            if pinned is None:
+                await _offer_the_latest(
+                    content, project.id, library, installation.user_id, admission
+                )
+        except DmwError as error:
+            _logger.warning(
+                "The DMW library's pin was not kept in a project",
+                extra=log_fields(error_code=error.code.identifier, project=str(project.id)),
+            )
+
+
+async def _offer_the_latest(
+    content: ContentModule,
+    project_id: ProjectId,
+    library: ProjectId,
+    installation: UserId,
+    admission: PinAdmission,
+) -> None:
+    edit = await content.project_starts.pin_edit(project_id, library)
+    if edit is None:
+        return
+    latest = await content.project_content.latest_version(library)
+    await content.project_change_sets.propose_change_set(
+        project_id=project_id,
+        title=UPDATE_TITLE,
+        edits=[edit],
+        actor=installation,
+        description=(
+            "DMW ships a newer version of the DMW library. Merging this pins it; the "
+            "project keeps its own Workflows and bindings."
+        ),
+        client_key=f"{_UPDATE_KEY_PREFIX}{latest.commit}",
+        admit_pins=admission,
+    )

@@ -59,7 +59,7 @@ sie entfernt.
 
 ## Aus einem Git-Repository {#cloud}
 
-Geben Sie die öffentliche `https://`-Adresse des Repositorys an, das Korpus und ob neue
+Geben Sie die `https://`-Adresse des Repositorys an, das Korpus und ob neue
 Commits **automatisch** oder **auf Anforderung** importiert werden. Unter **Erweitert** stehen
 der Branch (`main`) und wie oft DMW nach neuen Commits sieht.
 
@@ -67,7 +67,7 @@ DMW hält eine eigene Kopie des Repositorys und liest nur aus dem Original. Jede
 führt den Import-Workflow in einem Thread aus und wird geprüft, wie bei einem Upload. Die
 verbundenen Quellen stehen auf der Seite Dokumente, mit **Jetzt aktualisieren**.
 
-> [!WARNING/Private Repositorys]
-> Ein privates Repository kann DMW noch nicht abrufen: Es liest ein Repository so, wie es
-> jeder im Internet könnte. Legen Sie eine öffentliche Kopie an, oder importieren Sie die
-> Dateien von Ihrem PC.
+> [!NOTE/Private Repositorys]
+> Ein privates GitHub-Repository liest DMW über Ihre eigene GitHub-Verbindung: siehe
+> [GitHub verbinden](/help/github#private-repository). Private Repositorys anderer Anbieter
+> kann DMW noch nicht abrufen; importieren Sie deren Dateien von Ihrem PC.

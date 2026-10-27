@@ -12,7 +12,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
-from dmw.kernel.ids import ProjectId
+from dmw.api.resources import ApplicationResources
+from dmw.api.threads_ports import AccountsPersonStepAudience
+from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
+from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
 from tests.api.account_signup import verify_and_approve
 from tests.api.threads_setup import (
     PASSWORD,
@@ -259,7 +262,10 @@ def test_settling_and_snoozing_place_a_thread_in_the_callers_list_only(
     assert snooze_again.status_code == 409
     assert snooze_again.json()["code"] == "illegal_state_transition"
     _ok(world, "POST", place, world.headers, json={"event": "unsettle"})
-    assert _ok(world, "GET", placements, world.headers) == []
+    # Back in the active list, its return kept for the list's order (T3 Code's order).
+    (returned,) = each(_ok(world, "GET", placements, world.headers))
+    assert at(returned, "state") == "active"
+    assert at(returned, "returned_at") is not None
 
     past = world.client.post(
         place,
@@ -276,8 +282,61 @@ def test_settling_and_snoozing_place_a_thread_in_the_callers_list_only(
     )
     assert at(snoozed, "state") == "snoozed"
     assert at(snoozed, "snoozed_until") == "2099-01-01T09:00:00Z"
-    assert _ok(world, "GET", placements, world.headers) == []
+    (still_owner,) = each(_ok(world, "GET", placements, world.headers))
+    assert at(still_owner, "state") == "active", "another member's snooze leaves this list alone"
     _ok(world, "POST", place, recipient_headers, json={"event": "wake"})
-    assert _ok(world, "GET", placements, recipient_headers) == []
-    only_the_log = world.client.post(place, headers=world.headers, json={"event": "thread_asked"})
+    (woken,) = each(_ok(world, "GET", placements, recipient_headers))
+    assert (at(woken, "state"), at(woken, "snoozed_until")) == ("active", None)
+    only_the_log = world.client.post(place, headers=world.headers, json={"event": "thread_woke"})
     assert only_the_log.status_code == 422
+
+
+def test_a_new_pin_order_places_only_threads_still_pinned(api_world: ApiWorld) -> None:
+    """F44 with Sol (27 Oct): dragging pins sends the caller's whole new pin order in one
+    request; module C gives the places and skips a Thread no longer pinned."""
+    world = api_world
+    place = f"/api/threads/{world.thread_id}/placement"
+    placements = f"/api/projects/{world.project_id}/thread-placements"
+    order = f"/api/projects/{world.project_id}/thread-placements/pin-order"
+    elsewhere = str(ThreadId.generate())
+
+    _ok(world, "POST", place, world.headers, json={"event": "pin"})
+    _ok(world, "PUT", order, world.headers, json={"thread_ids": [elsewhere, world.thread_id]})
+    (pinned,) = each(_ok(world, "GET", placements, world.headers))
+    assert at(pinned, "pin_rank") == 0, "a Thread not pinned takes no entry"
+
+    _ok(world, "POST", place, world.headers, json={"event": "unpin"})
+    _ok(world, "PUT", order, world.headers, json={"thread_ids": [world.thread_id]})
+    assert _ok(world, "GET", placements, world.headers) == [], "an unpinned Thread stays unpinned"
+    twice = world.client.put(
+        order, headers=world.headers, json={"thread_ids": [world.thread_id, world.thread_id]}
+    )
+    assert twice.status_code == 422
+
+
+def test_a_review_step_asks_the_curators_of_its_items(api_world: ApiWorld) -> None:
+    """F44 (Johannes, 27 Oct): a person step wakes only the people it asks. For a change set
+    review those are who curate one of its items, as module A answers it for the review
+    routes; a contributor curates nothing. The curating branch, on the real modules."""
+    world = api_world
+    recipient, _ = _recipient(world)
+    members = each(_ok(world, "GET", f"/api/projects/{world.project_id}/members", world.headers))
+    (administrator,) = (
+        str(at(member, "user", "id"))
+        for member in members
+        if at(member, "user", "display_name") == "Ada Fictional"
+    )
+    resources = world.client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    audience = AccountsPersonStepAudience(resources.accounts, resources.content)
+    item = ItemLocation(kind=ProjectItemKind.PROMPT, item_id=ItemId.generate())
+    people = [UserId.parse(administrator), UserId.parse(recipient)]
+    assert world.client.portal is not None
+    asked = world.client.portal.call(
+        audience.curating, ProjectId.parse(world.project_id), people, [item]
+    )
+    assert asked == frozenset({UserId.parse(administrator)})
+    commenters = world.client.portal.call(
+        audience.may_comment, ProjectId.parse(world.project_id), people
+    )
+    assert commenters == frozenset(people)

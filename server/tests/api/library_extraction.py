@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import base64
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from dmw.content.process.definition_files import PROCESS_CONTENT_TYPES, lifecycle_field
+from dmw.content.process.lifecycle import lifecycle_transition_problem
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from tests.api.routes.data.test_instance_data_routes import (
@@ -25,6 +28,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
 
+    from dmw.seeding import ProcessSeed
+    from dmw.seeding.process_seed import SeedItem
     from tests.api.threads_setup import ApiWorld
 
 LIBRARY = Path(__file__).resolve().parents[2] / "seed" / "library"
@@ -123,12 +128,33 @@ def library_thread(world: ApiWorld) -> None:
 
 
 def seed_library(world: ApiWorld) -> str:
-    """Seed the fictional library, the costly part of the world; the library's project ID."""
+    """Seed the current library, the costly part of the world; the library's project ID."""
     api = DmwApiClient(TestClientTransport(world.client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     return seed_processes(
-        api, read_process_seed(LIBRARY), project_name="Fictional library", user=user
+        api, current_library(), project_name="Fictional library", user=user
     ).project_id
+
+
+def current_library() -> ProcessSeed:
+    """The shipped library as a new project can hold it, without the history that made it:
+    its items but those no new item may be (deprecated ones, which only a history makes).
+    The rest pin one another's current versions (`seed/library/repin.py --check`, run by
+    tests/seed/test_library_seed.py), so they are their own dependency closure. The history
+    replay is defended once, by tests/seeding/test_process_checks_gate.py."""
+    seed = read_process_seed(LIBRARY)
+    layers = tuple(
+        replace(layer, items=tuple(item for item in layer.items if _may_start(item)))
+        for layer in seed.layers
+    )
+    return replace(seed, layers=layers, history=())
+
+
+def _may_start(item: SeedItem) -> bool:
+    content = item.file.content
+    if not isinstance(content, PROCESS_CONTENT_TYPES):
+        return True
+    return lifecycle_transition_problem(None, lifecycle_field(content)) is None
 
 
 def bind_library(world: ApiWorld, library_project_id: str) -> None:

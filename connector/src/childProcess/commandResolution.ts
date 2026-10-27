@@ -35,7 +35,8 @@ export function resolveCommand(
   return { kind: "found", command: environmentValue(environment, "COMSPEC") ?? "cmd.exe", args: ["/d", "/s", "/c", `"${line}"`], windowsVerbatimArguments: true };
 }
 
-function findExecutable(program: string, environment: NodeJS.ProcessEnv, platform: NodeJS.Platform): string | null {
+/** The file a command names, found on `PATH` as a shell would; `null` if there is none. */
+export function findExecutable(program: string, environment: NodeJS.ProcessEnv, platform: NodeJS.Platform): string | null {
   const extensions = platform === "win32" ? ["", ...(environmentValue(environment, "PATHEXT") ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean)] : [""];
   const hasDirectory = program.includes("/") || program.includes("\\");
   const pathVariable = platform === "win32" ? environmentValue(environment, "PATH") : environment["PATH"];

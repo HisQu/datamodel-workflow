@@ -48,6 +48,7 @@ from tests.seed.seed_files import content_defaults
 
 if TYPE_CHECKING:
     from dmw.kernel.refs import VersionRef
+    from dmw.seeding import ProcessSeed
     from dmw.seeding.change_set_history import ChangeSetHistory
 
 SEED_DIRECTORY: Final = Path(__file__).resolve().parents[2] / "seed" / "rg"
@@ -81,21 +82,39 @@ VERSION_REFERENCE: Final = re.compile(
 )
 
 
+# The tests share one parse of the bundle, so they share one worker: its saved runs alone
+# are 4.5 MB of JSON. A test that changes a part copies it first.
+pytestmark = pytest.mark.xdist_group("rg_seed")
+
+
+@pytest.fixture(scope="module")
+def seed() -> ProcessSeed:
+    """The RG seed as the loader reads it."""
+    return read_process_seed(SEED_DIRECTORY)
+
+
+@pytest.fixture(scope="module")
+def library() -> ProcessSeed:
+    """The DMW library seed RG pins."""
+    return read_process_seed(LIBRARY_DIRECTORY)
+
+
 def _blob(text: str) -> str:
     content = text.encode()
     return hashlib.sha1(b"blob %d\0" % len(content) + content, usedforsecurity=False).hexdigest()
 
 
-def test_the_seed_holds_rg_data_and_bindings_and_pins_the_library() -> None:
-    seed = read_process_seed(SEED_DIRECTORY)
-    library = read_process_seed(LIBRARY_DIRECTORY)
-
+def test_the_seed_holds_rg_data_and_bindings_and_pins_the_library(
+    seed: ProcessSeed, library: ProcessSeed
+) -> None:
     assert {item.kind for item in seed.items} <= DATA_KINDS
     assert not {item.file.item_id for item in seed.items} & {
         item.file.item_id for item in library.items
     }
+    # The server installs the DMW library; the RG library holds RG's own processes (ADR-0037).
     assert [(library.project, library.seed) for library in seed.libraries] == [
-        ("DMW library", "../library")
+        ("DMW library", None),
+        ("RG library", "../rg-library"),
     ]
     bindings = [
         item.file.content
@@ -107,9 +126,9 @@ def test_the_seed_holds_rg_data_and_bindings_and_pins_the_library() -> None:
     assert bindings[0].content["libraries"] == {}, "the loader pins the library"  # type: ignore[index, call-overload]
 
 
-def test_the_loader_reads_both_folders_as_one_layer_and_every_item_parses() -> None:
-    seed = read_process_seed(SEED_DIRECTORY)
-
+def test_the_loader_reads_both_folders_as_one_layer_and_every_item_parses(
+    seed: ProcessSeed,
+) -> None:
     assert [layer.name for layer in seed.layers] == ["items"]
     assert seed.corpus is not None
     assert seed.corpus.name == "Repertorium Germanicum"
@@ -171,12 +190,13 @@ def test_every_label_names_a_term_the_ontology_modules_declare() -> None:
         assert set(label.ontology_terms) <= declared, label.key
 
 
-def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core() -> None:
+def test_the_model_is_daniels_pinned_modules_and_nothing_names_the_old_core(
+    seed: ProcessSeed,
+) -> None:
     """Daniel Motz's six modules enter unchanged, each pinned in the artifact bound to
     `upstream_modules` (OM-P-2) by one commit for all (RGO is one ontology in four files),
     its source digest and its item's digest, and they are the whole model. The old core left
     without a bridge; its versions stay in the history (phase 3)."""
-    seed = read_process_seed(SEED_DIRECTORY)
     artifacts = {
         str(item.file.item_id): item.file.content
         for item in seed.items
@@ -225,8 +245,7 @@ def test_the_historians_taxonomy_is_read_only_as_a_reference_vocabulary() -> Non
     assert naming == {"reference-vocabularies.json"}
 
 
-def test_the_saved_runs_are_whole_recordings_with_their_change_sets() -> None:
-    seed = read_process_seed(SEED_DIRECTORY)
+def test_the_saved_runs_are_whole_recordings_with_their_change_sets(seed: ProcessSeed) -> None:
     runs = [run for run in seed.saved_runs if isinstance(run, SavedRun)]
 
     assert len(runs) == len(seed.saved_runs) == 8
@@ -238,10 +257,9 @@ def test_the_saved_runs_are_whole_recordings_with_their_change_sets() -> None:
         assert {document.key for document in recording.documents} == set(run.corpus_keys)
 
 
-def test_a_saved_run_with_a_digest_in_the_old_form_is_refused() -> None:
+def test_a_saved_run_with_a_digest_in_the_old_form_is_refused(seed: ProcessSeed) -> None:
     """Q-133: recorded JSON digests are `sha256-jcs:`. One written before the migration
     (`sha256:`, even over the same bytes) is refused as an invalid entry, never compared."""
-    seed = read_process_seed(SEED_DIRECTORY)
     run = next(run for run in seed.saved_runs if isinstance(run, SavedRun))
     thread = json.loads(compact_json_text(run.thread))
     entry = next(e for e in thread["entries"] if e["payload"]["kind"] == "tool_turn_requested")
@@ -254,11 +272,10 @@ def test_a_saved_run_with_a_digest_in_the_old_form_is_refused() -> None:
     assert refused.value.details["rule"] == "valid entry"
 
 
-def test_no_saved_run_merges_a_change_set_the_history_lacks() -> None:
+def test_no_saved_run_merges_a_change_set_the_history_lacks(seed: ProcessSeed) -> None:
     """The loader replays the history before the items and finds a saved run's change set
     there by its replay title. One it did not find would be merged again with `replace` on
     top of the final items (run 01's guideline over the rebuilt one, say)."""
-    seed = read_process_seed(SEED_DIRECTORY)
     in_history = {
         change_set.replay_title for history in seed.history for change_set in history.change_sets
     }
@@ -274,11 +291,11 @@ def test_no_saved_run_merges_a_change_set_the_history_lacks() -> None:
     assert merged - in_history == set()
 
 
-def test_every_item_version_a_saved_run_names_is_in_a_seed() -> None:
+def test_every_item_version_a_saved_run_names_is_in_a_seed(
+    seed: ProcessSeed, library: ProcessSeed
+) -> None:
     """The versions a run read resolve on a fresh server: generic ones in the library seed,
     RG's in its items, its history or a change set's recorded revisions (PG-5)."""
-    seed = read_process_seed(SEED_DIRECTORY)
-    library = read_process_seed(LIBRARY_DIRECTORY)
     seeded = {
         (str(item.file.item_id), item.blob) for item in (*seed.items, *library.items)
     } | _history_versions((*seed.history, *library.history))

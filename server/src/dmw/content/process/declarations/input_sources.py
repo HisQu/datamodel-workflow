@@ -31,9 +31,12 @@ from dmw.content.process.declarations.fitting import (
     default_of,
     filled,
     is_context_input,
+    value_fits,
+)
+from dmw.content.process.declarations.input_types import item_kinds_of, lineages_of
+from dmw.content.process.declarations.item_references import (
     picked_reference,
     takes_one_item,
-    value_fits,
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import (
@@ -51,12 +54,13 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.process.datatypes.type_model import TypeModel
+    from dmw.content.process.datatypes.type_model import TypeLineage, TypeModel
     from dmw.content.process.datatypes.type_refs import GivenType
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.declarations.step_declarations import StepDeclarations
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
+    from dmw.content.project.item_kinds import ProjectItemKind
 
 type StepKind = Literal["agent", "human", "tool"]
 type Wire = tuple[str, str]
@@ -108,6 +112,10 @@ class PlannedInput:
     takes_item: bool = False
     """It takes a value and one item version: a version reference picked from the library
     fills it, and the run reads the item it names (F38, `picked_reference`)."""
+    lineages: tuple[TypeLineage, ...] = ()
+    """Each accepted type's lineage (`input_types.lineages_of`)."""
+    item_kinds: tuple[ProjectItemKind, ...] = ()
+    """With `takes_item`: the kinds whose versions may fill it (`input_types.item_kinds_of`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,6 +232,8 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
                 wire,
                 takes_value=takes,
                 takes_item=takes and takes_one_item(declaration, types),
+                lineages=lineages_of(declaration, types),
+                item_kinds=item_kinds_of(declaration, types) if takes else (),
             )
         )
         if source is ValueSource.WIRED_PENDING and wire is not None and wire[0] not in waits_for:

@@ -1,7 +1,9 @@
 """Start the DMW server: `dmw-server` (or `python -m dmw.entry_point`).
 
 The composition root: loads the configuration, sets up logging, builds the application
-and runs it with uvicorn. The only module that imports `dmw.api`.
+and runs it with uvicorn. The only module that imports `dmw.api`, and the only one besides
+tests that imports `dmw.seeding`: it hands the application the DMW library this release
+ships, which every start installs through the API (ADR-0037 D1).
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from typing import Final
 import uvicorn
 
 from dmw.api.application import create_app
+from dmw.api.in_process import InProcessApi  # noqa: TC001 - the adapter's signature
 from dmw.kernel.config import (
     LOCAL_CONFIGURATION_FILE_ENVIRONMENT_VARIABLE,
     EmailSenderKind,
@@ -23,11 +26,45 @@ from dmw.kernel.config import (
     load_settings,
 )
 from dmw.kernel.errors import DmwError
+from dmw.kernel.ids import ItemId, ProjectId  # noqa: TC001 - the adapter's signature
 from dmw.kernel.structured_logging import configure_logging, log_fields
+from dmw.seeding import HttpRequest, HttpResponse, SeedingFailedError
+from dmw.seeding.dmw_library import ShippedDmwLibrary
 
 EXIT_CODE_CONFIGURATION_INVALID: Final = 2
 
 _logger: Final = logging.getLogger(__name__)
+
+
+class _InProcessTransport:
+    """Seeding's HTTP transport over the server's own API, in process."""
+
+    __slots__ = ("_api",)
+
+    def __init__(self, api: InProcessApi) -> None:
+        self._api = api
+
+    def send(self, request: HttpRequest) -> HttpResponse:
+        response = self._api.send(
+            request.method, request.path, request.query, request.body, request.content_type
+        )
+        return HttpResponse(status=response.status, body=response.body)
+
+
+class InProcessDmwLibrary:
+    """`DmwLibrarySeed`: the shipped library seed, loaded through the in-process API."""
+
+    __slots__ = ("_library",)
+
+    def __init__(self, library: ShippedDmwLibrary) -> None:
+        self._library = library
+
+    @property
+    def declaring_item(self) -> ItemId:
+        return self._library.declaring_item
+
+    def load(self, api: InProcessApi, project_id: ProjectId) -> None:
+        self._library.load(_InProcessTransport(api), str(project_id))
 
 
 def main() -> int:
@@ -69,8 +106,17 @@ def main() -> int:
             "slip past per-address throttling. Name the proxy's address instead.",
             extra=log_fields(setting="server.trusted_proxy_addresses"),
         )
+    try:
+        library = ShippedDmwLibrary.read(settings.server.dmw_library_seed_directory)
+    except SeedingFailedError as error:
+        _logger.error(  # noqa: TRY400 - the message names the folder; a traceback adds nothing
+            "Startup stopped: %s",
+            error.message,
+            extra=log_fields(setting="server.dmw_library_seed_directory"),
+        )
+        return EXIT_CODE_CONFIGURATION_INVALID
     uvicorn.run(
-        create_app(settings),
+        create_app(settings, dmw_library=InProcessDmwLibrary(library)),
         host=settings.server.host,
         port=settings.server.port,
         # Logging is configured above; DMW writes its own request log lines.

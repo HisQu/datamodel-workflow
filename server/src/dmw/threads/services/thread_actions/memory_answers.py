@@ -10,7 +10,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal, Protocol
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import UserId
+    from collections.abc import Collection
+
+    from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import ThreadEntryRef
     from dmw.threads.domain.entries import HumanStepRequestedPayload
     from dmw.threads.domain.turn_entries import ToolValueOutput
@@ -66,4 +68,10 @@ class MemoryAnswering(Protocol):
         actor: UserId,
     ) -> None:
         """Confirm or discard the memory the step's input names."""
+        ...
+
+    async def reviewers_among(
+        self, project_id: ProjectId, request: HumanStepRequestedPayload, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        """Who among `people` may confirm or discard the memory a review step shows."""
         ...

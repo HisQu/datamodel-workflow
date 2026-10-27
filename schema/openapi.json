@@ -1023,7 +1023,19 @@
             "title": "Destination",
             "type": "string"
           },
+          "item_kinds": {
+            "description": "With `takes_item`: the item kinds whose versions may fill it. A version of a project subtype is checked on the version when the step runs.",
+            "items": {"$ref": "#/components/schemas/ProjectItemKind"},
+            "title": "Item Kinds",
+            "type": "array"
+          },
           "label": {"title": "Label", "type": "string"},
+          "lineages": {
+            "description": "Each accepted type's lineage, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
+            "title": "Lineages",
+            "type": "array"
+          },
           "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "step_key": {
@@ -7808,8 +7820,7 @@
           "members_create_projects",
           "member_project_limit",
           "creator_curates",
-          "new_projects",
-          "new_project_libraries"
+          "new_projects"
         ],
         "title": "InstallationSettingName",
         "type": "string"
@@ -7860,13 +7871,6 @@
             "title": "Member Project Limit"
           },
           "members_create_projects": {"title": "Members Create Projects", "type": "boolean"},
-          "new_project_libraries": {
-            "description": "The libraries every new project pins at its creation (built provisionally). Send them back unchanged to keep them.",
-            "items": {"type": "string"},
-            "maxItems": 20,
-            "title": "New Project Libraries",
-            "type": "array"
-          },
           "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"}
         },
         "required": [
@@ -9010,6 +9014,21 @@
           }
         },
         "title": "LineageBody",
+        "type": "object"
+      },
+      "LineageClassBody": {
+        "additionalProperties": false,
+        "properties": {
+          "extends": {
+            "description": "Every class it extends, itself left out.",
+            "items": {"type": "string"},
+            "title": "Extends",
+            "type": "array"
+          },
+          "iri": {"title": "Iri", "type": "string"}
+        },
+        "required": ["iri", "extends"],
+        "title": "LineageClassBody",
         "type": "object"
       },
       "ListedOpenTurn": {
@@ -10449,6 +10468,19 @@
         "title": "PersonalSkill",
         "type": "object"
       },
+      "PinOrderBody": {
+        "additionalProperties": false,
+        "properties": {
+          "thread_ids": {
+            "items": {"type": "string"},
+            "title": "Thread Ids",
+            "type": "array"
+          }
+        },
+        "required": ["thread_ids"],
+        "title": "PinOrderBody",
+        "type": "object"
+      },
       "PinnedExamples": {
         "additionalProperties": false,
         "description": "These examples, in this order.",
@@ -10565,7 +10597,7 @@
         "type": "object"
       },
       "PlacementEvent": {
-        "enum": ["settle", "unsettle", "snooze", "wake", "thread_asked"],
+        "enum": ["settle", "unsettle", "snooze", "wake", "pin", "unpin", "thread_woke"],
         "title": "PlacementEvent",
         "type": "string"
       },
@@ -10649,7 +10681,19 @@
             "description": "The step's default; `null` if it has none."
           },
           "description": {"title": "Description", "type": "string"},
+          "item_kinds": {
+            "description": "With `takes_item`: the item kinds whose versions may fill it. A version of a project subtype is checked on the version when the step runs.",
+            "items": {"$ref": "#/components/schemas/ProjectItemKind"},
+            "title": "Item Kinds",
+            "type": "array"
+          },
           "label": {"title": "Label", "type": "string"},
+          "lineages": {
+            "description": "Each accepted type's lineage, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
+            "title": "Lineages",
+            "type": "array"
+          },
           "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "takes_item": {
@@ -10817,6 +10861,12 @@
             "type": "string"
           },
           "label": {"title": "Label", "type": "string"},
+          "lineages": {
+            "description": "Each accepted type's lineage, in the order of `accepts`.",
+            "items": {"$ref": "#/components/schemas/TypeLineageBody"},
+            "title": "Lineages",
+            "type": "array"
+          },
           "name": {"title": "Name", "type": "string"},
           "required": {"title": "Required", "type": "boolean"},
           "value": {
@@ -11307,9 +11357,14 @@
           "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
           "created_by": {"title": "Created By", "type": "string"},
           "id": {"title": "Id", "type": "string"},
+          "installation_owned": {
+            "description": "The installation's own project, \"DMW\", which holds the DMW library every project pins (ADR-0037).",
+            "title": "Installation Owned",
+            "type": "boolean"
+          },
           "name": {"title": "Name", "type": "string"}
         },
-        "required": ["id", "name", "created_by", "created_at"],
+        "required": ["id", "name", "created_by", "created_at", "installation_owned"],
         "title": "ProjectBody",
         "type": "object"
       },
@@ -11332,10 +11387,10 @@
         "additionalProperties": false,
         "properties": {
           "name": {"title": "Name", "type": "string"},
-          "pin_new_project_libraries": {
+          "start_with_dmw_library": {
             "default": true,
-            "description": "Whether the project starts with the installation's libraries for new projects pinned (built provisionally). A seed that brings its own bindings says false.",
-            "title": "Pin New Project Libraries",
+            "description": "Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings says false: they pin the DMW library, or the server pins it into the project at its next start.",
+            "title": "Start With Dmw Library",
             "type": "boolean"
           }
         },
@@ -16109,6 +16164,17 @@
         "additionalProperties": false,
         "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).",
         "properties": {
+          "can_settle_or_snooze": {
+            "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.",
+            "title": "Can Settle Or Snooze",
+            "type": "boolean"
+          },
+          "created_at": {
+            "description": "When the Thread was started or forked; the Thread list's order counts it (F44).",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
           "host": {"title": "Host", "type": "string"},
           "last_entry_at": {"format": "date-time", "title": "Last Entry At", "type": "string"},
           "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
@@ -16116,6 +16182,28 @@
             "description": "The last finished turn failed, and no turn was requested since.",
             "title": "Last Turn Failed",
             "type": "boolean"
+          },
+          "latest_person_written_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A person's message or answer; with the turn times, the list's order (F44, T3 Code).",
+            "title": "Latest Person Written At"
+          },
+          "latest_turn_finished_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Latest Turn Finished At"
+          },
+          "latest_turn_requested_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Latest Turn Requested At"
           },
           "open_human_step_entry": {
             "anyOf": [
@@ -16158,12 +16246,17 @@
           "parent",
           "state",
           "host",
+          "created_at",
           "last_entry_number",
           "last_entry_at",
+          "latest_turn_requested_at",
+          "latest_turn_finished_at",
+          "latest_person_written_at",
           "open_turn",
           "open_human_step_entry",
           "last_turn_failed",
-          "workflow_step_failed"
+          "workflow_step_failed",
+          "can_settle_or_snooze"
         ],
         "title": "ThreadListing",
         "type": "object"
@@ -16171,6 +16264,27 @@
       "ThreadPlacementBody": {
         "additionalProperties": false,
         "properties": {
+          "pin_rank": {
+            "anyOf": [
+              {"type": "integer"},
+              {"type": "null"}
+            ],
+            "title": "Pin Rank"
+          },
+          "pinned_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Pinned At"
+          },
+          "returned_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Returned At"
+          },
           "settled_at": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -16202,7 +16316,17 @@
             "title": "Woke At"
           }
         },
-        "required": ["thread_id", "state", "settled_at", "snoozed_at", "snoozed_until", "woke_at"],
+        "required": [
+          "thread_id",
+          "state",
+          "pinned_at",
+          "pin_rank",
+          "settled_at",
+          "snoozed_at",
+          "snoozed_until",
+          "woke_at",
+          "returned_at"
+        ],
         "title": "ThreadPlacementBody",
         "type": "object"
       },
@@ -17828,6 +17952,29 @@
         },
         "required": ["records", "total"],
         "title": "TurnUsage",
+        "type": "object"
+      },
+      "TypeLineageBody": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its most specific base type; `null` when it has none or two.",
+            "title": "Base"
+          },
+          "classes": {
+            "description": "The type and every data type it extends in the pinned closure, more specific before less (ADR-0032 D8): what the web app picks a view by. A view of an ancestor never widens what the input accepts.",
+            "items": {"$ref": "#/components/schemas/LineageClassBody"},
+            "title": "Classes",
+            "type": "array"
+          },
+          "type": {"title": "Type", "type": "string"}
+        },
+        "required": ["type", "base", "classes"],
+        "title": "TypeLineageBody",
         "type": "object"
       },
       "TypeRef": {
@@ -23429,6 +23576,186 @@
           }
         },
         "summary": "Deny a pairing",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/releases/downloads": {
+      "get": {
+        "operationId": "downloads_api_connectors_releases_downloads_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Downloads Api Connectors Releases Downloads Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The offered release's installers per system",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/releases/files/{version}/{name}": {
+      "get": {
+        "operationId": "release_file_api_connectors_releases_files__version___name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {"title": "Version", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {"title": "Name", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A release file: installer, update or SHA256SUMS",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/releases/latest.json": {
+      "get": {
+        "operationId": "latest_manifest_api_connectors_releases_latest_json_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "current",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Current"
+            }
+          },
+          {
+            "in": "query",
+            "name": "staged",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Staged"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The offered connector release's update manifest; 204 when nothing is newer",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/releases/versions/{version}/latest.json": {
+      "get": {
+        "operationId": "version_manifest_api_connectors_releases_versions__version__latest_json_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {"title": "Version", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "One release's update manifest",
         "tags": ["connectors"]
       }
     },
@@ -31583,104 +31910,6 @@
         "tags": ["process authoring"]
       }
     },
-    "/api/projects/{project_id}/content/new-project-libraries": {
-      "post": {
-        "description": "An older project without content, such as one made before new projects pinned the\nDMW library, starts the way a new project does (F16): the same pins, admitted as the\nadministrator's who chose them, and the same starters. Needs `propose_change`, as\nopening a project's content does.",
-        "operationId": "gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProjectContentBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: corpus, version or document."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "A project without content gains the installation's libraries for new projects, as a new project does (built provisionally)",
-        "tags": ["project content"]
-      }
-    },
     "/api/projects/{project_id}/content/ontology/checks": {
       "get": {
         "operationId": "read_model_version_checks_api_projects__project_id__content_ontology_checks_get",
@@ -37077,6 +37306,95 @@
           }
         },
         "summary": "The Threads you settled or snoozed in this project; the others are active",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/thread-placements/pin-order": {
+      "put": {
+        "operationId": "order_pinned_threads_api_projects__project_id__thread_placements_pin_order_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PinOrderBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Put your pinned Threads in this project in a new order",
         "tags": ["threads"]
       }
     },

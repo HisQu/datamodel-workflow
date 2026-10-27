@@ -161,9 +161,12 @@ merge, acceptance, rejection, withdrawal, release, export. Module C subscribes
 - Every other Thread named as origin of the change set or result gets a new
   `outcome_notice` entry: what happened, by whom, at which head or release, with the
   reason. It is keyed by subject and outcome, so it is appended once.
-- Events are the fast path; B and D stay the truth. On startup, and when a Thread with an
-  open review step is opened, C reconciles the step against B's or D's current state and
+- Events are the fast path; B and D stay the truth. On startup, ~~and when a Thread with an
+  open review step is opened,~~ C reconciles the step against B's or D's current state and
   appends any missing entries. A crash between B's write and C's entry loses nothing.
+  *(Corrected 2026-10-27: no code reconciled on opening a Thread, and none is needed now.
+  B's outbox carries each notice until C confirms it, see
+  [Option A](#6-option-a-accepted-by-johannes-2026-10-27).)*
 - “Completed” keeps its execution meaning (T-7). The Thread header shows the latest
   outcome separately: proposed, sent back, merged, accepted, released.
 
@@ -232,8 +235,12 @@ startup. A built-in turn now has a real claim:
   - a merge decision that is durable intent;
   - the turn's result, if it lands first (a result is recorded once).
 
-  Closing the gaps needs MongoDB transactions. The installed replica set has them, but
-  light mode and the persistence port do not. That decision is open, for Johannes.
+  ~~Closing the gaps needs MongoDB transactions.~~ *(Corrected 2026-10-27: transactions
+  could close only the two MongoDB gaps. No MongoDB transaction includes the Git merge,
+  which keeps its exact-head merge and after-the-fact reconciliation.)* The installed
+  replica set has transactions, but light mode and the persistence port do not. Johannes
+  chose single-document writes instead
+  ([Option A](#6-option-a-accepted-by-johannes-2026-10-27)).
 - **Other built-in tools** (batch, memory cleanup) are not reconciled by an owner. After
   a takeover they are recorded interrupted, and a holder that is still alive is cancelled
   when its renewal fails.
@@ -339,6 +346,79 @@ annotation review. D3 went to [ADR-0028].
    model.
 5. **Accept this revision**, so slices 2 and 3 stop being provisional.
 
+## 6. Option A, accepted by Johannes 2026-10-27
+
+Johannes, 27 Oct, late afternoon: "Yes agree with recommended (A)" ([his words][Intent27]).
+The options and their analysis are in `.local/ux-review/adr-0026-gaps/report.md`. This
+section adds to D4 and D5 and changes no earlier decision.
+
+**Decision.** Each window is closed by one conditional write to the document that owns the
+guarded state. Nothing else is written until that write has succeeded. What other stores
+need is written after it, under stable keys, so writing it again changes nothing. No
+MongoDB transactions and no transaction port: the same code runs on a standalone MongoDB
+(light mode) and on a replica set.
+
+| Window | Owner | The one conditional write | Written after it, idempotently |
+|---|---|---|---|
+| **S1** · B's merge decision after the fence check | B (reviews) | The merge decision, B's durable merge intent, goes into the change set's record, conditional on the record's revision. Admitting a newer fencing token changes the revision, so a holder whose claim was taken over cannot write it. One merge intent per head. | The decision's copy in `content_review_decisions`, under the decision's own ID |
+| **S2** · C's result after the claim check | C (tool turns) | The checked result goes into the turn's record (`recorded_run`), conditional on the claim's token, on no result kept yet, and on no result entry yet. A connector's turn writes it on no claim. | The `step_output` entries, the proposal (keyed by turn and output, so it is opened once), the `tool_turn_finished` entry, the turn's final state. `recorded_run` is cleared then. |
+| **Human review** · B's decision before C's answer | B, then C | B writes the decision in the same record write as its transition (send-back, scrap) or alone (approve), with the Thread answer's key and the request it answers. | The answer entry under the same key, for that request only. Repeating the answer decides once. |
+| **D4** · B's outcome before C's notice | B, then C | B saves each outcome's notice, and each decision a Thread answer carried, in the change set's outbox, in the write that records it. | C writes the notices and answers, then confirms them to B, which drops them. |
+
+**The outbox.** `undelivered_outcomes` and `undelivered_answers` on the change set's record
+are its outbox. The event `ChangeSetOutcomeRecorded` stays the fast path. Each process sweeps
+the outbox at startup and every maintenance round: it copies decisions a stop left in a
+record, then delivers what is undelivered. A notice or answer is keyed, so delivering it
+again is harmless, and a caller whose answer another process delivered first gets that
+entry. Any process can deliver another's, so this already works across processes. An
+answer whose request no longer waits (a skip or close came first) is dropped from
+the outbox; B's decision stands, and its outcome reaches the Thread as a notice.
+
+```mermaid
+flowchart LR
+  A[B: decision or intent<br/>in the fenced record] --> B[B: copy to the decision log]
+  B --> G[Git: exact-head merge]
+  G --> R[B: merge in the record<br/>plus outcome in the outbox]
+  R --> N[C: notice, then confirm]
+  T[C: result in the token-guarded turn] --> E[C: entries, then the record]
+  G -. a stop: reconcile .-> R
+```
+
+Each arrow is a separate write and can fail. Each box after the first conditional write
+is repeated safely.
+
+**What stays open.**
+- **Git.** A holder can pass B's fence, stall past its lease and still complete the Git
+  merge. The exact-head merge, the atomic ref update and the next merge call's
+  reconciliation are unchanged. No MongoDB pattern includes Git.
+- **Human review, skip or close first.** A skip or close that reaches the log between B's
+  decision and the answer ends the step. B's approval or send-back stands, and the
+  request reports a failure. Making the two one decision needs a transaction across B's
+  and C's documents, or a reservation of the step before B decides. Neither is built.
+- **Other built-in tools** (batch, memory cleanup) are still recorded interrupted after a
+  takeover when they kept no result. Their owners do not reconcile effects (D5).
+- **Live delivery** stays in one process (T-15). The outbox makes notices durable, not live.
+- **Visibility.** A decision left in a record by a stop is invisible to review lists until
+  the next call on that change set or the next sweep copies it.
+
+**Migration.** No data migration. Old documents read as before: every new field has a
+default (`pending_decisions`, `undelivered_outcomes`, `undelivered_answers` on change sets,
+`answer_key` and `answered_request` on decisions, `recorded_run` on turns). Tool proposals
+now carry the change set's `client_key`, which old change sets lack. Outcomes recorded before the outbox are
+still covered by the startup reconciliation of open Threads. A server older than this one
+cannot read a record that holds the new fields, because stored documents refuse unknown
+fields, so a rollback needs those fields removed. New indexes are created at startup: three
+on the outbox fields, and a unique partial index on (change set, answer key) for decisions.
+
+**Document size.** `pending_decisions` holds a decision only until it is copied, normally a
+few milliseconds; a merge decision lists the covered items, about 60 bytes each. The
+outbox lists are integers and short keys, dropped once delivered. `recorded_run` is bounded
+by `threads.tools.maximum_inline_output_bytes` (256 KiB by default): a result whose outputs
+break the declaration is kept without them. It is cleared once the result entry is recorded.
+
+Built on `wt/transactions-a` (2026-10-27).
+
+[Intent27]: ../sources/johannes-intent-2026-10-26.md#his-answers-to-the-eight-decisions-27-oct-late-afternoon
 [Intent25]: ../sources/johannes-intent-2026-10-25.md#evening-rehearsal-open-questions-q-136-to-q-139-videos
 [Intent26]: ../sources/johannes-intent-2026-10-26.md#answers-to-the-decisions-d1d16-docsdecisions-pending-2026-10-26md
 [Questions]: ../open-questions.md#q-136--long-corpus-review-actions-as-durable-operations

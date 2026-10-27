@@ -37,7 +37,9 @@ Only Johannes sets `accepted`. A superseded ADR stays, with a link to its succes
 | [0029](0029-the-process-data-model-is-its-own-project.md) | The process data model is its own project, which domain projects pin and extend | Accepted | 2026-10-26 |
 | [0030](0030-dmw-supervises-its-services.md) | DMW supervises its own services | Proposed | 2026-10-26 |
 | [0031](0031-work-happens-in-threads.md) | Work happens in Threads: direct edits, reviews, memories and new items run as Workflows | Accepted | 2026-10-27 |
-| [0032](0032-typed-inputs-and-outputs.md) | Steps and Workflows declare typed inputs and outputs in the process vocabulary | Proposed | 2026-10-27 |
+| [0032](0032-typed-inputs-and-outputs.md) | Steps and Workflows declare typed inputs and outputs in the process vocabulary | Accepted | 2026-10-27 |
 | [0033](0033-readable-versions-and-lineage.md) | Versions people can read: semantic version labels, and update or derive | Accepted | 2026-10-27 |
 | [0034](0034-one-search-mongodb-search-by-default.md) | One corpus search: MongoDB Search by default, SQLite FTS5 as light mode | Accepted | 2026-10-27 |
 | [0035](0035-external-connections-and-a-github-app.md) | External connections behind a provider port, GitHub App first; the server's one vault in the kernel | Proposed | 2026-10-27 |
+| [0036](0036-connector-tray-and-installer-in-rust-with-tauri.md) | The connector's tray and installer are a thin Rust app on Tauri 2 | Accepted | 2026-10-27 |
+| [0037](0037-the-dmw-library-is-part-of-dmw.md) | The DMW library is part of DMW: it installs itself, every project pins it, updates are reviewed | Accepted | 2026-10-27 |

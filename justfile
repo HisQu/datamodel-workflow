@@ -13,7 +13,9 @@
 # MongoDB Search: no mongot, and the server gets the settings of light-mode.env, which states
 # them once for both paths. Without it, mongot runs and the server keeps its own defaults.
 
-set dotenv-path := ".local/dmw/settings.env"
+# A filename, not `dotenv-path`: where the file is missing (a fresh worktree), `dotenv-path`
+# makes just load the nearest `.env` above instead, such as one in the home folder.
+set dotenv-filename := ".local/dmw/settings.env"
 set shell := ["sh", "-euc"]
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]
 
@@ -38,6 +40,9 @@ huggingface_hub_version := "0.36.0"
 # The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
 nrese_commit := "fcd512258ecbc43f50c0fed91e95220a3c83d6e1"
 nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
+# The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: CHECK_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
+# Not DMW_WORKERS: the server refuses any DMW_ variable that names no setting, and every recipe sees it.
+workers := env("CHECK_WORKERS", "")
 
 # List the recipes.
 default:
@@ -124,7 +129,7 @@ seed-mvp2-prepared email project="reports" *flags:
 text-corpus-prepare:
     {{script}} scripts/text_corpus_prepare.py
 
-# Load the text-corpus starter: the DMW library first (Ingest text documents), then a project pinning it with its segmentation rules, Annotate a document and an empty corpus; asks for the password.
+# Load the text-corpus starter: a project pinning the DMW library the server installs (Ingest text documents), with its segmentation rules, Annotate a document and an empty corpus; asks for the password.
 seed-text-corpus email project="texts" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/text-corpus {{flags}}
 
@@ -134,11 +139,7 @@ rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")
 rg_work := local / "rg-import"
 rg_sample := "--per-volume " + rg_per_volume
 
-# Load the DMW library (generic process items, process shapes and questions) as a project of its own, which every new project then pins (an administrator's email; built provisionally); asks for the password.
-seed-library email project="DMW library" *flags:
-    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/library --pin-into-new-projects {{flags}}
-
-# Load the RG project: the DMW library first, then RG's data and bindings pinning it, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
+# Load the RG project: the RG library first, then RG's data and bindings pinning it and the DMW library the server installs, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
 seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)
 
 # The same with all 72,070 RG entries: about 37 minutes on a Windows PC.
@@ -147,7 +148,7 @@ seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jso
 [private]
 _seed-rg email project prepare documents flags:
     {{setup}} prepare-rg-workspace
-    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/library/items/tools/convert-rg-source.py {{prepare}}
+    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/rg-library/items/tools/convert-rg-source.py {{prepare}}
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
 
 # Build the first-party wheels tools pin (scripts/tool_wheels.toml) from Git, with your SSH, into the connector's find_links folder; tool installs get no SSH (security H-2).
@@ -216,7 +217,7 @@ qlever-down:
 
 # Build the official NRESE Dockerfile from the upstream OWL-RS checkout.
 nrese-build source=("https://github.com/Krarilotus/OWL-RS.git#" + nrese_commit):
-    docker build --build-arg CARGO_BUILD_JOBS=4 -t {{nrese_image}} "{{source}}"
+    docker build --build-arg CARGO_BUILD_JOBS={{ if workers == "" { "4" } else { workers } }} -t {{nrese_image}} "{{source}}"
 
 nrese-up $DMW_NRESE_IMAGE=nrese_image:
     docker compose -f compose.exchange.yml up --detach nrese
@@ -243,6 +244,7 @@ _require-test-mongo:
 
 # The gate before a push: on a clean snapshot of HEAD, just check-except-server-tests beside the whole server suite, run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
 # It runs as a fleet job (scripts/gate_runner/fleet.py; the CLI from FLEET_CLI or PATH, the job owned by FLEET_OWNER): `--on this-pc` (default, kind dmw.gate-local), `docker-host` (office-pc; the exchange test only where the NRESE image is, named as a host constraint otherwise) or `linux` (the database-free checks); it waits for the job (`--deadline MINUTES`) and prints its summary line. `just gate --local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
+# Each run writes gate-phases.json (each phase's times and process-tree CPU seconds, mongod's memory samples, each container's peak memory and CPU, and Docker's oom and die events) and its JUnit report to its results: the fleet job's, or .local/gate.results here. A MongoDB that dies, or any container killed for memory, stops the server tests at once.
 # Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
 gate *options:
     python scripts/gate.py {{options}}
@@ -314,7 +316,7 @@ check-server-static:
 
 # The server tests; the MongoDB tests run only with DMW_TEST_MONGO_URL set.
 check-server-tests:
-    uv run --directory server pytest
+    uv run --directory server pytest {{ if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup" } }}
 
 # Type check, lint, tests, size checks and build of the web app.
 check-web:
@@ -324,25 +326,49 @@ check-web:
 check-connector:
     npm --prefix connector run check
 
-# Lint, types and tests of the reviewed tools in tools/.
-check-tools:
+# Tests and lints of the connector's tray (Rust, ADR-0036); a stand-in connector executable takes the real one's place.
+check-tray:
+    node connector/packaging/tray/scripts/stand-in-connector.mjs
+    cargo test --manifest-path connector/packaging/tray/src-tauri/Cargo.toml
+    cargo clippy --manifest-path connector/packaging/tray/src-tauri/Cargo.toml --all-targets -- -D warnings
+
+# The release signing, end to end: a throwaway key in a temporary folder, deleted on exit, signs a stand-in installer that is checked as the tray's updater checks it (O-5).
+test-tray-update-signing:
+    bash connector/packaging/tray/scripts/test-update-signing.sh
+
+# Build the connector as one executable (connector/dist-sea/); the release job builds the tray and installer around it (docs/connector-release.md).
+package-connector:
+    npm --prefix connector run package
+
+# Lint, types and tests of the reviewed tools in tools/, one recipe each: the gate runs each as a phase of its own.
+check-tools: check-tool-researchspace-config check-tool-rg check-tool-annual-reports check-tool-text-corpus check-tool-nrese-check-ab
+
+check-tool-researchspace-config:
     uv run --directory tools/researchspace-config ruff check
     uv run --directory tools/researchspace-config ruff format --check
     uv run --directory tools/researchspace-config mypy
     uv run --directory tools/researchspace-config pytest
+
+check-tool-rg:
     uv run --directory tools/rg --project ../../server ruff check
     uv run --directory tools/rg --project ../../server mypy
     uv run --directory tools/rg --project ../../server lint-imports --no-cache
     uv run --directory tools/rg --project ../../server pytest
+
+check-tool-annual-reports:
     uv run --directory tools/annual-reports ruff check
     uv run --directory tools/annual-reports mypy
     uv run --directory tools/annual-reports --project ../../server lint-imports --no-cache
     uv run --directory tools/annual-reports pytest
+
+check-tool-text-corpus:
     uv run --directory tools/text-corpus ruff check
     uv run --directory tools/text-corpus ruff format --check
     uv run --directory tools/text-corpus mypy
     uv run --directory tools/text-corpus --project ../../server lint-imports --no-cache
     uv run --directory tools/text-corpus pytest
+
+check-tool-nrese-check-ab:
     uv run --directory tools/nrese-check-ab --project ../../server ruff check
     uv run --directory tools/nrese-check-ab --project ../../server ruff format --check
     uv run --directory tools/nrese-check-ab --project ../../server mypy

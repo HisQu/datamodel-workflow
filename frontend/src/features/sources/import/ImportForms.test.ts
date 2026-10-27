@@ -28,12 +28,11 @@ vi.mock("../corpus/corpusSelectionContext", () => ({
   useCorpusSelection: () => ({ corpora: { status: "loaded", value: [corpus] }, selectedCorpus: corpus, selectCorpus: vi.fn(), reloadCorpora: vi.fn() }),
 }));
 vi.mock("../../../api/content/workflowsApi", () => ({
-  gainNewProjectLibraries: vi.fn(() => Promise.resolve("content@v")),
   listWorkflows: vi.fn(() => Promise.resolve({ version: "content@v", workflows: [
-    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputKinds: [] },
+    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputTypes: [] },
     // Listed first, as an older library converter is; the project's bindings don't name it.
-    { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false, outputKinds: [] },
-    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, outputKinds: [] },
+    { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false, outputTypes: [] },
+    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, outputTypes: [] },
   ] })),
 }));
 vi.mock("../../workflows/data/processCatalogue", () => ({
@@ -174,9 +173,9 @@ describe("Lokal", () => {
     expect(vi.mocked(hostingApi.uploadDocuments).mock.calls[0]?.[2]).toBe("letters@pinned");
   });
 
-  // Spec: the 27 Oct defect: a project without content has no import Workflow, the form says so beside the button,
-  // and the project can gain the DMW library there, as a new project has it.
-  it("says why it can't import documents into a project without content, and adds the library", async () => {
+  // Spec: the 27 Oct defect: a project without content has no import Workflow, and the form says so beside the
+  // button. The server gives every project the DMW library (ADR-0037 D2); nothing here adds it.
+  it("says why it can't import documents into a project without content", async () => {
     vi.mocked(workflowsApi.listWorkflows).mockRejectedValueOnce(new UiErrorException({
       kind: "problem",
       problem: { type: "urn:dmw:error:resource_not_found", title: "Not found", status: 404, detail: "", instance: "", code: "resource_not_found", requestId: "r", details: { resource_kind: "project_content" } },
@@ -187,10 +186,7 @@ describe("Lokal", () => {
     const button = [...document.body.querySelectorAll("button")].find((element) => element.textContent === "Upload and run the import");
     expect(button?.disabled).toBe(true);
     expect(document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent).toContain("This project has no content yet");
-
-    await click("Add the DMW library");
-    expect(workflowsApi.gainNewProjectLibraries).toHaveBeenCalledWith("project");
-    expect(document.body.textContent).toContain("Tool: convert_text_documents");
+    expect(document.body.textContent).not.toContain("Add the DMW library");
   });
 
   it("imports one JSON Lines file directly into the chosen corpus", async () => {

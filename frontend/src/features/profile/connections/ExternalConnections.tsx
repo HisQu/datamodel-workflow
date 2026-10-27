@@ -6,6 +6,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import HelpArticleLink from "../../help/HelpArticleLink";
 import { connectAndReturnHere } from "./connectProvider";
 
 /**
@@ -21,6 +22,7 @@ export default function ExternalConnections() {
     <section aria-labelledby="profile-connections-title" className="mt-8 border-t pt-6">
       <h2 id="profile-connections-title" className="app-title text-lg font-semibold">{t("profile.connections.title")}</h2>
       <p className="app-help-text mt-1 text-sm">{t("profile.connections.hint")}</p>
+      <p className="mt-1"><HelpArticleLink article="githubConnection" /></p>
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} className="mt-3" /> : null}
       {state.status === "loaded" ? (
         <ul className="app-divide-y mt-3">

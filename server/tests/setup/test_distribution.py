@@ -69,7 +69,7 @@ def test_the_actual_release_is_loadable_without_project_packages(
         assert "server/src/dmw/entry_point.py" in paths
         assert "connector/src/cli/main.ts" in paths
         recipes = archive.read("justfile").decode()
-        assert "seed-library email" in recipes
+        assert "seed-library" not in recipes  # the server installs it (ADR-0037)
         assert "load-project folder email project" in recipes
         assert "seed-rg" not in recipes
         assert not any("__pycache__" in path for path in paths)

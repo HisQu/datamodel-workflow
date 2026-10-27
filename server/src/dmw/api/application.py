@@ -16,6 +16,11 @@ from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
 from dmw.api.companion_proposals import CompanionProposals, run_companion_deliveries
 from dmw.api.companion_revocations import run_companion_revocation_retries
 from dmw.api.content_ports import AccountsProjectCurators, AccountsUpstreamCredentials
+from dmw.api.dmw_library import (
+    PublishedDmwLibrary,
+    RequiredDmwLibrary,
+    installing_dmw_library,
+)
 from dmw.api.git_access import AccountsGitAccess
 from dmw.api.health import health_router
 from dmw.api.knowledge_impact import KnowledgeImpact
@@ -28,10 +33,11 @@ from dmw.api.problem_responses import (
 from dmw.api.release_sources import ContentReleaseSources
 from dmw.api.request_context import RequestContextMiddleware
 from dmw.api.researchspace_rules import connect_publishing_rules
-from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
+from dmw.api.resources import ApplicationResources
 from dmw.api.routes.accounts import ACCOUNTS_ROUTERS
 from dmw.api.routes.companion_apps import companion_apps_router
 from dmw.api.routes.connectors import CONNECTORS_ROUTERS
+from dmw.api.routes.connectors.releases import connector_releases_router
 from dmw.api.routes.connectors.source_inputs import source_input_router
 from dmw.api.routes.connectors.tool_uploads import tool_upload_router
 from dmw.api.routes.content import CONTENT_ROUTERS
@@ -48,6 +54,7 @@ from dmw.api.threads_ports import (
     AccountsLibraryPinPermission,
     AccountsMemoryPermissions,
     AccountsParticipantDirectory,
+    AccountsPersonStepAudience,
     AccountsReleasePermission,
     AccountsSessionTokens,
     AccountsToolUploadTokens,
@@ -67,6 +74,7 @@ from dmw.threads import ServerKeys, ThreadsStepCatalogue, build_threads_module
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from dmw.api.dmw_library import DmwLibrarySeed
     from dmw.content.public.git_host import GitRepositoryHost
     from dmw.data import KnowledgeData
     from dmw.kernel.config import DmwSettings
@@ -102,6 +110,7 @@ async def run_threads_in_background(
                 recovered = True
             await threads.maintenance.sweep()
             await threads.runner.take_over_server_turns()
+            await threads.review_outcomes.sweep()
             await threads.batches.scheduler.sweep()
             await threads.source_updates.sweep()
         except DmwError as error:
@@ -129,8 +138,12 @@ async def run_mirrors_in_background(
             await asyncio.wait_for(stop.wait(), timeout=interval_seconds)
 
 
-def create_app(settings: DmwSettings) -> FastAPI:
-    """Build the application. Resources are opened by its lifespan, not here."""
+def create_app(  # noqa: PLR0915 - the composition root wires every module and task here
+    settings: DmwSettings, *, dmw_library: DmwLibrarySeed | None = None
+) -> FastAPI:
+    """Build the application. Resources are opened by its lifespan, not here. With
+    `dmw_library`, the library this release ships, every start installs it and keeps it
+    pinned in every project (ADR-0037); the composition root gives it, tests mostly not."""
 
     @asynccontextmanager
     async def lifespan(_application: FastAPI) -> AsyncIterator[dict[str, ApplicationResources]]:
@@ -171,6 +184,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 project_curators=AccountsProjectCurators(accounts),
                 events=events,
                 upstream_credentials=AccountsUpstreamCredentials(accounts),
+                required_libraries=RequiredDmwLibrary(accounts),
             )
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))
@@ -198,6 +212,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 memory_permissions=AccountsMemoryPermissions(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
                 change_set_curation=AccountsChangeSetCuration(accounts, content),
+                person_step_audience=AccountsPersonStepAudience(accounts, content),
                 # The release Workflow's built-in steps act through D, as A permits (K-12).
                 releases=KnowledgeDataReleases(data.knowledge),
                 release_permission=AccountsReleasePermission(accounts),
@@ -251,21 +266,23 @@ def create_app(settings: DmwSettings) -> FastAPI:
                     interval_seconds=settings.content.hosting.mirror_check_interval_seconds,
                 )
             )
+            resources = ApplicationResources(
+                database_connection=connection,
+                accounts=accounts,
+                content=content,
+                threads=threads,
+                knowledge=data.knowledge,
+                session_tokens=session_tokens,
+                server_keys=server_keys,
+                git_access=git_access,
+                workspace_notifier=workspace_notifier,
+                companion_proposals=companion_proposals,
+                dmw_library=PublishedDmwLibrary(),
+            )
             try:
-                yield {
-                    APPLICATION_RESOURCES_STATE_KEY: ApplicationResources(
-                        database_connection=connection,
-                        accounts=accounts,
-                        content=content,
-                        threads=threads,
-                        knowledge=data.knowledge,
-                        session_tokens=session_tokens,
-                        server_keys=server_keys,
-                        git_access=git_access,
-                        workspace_notifier=workspace_notifier,
-                        companion_proposals=companion_proposals,
-                    )
-                }
+                # The DMW library stops loading first, while every module still serves it.
+                async with installing_dmw_library(_application, resources, dmw_library) as state:
+                    yield state
             finally:
                 stop.set()
                 await background
@@ -304,6 +321,8 @@ def create_app(settings: DmwSettings) -> FastAPI:
         *CONTENT_ROUTERS,
         *PROCESS_AUTHORING_ROUTERS,
         *CONNECTORS_ROUTERS,
+        # The connector's release channel (O-5): the tray's update manifest and the downloads.
+        connector_releases_router(settings.threads.connector_hub),
         *THREADS_ROUTERS,
         *DATA_ROUTERS,
         *SERVER_KEYS_ROUTERS,
