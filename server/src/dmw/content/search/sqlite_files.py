@@ -14,6 +14,7 @@ import contextlib
 import sqlite3
 import threading
 import weakref
+from collections import OrderedDict
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -25,6 +26,8 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import CollectionId
 
 _BUSY_TIMEOUT_MILLISECONDS: Final = 30_000
+MAXIMUM_OPEN_FILES_PER_THREAD: Final = 8
+"""Each open connection keeps its own page cache; the least recently used one closes."""
 
 type PrepareTables = Callable[[sqlite3.Connection], None]
 
@@ -48,12 +51,17 @@ class CorpusIndexFiles:
     ) -> Iterator[sqlite3.Connection]:
         """This thread's connection to the corpus's file, its tables prepared by `prepare`.
         A connection that fails is closed, so the next call opens the file afresh."""
-        open_files: dict[str, _OpenFile] = self._open_files()
+        open_files = self._open_files()
         key = str(collection_id)
         try:
-            opened = open_files.get(key)
+            opened = open_files.pop(key, None)
             if opened is None:
-                opened = open_files[key] = _OpenFile(self._connect(collection_id))
+                opened = _OpenFile(self._connect(collection_id))
+                if len(open_files) >= MAXIMUM_OPEN_FILES_PER_THREAD:
+                    _, oldest = open_files.popitem(last=False)
+                    self._connections.discard(oldest.connection)
+                    oldest.connection.close()
+            open_files[key] = opened  # the most recently used, last
             if prepare not in opened.prepared:
                 prepare(opened.connection)
                 opened.prepared.add(prepare)
@@ -65,10 +73,10 @@ class CorpusIndexFiles:
                 broken.connection.close()
             raise _index_failed(error) from error
 
-    def _open_files(self) -> dict[str, _OpenFile]:
-        open_files: dict[str, _OpenFile] | None = getattr(self._local, "files", None)
+    def _open_files(self) -> OrderedDict[str, _OpenFile]:
+        open_files: OrderedDict[str, _OpenFile] | None = getattr(self._local, "files", None)
         if open_files is None:
-            open_files = self._local.files = {}
+            open_files = self._local.files = OrderedDict()
         return open_files
 
     def _connect(self, collection_id: CollectionId) -> sqlite3.Connection:

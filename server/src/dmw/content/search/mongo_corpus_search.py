@@ -155,13 +155,14 @@ class MongoCorpusSearch:
             await self._documents.update_many(
                 {"_id": {"$in": ids}}, {"$addToSet": {"version_keys": key}}
             )
+        expected = len({document.blob for document in listed})  # one record per blob
         visible: Document = {"in": {"path": "version_keys", "value": [key]}}
 
         async def all_visible() -> bool:
-            return await self._documents.search_count(SEARCH_INDEX.name, visible) >= len(listed)
+            return await self._documents.search_count(SEARCH_INDEX.name, visible) >= expected
 
         await self._wait_until(all_visible, what=f"corpus version {corpus.version}")
-        await self._versions.insert_one({"_id": key, "documents": len(listed)})
+        await self._versions.insert_one({"_id": key, "documents": expected})
 
     async def _wait_until(self, ready: _Check, *, what: str) -> None:
         deadline = time.monotonic() + self._ready_timeout_seconds
