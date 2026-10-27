@@ -1754,4 +1754,10 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
   - **Open, asked in the thread:** whether Take over without an offer asks the host (new server
     action and notification) or forks and runs the copy on your PC (his Q-19 rule: "pick-up from
     the server copy is a fork").
+  - **Decided (27 Oct, afternoon):** both. If the host is online, "Take over" asks them, and they
+    approve with one click (new server action, "request the host role", and a notification; on
+    approval T-9's hand-off runs, with the taker's confirmation). If the host doesn't answer, or
+    the Thread is saved and the host offline, DMW offers "Fork and run it yourself" (his Q-19 rule).
+    [His words](sources/johannes-intent-2026-10-27-frontend.md#take-over-without-an-offer-f55)
+    Passed on to the threads-workflows-ux builder and the orchestrator, 27 Oct, afternoon.
 

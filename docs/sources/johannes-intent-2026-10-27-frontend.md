@@ -720,3 +720,11 @@ needs "Take over". 2. The step view gets stripped down as in the table. 3. Steps
 person, plus one typed input card. 4. Option B.":
 
 > Yes!
+
+## Take over without an offer (F55)
+
+On "Both (my recommendation): If the host is online, "Take over" asks them. If the host doesn't
+answer, or the Thread is just saved and the host is offline, DMW offers "Fork and run it yourself"
+instead.":
+
+> Yes
