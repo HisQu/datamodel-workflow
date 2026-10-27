@@ -1390,6 +1390,16 @@ for non-technical users:
 Gatekeeper warnings ("unknown publisher"), which historians will read as danger. Signing needs a
 Windows code-signing certificate and an Apple Developer account, both paid yearly.
 
+**Defect (27 Oct, demo round).** Following the guide fails: `dmw-connector pair
+http://localhost:5173` answers `command not found`, because nothing installs the command; the demo
+runs its connectors from the build folder (`connector/dist/cli/main.js`).
+
+**Decided (27 Oct, demo round): a downloadable installer that manages everything on the PC side.**
+This settles the main path of the proposal above: the user downloads an installer and runs it,
+and it sets up, pairs and starts the connector and the agents. OB-Q1 is answered this way. Still
+open: code signing.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#following-the-guide-fails-a-downloadable-installer-instead-f47)
+
 **Passed on.** No.
 
 ## F48 · Actions are buttons, not text links

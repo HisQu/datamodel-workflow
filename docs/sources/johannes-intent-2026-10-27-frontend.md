@@ -557,3 +557,12 @@ x64, version 0.1.0, Online now, each with one route: Codex through Agent (ACP), 
 > - where to conenct my calude
 > - how to connect opencode
 > Etc. Like i would expect it more like in T3 code, simple, condensed cards if needed but just per provider one.
+
+## Following the guide fails; a downloadable installer instead (F47)
+
+With a screenshot of a Git Bash terminal: `dmw-connector pair http://localhost:5173` answered by
+`bash: dmw-connector: command not found`:
+
+> when i actualyl follow the guide also it won'T work
+
+> Historians would probably be better served with a downloadable installer that manages all on the PC side
