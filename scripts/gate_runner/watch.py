@@ -62,11 +62,16 @@ class ContainerWatch:
             self._run(target)
 
     def observe_server(self, root: Path) -> None:
-        """Once mongod answers: its counters every few seconds, over one connection."""
-        script = (root / SERVER_STATUS_SCRIPT).read_text(encoding="utf-8")
+        """Once mongod answers: its counters every few seconds, over one connection. Without
+        them the tests still run; the log says why they are missing."""
         mongo = self.gate_run.search_stack.mongo
-        self._status = _lines([self.docker, "exec", mongo, "mongosh", "--quiet", "--eval", script])
-        self._run(self._read_status)
+        try:
+            script = (root / SERVER_STATUS_SCRIPT).read_text(encoding="utf-8")
+            argv = [self.docker, "exec", mongo, "mongosh", "--quiet", "--eval", script]
+            self._status = _lines(argv)
+            self._run(self._read_status)
+        except (OSError, RuntimeError) as error:
+            self.server_status.append({"at": now(), "error": type(error).__name__})
 
     def _run(self, target: Callable[[], None]) -> None:
         thread = threading.Thread(target=target, daemon=True)
@@ -78,10 +83,14 @@ class ContainerWatch:
         self._stopping.set()
         for reader in (self._events, self._status):
             if reader is not None:
-                reader.terminate()
-                reader.wait()
+                with contextlib.suppress(OSError):
+                    reader.terminate()
+                try:
+                    reader.wait(DOCKER_TIMEOUT_SECONDS)
+                except subprocess.TimeoutExpired:
+                    reader.kill()
         for thread in self._threads:
-            thread.join()
+            thread.join(DOCKER_TIMEOUT_SECONDS)
         label = f"label={RUN_LABEL}={self.gate_run.run_id}"
         for name in self._docker(["ps", "--filter", label, "--format", "{{.Names}}"]).split():
             peak = self._cgroup(name, "memory.peak").strip()

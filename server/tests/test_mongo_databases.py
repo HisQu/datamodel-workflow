@@ -3,7 +3,9 @@ instead of dropping it (tests/mongo_databases.py). Fictional data only."""
 
 from __future__ import annotations
 
+import re
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -22,9 +24,15 @@ if TYPE_CHECKING:
 
     from pymongo.database import Database
 
-pytestmark = pytest.mark.mongo_integration
 SENTINEL: Final[dict[str, object]] = {"_id": "sentinel", "text": "fictional sentinel Sonstwo"}
 SEARCH_READY_SECONDS: Final = 120
+TESTS: Final = Path(__file__).parent
+SHAPING: Final = re.compile(
+    r"(?<!\w)(create_index|create_indexes|create_collection|drop_index|IndexDefinition)\("
+    r"|collMod"
+)
+"""A test's own index or collection options would outlive it in a reused slot."""
+SLOT_OWNERS: Final = frozenset({"mongo_databases.py", "stored_state.py", "test_mongo_databases.py"})
 
 
 @pytest.fixture
@@ -39,6 +47,7 @@ def identity(database: Database[dict[str, object]], name: str) -> object:
     return next(database.list_collections(filter={"name": name}))["info"]["uuid"]
 
 
+@pytest.mark.mongo_integration
 def test_the_next_lease_finds_no_document_and_reuses_collections_and_indexes(
     client: MongoClient[dict[str, object]],
 ) -> None:
@@ -55,6 +64,7 @@ def test_the_next_lease_finds_no_document_and_reuses_collections_and_indexes(
         assert identity(database, "records") == before
 
 
+@pytest.mark.mongo_integration
 def test_a_collection_with_options_is_dropped_not_emptied(
     client: MongoClient[dict[str, object]],
 ) -> None:
@@ -66,6 +76,7 @@ def test_a_collection_with_options_is_dropped_not_emptied(
         assert "bounded" not in client[again].list_collection_names()
 
 
+@pytest.mark.mongo_integration
 def test_a_searched_collection_is_dropped_so_search_cannot_find_its_documents(
     client: MongoClient[dict[str, object]],
 ) -> None:
@@ -74,12 +85,31 @@ def test_a_searched_collection_is_dropped_so_search_cannot_find_its_documents(
         searched.insert_one(SENTINEL)
         definition = {"mappings": {"dynamic": False, "fields": {"text": {"type": "string"}}}}
         searched.create_search_index(SearchIndexModel(definition=definition, name="text"))
-        wait_until_found(client[name])
+        wait_until_found(client[name], "Sonstwo")
     with leased_database() as again:
         assert again == name
         assert "searched" not in client[again].list_collection_names()
+        recreated = client[again]["searched"]
+        recreated.insert_one({"_id": "other", "text": "fictional Irgendwo"})
+        recreated.create_search_index(SearchIndexModel(definition=definition, name="text"))
+        wait_until_found(client[again], "Irgendwo")
+        assert search(client[again], "Sonstwo") == []
 
 
+def test_no_test_shapes_collections_or_indexes_of_its_own() -> None:
+    """Slots keep the indexes the application declares; a test's own would leak into the next.
+    Search indexes are fine: a reset drops their collection."""
+    shaping = [
+        f"{path.relative_to(TESTS).as_posix()}:{number}"
+        for path in TESTS.rglob("*.py")
+        if path.name not in SLOT_OWNERS
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if SHAPING.search(line.replace("SearchIndexDefinition(", ""))
+    ]
+    assert shaping == []
+
+
+@pytest.mark.mongo_integration
 def test_simultaneous_leases_are_distinct_and_only_a_lease_is_given_back() -> None:
     first, second = lease_database(), lease_database()
     try:
@@ -91,12 +121,16 @@ def test_simultaneous_leases_are_distinct_and_only_a_lease_is_given_back() -> No
         give_back_database(second)
 
 
-def wait_until_found(database: Database[dict[str, object]]) -> None:
-    query = [{"$search": {"index": "text", "text": {"query": "Sonstwo", "path": "text"}}}]
+def search(database: Database[dict[str, object]], word: str) -> list[dict[str, object]]:
+    query = [{"$search": {"index": "text", "text": {"query": word, "path": "text"}}}]
+    return list(database["searched"].aggregate(query))
+
+
+def wait_until_found(database: Database[dict[str, object]], word: str) -> None:
     deadline = time.monotonic() + SEARCH_READY_SECONDS
     while time.monotonic() < deadline:
         indexes = list(database["searched"].list_search_indexes("text"))
-        if indexes and indexes[0].get("queryable") and list(database["searched"].aggregate(query)):
+        if indexes and indexes[0].get("queryable") and search(database, word):
             return
         time.sleep(0.5)
-    pytest.fail("MongoDB Search did not index the sentinel in time.")
+    pytest.fail(f"MongoDB Search did not index '{word}' in time.")

@@ -146,7 +146,7 @@ class FakeEvents:
     def terminate(self) -> None:
         pass
 
-    def wait(self) -> int:
+    def wait(self, _timeout: float | None = None) -> int:
         return 0
 
 

@@ -104,3 +104,33 @@ def test_a_container_that_stopped_while_starting_fails_at_once(
     else:
         with pytest.raises(SEARCH.SearchStackError, match="stopped while starting"):
             SEARCH.wait_for_mongot("docker", SEARCH.SearchStack.named("dmw-verify-x"))
+
+
+# Spec: Sol review 1 (27 Oct 2026): what `run` starts never outlives it, an interrupted start
+# included, and a stack that could not be removed fails the run.
+@pytest.mark.parametrize("left_over", [False, True])
+def test_run_removes_its_stack_on_every_exit(
+    monkeypatch: pytest.MonkeyPatch, *, left_over: bool
+) -> None:
+    removed: list[list[str]] = []
+
+    def docker(argv: list[str], _password: str | None = None) -> subprocess.CompletedProcess[str]:
+        if "rm" in argv:
+            removed.append(argv)
+        exists = "inspect" in argv and left_over
+        return subprocess.CompletedProcess(argv, 0 if exists else 1, "", "")
+
+    def interrupted(*_args: object) -> str:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(SEARCH, "_docker", docker)
+    monkeypatch.setattr(SEARCH, "start_disposable", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        SEARCH.main(["run", "--owner", "test", "dmw-verify-x", "true"])
+    assert any("dmw-verify-x-mongo" in argv for argv in removed)
+
+    monkeypatch.setattr(SEARCH, "start_disposable", lambda *_args: "mongodb://127.0.0.1:1")
+    monkeypatch.setattr(
+        SEARCH.subprocess, "run", lambda *_a, **_k: subprocess.CompletedProcess([], 0)
+    )
+    assert SEARCH.main(["run", "--owner", "test", "dmw-verify-x", "true"]) == int(left_over)

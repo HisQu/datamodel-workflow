@@ -281,10 +281,19 @@ def start_disposable(
     return loopback_url(address)
 
 
-def remove_disposable(docker: str, stack: SearchStack) -> None:
-    """Remove exactly the stack's two containers and its network, if they exist."""
+def remove_disposable(docker: str, stack: SearchStack) -> list[str]:
+    """Remove exactly the stack's two containers and its network, if they exist; what is
+    still there afterwards."""
     _docker([docker, "rm", "--force", "--volumes", stack.mongot, stack.mongo])
     _docker([docker, "network", "rm", stack.network])
+    containers = [
+        name for name in (stack.mongot, stack.mongo) if _exists(docker, "container", name)
+    ]
+    return containers + ([stack.network] if _exists(docker, "network", stack.network) else [])
+
+
+def _exists(docker: str, kind: str, name: str) -> bool:
+    return _docker([docker, kind, "inspect", name]).returncode == 0
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -307,26 +316,36 @@ def main(arguments: Sequence[str] | None = None) -> int:
     options = parser.parse_args(arguments)
     stack = SearchStack.named(options.name)
     if options.command == "down":
-        remove_disposable("docker", stack)
-        return 0
+        return _removed(stack)
+    kept = False
+    code = 1
     try:
         url = start_disposable(
             "docker", stack, {"dmw.owner": options.owner}, PROFILES[options.profile]
         )
-    except (SearchStackError, OSError) as error:
-        remove_disposable("docker", stack)
-        sys.stderr.write(f"{error}\nRemoved {stack.mongo}, {stack.mongot} and {stack.network}.\n")
-        return 1
-    if options.command == "up":
-        sys.stdout.write(f"DMW_TEST_MONGO_URL={url}\n")
-        return 0
-    command = options.argv[1:] if options.argv[:1] == ["--"] else options.argv
-    try:
-        return subprocess.run(  # noqa: S603 - the caller's own command
+        if options.command == "up":
+            sys.stdout.write(f"DMW_TEST_MONGO_URL={url}\n")
+            kept = True
+            return 0
+        command = options.argv[1:] if options.argv[:1] == ["--"] else options.argv
+        code = subprocess.run(  # noqa: S603 - the caller's own command
             command, env={**os.environ, "DMW_TEST_MONGO_URL": url}, check=False
         ).returncode
+    except (SearchStackError, OSError) as error:
+        sys.stderr.write(f"{error}\n")
     finally:
-        remove_disposable("docker", stack)
+        # Interrupted too: what `run` or a failed `up` started never outlives it.
+        if not kept and _removed(stack):
+            code = 1
+    return code
+
+
+def _removed(stack: SearchStack) -> int:
+    """Remove the stack; 1, said aloud, if any of it is still there."""
+    if remaining := remove_disposable("docker", stack):
+        sys.stderr.write(f"Could not remove {', '.join(remaining)}; remove it by hand.\n")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
