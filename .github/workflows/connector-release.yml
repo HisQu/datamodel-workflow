@@ -42,6 +42,8 @@ jobs:
             platform: darwin-aarch64
             bundles: app,dmg
     runs-on: ${{ matrix.os }}
+    # The signing secrets live on this environment; its required reviewer approves each run.
+    environment: connector-release
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
