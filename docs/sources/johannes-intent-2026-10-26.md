@@ -793,3 +793,8 @@ On the three snooze questions T3 Code can't answer (a Thread that starts working
 
 > If we wanted to have the resource compaction methods we had in Haiu for compacting Ontologies to the relevant parts for the DMW, as a tool for the DMW, how would we include that, as light weight as possible, going for optimal performance for its purpose to find the relevant classes and properties for a given set of a document and metadata like annotations -> to make it easier for another tool step for the LLM to find the relevant Ontology parts further down the line. This way the context wouldn't be bloated and we can be sure it is very precise on finding exactly the right things. Even if its very domain specific terms. What do you think here, what would be the ideal solution. I would like some proposal that we might be able to set up as a demo, reusing existing tools where possible, with a good overall understanding how it works and why it should work and how it integrates
 > -> and we can still build it out later if necessary to a more complex feature complete tool set for this purpose
+
+
+Clarifying what haiu was:
+
+> Sorry Haiu was the component that with LightRag was used to retrieve context for the thread in the V1 based on a given Ontology and documents and annotations so that we get relevant classes and properties from the ontology,that needed to be considered for when the ontology was getting modelled
