@@ -138,7 +138,7 @@ async def test_a_running_thread_finishes_after_a_retirement(world: World) -> Non
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
         await socket.wait_for("turn.start", count=1)
         await _mark_and_finish(world, socket, started_turns(socket)[0])
-        await settle()
+        await settle(world, socket)
 
     reloaded = await world.threads.runner.load(loaded.thread.thread_id)
     assert await _problems(world, loaded) == []
@@ -152,7 +152,7 @@ async def test_a_running_thread_stops_before_its_next_turn_on_a_withdrawal(world
 
     async with connected(world) as socket:
         await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
-        await settle(0.5)
+        await settle(world, socket)
         assert socket.of_type("turn.start") == []
 
     (problem,) = await _problems(world, loaded)
@@ -203,7 +203,7 @@ async def test_a_started_batch_completes_after_a_retirement(world: World) -> Non
         await socket.wait_for("turn.start", count=1)
         await _set_lifecycle(world, pipeline.prompt, ANNOTATION_PROMPT, DEPRECATED, RETIRED)
         await annotate_and_finish(world, socket, started_turns(socket)[0])
-        await settle()
+        await settle(world, socket)
 
     (item,) = await world.threads.batches.storage.items.all_of(batch.batch_id)
     assert item.state is BatchItemState.WAITING_FOR_HUMAN, "the review runs on its pin"
@@ -227,7 +227,7 @@ async def test_a_retirement_lets_a_started_batch_start_its_remaining_items(world
         for count in range(1, ENTRIES + 1):
             await socket.wait_for("turn.start", count=count)
             await annotate_and_finish(world, socket, started_turns(socket)[count - 1])
-        await settle()
+        await settle(world, socket)
 
     items = await world.threads.batches.storage.items.all_of(batch.batch_id)
     assert [item.state for item in items] == [BatchItemState.WAITING_FOR_HUMAN] * ENTRIES
@@ -251,7 +251,7 @@ async def test_a_withdrawal_stops_a_batch_item_and_pauses_without_counting_failu
         await socket.wait_for("turn.start", count=1)
         await _set_lifecycle(world, pipeline.review, REVIEW_STEP, WITHDRAWN)
         await annotate_and_finish(world, socket, started_turns(socket)[0])
-        await settle(0.5)
+        await settle(world, socket)
         assert len(started_turns(socket)) == 1, "no further item starts"
 
     view = await world.threads.batches.reads.view(batch.batch_id)

@@ -62,7 +62,7 @@ async def test_a_chunk_cut_off_after_its_reservation_finishes_that_change_set(
         await socket.wait_for("turn.start")
         for start in started_turns(socket):
             await annotate_and_finish(world, socket, start)
-        await settle()
+        await settle(world, socket)
 
     (cut_off,) = await world.threads.batches.storage.chunks.of_batch(batch.batch_id)
     assert cut_off.state is ChunkState.PROPOSING

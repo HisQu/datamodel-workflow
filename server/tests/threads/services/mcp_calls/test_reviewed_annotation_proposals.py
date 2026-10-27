@@ -331,7 +331,7 @@ async def _annotated_thread(world: World, workflow: tuple[VersionRef, object]) -
         await socket.wait_for("turn.start")
         (start,) = started_turns(socket)
         await annotate_and_finish(world, socket, start, place="Nirgendwo")
-        await settle()
+        await settle(world, socket)
     return loaded.thread.thread_id
 
 
@@ -340,7 +340,7 @@ async def _delivered_again(world: World, thread_id: ThreadId, number: int) -> No
     await world.events.publish(
         ThreadEntryAppended(thread_id=thread_id, project_id=world.project_id, number=number)
     )
-    await settle()
+    await settle(world)
 
 
 async def _review(world: World, thread_id: ThreadId, *, edit: str | None) -> ThreadEntry:
@@ -400,7 +400,7 @@ async def test_the_review_answer_is_proposed_with_the_answer_as_origin(
         actor=world.host,
     )
     assert retried.number == answer.number, "a retry returns the answer written first"
-    await settle()
+    await settle(world)
     await _delivered_again(world, thread_id, answer.number)
 
     (proposal,) = await _proposals(world)
@@ -459,7 +459,7 @@ async def test_a_chunk_groups_reviewed_sets_and_skipped_reviews_alike(
         await socket.wait_for("turn.start")
         for start in started_turns(socket):
             await annotate_and_finish(world, socket, start)
-        await settle()
+        await settle(world, socket)
         (item,) = await world.threads.batches.storage.items.all_of(batch.batch_id)
         assert item.thread_id is not None
         if rerun:
@@ -474,7 +474,7 @@ async def test_a_chunk_groups_reviewed_sets_and_skipped_reviews_alike(
             )
             await socket.wait_for("turn.start", count=2)
             await annotate_and_finish(world, socket, started_turns(socket)[-1])
-            await settle()
+            await settle(world, socket)
         if human_steps is HumanStepHandling.QUEUE:
             expected = (await _review(world, item.thread_id, edit="Wendel")).number
         else:
@@ -482,7 +482,7 @@ async def test_a_chunk_groups_reviewed_sets_and_skipped_reviews_alike(
             expected = next(
                 entry.number for entry in path if isinstance(entry.payload, StepOutputPayload)
             )
-        await settle()
+        await settle(world, socket)
 
     (chunk,) = await world.threads.batches.storage.chunks.of_batch(batch.batch_id)
     assert chunk.state is ChunkState.PROPOSED

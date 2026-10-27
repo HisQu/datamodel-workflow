@@ -7,12 +7,11 @@ template and the error code only: no recipient, no link.
 
 from __future__ import annotations
 
-import asyncio
-import contextlib
 import logging
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.accounts.email.templates import render_email
+from dmw.kernel.background_tasks import BackgroundTasks
 from dmw.kernel.errors import DmwError
 from dmw.kernel.structured_logging import log_fields
 
@@ -33,7 +32,7 @@ class EmailOutbox:
         self._sender = sender
         self._installation_name = installation_name
         self._link_lifetime_minutes = link_lifetime_minutes
-        self._pending: Final[set[asyncio.Task[None]]] = set()
+        self._pending: Final = BackgroundTasks()
 
     @property
     def delivers(self) -> bool:
@@ -47,18 +46,11 @@ class EmailOutbox:
             installation_name=self._installation_name,
             link_lifetime_minutes=self._link_lifetime_minutes,
         )
-        task = asyncio.get_running_loop().create_task(self._send(rendered))
-        self._pending.add(task)
-        task.add_done_callback(self._pending.discard)
+        self._pending.start(self._send(rendered))
 
     async def wait_until_sent(self, timeout_seconds: float | None = None) -> None:
         """Wait for the mails submitted so far: in tests, and at shutdown."""
-        if not self._pending:
-            return
-        with contextlib.suppress(TimeoutError):
-            await asyncio.wait_for(
-                asyncio.gather(*self._pending, return_exceptions=True), timeout=timeout_seconds
-            )
+        await self._pending.wait(timeout_seconds)
 
     async def _send(self, rendered: RenderedEmail) -> None:
         template = rendered.template.value

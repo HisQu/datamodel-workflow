@@ -84,7 +84,7 @@ async def _waiting_review(world: World, socket: FakeConnectorSocket) -> LoadedTh
     await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
     await socket.wait_for("turn.start")
     await annotate_and_finish(world, socket, started_turns(socket)[0], place="Nirgendwo")
-    await settle()
+    await settle(world, socket)
     waiting = await world.threads.runner.load(thread_id)
     assert waiting.view.open_human_step is not None
     return waiting
@@ -128,7 +128,7 @@ async def test_a_rerun_supersedes_the_waiting_review_and_asks_again(world: World
 
         await socket.wait_for("turn.start", count=2)
         await annotate_and_finish(world, socket, started_turns(socket)[1], place="Fabelmann")
-        await settle()
+        await settle(world, socket)
         asked = (await world.threads.runner.load(thread_id)).view.open_human_step
         assert asked is not None
         assert asked.request_entry > rerun.number, "asked again, for the new output"
@@ -136,7 +136,7 @@ async def test_a_rerun_supersedes_the_waiting_review_and_asks_again(world: World
         assert [mark.quote for mark in shown.annotations] == ["Fabelmann"]
 
         answer = await _confirm(world, thread_id, asked.request_entry, "new")
-        await settle()
+        await settle(world, socket)
 
     done = await world.threads.runner.load(thread_id)
     assert done.view.step_progress["review"].state is StepProgressState.DONE
@@ -221,7 +221,7 @@ async def test_an_answer_landing_first_makes_the_rerun_conflict(
         assert rerun.payload.supersedes is None, "the review was settled, so it reopens"
         await socket.wait_for("turn.start", count=2)
         await annotate_and_finish(world, socket, started_turns(socket)[1], place="Fabelmann")
-        await settle()
+        await settle(world, socket)
         asked = (await world.threads.runner.load(thread_id)).view.open_human_step
         assert asked is not None
         assert asked.request_entry > rerun.number
@@ -246,7 +246,7 @@ async def test_a_rerun_pinned_to_the_steps_version_supersedes_too(world: World) 
         await _confirm(world, thread_id, waiting.request_entry, "late")
         await socket.wait_for("turn.start", count=2)
         await annotate_and_finish(world, socket, started_turns(socket)[1], place="Fabelmann")
-        await settle()
+        await settle(world, socket)
         asked = (await world.threads.runner.load(thread_id)).view.open_human_step
         assert asked is not None, "the new output gets its own review"
         assert asked.request_entry > rerun.number

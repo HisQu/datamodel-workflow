@@ -258,7 +258,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 await workspaces
                 await mirrors
                 await server_keys.close()
-                await threads.connector_hub.shut_down()
+                await threads.shut_down()
                 await accounts.email_outbox.wait_until_sent(EMAIL_SHUTDOWN_GRACE_SECONDS)
 
     documentation = settings.server.api_documentation

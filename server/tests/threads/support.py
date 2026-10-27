@@ -239,10 +239,15 @@ class FakeConnectorSocket:
         self.sent: list[dict[str, JsonValue]] = []
         self.closed_with: CloseCode | None = None
         self._new_message = asyncio.Event()
+        self._handled = asyncio.Event()
 
     async def receive(self) -> ReceivedFrame:
         if self.closed_with is not None:
             return SocketClosed()
+        if self.inbound.empty():
+            # The hub handles one frame at a time: asking for the next with none left
+            # means it has finished every frame pushed so far.
+            self._handled.set()
         return await self.inbound.get()
 
     async def send(self, text: str) -> None:
@@ -260,6 +265,7 @@ class FakeConnectorSocket:
 
     def push(self, message_type: str, payload: Mapping[str, object]) -> str:
         message_id = str(generate_uuid7())
+        self._handled.clear()
         self.inbound.put_nowait(
             TextFrame(
                 compact_json_text(
@@ -277,6 +283,7 @@ class FakeConnectorSocket:
         return message_id
 
     def push_binary(self) -> None:
+        self._handled.clear()
         self.inbound.put_nowait(BinaryFrame())
 
     def of_type(self, message_type: str) -> list[dict[str, JsonValue]]:
@@ -289,6 +296,10 @@ class FakeConnectorSocket:
                 await self._new_message.wait()
 
         await asyncio.wait_for(until(), within)
+
+    async def until_handled(self, within: float = 5) -> None:
+        """Wait until the hub has handled every frame pushed so far."""
+        await asyncio.wait_for(self._handled.wait(), within)
 
 
 def _new(view: ChangeSetView, kind: ProjectItemKind) -> str:

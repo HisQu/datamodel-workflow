@@ -223,9 +223,13 @@ async def _until_running(world: World, turn_id: str, within: float = 5) -> None:
     await asyncio.wait_for(running(), within)
 
 
-async def settle(seconds: float = 0.2) -> None:
-    """Let the hub's serving task handle what the fake connector sent."""
-    await asyncio.sleep(seconds)
+async def settle(world: World, socket: FakeConnectorSocket | None = None) -> None:
+    """Wait until the hub has handled what the fake connector sent, and the work a batch
+    round left in the background has finished."""
+    if socket is not None:
+        await socket.until_handled()
+    async with asyncio.timeout(5):
+        await world.threads.batches.background.wait()
 
 
 def turn_requests(path: list[ThreadEntry]) -> list[TurnRequestedPayload]:
