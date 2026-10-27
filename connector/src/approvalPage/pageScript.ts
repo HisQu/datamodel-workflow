@@ -169,8 +169,11 @@ function agentRow(agent) {
   const turn = (enabled) => el("button", { class: enabled ? "approve" : "later", type: "button", onclick: () => act("/api/agents/enabled", { agent_id: id, enabled }, name + (enabled ? " is on." : " is off. Threads no longer start turns on it here.")) }, enabled ? "Turn on" : "Turn off");
   const canSignIn = agent.state === "not_logged_in" || agent.state === "failed";
   return el("tr", {},
-    el("td", {}, el("strong", {}, name), agent.version ? el("div", { class: "ref" }, "Version " + agent.version) : null, agent.title && agent.title !== id ? el("div", { class: "ref" }, id) : null),
+    el("td", {}, el("strong", {}, name), agent.version ? el("div", { class: "ref" }, "Version " + agent.version) : null, agent.title && agent.title !== id ? el("div", { class: "ref" }, id) : null,
+      agent.program_path ? el("div", { class: "ref" }, (agent.ownership === "managed" ? "Managed by DMW: " : "Your install: ") + agent.program_path) : null,
+      agent.adapter ? el("div", { class: "ref" }, "Adapter " + agent.adapter) : null),
     el("td", {}, el("span", { class: "agent-" + agent.state }, agent.signing_in ? "Signing in…" : agentStateText[agent.state] || agent.state),
+      agent.compatibility === "incompatible" || agent.compatibility === "unknown" ? el("div", { class: "note" }, (agent.compatibility === "incompatible" ? "Can't run DMW turns: " : "Not confirmed yet: ") + agent.compatibility_detail) : null,
       agent.program_line ? el("div", { class: "note" }, agent.program_line, " ", agent.install_url ? el("a", { href: agent.install_url, target: "_blank", rel: "noopener noreferrer" }, "Open the install page") : null) : null,
       agent.state !== "ready" && agent.state !== "off" && agent.detail ? el("div", { class: "note" }, agent.detail) : null,
       agent.state !== "ready" && agent.state !== "off" && agent.hint ? el("div", { class: "note" }, agent.hint) : null),

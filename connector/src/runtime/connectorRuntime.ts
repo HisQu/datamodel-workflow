@@ -78,6 +78,8 @@ const statusCheckMilliseconds = 2000;
 
 /** How often the running connector looks for facts another process recorded. */
 const factStoreCheckMilliseconds = 2000;
+/** How often it looks whether an agent's program was installed, removed or updated (a stat each). */
+const agentProgramCheckMilliseconds = 30_000;
 
 /** The stdio MCP bridge is this program, started again with `mcp-bridge` (CN-7). */
 function mcpBridgeCommand(): { command: string; args: string[] } {
@@ -231,6 +233,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     });
     // A `capabilities probe` in another terminal, or a turn's observation, reaches the server.
     const stopWatchingFacts = reporter.watchFactStore(factStoreCheckMilliseconds);
+    const stopWatchingPrograms = reporter.watchAgentPrograms(agentProgramCheckMilliseconds);
     let hubState: HubConnectionState = "idle";
     hub.onStateChange((state) => {
       hubState = state;
@@ -295,6 +298,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     const reason = await hub.stopped();
     stopPublishingStatus();
     stopWatchingFacts();
+    stopWatchingPrograms();
     stopWorkspaces();
     logger.log("info", "connector_stopping", { reason });
     await turnRunner.stopAll();

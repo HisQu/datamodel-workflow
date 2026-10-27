@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { agentProgramLine, checkAgentProgram, versionIn } from "../../src/agentPrograms/agentPrograms.js";
+import { agentProgramLine, checkAgentProgram, managedProgramsFolder, programFingerprint, versionIn } from "../../src/agentPrograms/agentPrograms.js";
 import { agentProgramOf, claudeAdapter, type AgentProgram } from "../../src/config/agentCatalogue.js";
 import type { AgentConfiguration } from "../../src/config/generated/connectorConfiguration.js";
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
@@ -15,10 +15,8 @@ function manifestOf(name: string): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(path.resolve("node_modules", name, "package.json"), "utf8")) as Record<string, unknown>;
 }
 
-function agentFrom(table: string): AgentConfiguration {
-  const agent = parseConfiguration(`[agents.a]
-${table}
-`, "t.toml").agents["a"];
+function agentFrom(...lines: string[]): AgentConfiguration {
+  const agent = parseConfiguration(["[agents.a]", ...lines, ""].join("\n"), "t.toml").agents["a"];
   if (agent === undefined) throw new Error("no agent");
   return agent;
 }
@@ -29,8 +27,7 @@ function programOf(agent: Pick<AgentConfiguration, "adapter" | "command">): Agen
   return found;
 }
 
-const claudeAgent = agentFrom(`adapter = "${claudeAdapter}"
-profile = "dedicated"`);
+const claudeAgent = agentFrom(`adapter = "${claudeAdapter}"`, `profile = "dedicated"`);
 
 describe("the person's own agent programs (O-3)", () => {
   it("reads versions as the programs print them", () => {
@@ -42,19 +39,38 @@ describe("the person's own agent programs (O-3)", () => {
   it("says in one line only that a program is missing, with its official install page; never flags a version", () => {
     const claude = programOf({ adapter: claudeAdapter });
     expect(agentProgramLine({ kind: "missing", program: claude })).toBe(`Claude Code is not installed on this PC. Install it from ${claude.installUrl}, then check again.`);
-    expect(agentProgramLine({ kind: "found", program: claude, path: "claude", version: "99.0.0" })).toBeNull();
-    expect(agentProgramLine({ kind: "found", program: claude, path: "claude", version: null })).toBeNull();
+    const found = { kind: "found", program: claude, path: "claude", identity: null, ownership: "user" } as const;
+    expect(agentProgramLine({ ...found, version: "99.0.0" })).toBeNull();
+    expect(agentProgramLine({ ...found, version: null })).toBeNull();
     expect(agentProgramLine(null)).toBeNull();
   });
 
   it("finds the program on PATH or where the owner named it; an owner's own command has no known program", async () => {
     const empty = temporaryDirectory("no-agent-programs");
     const withoutPrograms = { PATH: empty, Path: empty };
-    expect(await checkAgentProgram(claudeAgent, withoutPrograms)).toEqual({ kind: "missing", program: programOf(claudeAgent) });
+    expect(await checkAgentProgram(claudeAgent, empty, withoutPrograms)).toEqual({ kind: "missing", program: programOf(claudeAgent) });
     const named = path.join(empty, "claude.exe");
-    expect(await checkAgentProgram({ ...claudeAgent, env: { CLAUDE_CODE_EXECUTABLE: named } }, withoutPrograms)).toMatchObject({ kind: "found", path: named, version: null });
-    expect(await checkAgentProgram(agentFrom(`command = ["my-acp"]
-profile = "user"`), withoutPrograms)).toBeNull();
+    const atNamed = { ...claudeAgent, env: { CLAUDE_CODE_EXECUTABLE: named } };
+    expect(await checkAgentProgram(atNamed, empty, withoutPrograms)).toMatchObject({ kind: "found", path: named, identity: null, version: null });
+    expect(await checkAgentProgram(agentFrom(`command = ["my-acp"]`, `profile = "user"`), empty, withoutPrograms)).toBeNull();
+  });
+
+  it("knows the executable that runs and who updates it, and notices when it is replaced (report §4)", async () => {
+    const dataDirectory = temporaryDirectory("agent-program-identity");
+    const userProgram = path.join(temporaryDirectory("user-install"), "claude.exe");
+    const managedProgram = path.join(managedProgramsFolder(dataDirectory), "claude-code", "claude.exe");
+    fs.mkdirSync(path.dirname(managedProgram), { recursive: true });
+    for (const file of [userProgram, managedProgram]) fs.writeFileSync(file, "not a real program");
+    const atUser = { ...claudeAgent, env: { CLAUDE_CODE_EXECUTABLE: userProgram } };
+    expect(await checkAgentProgram(atUser, dataDirectory, {})).toMatchObject({ kind: "found", ownership: "user", identity: { realPath: fs.realpathSync(userProgram), size: 18 } });
+    const atManaged = { ...claudeAgent, env: { CLAUDE_CODE_EXECUTABLE: managedProgram } };
+    expect(await checkAgentProgram(atManaged, dataDirectory, {})).toMatchObject({ ownership: "managed" });
+
+    const before = programFingerprint(atUser, {});
+    fs.writeFileSync(userProgram, "an updated program, replaced in place");
+    expect(programFingerprint(atUser, {})).not.toBe(before);
+    fs.rmSync(userProgram);
+    expect(programFingerprint(atUser, {})).toMatch(/^unreadable /);
   });
 
   it("starts a carried adapter as the connector itself, and refuses one it does not carry", () => {

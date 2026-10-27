@@ -18,7 +18,10 @@ export interface StatusSummary {
 }
 
 /** An agent as the tray lists it: the PC's own page's entry, without what only the page needs. */
-export type StatusAgent = Pick<AgentPageEntry, "agent_id" | "title" | "state" | "version" | "program_line" | "install_url">;
+export type StatusAgent = Pick<
+  AgentPageEntry,
+  "agent_id" | "title" | "state" | "version" | "program_line" | "install_url" | "compatibility" | "compatibility_detail" | "program_path" | "ownership" | "adapter"
+>;
 
 /** The connector's status for the tray (`run --tray`), never a secret and never a path to a key. */
 export interface ConnectorStatus {
@@ -80,8 +83,8 @@ function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusS
   if (facts.approvalsWaiting > 0) {
     return { level: "needs_you", label: facts.approvalsWaiting === 1 ? "A tool waits for your approval" : `${String(facts.approvalsWaiting)} tools wait for your approval`, detail: "Open the approvals to answer." };
   }
-  if (!agents.some((agent) => agent.state === "ready")) {
-    const line = agents.find((agent) => agent.program_line !== null)?.program_line ?? null;
+  if (!agents.some((agent) => agent.state === "ready" && agent.compatibility !== "incompatible")) {
+    const line = agents.find((agent) => agent.program_line !== null)?.program_line ?? agents.find((agent) => agent.compatibility === "incompatible")?.compatibility_detail ?? null;
     return { level: "needs_you", label: "No agent is ready on this PC", detail: line ?? "Set up an agent: install it, then sign in on this PC's page." };
   }
   if (facts.turnsRunning > 0) return { level: "ready", label: facts.turnsRunning === 1 ? "Working on a turn" : `Working on ${String(facts.turnsRunning)} turns`, detail: `Connected to ${host}` };
@@ -89,7 +92,8 @@ function summaryOf(facts: RunningFacts, agents: readonly StatusAgent[]): StatusS
 }
 
 function statusAgent(agent: AgentPageEntry): StatusAgent {
-  return { agent_id: agent.agent_id, title: agent.title, state: agent.state, version: agent.version, program_line: agent.program_line, install_url: agent.install_url };
+  const { agent_id, title, state, version, program_line, install_url, compatibility, compatibility_detail, program_path, ownership, adapter } = agent;
+  return { agent_id, title, state, version, program_line, install_url, compatibility, compatibility_detail, program_path, ownership, adapter };
 }
 
 function hostOf(origin: string): string {

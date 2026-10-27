@@ -4,8 +4,12 @@ import type { AgentPageEntry } from "../../src/approvalPage/agentControl.js";
 import { parseTrayRequest } from "../../src/cli/trayChannel.js";
 import { runningStatus, type RunningFacts } from "../../src/runtime/runtimeStatus.js";
 
-function agent(state: AgentPageEntry["state"], programLine: string | null = null): AgentPageEntry {
-  return { agent_id: "claude-code", title: "Claude Code", state, detail: null, signing_in: false, hint: null, version: "2.1.311", program_line: programLine, install_url: null };
+function agent(state: AgentPageEntry["state"], programLine: string | null = null, compatibility: AgentPageEntry["compatibility"] = "compatible"): AgentPageEntry {
+  return {
+    agent_id: "claude-code", title: "Claude Code", state, detail: null, signing_in: false, hint: null, version: "2.1.311", program_line: programLine, install_url: null,
+    compatibility, compatibility_detail: compatibility === "incompatible" ? "It speaks ACP version 2; this connector speaks version 1." : null,
+    program_path: "C:/Users/someone/.local/bin/claude.exe", ownership: "user", adapter: "@agentclientprotocol/claude-agent-acp 0.93.0",
+  };
 }
 
 function facts(overrides: Partial<RunningFacts>): RunningFacts {
@@ -31,6 +35,10 @@ describe("the connector's status for the tray (F50, CI-4.4)", () => {
     expect(runningStatus(facts({ approvalsWaiting: 1 })).summary).toMatchObject({ level: "needs_you", label: "A tool waits for your approval" });
     const missing = runningStatus(facts({ agents: [agent("not_installed", "Claude Code is not installed on this PC.")] }));
     expect(missing.summary).toEqual({ level: "needs_you", label: "No agent is ready on this PC", detail: "Claude Code is not installed on this PC." });
+    const incompatible = runningStatus(facts({ agents: [agent("ready", null, "incompatible")] }));
+    expect(incompatible.summary).toMatchObject({ level: "needs_you", detail: "It speaks ACP version 2; this connector speaks version 1." });
+    // Unknown is not incompatible: a route that could not be checked still counts as ready.
+    expect(runningStatus(facts({ agents: [agent("ready", null, "unknown")] })).summary.level).toBe("ready");
   });
 
   it("is starting while it connects and an error while the server can't be reached; agents turned off are left out", () => {

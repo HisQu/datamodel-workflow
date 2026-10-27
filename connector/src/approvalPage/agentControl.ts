@@ -15,6 +15,14 @@ export interface AgentPageEntry {
   /** The one line about the program when it is missing, and its install page (O-3). */
   readonly program_line: string | null;
   readonly install_url: string | null;
+  /** Whether it can run DMW turns, as discovered (provider-updates report §4); `null` when not installed or off. */
+  readonly compatibility: "compatible" | "incompatible" | "unknown" | null;
+  readonly compatibility_detail: string | null;
+  /** The executable that runs: its real path, and who updates it; `null` when none was found. */
+  readonly program_path: string | null;
+  readonly ownership: "user" | "managed" | null;
+  /** The ACP adapter, as `package version`. */
+  readonly adapter: string | null;
 }
 
 /**
