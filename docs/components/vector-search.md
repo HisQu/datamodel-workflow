@@ -420,8 +420,13 @@ flowchart LR
   v1 had a per-run minimum example version (`min_example_version`,
   `legacy/dmw/datamodel-workflow/src/datamodel_workflow/ontology_contracts.py`). In v2 an
   example counts as renewed at the model version where it last changed; the cut-off is named
-  by a version label (ADR-0033) and is a project setting, by default none. Which item's
-  label names the model version is still to be settled before it is built.
+  by a version label (ADR-0033) and is a project setting, by default none. **Design
+  (approved 2026-10-27, to build after the integrate-8 merge):** the cut-off names one
+  labelled version of one of the project's ontology modules (for example "RG core 2.0.0"),
+  in a field of the project's bindings artifact (`dmw-bindings/1`), empty by default; an
+  example counts if its last change was committed at or after the merge of that labelled
+  version; it is applied where the retired-terms rule is. *Follow-up:* if a project gets a
+  whole-model release label, the same field may name that instead.
 - **Corrected 2026-10-21, vector construction:** NER used means of expanded sub-entry
   vectors (`legacy/pipelines/NER/src/ner/scripts/example_retrieval.py:46–86`); OPA used
   `search_lemma` with the package's `selection_logic` and `rag_top_k = 3`
