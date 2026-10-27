@@ -13,7 +13,9 @@
 # MongoDB Search: no mongot, and the server gets the settings of light-mode.env, which states
 # them once for both paths. Without it, mongot runs and the server keeps its own defaults.
 
-set dotenv-path := ".local/dmw/settings.env"
+# A filename, not `dotenv-path`: where the file is missing (a fresh worktree), `dotenv-path`
+# makes just load the nearest `.env` above instead, such as one in the home folder.
+set dotenv-filename := ".local/dmw/settings.env"
 set shell := ["sh", "-euc"]
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]
 
