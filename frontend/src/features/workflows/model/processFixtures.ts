@@ -200,6 +200,7 @@ export function fixtureCatalogue(overrides: Partial<ProcessCatalogue> = {}): Pro
     namedItems: new Map([["role:label_list", LABEL_LIST]]),
     itemCounts: new Map([["competency_question", 4]]),
     declaredProducers: new Map(),
+    selectorValueKinds: new Map([["label_list@1", null], ["item@1", "item"]]),
     ...overrides,
   };
 }

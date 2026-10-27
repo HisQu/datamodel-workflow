@@ -1,5 +1,5 @@
-import { readStepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
-import { builtInToolName, type ToolSummary } from "../../../api/content/processDefinitions";
+import { readStepCatalogue, type StepCatalogue } from "../../../api/content/authoring/stepCatalogueApi";
+import { builtInToolName, selectorVersionKey, type ToolSummary } from "../../../api/content/processDefinitions";
 import { readItemListing, readProcessItem, readRoleBindings, type ListedItem } from "../../../api/content/processItemsApi";
 import { listWorkflows } from "../../../api/content/workflowsApi";
 import type { ProcessReader } from "./processCatalogue";
@@ -8,7 +8,8 @@ import type { ProcessReader } from "./processCatalogue";
  * How the Workflow page and a Thread read a Workflow: floating selectors and roles resolve
  * to the latest version in `projectId`; without a project they stay unresolved. The
  * project's item listing is read once per load, for the latest versions, the role
- * bindings and the counts alike.
+ * bindings and the counts alike, and so is the step catalogue, for the built-in tools and
+ * the selectors' value kinds.
  */
 export function projectProcessReader(projectId: string | null, signal: AbortSignal): ProcessReader {
   let listing: Promise<ReadonlyMap<string, ListedItem>> | null = null;
@@ -16,18 +17,20 @@ export function projectProcessReader(projectId: string | null, signal: AbortSign
     listing ??= projectId === null ? Promise.resolve(new Map()) : readItemListing(projectId, signal);
     return listing;
   };
+  let catalogue: Promise<StepCatalogue | null> | null = null;
+  const stepCatalogue = () => {
+    catalogue ??= projectId === null ? Promise.resolve(null) : readStepCatalogue(projectId, signal);
+    return catalogue;
+  };
   return {
     readItem: (item) => readProcessItem(item, signal),
     findLatestItems: async (itemIds) => new Map([...(await listed())].filter(([itemId]) => itemIds.has(itemId))),
     findRoleBindings: async () => readRoleBindings([...(await listed()).values()].filter((item) => item.kind === "artifact").map((item) => item.reference), signal),
     listWorkflows: async () => (projectId === null ? [] : (await listWorkflows(projectId, null, signal)).workflows.map((workflow) => workflow.reference)),
     readBuiltInTools: async () => {
-      if (projectId === null) {
-        return new Map();
-      }
-      const catalogue = await readStepCatalogue(projectId, signal);
+      const read = await stepCatalogue();
       return new Map(
-        catalogue.builtInTools.map((tool): [string, ToolSummary] => [
+        (read?.builtInTools ?? []).map((tool): [string, ToolSummary] => [
           tool.reference,
           {
             reference: tool.reference,
@@ -38,6 +41,7 @@ export function projectProcessReader(projectId: string | null, signal: AbortSign
         ]),
       );
     },
+    readSelectorValueKinds: async () => new Map(((await stepCatalogue())?.selectors ?? []).map((selector) => [selectorVersionKey(selector), selector.valueKind])),
     countItemsByKind: async () => {
       const counts = new Map<string, number>();
       for (const item of (await listed()).values()) {

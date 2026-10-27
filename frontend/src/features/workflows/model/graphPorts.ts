@@ -1,5 +1,5 @@
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import type { ProcessCatalogue, StepSummary } from "../../../api/content/processDefinitions";
+import { selectorVersionKey, type ProcessCatalogue, type StepSummary } from "../../../api/content/processDefinitions";
 import type { GraphEdge, GraphNode, GraphPort, PortNeed, PortSide } from "./workflowGraph";
 import { stepPorts } from "./workflowPorts";
 
@@ -70,7 +70,7 @@ function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: read
       ports.push(port);
     }
   };
-  for (const input of node.kind === "step" && node.step !== null ? inputOrder(node.step) : []) {
+  for (const input of node.kind === "step" && node.step !== null ? inputOrder(node.step, catalogue) : []) {
     const id = portHandle.input(input.name);
     const edge = incoming.find((candidate) => candidate.targetPort === id);
     if (!input.read || edge !== undefined) {
@@ -101,17 +101,20 @@ function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: read
 /**
  * A step's inputs in the order its definition mentions them: placeholders and tool inputs
  * first (a selector read is an input too, named by its placeholder), then slots no
- * placeholder names.
+ * placeholder names. A selector read's type is the value kind its selector version renders,
+ * as the step catalogue says (text where it renders only text); unknown if the catalogue
+ * names no such version.
  */
-function inputOrder(step: StepSummary): Declared[] {
+function inputOrder(step: StepSummary, catalogue: ProcessCatalogue): Declared[] {
   const slots = Object.entries(stepPorts(step.definition, null).inputs).map(([name, slot]): Declared => ({ name, kinds: slot.accepts, need: slot.required ? "required" : "optional", read: false }));
-  const reads = new Set(step.selectorReads.map((read) => read.input));
+  const reads = new Map(step.selectorReads.map((read) => [read.input, catalogue.selectorValueKinds.get(selectorVersionKey(read.selector))] as const));
   const definition = step.definition;
   const sources = definition.kind === "agent" ? definition.placeholders : definition.kind === "tool" ? definition.inputs : {};
   const ordered: Declared[] = [];
   for (const [name, source] of Object.entries(sources)) {
     const slot = source.source === "input" ? slots.find((candidate) => candidate.name === source.input) : undefined;
-    const port: Declared | undefined = slot ?? (reads.has(name) ? { name, kinds: [], need: "required", read: true } : undefined);
+    const read = reads.get(name);
+    const port: Declared | undefined = slot ?? (reads.has(name) ? { name, kinds: read === undefined ? [] : [read ?? "text"], need: "required", read: true } : undefined);
     if (port !== undefined && !ordered.some((existing) => existing.name === port.name)) {
       ordered.push(port);
     }

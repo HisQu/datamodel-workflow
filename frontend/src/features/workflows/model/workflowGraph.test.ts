@@ -210,3 +210,14 @@ describe("graphProgress", () => {
     expect(combinedState(["not_due", "not_due"])).toBe("not_due");
   });
 });
+
+describe("selector-read ports", () => {
+  // F40: a read's type is the value kind its selector version renders, as the step catalogue says.
+  it("types a read by the step catalogue, text where it renders only text, and leaves an unknown version untyped", () => {
+    const portKinds = (catalogue: ReturnType<typeof fixtureCatalogue>, name: string) =>
+      workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), catalogue, new Set()).nodes.find((node) => node.id === "annotate")?.ports.find((port) => port.name === name)?.kinds;
+    expect(portKinds(fixtureCatalogue(), "corpus")).toEqual(["item"]);
+    expect(portKinds(fixtureCatalogue(), "labels")).toEqual(["text"]);
+    expect(portKinds(fixtureCatalogue({ selectorValueKinds: new Map() }), "labels")).toEqual([]);
+  });
+});
