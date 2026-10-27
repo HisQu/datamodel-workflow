@@ -86,6 +86,7 @@ def _line(thread_id: ThreadId, last_entry_number: int) -> ThreadListing:
         open_human_step_entry=None,
         last_turn_failed=False,
         workflow_step_failed=False,
+        can_settle_or_snooze=True,
     )
 
 

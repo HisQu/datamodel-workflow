@@ -829,6 +829,11 @@ export type ToolCalls = ToolCallSnapshot[];
 export type TurnId9 = string;
 export type Type4 = "turn_snapshot";
 export type ProjectId2 = string;
+/**
+ * Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
+ * Module C's own rule, so the web app offers what the server accepts.
+ */
+export type CanSettleOrSnooze = boolean;
 export type Host2 = string;
 export type LastEntryAt = string;
 export type LastEntryNumber2 = number;
@@ -1921,6 +1926,7 @@ export interface ThreadListMessage {
  * without reading the Thread (Q-61).
  */
 export interface ThreadListing {
+  can_settle_or_snooze: CanSettleOrSnooze;
   host: Host2;
   last_entry_at: LastEntryAt;
   last_entry_number: LastEntryNumber2;

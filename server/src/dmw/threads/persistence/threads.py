@@ -31,6 +31,7 @@ from dmw.kernel.persistence.documents import (
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
+from dmw.threads.domain.placements import ThreadActivity
 from dmw.threads.protocol.turns import TurnOutcome
 
 if TYPE_CHECKING:
@@ -92,6 +93,13 @@ class ThreadRecord:
     last_entry_number: int
     last_entry_at: datetime
     subject: str | None = None
+
+    def activity(self) -> ThreadActivity:
+        """What it does now, as its projection has it: settling and snoozing ask (F44)."""
+        return ThreadActivity(
+            working=self.open_turn_id is not None,
+            asks_for_input=self.open_human_step_entry is not None,
+        )
 
     @classmethod
     def of(cls, stored: StoredThread) -> ThreadRecord:

@@ -2,8 +2,8 @@
 
 A placement is the person's own: the routes check that they may read the Thread's project,
 and nothing here touches the Thread or its log. Only a Thread that neither works nor waits for
-a person's input can be snoozed; the log wakes a snooze early when it asks a person for
-input after the snooze began (T3 Code's rule). Each write is
+a person's input can be settled or snoozed; the log wakes a snooze early when it asks a
+person for input after the snooze began (T3 Code's rule). Each write is
 announced afterwards (`ThreadPlacementChanged`), so the people's open lists read it again
 over the live socket, whatever else arrived meanwhile.
 """
@@ -13,12 +13,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.threads.domain.entries import EntryKind
-from dmw.threads.domain.placements import (
-    PlacementEvent,
-    ThreadActivity,
-    placed,
-    require_snoozable,
-)
+from dmw.threads.domain.placements import placed, require_idle_for
 from dmw.threads.events import ThreadPlacementChanged
 
 if TYPE_CHECKING:
@@ -27,7 +22,7 @@ if TYPE_CHECKING:
     from dmw.kernel.events import EventBus
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.placements import ThreadPlacement
+    from dmw.threads.domain.placements import PlacementEvent, ThreadPlacement
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.services.dependencies import ServiceContext
@@ -53,13 +48,9 @@ class ThreadPlacements:
         *,
         snoozed_until: datetime | None,
     ) -> ThreadPlacement:
-        if event is PlacementEvent.SNOOZE:
-            require_snoozable(
-                ThreadActivity(
-                    working=thread.open_turn_id is not None,
-                    asks_for_input=thread.open_human_step_entry is not None,
-                )
-            )
+        # Read now, inside module C, not the record the route checked access on (Sol S2).
+        current_record = await self._context.storage.threads.find(thread.thread_id)
+        require_idle_for(event, (current_record or thread).activity())
         repository = self._context.storage.placements
         current = await repository.find(user_id, thread.thread_id)
         placement = placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)

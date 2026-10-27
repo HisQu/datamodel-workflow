@@ -19,8 +19,9 @@ from dmw.threads.domain.placements import (
     PlacementState,
     ThreadActivity,
     active_placement,
+    can_settle_or_snooze,
     placed,
-    require_snoozable,
+    require_idle_for,
 )
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.protocol.turns import TurnOutcome
@@ -42,6 +43,8 @@ if TYPE_CHECKING:
 NOW: Final = datetime(2026, 10, 27, 12, 0, tzinfo=UTC)
 LATER: Final = NOW + timedelta(hours=3)
 ACTIVE: Final = active_placement(ThreadId.generate())
+IDLE: Final = ThreadActivity(working=False, asks_for_input=False)
+PROJECT: Final = ProjectId.generate()
 
 
 def test_snoozing_keeps_when_it_began_and_waking_makes_it_active_again() -> None:
@@ -154,6 +157,7 @@ def test_only_a_person_step_request_wakes_snoozes() -> None:
     ]
 
 
+@pytest.mark.parametrize("event", [PlacementEvent.SETTLE, PlacementEvent.SNOOZE])
 @pytest.mark.parametrize(
     ("activity", "reason"),
     [
@@ -161,26 +165,44 @@ def test_only_a_person_step_request_wakes_snoozes() -> None:
         (ThreadActivity(working=False, asks_for_input=True), "input"),
     ],
 )
-def test_a_working_thread_or_one_waiting_for_input_cant_be_snoozed(
-    activity: ThreadActivity, reason: str
+def test_a_working_thread_or_one_waiting_for_input_cant_be_settled_or_snoozed(
+    event: PlacementEvent, activity: ThreadActivity, reason: str
 ) -> None:
-    """Johannes (27 Oct): working Threads aren't snoozable; T3 Code refuses a pending
-    user-input request too."""
+    """Johannes (27 Oct): working Threads aren't snoozable; T3 Code's server refuses to settle
+    or snooze a running Thread or one with a pending question alike."""
     with pytest.raises(DmwError) as raised:
-        require_snoozable(activity)
+        require_idle_for(event, activity)
     assert (raised.value.code, raised.value.details["reason"]) == (ErrorCode.THREAD_BUSY, reason)
-    require_snoozable(ThreadActivity(working=False, asks_for_input=False))
+    assert not can_settle_or_snooze(activity)
+    for back in (PlacementEvent.UNSETTLE, PlacementEvent.WAKE):
+        require_idle_for(back, activity)
+    assert can_settle_or_snooze(IDLE)
+
+
+def _record(thread_id: ThreadId, activity: ThreadActivity) -> ThreadRecord:
+    return cast(
+        "ThreadRecord",
+        SimpleNamespace(thread_id=thread_id, project_id=PROJECT, activity=lambda: activity),
+    )
 
 
 @pytest.mark.asyncio
-async def test_the_service_refuses_to_snooze_a_working_thread_before_writing() -> None:
-    """The refusal comes first: nothing is stored, and no list is told."""
+async def test_the_service_reads_what_the_thread_does_now_and_refuses_before_writing() -> None:
+    """Sol S2: the route's record may be older; the service reads the Thread itself. The
+    refusal comes first: nothing is stored, and no list is told."""
     stored: list[object] = []
     published: list[object] = []
+    thread_id = ThreadId.generate()
+    checked_on_access = _record(thread_id, IDLE)
+    working_now = _record(thread_id, ThreadActivity(working=True, asks_for_input=False))
 
-    async def find(user_id: UserId, thread_id: ThreadId) -> object:
+    async def find(user_id: UserId, found_thread: ThreadId) -> object:
         del user_id
-        return active_placement(thread_id)
+        return active_placement(found_thread)
+
+    async def find_thread(found_thread: ThreadId) -> ThreadRecord:
+        del found_thread
+        return working_now
 
     async def save(*written: object) -> None:
         stored.append(written)
@@ -188,26 +210,16 @@ async def test_the_service_refuses_to_snooze_a_working_thread_before_writing() -
     async def publish(event: object) -> None:
         published.append(event)
 
-    storage = SimpleNamespace(placements=SimpleNamespace(find=find, save=save))
+    storage = SimpleNamespace(
+        placements=SimpleNamespace(find=find, save=save), threads=SimpleNamespace(find=find_thread)
+    )
     context = cast("ServiceContext", SimpleNamespace(storage=storage, now=lambda: NOW))
     service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
-    working = cast(
-        "ThreadRecord",
-        SimpleNamespace(
-            thread_id=ThreadId.generate(),
-            project_id=ProjectId.generate(),
-            open_turn_id=TurnId.generate().value,
-            open_human_step_entry=None,
-        ),
-    )
-    with pytest.raises(DmwError) as raised:
-        await service.place(UserId.generate(), working, PlacementEvent.SNOOZE, snoozed_until=LATER)
-    assert raised.value.code is ErrorCode.THREAD_BUSY
+    for event, until in ((PlacementEvent.SNOOZE, LATER), (PlacementEvent.SETTLE, None)):
+        with pytest.raises(DmwError) as raised:
+            await service.place(UserId.generate(), checked_on_access, event, snoozed_until=until)
+        assert raised.value.code is ErrorCode.THREAD_BUSY
     assert (stored, published) == ([], [])
-    settled = await service.place(
-        UserId.generate(), working, PlacementEvent.SETTLE, snoozed_until=None
-    )
-    assert settled.state is PlacementState.SETTLED, "settling a working Thread stays, as in T3"
 
 
 def test_a_step_waiting_for_the_pc_owners_tool_approval_holds_no_turn_so_it_can_be_snoozed() -> (
@@ -219,4 +231,4 @@ def test_a_step_waiting_for_the_pc_owners_tool_approval_holds_no_turn_so_it_can_
     a snooze is not refused as working (orchestrator's question 4, 27 Oct)."""
     rejected = TURN_STATE_MACHINE.apply(TurnState.DISPATCHED, TurnEvent.REJECTED_FINAL)
     assert (rejected, rejected.is_final) == (TurnState.FAILED, True)
-    require_snoozable(ThreadActivity(working=False, asks_for_input=False))
+    assert can_settle_or_snooze(IDLE)

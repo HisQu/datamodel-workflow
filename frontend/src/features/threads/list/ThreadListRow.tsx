@@ -78,7 +78,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
         <ThreadRowActions
           title={summary.title}
           place={place}
-          snoozable={summary.openTurn === null && summary.openHumanStepEntry === null}
+          canSettleOrSnooze={summary.canSettleOrSnooze}
           onPlace={onPlace}
         />
       </span>

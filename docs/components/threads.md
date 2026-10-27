@@ -743,11 +743,15 @@ log and the other participants' lists don't change.
   → `settled`; `snoozed` → `thread_asked` → `woke`. Other moves are `illegal_state_transition`;
   a missing or past time is `invalid_value`. People send the first four; `thread_asked` only
   comes from the log, and the route refuses it.
-- **What can be snoozed** (Johannes, 27 Oct: "Working threads are not snoozeable"; T3 Code
-  refuses a pending user-input request). A Thread with an open turn (queued, sent, running or
-  being cancelled) or a person step waiting for an answer can't be snoozed: `thread_busy`, with
-  `details.reason` `working` or `input` (`require_snoozable`). The web app offers no Snooze
-  then. Settling stays open at any time, as in T3 Code, and ends a snooze. A tool step
+- **What can be settled or snoozed** (Johannes, 27 Oct: "Working threads are not
+  snoozeable"; T3 Code's server refuses to snooze with a pending approval or user-input
+  request, and to settle a running Thread or one with a pending question). A Thread with an
+  open turn (queued, sent, running or being cancelled) or a person step waiting for an answer
+  can't be settled or snoozed: `thread_busy`, with `details.reason` `working` or `input` and
+  `details.event` (`require_idle_for`). The service reads the Thread itself, not the record
+  the route checked access on. Un-settling and waking stay open. Each list line carries
+  `can_settle_or_snooze`, from the same rule (`can_settle_or_snooze`), and the web app offers
+  Settle and Snooze only then. Settling ends a snooze, as in T3 Code. A tool step
   waiting for the PC owner's approval holds no turn: the connector rejects a tool version not
   yet approved there (`tool_consent_required`, not retriable), the turn ends failed and the
   step waits for a retry, so such a Thread can be snoozed (T3 Code would refuse a pending

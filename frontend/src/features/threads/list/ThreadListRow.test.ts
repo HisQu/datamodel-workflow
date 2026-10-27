@@ -22,7 +22,7 @@ it("shows the pinned segment subject independently of the Thread title", async (
     summary: {
       threadId: "thread", projectId: "project", title: "Review", parent: null, state: "saved", host: "host",
       lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", openTurn: null, openHumanStepEntry: null,
-      lastTurnFailed: false, workflowStepFailed: false, subject: "play@old-blob#act.1/scene.2",
+      lastTurnFailed: false, workflowStepFailed: false, canSettleOrSnooze: true, subject: "play@old-blob#act.1/scene.2",
     },
     hostName: "Ada", selected: false, place: "active", snoozedUntil: null, onPlace: () => undefined,
   }))));
@@ -35,22 +35,19 @@ it("shows the pinned segment subject independently of the Thread title", async (
   expect(readSourceDocument).toHaveBeenCalledWith({ documentId: "play", version: "old-blob" }, signal);
 });
 
-// Spec: F44 with Johannes (27 Oct) and T3 Code: a working Thread, or one waiting for input, offers no Snooze; Settle stays.
-it("offers Snooze only while the Thread neither works nor waits for input", async () => {
+// Spec: F44 with Johannes (27 Oct) and T3 Code: a Thread module C says is working or waiting for input offers neither Settle nor Snooze.
+it("offers Settle and Snooze only when the list line says the Thread can take them", async () => {
   await i18n.changeLanguage("en");
-  const row = (facts: { openTurn: { turnId: string; state: "running" } | null; openHumanStepEntry: number | null }) =>
+  const row = (canSettleOrSnooze: boolean) =>
     renderToStaticMarkup(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
       summary: {
-        threadId: "thread", projectId: "project", title: "Review", parent: null, state: "live", host: "host",
-        lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", lastTurnFailed: false, workflowStepFailed: false, subject: null, ...facts,
+        threadId: "thread", projectId: "project", title: "Review", parent: null, state: "live", host: "host", lastEntryNumber: 1,
+        lastEntryAt: "2026-10-20T12:00:00Z", openTurn: null, openHumanStepEntry: null, lastTurnFailed: false, workflowStepFailed: false, subject: null, canSettleOrSnooze,
       },
       hostName: null, selected: false, place: "active", snoozedUntil: null, onPlace: () => undefined,
     }))));
-  const idle = row({ openTurn: null, openHumanStepEntry: null });
-  const working = row({ openTurn: { turnId: "turn", state: "running" }, openHumanStepEntry: null });
-  const waiting = row({ openTurn: null, openHumanStepEntry: 3 });
-  expect(idle).toContain("Snooze “Review”");
-  expect(working).not.toContain("Snooze “Review”");
-  expect(waiting).not.toContain("Snooze “Review”");
-  for (const markup of [idle, working, waiting]) expect(markup).toContain('aria-label="Settle"');
+  expect(row(true)).toContain("Snooze “Review”");
+  expect(row(true)).toContain('aria-label="Settle"');
+  expect(row(false)).not.toContain("Snooze “Review”");
+  expect(row(false)).not.toContain('aria-label="Settle"');
 });

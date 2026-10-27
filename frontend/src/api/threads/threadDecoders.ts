@@ -148,6 +148,8 @@ export interface ThreadSummary {
   /** The last finished turn failed, and no turn was requested since. */
   readonly lastTurnFailed: boolean;
   readonly workflowStepFailed: boolean;
+  /** Neither working nor waiting for a person's input: module C accepts a settle or snooze (F44). */
+  readonly canSettleOrSnooze: boolean;
 }
 
 export interface EntriesPage {
@@ -251,6 +253,7 @@ export function threadSummaryOf(listing: ThreadListing): ThreadSummary {
     openHumanStepEntry: listing.open_human_step_entry,
     lastTurnFailed: listing.last_turn_failed,
     workflowStepFailed: listing.workflow_step_failed,
+    canSettleOrSnooze: listing.can_settle_or_snooze,
   };
 }
 

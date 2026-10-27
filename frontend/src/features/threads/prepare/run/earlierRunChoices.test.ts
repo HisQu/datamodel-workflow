@@ -4,7 +4,7 @@ import { earlierRunsOn, EARLIER_RUNS_SHOWN } from "./earlierRunChoices";
 
 const thread = (threadId: string, subject: string | null, lastEntryAt: string): ThreadSummary => ({
   threadId, subject, lastEntryAt, projectId: "project", title: threadId, parent: null, state: "saved", host: "host",
-  lastEntryNumber: 3, openTurn: null, openHumanStepEntry: null, lastTurnFailed: false, workflowStepFailed: false,
+  lastEntryNumber: 3, openTurn: null, openHumanStepEntry: null, lastTurnFailed: false, workflowStepFailed: false, canSettleOrSnooze: true,
 });
 
 it("offers the runs on the same document at any version or segment, newest first", () => {

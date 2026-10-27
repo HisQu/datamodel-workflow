@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.kernel.ids import TurnId
+from dmw.threads.domain.placements import can_settle_or_snooze
 from dmw.threads.live.messages import ListedOpenTurn, ThreadListing
 
 if TYPE_CHECKING:
@@ -52,4 +53,5 @@ def thread_listing(
         open_human_step_entry=record.open_human_step_entry,
         last_turn_failed=record.last_turn_failed,
         workflow_step_failed=record.workflow_step_failed,
+        can_settle_or_snooze=can_settle_or_snooze(record.activity()),
     )

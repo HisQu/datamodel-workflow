@@ -10,9 +10,10 @@ from `snoozed_until`, which can't be undone. Or it asks a person for input after
 began: module C records that as `woke` when the entry is appended, so the badge stays until
 the person opens the Thread, settles it or snoozes it again.
 
-What can be snoozed follows T3 Code too, and Johannes (27 Oct): a working Thread can't be
-snoozed, nor one waiting for a person's input. So no snooze begins while work runs, and a
-failed turn has no wake of its own.
+What can be settled or snoozed follows T3 Code, and Johannes (27 Oct): a working Thread can't
+be snoozed ("Working threads are not snoozeable"), nor one waiting for a person's input, and T3
+Code's server refuses to settle a running Thread or one with a pending question alike. So no
+snooze begins while work runs, and a failed turn has no wake of its own.
 """
 
 from __future__ import annotations
@@ -89,7 +90,7 @@ def active_placement(thread_id: ThreadId) -> ThreadPlacement:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ThreadActivity:
-    """What the Thread is doing now, as far as a snooze goes."""
+    """What the Thread is doing now, as far as settling and snoozing go."""
 
     working: bool
     """It has an open turn: queued, sent to the connector, running or being cancelled."""
@@ -97,20 +98,32 @@ class ThreadActivity:
     """A person step waits for an answer."""
 
 
-def require_snoozable(activity: ThreadActivity) -> None:
-    """A working Thread can't be snoozed (Johannes, 27 Oct), nor one that waits for a person's
-    input (T3 Code refuses a pending user-input request alike)."""
+NEEDS_AN_IDLE_THREAD: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.SNOOZE})
+"""Un-settling and waking take a Thread back to the list, so they stay open at any time."""
+
+
+def can_settle_or_snooze(activity: ThreadActivity) -> bool:
+    """Neither working nor waiting for a person's input; the Thread list carries it."""
+    return not (activity.working or activity.asks_for_input)
+
+
+def require_idle_for(event: PlacementEvent, activity: ThreadActivity) -> None:
+    """A working Thread can't be settled or snoozed (Johannes, 27 Oct; T3 Code), nor one that
+    waits for a person's input (T3 Code refuses a pending question alike)."""
+    if event not in NEEDS_AN_IDLE_THREAD:
+        return
     if activity.working:
         raise DmwError(
             ErrorCode.THREAD_BUSY,
-            "A working Thread can't be snoozed. Snooze it once its turn has ended.",
-            details={"reason": "working"},
+            f"A working Thread can't be {event.value}d. Try again once its turn has ended.",
+            details={"reason": "working", "event": event.value},
         )
     if activity.asks_for_input:
         raise DmwError(
             ErrorCode.THREAD_BUSY,
-            "This Thread waits for a person's input and can't be snoozed. Answer the step first.",
-            details={"reason": "input"},
+            f"This Thread waits for a person's input and can't be {event.value}d. "
+            "Answer the step first.",
+            details={"reason": "input", "event": event.value},
         )
 
 

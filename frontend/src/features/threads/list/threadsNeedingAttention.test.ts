@@ -14,7 +14,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   openTurn: null,
   openHumanStepEntry: null,
   lastTurnFailed: false,
-  workflowStepFailed: false,
+  workflowStepFailed: false, canSettleOrSnooze: true,
   subject: null,
   ...facts,
 });

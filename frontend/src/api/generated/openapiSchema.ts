@@ -14003,6 +14003,12 @@ export interface components {
          *     without reading the Thread (Q-61).
          */
         ThreadListing: {
+            /**
+             * Can Settle Or Snooze
+             * @description Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
+             *     Module C's own rule, so the web app offers what the server accepts.
+             */
+            can_settle_or_snooze: boolean;
             /** Host */
             host: string;
             /**

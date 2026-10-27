@@ -17,7 +17,7 @@ function line(threadId: string, lastEntryNumber: number, lastEntryAt: string, ch
     openTurn: null,
     openHumanStepEntry: null,
     lastTurnFailed: false,
-    workflowStepFailed: false,
+    workflowStepFailed: false, canSettleOrSnooze: true,
     ...changes,
   };
 }

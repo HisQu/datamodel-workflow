@@ -13,8 +13,8 @@ import { snoozePresets, type InboxPlace } from "./inboxPlacement";
 interface ThreadRowActionsProps {
   title: string;
   place: InboxPlace;
-  /** Neither working nor waiting for a person's input: the server refuses a snooze otherwise. */
-  snoozable: boolean;
+  /** From the list line, by module C's rule: neither working nor waiting for a person's input. */
+  canSettleOrSnooze: boolean;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
 }
 
@@ -24,9 +24,10 @@ const ICON_CLASS = "h-4 w-4";
  * A listed Thread's own settle and snooze buttons (F44), as T3 Code's row actions: Settle or
  * Un-settle, and Snooze, which asks until when (T3 Code's choices or a time of one's own), or
  * Wake now. The choice is a dialog, so a narrow, scrolling sidebar never cuts it off. A
- * working Thread, or one waiting for input, offers no Snooze (Johannes, 27 Oct; T3 Code).
+ * working Thread, or one waiting for input, offers neither Settle nor Snooze (Johannes,
+ * 27 Oct; T3 Code); Un-settle and Wake stay.
  */
-export default function ThreadRowActions({ title, place, snoozable, onPlace }: ThreadRowActionsProps) {
+export default function ThreadRowActions({ title, place, canSettleOrSnooze, onPlace }: ThreadRowActionsProps) {
   const { t } = useTranslation();
   const [choosing, setChoosing] = useState(false);
 
@@ -43,14 +44,16 @@ export default function ThreadRowActions({ title, place, snoozable, onPlace }: T
         <IconButton label={t("threads.list.placement.wake")} title={t("threads.list.placement.wake")} onClick={() => { onPlace("wake"); }} className="h-7 w-7 p-1">
           <BellAlertIcon className={ICON_CLASS} />
         </IconButton>
-      ) : !snoozable ? null : (
+      ) : !canSettleOrSnooze ? null : (
         <IconButton label={t("threads.list.placement.snoozeMenu", { title })} title={t("threads.list.placement.snooze")} onClick={() => { setChoosing(true); }} className="h-7 w-7 p-1">
           <ClockIcon className={ICON_CLASS} />
         </IconButton>
       )}
-      <IconButton label={t("threads.list.placement.settle")} title={t("threads.list.placement.settleTitle")} onClick={() => { onPlace("settle"); }} className="h-7 w-7 p-1">
-        <ArchiveBoxArrowDownIcon className={ICON_CLASS} />
-      </IconButton>
+{canSettleOrSnooze ? (
+              <IconButton label={t("threads.list.placement.settle")} title={t("threads.list.placement.settleTitle")} onClick={() => { onPlace("settle"); }} className="h-7 w-7 p-1">
+          <ArchiveBoxArrowDownIcon className={ICON_CLASS} />
+        </IconButton>
+      ) : null}
       {choosing ? (
         <SnoozeDialog
           title={title}

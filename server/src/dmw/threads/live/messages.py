@@ -160,6 +160,9 @@ class ThreadListing(LiveModel):
     last_turn_failed: bool
     """The last finished turn failed, and no turn was requested since."""
     workflow_step_failed: bool
+    can_settle_or_snooze: bool
+    """Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
+    Module C's own rule, so the web app offers what the server accepts."""
 
 
 class ThreadListMessage(LiveModel):

@@ -97,6 +97,7 @@ describe("thread display status", () => {
       openHumanStepEntry: null,
       lastTurnFailed: false,
       workflowStepFailed: true,
+    canSettleOrSnooze: false,
     };
     expect(threadDisplayStatus(listedStatusFacts(listed))).toBe("working");
     expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "failed" } }))).toBe("failed");
