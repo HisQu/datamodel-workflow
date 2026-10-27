@@ -10,6 +10,10 @@ A built-in turn is claimed with a lease and a fencing token (ADR-0026-D5): the c
 `lease_token` and `lease_expires_at`, its holder renews the lease while it runs, and once
 it has run out another process may take the turn over with a newer token. Tokens come from
 one counter in `threads_claim_tokens`, so they grow across turns and processes.
+
+A tool turn's result is kept here first, in one write conditional on the claim's token,
+and its entries are written from it after (`recorded_run`, ADR-0026 option A). It is
+cleared once the result entry is recorded.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.fencing import FencingToken
@@ -27,6 +31,7 @@ from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, Tu
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnState
+from dmw.threads.domain.tool_turn_entries import ToolRunOutcome
 from dmw.threads.protocol.turns import AgentSessionMode
 
 if TYPE_CHECKING:
@@ -69,6 +74,9 @@ class StoredTurn(StoredDocument):
     """A built-in turn's fencing token, from its newest claim."""
     lease_expires_at: datetime | None = None
     """When a built-in turn's claim runs out unless its holder renews it."""
+    recorded_run: dict[str, JsonValue] | None = None
+    """A tool turn's result, kept until its result entry is recorded; absent before
+    option A of ADR-0026."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +100,7 @@ class TurnRecord:
     updated_at: datetime
     lease_token: FencingToken | None
     lease_expires_at: datetime | None
+    recorded_run: ToolRunOutcome | None = None
 
     @classmethod
     def of(cls, stored: StoredTurn) -> TurnRecord:
@@ -121,6 +130,11 @@ class TurnRecord:
                 FencingToken(stored.lease_token) if stored.lease_token is not None else None
             ),
             lease_expires_at=stored.lease_expires_at,
+            recorded_run=(
+                ToolRunOutcome.model_validate(stored.recorded_run)
+                if stored.recorded_run is not None
+                else None
+            ),
         )
 
 
@@ -229,6 +243,29 @@ class TurnRepository:
         )
         return TurnRecord.of(StoredTurn.from_document(updated)) if updated is not None else None
 
+    async def record_run(
+        self,
+        turn_id: TurnId,
+        run: ToolRunOutcome,
+        *,
+        fence: FencingToken | None,
+        now: datetime,
+    ) -> TurnRecord | None:
+        """Keep a tool turn's result if none is kept or recorded yet and `fence` holds its
+        claim (without one, if no claim holds it); `None` otherwise. Taking a claim over
+        changes its token, so a holder that stalled past the check cannot keep its result
+        (ADR-0026, option A)."""
+        updated = await self._collection.find_one_and_update(
+            {
+                "_id": turn_id.value,
+                "finished_entry": None,
+                "recorded_run": None,
+                "lease_token": fence.value if fence is not None else None,
+            },
+            {"$set": {"recorded_run": run.model_dump(mode="json"), "updated_at": now}},
+        )
+        return TurnRecord.of(StoredTurn.from_document(updated)) if updated is not None else None
+
     async def list_expired_leases(self, now: datetime) -> list[TurnRecord]:
         """Built-in turns claimed and not finished whose lease has run out, or that were
         claimed before leases existed."""
@@ -254,7 +291,7 @@ class TurnRepository:
     async def set_finished_entry(self, turn_id: TurnId, entry_number: int, now: datetime) -> None:
         await self._collection.update_one(
             {"_id": turn_id.value},
-            {"$set": {"finished_entry": entry_number, "updated_at": now}},
+            {"$set": {"finished_entry": entry_number, "recorded_run": None, "updated_at": now}},
         )
 
     async def list_in_states(

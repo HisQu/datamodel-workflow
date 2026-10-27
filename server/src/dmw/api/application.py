@@ -102,6 +102,7 @@ async def run_threads_in_background(
                 recovered = True
             await threads.maintenance.sweep()
             await threads.runner.take_over_server_turns()
+            await threads.review_outcomes.sweep()
             await threads.batches.scheduler.sweep()
             await threads.source_updates.sweep()
         except DmwError as error:

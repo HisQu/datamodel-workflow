@@ -77,6 +77,12 @@ if TYPE_CHECKING:
 _ITEM_CONTENT: Final = TypeAdapter[ItemContent](ItemContent)
 
 
+def _proposal_key(run: ProposedRun, propose: ProposeOutput) -> str:
+    """One proposal per turn and output: recording the turn's kept result again after a
+    stop resumes the change set it opened (ADR-0026, option A)."""
+    return f"tool-turn:{run.turn_id}:{propose.output}"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ProposedRun:
     """The completed run whose output is proposed."""
@@ -142,6 +148,7 @@ class ToolProposals:
             edits=(edit,),
             actor=run.host,
             origin=ChangeSetOrigin(thread_entries=(origin,)),
+            client_key=_proposal_key(run, propose),
             admit_pins=self._admission(run),
         )
         return ChangeSetResult(
@@ -208,6 +215,7 @@ class ToolProposals:
                     run, CollectionVersionRef.parse(corpus_version).collection_id
                 ),
             ),
+            client_key=_proposal_key(run, propose),
         )
         if view is None:
             return None

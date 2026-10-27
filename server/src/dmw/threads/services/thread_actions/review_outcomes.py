@@ -3,9 +3,15 @@
 Module B publishes `ChangeSetOutcomeRecorded` when a change set is sent back, scrapped or
 merged, by any path. Each Thread named as the change set's origin, and its review Thread,
 gets one `outcome_notice` per outcome, read from B's history, which stays the truth: the
-notice is keyed by the change set and the outcome's place in that history, so the event
-and the startup reconciliation write it once between them. A stop between B's write and
-the notice loses nothing.
+notice is keyed by the change set and the outcome's place in that history, so it is written
+once however often it is delivered.
+
+B saves each outcome's notice in the change set's outbox, in the write that records the
+outcome, and this confirms it once the notices are in their Threads. The event is the fast
+path; the outbox sweep, at startup and every maintenance round of any process, delivers what
+a stop left, review answers included (`ChangeSetReviewAnswers.deliver`). A stop between B's
+write and the notice loses nothing (ADR-0026-D4, option A). Startup also reconciles the
+change sets of open Threads, for outcomes recorded before the outbox existed.
 """
 
 from __future__ import annotations
@@ -26,32 +32,45 @@ from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
+    from dmw.content.public.versioning import ChangeSetRecord
     from dmw.kernel.events import ChangeSetOutcomeRecorded
     from dmw.kernel.ids import ThreadId
     from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
 
 OUTCOME_KEY_PREFIX: Final = "outcome:"
 
 
 @final
 class ReviewOutcomes:
-    __slots__ = ("_context",)
+    __slots__ = ("_answers", "_context")
 
-    def __init__(self, context: ServiceContext) -> None:
+    def __init__(self, context: ServiceContext, answers: ChangeSetReviewAnswers) -> None:
         self._context = context
+        self._answers = answers
 
     async def on_outcome_recorded(self, event: ChangeSetOutcomeRecorded) -> None:
         await self.note(event.change_set_id)
 
+    async def sweep(self) -> None:
+        """Deliver what module B's outbox still holds: outcome notices and review answers."""
+        for record in await self._context.content.change_sets.settle_outbox():
+            if record.undelivered_outcomes:
+                await self.note(record.change_set_id)
+            for answer_key in record.undelivered_answers:
+                await self._answers.deliver(record.change_set_id, answer_key)
+
     async def note(self, change_set_id: ChangeSetId) -> None:
         """Write the change set's outcomes into its origin Threads and its review Thread,
-        each once."""
+        each once, then confirm them to B's outbox."""
         content = self._context.content
         try:
             record, collection = await content.project_change_sets.project_change_set(change_set_id)
         except DmwError as error:
             if error.code is ErrorCode.RESOURCE_NOT_FOUND:
-                return  # a corpus change set: its outcomes are slice 3d's
+                # A corpus change set: its outcomes are slice 3d's.
+                await self._confirm(await content.change_sets.change_set(change_set_id))
+                return
             raise
         outcomes = [
             (position, entry)
@@ -59,6 +78,7 @@ class ReviewOutcomes:
             if entry.event in REVIEW_OUTCOMES
         ]
         if not outcomes:
+            await self._confirm(record)
             return
         threads: dict[ThreadId, None] = {}
         if record.origin is not None:
@@ -92,11 +112,17 @@ class ReviewOutcomes:
                     ),
                     expected_last=None,
                 )
+        await self._confirm(record)
+
+    async def _confirm(self, record: ChangeSetRecord) -> None:
+        """Every outcome `record` lists as undelivered is now in its Threads."""
+        await self._context.content.change_sets.confirm_delivered(
+            record.change_set_id, outcomes=record.undelivered_outcomes
+        )
 
     async def reconcile(self, thread_id: ThreadId) -> None:
         """At startup: the outcomes of every change set the Thread's own entries proposed,
-        answered or asked to review, in case a stop came between module B's write and the
-        notice."""
+        answered or asked to review, for outcomes recorded before B's outbox existed."""
         thread = await self._context.storage.threads.find(thread_id)
         if thread is None:
             return
