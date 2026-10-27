@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { ListedItem, ProcessItem } from "../../../api/content/processItemsApi";
+import type { ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
+import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
+import { stepSummaryOf, type ListedItem, type ProcessItem } from "../../../api/content/processItemsApi";
 import {
   ANNOTATE_AND_MODEL,
   BUILD_GUIDELINE,
@@ -16,7 +18,7 @@ import {
   TOOLS,
   WORKFLOWS,
 } from "../model/processFixtures";
-import { loadProcess, type ProcessReader } from "./processCatalogue";
+import { loadProcess, MAXIMUM_PROCESS_READS, type ProcessReader } from "./processCatalogue";
 
 interface FixtureOptions {
   readonly guideline?: typeof GUIDELINE;
@@ -106,6 +108,40 @@ describe("loadProcess", () => {
     const { catalogue } = await loadProcess(ANNOTATE_AND_MODEL, fixtureReader([], { guideline: byHand }));
     expect([...catalogue.declaredProducers]).toEqual([[GUIDELINE_ITEM, BUILD_GUIDELINE]]);
     expect(catalogue.workflows.has(BUILD_GUIDELINE)).toBe(true);
+  });
+
+  it("reads at most MAXIMUM_PROCESS_READS items, the root and tools included", async () => {
+    const width = 250;
+    const root: WorkflowDefinition = {
+      reference: "fixture-wide@1",
+      name: "Fictional wide Workflow",
+      description: "",
+      exports: {},
+      steps: Array.from({ length: width }, (_, index) => ({ kind: "step", key: `s${String(index)}`, role: "main", step: `step-${String(index)}@1`, start: "automatic", inputBindings: {} })),
+    };
+    const toolStep = (index: number): ToolStepDefinition => ({ kind: "tool", name: `Tool ${String(index)}`, description: "", tool: `tool-${String(index)}@1`, inputs: {}, input_slots: {}, parameters: {}, propose: null, requirements: [], limits: null });
+    const reads: string[] = [];
+    const reader: ProcessReader = {
+      ...fixtureReader([]),
+      readItem: (reference) => {
+        reads.push(reference);
+        if (reference === root.reference) {
+          return Promise.resolve({ kind: "workflow", workflow: root });
+        }
+        const index = Number(/-(\d+)@/.exec(reference)?.[1]);
+        return Promise.resolve(
+          reference.startsWith("step-")
+            ? { kind: "step", step: stepSummaryOf(reference, toolStep(index)) }
+            : { kind: "tool", tool: { reference, name: reference, outputs: {}, modelUse: "none" } },
+        );
+      },
+    };
+
+    const { catalogue } = await loadProcess(root.reference, reader);
+
+    expect(reads).toHaveLength(MAXIMUM_PROCESS_READS);
+    expect(catalogue.steps.size).toBe(MAXIMUM_PROCESS_READS - 1);
+    expect(catalogue.tools.size).toBe(0);
   });
 
   it("fails when the reference is not a Workflow", async () => {
