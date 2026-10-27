@@ -1327,4 +1327,19 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
   - **Interpretation:** a sparse page is acceptable for the prototype while RG's results use K-9's
     local-entity form, provided the tab says so plainly. The K-9 to FCO factoid adapter is the next
     step. He may ask Daniel to collaborate on the integration.
+- **F23, memory permissions and views (asked by the memories-threads builder, M-1 to M-5).**
+  - **Corrected (M-1):** "we can give permissions for it in user settings"
+    (`sources/johannes-intent-2026-10-26.md:647`) means the person's settings under Profile, as in
+    F34 ("a config for the user themselves under profile, where we have user settings"). The
+    builder had read it as the project settings page only.
+  - **From his words:** a person's own memory settings, at least the policy for their agents'
+    personal memories, live in Profile › user settings.
+  - **Interpretation:** the roles that may keep, edit and approve project memories, and the
+    project-memory policy, live on the project settings page, following F10's split. Defaults stay
+    MEM-2. Built provisionally.
+  - **Fit, no change (M-2 to M-5):** a change set without a Thread keeps a standalone review view
+    with no navigation entry, as a transition until ensured review Threads cover every source.
+    "Waiting for you" holds review rows and Threads with a person step waiting. "Keep as memory"
+    opens the preparation beside the origin Thread, then its own small Thread. Memories are reached
+    from the Thread and Workflow views, and "My memories" stays in the profile (option A, PM-6).
 
