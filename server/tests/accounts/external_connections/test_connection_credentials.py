@@ -24,6 +24,7 @@ from dmw.accounts.external_connections.model import (
     ExternalConnectionId,
     ExternalConnectionState,
     ProviderCapabilities,
+    RemoteRevocation,
     RepositoryBinding,
     RepositoryBindingId,
     RepositoryLocator,
@@ -39,7 +40,10 @@ from dmw.kernel.secret_vault import KeyVault
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
-    from dmw.accounts.external_connections.records import ExternalConnectionRecords
+    from dmw.accounts.external_connections.records import (
+        ExternalConnectionRecords,
+        StoredConnection,
+    )
     from dmw.kernel.config import DmwSettings
     from tests.accounts.support import ControlledClock
 
@@ -131,7 +135,7 @@ async def test_a_revocation_waits_for_a_publication_holding_the_grant(
     connection = await _connected(records, credentials, clock)
 
     async with credentials.lock(connection.id):
-        revocation = asyncio.create_task(credentials.revoke_locally(connection, None))
+        revocation = asyncio.create_task(credentials.disconnect(connection.id, None))
         await asyncio.sleep(0.2)
         assert not revocation.done()
         during = await records.connection(connection.id)
@@ -192,6 +196,18 @@ class _HeldRefresh:
         self.started.set()
         await self.release.wait()
         return _tokens("rotated")
+
+    revoked: list[str] = field(default_factory=list)
+    """The access tokens a revocation was asked with."""
+    revoke_started: asyncio.Event = field(default_factory=asyncio.Event)
+    revoke_release: asyncio.Event | None = None
+
+    async def revoke(self, tokens: TokenSet) -> RemoteRevocation:
+        self.revoke_started.set()
+        if self.revoke_release is not None:
+            await self.revoke_release.wait()
+        self.revoked.append(tokens.access_token.get_secret_value())
+        return RemoteRevocation.REVOKED
 
     async def release_access(self, repository_ids: frozenset[str]) -> None:
         del repository_ids
@@ -286,3 +302,82 @@ async def test_a_failed_account_switch_keeps_what_was_bound(
 
     assert not switched
     assert [kept.id for kept in await records.active_bindings_of(connection.id)] == [binding.id]
+
+
+async def _due(
+    records: ExternalConnectionRecords, credentials: ConnectionCredentials, clock: ControlledClock
+) -> StoredConnection:
+    """A connection whose access token is due, so the next use refreshes it."""
+    connection = await _connected(records, credentials, clock)
+    due = TokenSet(
+        SecretStr("ghu_fictional_due"), clock.now(), SecretStr("ghr_fictional_due"), None
+    )
+    written = await records.replace_tokens(
+        connection, credentials.seal(connection.id, due), now=clock.now()
+    )
+    assert written is not None
+    return written
+
+
+@pytest.mark.asyncio
+async def test_a_disconnect_after_a_refresh_withdraws_the_pair_the_refresh_wrote(
+    records: ExternalConnectionRecords, clock: ControlledClock
+) -> None:
+    credentials = _credentials(records, clock)
+    stored = await _due(records, credentials, clock)
+    provider = _HeldRefresh()
+
+    refresh = asyncio.create_task(credentials.fresh(stored, provider))  # type: ignore[arg-type]
+    await provider.started.wait()
+    disconnect = asyncio.create_task(credentials.disconnect(stored.connection.id, provider))  # type: ignore[arg-type]
+    await asyncio.sleep(0.05)
+    provider.release.set()
+    await refresh
+
+    assert await disconnect is RemoteRevocation.REVOKED
+    assert provider.revoked == ["ghu_fictional_rotated"]
+    after = await records.connection(stored.connection.id)
+    assert after is not None
+    assert after.tokens is None
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_disconnect_still_withdraws_and_records_the_answer(
+    records: ExternalConnectionRecords, clock: ControlledClock
+) -> None:
+    credentials = _credentials(records, clock)
+    connection = await _connected(records, credentials, clock)
+    provider = _HeldRefresh(revoke_release=asyncio.Event())
+
+    caller = asyncio.create_task(credentials.disconnect(connection.id, provider))  # type: ignore[arg-type]
+    await provider.revoke_started.wait()
+    caller.cancel()
+    assert provider.revoke_release is not None
+    provider.revoke_release.set()
+    with pytest.raises(asyncio.CancelledError):
+        await caller
+
+    after = await records.connection(connection.id)
+    assert after is not None
+    assert after.tokens is None
+    assert after.connection.remote_revocation is RemoteRevocation.REVOKED
+    assert await credentials.disconnect(connection.id, provider) is RemoteRevocation.REVOKED  # type: ignore[arg-type]
+    assert provider.revoked == ["ghu_fictional_first"]
+
+
+@pytest.mark.asyncio
+async def test_a_disconnect_that_stopped_half_way_is_finished_when_asked_again(
+    records: ExternalConnectionRecords, clock: ControlledClock
+) -> None:
+    credentials = _credentials(records, clock)
+    connection = await _connected(records, credentials, clock)
+    # Revoked here, the provider not asked yet: the sealed tokens are still there.
+    revoked = await records.change_state(
+        connection, ExternalConnectionState.REVOKED, now=clock.now()
+    )
+    assert revoked is not None
+    assert revoked.tokens is not None
+    provider = _HeldRefresh()
+
+    assert await credentials.disconnect(connection.id, provider) is RemoteRevocation.REVOKED  # type: ignore[arg-type]
+    assert provider.revoked == ["ghu_fictional_first"]

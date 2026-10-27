@@ -767,9 +767,10 @@ Code: `accounts/external_connections/`.
   quarantine repository that borrows the source's objects; B asks A again, and A holds the
   grant (a per-connection lock a revocation also takes, owner eligibility checked again)
   while B admits and publishes. Otherwise the quarantine is deleted.
-- **Disconnect** (`DELETE .../{connection_id}`) revokes locally first (tokens deleted,
-  bindings revoked, minted tokens released), then withdraws the grant at GitHub; that
-  answer is recorded apart and shown.
+- **Disconnect** (`DELETE .../{connection_id}`), one operation under the connection's lock:
+  revoked here first (bindings revoked, minted tokens released), then the grant withdrawn
+  at GitHub with the current tokens, which are deleted only then, with GitHub's answer
+  recorded and shown. Asked again after stopping half-way, it finishes.
 - **Configuration.** `[accounts.external_connections]` `connect_attempt_lifetime_seconds`;
   `[accounts.external_connections.github]` `app_id`, `client_id`, `private_key_file`,
   `client_secret_file`, `web_url`, `api_url`, `request_timeout_seconds`. Secrets are files,

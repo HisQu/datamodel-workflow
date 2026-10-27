@@ -251,18 +251,23 @@ class ExternalConnectionRecords:
     async def change_state(
         self, connection: ExternalConnection, state: ExternalConnectionState, *, now: datetime
     ) -> StoredConnection | None:
+        """A revocation raises the generation and keeps the sealed tokens: they are needed to
+        withdraw the grant at the provider, then deleted (`finish_revocation`)."""
         changes: Document = {"state": state.value}
-        if state is ExternalConnectionState.REVOKED:
-            changes["tokens"] = None
         return await self._swap(
             connection, changes, now=now, revoke=state is ExternalConnectionState.REVOKED
         )
 
-    async def record_remote_revocation(
-        self, connection_id: ExternalConnectionId, outcome: RemoteRevocation
+    async def finish_revocation(
+        self, connection_id: ExternalConnectionId, outcome: RemoteRevocation, *, now: datetime
     ) -> None:
+        """The provider's answer to a revocation; the tokens are deleted with it."""
         await self._connections.update_one(
-            {"_id": connection_id.value}, {"$set": {"remote_revocation": outcome.value}}
+            {"_id": connection_id.value, "state": ExternalConnectionState.REVOKED.value},
+            {
+                "$set": {"tokens": None, "remote_revocation": outcome.value, "updated_at": now},
+                "$inc": {"revision": 1},
+            },
         )
 
     async def _swap(

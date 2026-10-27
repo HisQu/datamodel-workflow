@@ -194,7 +194,8 @@ class GitHubAppProvider:
             )
         except DmwError:
             return RemoteRevocation.FAILED
-        # 404: GitHub knows no such grant any more, which is what was asked for.
+        # 404: GitHub no longer knows the current token, so the person withdrew the grant
+        # there already, which is what was asked for.
         if response.status in {204, 404}:
             return RemoteRevocation.REVOKED
         return RemoteRevocation.FAILED

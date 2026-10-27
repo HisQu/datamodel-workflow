@@ -233,23 +233,12 @@ class ExternalConnectionService:
         """Stop the connection here at once, then withdraw it at the provider. The
         provider's answer is recorded apart; a failure there does not undo the stop."""
         stored = await self._own(principal, connection_id)
-        connection = stored.connection
-        if connection.state is ExternalConnectionState.REVOKED:
-            return connection.remote_revocation or RemoteRevocation.REVOKED
-        slot = self._slots.get(connection.provider_kind)
-        provider = None if slot is None else slot.provider
-        credentials = self._credentials
-        if credentials is None:
-            raise _off(connection.provider_kind, "vault_off")
-        tokens = credentials.open(stored)
-        await credentials.revoke_locally(connection, provider)
-        outcome = (
-            await provider.revoke(tokens)
-            if provider is not None and provider.capabilities.revoke and tokens is not None
-            else RemoteRevocation.UNSUPPORTED
+        slot = self._slots.get(stored.connection.provider_kind)
+        if self._credentials is None:
+            raise _off(stored.connection.provider_kind, "vault_off")
+        return await self._credentials.disconnect(
+            stored.connection.id, None if slot is None else slot.provider
         )
-        await self._records.record_remote_revocation(connection.id, outcome)
-        return outcome
 
     # ------------------------------------------------------------ Cloud import
 

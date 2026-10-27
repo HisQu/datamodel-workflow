@@ -19,6 +19,7 @@ from dmw.accounts.external_connections.model import (
     CONNECTION_STATE_MACHINE,
     ExternalConnectionEvent,
     ExternalConnectionState,
+    RemoteRevocation,
     TokenSet,
 )
 from dmw.accounts.external_connections.provider_port import GrantRefusedError
@@ -215,13 +216,17 @@ class ConnectionCredentials:
         async with self.lock(seen.id):
             await finish_despite_cancellation(inserted())
 
-    async def revoke_locally(
-        self, connection: ExternalConnection, provider: ExternalProvider | None
-    ) -> list[RepositoryBinding]:
-        """Stop at once: no tokens kept, every binding revoked, minted access released.
-        Returns the bindings that stopped."""
-        async with self.lock(connection.id):
-            return await finish_despite_cancellation(self._revoked(connection, provider))
+    async def disconnect(
+        self, connection_id: ExternalConnectionId, provider: ExternalProvider | None
+    ) -> RemoteRevocation:
+        """Stop the connection here, then withdraw it at the provider, as one operation under
+        the connection's lock that runs to its end: no refresh can rotate the pair between
+        the stop and the withdrawal, and a cancellation cannot leave the withdrawal undone.
+        The connection is revoked first (every use is refused from then on); its sealed
+        tokens stay until the provider has answered, so a disconnect that stopped half-way,
+        asked again, finishes the withdrawal. A missing answer is never reported as done."""
+        async with self.lock(connection_id):
+            return await finish_despite_cancellation(self._disconnected(connection_id, provider))
 
     async def stop_bindings(
         self, bindings: list[RepositoryBinding], provider: ExternalProvider | None
@@ -257,25 +262,35 @@ class ConnectionCredentials:
             raise access_refused(provider.kind, "changed")
         return refreshed
 
-    async def _revoked(
-        self, connection: ExternalConnection, provider: ExternalProvider | None
-    ) -> list[RepositoryBinding]:
-        current = connection
+    async def _disconnected(
+        self, connection_id: ExternalConnectionId, provider: ExternalProvider | None
+    ) -> RemoteRevocation:
+        stored = await self._records.connection(connection_id)
         for _ in range(_SWAP_ATTEMPTS):
-            if current.state is ExternalConnectionState.REVOKED:
+            if stored is None or stored.connection.state is ExternalConnectionState.REVOKED:
                 break
-            target = CONNECTION_STATE_MACHINE.apply(current.state, ExternalConnectionEvent.REVOKE)
-            if await self._records.change_state(current, target, now=self._clock.now()):
-                break
-            reread = await self._records.connection(connection.id)
-            if reread is None:
-                break
-            current = reread.connection
-        else:
+            target = CONNECTION_STATE_MACHINE.apply(
+                stored.connection.state, ExternalConnectionEvent.REVOKE
+            )
+            written = await self._records.change_state(
+                stored.connection, target, now=self._clock.now()
+            )
+            # `None`: a refusal, the one write outside the lock, came first; read again.
+            stored = written or await self._records.connection(connection_id)
+        if stored is None or stored.connection.state is not ExternalConnectionState.REVOKED:
             raise DmwError(ErrorCode.INTERNAL_ERROR, "An external connection kept changing.")
-        bindings = await self._records.active_bindings_of(connection.id)
-        await self.stop_bindings(bindings, provider)
-        return bindings
+        await self.stop_bindings(await self._records.active_bindings_of(connection_id), provider)
+        tokens = self.open(stored)
+        if tokens is None:
+            # Withdrawn before; its answer, or "failed" if none was recorded.
+            return stored.connection.remote_revocation or RemoteRevocation.FAILED
+        outcome = (
+            await provider.revoke(tokens)
+            if provider is not None and provider.capabilities.revoke
+            else RemoteRevocation.UNSUPPORTED
+        )
+        await self._records.finish_revocation(connection_id, outcome, now=self._clock.now())
+        return outcome
 
     def _usable(self, stored: StoredConnection, provider: ExternalProvider) -> TokenSet:
         if stored.connection.state is ExternalConnectionState.NEEDS_RECONNECT:
