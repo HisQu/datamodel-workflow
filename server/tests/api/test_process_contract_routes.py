@@ -97,7 +97,7 @@ def _list_steps(client: TestClient) -> None:
             "item_kind": None,
         }
     ]
-    assert at(library_step, "outputs") == [{"name": "comment", "kind": "text"}]
+    assert at(library_step, "outputs") == [{"name": "comment", "kind": "text", "item_kinds": []}]
     filtered = client.get(
         f"/api/projects/{project_id}/content/steps", params={"query": "our"}, headers=reader
     )
