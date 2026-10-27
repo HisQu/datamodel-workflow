@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { classNames } from "../../../ui/styles/classNames";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { glowsFor, useConnectorSetup } from "./useConnectorSetup";
+import { glowsFor, GUIDE_STARTS_AT_ONCE, useConnectorSetup } from "./useConnectorSetup";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /**
@@ -25,7 +25,7 @@ export default function ConnectorSetupButton({ className }: { className?: string
           <p>{t("connectors.setup.button.cloudNeedsPermission")}</p>
         </StatusMessage>
       )}
-      <ButtonLink to={appPaths.connectorSetup()} className={glowsFor(state.value) ? "app-connector-glow" : undefined}>
+      <ButtonLink to={appPaths.connectorSetup()} state={GUIDE_STARTS_AT_ONCE} className={glowsFor(state.value) ? "app-connector-glow" : undefined}>
         {t("connectors.setup.button.label")}
       </ButtonLink>
     </div>

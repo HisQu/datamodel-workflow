@@ -792,6 +792,58 @@ deleted with it; the Python runtime names it in `TMP`, `TEMP` and `TMPDIR`, sinc
 environment names no temporary folder and libraries need one (RGC-28). Not built yet: a size bound with eviction (W2-2), and a store shared
 across PCs (Q-83).
 
+## As built: agents connected from the PC's own page (2026-10-27, F49)
+
+Johannes (F49, F47): one card per provider, as T3 Code shows them, and no console for the
+user: an agent is connected on its card, never by editing `connector.toml`.
+
+- **Built-in agents.** Claude Code, Codex and OpenCode are on without any configuration
+  (`src/config/agentCatalogue.ts`, the one list of agents DMW knows). Each uses the dedicated
+  profile, so no DMW turn runs on the person's own login until they sign the agent in for
+  DMW. A table in `connector.toml` changes only the keys it sets; one with its own `adapter`
+  or `command` replaces the built-in agent; `enabled = false` turns an agent off, and the
+  loader drops it, so nothing else in the connector sees it. This replaces CN-3's "agents are
+  what connector.toml lists".
+- **OpenCode** runs through its own ACP mode (`opencode acp`), installed by the user.
+  Checked on 27 Oct with OpenCode 1.19.4: `initialize`, a session and one turn on its free
+  default model, without an account. Its dedicated profile points `XDG_DATA_HOME` (login and
+  sessions) at DMW's folder and switches off its Claude Code compatibility, external skills,
+  project configuration and self-update; without those switches it loaded the person's own
+  skills from their home folder. **Open point:** its global configuration
+  (`~/.config/opencode`) still loads.
+- **One writer** (`src/config/configurationWriter.ts`) changes `connector.toml`: pairing
+  adds its own `[[servers]]` (F57: no "add this by hand"), and turning an agent on or off sets
+  `enabled`. It edits only those lines, keeps the owner's comments and line ends, and writes
+  nothing that would not load: it checks that the edited file says what was asked, and leaves
+  a table it cannot change safely (a matching line inside a multi-line string, an inline
+  table) to the owner.
+- **Signing in** (`src/routes/acp/agentSignIn.ts`) uses what the agent announces in
+  `initialize` when the connector offers terminal login (ACP `auth.terminal`): the agent's own
+  login program (Claude Code's `auth login`, which signs in through the browser) or a login the
+  agent runs on `authenticate` (Codex's ChatGPT login). A method that takes a key is never
+  chosen (CN-9). A login ends when it is done, after 10 minutes, when the agent is turned
+  off or when the connector stops; its processes end with it. **Open (process-tree owner):** a
+  login in a terminal (`agents login`) on Linux or macOS stays in the terminal's process group
+  so it can read the keyboard, so ending it ends that program only, not helpers it started; the
+  page's background login and Windows end the whole tree. Before this, the connector did not offer terminal login, so `agents login`
+  found no method for either agent (inherited defect, fixed). The connector still never logs
+  in by itself: only the PC owner's click or command starts a login.
+- **The PC's own page** (TA-1's page, now "DMW on this PC") lists the agents with their
+  status, **Sign in** (in the background, no window; the status is checked again when the
+  login ends) and **Turn on** / **Turn off**. Like tool approvals, only the PC owner signed in
+  to the page can do this; the server and the web app never take part. Turning an agent on
+  or off writes `connector.toml` and applies at once: the running connector's configuration
+  takes the agent as the file now says, and the report follows. A session already open with
+  an agent turned off ends with its Thread. `dmw-connector agents list | enable | disable |
+  login` do the same in a terminal; a running connector applies those when it starts again.
+- **The web app** shows one card per agent and API route across the person's PCs, with its
+  best state; a card that is not ready links to each online PC's own page at `#agents`
+  (TA-4's link rules), named by PC when there are several, with the command as the
+  alternative. The address is that PC's loopback, so it opens only in a browser on that PC;
+  the web app cannot tell which PC the browser is on (TA-4's **Approve on this PC** has the
+  same limit). Agents turned off are not in the capability report, so the web shows no card
+  for them; the PC's own page lists them, and turns them on.
+
 ## As built: consent to each tool version
 
 Security review H-1 (2026-10-20): a project's curators reviewed a tool, but the person

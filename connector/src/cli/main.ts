@@ -26,8 +26,11 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
   dmw-connector run [--server <url>]                  serve turns until Ctrl+C
   dmw-connector status                                pairings, agents, routes, journal
   dmw-connector keys set <name> | list | remove <name>
-  dmw-connector agents login <agent> [--dmw-only]     the agent's own login; --dmw-only signs a
-                                                      user-profile agent in to DMW's own folder
+  dmw-connector agents list | enable <agent> | disable <agent>
+                                                      the agents this PC offers; Claude Code, Codex
+                                                      and OpenCode are on unless turned off
+  dmw-connector agents login <agent> [--dmw-only]     the agent's own login, in the browser; --dmw-only
+                                                      signs a user-profile agent in to DMW's own folder
   dmw-connector tools list | approve | page | forget <ref>
                                                       approve each tool version before it first runs here
   dmw-connector capabilities [list]                   what each route and model can do, with sources

@@ -1,0 +1,110 @@
+import fs from "node:fs";
+
+import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
+
+import { writeTextFileAtomically } from "../storage/atomicJsonFile.js";
+import { isBuiltInAgent } from "./agentCatalogue.js";
+import { ConfigurationError, parseConfiguration } from "./loadConfiguration.js";
+import { parseServerOrigin } from "./serverOrigin.js";
+
+export type ConfigurationChange = "changed" | "unchanged";
+
+/**
+ * The one writer of `connector.toml` (F49, F57): pairing adds its server, and the PC owner
+ * turns agents on and off, without editing the file by hand. It changes only the lines it
+ * owns, so the owner's comments and layout stay, and it writes nothing that would not load.
+ */
+export class ConfigurationWriter {
+  constructor(private readonly configurationFile: string) {}
+
+  /** Adds `[[servers]] origin = …` unless the file names that server already. */
+  addServer(serverUrl: string): ConfigurationChange {
+    const origin = parseServerOrigin(serverUrl);
+    const text = this.read();
+    const current = parseConfiguration(text, this.configurationFile);
+    if (current.servers.some((server) => parseServerOrigin(server.origin) === origin)) return "unchanged";
+    this.write(appendBlock(text, ["[[servers]]", stringifyToml({ origin }).trim()]));
+    return "changed";
+  }
+
+  /**
+   * Turns an agent on or off (`[agents.<id>] enabled`). A built-in agent needs no table to
+   * be on; any other agent must be in the file already.
+   */
+  setAgentEnabled(agentId: string, enabled: boolean): ConfigurationChange {
+    const text = this.read();
+    const ownTable = agentTableOf(text, this.configurationFile, agentId);
+    if (ownTable === undefined && !isBuiltInAgent(agentId)) {
+      throw new ConfigurationError(this.configurationFile, [`no agent named ${agentId}`]);
+    }
+    const isOn = ownTable?.["enabled"] !== false;
+    if (isOn === enabled) return "unchanged";
+    const edited = withEnabledLine(text, this.configurationFile, agentId, enabled, ownTable !== undefined);
+    // A line edit can miss: a matching line inside a multi-line string, a table written inline.
+    // Only a file that says what was asked is written; anything else is left to the owner.
+    if ((agentTableOf(edited, this.configurationFile, agentId)?.["enabled"] !== false) !== enabled) {
+      throw new ConfigurationError(this.configurationFile, [`agents.${agentId} is written in a way DMW cannot change safely; set enabled there by hand`]);
+    }
+    this.write(edited);
+    return "changed";
+  }
+
+  /** Every agent the file has a table for, turned off or not. */
+  configuredAgentIds(): string[] {
+    const text = this.read();
+    parseConfiguration(text, this.configurationFile);
+    return Object.keys((parseToml(text) as { agents?: Record<string, unknown> }).agents ?? {});
+  }
+
+  private read(): string {
+    return fs.existsSync(this.configurationFile) ? fs.readFileSync(this.configurationFile, "utf8") : "";
+  }
+
+  private write(text: string): void {
+    parseConfiguration(text, this.configurationFile);
+    writeTextFileAtomically(this.configurationFile, text);
+  }
+}
+
+/** The agent's own table as the file writes it, or `undefined` without one. */
+function agentTableOf(text: string, configurationFile: string, agentId: string): Record<string, unknown> | undefined {
+  // Validates the whole file first: a broken file is reported, never edited.
+  parseConfiguration(text, configurationFile);
+  const agents = (parseToml(text) as { agents?: Record<string, Record<string, unknown> | undefined> }).agents;
+  return agents?.[agentId];
+}
+
+function lineBreakOf(text: string): string {
+  return text.includes("\r\n") ? "\r\n" : "\n";
+}
+
+function appendBlock(text: string, lines: readonly string[]): string {
+  const lineBreak = lineBreakOf(text);
+  const separator = text === "" ? "" : text.endsWith(lineBreak) ? lineBreak : `${lineBreak}${lineBreak}`;
+  return `${text}${separator}${lines.join(lineBreak)}${lineBreak}`;
+}
+
+const tableHeader = /^\s*\[\s*[^\]]/;
+
+function isHeaderOf(line: string, agentId: string): boolean {
+  const match = /^\s*\[\s*agents\s*\.\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_-]+))\s*\]\s*(?:#.*)?$/.exec(line);
+  return match !== null && (match[1] ?? match[2] ?? match[3]) === agentId;
+}
+
+/** Sets `enabled` in the agent's `[agents.<id>]` table, adding the table at the end if it has none. */
+function withEnabledLine(text: string, configurationFile: string, agentId: string, enabled: boolean, hasTable: boolean): string {
+  const setting = `enabled = ${String(enabled)}`;
+  if (!hasTable) return appendBlock(text, [`[agents.${agentId}]`, setting]);
+  const lineBreak = lineBreakOf(text);
+  const lines = text.split(/\r?\n/);
+  const header = lines.findIndex((line) => isHeaderOf(line, agentId));
+  if (header === -1) {
+    throw new ConfigurationError(configurationFile, [`agents.${agentId} is not written as its own [agents.${agentId}] table; set enabled there by hand`]);
+  }
+  let end = lines.findIndex((line, index) => index > header && tableHeader.test(line));
+  if (end === -1) end = lines.length;
+  const existing = lines.findIndex((line, index) => index > header && index < end && /^\s*enabled\s*=/.test(line));
+  if (existing === -1) lines.splice(header + 1, 0, setting);
+  else lines[existing] = `${/^\s*/.exec(lines[existing] ?? "")?.[0] ?? ""}${setting}`;
+  return lines.join(lineBreak);
+}

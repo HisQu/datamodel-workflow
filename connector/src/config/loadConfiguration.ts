@@ -5,6 +5,7 @@ import { parse as parseToml } from "smol-toml";
 import { agentEnvironmentNameProblem } from "./agentEnvironmentPolicy.js";
 import { connectorConfigurationSchema } from "./generated/connectorConfigurationSchema.js";
 import { createJsonSchemaValidator } from "../jsonSchema/jsonSchemaValidator.js";
+import { withBuiltInAgents } from "./agentCatalogue.js";
 import { defaultPermissionProfile, defaultPermissionProfileName } from "./builtInProfiles.js";
 import type { ConnectorConfiguration } from "./generated/connectorConfiguration.js";
 import { parseServerOrigin, ServerOriginError } from "./serverOrigin.js";
@@ -37,7 +38,7 @@ export function parseConfiguration(tomlText: string, configurationFile: string):
   } catch (error) {
     throw new ConfigurationError(configurationFile, [`not valid TOML: ${(error as Error).message}`]);
   }
-  const checked = configurationValidator.check(raw);
+  const checked = configurationValidator.check(withDefaults(raw));
   if (!checked.valid) {
     throw new ConfigurationError(
       configurationFile,
@@ -46,9 +47,18 @@ export function parseConfiguration(tomlText: string, configurationFile: string):
   }
   const configuration = checked.value;
   configuration.permission_profiles[defaultPermissionProfileName] ??= { ...defaultPermissionProfile };
+  // An agent turned off is not there for anything else in the connector.
+  configuration.agents = Object.fromEntries(Object.entries(configuration.agents).filter(([, agent]) => agent?.enabled !== false));
   const problems = crossReferenceProblems(configuration);
   if (problems.length > 0) throw new ConfigurationError(configurationFile, problems);
   return configuration;
+}
+
+/** The parsed file with the built-in agents added (F49); anything that is not a table is left to the validator. */
+function withDefaults(raw: unknown): unknown {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const table = raw as Record<string, unknown>;
+  return { ...table, agents: withBuiltInAgents(table["agents"]) };
 }
 
 function crossReferenceProblems(configuration: ConnectorConfiguration): string[] {

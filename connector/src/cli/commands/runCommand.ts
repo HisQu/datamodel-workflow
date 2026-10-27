@@ -28,6 +28,7 @@ export async function runCommand(flags: CommonFlags): Promise<number> {
   const reason = await runConnector(
     {
       configuration: context.configuration,
+      configurationFile: context.paths.configurationFile,
       origin: server.origin,
       pairing,
       dataDirectory: context.paths.dataDirectory,

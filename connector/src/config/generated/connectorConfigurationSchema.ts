@@ -25,6 +25,11 @@ export const connectorConfigurationSchema: object = {
           "minItems": 1,
           "type": "array"
         },
+        "enabled": {
+          "default": true,
+          "description": "Off: the connector neither probes nor reports this agent, and runs no turn with it. Built-in agents are on unless turned off (F49).",
+          "type": "boolean"
+        },
         "env": {
           "additionalProperties": {"type": "string"},
           "description": "Explicit non-secret environment values for this agent. Override passthrough; dedicated profile isolation wins.",

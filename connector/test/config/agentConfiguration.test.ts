@@ -1,0 +1,83 @@
+import fs from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { claudeAdapter } from "../../src/config/agentCatalogue.js";
+import { ConfigurationWriter } from "../../src/config/configurationWriter.js";
+import { ConfigurationError, loadConfiguration, parseConfiguration } from "../../src/config/loadConfiguration.js";
+import { temporaryDirectory } from "../support/fixtures.js";
+
+describe("the agents a connector offers without configuration (F49)", () => {
+  it("are Claude Code, Codex and OpenCode, each with DMW's own profile", () => {
+    const { agents } = parseConfiguration("", "empty.toml");
+    expect(Object.keys(agents).sort()).toEqual(["claude-code", "codex", "opencode"]);
+    expect(Object.values(agents).map((agent) => agent?.profile)).toEqual(["dedicated", "dedicated", "dedicated"]);
+    expect(agents["opencode"]?.command).toEqual(["opencode", "acp"]);
+  });
+
+  it("take the owner's changes, are replaced by a table with its own program, and can be turned off", () => {
+    const { agents } = parseConfiguration(
+      `[agents.codex]\nprofile = "user"\n\n[agents.claude-code]\ncommand = ["my-claude-acp"]\nprofile = "user"\n\n[agents.opencode]\nenabled = false\n`,
+      "owner.toml",
+    );
+    expect(agents["codex"]).toMatchObject({ adapter: "@agentclientprotocol/codex-acp", profile: "user", profile_environment_variable: "CODEX_HOME" });
+    expect(agents["claude-code"]?.adapter).toBeUndefined();
+    expect(agents["claude-code"]?.command).toEqual(["my-claude-acp"]);
+    expect(agents["opencode"]).toBeUndefined();
+  });
+});
+
+describe("the one writer of connector.toml (F49, F57)", () => {
+  function fileWith(text: string | null): string {
+    const file = path.join(temporaryDirectory("configuration-writer"), "connector.toml");
+    if (text !== null) fs.writeFileSync(file, text, "utf8");
+    return file;
+  }
+
+  it("adds the paired server once, keeping the owner's comments", () => {
+    const file = fileWith("# my notes\n[limits]\nmaximum_concurrent_turns = 2 # two at most\n");
+    const writer = new ConfigurationWriter(file);
+    expect(writer.addServer("http://localhost:5173/")).toBe("changed");
+    expect(writer.addServer("http://localhost:5173")).toBe("unchanged");
+    const text = fs.readFileSync(file, "utf8");
+    expect(text).toContain("# my notes");
+    expect(text).toContain("# two at most");
+    expect(loadConfiguration(file).servers.map((server) => server.origin)).toEqual(["http://localhost:5173"]);
+  });
+
+  it("creates the file for the first server", () => {
+    const file = fileWith(null);
+    new ConfigurationWriter(file).addServer("https://dmw.example.invalid");
+    expect(loadConfiguration(file).servers).toHaveLength(1);
+  });
+
+  it("turns a built-in agent off and on again, in its own table, keeping Windows line ends", () => {
+    const file = fileWith(`[agents.codex]\r\nprofile = "user" # mine\r\n\r\n[limits]\r\nmaximum_concurrent_turns = 1\r\n`);
+    const writer = new ConfigurationWriter(file);
+    expect(writer.setAgentEnabled("codex", false)).toBe("changed");
+    expect(writer.setAgentEnabled("claude-code", false)).toBe("changed");
+    expect(Object.keys(loadConfiguration(file).agents)).toEqual(["opencode"]);
+    expect(writer.setAgentEnabled("codex", true)).toBe("changed");
+    expect(writer.setAgentEnabled("codex", true)).toBe("unchanged");
+    const text = fs.readFileSync(file, "utf8");
+    expect(text).not.toMatch(/[^\r]\n/);
+    expect(text).toContain('profile = "user" # mine');
+    expect(loadConfiguration(file).agents["codex"]?.profile).toBe("user");
+  });
+
+  it("refuses an unknown agent and never edits a file that does not load", () => {
+    const writer = new ConfigurationWriter(fileWith(`[agents.mine]\nadapter = "${claudeAdapter}"\nprofile = "user"\n`));
+    expect(() => writer.setAgentEnabled("nobody", false)).toThrow(ConfigurationError);
+    expect(writer.setAgentEnabled("mine", false)).toBe("changed");
+
+    // A line that only looks like the setting, inside a multi-line string: refused, not half done.
+    const tricky = fileWith(`[agents.codex]\nlogin_hint = """\nenabled = true\n"""\nenabled = true\n`);
+    expect(() => new ConfigurationWriter(tricky).setAgentEnabled("codex", false)).toThrow(/by hand/);
+    expect(loadConfiguration(tricky).agents["codex"]).toBeDefined();
+
+    const broken = fileWith("[limits\n");
+    expect(() => new ConfigurationWriter(broken).addServer("http://localhost:5173")).toThrow(ConfigurationError);
+    expect(fs.readFileSync(broken, "utf8")).toBe("[limits\n");
+  });
+});

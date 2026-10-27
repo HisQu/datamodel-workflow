@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "description": "No web page runs in the tray app; the Rust side needs no capability.",
+  "identifier": "default",
+  "permissions": [],
+  "windows": []
+}

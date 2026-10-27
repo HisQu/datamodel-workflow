@@ -8,7 +8,7 @@ const pageHtml = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Tool approvals on this PC</title>
+<title>DMW on this PC</title>
 <link rel="stylesheet" href="/page.css">
 <script src="/page.js" defer></script>
 </head>

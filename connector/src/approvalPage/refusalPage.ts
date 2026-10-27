@@ -20,12 +20,12 @@ export function refusalPageHtml(problem: string, webAppOrigin: string, openBrows
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Tool approvals on this PC</title>
+<title>DMW on this PC</title>
 <link rel="stylesheet" href="/page.css">
 </head>
 <body>
 <main>
-<h1>Tool approvals on this PC</h1>
+<h1>DMW on this PC</h1>
 <p class="lock"><strong>This page did not open.</strong> ${escapeHtml(problem)}</p>
 <p>The connector shows this page only to you, on this PC. Open it in one of two ways:</p>
 <ul>

@@ -13,7 +13,7 @@ const templateFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 describe("the connector settings `just configure-local` writes", () => {
   it("are valid connector.toml with every agent and API route in scope", () => {
     const configuration = parseConfiguration(templateText(), templateFile);
-    expect(Object.keys(configuration.agents).sort()).toEqual(["claude-code", "codex", "gemini-cli"]);
+    expect(Object.keys(configuration.agents).sort()).toEqual(["claude-code", "codex", "gemini-cli", "opencode"]);
     expect(Object.keys(configuration.api_routes).sort()).toEqual(["anthropic", "gemini", "kisski", "openai"]);
     // One API kind per provider; GTA picks its newest native API (ADR-0020).
     const apis = Object.fromEntries(Object.entries(configuration.api_routes).map(([routeId, route]) => [routeId, route?.api]));
