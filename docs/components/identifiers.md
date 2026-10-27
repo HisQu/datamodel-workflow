@@ -160,10 +160,11 @@ Never use 301: caches keep it forever.
 ## Status
 
 - Built: the resolver at `/id` whatever the base; association and resolved IRIs from
-  `KnowledgeIris`; the `dmwp:` namespace and `dmw-process@1` (ADR-0021, GW-1).
+  `KnowledgeIris`; the `dmwp:` namespace and `dmw-process@2` (ADR-0021, GW-1).
 - Prepared, not opened: the w3id.org registration (`ids/hisqu/.htaccess` and `README.md`
   on a fork, checked with w3id's checker and its local Apache), and a branch of a fork of
-  `HisQu/hisqu.github.io` that publishes `dmw-process@1` under `public/dmw/`. The host is
+  `HisQu/hisqu.github.io` that publishes `dmw-process@1` under `public/dmw/`; release 2
+  (27 Oct, `owl:priorVersion` release 1) is to be published the same way. The host is
   chosen (ID-7); Johannes is the w3id maintainer (fork commit `b8411c1`).
   Next: the website PR; once it is live and serves `.ttl` as Turtle, the w3id PR.
 - Held: ID-6.

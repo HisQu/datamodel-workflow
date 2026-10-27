@@ -37,7 +37,7 @@ reuse first ([campaign](../demo/rg/campaign.md#task-0-teach-the-process-engineer
 | Term | Meaning |
 |---|---|
 | **Process item** | An item of kind `workflow`, `step`, `prompt`, `tool`, `skill`, `artifact`, `label_list`, `cookbook` or `bindings` (new, PG-5). |
-| **DMW process vocabulary** | The RDF vocabulary (`dmw-process@1`, prefix `dmwp:`) that names process item kinds and their relations (PG-1). |
+| **DMW process vocabulary** | The RDF vocabulary (`dmw-process@2`, prefix `dmwp:`) that names process item kinds and their relations (PG-1). |
 | **Process graph** | The RDF description of every process item at one content version, in that vocabulary. Derived, never stored as truth (PG-2). |
 | **Process shapes** | SHACL shapes items whose target is the process graph (PG-3). |
 | **Process competency question** | A competency question item whose SPARQL runs on the process graph (PG-4). |
@@ -59,7 +59,7 @@ flowchart LR
   end
   LV -.-> L
   subgraph G[Derived per content version]
-    PG[process graph<br/>dmw-process@1]
+    PG[process graph<br/>dmw-process@2]
   end
   P --> PG
   L --> PG
@@ -133,7 +133,7 @@ D-4, for exact copies) and `dmwp:curatedBy` (PG-8).
 
 **Source of truth: one file in the repository, not a versioned item.** The vocabulary is
 `server/src/dmw/content/process/graph/dmw-process.ttl`, with an `owl:versionIRI` per
-release (`dmw-process@1`). Reasons:
+release (`dmw-process@2`). Reasons:
 
 1. It describes the item formats the server parses (`dmw-step/2`, `dmw-tool/1` …). Those
    formats are code. A vocabulary term without parsing code behind it means nothing, so
@@ -487,7 +487,7 @@ shapes and questions; the `lifecycle` field; the second check request in D-13.
 
 ## Configuration
 
-`[content.process_graph]`: `vocabulary_version` (`dmw-process@1`),
+`[content.process_graph]`: `vocabulary_version` (`dmw-process@2`),
 `maximum_description_characters` (200). Process checks use `[data.checks]` limits.
 
 ## Testing

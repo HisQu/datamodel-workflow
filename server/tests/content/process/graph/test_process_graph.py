@@ -366,7 +366,7 @@ def test_every_written_term_is_declared_and_every_declared_term_is_written() -> 
 @pytest.mark.asyncio
 async def test_the_graph_conforms_to_the_vocabulary_shapes(settings: DmwSettings) -> None:
     graph = _with_library()
-    vocabulary = RdfGraphSource(name="dmw-process@1", turtle=DMWP.turtle)
+    vocabulary = RdfGraphSource(name="dmw-process@2", turtle=DMWP.turtle)
     engine = build_check_engine(settings.data.checks)
     engine.start()
     try:
@@ -374,7 +374,7 @@ async def test_the_graph_conforms_to_the_vocabulary_shapes(settings: DmwSettings
             CheckRequest(
                 model=(vocabulary,),
                 data=(RdfGraphSource(name="process graph", turtle=graph),),
-                shapes_checks=(ShapesCheck("dmw-process@1", vocabulary, InferenceMode.NONE),),
+                shapes_checks=(ShapesCheck("dmw-process@2", vocabulary, InferenceMode.NONE),),
                 competency_question_checks=(),
                 run_consistency_checks=False,
             )

@@ -1,4 +1,4 @@
-"""The triples of one process item version in `dmw-process@1` (process-governance.md PG-1,
+"""The triples of one process item version in `dmw-process@2` (process-governance.md PG-1,
 PG-2). Pure: they depend only on the version (its reference and parsed content) and the IRI
 base, so they are cached per blob and a new commit rebuilds only changed items.
 

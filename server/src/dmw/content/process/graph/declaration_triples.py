@@ -1,4 +1,4 @@
-"""Declared inputs and outputs in `dmw-process@1` (ADR-0032 D6; built provisionally,
+"""Declared inputs and outputs in `dmw-process@2` (ADR-0032 D6; built provisionally,
 awaiting acceptance). Pure.
 
 A step or Workflow version `wfdesc:hasInput` each input and `wfdesc:hasOutput` each output.

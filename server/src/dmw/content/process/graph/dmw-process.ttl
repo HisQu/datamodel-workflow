@@ -1,4 +1,4 @@
-# The DMW process vocabulary, dmw-process@1 (process-governance.md PG-1, ADR-0021).
+# The DMW process vocabulary, dmw-process@2 (process-governance.md PG-1, ADR-0021).
 #
 # The single source of truth of the meta-model of DMW's process items. It changes in the
 # same commit as the item formats the server parses; `vocabulary.py` reads it and a test
@@ -19,12 +19,16 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix schema: <https://schema.org/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix wfdesc: <http://purl.org/wf4ever/wfdesc#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <https://w3id.org/hisqu/dmw/process> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/hisqu/dmw/process/1> ;
-    owl:versionInfo "dmw-process@1" ;
+    owl:versionIRI <https://w3id.org/hisqu/dmw/process/2> ;
+    owl:versionInfo "dmw-process@2" ;
+    owl:priorVersion <https://w3id.org/hisqu/dmw/process/1> ;
+    dcterms:modified "2026-10-27"^^xsd:date ;
+    skos:changeNote "Release 2: open data types under dmwp:Data, and declared inputs and outputs of steps and Workflows (ADR-0032)."@en ;
     rdfs:label "DMW process vocabulary" ;
     rdfs:comment "The kinds of DMW process items and their relations, aligned with PROV-O, P-Plan, wfdesc and schema.org." .
 
