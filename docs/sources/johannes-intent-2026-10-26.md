@@ -707,3 +707,10 @@ texts):
 > Yes as recommended and discussed
 >
 > Any other open questions i missed?
+
+
+## The help center (27 Oct, afternoon)
+
+On the "?" help and guide:
+
+> i noticed the ? trivia wiki kinda setup to be a bit lackluster, can you cehck to use an industry standard design and apply the same theming as we have across the main site and keep the spawn synced in theme and language setting to the main site and have it basically also open the profile menu and close that or pressing question mark again to get ack to the original site. Also have a user setting if help is opened in a new tabb and accept that by default
