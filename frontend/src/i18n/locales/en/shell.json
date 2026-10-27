@@ -21,7 +21,12 @@
     "close": "Close the page beside this one",
     "frameTitle": "Page beside the main page",
     "open": "Open a second page beside this one",
-    "question": {"hint": "Yes shows it beside this page; × opens it here instead.", "single": "No, open it here", "title": "Open in split view?", "yes": "Yes"},
+    "question": {
+      "hint": "Yes shows it beside this page; × opens it here instead.",
+      "single": "No, open it here",
+      "title": "Open in split view?",
+      "yes": "Yes"
+    },
     "resize": "Resize the two pages",
     "swap": "Swap the two pages",
     "toggle": "Page beside this one"
