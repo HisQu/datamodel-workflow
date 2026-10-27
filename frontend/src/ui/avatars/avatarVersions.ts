@@ -26,14 +26,17 @@ function ask(userId: string): void {
   if (known.has(userId)) {
     return;
   }
-  known.set(userId, { status: "loading" });
+  const loading: Known = { status: "loading" };
+  known.set(userId, loading);
+  // A change the person saved meanwhile is newer than this answer, so it wins.
+  const stillAsked = () => known.get(userId) === loading;
   readAvatarVersion(userId).then(
     (version) => {
-      settle(userId, version);
+      if (stillAsked()) settle(userId, version);
     },
     () => {
       // Shown as initials; a later avatar of this person asks again.
-      known.delete(userId);
+      if (stillAsked()) known.delete(userId);
     },
   );
 }

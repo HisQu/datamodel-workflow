@@ -57,4 +57,19 @@ describe("a person's avatar", () => {
     act(() => { rememberAvatarVersion("bo-2", null); });
     expect(host.querySelectorAll("img")).toHaveLength(0);
   });
+
+  it.each(["answers none", "fails"])("keeps a picture saved while an earlier read that %s was on its way", async (outcome) => {
+    let finish: (version: string | null) => void = () => undefined;
+    let fail: (error: Error) => void = () => undefined;
+    readAvatarVersion.mockReturnValueOnce(new Promise((resolve, reject) => { finish = resolve; fail = reject; }));
+    const userId = `cy-${outcome}`;
+    await show({ userId, name: "Cy Reader" });
+    act(() => { rememberAvatarVersion(userId, "saved"); });
+    await act(async () => {
+      if (outcome === "fails") fail(new Error("offline"));
+      else finish(null);
+      await Promise.resolve();
+    });
+    expect(host.querySelector("img")?.getAttribute("src")).toContain("version=saved");
+  });
 });
