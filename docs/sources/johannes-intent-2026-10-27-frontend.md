@@ -148,3 +148,43 @@ libraries"? I see two readings":
 > libraries as in tool libraries are thigns that i would attribute with workflows and threads, so in threads and prompts we need to be able to isnert them via some sort of `@Toolname` comment, and have then a preview with selectable tools based on the letters we already have written down, jsut liek other tools do it, industry standard (or we can write it out with like {{Toolname:propertya:propertyb:propertyc}} or somethign liek that, so for tool calls you might have to then add parameters like a function call right, so the properties give you that possibility, and i mean i am no expert here, but it shoudl just use exactly what is used to pass those to the parser that sits behind the prompt. Can you explain how that system works at the moment, i would assume we used some sort of industry standard system for tool calls and skill invokes in chats. For me these are kinda one and the same thing, where skills are just a special case of one type of tool: A macro for inserting markdown text with some parameters
 >
 > In the end we are not ourselves the model provider so there must be  system in palce that works with the existing models and a proper MCP server i suppsoe. Maybe explai nthat next. Becaue it might give us some better direction how to remove the useless Memory page and have a proper etup for things, because memories are also just skills really of a certain kind if i am not misaken?
+
+## Profile menu A, the split view, reviews and memories as Workflows, search, tool parameters (F14, F19 to F23)
+
+On option A for the profile menu:
+
+> Yes i agree with A
+
+With a screenshot of the split view, where the right pane has a second section bar:
+
+> I think the design for the two page view is inconsistent, i would like the threadbar to just stay on top, then though transform to two highlighted ones, its obvious which one is on which side, and the arrows button still works here to switch them, so that should be fine. Clicking on the threads bar then switches out the one where you were last active in, so that needs to be kinda a state i guess. If that's not intuitive maybe it could instead be you click a new thread and then it highlights the active ones blue and you click the one to replace that makes it also clear that you can do that without knowing another state of where you were active last.
+> -> decide on one design that you think makes more sense here
+
+On "Reviews today: it's more than the review inside a Thread … That's why it got its own
+page, like GitHub's "Pull requests" tab":
+
+> Yes threads are the inbox of what's waiting for you, and they get a 'sub inbox' of reviews that are needed for this review step. The step lives in the workflow anyways and is in the thread, so we can migrate that whole review preview to the thread. After all, a thread is a continuation of collapsible subpages of workflow steps right?
+
+On "Memories today: these are notes and exact Thread passages that people and agents kept":
+
+> Yes that makes sense, however i think we decided on this prior to Lords command which has shown us for the actual workflow its better to have a constant design. I would treat this as one type of process workflow that adds a memory, and can be attached to any step, any thread anywhere and be triggered by a memories skill, which both should be presupplied with the DMW. Then memories can be reviewed in a memory edit process where you have a thread and a process step for that. I think adding that vocabulary for those inherently needed processes in the DMW and making that part of the skills that come with the DMW uses the DMW methodology at its core and makes it more consistent with the design. Is it clear how i mean it? Else ask me again for details
+
+On "F20, several corpora: … You want to search within one corpus, and to switch corpora off":
+
+> I would rather have the ability to search through all corpora at once, or a selection of these, so this must live in the search tool, which i know was designed after the awesome committed search tool from the DMW branch that simeon seidel is doing (thout on github i think)
+> -> and that search tool also has the vector search addition right? I ll check on it soon, but ye we have so many things discussed i couldn't move further in the UI yet.
+
+On "None of them asks you to type parameters; the model fills them in. A tool that should run
+with fixed inputs and no model in between is what a Workflow's tool step is for":
+
+> Well but we might have thread steps that are simply only tool calls right, like fixed by the user symbolically full control, there we need the ability to have parametrization, those are not what the MCP server has but actual scrips and tools we created directly. And we can also pass tools to the agent. So we need to make a differentiation between a prompt and a tool, and if the tool call we pass to an agent has fixed params by the user or is defined by the agent how to use
+
+On "Reviews become an inbox icon in the top bar … Each review then opens where its change
+came from":
+
+> I am unsure, if tthat conflicts with them being part of a workflow, so being living in a thread
+
+On "Memories become a tab in the Threads sidebar … In the chat box, `@` would then suggest
+memories, skills, tools and documents alongside people":
+
+> How owuld that look like and does that conflict with the intent i just stated above?

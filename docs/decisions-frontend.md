@@ -442,6 +442,8 @@ Help stays left of the avatar; a lost connection stays visible on the bar. B add
 choice to the menu; C changes only the avatar. **Open:** his choice of A, B or C, at his next
 review.
 
+**Chosen (27 Oct).** Option A. [His words](sources/johannes-intent-2026-10-27-frontend.md#profile-menu-a-the-split-view-reviews-and-memories-as-workflows-search-tool-parameters-f14-f19-to-f23)
+
 **Passed on.** Yes, 27 Oct, night, for the morning demo.
 
 ## F15 · Adding members: one field with suggestions
@@ -544,6 +546,14 @@ those four. He suggests renaming Ontology to "Datamodel", a better fit for other
 [His words](sources/johannes-intent-2026-10-27-frontend.md#four-pages-several-corpora-tools-in-chats-and-prompts-memories-f19-to-f21)
 **Open:** where reviews and memories live inside the four pages; whether the rename is decided.
 
+**Reviews live in Threads (27 Oct).** Threads are the inbox of what waits for you. A review
+step lives in its Workflow and runs in its Thread, so the review view moves into the Thread,
+which gets a "sub-inbox" of the reviews its step needs. A Thread is one run of a Workflow,
+its entries grouped by step. This replaces the proposal of an inbox icon.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#profile-menu-a-the-split-view-reviews-and-memories-as-workflows-search-tool-parameters-f14-f19-to-f23)
+**Open:** change sets that no Thread makes today, from editing the Ontology or a Workflow
+directly; the proposal is that such an edit also opens a Thread with a review step.
+
 **Passed on.** No.
 
 ## F20 · Several corpora on the Documents page
@@ -555,6 +565,18 @@ through a single choice (`features/sources/sidebar/SourcesSidebar.tsx:25`, `Corp
 context of one corpus, and corpora can be deselected so the sidebar's preview and fetching
 leave them out. (His "libraries" meant corpora.)
 [His words](sources/johannes-intent-2026-10-27-frontend.md#four-pages-several-corpora-tools-in-chats-and-prompts-memories-f19-to-f21)
+
+**Changed (27 Oct).** Search runs over all corpora at once or a chosen selection, so it lives
+in the search tool, not in the sidebar's corpus choice.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#profile-menu-a-the-split-view-reviews-and-memories-as-workflows-search-tool-parameters-f14-f19-to-f23)
+**Correction to his assumption.** v2's corpus search was not modelled on the regest search of
+v1 PR #177 (`feature/onboarding-documentation`, the commits Simeon writes). v2 has a plain
+full-text search per corpus version: SQLite FTS5, every word must occur
+(`docs/components/content.md` D-16). #177's query syntax (phrases, `AND`/`OR`, fuzzy `~n`),
+its filter by annotation label and its ontology search are under "Consider later", with its
+parser tests as acceptance cases (`docs/carry-over/v1-branches.md:38`, `:66-68`). Vector
+search exists separately, for few-shot selection and equivalence checks
+(`docs/components/vector-search.md`, `HisQu/Embedding`), not in document search.
 
 **Passed on.** No.
 
@@ -584,6 +606,47 @@ setup.
   (`docs/components/processes.md:371`); the composer suggests no skills or tools.
 
 **Not decided yet:** the syntax and what an inserted tool or skill does.
+
+**Added (27 Oct).** Some Thread steps are only tool calls, fully controlled by the user, so
+they need parameters; these are DMW's own scripts and tools, not the MCP server's. Tools can
+also be passed to the agent. So DMW must tell a prompt from a tool, and, for a tool passed to
+the agent, whether the user fixed its parameters or the agent decides them.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#profile-menu-a-the-split-view-reviews-and-memories-as-workflows-search-tool-parameters-f14-f19-to-f23)
+**Today:** a tool step runs one tool version with `parameters` the Workflow author sets;
+omitted ones take the tool's defaults (`docs/components/processes.md:92-100`). For tools offered
+to an agent the agent chooses all arguments; fixing some of them in advance is not specified.
+
+**Passed on.** No.
+
+## F22 · Split view: one section bar on top (decided by delegation)
+
+**At stake.** In split view the right pane gets a second section bar under the top bar.
+
+**His direction (27 Oct).** One bar on top. In split view it highlights both open sections; it
+is clear which is on which side, and the swap button still works. He offered two ways to
+choose which pane a click replaces, and asked me to decide on one.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#profile-menu-a-the-split-view-reviews-and-memories-as-workflows-search-tool-parameters-f14-f19-to-f23)
+
+**Decided on his behalf (27 Oct): the pane you last used.** A click in the bar replaces the
+pane you last worked in, as VS Code's editor groups and the browsers' split views do. The
+active pane carries a clear outline, and in the bar its section is fully highlighted while
+the other pane's section is lightly highlighted, with a small left or right marker. Clicking
+inside a pane makes it active. No extra "pick a pane" click is needed.
+
+**Passed on.** No.
+
+## F23 · Memories are made and reviewed by Workflows that ship with DMW
+
+**His direction (27 Oct).** As Lords Command showed, one constant design is better. Adding a
+memory is a process Workflow that can be attached to any step or Thread and is triggered by
+a memories skill; both ship with DMW. Memories are reviewed in a memory-edit Thread with its
+own process step. The vocabulary for such built-in processes, and the skills that come with
+DMW, use DMW's own methodology at its core. No Memories page (F19).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#profile-menu-a-the-split-view-reviews-and-memories-as-workflows-search-tool-parameters-f14-f19-to-f23)
+**Evidence.** The DMW library already ships a Workflow "Clean up memories" with built-in
+tools (`server/seed/library/items/workflows/clean-up-memories.json`; `docs/components/memory.md`
+MEM-B5, built provisionally). Memories themselves are kept by the module
+`dmw.threads.memories` (memory.md).
 
 **Passed on.** No.
 
