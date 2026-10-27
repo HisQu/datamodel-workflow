@@ -78,7 +78,7 @@ Owner: DMW server.
       - **`domain/`** Knowledge data's typed domain values: extraction results and their curation, recorded facts, lineages, datasets and exports. Not the data model.
       - **`exporters/`** Forward export of dataset versions (K-7): the `DatasetExporter` port, with adapters for a directory of files and a SPARQL Graph Store endpoint.
       - **`graphs/`** The RDF graphs of knowledge data as pure functions of recorded facts: assertion, provenance, release and package graphs, and the IRIs DMW issues (K-3 to K-5, K-9, K-10).
-      - **`persistence/`** Knowledge data's app records in MongoDB: extraction results, datasets, dataset versions and exports, over the kernel's `DocumentCollection` port.
+      - **`persistence/`** Knowledge data's app records: their ports (`ports.py`) and their MongoDB adapters (`*_mongo.py`, assembled by `mongo.py`) over the kernel's `DocumentCollection` port.
       - **`researchspace/`** The installation's one ResearchSpace, published to per project (K-13, F5).
       - **`services/`** Use cases of knowledge data: recording and curating extraction results, datasets and their versions, exports, and read-only SPARQL queries (knowledge-data.md).
       - **`store/`** The knowledge store (K-6): the `KnowledgeGraphStore` port for extraction results' named graphs, and its adapter on pyoxigraph's on-disk store.

@@ -79,9 +79,6 @@ class MongoExtractionRecords:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def ensure_ready(self) -> None:
-        await self._collection.ensure_indexes(self.INDEXES)
-
     async def insert(self, record: ExtractionRecord) -> bool:
         """True if written; False if a result for the same output entry exists."""
         outcome = await self._collection.insert_one(_document(record).to_document())

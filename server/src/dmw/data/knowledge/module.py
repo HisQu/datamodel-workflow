@@ -5,10 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.data.knowledge.companion_admissions.repository import (
-    ADMISSIONS_COLLECTION,
-    AdmissionRepository,
-)
 from dmw.data.knowledge.companion_admissions.service import ConnectedApps
 from dmw.data.knowledge.domain.release_report_budget import ReportLimits
 from dmw.data.knowledge.domain.values import recorded_time
@@ -17,14 +13,11 @@ from dmw.data.knowledge.exporters.graph_store import GraphStoreExporter
 from dmw.data.knowledge.exporters.graph_store_client import GraphStoreClient
 from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
 from dmw.data.knowledge.graphs.mapping import load_provenance_mapping
+from dmw.data.knowledge.persistence.mongo import MongoKnowledgeRecords
 from dmw.data.knowledge.researchspace.compose_runtime import ComposeResearchSpaceRuntime
-from dmw.data.knowledge.researchspace.persistence import (
-    PUBLICATIONS_COLLECTION_NAME,
-    MongoPublications,
-)
 from dmw.data.knowledge.researchspace.service import ResearchSpaceParts, ResearchSpacePublishing
 from dmw.data.knowledge.researchspace.tool_configurator import ToolConfigurator
-from dmw.data.knowledge.services.context import KnowledgeContext, KnowledgePolicy, KnowledgeRecords
+from dmw.data.knowledge.services.context import KnowledgeContext, KnowledgePolicy
 from dmw.data.knowledge.services.datasets import Datasets
 from dmw.data.knowledge.services.exports import Exports
 from dmw.data.knowledge.services.extractions import Extractions
@@ -41,6 +34,7 @@ if TYPE_CHECKING:
 
     from dmw.data.knowledge.exporters.ports import DatasetExporter
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
+    from dmw.data.knowledge.persistence.ports import KnowledgeRecords
     from dmw.data.knowledge.researchspace.ports import (
         ResearchSpaceConfigurator,
         ResearchSpaceRuntime,
@@ -73,7 +67,6 @@ class KnowledgeData:
         await self.records.ensure_ready()
         await self.connected_apps.recover()
         await self.exports.recover()
-        await self.researchspace.ensure_ready()
         await self.researchspace.recover()
 
 
@@ -90,7 +83,7 @@ def build_knowledge_data(
     knowledge = settings.knowledge
     mapping = load_provenance_mapping(knowledge.provenance_mapping_file)
     iris = KnowledgeIris(settings.identifiers.iri_base)
-    records = KnowledgeRecords.on(connection)
+    records = MongoKnowledgeRecords(connection)
     store = OxigraphKnowledgeStore(store_directory)
     context = KnowledgeContext(
         records=records,
@@ -142,9 +135,6 @@ def build_knowledge_data(
             settings=researchspace,
             configurator=configurator,
             runtime=runtime,
-            publications=MongoPublications(
-                connection.document_collection(PUBLICATIONS_COLLECTION_NAME)
-            ),
         ),
     )
     return KnowledgeData(
@@ -153,11 +143,7 @@ def build_knowledge_data(
         releases=Releases(datasets, researchspace_publishing),
         exports=exports,
         researchspace=researchspace_publishing,
-        connected_apps=ConnectedApps(
-            context,
-            datasets,
-            AdmissionRepository(connection.document_collection(ADMISSIONS_COLLECTION)),
-        ),
+        connected_apps=ConnectedApps(context, datasets),
         queries=KnowledgeQueries(context, extractions),
         iris=iris,
         mapping=mapping,

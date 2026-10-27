@@ -16,9 +16,9 @@ from dmw.data.knowledge.companion_admissions.models import (
     ProposalForm,
     SubmittedBy,
     payload_digest,
+    same_capture,
     updates_digest,
 )
-from dmw.data.knowledge.companion_admissions.repository import AdmissionRepository, same_capture
 from dmw.data.knowledge.companion_admissions.translation import (
     classify,
     corrected_statements,
@@ -52,17 +52,16 @@ class ConnectedApps:
         self,
         context: KnowledgeContext,
         datasets: Datasets,
-        records: AdmissionRepository,
         *,
         generator_version: str | None = None,
     ) -> None:
         self._context = context
         self._datasets = datasets
-        self._records = records
+        self._records = context.records.admissions
         self._generator_version = generator_version
 
     async def recover(self) -> None:
-        await self._records.ensure_ready()
+        await self._context.records.ensure_ready()
 
     async def publication_of(self, marker_graph: str) -> tuple[ProjectId, DatasetId, int]:
         """Resolve this installation's immutable publication before membership checks."""
@@ -190,7 +189,7 @@ class ConnectedApps:
             mapping_version=release.mapping.mapping_version,
             generator_version=self._generator_version,
         )
-        return await self._records.insert(
+        stored = await self._records.insert(
             Admission(
                 proposal=proposal,
                 modelling_client_key=(
@@ -198,6 +197,7 @@ class ConnectedApps:
                 ),
             )
         )
+        return same_capture(stored, digest)
 
     async def pending_deliveries(self) -> tuple[Admission, ...]:
         return await self._records.pending()
@@ -219,15 +219,19 @@ class ConnectedApps:
         if admission.state is AdmissionState.DELIVERED and admission.answer_ref == str(answer_ref):
             return admission
         self._require_route(admission, "instance_correction")
+        event = AdmissionEvent.DELIVER
         return await self._records.transition(
-            admission, AdmissionEvent.DELIVER, answer_ref=str(answer_ref)
+            admission, event, admission.after(event, answer_ref=str(answer_ref))
         )
 
     async def mark_delivery_failed(self, app_id: str, capture_id: str, reason: str) -> Admission:
         admission = await self.admission(app_id, capture_id)
         if admission.state is AdmissionState.DELIVERY_FAILED:
             return admission
-        return await self._records.transition(admission, AdmissionEvent.FAIL, failure=reason)
+        event = AdmissionEvent.FAIL
+        return await self._records.transition(
+            admission, event, admission.after(event, failure=reason)
+        )
 
     async def mark_modelling_opening(
         self, app_id: str, capture_id: str, entry_ref: ThreadEntryRef
@@ -235,8 +239,9 @@ class ConnectedApps:
         """Record the origin before calling B with the admission's durable key (CP-12.5)."""
         admission = await self.admission(app_id, capture_id)
         self._require_route(admission, "modelling")
+        event = AdmissionEvent.OPEN_MODELLING
         return await self._records.transition(
-            admission, AdmissionEvent.OPEN_MODELLING, modelling_entry_ref=str(entry_ref)
+            admission, event, admission.after(event, modelling_entry_ref=str(entry_ref))
         )
 
     async def mark_routed_to_modelling(
@@ -248,8 +253,9 @@ class ConnectedApps:
             change_set_id
         ):
             return admission
+        event = AdmissionEvent.ROUTE_TO_MODELLING
         return await self._records.transition(
-            admission, AdmissionEvent.ROUTE_TO_MODELLING, change_set_id=str(change_set_id)
+            admission, event, admission.after(event, change_set_id=str(change_set_id))
         )
 
     @staticmethod
