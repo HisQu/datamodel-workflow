@@ -8,8 +8,21 @@ export interface AgentPageEntry {
   readonly detail: string | null;
   /** Its login is open in the browser. */
   readonly signing_in: boolean;
-  /** How to install or sign it in where DMW can't, such as OpenCode's own install. */
+  /** How to sign it in where DMW can't, as configured. */
   readonly hint: string | null;
+  /** The agent program's version, as it printed it (O-3); `null` when unknown. */
+  readonly version: string | null;
+  /** The one line about the program when it is missing, and its install page (O-3). */
+  readonly program_line: string | null;
+  readonly install_url: string | null;
+  /** Whether it can run DMW turns, as discovered (provider-updates report §4); `null` when not installed or off. */
+  readonly compatibility: "compatible" | "incompatible" | "unknown" | null;
+  readonly compatibility_detail: string | null;
+  /** The executable that runs: its real path, and who updates it; `null` when none was found. */
+  readonly program_path: string | null;
+  readonly ownership: "user" | "managed" | null;
+  /** The ACP adapter, as `package version`. */
+  readonly adapter: string | null;
 }
 
 /**
@@ -23,15 +36,19 @@ export interface AgentControl {
   signIn(agentId: string): boolean;
   /** Writes the change to connector.toml; whether that agent exists. */
   setEnabled(agentId: string, enabled: boolean): boolean;
+  /** "Check again" (O-3): looks for every agent's program again and probes it, in the background. */
+  checkAgain(): void;
 }
 
 export type AgentPageAction =
+  | { readonly kind: "agents_check" }
   | { readonly kind: "agent_sign_in"; readonly agent_id: string }
   | { readonly kind: "agent_enabled"; readonly agent_id: string; readonly enabled: boolean };
 
 /** Parses a write to the agent part of the page; `null` if it is not one. */
 export function agentPageActionOf(path: string, body: unknown): AgentPageAction | null {
   if (body === null || typeof body !== "object") return null;
+  if (path === "/api/agents/check") return { kind: "agents_check" };
   const fields = body as Record<string, unknown>;
   const agentId = fields["agent_id"];
   if (typeof agentId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(agentId)) return null;
@@ -41,5 +58,13 @@ export function agentPageActionOf(path: string, body: unknown): AgentPageAction 
 }
 
 export function applyAgentPageAction(control: AgentControl, action: AgentPageAction): boolean {
-  return action.kind === "agent_sign_in" ? control.signIn(action.agent_id) : control.setEnabled(action.agent_id, action.enabled);
+  switch (action.kind) {
+    case "agents_check":
+      control.checkAgain();
+      return true;
+    case "agent_sign_in":
+      return control.signIn(action.agent_id);
+    case "agent_enabled":
+      return control.setEnabled(action.agent_id, action.enabled);
+  }
 }

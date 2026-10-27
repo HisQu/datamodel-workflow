@@ -1,0 +1,122 @@
+import { parseArgs } from "node:util";
+
+import { ConfigurationError } from "../config/loadConfiguration.js";
+import { ServerOriginError } from "../config/serverOrigin.js";
+import { runStdioBridge } from "../mcp/stdioBridge.js";
+import { PairingRequestError } from "../pairing/deviceAuthorizationClient.js";
+import { ConnectorAlreadyRunningError } from "../runtime/processLock.js";
+import { SecretStoreUnavailableError } from "../secrets/secretStore.js";
+import { UsageError } from "./commandContext.js";
+import { agentsCommand } from "./commands/agentsCommand.js";
+import { capabilitiesCommand } from "./commands/capabilitiesCommand.js";
+import { forgetCommand } from "./commands/forgetCommand.js";
+import { keysCommand } from "./commands/keysCommand.js";
+import { pairCommand } from "./commands/pairCommand.js";
+import { runCommand } from "./commands/runCommand.js";
+import { statusCommand } from "./commands/statusCommand.js";
+import { toolsCommand } from "./commands/toolsCommand.js";
+import { NoTerminalError, printError, printLine } from "./terminal.js";
+
+const help = `dmw-connector: runs DMW turns on this PC through your agents or API keys.
+
+  dmw-connector pair <server-url> [--label <name>] [--no-browser]
+                                                      pair this PC with a DMW server; --no-browser
+                                                      only prints the consent page's link
+  dmw-connector run [--server <url>] [--tray]         serve turns until Ctrl+C; --tray: started by the
+                                                      DMW Connector app, status on stdout, requests on stdin
+  dmw-connector status                                pairings, agents, routes, journal
+  dmw-connector keys set <name> | list | remove <name>
+  dmw-connector agents list | enable <agent> | disable <agent>
+                                                      the agents this PC offers; Claude Code, Codex
+                                                      and OpenCode are on unless turned off
+  dmw-connector agents login <agent> [--dmw-only]     the agent's own login, in the browser; --dmw-only
+                                                      signs a user-profile agent in to DMW's own folder
+  dmw-connector tools list | approve | page | forget <ref>
+                                                      approve each tool version before it first runs here
+  dmw-connector capabilities [list]                   what each route and model can do, with sources
+  dmw-connector capabilities probe <route> [model]    test one route; an API model costs one small request
+  dmw-connector forget [--server <url>]               delete this PC's key for a server
+
+  --config <file>   another connector.toml`;
+
+/** Errors a user can act on are shown plainly; anything else is a defect. */
+const expectedErrors = [
+  UsageError,
+  ConfigurationError,
+  ServerOriginError,
+  PairingRequestError,
+  ConnectorAlreadyRunningError,
+  SecretStoreUnavailableError,
+  NoTerminalError,
+];
+
+async function main(argv: readonly string[]): Promise<number> {
+  const [command, ...rest] = argv;
+  if (command === "mcp-bridge") return await mcpBridge();
+  const { values, positionals } = parseArgs({
+    args: [...rest],
+    allowPositionals: true,
+    options: {
+      config: { type: "string" },
+      server: { type: "string" },
+      label: { type: "string" },
+      "no-browser": { type: "boolean" },
+      "dmw-only": { type: "boolean" },
+      tray: { type: "boolean" },
+      help: { type: "boolean", short: "h" },
+    },
+  });
+  const flags = { config: values.config, server: values.server };
+  switch (command) {
+    case "pair":
+      return await pairCommand(positionals[0], { ...flags, label: values.label, noBrowser: values["no-browser"] });
+    case "run":
+      return await runCommand({ ...flags, tray: values.tray });
+    case "status":
+      return await statusCommand(flags);
+    case "keys":
+      return await keysCommand(positionals[0], positionals[1], flags);
+    case "agents":
+      return await agentsCommand(positionals[0], positionals[1], { ...flags, dmwOnly: values["dmw-only"] === true });
+    case "tools":
+      return await toolsCommand(positionals[0], positionals[1], flags);
+    case "capabilities":
+      return await capabilitiesCommand(positionals, flags);
+    case "forget":
+      return await forgetCommand(flags);
+    case undefined:
+    case "help":
+      printLine(help);
+      return 0;
+    default:
+      throw new UsageError(`Unknown command ${command}.\n\n${help}`);
+  }
+}
+
+/** The stdio form of DMW's MCP server, started by an agent (CN-7). */
+async function mcpBridge(): Promise<number> {
+  const endpointUrl = process.env["DMW_MCP_URL"];
+  const token = process.env["DMW_MCP_TOKEN"];
+  if (endpointUrl === undefined || token === undefined) {
+    printError("mcp-bridge needs DMW_MCP_URL and DMW_MCP_TOKEN.");
+    return 2;
+  }
+  await runStdioBridge({ endpointUrl, token, input: process.stdin, output: process.stdout });
+  return 0;
+}
+
+/** Runs one command line and sets the process's exit code; the entry is `main.ts`. */
+export function runCommandLine(argv: readonly string[]): Promise<void> {
+  return main(argv).then(
+    (exitCode) => { process.exitCode = exitCode; },
+    (error: unknown) => {
+      if (expectedErrors.some((errorType) => error instanceof errorType)) {
+        printError((error as Error).message);
+        process.exitCode = 2;
+        return;
+      }
+      printError(`Unexpected error: ${error instanceof Error ? error.name : "unknown"}. See the connector log.`);
+      process.exitCode = 70;
+    },
+  );
+}

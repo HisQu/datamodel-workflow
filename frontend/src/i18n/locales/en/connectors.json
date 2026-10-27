@@ -11,6 +11,17 @@
     "platform": "System",
     "version": "Connector version"
   },
+  "download": {
+    "button": "Download DMW Connector {{version}} for {{system}} ({{size}} MB)",
+    "connect": "Connect this PC",
+    "connectHint": "After installing: the DMW Connector app asks you to confirm this server, then you approve it here. Nothing happens? Install the app first.",
+    "linuxNote": "After downloading, allow the file to run as a program.",
+    "macNote": "Not signed by Apple: macOS blocks it the first time. Open System Settings › Privacy & Security and choose Open Anyway.",
+    "none": "This server offers no connector download yet. Ask your administrator, or build the connector from the DMW repository: in its connector folder, run npm ci, npm run build and npm link (Node.js 24 LTS). Then the command dmw-connector works in a new terminal.",
+    "noneForSystem": "There is no installer for this system yet. Use the command below in a terminal.",
+    "otherSystems": "Other systems:",
+    "windowsNote": "Not signed yet: Windows says “Windows protected your PC”. Choose More info, then Run anyway. It installs for you alone, without administrator rights."
+  },
   "explanation": {
     "keysStay": "Logins and API keys stay on that PC. They never reach the DMW server in readable form.",
     "limits": "What an agent may do on the PC, such as reading folders or running programs, is set in the connector's configuration on that PC.",
@@ -108,7 +119,6 @@
   "providers": {
     "addKey": "Add its key in a terminal on the PC:",
     "connect": "Set up on this PC",
-    "connectOn": "Set up on {{pc}}",
     "kinds": {"agent": "Agent", "api_key": "API key"},
     "models_one": "{{count}} LLM",
     "models_other": "{{count}} LLMs",
@@ -117,7 +127,6 @@
     "orInstall": "The PC's own page says how to install it.",
     "orTerminal": "Or in a terminal on the PC:",
     "signIn": "Sign in on this PC",
-    "signInOn": "Sign in on {{pc}}",
     "startConnector": "Start the connector on that PC.",
     "states": {
       "needs_key": "Key needed",
@@ -177,11 +186,7 @@
       "title": "This PC is ready"
     },
     "followCurrent": "Go to the current step",
-    "get": {
-      "node": "Install Node.js 24 LTS first.",
-      "title": "Get the connector",
-      "today": "The connector cannot be downloaded from here yet. Ask your administrator for it, or build it from the DMW repository: in its connector folder, run npm ci, npm run build and npm link. Then the command dmw-connector works in a new terminal."
-    },
+    "get": {"title": "Get the connector"},
     "later": "Do this later",
     "pair": {
       "body": "Run this in a terminal on this PC. It opens the pairing page with a code. Approve it there, then come back here.",

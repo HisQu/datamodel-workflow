@@ -140,6 +140,7 @@ Owner: Web app.
 
 Owner: Connector.
 
+- **`agentPrograms/`** The agent programs the person installs themselves (Claude Code, Codex, OpenCode; O-3): finding each, reading its version, and the one line shown when one is missing. Newer versions are never flagged; capabilities are discovered at run time. The one seam for how the connector gets an agent program.
 - **`approvalPage/`** The connector's local web page where the PC owner approves tool versions. It renders from the tool consent store.
 - **`capabilities/`** Finds what this PC can run (agents, API routes, GTA facts and the owner's overrides) and builds the capability report for the server.
 - **`childProcess/`** Starting, resolving and stopping operating-system child processes and their trees, on Windows and POSIX.
@@ -152,6 +153,7 @@ Owner: Connector.
 - **`jsonSchema/`** The one JSON Schema validator (Ajv), shared by configuration and protocol checks.
 - **`logging/`** The local structured log, with secrets and paths redacted.
 - **`mcp/`** The MCP client for DMW's tools (API-key routes), and the stdio bridge for agents without HTTP MCP.
+- **`packaged/`** The connector as one executable (F47, plan CI-4.1, CI-4.2): how it starts itself again for an adapter, a Node tool or the MCP bridge, and the files it carries inside (tool SDKs, the keyring add-on, the adapters). In development the same calls use the source tree.
 - **`pairing/`** The device-authorization flow (RFC 8628) that pairs this PC with a user account.
 - **`protocol/`** The connector protocol `dmw-connector/1`: generated wire types, the envelope, canonical JSON, identifiers, problems and frame checks.
 - **`routes/`** Runs one turn through a route: `acp/` for an agent the user is signed in to, `apiKey/` for an API key through GTA.
@@ -248,9 +250,9 @@ The connector's top-level folders under src/, highest layer first. A folder impo
 | 8 | `runtime/` |
 | 7 | `approvalPage/`, `capabilities/`, `turns/` |
 | 6 | `routes/` |
-| 5 | `gta/`, `hubClient/`, `pairing/` |
+| 5 | `gta/`, `hubClient/`, `pairing/`, `agentPrograms/` |
 | 4 | `tools/` |
-| 3 | `identity/`, `journal/`, `mcp/`, `workspaces/` |
+| 3 | `identity/`, `journal/`, `mcp/`, `workspaces/`, `packaged/` |
 | 2 | `config/`, `protocol/`, `secrets/` |
 | 1 | `childProcess/`, `jsonSchema/`, `logging/`, `stateMachine/`, `storage/`, `timing/` |
 

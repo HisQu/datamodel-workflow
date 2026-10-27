@@ -11,6 +11,17 @@
     "platform": "System",
     "version": "Connector-Version"
   },
+  "download": {
+    "button": "DMW Connector {{version}} für {{system}} herunterladen ({{size}} MB)",
+    "connect": "Diesen PC verbinden",
+    "connectHint": "Nach der Installation: Die App DMW Connector fragt, ob Sie diesen Server bestätigen, dann bestätigen Sie hier. Passiert nichts? Installieren Sie zuerst die App.",
+    "linuxNote": "Erlauben Sie nach dem Herunterladen, die Datei als Programm auszuführen.",
+    "macNote": "Nicht von Apple signiert: macOS blockiert ihn beim ersten Mal. Öffnen Sie Systemeinstellungen › Datenschutz & Sicherheit und wählen Sie Trotzdem öffnen.",
+    "none": "Dieser Server bietet noch keinen Connector zum Herunterladen an. Fragen Sie Ihre Administration danach, oder bauen Sie den Connector aus dem DMW-Repository: Führen Sie in dessen Ordner connector npm ci, npm run build und npm link aus (Node.js 24 LTS). Danach funktioniert der Befehl dmw-connector in einem neuen Terminal.",
+    "noneForSystem": "Für dieses System gibt es noch kein Installationsprogramm. Nutzen Sie den Befehl unten in einem Terminal.",
+    "otherSystems": "Andere Systeme:",
+    "windowsNote": "Noch nicht signiert: Windows meldet „Der Computer wurde durch Windows geschützt“. Wählen Sie Weitere Informationen, dann Trotzdem ausführen. Er wird nur für Sie installiert, ohne Administratorrechte."
+  },
   "explanation": {
     "keysStay": "Anmeldungen und API-Schlüssel bleiben auf diesem PC. Sie erreichen den DMW-Server nie in lesbarer Form.",
     "limits": "Was ein Agent auf dem PC darf, etwa Ordner lesen oder Programme ausführen, legt die Konfiguration des Connectors auf diesem PC fest.",
@@ -108,7 +119,6 @@
   "providers": {
     "addKey": "Hinterlegen Sie den Schlüssel in einem Terminal auf dem PC:",
     "connect": "Auf diesem PC einrichten",
-    "connectOn": "Auf {{pc}} einrichten",
     "kinds": {"agent": "Agent", "api_key": "API-Schlüssel"},
     "models_one": "{{count}} LLM",
     "models_other": "{{count}} LLMs",
@@ -117,7 +127,6 @@
     "orInstall": "Die Seite auf dem PC sagt, wie Sie ihn installieren.",
     "orTerminal": "Oder in einem Terminal auf dem PC:",
     "signIn": "Auf diesem PC anmelden",
-    "signInOn": "Auf {{pc}} anmelden",
     "startConnector": "Starten Sie den Connector auf diesem PC.",
     "states": {
       "needs_key": "Schlüssel nötig",
@@ -179,11 +188,7 @@
       "title": "Dieser PC ist bereit"
     },
     "followCurrent": "Zum aktuellen Schritt",
-    "get": {
-      "node": "Installieren Sie zuerst Node.js 24 LTS.",
-      "title": "Connector holen",
-      "today": "Den Connector kann man hier noch nicht herunterladen. Fragen Sie Ihre Administration danach, oder bauen Sie ihn aus dem DMW-Repository: Führen Sie in dessen Ordner connector npm ci, npm run build und npm link aus. Danach funktioniert der Befehl dmw-connector in einem neuen Terminal."
-    },
+    "get": {"title": "Connector holen"},
     "later": "Später erledigen",
     "pair": {
       "body": "Führen Sie das in einem Terminal auf diesem PC aus. Es öffnet die Kopplungsseite mit einem Code. Bestätigen Sie ihn dort und kommen Sie dann hierher zurück.",

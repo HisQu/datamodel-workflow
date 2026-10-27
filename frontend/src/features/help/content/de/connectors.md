@@ -6,16 +6,20 @@ DMW-Server.
 
 ## Installieren und koppeln {#pair}
 
-Installieren Sie den Connector einmal; Ihre Administration oder die Einrichtungshilfe hilft
-dabei. Beim Start zeigt er einen Code, und Ihr Browser öffnet eine Seite mit demselben Code.
-Prüfen Sie, dass beide Codes übereinstimmen, und wählen Sie **Kopplung bestätigen**.
+Auf der Seite **Connectors** führt Sie **Meinen PC einrichten** hindurch. Laden Sie dort die
+App **DMW Connector** für Ihr System herunter und installieren Sie sie; sie wird nur für Sie
+installiert, ohne Administratorrechte. Die App ist noch nicht signiert, daher warnt Windows
+oder macOS beim ersten Öffnen; die Seite sagt, was Sie wählen.
+
+Wählen Sie dann **Diesen PC verbinden**. Die App fragt, ob Sie diesen Server bestätigen, und
+Ihr Browser öffnet eine Seite, auf der Sie **Kopplung bestätigen** wählen.
 
 > [!WARNING/Nur den eigenen Code bestätigen]
 > Bestätigen Sie eine Kopplung nur, wenn Sie sie selbst auf Ihrem PC gestartet haben.
 > Sonst wählen Sie **Ablehnen**.
 
-Das ist einmal je PC nötig. Auf der Seite **Connectors** führt Sie **Meinen PC einrichten**
-hindurch, und jeder Agent hat eine Karte, die sagt, ob er bereit ist, und ihn verbindet.
+Das ist einmal je PC nötig. Danach hat jeder Agent auf der Seite **Connectors** eine Karte,
+die sagt, ob er bereit ist, und ihn verbindet.
 
 Was ein Connector tut:
 
@@ -29,6 +33,17 @@ Was ein Connector tut:
   diesem PC festgelegt, nie vom Server.
 - Sie können einen Connector jederzeit unter **Connectors** widerrufen. Er kann sich dann
   nicht mehr verbinden.
+
+## Die App auf Ihrem PC {#app}
+
+Die App läuft im Hintergrund. Ihr Symbol im Infobereich oder in der Menüleiste zeigt den
+Zustand des Connectors: grün, wenn er bereit ist, gelb, wenn er Sie braucht, rot nach einem
+Fehler, grau, wenn er aus ist. Ihr Menü zeigt den Zustand und führt zur Seite Ihres PCs und
+zur Freigabeseite für Werkzeuge.
+
+Ist eine neue Version da, lädt die App sie herunter und sagt es Ihnen. Sie wird installiert,
+wenn Sie im Menü **Install** wählen, sobald die laufenden Turns enden; ein Turn wird nie
+abgebrochen. **Check for updates now** sieht sofort nach.
 
 ## Ihre Connectors {#list}
 

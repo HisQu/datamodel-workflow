@@ -23497,6 +23497,186 @@
         "tags": ["connectors"]
       }
     },
+    "/api/connectors/releases/downloads": {
+      "get": {
+        "operationId": "downloads_api_connectors_releases_downloads_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Downloads Api Connectors Releases Downloads Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The offered release's installers per system",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/releases/files/{version}/{name}": {
+      "get": {
+        "operationId": "release_file_api_connectors_releases_files__version___name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {"title": "Version", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {"title": "Name", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "A release file: installer, update or SHA256SUMS",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/releases/latest.json": {
+      "get": {
+        "operationId": "latest_manifest_api_connectors_releases_latest_json_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "current",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Current"
+            }
+          },
+          {
+            "in": "query",
+            "name": "staged",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Staged"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The offered connector release's update manifest; 204 when nothing is newer",
+        "tags": ["connectors"]
+      }
+    },
+    "/api/connectors/releases/versions/{version}/latest.json": {
+      "get": {
+        "operationId": "version_manifest_api_connectors_releases_versions__version__latest_json_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {"title": "Version", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "One release's update manifest",
+        "tags": ["connectors"]
+      }
+    },
     "/api/connectors/server-address": {
       "get": {
         "operationId": "read_server_address_api_connectors_server_address_get",

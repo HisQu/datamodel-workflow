@@ -38,10 +38,8 @@ describe("one card per provider on the person's PCs (F49)", () => {
       ["agent:codex", "ready", 8, 2],
       ["api_key:openai", "needs_key", 0, 1],
     ]);
-    // Each online PC where it is not ready gets its own link, named by PC.
-    expect(cards[0]?.connectOn).toEqual([{ pcLabel: "fictional-one", url: `${PAGE}#agents` }, { pcLabel: "fictional-two", url: `${PAGE}#agents` }]);
-    expect(cards[1]?.connectOn).toEqual([]);
-    expect(cards[2]?.connectOn).toEqual([]);
+    // One link, which the PC the browser runs on answers (CI-4.8): no card has to name a PC.
+    expect(cards.map((card) => card.connectable)).toEqual([true, false, false]);
   });
 
   it("offers no PC page while the PC is offline, and leaves out server hosts and revoked PCs", () => {
@@ -50,6 +48,6 @@ describe("one card per provider on the person's PCs (F49)", () => {
       pc("server", { agents: [agent("server-only", "ready")] }, { hostedByServer: true }),
       pc("gone", { agents: [agent("revoked-only", "ready")] }, { state: "revoked" }),
     ]);
-    expect(cards.map((card) => [card.key, card.state, card.connectOn])).toEqual([["agent:claude-code", "offline", []]]);
+    expect(cards.map((card) => [card.key, card.state, card.connectable])).toEqual([["agent:claude-code", "offline", false]]);
   });
 });

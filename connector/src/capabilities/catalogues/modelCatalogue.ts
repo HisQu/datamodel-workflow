@@ -1,10 +1,9 @@
 import fs from "node:fs";
-import { createRequire } from "node:module";
 
 import type { AgentConfiguration, ModelCatalogue } from "../../config/generated/connectorConfiguration.js";
 import { boundedOutput } from "../../childProcess/boundedOutput.js";
 import { protocolTimestamp } from "../../protocol/identifiers.js";
-import { adapterEnvironment, adapterLaunch, codexAdapter, resolveAdapterPackage } from "../../routes/acp/adapterLaunch.js";
+import { adapterEnvironment, adapterLaunch, codexAdapter } from "../../routes/acp/adapterLaunch.js";
 import { environmentValue } from "../../childProcess/environment.js";
 import type { FoundFact } from "../facts/capabilityFacts.js";
 import { codexModelCatalogue, type CatalogueParse } from "./codexModels.js";
@@ -36,29 +35,16 @@ export interface CatalogueCommand {
 
 /**
  * The catalogue to read: the configured one, else the pinned adapter's own where its
- * program prints one. codex-acp's sessions run `CODEX_PATH`, or else the `@openai/codex`
- * it depends on with the connector's Node; the catalogue comes from the same program and
- * configuration folder (`CODEX_HOME`), so it lists what those sessions offer.
+ * program prints one. codex-acp's sessions run `CODEX_PATH`, the person's Codex (O-3); the
+ * catalogue comes from the same program and configuration folder (`CODEX_HOME`), so it lists
+ * what those sessions offer.
  */
 export function modelCatalogueOf(agent: AgentConfiguration, environment: NodeJS.ProcessEnv): CatalogueCommand | null {
   const configured = (catalogue: ModelCatalogue): CatalogueCommand => ({ catalogue, label: catalogueLabel(catalogue) });
   if (agent.model_catalogue !== undefined) return configured(agent.model_catalogue);
   if (agent.adapter !== codexAdapter) return null;
   const codexPath = environmentValue(environment, "CODEX_PATH");
-  if (codexPath !== undefined) return configured({ command: [codexPath, "debug", "models"], format: "codex_models" });
-  const bundled = bundledCodexScript();
-  if (bundled === null) return null;
-  return { catalogue: { command: [process.execPath, bundled, "debug", "models"], format: "codex_models" }, label: "codex_models catalogue of the codex bundled with codex-acp" };
-}
-
-function bundledCodexScript(): string | null {
-  const adapter = resolveAdapterPackage(codexAdapter);
-  if (adapter === null) return null;
-  try {
-    return createRequire(adapter.binPath).resolve("@openai/codex/bin/codex.js");
-  } catch {
-    return null;
-  }
+  return codexPath === undefined ? null : configured({ command: [codexPath, "debug", "models"], format: "codex_models" });
 }
 
 /**

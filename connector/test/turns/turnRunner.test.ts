@@ -148,6 +148,21 @@ describe("the turn runner", () => {
     test.route.finishAll();
   });
 
+  it("drains before an update: a new turn is busy and retriable, the running one finishes, none is cancelled", async () => {
+    const test = setUp();
+    test.runner.handleTurnStart(turnStartMessage());
+    await eventually(() => test.route.runs.length === 1);
+    let drained = false;
+    const draining = test.runner.drain().then(() => { drained = true; });
+    const later = turnStartMessage();
+    test.runner.handleTurnStart(later);
+    expect(test.ofType("turn.rejected")[0]?.payload).toMatchObject({ turn_id: later.payload.turn_id, retriable: true, problem: { code: "connector_busy" } });
+    expect(drained).toBe(false);
+    test.route.finishAll();
+    await draining;
+    expect(test.ofType("turn.finished").map((message) => message.payload.outcome)).toEqual(["completed"]);
+  });
+
   it("acknowledges a cancel and finishes the turn cancelled", async () => {
     const test = setUp();
     const start = turnStartMessage();

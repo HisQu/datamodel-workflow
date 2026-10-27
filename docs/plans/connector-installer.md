@@ -1,11 +1,16 @@
 # Connector installer and tray (F47, F50)
 
-Status: **spike done; proof of concept built provisionally, awaiting acceptance** (2026-10-27).
+Status: **decided and built** (2026-10-27). Johannes accepted ADR-0036 and O-1 to O-5 on 27 Oct, late
+afternoon, and refined O-3, O-4 and O-5 the same day ([his words](../sources/johannes-intent-2026-10-26.md#his-answers-to-the-eight-decisions-27-oct-late-afternoon)).
+What was built, and where it departs from the sections below, is [CI-13](#ci-13--as-built-27-oct).
 Answers OB-Q1 ([onboarding.md OB-3](../components/onboarding.md#ob-3--getting-the-connector-without-the-repository-decision-for-johannes)).
 Contract: [F47](../decisions-frontend.md#f47--getting-the-connector-as-simple-as-possible) and
 [F50](../decisions-frontend.md#f50--the-connector-in-the-tray-always-visible-in-the-users-control),
 his words in [johannes-intent-2026-10-27-frontend.md](../sources/johannes-intent-2026-10-27-frontend.md#following-the-guide-fails-a-downloadable-installer-instead-f47).
-Code: `connector/packaging/spike/` (single-executable spike), `connector/packaging/tray/` (tray and installer PoC).
+Code: `connector/src/packaged/` and `connector/scripts/package-sea.mjs` (one executable),
+`connector/src/agentPrograms/`, `connector/packaging/tray/` (tray and installer),
+`server/src/dmw/api/routes/connectors/releases.py` (release channel). Releasing:
+[connector-release.md](../connector-release.md).
 
 ## CI-1 · What is asked
 
@@ -170,6 +175,9 @@ The PoC stubs all of these. They belong to the connector, not to the tray or the
 
 ## CI-5 · Agents and uv without a console
 
+> Superseded for agent programs by O-3 (CI-13): DMW downloads no agent program; it finds the
+> person's own install. The rest stays as the record of the options.
+
 - **Pinned agent programs, fetched when the person turns the agent on.** The adapters were tested
   with exact program versions: `claude-agent-acp` 0.93.0 with Claude's agent SDK 0.3.300, and
   `codex-acp` 2.2.2 with `@openai/codex` 0.160.x. The connector's lockfile already pins each
@@ -270,6 +278,9 @@ The product drops the guard once CI-4.3 writes the connector's own configuration
 
 ## CI-8 · The tray icon (F50, Johannes's feedback 27 Oct)
 
+> Superseded by CI-13: Johannes asked for DMW's logo, "not just a circle". The design below kept
+> the logo's white disc, which at 16 px read as a circle with an M.
+
 The icon is DMW's own symbol from `frontend/public/icons/dmw-icon-256.ico`. The M carries the
 state colour; the D and W stay DMW navy. `connector/packaging/tray/icons/generate_tray_icons.py`
 derives all icons from that file:
@@ -365,6 +376,10 @@ sequenceDiagram
 
 ## CI-12 · Open points for Johannes
 
+> Answered on 27 Oct: O-1 yes (ADR-0036 accepted); O-2 green ready; O-3 no downloads, the person
+> installs the agent, DMW checks; O-4 Mac stays unsigned; O-5 HisQu's release job holds the key,
+> and updates must be at least as good as T3 Code's. See CI-13.
+
 - **O-1** Accept Rust (Tauri 2) for the tray and installer? (ADR-0036; the PoC waits on this.)
 - **O-2** Ready colour: a green M (proposed), or DMW's gold M for ready and grey for starting?
 - **O-3** Agent programs: DMW's own pinned copy per agent, fetched and hash-checked (proposed),
@@ -379,3 +394,22 @@ sequenceDiagram
   extension; not verified here.
 - Tauri's Linux runtime needs WebKitGTK even with no window.
 - macOS: the SEA signing steps.
+
+## CI-13 · As built (27 Oct)
+
+| Item | Built | Departs from |
+|---|---|---|
+| One executable (CI-4.1, 4.2, 4.7) | `src/packaged/`: `selfCommand` starts the connector again for the MCP bridge, the carried adapters (`__adapter`) and Node tools (`__node-tool`, permission flags in `NODE_OPTIONS`); `bundledFiles.ts` for the tool SDKs and the keyring add-on. `npm run package` builds it (99 MB). `run --tray` writes nothing for a terminal. | The version is fixed by the packaging script, not read through a JSON import (the build's `rootDir`). |
+| Status interface (CI-4.4) | `run --tray`: status as JSON lines on stdout, requests on stdin (stop, open_page, check_agents); stdin's end stops the connector. `runtime/runtimeStatus.ts` decides the summary. | Not loopback or a named pipe with a token: the tray is the parent and the only one on the pipe, so no port and no token are needed. Pause is a graceful stop. |
+| Pairing from a link (CI-4.3) | The tray confirms "Connect this PC to <origin>?", runs the connector's `pair`, starts it again. | – |
+| The PC's page from a link (CI-4.8) | `dmw-connector://agents` and `://approvals`; the connector opens its page signed in (`#unlock=…&section=…`), at most every 5 s, never with `open_browser = "never"`. The web app's cards and Approve on this PC use them. | – |
+| Agent programs (O-3) | `src/agentPrograms/`: Claude Code, Codex, OpenCode found on PATH or where the owner named them, with version, executable identity (real path, size, time) and owner (`user`; `managed` under `agent-programs/`, none yet). A missing one: one line with the official install page and Check again. Watched every 30 s; a replaced program is discovered again. Compatible, incompatible or unknown from what the agent negotiates, never from a version table. | CI-5's pinned downloads. Newer versions are never flagged (Johannes, 27 Oct). Identity and compatibility reach the page and tray, not yet the server's report. |
+| Tray (F50) | Tauri 2, one state machine; DMW's D-M-W monogram without the disc, M in green, amber, red or grey; menu from the connector's report. Test identities need a test configuration. | CI-8's disc icon and its six states. |
+| Updates (O-5, provider-updates report) | The paired server's `/api/connectors/releases/latest.json`; checks 15 s after start, then every 4 min while online, jitter, backoff to 1 h, 204 when nothing is newer. Downloads in the background; installs on the person's Install, between turns; install-at-idle is a setting, off until Johannes approves it. Recovery to the last version that ran. Signed by HisQu's key; `requireSignedVersion` on. | CI-9's `/connectors/updates/latest.json`: versioned release folders on the server instead, so the recovery route has the old release. |
+| Release job (CI-9.1) | `.github/workflows/connector-release.yml`, by hand: Windows x64 and macOS Apple Silicon, signed updates, manifests in one artifact. The key sits on the protected environment `connector-release`. | No Linux build yet. |
+| macOS (O-4) | Built in CI, ad-hoc signed, not by Apple; users allow it in Privacy & Security. | CI-10's "Developer ID before Mac users": Johannes keeps Mac unsigned until it becomes necessary. |
+| Web (CI-9.4) | Download button for this browser's system with SHA-256 and the SmartScreen or Gatekeeper note; Connect this PC. | No picture of the SmartScreen steps yet. |
+
+Not built yet: uv on demand (CI-4.6); a Linux package; the server report carrying executable
+identity and compatibility (a protocol change); the hourly candidate check and fleet canary
+(a later package, provider-updates report §5 items 2, 3, 5); signing for Windows (DFN/GÉANT).

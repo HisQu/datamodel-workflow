@@ -170,7 +170,7 @@ export class ApprovalPageServer {
         this.send(response, 400, { problem: "That agent is not on this PC, or its login is already open." });
         return;
       }
-      this.options.logger.log("info", "approval_page_agent_action", { action: agentAction.kind, agent_id: agentAction.agent_id });
+      this.options.logger.log("info", "approval_page_agent_action", { action: agentAction.kind, agent_id: "agent_id" in agentAction ? agentAction.agent_id : null });
       this.send(response, 200, this.view());
       return;
     }

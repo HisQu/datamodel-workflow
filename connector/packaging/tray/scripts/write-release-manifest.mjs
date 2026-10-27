@@ -1,0 +1,58 @@
+// Writes a connector release's manifests (O-5, plan CI-9) from the signed installers in one
+// folder. The release job runs it once all systems are built; the DMW server serves the folder
+// as its release channel (`/connectors/releases/…`).
+//
+// Usage: node write-release-manifest.mjs <release folder> <version> [<notes>]
+// The folder holds each system's installer and its `.sig`, named as the release job names them:
+//   dmw-connector-<version>-windows-x86_64-setup.exe(.sig)
+//   dmw-connector-<version>-darwin-aarch64.app.tar.gz(.sig)   (the updater's macOS archive)
+//   dmw-connector-<version>-darwin-aarch64.dmg                 (first download only, no .sig)
+// It writes:
+// - latest.json: Tauri's updater manifest. Each platform's `url` is the file's name; the server
+//   serves it with its own address in front, so the same folder works on any server;
+// - downloads.json: what the web app's download button offers, per system;
+// - SHA256SUMS: every file's hash, shown beside the download (trust on first use, CI-9).
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+const [folder, version, notes = ""] = process.argv.slice(2);
+if (folder === undefined || version === undefined || !/^\d+\.\d+\.\d+$/.test(version)) {
+  throw new Error("Usage: node write-release-manifest.mjs <release folder> <major.minor.patch version> [<notes>]");
+}
+const prefix = `dmw-connector-${version}-`;
+const files = fs.readdirSync(folder).filter((name) => name.startsWith(prefix) && !name.endsWith(".sig")).sort();
+if (files.length === 0) throw new Error(`No dmw-connector-${version}-* files in ${folder}.`);
+
+/** `<os>-<arch>` and what the file is for, from the release job's file name. */
+function describe(name) {
+  const rest = name.slice(prefix.length);
+  const match = /^(windows|darwin|linux)-(x86_64|aarch64)(.*)$/.exec(rest);
+  if (match === null) throw new Error(`Unexpected release file ${name}.`);
+  const [, os, arch, suffix] = match;
+  const purpose = suffix === "-setup.exe" ? "both" : suffix === ".app.tar.gz" ? "update" : suffix === ".dmg" ? "download" : null;
+  if (purpose === null) throw new Error(`Unexpected release file ${name}.`);
+  return { platform: `${os}-${arch}`, os, arch, purpose };
+}
+
+const platforms = {};
+const downloads = [];
+const sums = [];
+for (const name of files) {
+  const bytes = fs.readFileSync(path.join(folder, name));
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  sums.push(`${sha256}  ${name}`);
+  const { platform, os, arch, purpose } = describe(name);
+  if (purpose === "both" || purpose === "update") {
+    const signatureFile = path.join(folder, `${name}.sig`);
+    if (!fs.existsSync(signatureFile)) throw new Error(`${name} has no signature: the release job signs every update.`);
+    platforms[platform] = { signature: fs.readFileSync(signatureFile, "utf8").trim(), url: name };
+  }
+  if (purpose === "both" || purpose === "download") downloads.push({ os, arch, file: name, size: bytes.length, sha256 });
+}
+
+const write = (name, value) => fs.writeFileSync(path.join(folder, name), `${JSON.stringify(value, null, 2)}\n`);
+write("latest.json", { version, notes, pub_date: new Date().toISOString(), platforms });
+write("downloads.json", { format: "dmw-connector-downloads/1", version, downloads });
+fs.writeFileSync(path.join(folder, "SHA256SUMS"), `${sums.join("\n")}\n`);
+console.log(`wrote latest.json (${Object.keys(platforms).join(", ")}), downloads.json and SHA256SUMS for ${version}`);

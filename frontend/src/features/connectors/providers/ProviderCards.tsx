@@ -3,6 +3,7 @@ import ButtonLink from "../../../ui/buttons/ButtonLink";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import Chip from "../../../ui/feedback/Chip";
+import { connectorPageLink } from "../connectorLinks";
 import { providerCardsOf, type ProviderCard, type ProviderState } from "./providersOfConnectors";
 
 const STATE_TONES: Readonly<Record<ProviderState, "success" | "warning" | "danger">> = {
@@ -25,17 +26,15 @@ const COMMAND_CLASS = "app-code-line block w-fit px-2 py-1 font-mono text-xs";
 export default function ProviderCards({ connectors }: { connectors: readonly ListedConnector[] }) {
   const { t } = useTranslation();
   const cards = providerCardsOf(connectors);
-  // With several PCs, each link names its PC: it opens only in a browser on that PC.
-  const severalPcs = new Set(cards.flatMap((card) => card.pcs.map((pc) => pc.connectorId))).size > 1;
   if (cards.length === 0) return <EmptyState>{t("connectors.providers.none")}</EmptyState>;
   return (
     <ul className="grid gap-3 sm:grid-cols-2" aria-label={t("connectors.providers.title")}>
-      {cards.map((card) => <ProviderCardItem key={card.key} card={card} namePcs={severalPcs} />)}
+      {cards.map((card) => <ProviderCardItem key={card.key} card={card} />)}
     </ul>
   );
 }
 
-function ProviderCardItem({ card, namePcs }: { card: ProviderCard; namePcs: boolean }) {
+function ProviderCardItem({ card }: { card: ProviderCard }) {
   const { t } = useTranslation();
   const severalPcs = card.pcs.length > 1;
   // The state says what is missing; only a provider that fails needs the connector's own words.
@@ -60,13 +59,16 @@ function ProviderCardItem({ card, namePcs }: { card: ProviderCard; namePcs: bool
         </ul>
       ) : null}
       {problem === null ? null : <p className="app-text-muted text-xs">{problem}</p>}
-      <ConnectAction card={card} namePcs={namePcs} />
+      <ConnectAction card={card} />
     </li>
   );
 }
 
-/** What connects a provider that is not ready: the PC's own page, with the command as the alternative. */
-function ConnectAction({ card, namePcs }: { card: ProviderCard; namePcs: boolean }) {
+/**
+ * What connects a provider that is not ready: the PC's own page, opened by the DMW Connector
+ * app on the PC this browser runs on, with the command as the alternative.
+ */
+function ConnectAction({ card }: { card: ProviderCard }) {
   const { t } = useTranslation();
   if (card.state === "ready") return null;
   if (card.state === "offline") return <p className="app-help-text text-xs">{t("connectors.providers.startConnector")}</p>;
@@ -80,18 +82,11 @@ function ConnectAction({ card, namePcs }: { card: ProviderCard; namePcs: boolean
   }
   return (
     <div className="mt-auto space-y-1">
-      {card.connectOn.length === 0 ? null : (
-        <div className="flex flex-wrap gap-2">
-          {card.connectOn.map((target) => (
-            // The PC's own page (TA-4): `origin` lets it check that the paired web app opened it.
-            <ButtonLink key={`${target.pcLabel} ${target.url}`} href={target.url} target="_blank" rel="noopener" referrerPolicy="origin" variant="primary">
-              {namePcs
-                ? t(card.state === "needs_sign_in" ? "connectors.providers.signInOn" : "connectors.providers.connectOn", { pc: target.pcLabel })
-                : t(card.state === "needs_sign_in" ? "connectors.providers.signIn" : "connectors.providers.connect")}
-            </ButtonLink>
-          ))}
-        </div>
-      )}
+      {card.connectable ? (
+        <ButtonLink href={connectorPageLink("agents")} variant="primary">
+          {t(card.state === "needs_sign_in" ? "connectors.providers.signIn" : "connectors.providers.connect")}
+        </ButtonLink>
+      ) : null}
       <p className="app-help-text text-xs">{t(card.state === "not_installed" ? "connectors.providers.orInstall" : "connectors.providers.orTerminal")}</p>
       {card.state === "not_installed" ? null : <code className={COMMAND_CLASS}>dmw-connector agents login {card.routeId}</code>}
     </div>

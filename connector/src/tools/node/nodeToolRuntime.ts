@@ -1,5 +1,5 @@
-import { fileURLToPath } from "node:url";
-
+import { bundledFilePath } from "../../packaged/bundledFiles.js";
+import { isPackaged, selfCommand } from "../../packaged/packagedRuntime.js";
 import type { ProcessLaunch } from "../../childProcess/processTree.js";
 import type { RunFolder } from "../runFolder.js";
 import { toolEnvironment } from "../toolEnvironment.js";
@@ -10,7 +10,9 @@ import type { ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "../too
 export const nodeToolSdkVersion = "dmw-tool-sdk/1";
 
 const nodeToolSdk: RunFolderSupportFile = {
-  sourcePath: fileURLToPath(new URL("../../../tool-sdk/node/dmw-tool-sdk.mjs", import.meta.url)),
+  get sourcePath() {
+    return bundledFilePath("tool-sdk/node/dmw-tool-sdk.mjs");
+  },
   name: "dmw-tool-sdk.mjs",
 };
 
@@ -40,17 +42,31 @@ export class NodeToolRuntime implements ToolRuntime, PreparedRuntime {
   }
 
   launch(folder: RunFolder, limits: ToolRunLimits, access: RunAccess): ProcessLaunch {
+    const flags = [
+      "--permission",
+      ...access.readPaths.map((readPath) => `--allow-fs-read=${readPath}`),
+      ...access.writePaths.map((writePath) => `--allow-fs-write=${writePath}`),
+      `--max-old-space-size=${String(limits.memoryMegabytes)}`,
+    ];
+    if (!isPackaged()) {
+      return { command: process.execPath, args: [...flags, folder.toolFile], cwd: folder.path, environment: toolEnvironment(folder.path) };
+    }
+    // The single executable takes no Node flags on its command line, but it honours
+    // NODE_OPTIONS (plan CI-2.2), so the same permission flags arrive there.
+    const tool = selfCommand(["__node-tool", folder.toolFile]);
     return {
-      command: process.execPath,
-      args: [
-        "--permission",
-        ...access.readPaths.map((readPath) => `--allow-fs-read=${readPath}`),
-        ...access.writePaths.map((writePath) => `--allow-fs-write=${writePath}`),
-        `--max-old-space-size=${limits.memoryMegabytes}`,
-        folder.toolFile,
-      ],
+      command: tool.command,
+      args: [...tool.args],
       cwd: folder.path,
-      environment: toolEnvironment(folder.path),
+      environment: toolEnvironment(folder.path, { NODE_OPTIONS: nodeOptionsOf(flags) }),
     };
   }
+}
+
+/**
+ * Flags as one NODE_OPTIONS value. Node splits it at spaces outside double quotes and reads a
+ * backslash inside them as an escape, so each flag is quoted with `\` and `"` escaped.
+ */
+export function nodeOptionsOf(flags: readonly string[]): string {
+  return flags.map((flag) => `"${flag.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`).join(" ");
 }
