@@ -18,6 +18,7 @@ from typing import Final, Literal, Self
 
 from pydantic import Field, model_validator
 
+from dmw.content.process.declarations.model import DeclaredWorkflowInputs
 from dmw.content.process.definition_values import (
     DefinitionModel,
     DefinitionText,
@@ -108,6 +109,9 @@ class WorkflowContent(DefinitionModel):
     """`None` is active (process-governance.md PG-6)."""
     types: ProjectTypes = None
     """Classes of the project's vocabulary this Workflow is (processes.md P-18)."""
+    declared_inputs: DeclaredWorkflowInputs = None
+    """The inputs it exposes, each with the step input it fills (ADR-0032 D3); `None`
+    derives them on read. Its outputs are its exports."""
 
     @model_validator(mode="after")
     def _keys_are_unique_and_bindings_point_back(self) -> Self:

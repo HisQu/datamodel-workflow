@@ -1,0 +1,198 @@
+"""The steps and Workflows a project can use at a content version: its own and those of the
+libraries it pins, each marked with what a picker needs (PG-5, content.md D-18, F36).
+One traversal for both kinds (`listed_definitions`); pins resolve as a run at that version
+resolves them. Synchronous, for worker threads.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from dmw.content.process.declarations.step_declarations import (
+    StepDeclarations,
+    step_declarations,
+)
+from dmw.content.process.definition_files import parse_definition
+from dmw.content.process.flattening import tool_interface
+from dmw.content.process.steps import StepContent, reads_source_version
+from dmw.content.process.tool_steps import ToolStepDefinition
+from dmw.content.process.workflows import WorkflowContent
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.project_repository import list_item_files
+from dmw.content.services.process.run_versions import definition_reader, flatten_in
+from dmw.content.versioning.blob_reads import required_blob
+from dmw.kernel.errors import DmwError
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from dmw.content.process.definition_files import ProcessContent
+    from dmw.content.process.flattening import DefinitionReader
+    from dmw.content.process.steps import StepDefinition
+    from dmw.content.process.tools import ToolInterface
+    from dmw.content.services.context import ContentContext
+    from dmw.content.services.process.project_libraries import SearchedModules
+    from dmw.kernel.ids import ProjectId
+
+
+@dataclass(frozen=True, slots=True)
+class ListedModule:
+    """A module version whose items a listing reads: the project's content version, or a
+    library version it pins."""
+
+    version: CollectionVersionRef
+    library: ProjectId | None
+    """`None` for the project's own content."""
+
+
+@dataclass(frozen=True, slots=True)
+class ListingScope:
+    """What a listing at one content version reads."""
+
+    version: CollectionVersionRef
+    modules: tuple[ListedModule, ...]
+    """The content version first, then each pinned library version."""
+    named_workflows: frozenset[str]
+    """The library Workflows the project's bindings say it runs (`workflows`, PG-5)."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowListingEntry:
+    reference: VersionRef
+    name: str
+    description: str
+    step_count: int
+    library: ProjectId | None = None
+    """The library project the Workflow comes from; `None` for the project's own (PG-5)."""
+    reads_source_version: bool = False
+    """A step reads the bound source version: the Workflow can update a corpus from a
+    hosted source (content.md D-18)."""
+    runs_in_project: bool = True
+    """The project runs it: one of its own, or a library Workflow its bindings name
+    (`workflows`, PG-5). Other library Workflows can run too; pickers offer these first."""
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowListing:
+    """The Workflows of one model version, in creation order: a project's library."""
+
+    version: CollectionVersionRef
+    workflows: tuple[WorkflowListingEntry, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class StepListingEntry:
+    reference: VersionRef
+    name: str
+    description: str
+    definition: StepDefinition
+    declarations: StepDeclarations
+    library: ProjectId | None
+    """The library project the step comes from; `None` for the project's own (PG-5)."""
+
+
+@dataclass(frozen=True, slots=True)
+class StepListing:
+    """The steps a project can use at one content version (F36)."""
+
+    version: CollectionVersionRef
+    steps: tuple[StepListingEntry, ...]
+
+
+def listed_definitions(
+    context: ContentContext, module: ListedModule, kind: ProjectItemKind
+) -> Iterator[tuple[VersionRef, ProcessContent]]:
+    """Every item of `kind` in the module version, in creation order, with its version."""
+    store = context.open_store(module.version.collection_id)
+    for item_file in list_item_files(store, module.version.commit):
+        if item_file.location.kind is not kind:
+            continue
+        content = parse_definition(required_blob(store, item_file.file.blob)).content
+        yield VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob), content
+
+
+def _matches(needle: str, name: str, description: str) -> bool:
+    return not needle or needle in f"{name}\n{description}".casefold()
+
+
+def workflow_entries(
+    context: ContentContext, searched: SearchedModules, scope: ListingScope, *, needle: str
+) -> list[WorkflowListingEntry]:
+    """The Workflows of every listed module whose name or description holds `needle`."""
+    entries: list[WorkflowListingEntry] = []
+    for module in scope.modules:
+        for reference, workflow in listed_definitions(context, module, ProjectItemKind.WORKFLOW):
+            if not isinstance(workflow, WorkflowContent) or not _matches(
+                needle, workflow.name, workflow.description
+            ):
+                continue
+            entries.append(
+                WorkflowListingEntry(
+                    reference=reference,
+                    name=workflow.name,
+                    description=workflow.description,
+                    step_count=len(workflow.steps),
+                    library=module.library,
+                    reads_source_version=_reads_source_version(context, searched, reference),
+                    runs_in_project=(
+                        module.library is None or str(reference.item_id) in scope.named_workflows
+                    ),
+                )
+            )
+    return entries
+
+
+def step_entries(
+    context: ContentContext, searched: SearchedModules, scope: ListingScope, *, needle: str
+) -> list[StepListingEntry]:
+    """The steps of every listed module whose name or description holds `needle`, with
+    their declarations; a tool step's tool resolves as a run at the version resolves it."""
+    read = definition_reader(searched, context.item_files)
+    entries: list[StepListingEntry] = []
+    for module in scope.modules:
+        for reference, step in listed_definitions(context, module, ProjectItemKind.STEP):
+            if not isinstance(step, StepContent):
+                continue
+            definition = step.definition
+            if not _matches(needle, definition.name, definition.description):
+                continue
+            tool = (
+                _tool_or_none(context, definition, read)
+                if isinstance(definition, ToolStepDefinition)
+                else None
+            )
+            entries.append(
+                StepListingEntry(
+                    reference=reference,
+                    name=definition.name,
+                    description=definition.description,
+                    definition=definition,
+                    declarations=step_declarations(definition, tool),
+                    library=module.library,
+                )
+            )
+    return entries
+
+
+def _tool_or_none(
+    context: ContentContext, definition: ToolStepDefinition, read: DefinitionReader
+) -> ToolInterface | None:
+    """The step's tool; `None` if it does not resolve or its library cannot be searched."""
+    try:
+        return tool_interface(definition, read, context.step_catalogue)
+    except DmwError:
+        return None
+
+
+def _reads_source_version(
+    context: ContentContext, searched: SearchedModules, reference: VersionRef
+) -> bool:
+    """Whether a step of the flattened Workflow, sub-workflows included, reads the bound
+    source version; `False` for a Workflow whose pins do not resolve."""
+    try:
+        plan = flatten_in(searched, reference, context.item_files)
+    except DmwError:
+        return False
+    return any(reads_source_version(step.definition) for step in plan.steps)

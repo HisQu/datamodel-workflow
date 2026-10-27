@@ -2237,6 +2237,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The steps a project can use at a model version (the latest if none is named), its libraries' included, with their inputs and outputs */
+        get: operations["list_steps_api_projects__project_id__content_steps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/versions": {
         parameters: {
             query?: never;
@@ -3862,6 +3879,10 @@ export interface components {
         /** AgentStepDefinition */
         AgentStepDefinition: {
             context_compaction: components["schemas"]["CompactionMethod"];
+            /** Declared Inputs */
+            declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
+            /** Declared Outputs */
+            declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
             /** Description */
             description: string;
             /** Inputs */
@@ -5805,6 +5826,7 @@ export interface components {
             /** User Id */
             user_id: string;
         };
+        DataKind: components["schemas"]["ValueKind"] | components["schemas"]["SubjectDataKind"] | components["schemas"]["RouteDataKind"] | components["schemas"]["ScalarDataKind"];
         /** DatasetBody */
         DatasetBody: {
             /**
@@ -6025,6 +6047,40 @@ export interface components {
              * @description The head the curator saw; anything newer is stale.
              */
             reviewed_head: string;
+        };
+        /** DeclaredInputBody */
+        DeclaredInputBody: {
+            /** @description The step's default; `null` if it has none. */
+            default: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            /**
+             * Item Kind
+             * @description With `item`: the item kind it takes; `null`: any.
+             */
+            item_kind?: string | null;
+            /**
+             * Kinds
+             * @description One or more: it takes a value of any of them.
+             */
+            kinds: components["schemas"]["DataKind"][];
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Segment Type
+             * @description With `segment`: the segment type it takes; `null`: any.
+             */
+            segment_type?: string | null;
+        };
+        /** DeclaredOutputBody */
+        DeclaredOutputBody: {
+            kind: components["schemas"]["DataKind"];
+            /** Name */
+            name: string;
         };
         /** DeclineReviewRequestBody */
         DeclineReviewRequestBody: {
@@ -7353,6 +7409,10 @@ export interface components {
         HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"];
         /** HumanStepDefinition */
         HumanStepDefinition: {
+            /** Declared Inputs */
+            declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
+            /** Declared Outputs */
+            declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
             /** Description */
             description: string;
             /** Inputs */
@@ -7684,6 +7744,24 @@ export interface components {
             purpose: components["schemas"]["InputPurpose"];
             /** Text */
             text: string;
+        };
+        /** InputDeclaration */
+        InputDeclaration: {
+            /** Choices */
+            choices?: string[] | null;
+            default?: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            item_kind?: components["schemas"]["ProjectItemKind"] | null;
+            /** Kinds */
+            kinds: components["schemas"]["DataKind"][];
+            label: components["schemas"]["ItemName"];
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /** Segment Type */
+            segment_type?: string | null;
         };
         /**
          * InputPurpose
@@ -9061,6 +9139,12 @@ export interface components {
          */
         OriginKind: "person" | "agent";
         OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["InstanceDataOutput"] | components["schemas"]["ChangeSetOutput"];
+        /** OutputDeclaration */
+        OutputDeclaration: {
+            kind: components["schemas"]["DataKind"];
+            /** Name */
+            name: string;
+        };
         /**
          * OutputKind
          * @enum {string}
@@ -10798,6 +10882,11 @@ export interface components {
          */
         RouteCondition: "usable" | "rate_limited" | "blocked";
         /**
+         * RouteDataKind
+         * @enum {string}
+         */
+        RouteDataKind: "model";
+        /**
          * RouteKind
          * @enum {string}
          */
@@ -10907,6 +10996,12 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["SavedStepBody"][];
         };
+        /**
+         * ScalarDataKind
+         * @description The types of tool parameters (P-2): `tools.py` names its parameter models by them.
+         * @enum {string}
+         */
+        ScalarDataKind: "string" | "integer" | "number" | "boolean" | "enum";
         /** ScopeBatchSource */
         ScopeBatchSource: {
             /**
@@ -11684,6 +11779,36 @@ export interface components {
             /** Timeout Seconds */
             timeout_seconds: number;
         };
+        /** StepListingBody */
+        StepListingBody: {
+            /** Steps */
+            steps: components["schemas"]["StepListingEntryBody"][];
+            /** Version */
+            version: string;
+        };
+        /** StepListingEntryBody */
+        StepListingEntryBody: {
+            /** Description */
+            description: string;
+            /** Inputs */
+            inputs: components["schemas"]["DeclaredInputBody"][];
+            /**
+             * Library
+             * @description The library project the step comes from; `null` for the project's own.
+             */
+            library: string | null;
+            /** Name */
+            name: string;
+            /** Outputs */
+            outputs: components["schemas"]["DeclaredOutputBody"][];
+            /** Reference */
+            reference: string;
+            /**
+             * Step Kind
+             * @enum {string}
+             */
+            step_kind: "agent" | "human" | "tool";
+        };
         /**
          * StepOutputPayload
          * @description A valid structured submission; a later one in the same turn replaces it. An agent
@@ -11770,6 +11895,12 @@ export interface components {
             /** Workflow */
             workflow: string;
         };
+        /**
+         * SubjectDataKind
+         * @description What a Thread works on: its bindings, which selectors read (W-5, ADR-0032 D1).
+         * @enum {string}
+         */
+        SubjectDataKind: "document" | "segment" | "document_set" | "corpus";
         /**
          * SubjectKind
          * @enum {string}
@@ -12683,6 +12814,10 @@ export interface components {
         };
         /** ToolStepDefinition */
         ToolStepDefinition: {
+            /** Declared Inputs */
+            declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
+            /** Declared Outputs */
+            declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
             /** Description */
             description: string;
             /** Input Slots */
@@ -13431,6 +13566,8 @@ export interface components {
         };
         /** WorkflowContent */
         WorkflowContent: {
+            /** Declared Inputs */
+            declared_inputs?: components["schemas"]["WorkflowInputDeclaration"][] | null;
             /** Derived From */
             derived_from: string | string[] | null;
             /** Description */
@@ -13476,6 +13613,26 @@ export interface components {
          * @enum {string}
          */
         WorkflowGraphDensity: "compact" | "standard" | "detailed";
+        /** WorkflowInputDeclaration */
+        WorkflowInputDeclaration: {
+            /** Choices */
+            choices?: string[] | null;
+            default?: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            /** Destination */
+            destination: string;
+            item_kind?: components["schemas"]["ProjectItemKind"] | null;
+            /** Kinds */
+            kinds: components["schemas"]["DataKind"][];
+            label: components["schemas"]["ItemName"];
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /** Segment Type */
+            segment_type?: string | null;
+        };
         /** WorkflowListingBody */
         WorkflowListingBody: {
             /** Version */
@@ -25116,6 +25273,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StepCatalogueBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_steps_api_projects__project_id__content_steps_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version. */
+                version?: string | null;
+                /** @description Text in the name or description. */
+                query?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepListingBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

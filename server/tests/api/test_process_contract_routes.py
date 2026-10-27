@@ -1,0 +1,106 @@
+"""The step listing (F36, ADR-0032 D2; built provisionally, awaiting acceptance): a reader
+of a project sees its own steps and those of the library it pins, each with its inputs
+and outputs. Fictional projects and people only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+from fastapi.testclient import TestClient
+
+from dmw.api import application
+from tests.api.test_pinned_library_reads import _bindings, _merged
+from tests.content.mongo_support import (
+    SIGNUP_TEST_DATABASE_PREFIX,
+    drop_test_database,
+    mongo_test_settings,
+)
+from tests.content.versioning.test_change_set_routes import _project_with_reader
+from tests.support import at, each
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from pydantic import JsonValue
+
+pytestmark = pytest.mark.mongo_integration
+
+
+def _human_step(name: str, accepts: list[str]) -> dict[str, JsonValue]:
+    return {
+        "operation": "create",
+        "content": {
+            "kind": "step",
+            "definition": {
+                "kind": "human",
+                "name": name,
+                "description": "A participant checks a fictional draft.",
+                "instructions": "Check the draft and comment on it.",
+                "inputs": {"draft": {"accepts": list(accepts), "required": True}},
+                "response": {"kind": "text"},
+            },
+        },
+    }
+
+
+def test_the_step_listing_shows_own_and_pinned_library_steps(tmp_path: Path) -> None:
+    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    try:
+        with TestClient(application.create_app(settings)) as client:
+            _list_steps(client)
+    finally:
+        drop_test_database(settings)
+
+
+def _list_steps(client: TestClient) -> None:
+    project_id, administrator, administrator_id, reader = _project_with_reader(client)
+    library_id = client.post(
+        "/api/projects", json={"name": "Fictional library"}, headers=administrator
+    ).json()["id"]
+    _merged(
+        client,
+        administrator,
+        library_id,
+        administrator_id,
+        [_bindings("library", {}), _human_step("Check the library draft", ["text", "annotations"])],
+    )
+    library = client.get(f"/api/projects/{library_id}/content", headers=administrator).json()
+    pin = _bindings("project", {library_id: library["latest_version"]})
+    _merged(
+        client,
+        administrator,
+        project_id,
+        administrator_id,
+        [pin, _human_step("Check our draft", ["text"])],
+    )
+
+    listed = client.get(f"/api/projects/{project_id}/content/steps", headers=reader)
+
+    assert listed.status_code == 200, listed.text
+    steps = {str(at(step, "name")): step for step in each(listed.json(), "steps")}
+    assert (
+        at(steps["Check our draft"], "library"),
+        at(steps["Check the library draft"], "library"),
+    ) == (None, library_id)
+    library_step = steps["Check the library draft"]
+    assert at(library_step, "step_kind") == "human"
+    assert at(library_step, "inputs") == [
+        {
+            "name": "draft",
+            "kinds": ["text", "annotations"],
+            "required": True,
+            "default": None,
+            "label": "Draft",
+            "description": "",
+            "segment_type": None,
+            "item_kind": None,
+        }
+    ]
+    assert at(library_step, "outputs") == [{"name": "comment", "kind": "text"}]
+    filtered = client.get(
+        f"/api/projects/{project_id}/content/steps", params={"query": "our"}, headers=reader
+    )
+    assert [at(step, "name") for step in each(filtered.json(), "steps")] == ["Check our draft"]
+    workflows = client.get(f"/api/projects/{project_id}/content/workflows", headers=reader)
+    assert workflows.status_code == 200, workflows.text
