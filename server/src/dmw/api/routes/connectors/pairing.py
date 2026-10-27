@@ -31,7 +31,6 @@ from dmw.api.routes.connectors.bodies import (
     ConnectorBody,
     ConnectorListItemBody,
     ConnectorServerAddressBody,
-    ConnectorStatusBody,
     DeviceAuthorizationBody,
     DeviceAuthorizationRequestBody,
     DeviceAuthorizationStartedBody,
@@ -177,12 +176,7 @@ async def list_connectors(
     items: list[ConnectorListItemBody] = []
     for connector in await accounts.connector_pairing.list_connectors(principal):
         status = await threads.reads.connector_status(connector.id)
-        items.append(
-            ConnectorListItemBody(
-                **ConnectorBody.of(connector).model_dump(),
-                status=ConnectorStatusBody.of(status),
-            )
-        )
+        items.append(ConnectorListItemBody.listed(connector, status))
     return items
 
 

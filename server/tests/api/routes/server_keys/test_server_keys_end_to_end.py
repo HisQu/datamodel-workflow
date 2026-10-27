@@ -340,7 +340,10 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
                     return connector
             return None
 
-        assert at(_until(server_host), "device", "label") == "DMW server"
+        listed_host = _until(server_host)
+        assert at(listed_host, "device", "label") == "DMW server"
+        # Not a PC: the setup guide and the picker's connect button look past it (F32).
+        assert at(listed_host, "hosted_by_server") is True
 
         # A turn with one DMW tool call, through GTA, against the fictional provider.
         thread_id = _start_thread(

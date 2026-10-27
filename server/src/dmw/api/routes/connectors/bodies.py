@@ -12,6 +12,7 @@ from dmw.accounts import (
     DeviceAuthorizationState,
     DevicePollStatus,
 )
+from dmw.api.server_keys_ports import SERVER_HOST_PLATFORM
 from dmw.threads import CapabilityReport, ConnectorStatus
 
 if TYPE_CHECKING:
@@ -149,6 +150,23 @@ class ConnectorStatusBody(_Body):
 
 class ConnectorListItemBody(ConnectorBody):
     status: ConnectorStatusBody
+    hosted_by_server: bool = Field(
+        description=(
+            "The 'DMW server' host a key-use grant paired (ADR-0023, PR-1), not a PC. "
+            "Its turns run only on server keys an administrator granted."
+        )
+    )
+
+    @classmethod
+    def listed(cls, connector: ConnectorDevice, status: ConnectorStatus) -> Self:
+        return cls(
+            **ConnectorBody.of(connector).model_dump(),
+            status=ConnectorStatusBody.of(status),
+            hosted_by_server=(
+                (connector.device.platform_os, connector.device.platform_arch)
+                == SERVER_HOST_PLATFORM
+            ),
+        )
 
 
 class CapabilitiesRefreshRequestBody(_Body):
