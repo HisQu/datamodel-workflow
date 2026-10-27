@@ -35,6 +35,8 @@ describe("addresses from before a section's rename (WA-7, I-10)", () => {
     expect(pathOfRenamedSection("/ontology", "", "")).toBe("/data-model");
     expect(pathOfRenamedSection("/ontology/c9/terms/t", "?pane=relations", "")).toBe("/data-model/c9/terms/t?pane=relations");
     expect(pathOfRenamedSection("/ontology/releases/d1", "", "#version-2")).toBe("/data-model/releases/d1#version-2");
+    expect(pathOfRenamedSection("/data", "?state=accepted", "")).toBe("/data-model/instances?state=accepted");
+    expect(pathOfRenamedSection("/data/extractions/t1/9", "?revision=2", "")).toBe("/data-model/instances/t1/9?revision=2");
   });
 });
 
