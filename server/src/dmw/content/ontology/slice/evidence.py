@@ -4,7 +4,7 @@ A term is an *anchor* when strong evidence names it: a reviewed annotation's lab
 caller's hint), an annotation quote inside that label's subtree, an exact form in the text
 that at most `AMBIGUOUS_OWNERS` terms share, or a term at least half of the similar accepted
 examples use. Weaker evidence (a form more terms share, a term fewer similar examples use)
-makes a *candidate*: listed, not included.
+makes a *candidate*: listed, not included. A term marked `owl:deprecated` is never named.
 """
 
 from __future__ import annotations
@@ -44,7 +44,8 @@ def gather(request: SliceRequest, graph: SchemaGraph, surfaces: SurfaceIndex) ->
     named: dict[str, Named] = {}
 
     def name(iri: str, reason: Reason, *, anchor: bool) -> None:
-        if iri not in graph.terms:
+        term = graph.terms.get(iri)
+        if term is None or term.deprecated:
             return
         entry = named.setdefault(iri, Named())
         entry.anchor = entry.anchor or anchor
@@ -62,12 +63,13 @@ def gather(request: SliceRequest, graph: SchemaGraph, surfaces: SurfaceIndex) ->
                 anchor=True,
             )
         quote = TextUnit(text=annotation.quote, segment=annotation.segment, expanded=False)
-        for match in surfaces.match([quote]):
-            if annotation.term is not None and annotation.term not in (
-                match.iri,
-                *graph.ancestors(match.iri),
-            ):
-                continue
+        label_term = annotation.term
+        inside = (
+            None
+            if label_term is None
+            else (lambda iri, top=label_term: iri == top or top in graph.ancestors(iri))
+        )
+        for match in surfaces.match([quote], inside):
             found = True
             reason = Reason(
                 Signal.ANNOTATION_QUOTE, f"{quoted} as {match.surface!r}", source=annotation.segment

@@ -53,7 +53,7 @@ def test_boundary_adds_parents_types_bridges_and_own_properties() -> None:
         assert tiers[f"{EX}{name}"] is Tier.STRUCTURE, name
     for name in ("livesIn", "belongsTo", "hasDate", "hasSource", "hasRecipient"):
         assert tiers[f"{EX}{name}"] is Tier.RELATION, name
-    text = slice_text(selected, index.names, version=None)
+    text = slice_text(selected, index.names, index.graph, version=None)
     assert "## Anchors" in text
     assert "ex:Monk" in text
 
@@ -94,3 +94,44 @@ def test_a_form_three_terms_share_names_candidates_not_anchors() -> None:
     )
     assert selected.status is SliceStatus.NO_EVIDENCE
     assert {c.iri for c in selected.candidates} == {f"{EX}Cleric", f"{EX}Monk", f"{EX}Abbot"}
+
+
+def test_a_retired_term_is_never_offered() -> None:
+    model = register_model()
+    assert model.terms[f"{EX}FormerAbbot"].deprecated
+    unit = TextUnit(text="Petrus olim abb. mon.", segment=None, expanded=False)
+    selected = select_ontology_slice(slice_index(model, PROPERTIES), SliceRequest(units=(unit,)))
+    assert f"{EX}FormerAbbot" not in selected.iris()
+    assert f"{EX}FormerAbbot" not in {c.iri for c in selected.candidates}
+    assert f"{EX}Monastery" in selected.iris()
+
+
+def test_review_round_one_regressions() -> None:
+    """Sol round 1, S1 to S4: an undeclared parent, a form that is one term's label and
+    another's trigger, a longer form outside the annotation's subtree, a union domain."""
+    index = slice_index(register_model(), PROPERTIES)
+    # S1: Agent's parent is declared nowhere; it is left out, not dereferenced.
+    selected = select_ontology_slice(index, SliceRequest(UNITS))
+    assert "http://example.invalid/other#Entity" not in selected.iris()
+    # S2: "mon." is Monastery's trigger and Mountain's label; both are named.
+    tiers = _tiers(selected.terms)
+    assert tiers[f"{EX}Monastery"] is Tier.ANCHOR
+    assert tiers[f"{EX}Mountain"] is Tier.ANCHOR
+    # S3: inside Person's subtree "rem. plen." names nothing, so "rem." names the Remitter.
+    quoted = select_ontology_slice(
+        index,
+        SliceRequest(
+            units=(),
+            annotations=(
+                AnnotationEvidence(quote="rem. plen.", label="Person", term=f"{EX}Person"),
+            ),
+        ),
+    )
+    assert _tiers(quoted.terms)[f"{EX}Remitter"] is Tier.ANCHOR
+    # S4: the card of belongsTo lists both members of its union domain.
+    text = slice_text(selected, index.names, index.graph, version=None)
+    belongs = next(
+        line for line in text.splitlines() if "domain ex:" in line and "ex:Diocese" in line
+    )
+    assert "ex:Cleric" in belongs
+    assert "ex:Monastery" in belongs

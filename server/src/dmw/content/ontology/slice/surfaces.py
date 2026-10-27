@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.rdf.terms import SKOS_NAMESPACE, Iri, Literal
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from dmw.content.ontology.model_graph import ModelGraph
 
@@ -74,8 +74,8 @@ class _Surface:
     normalised: str
     """Case folded, except for short forms, which keep their case."""
     original: str
-    form: SurfaceForm
-    iris: tuple[str, ...]
+    owners: tuple[tuple[str, SurfaceForm], ...]
+    """Every term with this form, and whether it has it as a label or a trigger."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,18 +83,28 @@ class SurfaceIndex:
     surfaces: tuple[_Surface, ...]
     """Longest first, so a longer form claims its span before the forms inside it."""
 
-    def match(self, units: Sequence[TextUnit]) -> list[SurfaceMatch]:
+    def match(
+        self, units: Sequence[TextUnit], eligible: Callable[[str], bool] | None = None
+    ) -> list[SurfaceMatch]:
+        """Every form in the units; with `eligible`, only forms of terms it accepts take
+        part, so they alone claim spans and count as owners."""
         found: list[SurfaceMatch] = []
         for index, unit in enumerate(units):
-            found.extend(self._exact(index, unit))
+            found.extend(self._exact(index, unit, eligible))
         return found
 
-    def _exact(self, index: int, unit: TextUnit) -> list[SurfaceMatch]:
+    def _exact(
+        self, index: int, unit: TextUnit, eligible: Callable[[str], bool] | None
+    ) -> list[SurfaceMatch]:
         folded, folded_map = _normalised(unit.text, fold=True)
         cased, cased_map = _normalised(unit.text, fold=False)
         taken: list[tuple[int, int]] = []
         found: list[SurfaceMatch] = []
         for surface in self.surfaces:
+            owners = [o for o in surface.owners if eligible is None or eligible(o[0])]
+            if not owners:
+                continue
+            count = len({iri for iri, _ in owners})
             short = _letters(surface.normalised) <= SHORT_FORM_LETTERS
             haystack, mapping = (cased, cased_map) if short else (folded, folded_map)
             for start, end in _occurrences(haystack, surface.normalised, strict_end=short):
@@ -105,15 +115,15 @@ class SurfaceIndex:
                 found.extend(
                     SurfaceMatch(
                         iri=iri,
-                        form=surface.form,
+                        form=form,
                         surface=surface.original,
                         matched=unit.text[span[0] : span[1]],
                         unit=index,
                         start=span[0],
                         end=span[1],
-                        owners=len(surface.iris),
+                        owners=count,
                     )
-                    for iri in surface.iris
+                    for iri, form in owners
                 )
         return found
 
@@ -121,7 +131,7 @@ class SurfaceIndex:
 def surface_index(model: ModelGraph, triggers: tuple[str, ...]) -> SurfaceIndex:
     forms: dict[str, SurfaceForm] = dict.fromkeys(LABEL_PROPERTIES, SurfaceForm.LABEL)
     forms.update(dict.fromkeys(triggers, SurfaceForm.TRIGGER))
-    by_form: defaultdict[tuple[str, SurfaceForm], dict[str, str]] = defaultdict(dict)
+    by_text: defaultdict[str, dict[tuple[str, SurfaceForm], str]] = defaultdict(dict)
     for triple in model.triples:
         form = forms.get(triple.predicate.value)
         if (
@@ -135,18 +145,13 @@ def surface_index(model: ModelGraph, triggers: tuple[str, ...]) -> SurfaceIndex:
         short = _letters(folded) <= SHORT_FORM_LETTERS
         normalised = _normalised(triple.object.lexical_form, fold=not short)[0]
         if normalised:
-            by_form[normalised, form].setdefault(triple.subject.value, triple.object.lexical_form)
+            by_text[normalised].setdefault((triple.subject.value, form), triple.object.lexical_form)
     surfaces = sorted(
         (
-            _Surface(
-                normalised=normalised,
-                original=min(originals.values()),
-                form=form,
-                iris=tuple(sorted(originals)),
-            )
-            for (normalised, form), originals in by_form.items()
+            _Surface(normalised=text, original=min(owners.values()), owners=tuple(sorted(owners)))
+            for text, owners in by_text.items()
         ),
-        key=lambda s: (-len(s.normalised), s.normalised, s.form),
+        key=lambda s: (-len(s.normalised), s.normalised),
     )
     return SurfaceIndex(surfaces=tuple(surfaces))
 

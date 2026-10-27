@@ -412,6 +412,13 @@ flowchart LR
   "closest guideline version" matching
   (`legacy/pipelines/NER/src/ner/scripts/data_loading.py`) is replaced by exact versions
   (Q-43: examples are bound to the ontology version).
+- **Retired terms** (Q-OS-5 d, 2026-10-27; built provisionally, awaiting acceptance): an
+  example whose output uses a term the bound model marks `owl:deprecated true` is not a
+  candidate (`threads/frozen_scopes/resolution.py`, through `ontology.retired_terms_in`).
+  v1 had a per-run minimum example version (`min_example_version`,
+  `legacy/dmw/datamodel-workflow/src/datamodel_workflow/ontology_contracts.py`); its v2 form,
+  a per-project cut-off by model version label (ADR-0033), waits for Johannes's answers to
+  Q-OS-5 a–c.
 - **Corrected 2026-10-21, vector construction:** NER used means of expanded sub-entry
   vectors (`legacy/pipelines/NER/src/ner/scripts/example_retrieval.py:46–86`); OPA used
   `search_lemma` with the package's `selection_logic` and `rag_top_k = 3`

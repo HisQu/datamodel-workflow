@@ -24,6 +24,7 @@ from dmw.content.ontology.term_cards import TermRelations, term_card_values, ter
 from dmw.content.ontology.term_details import term_details
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
+from dmw.content.rdf.terms import Iri
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -239,8 +240,31 @@ class OntologyService:
             content_version=content_version,
             modules_read=tuple(module.reference for module in model.modules),
             selected=selected,
-            text=slice_text(selected, index.names, version=str(content_version)),
+            text=slice_text(selected, index.names, index.graph, version=str(content_version)),
         )
+
+    async def retired_terms_in(
+        self, content_version: CollectionVersionRef, turtle: str
+    ) -> tuple[str, ...]:
+        """The terms a Turtle text uses that the version marks `owl:deprecated` (an example
+        that uses one is not eligible any more, vector-search.md V-7). Built provisionally,
+        awaiting acceptance (Q-OS-5 d)."""
+        model = await self._model(content_version, None)
+        retired = {iri for iri, term in model.terms.items() if term.deprecated}
+        if not retired:
+            return ()
+        syntax = self._context.item_files.rdf.syntax
+        limit = self._context.item_files.rdf.limits.maximum_item_triples
+        parsed = await in_worker_thread(
+            lambda: syntax.parse_turtle(turtle.encode(), maximum_triples=limit)
+        )
+        used = {
+            term.value
+            for triple in parsed.triples
+            for term in (triple.subject, triple.predicate, triple.object)
+            if isinstance(term, Iri)
+        }
+        return tuple(sorted(used & retired))
 
     def _derived_of(self, content_version: CollectionVersionRef, model: ModelGraph) -> _Derived:
         """Synchronous: call it in a worker."""

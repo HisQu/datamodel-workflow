@@ -139,7 +139,7 @@ def slicer(
             similar_examples=similar(cases, position, anchors) if anchors else (),
         )
         selected = select_ontology_slice(index, request)
-        cost = estimated_tokens(slice_text(selected, index.names, version=None))
+        cost = estimated_tokens(slice_text(selected, index.names, index.graph, version=None))
         return frozenset(selected.iris()), cost
 
     return select

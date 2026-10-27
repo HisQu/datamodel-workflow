@@ -11,12 +11,14 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.ontology.schema_graph import Direction, Relation
 from dmw.content.ontology.slice.model import Tier
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from dmw.content.ontology.model_graph import OntologyTerm
+    from dmw.content.ontology.schema_graph import SchemaGraph
     from dmw.content.ontology.slice.model import Reason, SelectedSlice
 
 CHARACTERS_PER_TOKEN: Final = 4
@@ -57,7 +59,15 @@ class Names:
         return f"<{iri}>"
 
 
-def card(term: OntologyTerm, tier: Tier, reasons: tuple[Reason, ...], names: Names) -> str:
+def card(
+    term: OntologyTerm,
+    tier: Tier,
+    reasons: tuple[Reason, ...],
+    names: Names,
+    graph: SchemaGraph,
+) -> str:
+    """One term's card; domain and range come from the schema graph, so the members of a
+    union domain or range show too."""
     label = term.labels[0].text if term.labels else names(term.iri)
     head = f"- {label} · {term.kind.value} · {names(term.iri)}"
     if tier is Tier.STUB:
@@ -77,8 +87,8 @@ def card(term: OntologyTerm, tier: Tier, reasons: tuple[Reason, ...], names: Nam
         f"{name} {', '.join(names(i) for i in iris)}"
         for name, iris in (
             ("parents", term.parents),
-            ("domain", term.domain),
-            ("range", term.range),
+            ("domain", _ends(graph, term.iri, Relation.DOMAIN)),
+            ("range", _ends(graph, term.iri, Relation.RANGE)),
         )
         if iris
     ]
@@ -87,14 +97,21 @@ def card(term: OntologyTerm, tier: Tier, reasons: tuple[Reason, ...], names: Nam
     return "\n".join(lines)
 
 
-def slice_text(selected: SelectedSlice, names: Names, *, version: str | None) -> str:
+def _ends(graph: SchemaGraph, iri: str, relation: Relation) -> tuple[str, ...]:
+    edges = graph.edges(iri, relations=frozenset({relation}), direction=Direction.OUTGOING)
+    return tuple(sorted({edge.target for edge in edges}))
+
+
+def slice_text(
+    selected: SelectedSlice, names: Names, graph: SchemaGraph, *, version: str | None
+) -> str:
     """The prompt text: a heading with the size and version, then the tiers in order."""
     body: list[str] = []
     for tier, title in TIER_TITLES.items():
         members = [entry for entry in selected.terms if entry.tier is tier]
         if members:
             body.extend(["", f"## {title}", ""])
-            body.extend(card(e.term, e.tier, e.reasons, names) for e in members)
+            body.extend(card(e.term, e.tier, e.reasons, names, graph) for e in members)
     if selected.candidates:
         body.extend(["", "## Candidates: named by weaker evidence, not included", ""])
         body.extend(

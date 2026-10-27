@@ -158,6 +158,12 @@ class ScopeResolver:
             tags = opened.content.tags if isinstance(opened, FewShotExampleVersion) else ()
             if not set(scope.items.filter.tags) <= set(tags):
                 continue
+            if isinstance(
+                opened, FewShotExampleVersion
+            ) and await self.content.ontology.retired_terms_in(
+                version, opened.content.output_turtle
+            ):
+                continue  # it uses a term retired since: not eligible (V-7, Q-OS-5 d)
             text = await item_text(self.content, reference)
             self.manifest.add(table, str(reference), "item", text)
         return table

@@ -27,6 +27,7 @@ def test_edges_read_unions_restrictions_and_individuals() -> None:
         f"{EX}Cleric",
         f"{EX}Person",
         f"{EX}Agent",
+        "http://example.invalid/other#Entity",  # undeclared, but still a named parent
     )
 
 

@@ -52,3 +52,25 @@ v1's rule for matching only; the modelling Workflow uses the pinned Embedding pa
 
 haiu's rows are its archived workbooks (`docs/assets/example_benchmarks/249-*`, `264-*` in the
 haiu review copy), on its own ontology snapshot, with 98 property occurrences.
+
+## Live: the modelling step with v1's context and with the slice
+
+`dmw_slice_eval.live` and `live/modelling_turns.mjs` run a few real agent turns through the
+connector's ACP route, as the verify skill's `live_acp_turn.mjs` does: the agent logged in on
+this PC, a fictional minimal connector configuration in a temporary folder (never the user's
+DMW configuration), and a local MCP server. Each turn gets one planning prompt for one gold
+entry and must name the ontology terms the entry's model needs, as a JSON list:
+
+| Arm | Ontology context in the prompt | Tools |
+|---|---|---|
+| `v1` | haiu's own retrieved Turtle for the entry (its archived run 264), as OPA put it | none |
+| `slice` | the slice (text + 3 similar examples) | `select_ontology_slice`, `read_ontology_slice`, `search_ontology_terms`, answered by `python -m dmw_slice_eval.live serve` over the same model |
+
+Scored: exact-IRI recall of the gold classes and properties, terms named, invented terms (not
+in the ontology), tool calls, and the model, tokens and cost each turn reports.
+
+```
+uv run --no-sync --project ../../server python -m dmw_slice_eval.live prompts <gold, workbook, ontology, abbreviations> --haiu-retrieval <haiu run 264's retrieval/default> --file prompts.json
+node live/modelling_turns.mjs <built connector> codex prompts.json results.json -- uv run --no-sync --project ../../server python -m dmw_slice_eval.live serve <same arguments> --file x
+uv run --no-sync --project ../../server python -m dmw_slice_eval.live score <same arguments> --file results.json
+```

@@ -28,7 +28,11 @@ REGISTER_TURTLE: Final = f"""
 
 ex:trigger a owl:AnnotationProperty .
 ex:written a owl:AnnotationProperty .
-ex:Agent a owl:Class ; rdfs:label "Agent"@en .
+ex:Agent a owl:Class ; rdfs:label "Agent"@en ;
+    rdfs:subClassOf <http://example.invalid/other#Entity> .
+ex:Mountain a owl:Class ; rdfs:label "Mon."@en .
+ex:Remitter a owl:Class ; rdfs:subClassOf ex:Person ; rdfs:label "Remitter"@en ;
+    ex:trigger "rem."@la .
 ex:Cleric ex:trigger "ord."@la . ex:Monk ex:trigger "ord."@la . ex:Abbot ex:trigger "ord."@la .
 ex:Person a owl:Class ; rdfs:subClassOf ex:Agent ; rdfs:label "Person"@en .
 ex:Cleric a owl:Class ; rdfs:subClassOf ex:Person ; rdfs:label "Cleric"@en ;
@@ -38,6 +42,8 @@ ex:Monk a owl:Class ; rdfs:label "Monk"@en ; ex:trigger "monach."@la ; ex:writte
     rdfs:subClassOf ex:Cleric ,
         [ a owl:Restriction ; owl:onProperty ex:livesIn ; owl:someValuesFrom ex:Monastery ] .
 ex:Abbot a owl:Class ; rdfs:subClassOf ex:Monk ; rdfs:label "Abbot"@en ; ex:trigger "abb."@la .
+ex:FormerAbbot a owl:Class ; rdfs:subClassOf ex:Monk ; rdfs:label "Former abbot"@en ;
+    ex:trigger "olim abb."@la ; owl:deprecated true .
 ex:Place a owl:Class ; rdfs:label "Place"@en .
 ex:Monastery a owl:Class ; rdfs:subClassOf ex:Place ; rdfs:label "Monastery"@en ;
     ex:trigger "mon."@la ; ex:written "monasterium"@la .

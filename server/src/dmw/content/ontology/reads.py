@@ -40,8 +40,6 @@ if TYPE_CHECKING:
 _PROPERTY_ENDS: Final = frozenset({Relation.DOMAIN, Relation.RANGE})
 CONNECT_PATH_LENGTH: Final = 4
 CONNECT_HUB_PENALTY: Final = 0.5
-MAXIMUM_CONNECTED_TERMS: Final = 8
-"""`connect` joins every pair of at most this many requested terms."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,9 +161,7 @@ def _neighbours(graph: SchemaGraph, iri: str, walk: SliceWalk) -> set[str]:
 
 def _connecting(graph: SchemaGraph, iris: Sequence[str]) -> tuple[tuple[Edge, ...], ...]:
     found: list[tuple[Edge, ...]] = []
-    for source, target in itertools.combinations(
-        list(dict.fromkeys(iris))[:MAXIMUM_CONNECTED_TERMS], 2
-    ):
+    for source, target in itertools.combinations(list(dict.fromkeys(iris)), 2):
         path = graph.shortest_path(
             source, target, maximum_length=CONNECT_PATH_LENGTH, hub_penalty=CONNECT_HUB_PENALTY
         )
