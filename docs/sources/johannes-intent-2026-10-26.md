@@ -962,3 +962,8 @@ On whether the installation merges by itself only in its own DMW project:
 On whether Claude Code and Codex keep coming bundled with the connector:
 
 > We should give the option for choice
+
+
+On the test-database lifecycle package (one launcher, reuse instead of re-create, fleet admission, stopgaps retired on evidence; RM-3 probe first), right after the next batch:
+
+> yes go
