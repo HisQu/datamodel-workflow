@@ -45,7 +45,7 @@ vi.mock("../connections/sourceConnectionsApi", () => ({
   listSourceConnections: vi.fn(() => Promise.resolve([{
     connection: { connectionId: "connection", sourceId: "source", sourceName: "Fictional plays", sourceRemote: null, corpusId: "corpus", branch: "main", host: "user", policy: "automatic", upstream: "c".repeat(40), upstreamAt: null, imported: null, importedAt: null,
       requests: [{ newCommit: "c".repeat(40), state: "started", thread: "thread-1" }] },
-    thread: { state: "live", connectorOnline: true },
+    thread: { status: "working", connectorOnline: true },
   }])),
   requestSourceUpdate: vi.fn(() => Promise.resolve()),
 }));

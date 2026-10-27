@@ -17,7 +17,8 @@
       "running": "Update Thread running",
       "up_to_date": "Up to date",
       "update_available": "Update available",
-      "waiting_for_host": "Waiting for the host's connector to come online"
+      "waiting_for_host": "Waiting for the host's connector to come online",
+      "waiting_for_you": "Update waits for you"
     },
     "title": "Source connections",
     "updateNow": "Update now",
