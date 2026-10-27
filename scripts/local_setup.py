@@ -27,8 +27,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
 
 import pinned_versions
+from compose_mongo_secrets import (
+    DATABASE_NAME,
+    MongoCredentials,
+    mongo_environment,
+    mongot_environment,
+)
 from local_mongo import DEFAULT_MONGO_PORT, port_answers, start_database, stop_database
 from local_settings import SettingsContainerRecord, read_environment_file, write_atomically
+from mongo_search import loopback_url
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -41,7 +48,10 @@ SERVER_CONFIGURATION_FILE: Final = LOCAL_DIRECTORY / "dmw.local.toml"
 CONNECTOR_CONFIGURATION_FILE: Final = LOCAL_DIRECTORY / "connector.toml"
 COMPOSE_ENVIRONMENT_FILE: Final = LOCAL_DIRECTORY / "compose.env"
 MONGO_ENVIRONMENT_FILE: Final = LOCAL_DIRECTORY / "mongo.env"
-"""The compose MongoDB's root user and DMW's own user (compose.yaml, security review H-3)."""
+"""The compose MongoDB's root user, DMW's own user (compose.yaml, security review H-3), mongot's
+user and the replica set's key."""
+MONGOT_ENVIRONMENT_FILE: Final = LOCAL_DIRECTORY / "mongot.env"
+"""The compose mongot's password, and nothing else of MongoDB's."""
 JUST_SETTINGS_FILE: Final = LOCAL_DIRECTORY / "settings.env"
 DATA_DIRECTORY: Final = LOCAL_DIRECTORY / "data"
 CONNECTOR_DATA_DIRECTORY: Final = LOCAL_DIRECTORY / "connector-data"
@@ -64,11 +74,7 @@ EMAIL_ENVIRONMENT_PREFIX: Final = "DMW_ACCOUNTS__EMAIL__"
 """What `just mail-setup` writes (scripts/mail_setup.py); `configure-local` keeps it."""
 
 DOCKER_WEB_PORT: Final = 8080
-DATABASE_NAME: Final = "dmw"
 SETUP_TOKEN_BYTES: Final = 32
-MONGO_PASSWORD_BYTES: Final = 24
-MONGO_ROOT_USERNAME: Final = "root"
-MONGO_DMW_USERNAME: Final = "dmw"
 
 
 def _say(text: str) -> None:
@@ -188,7 +194,7 @@ def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | N
     for directory in (LOCAL_DIRECTORY, WORKSPACE_DIRECTORY, WHEELS_DIRECTORY):
         directory.mkdir(parents=True, exist_ok=True)
     setup_token = _existing_setup_token() or secrets.token_urlsafe(SETUP_TOKEN_BYTES)
-    credentials = _existing_mongo_credentials() or MongoCredentials.generate()
+    credentials = MongoCredentials.kept_or_generated(read_environment_file(MONGO_ENVIRONMENT_FILE))
     origin = _app_origin(mode, ports)
     mail_table = split_email_table(_read_text(SERVER_CONFIGURATION_FILE))[1]
     mail_lines = email_environment_lines(_read_text(COMPOSE_ENVIRONMENT_FILE))
@@ -200,7 +206,8 @@ def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | N
         COMPOSE_ENVIRONMENT_FILE,
         _compose_environment(setup_token, origin, credentials) + "".join(mail_lines),
     )
-    _write(MONGO_ENVIRONMENT_FILE, _mongo_environment(credentials))
+    _write(MONGO_ENVIRONMENT_FILE, mongo_environment(credentials))
+    _write(MONGOT_ENVIRONMENT_FILE, mongot_environment(credentials))
     if claude_config_dir is None and CONNECTOR_CONFIGURATION_FILE.is_file():
         existing = tomllib.loads(CONNECTOR_CONFIGURATION_FILE.read_text(encoding="utf-8"))
         claude_config_dir = (
@@ -212,18 +219,18 @@ def configure_local(mode: RunMode, ports: LocalPorts, claude_config_dir: str | N
     _write(CONNECTOR_CONFIGURATION_FILE, connector_configuration(origin, claude_config_dir))
     container_record = SettingsContainerRecord(JUST_SETTINGS_FILE).lines()
     _write(JUST_SETTINGS_FILE, _just_settings(mode, ports, origin) + container_record)
-    for secret in (SERVER_CONFIGURATION_FILE, COMPOSE_ENVIRONMENT_FILE, MONGO_ENVIRONMENT_FILE):
-        _readable_by_owner_only(secret)
-    _say(f"Wrote the local configuration for the {mode} path to {LOCAL_DIRECTORY}:")
-    for written in (
+    secrets_written = (
         SERVER_CONFIGURATION_FILE,
         COMPOSE_ENVIRONMENT_FILE,
         MONGO_ENVIRONMENT_FILE,
-        CONNECTOR_CONFIGURATION_FILE,
-        JUST_SETTINGS_FILE,
-    ):
+        MONGOT_ENVIRONMENT_FILE,
+    )
+    for secret in secrets_written:
+        _readable_by_owner_only(secret)
+    _say(f"Wrote the local configuration for the {mode} path to {LOCAL_DIRECTORY}:")
+    for written in (*secrets_written, CONNECTOR_CONFIGURATION_FILE, JUST_SETTINGS_FILE):
         _say(f"  {written.name}")
-    _say("MongoDB passwords for Path B are in mongo.env and compose.env (not shown).")
+    _say("MongoDB's secrets for Path B are in mongo.env, mongot.env and compose.env (not shown).")
     _say(f"\nMail: {_mail_status(mail_table)}. Optional: `just mail-setup` sends mail through Resend.")
     _say(f"\nThe app's address: {origin}")
     _say("Setup token for the first administrator (`just setup-token` shows it again):")
@@ -272,46 +279,33 @@ def _existing_setup_token() -> str | None:
     return token if isinstance(token, str) and token else None
 
 
-@dataclass(frozen=True)
-class MongoCredentials:
-    """The compose MongoDB's passwords: hex, so they need no escaping in a URL."""
-
-    root_password: str
-    dmw_password: str
-
-    @classmethod
-    def generate(cls) -> MongoCredentials:
-        return cls(
-            root_password=secrets.token_hex(MONGO_PASSWORD_BYTES),
-            dmw_password=secrets.token_hex(MONGO_PASSWORD_BYTES),
-        )
-
-    def dmw_connection_url(self, host: str) -> str:
-        return (
-            f"mongodb://{MONGO_DMW_USERNAME}:{self.dmw_password}@{host}/{DATABASE_NAME}"
-            f"?authSource={DATABASE_NAME}"
-        )
-
-
-def _existing_mongo_credentials() -> MongoCredentials | None:
-    """The passwords written before: the volume keeps the users they were made with."""
-    values = read_environment_file(MONGO_ENVIRONMENT_FILE)
-    root = values.get("MONGO_INITDB_ROOT_PASSWORD")
-    dmw = values.get("MONGO_DMW_PASSWORD")
-    if not root or not dmw:
-        return None
-    return MongoCredentials(root_password=root, dmw_password=dmw)
-
-
-def _existing_credentialed_mongo_url() -> str | None:
-    """Path A's `connection_url`, if someone gave it a user (README.md, MongoDB with a
-    login); it is kept as it is."""
+def _configured_mongo_url() -> str | None:
+    """Path A's `connection_url` in the written server configuration."""
     if not SERVER_CONFIGURATION_FILE.is_file():
         return None
     configuration = tomllib.loads(SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8"))
     mongo = configuration.get("mongo", {})
     url = mongo.get("connection_url") if isinstance(mongo, dict) else None
-    return url if isinstance(url, str) and "@" in url else None
+    return url if isinstance(url, str) else None
+
+
+def _existing_credentialed_mongo_url() -> str | None:
+    """Path A's `connection_url`, if someone gave it a user (README.md, MongoDB with a
+    login); it is kept as it is."""
+    url = _configured_mongo_url()
+    return url if url is not None and "@" in url else None
+
+
+def _warn_about_a_url_without_direct_connection() -> None:
+    """A configuration written before MongoDB Search lacks directConnection=true, without which
+    the server looks for the replica-set member by its network name, `mongo`, and fails."""
+    url = _configured_mongo_url()
+    if url is not None and "127.0.0.1" in url and "directConnection=true" not in url:
+        _say(
+            f"{SERVER_CONFIGURATION_FILE.name} connects to MongoDB without directConnection=true. "
+            "Run `just configure-local` once more (it keeps the setup token and a URL with a "
+            "user; add `?directConnection=true` to such a URL yourself)."
+        )
 
 
 def _server_configuration(
@@ -320,7 +314,7 @@ def _server_configuration(
     origin = f"http://127.0.0.1:{ports.web}"
     replacements = {
         "{server_port}": str(ports.server),
-        "{mongo_url}": credentialed_mongo_url or f"mongodb://127.0.0.1:{ports.mongo}",
+        "{mongo_url}": credentialed_mongo_url or loopback_url(f"127.0.0.1:{ports.mongo}"),
         "{database_name}": DATABASE_NAME,
         "{setup_token}": setup_token,
         "{session_cookie_name}": _session_cookie_name(origin),
@@ -362,20 +356,6 @@ DMW_MONGO__CONNECTION_URL={credentials.dmw_connection_url("mongo:27017")}
 DMW_SERVER__API_DOCUMENTATION=true
 DMW_ACCOUNTS__FIRST_ADMINISTRATOR_SETUP_TOKEN={setup_token}
 DMW_ACCOUNTS__SESSION_COOKIE__NAME={_session_cookie_name(origin)}
-"""
-
-
-def _mongo_environment(credentials: MongoCredentials) -> str:
-    return f"""\
-# Read by compose.yaml for the mongo container: its root user, and DMW's user with
-# readWrite on the DMW database only (scripts/mongo/create-dmw-user.js). Used when the
-# volume is first created; a changed password needs `just reset-local-data`.
-# Written by `just configure-local`. Git ignores this folder. Secret: never share it.
-MONGO_INITDB_ROOT_USERNAME={MONGO_ROOT_USERNAME}
-MONGO_INITDB_ROOT_PASSWORD={credentials.root_password}
-MONGO_DMW_DATABASE={DATABASE_NAME}
-MONGO_DMW_USERNAME={MONGO_DMW_USERNAME}
-MONGO_DMW_PASSWORD={credentials.dmw_password}
 """
 
 
@@ -555,7 +535,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 print_setup_token() if options.command == "setup-token" else prepare_rg_workspace()
             )
         case "db-start":
-            return start_database(options.mongo_port, SettingsContainerRecord(JUST_SETTINGS_FILE))
+            _warn_about_a_url_without_direct_connection()
+            return start_database(
+                options.mongo_port, SettingsContainerRecord(JUST_SETTINGS_FILE), light=options.light
+            )
         case "db-stop":
             return stop_database(options.mongo_port, SettingsContainerRecord(JUST_SETTINGS_FILE))
         case "reset-local-data":
@@ -580,9 +563,12 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("setup-token")
     commands.add_parser("prepare-rg-workspace")
     for name in ("db-start", "db-stop"):
-        commands.add_parser(name).add_argument(
-            "--mongo-port", type=int, default=DEFAULT_MONGO_PORT
-        )
+        command = commands.add_parser(name)
+        command.add_argument("--mongo-port", type=int, default=DEFAULT_MONGO_PORT)
+        if name == "db-start":
+            command.add_argument(
+                "--light", action="store_true", help="no MongoDB Search: the server's light mode"
+            )
     commands.add_parser("reset-local-data")
     return parser
 

@@ -1,4 +1,3 @@
-import { enumMembers } from "../../../api/apiSchema";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { readCheckRun, type CheckResult, type CheckRun, type CheckStatus } from "../../../api/content/reviewDecoders";
 import { isJsonObject, JsonContractError } from "../../../api/http/jsonDecoding";
@@ -14,23 +13,6 @@ import { parseContentAddress, SEGMENT_SEPARATOR } from "../../../shared/referenc
  */
 
 export type ValueKind = ToolValueOutput["value_kind"];
-
-export const VALUE_KINDS = enumMembers<ValueKind>({
-  text: true,
-  choice: true,
-  annotations: true,
-  instance_data: true,
-  change_set: true,
-  text_units: true,
-  item: true,
-  item_refs: true,
-  term_cards: true,
-  check_report: true,
-  derived: true,
-  workspace_file: true,
-  corpus_import: true,
-  source_version: true,
-});
 
 /** At most this many units are listed; the rest are counted. */
 export const PREVIEW_ITEMS = 5;

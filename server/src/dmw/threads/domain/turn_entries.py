@@ -197,6 +197,12 @@ class TurnRequestedPayload(ThreadsModel):
     """A rerun's withdrawal of the waiting human step request after its step: that request
     showed an older output (RF-03). One entry with the rerun, so neither takes effect
     alone; absent for other requests."""
+    input_values: dict[KeyName, JsonValue] = Field(
+        default_factory=dict, exclude_if=lambda value: not value
+    )
+    """This run's values for the step's declared inputs (ADR-0032 D7), frozen with the
+    turn; each is rendered into the prompt block, so `input_digest` covers it. Absent when
+    there are none, so earlier turns keep their bytes."""
 
 
 class ToolCallLine(ThreadsModel):

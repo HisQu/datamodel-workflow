@@ -73,8 +73,29 @@
   background: color-mix(in srgb, var(--app-text-inverse) 16%, transparent);
 }
 
+/* An open section in split view (F22): filled; the active pane's is brighter below. */
+.app-topbar-view-button.app-topbar-nav-button-open {
+  background: color-mix(in srgb, var(--app-text-inverse) 16%, transparent);
+}
+
 .app-topbar-view-button.app-topbar-nav-button-active {
   background: color-mix(in srgb, var(--app-text-inverse) 28%, transparent);
+}
+
+/* The active pane's section in split view: brighter, with an outline. */
+.app-topbar-view-button.app-topbar-nav-button-active-pane {
+  background: color-mix(in srgb, var(--app-text-inverse) 38%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--app-text-inverse) 85%, transparent);
+}
+
+/* "L" or "R" in a filled section's lower corner: which pane shows it. */
+.app-topbar-pane-marker {
+  position: absolute;
+  bottom: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.85;
 }
 
 .app-topbar-view-button.app-topbar-nav-button-active:hover {
@@ -195,7 +216,13 @@
   color: var(--app-text);
 }
 
-/* The split view's side page (web-app.md WA-2). */
+/* The pane last worked in, while the split view is open (F22, WA-10). */
+.app-pane-active {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+/* The split view's second pane (web-app.md WA-10). */
 .app-side-page-pane {
   border-color: var(--app-border-strong);
   background: var(--app-bg);

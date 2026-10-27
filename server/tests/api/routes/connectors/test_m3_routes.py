@@ -134,7 +134,9 @@ def test_connector_is_paired_by_approving_its_code_and_can_be_revoked(
     assert (foreign.status_code, foreign.json()["code"]) == (404, "resource_not_found")
 
 
-def test_corpus_search_needs_read_permission_in_the_corpus_project(client: TestClient) -> None:
+def test_project_search_needs_read_permission_and_the_projects_own_corpora(
+    client: TestClient,
+) -> None:
     administrator = _administrator(client)
     project = client.post(
         "/api/projects", json={"name": "Fictional project"}, headers=administrator
@@ -165,14 +167,24 @@ def test_corpus_search_needs_read_permission_in_the_corpus_project(client: TestC
     assert imported.status_code == 200, imported.text
     outsider = _outsider(client, administrator)
 
-    found = client.get(
-        f"/api/corpora/{corpus_id}/search", params={"query": "benefice"}, headers=administrator
+    other = client.post("/api/projects", json={"name": "Other project"}, headers=administrator)
+    search = f"/api/projects/{project.json()['id']}/search"
+
+    found = client.get(search, params={"query": "benefice"}, headers=administrator)
+    chosen = client.get(
+        search, params={"query": "benefice", "corpus": corpus_id}, headers=administrator
     )
-    denied = client.get(
-        f"/api/corpora/{corpus_id}/search", params={"query": "benefice"}, headers=outsider
+    foreign = client.get(
+        f"/api/projects/{other.json()['id']}/search",
+        params={"query": "benefice", "corpus": corpus_id},
+        headers=administrator,
     )
+    denied = client.get(search, params={"query": "benefice"}, headers=outsider)
 
     assert found.status_code == 200, found.text
     assert [hit["document_key"] for hit in found.json()["hits"]] == ["1/1"]
+    assert found.json()["engine"]["engine"] == "mongodb_search"
+    assert chosen.json()["hits"] == found.json()["hits"]
+    assert (foreign.status_code, foreign.json()["code"]) == (404, "resource_not_found")
     assert denied.status_code == 403
     assert denied.json()["code"] == "permission_denied"

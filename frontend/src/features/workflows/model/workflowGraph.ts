@@ -38,6 +38,9 @@ export type GraphBand = "main" | "input";
 
 export type PortSide = "top" | "left" | "right" | "bottom";
 
+/** Whether a step needs a value for an input (W-4 `InputSlot.required`), as declared. */
+export type PortNeed = "required" | "optional" | "undeclared";
+
 /** A named input or output on a card (`graphPorts`). */
 export interface GraphPort {
   /** The handle ID: `in:<slot>` or `out:<part>` (`portHandle`). */
@@ -46,10 +49,14 @@ export interface GraphPort {
   /** The slot, placeholder or part, as the definition names it. */
   readonly name: string;
   readonly side: PortSide;
-  /** What it accepts or gives; empty where unknown. */
+  /** What it accepts or gives; empty where the definition does not declare it. */
   readonly kinds: readonly ValueKind[];
-  /** For an input: the step cannot run without it. */
-  readonly required: boolean;
+  /**
+   * For an input: `required`, the step cannot run without a value; `optional`, it can;
+   * `undeclared`, the definition does not list it (a step version that could not be read).
+   * `null` for an output.
+   */
+  readonly need: PortNeed | null;
   /** An edge ends or starts here. An output without one is drawn hollow. */
   readonly connected: boolean;
   /**

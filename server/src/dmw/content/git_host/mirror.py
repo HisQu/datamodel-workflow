@@ -90,6 +90,12 @@ def check_mirror_settings(mirror: MirrorIn, *, allow_local: bool) -> None:
             "A mirror's remote is a public https:// address.",
             details={"field": "remote", "rule": "https"},
         )
+    if mirror.has_credentials:
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            "A mirror's remote holds no user or password: only public repositories are fetched.",
+            details={"field": "remote", "rule": "no_credentials"},
+        )
     if not mirror.branches or any(
         not branch or branch.startswith("-") or ".." in branch for branch in mirror.branches
     ):

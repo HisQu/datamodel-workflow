@@ -27,9 +27,14 @@ three panes are [curation-ui.md CU-1](curation-ui.md#cu-1--one-page-three-panes-
 - The Reviews page uses it for the outline (left) and the context (right). The keys `[`
   and `]` toggle them, beside the other review keys (CU-8). The focus pane takes the room.
 - No other page has a side column today. The Thread page's "beside" pane (`?beside=`) is a
-  resizable split of its own and stays as it is.
+  resizable split of its own and stays as it is. *Superseded by
+  [WA-10](#wa-10--the-workspace-owner-places-every-page) (proposed, F34): the beside pane goes,
+  and the split view does its job.*
 
 ## WA-2 · Split view: a second page beside the first
+
+*Superseded by [WA-10](#wa-10--the-workspace-owner-places-every-page) (proposed 2026-10-27, F34):
+one owner, one top bar, and no second section bar in the side pane.*
 
 ```
 ┌ top bar: sections · project · [split view] [swap] ───────────────────────────────┐
@@ -252,6 +257,9 @@ Status: decided by Johannes on 26 Oct (F10's split)
 
 ## WA-9 · One Importieren button on Dokumente (F4)
 
+*Its dialog is superseded by [WA-12](#wa-12--import-runs-as-a-prepared-thread) (proposed
+2026-10-27, F34): import runs as a prepared Thread.*
+
 Decided by Johannes on 26 Oct 2026 ([F4](../decisions-frontend.md#f4--the-setup-card-on-quellen-import-local-or-cloud-workspace-elsewhere),
 [his words](../sources/johannes-intent-2026-10-26-frontend.md#answers-on-names-researchspace-the-workspace-write-back-permissions-and-the-backup-f1-to-f10)).
 The server side is [content.md D-18](content.md#d-18--one-way-in-for-documents-the-workspace-with-the-project-files-per-run-f4).
@@ -280,3 +288,158 @@ The server side is [content.md D-18](content.md#d-18--one-way-in-for-documents-t
   appears in the list of connected sources, which links to it.
 - **Field help** is WA-6's: `HelpArticleLink` names the `localImport` article, written in
   the guide's `import.html#folder-layout`, and shows it with the shared `FieldHelpLink`.
+
+## Proposed (F34): one workspace owner, WA-10 to WA-13
+
+Status: proposed 2026-10-27, night. Johannes accepted the contract in his words (F34): "Yes we
+have that common fucntionality, its easier to maintain and overall more robust"; and "nothing
+starts in a modal it all starts in the thread view"
+([his words](../sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40),
+[and](../sources/johannes-intent-2026-10-27-frontend.md#no-work-starts-in-a-modal-f31-f34)).
+This text awaits his read. It is built provisionally (plan: `docs/plans/frontend-f19-f40.md`).
+It replaces WA-1's last bullet, WA-2 and WA-9's dialog. It also replaces
+[threads.md](threads.md#as-built-segment-subjects-2026-10-20)'s segment start action, and the
+authoring entry points of [AU-2 and AU-7](../mvp2/authoring-ui.md#au-2--the-agent-path-and-its-entry-points).
+Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/report.md`).
+
+### WA-10 · The workspace owner places every page
+
+- **One owner.** `frontend/src/shell/workspace/` owns the pane routes, the active pane, the
+  divider, pane histories and the persisted layout. Features import only its public module:
+  - `useWorkspace()` gives `open(route, { placement: "active" | "beside" })`, `split.open(route)`,
+    `split.close()`, `split.swap()` and `activePane`;
+  - `usePaneQuery()` lets a page change its own query. The owner merges it with the layout in one
+    step, which replaces WA-2's drop-and-restore of `split`.
+
+  A route is an app path built by `appPaths`, so it carries exact versions, segment references
+  and entry anchors. The address codec, the frame bridge and the width rules stay private.
+- **One top bar, full width, fixed.** Sidebars start under it; in split view each pane has its
+  own sidebar. The section bar follows F22: both open sections are filled. The active pane's
+  section has an outline and a brighter fill, and a small "L" or "R" sits in the corner of each
+  filled section. When both panes show the same section, its button shows both letters. A click
+  on a section replaces the pane last worked in; a click or keyboard focus in a pane makes it
+  active.
+- **Sections:** Documents, Threads, Workflows, Data model (F19). `/ontology…` redirects to
+  `/data-model…`, keeping the rest of the path, the query and the fragment, as WA-7 did.
+  Internal names stay `ontology`. Reviews, Memories and Data leave the bar once their jobs have
+  moved: reviews and memories into Threads (ADR-0031), the data into the Data model page (F11).
+- **Address.** The main pane is the address. The second pane is `split`, as in WA-2, written
+  only by the owner. Old `?beside=` links are translated once, in `shell/workspace/legacyLinks.ts`,
+  into a pair of routes, keeping the pinned version, segment and entry anchor.
+- **The frame may stay.** The second pane can remain a same-origin frame, for WA-2's reasons
+  (one router per page, window-wide keys, overlays). It renders no top bar of its own. It reports
+  its route and focus to the outer owner and receives commands through the bridge; project,
+  language and theme come through the bridge too, not through storage events.
+- **No private splits.** A feature never renders another app route beside its own, and never
+  writes layout state. `ResizableSplitPane` is for named local inspectors, such as the ontology's
+  term tree and detail. The document's beside pane (SB-01), the Thread's Document and Ontology
+  buttons with their pane (SB-02), and "Open ontology beside" (F26) go.
+- **Opening beside** replaces the other pane, or opens one. When the split is closed, an action
+  that opens beside asks once: "Open in split view?" Yes opens it; × opens the route in the
+  single view; a click outside cancels the action (F31). Only an unsaved draft in the replaced
+  pane asks again, through the existing draft guard.
+- **Narrow screens.** Below 1024 px one pane shows, with a toggle between the two that keeps
+  both positions.
+- **Preferences.** Profile › Preferences holds the sidebar layout, language and theme (F34, F14
+  option A). The sidebar layout choice is "a sidebar in each pane" (default) or "only the active
+  pane's sidebar". This is an interpretation, listed in the plan.
+
+**As built (P1, 28 Oct, built provisionally, awaiting acceptance).**
+- `frontend/src/shell/workspace/` holds the owner; `index.ts` is its public module. `useWorkspace()`
+  also gives `pane`, the pane the caller renders in. The split is an explicit state machine
+  (`splitState.ts`): the owner's state leads, and the address follows. A link inside the main pane
+  names only that pane's path, and the owner adds `split` back. Only closing closes the split.
+- The split question follows F31: Yes opens the split, × opens the route in the single view, and
+  Escape or a click outside cancels. "Only an unsaved draft in the replaced pane asks again" is our
+  addition, not his words. The draft guard no longer asks when only the other pane changes.
+- The second pane is still the frame. It renders a sidebar and the page, without a top bar.
+  Replacing it sends the frame where to go, so its own history and draft guard work.
+- The sidebar layout is kept in the browser, like language and theme. The account's settings on
+  the server don't hold it yet.
+- On narrow screens, an L/R toggle in the top bar chooses the pane; the other stays loaded.
+- With a segment in focus, the document header's start action reads "… with this segment"
+  and starts on it. The segment card offers "Whole document" (F27).
+- Data left the bar once the Data model's Instances tab held its content (P8, F11); `/data…`
+  redirects there. Reviews and Memories stay in the bar until P3 moves them into Threads.
+- `/ontology…` redirects to `/data-model…` (I-10). The server's dataset IRIs still point to
+  `/ontology/releases/…` and reach the page through that redirect.
+- WA-13's `beside-state` matches `beside` as a query key, a URL parameter, or a storage key or
+  scope, as defined above. The `placement: "beside"` value is not a finding.
+
+### WA-11 · Starting work: the Thread view in preparation
+
+- **One entry.** `threads.prepare(intent)` in `features/threads/prepare/`. Its intent is one of
+  `run`, `author`, `edit`, `import`, `batch`, `fork` and `memory`. It carries the project, exact
+  versions, subject or entries, a draft or prepared message, and where to return. Features
+  supply context; they don't choose Workflows, store first messages or create Threads.
+- **It opens the Thread view beside the context** through WA-10. Opening it calls no model and
+  creates nothing on the server. Start, and only Start, calls the idempotent commands
+  (`startThread`, `forkThread`, the batch start), and only this module calls them.
+- **What the view shows.** The header; the context (the document, or the focused segment, F27);
+  the current step as setup:
+  - the Workflows that can start from this context, from the server's `prepare` (ADR-0032 D7);
+  - fresh, continue or branch from an earlier run (F30);
+  - the inputs, generated from the declarations, each showing where its value comes from;
+  - one document search field for a document set, using the one search (F31).
+
+  The title is generated, and the Thread can be renamed afterwards.
+- **It replaces** the start dialog (SB-08), "Ask the agent" and "New … with the agent" (SB-10,
+  SB-11), "Write with the agent" (SB-12), the second Thread creator (SB-13), the segment's own
+  start button (SB-09: the header's start action binds the focused segment), Open, Edit and Ask
+  as three surfaces (SB-16, ADR-0031 D2), the fork dialog (SB-22), Keep as memory (SB-18) and
+  Import (WA-12). "Run on many documents" (SB-21) keeps its dialog until the orchestrator
+  Workflow exists, and stays in the check's baseline until then.
+- **Modals that stay** are short decisions: confirming a destructive action, an unsaved draft,
+  attaching a connector, handing off, WA-10's split question, and New project (name only,
+  WA-5). Full-size readers of a text (`SourceView`, `SourceDiff`) start no work.
+- **Report a problem** (F13) is no modal. It opens beside the page it is about, through WA-10,
+  at `/report-a-problem`, with an error's reference in `?reference=`, so the error stays in view.
+  No section bar or navigation lists it; the **?** menu and an error's reference link open it.
+  This is DMW Grilling's interpretation of his words ("get rid of as many popups as possible"),
+  recorded under F13 for his review.
+
+### WA-12 · Import runs as a prepared Thread
+
+Replaces WA-9's dialog. WA-9's other points stay: one Importieren button, Local or Cloud, and the
+connected sources with **Jetzt aktualisieren**.
+
+- **Importieren** opens `threads.prepare({ kind: "import" })`. The view names the concrete import
+  Workflow and its tool, with a button that opens the tool (F16). Local or Cloud is the import's
+  first input. Batch 4's form fields (drop zone, URL, target corpus, update policy, Advanced)
+  become that step's input view, until ADR-0032 generates them.
+- **Start** uploads or connects through module B's operations, as batch 4 does. Then the view
+  turns into the server-created update Thread (threads.md, "As built: source updates"). It never
+  creates a second Thread for the same update request. A JSON Lines file still imports
+  directly; its new corpus version shows as the step's result until an explicit import Workflow
+  represents it.
+- `/documents/import` opens Documents with the import preparation beside it. The help link at
+  the field stays (WA-6).
+
+### WA-13 · The workspace check
+
+It extends the existing one-owner check (`scripts/check_one_owner.py`, `just check-one-owner`)
+instead of adding a second checker. Today's sites go in `scripts/one_owner_baseline.toml`, each
+with a reason. A listed file may not gain sites, and the list only shrinks
+(`rule:ratchet-baselines`). Each error names the replacement API.
+
+| Rule | A site is | Owners (allowed) | Fix named in the error |
+|---|---|---|---|
+| `pane-layout` | an import of `ResizableSplitPane` under `frontend/src/` | `shell/`, `ui/layout/`; named local inspectors: `features/ontology/viewer/OntologyViewer.tsx` | "Open the route beside with `workspace.split.open(route)` (WA-10). A local inspector needs an owner entry with its reason." |
+| `beside-state` | `beside` as a query key, a URL parameter (`?beside=`, `&beside=`), or a storage key or scope, an import from a folder named `beside/`, or any file in one; not another option's value, such as WA-10's `placement: "beside"` | `shell/workspace/legacyLinks.ts` | "Layout belongs to the workspace owner (WA-10); old links are translated in legacyLinks.ts." |
+| `split-address` | the string `split` used as a query key | `shell/workspace/` | "Use `usePaneQuery()`; only the workspace owner writes `split`." |
+| `work-start-modal` | an import of `ModalShell` | `ui/overlays/`, `shell/workspace/`; short decisions and readers: `UnsavedDraftGuard`, `AttachConnectorDialog`, `HandOffDialog`, `NewProjectDialog`, `ui/content/source/SourceView`, `SourceDiff` | "Work starts in the Thread view: `threads.prepare(intent)` (WA-11). A short decision needs an owner entry with its reason." |
+| `thread-start` | a call of `startThread(`, `forkThread(` or the batch start | `features/threads/prepare/` | "Start work through `threads.prepare(intent)` (WA-11)." |
+
+**Baseline.** Today's sites are in `scripts/one_owner_baseline.toml`, one row per file and rule, each
+with its count, its reason and the package that removes it. That file is the only list: this
+section doesn't copy it. P0 counted the rows at `efc2c245`; each package deletes its own rows when it
+removes the sites, and the check fails on a row that is clean.
+
+**Behaviour checks,** at their owners:
+- opening beside from either pane replaces the other pane, and no third route appears;
+- Back, reload, swap and a page's own query edits keep the pair of routes;
+- old document and Thread links keep their pinned context;
+- the one bar follows focus in either pane;
+- every start path opens the preparation view and submits once;
+- a focused segment stays the subject;
+- an import opens the existing update Thread.

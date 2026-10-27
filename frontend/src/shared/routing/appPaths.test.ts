@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDocumentAddress } from "../references/contentReferences";
-import { appPaths, documentsPathOfLegacy, entryNumberOfFragment, segmentPathOfFragment } from "./appPaths";
+import { appPaths, entryNumberOfFragment, pathOfRenamedSection, segmentPathOfFragment } from "./appPaths";
 
 // Fictional identifiers in the server's forms: a UUIDv7 item ID and a Git blob ID.
 const DOCUMENT_ID = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a";
@@ -27,11 +27,16 @@ describe("document paths", () => {
   });
 });
 
-describe("addresses from before the Documents rename (WA-7)", () => {
+describe("addresses from before a section's rename (WA-7, I-10)", () => {
   it("keep the rest of the path, the query and the fragment", () => {
-    expect(documentsPathOfLegacy("/sources", "", "")).toBe("/documents");
-    expect(documentsPathOfLegacy("/sources/import", "?corpus=c", "")).toBe("/documents/import?corpus=c");
-    expect(documentsPathOfLegacy(`/sources/${DOCUMENT_ID}@${BLOB_ID}`, "", "#subentry.2")).toBe(`/documents/${DOCUMENT_ID}@${BLOB_ID}#subentry.2`);
+    expect(pathOfRenamedSection("/sources", "", "")).toBe("/documents");
+    expect(pathOfRenamedSection("/sources/import", "?corpus=c", "")).toBe("/documents/import?corpus=c");
+    expect(pathOfRenamedSection(`/sources/${DOCUMENT_ID}@${BLOB_ID}`, "", "#subentry.2")).toBe(`/documents/${DOCUMENT_ID}@${BLOB_ID}#subentry.2`);
+    expect(pathOfRenamedSection("/ontology", "", "")).toBe("/data-model");
+    expect(pathOfRenamedSection("/ontology/c9/terms/t", "?pane=relations", "")).toBe("/data-model/c9/terms/t?pane=relations");
+    expect(pathOfRenamedSection("/ontology/releases/d1", "", "#version-2")).toBe("/data-model/releases/d1#version-2");
+    expect(pathOfRenamedSection("/data", "?state=accepted", "")).toBe("/data-model/instances?state=accepted");
+    expect(pathOfRenamedSection("/data/extractions/t1/9", "?revision=2", "")).toBe("/data-model/instances/t1/9?revision=2");
   });
 });
 
@@ -45,12 +50,12 @@ describe("ontology paths", () => {
   it("puts the version and an encoded term IRI in the path", () => {
     expect(
       appPaths.ontology({ version: "1.4.0", termIri: "http://example.org/onto#Person" }),
-    ).toBe("/ontology/1.4.0/terms/http%3A%2F%2Fexample.org%2Fonto%23Person");
+    ).toBe("/data-model/1.4.0/terms/http%3A%2F%2Fexample.org%2Fonto%23Person");
   });
 
   it("leaves out the term when none is selected", () => {
-    expect(appPaths.ontology({ version: "1.4.0", termIri: null })).toBe("/ontology/1.4.0");
-    expect(appPaths.ontology()).toBe("/ontology");
+    expect(appPaths.ontology({ version: "1.4.0", termIri: null })).toBe("/data-model/1.4.0");
+    expect(appPaths.ontology()).toBe("/data-model");
   });
 });
 

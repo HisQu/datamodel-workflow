@@ -172,10 +172,12 @@ def test_a_new_port_gets_a_new_container_with_its_own_volume(
     assert "dmw-mongo-27141-data:/data/db" in run
 
 
-def test_a_stopped_container_of_an_older_image_is_replaced_on_the_same_volume(
+def test_a_stopped_outdated_container_is_replaced_on_the_same_volume(
     mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """versions.toml moved MongoDB on: the next start runs the pinned image on the old data."""
+    """versions.toml moved MongoDB on, or the container predates MongoDB Search's replica set:
+    the next start runs the pinned image as a replica-set member on the old data, on the network
+    it shares with its mongot, and then starts MongoDB Search beside it."""
     stopped = published(mongo, OTHER_PORT, "dmw-mongo-27141-data")
     docker = FakeDocker(mongo, {"dmw-mongo-27141": ("exited", stopped)})
     docker.images["dmw-mongo-27141"] = "mongo:8.0"
@@ -187,7 +189,10 @@ def test_a_stopped_container_of_an_older_image_is_replaced_on_the_same_volume(
     assert removal == ("rm", "dmw-mongo-27141")
     assert run[:4] == ("run", "--detach", "--name", "dmw-mongo-27141")
     assert "dmw-mongo-27141-data:/data/db" in run
-    assert run[-1] == mongo.MONGO_IMAGE
+    image = run.index(mongo.MONGO_IMAGE)
+    assert run[image + 1 :] == mongo.mongo_search.MONGOD_COMMAND
+    assert run[run.index("--network") + 1] == "dmw-mongo-27141-net"
+    assert docker.search == [("dmw-mongo-27141", False)]
 
 
 def test_a_stopped_container_of_the_pinned_image_is_started(
@@ -218,19 +223,47 @@ def test_an_already_running_dmw_container_is_checked_and_recorded(
 
     assert docker.calls == []
     assert "LOCAL_MONGO_CONTAINER=dmw-mongo-27141\n" in settings_text(tmp_path)
+    assert docker.search == [("dmw-mongo-27141", False)], "MongoDB Search starts beside it"
 
 
-def test_an_already_answering_native_service_is_used_and_nothing_recorded(
-    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+@pytest.mark.parametrize("light", [False, True])
+def test_a_running_container_from_before_mongodb_search_is_named_not_replaced(
+    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, light: bool
 ) -> None:
+    """A running standalone may serve a running server: it is not replaced under it. Light
+    mode needs no replica set; MongoDB Search does, so the default start fails."""
+    running = published(mongo, OTHER_PORT, "dmw-mongo-27141-data")
+    docker = FakeDocker(mongo, {"dmw-mongo-27141": ("running", running)})
+    docker.images["dmw-mongo-27141"] = mongo.MONGO_IMAGE + "-standalone"
+    docker.answering.add(OTHER_PORT)
+    docker.install(mongo, monkeypatch)
+
+    assert mongo.start_database(OTHER_PORT, settings_record(tmp_path), light=light) == int(
+        not light
+    )
+
+    assert docker.calls == []
+    assert docker.search == []
+    assert any("`just db-stop`, then `just db-start`" in said for said in docker.said)
+
+
+@pytest.mark.parametrize("light", [False, True])
+def test_an_already_answering_native_service_serves_light_mode_only(
+    mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, light: bool
+) -> None:
+    """The installed service has no mongot beside it: the default start says so and points to
+    light mode, which uses the service as before."""
     docker = FakeDocker(mongo, {})
     docker.answering.add(DEFAULT_PORT)
     docker.install(mongo, monkeypatch)
 
-    assert mongo.start_database(DEFAULT_PORT, settings_record(tmp_path)) == 0
+    assert mongo.start_database(DEFAULT_PORT, settings_record(tmp_path), light=light) == int(
+        not light
+    )
 
     assert docker.calls == []
-    assert docker.said == ["MongoDB already answers on 127.0.0.1:27017."]
+    assert docker.said[0] == "MongoDB already answers on 127.0.0.1:27017."
+    assert light or "`just db-start --light`" in docker.said[1]
     assert not (tmp_path / "settings.env").exists()
 
 

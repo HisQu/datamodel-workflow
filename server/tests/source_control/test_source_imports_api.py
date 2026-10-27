@@ -88,7 +88,10 @@ def test_a_cloud_import_is_one_call_and_a_refused_one_creates_nothing(tmp_path: 
         created = live.api.post(path, headers=live.administrator, json=body)
         assert created.status_code == 201, created.text
         source = created.json()["source"]["repository_id"]
-        assert [item["repository_id"] for item in _sources(live)] == [source]
+        # The listing says where the source comes from (F24).
+        assert [(item["repository_id"], item["upstream_remote"]) for item in _sources(live)] == [
+            (source, str(upstream))
+        ]
         connections = live.api.get(
             f"/api/sources/{source}/connections", headers=live.administrator
         ).json()

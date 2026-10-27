@@ -13,10 +13,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
 
-from dmw.content import build_content_module_from_parts
+from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.project import CreateItem, ProjectItemKind
-from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.data import (
     CurationState,
     ExtractionFacts,
@@ -374,7 +373,7 @@ async def build_world(
             records=InMemoryContentRecords(),
             check_engine=check_engine,
             step_catalogue=ThreadsStepCatalogue(),
-            corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
+            **light_search_adapters(settings.content.search_index_directory),
             iri_base=settings.data.identifiers.iri_base,
             project_curators=FixedProjectCurators(),
             now=lambda: datetime.now(UTC),

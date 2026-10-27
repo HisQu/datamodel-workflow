@@ -1,6 +1,7 @@
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
 import { readArray, readObject, readString } from "../http/jsonDecoding";
 import { readReview, readReviewListEntry, type Review, type ReviewListEntry } from "./reviewDecoders";
+import type { VersionBump } from "./versionDecoders";
 
 /**
  * Reviews of change sets (`docs/components/reviews.md`): read one, decide on exactly the
@@ -42,8 +43,12 @@ export function mergeReview(
     readonly reviewedHead: string;
     readonly reason: string;
     readonly acknowledgement: MergeAcknowledgement | null;
-    readonly releaseNote?: string;
-    readonly versionBump?: "major" | "minor" | "patch" | null;
+    /** The change line the new version labels show. */
+    readonly changeLine: string;
+    /** For the project content as a whole; `null` leaves DMW's proposal. */
+    readonly versionBump: VersionBump | null;
+    /** For each modified item; an item left out keeps DMW's proposal. */
+    readonly itemBumps: Readonly<Record<string, VersionBump>>;
   },
 ): Promise<Review> {
   return requestJson({
@@ -60,8 +65,9 @@ export function mergeReview(
               conflict_check_id: merge.acknowledgement.conflictCheckId,
               note: merge.acknowledgement.note,
             },
-      release_note: merge.releaseNote ?? "",
-      version_bump: merge.versionBump ?? null,
+      release_note: merge.changeLine,
+      version_bump: merge.versionBump,
+      item_bumps: merge.itemBumps,
     }),
     decodeResponse: readReview,
   });

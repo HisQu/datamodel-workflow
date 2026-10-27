@@ -21,14 +21,16 @@ import { PERMISSION_CHANGES } from "../api/permissionHistoryApi";
 import { STEP_PROGRESS_STATES, TURN_STATES } from "../api/threads/threadDecoders";
 import type { AgentOutlook } from "../features/threads/composer/answeringState";
 import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus";
+import { CURRENT_STEP_STATES } from "../features/threads/page/currentStep/stepFocus";
 import { STEP_KINDS } from "../api/content/processItemsApi";
 import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay";
-import { VALUE_KINDS } from "../features/threads/entries/toolValues";
 import { REVIEWED_TEXT_FIELD_NAMES } from "../features/reviews/diff/textFields";
-import { SELECTOR_KINDS } from "../api/content/authoring/selectorDecoders";
+import { SELECTOR_KINDS, VALUE_KINDS } from "../api/content/authoring/selectorDecoders";
 import { ITEM_KINDS } from "../api/content/reviewDecoders";
 import { PARAMETER_PROBLEMS, STEP_FORM_KINDS } from "../features/processAuthoring/steps/stepDefinitions";
 import { LIBRARY_TABS } from "../features/workflows/library/libraryTabs";
+import { NEW_ITEMS } from "../features/workflows/library/newItems";
+import { DATA_KINDS } from "../api/content/workflowsApi";
 import { BIND_REFUSALS } from "../features/workflows/model/workflowPorts";
 import { ENGLISH as en, ENGLISH_FILES, GERMAN as de, GERMAN_FILES } from "./localeResources";
 
@@ -139,11 +141,13 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
     "serverVersion",
   ],
   "threads.workflow.states": STEP_PROGRESS_STATES,
+  "threads.current.states": CURRENT_STEP_STATES,
   "threads.toolTurn.valueKinds": VALUE_KINDS,
   "threads.toolTurn.reporters": ["connector", "server"],
   "reviews.item.textFields": REVIEWED_TEXT_FIELD_NAMES,
   "authoring.library.tabs": LIBRARY_TABS,
-  "authoring.library.new": LIBRARY_TABS,
+  "authoring.library.new": NEW_ITEMS.map((item) => item.key),
+  "workflows.node.dataKinds": DATA_KINDS.filter((kind) => !VALUE_KINDS.some((valueKind) => valueKind === kind)),
   "authoring.step.kinds": STEP_FORM_KINDS,
   "authoring.step.kindHints": STEP_FORM_KINDS,
   "authoring.step.parameter.problems": PARAMETER_PROBLEMS,

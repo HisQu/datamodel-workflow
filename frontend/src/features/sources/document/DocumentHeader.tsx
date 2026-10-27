@@ -6,21 +6,18 @@ import ActionBar from "../../../ui/layout/ActionBar";
 import { shortReference } from "../../../shared/references/shortReferences";
 import Chip from "../../../ui/feedback/Chip";
 
-export type DocumentBeside = "ontology" | "thread" | null;
-
 interface DocumentHeaderProps {
   reference: DocumentVersionRef;
   /** The document's name from the import; `null` while the document is loading. */
   documentKey: string | null;
-  beside: DocumentBeside;
-  onToggleOntologyBeside: () => void;
-  onCloseThreadBeside: () => void;
+  /** A segment is in focus: the start action works on it (F27). */
+  segmentFocused: boolean;
   /** `null` when the user may not start Threads in the chosen project. */
   onStartThread: (() => void) | null;
 }
 
 /** Title and actions of a document page; shown whether or not the document has loaded. */
-export default function DocumentHeader({ reference, documentKey, beside, onToggleOntologyBeside, onCloseThreadBeside, onStartThread }: DocumentHeaderProps) {
+export default function DocumentHeader({ reference, documentKey, segmentFocused, onStartThread }: DocumentHeaderProps) {
   const { t } = useTranslation();
 
   return (
@@ -38,17 +35,9 @@ export default function DocumentHeader({ reference, documentKey, beside, onToggl
         <ActionBar>
           {onStartThread === null ? null : (
             <AppButton type="button" variant="primary" size="sm" onClick={onStartThread}>
-              {t("sources.document.startThread")}
+              {t(segmentFocused ? "sources.document.startThreadOnSegment" : "sources.document.startThread")}
             </AppButton>
           )}
-          {beside === "thread" ? (
-            <AppButton type="button" variant="secondary" size="sm" onClick={onCloseThreadBeside} aria-pressed={true}>
-              {t("sources.document.closeThreadBeside")}
-            </AppButton>
-          ) : null}
-          <AppButton type="button" variant="secondary" size="sm" onClick={onToggleOntologyBeside} aria-pressed={beside === "ontology"}>
-            {beside === "ontology" ? t("sources.document.closeOntologyBeside") : t("sources.document.openOntologyBeside")}
-          </AppButton>
         </ActionBar>
       </div>
     </header>

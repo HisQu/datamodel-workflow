@@ -1,0 +1,190 @@
+"""The bump DMW proposes for one item, and ADR-0028's class, from the same reasons
+(ADR-0033 D3, built provisionally; ADR-0028-D2). Fictional content only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.content.public.process import Label, StepContent, WorkflowContent
+from dmw.content.public.project import OntologyModuleContent, ProjectItemKind
+from dmw.content.versions.item_changes import change_class, version_bump
+from dmw.content.versions.reasons import ChangeReason
+from dmw.content.versions.semantic_versions import VersionBump
+from dmw.kernel.config import ChangeKind
+from dmw.kernel.ids import ItemId
+from tests.content.fictional_definitions import ANNOTATION_PROMPT, LABELS, annotation_step, workflow
+from tests.fictional_ontologies import PREFIXES
+from tests.seed.seed_files import item_file_codec
+
+if TYPE_CHECKING:
+    from dmw.content.project.item_contents import AnyItemContent
+
+CODEC: Final = item_file_codec()
+ITEM: Final = ItemId.generate()
+PROMPT_PIN: Final = f"{ItemId.generate()}@{'a' * 40}"
+OTHER_PROMPT_PIN: Final = f"{PROMPT_PIN.split('@')[0]}@{'b' * 40}"
+STEP_PINS: Final[tuple[str, str, str]] = (
+    f"{ItemId.generate()}@{'c' * 40}",
+    f"{ItemId.generate()}@{'c' * 40}",
+    f"{ItemId.generate()}@{'c' * 40}",
+)
+
+
+def _bytes(content: AnyItemContent) -> bytes:
+    return CODEC.serialise(ITEM, content)
+
+
+def _bump(
+    kind: ProjectItemKind, before: AnyItemContent, after: AnyItemContent
+) -> tuple[VersionBump, frozenset[ChangeReason]]:
+    proposal = version_bump(kind, _bytes(before), _bytes(after), rdf=CODEC.rdf)
+    return proposal.bump, frozenset(proposal.reasons)
+
+
+def _class(kind: ProjectItemKind, before: AnyItemContent, after: AnyItemContent) -> ChangeKind:
+    return change_class(kind, _bytes(before), _bytes(after), rdf=CODEC.rdf)
+
+
+def test_renaming_a_prompt_is_an_editorial_patch() -> None:
+    renamed = ANNOTATION_PROMPT.model_copy(update={"name": "Annotate people and places"})
+    assert _bump(ProjectItemKind.PROMPT, ANNOTATION_PROMPT, renamed) == (
+        VersionBump.PATCH,
+        frozenset({ChangeReason.EDITORIAL}),
+    )
+    assert _class(ProjectItemKind.PROMPT, ANNOTATION_PROMPT, renamed) is ChangeKind.EDITORIAL
+
+
+def test_rewording_a_prompt_is_minor_and_may_change_the_method() -> None:
+    reworded = ANNOTATION_PROMPT.model_copy(
+        update={"text": ANNOTATION_PROMPT.text.replace("You annotate", "Please annotate")}
+    )
+    proposal = version_bump(
+        ProjectItemKind.PROMPT, _bytes(ANNOTATION_PROMPT), _bytes(reworded), rdf=CODEC.rdf
+    )
+    assert proposal.bump is VersionBump.MINOR
+    assert proposal.may_change_method
+    assert _class(ProjectItemKind.PROMPT, ANNOTATION_PROMPT, reworded) is ChangeKind.PROCESS
+
+
+def test_a_new_placeholder_changes_the_prompts_signature() -> None:
+    extended = ANNOTATION_PROMPT.model_copy(
+        update={"text": ANNOTATION_PROMPT.text + "\nNotes:\n{notes}\n"}
+    )
+    assert _bump(ProjectItemKind.PROMPT, ANNOTATION_PROMPT, extended) == (
+        VersionBump.MAJOR,
+        frozenset({ChangeReason.PLACEHOLDERS_CHANGED}),
+    )
+
+
+def _step(**inputs: dict[str, object]) -> StepContent:
+    step = annotation_step(PROMPT_PIN, str(ItemId.generate()))
+    fields = step.model_dump(mode="json")
+    fields["definition"]["inputs"] = inputs
+    return StepContent.model_validate(fields)
+
+
+@pytest.mark.parametrize(
+    ("after", "expected"),
+    [
+        (
+            {"notes": {"accepts": ["text"], "required": False}},
+            (VersionBump.MINOR, ChangeReason.INPUTS_ADDED),
+        ),
+        (
+            {"notes": {"accepts": ["text"], "required": True}},
+            (VersionBump.MAJOR, ChangeReason.REQUIRED_INPUTS_ADDED),
+        ),
+    ],
+)
+def test_a_steps_inputs_decide_its_bump(
+    after: dict[str, dict[str, object]], expected: tuple[VersionBump, ChangeReason]
+) -> None:
+    bump, reasons = _bump(ProjectItemKind.STEP, _step(), _step(**after))
+    assert (bump, expected[1] in reasons) == (expected[0], True)
+
+
+def test_an_optional_input_becoming_required_is_major() -> None:
+    before = _step(notes={"accepts": ["text"], "required": False})
+    after = _step(notes={"accepts": ["text"], "required": True})
+    bump, reasons = _bump(ProjectItemKind.STEP, before, after)
+    assert bump is VersionBump.MAJOR
+    assert ChangeReason.INPUTS_BECAME_REQUIRED in reasons
+
+
+def test_a_step_pinning_its_reworded_prompt_is_minor() -> None:
+    before = annotation_step(PROMPT_PIN, "0192f0a0-0000-7000-8000-000000000001")
+    after = annotation_step(OTHER_PROMPT_PIN, "0192f0a0-0000-7000-8000-000000000001")
+    assert _bump(ProjectItemKind.STEP, before, after) == (
+        VersionBump.MINOR,
+        frozenset({ChangeReason.STEP_PROMPT_CHANGED}),
+    )
+
+
+def _workflow(steps: tuple[str, str, str]) -> WorkflowContent:
+    return workflow(*steps)
+
+
+def test_a_workflows_steps_decide_its_bump() -> None:
+    base = _workflow(STEP_PINS)
+    repinned = _workflow((STEP_PINS[0], f"{STEP_PINS[1].split('@')[0]}@{'d' * 40}", STEP_PINS[2]))
+    assert _bump(ProjectItemKind.WORKFLOW, base, repinned)[0] is VersionBump.MINOR
+
+    fewer = base.model_copy(update={"steps": base.steps[:2], "exports": {}})
+    bump, reasons = _bump(ProjectItemKind.WORKFLOW, base.model_copy(update={"exports": {}}), fewer)
+    assert bump is VersionBump.MAJOR
+    assert ChangeReason.STEPS_REMOVED in reasons
+
+
+def _module(turtle: str) -> OntologyModuleContent:
+    return OntologyModuleContent(
+        kind="ontology_module", name="Fictional core", turtle=PREFIXES + turtle
+    )
+
+
+BASE_MODEL: Final = 'ex:Person a owl:Class ; rdfs:label "Person"@en .\n'
+
+
+@pytest.mark.parametrize(
+    ("after", "bump", "change_kind"),
+    [
+        (
+            'ex:Person a owl:Class ; rdfs:label "Human"@en .\n',
+            VersionBump.PATCH,
+            ChangeKind.EDITORIAL,
+        ),
+        (
+            BASE_MODEL + 'ex:Place a owl:Class ; rdfs:label "Place"@en .\n',
+            VersionBump.MINOR,
+            ChangeKind.DATA_MODEL,
+        ),
+        (
+            'ex:Place a owl:Class ; rdfs:label "Place"@en .\n',
+            VersionBump.MAJOR,
+            ChangeKind.DATA_MODEL,
+        ),
+    ],
+)
+def test_term_changes_decide_an_ontology_modules_bump(
+    after: str, bump: VersionBump, change_kind: ChangeKind
+) -> None:
+    before = _module(BASE_MODEL)
+    assert _bump(ProjectItemKind.ONTOLOGY_MODULE, before, _module(after))[0] is bump
+    assert _class(ProjectItemKind.ONTOLOGY_MODULE, before, _module(after)) is change_kind
+
+
+def test_relinking_a_label_to_another_term_is_major_and_a_data_model_change() -> None:
+    person, place = LABELS.labels
+    relinked = Label.model_validate(
+        person.model_dump() | {"ontology_terms": ("http://example.invalid/fictional#Human",)}
+    )
+    after = LABELS.model_copy(update={"labels": (relinked, place)})
+    assert _bump(ProjectItemKind.LABEL_LIST, LABELS, after)[0] is VersionBump.MAJOR
+    assert _class(ProjectItemKind.LABEL_LIST, LABELS, after) is ChangeKind.DATA_MODEL
+
+
+def test_an_added_or_removed_item_is_never_editorial() -> None:
+    assert change_class(ProjectItemKind.PROMPT, None, _bytes(ANNOTATION_PROMPT), rdf=CODEC.rdf) is (
+        ChangeKind.PROCESS
+    )

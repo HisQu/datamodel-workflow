@@ -1177,6 +1177,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/change-sets/{change_set_id}/version-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the change set proposes for each version label it changes */
+        get: operations["read_version_plan_api_content_change_sets__change_set_id__version_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/corpus-change-sets/{change_set_id}": {
         parameters: {
             query?: never;
@@ -1444,6 +1461,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/search-engine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The installation's search engine, and what its queries may use */
+        get: operations["read_search_engine_api_content_search_engine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/corpora/{corpus_id}": {
         parameters: {
             query?: never;
@@ -1489,23 +1523,6 @@ export interface paths {
         put?: never;
         /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version */
         post: operations["import_json_lines_api_corpora__corpus_id__imports_json_lines_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/corpora/{corpus_id}/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Segments of a corpus version (the latest if none is named) holding every word */
-        get: operations["search_corpus_api_corpora__corpus_id__search_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1969,6 +1986,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project content's versions that changed something the Workflow reads */
+        get: operations["read_content_versions_api_projects__project_id__content_versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/capability-vocabulary": {
         parameters: {
             query?: never;
@@ -2095,6 +2129,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/library/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the library's items in DMW's search syntax, by kind and content type */
+        get: operations["search_library_api_projects__project_id__content_library_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/new-project-libraries": {
         parameters: {
             query?: never;
@@ -2112,6 +2163,23 @@ export interface paths {
          *     opening a project's content does.
          */
         post: operations["gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/ontology/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The model's checks of a model version: shapes, competency questions and consistency, as a change set's base is checked */
+        get: operations["read_model_version_checks_api_projects__project_id__content_ontology_checks_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2163,6 +2231,23 @@ export interface paths {
         get: operations["list_ontology_terms_api_projects__project_id__content_ontology_terms_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The Workflows that can start from what is at hand, with their inputs, values, readiness and start form; writes nothing */
+        post: operations["prepare_api_projects__project_id__content_prepare_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2229,6 +2314,23 @@ export interface paths {
         };
         /** What steps may name: selectors, value kinds, compaction methods, DMW tools and built-in tools */
         get: operations["read_step_catalogue_api_projects__project_id__content_step_catalogue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The steps a project can use at a model version (the latest if none is named), its libraries' included, with their inputs and outputs */
+        get: operations["list_steps_api_projects__project_id__content_steps_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2690,6 +2792,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** DMW's one search over the project's corpora, or the ones named */
+        get: operations["search_corpora_api_projects__project_id__search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/settings": {
         parameters: {
             query?: never;
@@ -2772,6 +2891,62 @@ export interface paths {
         put?: never;
         /** Import a recorded Thread as a saved example run (again: the same Thread) */
         post: operations["import_thread_api_projects__project_id__threads_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/version-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The version labels of exact versions: item versions and collection versions
+         * @description Item versions are `<item id>@<blob>`; collection versions (the project content, a
+         *     corpus) are `<collection id>@<commit>`. Each must be the project's or a pinned
+         *     library's.
+         */
+        get: operations["read_version_labels_api_projects__project_id__version_labels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/version-labels/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A subject's labels, newest first: an item, the project content, or a corpus */
+        get: operations["read_label_history_api_projects__project_id__version_labels_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/workflow-edits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Update <Workflow> to 1.3.0" or "Save as a new Workflow derived from it" (F33) */
+        get: operations["read_workflow_edit_choice_api_projects__project_id__workflow_edits_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3862,6 +4037,10 @@ export interface components {
         /** AgentStepDefinition */
         AgentStepDefinition: {
             context_compaction: components["schemas"]["CompactionMethod"];
+            /** Declared Inputs */
+            declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
+            /** Declared Outputs */
+            declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
             /** Description */
             description: string;
             /** Inputs */
@@ -4077,6 +4256,16 @@ export interface components {
             connector_id: string;
         };
         Author: components["schemas"]["UserAuthor"] | components["schemas"]["AgentAuthor"] | components["schemas"]["SystemAuthor"];
+        /**
+         * AvailableKind
+         * @description A kind at hand: what a Thread starts from, or a value an earlier step gave.
+         */
+        AvailableKind: {
+            item_kind?: components["schemas"]["ProjectItemKind"] | null;
+            kind: components["schemas"]["DataKind"];
+            /** Segment Type */
+            segment_type?: string | null;
+        };
         /** BatchBody */
         BatchBody: {
             /** Assemblies */
@@ -4650,6 +4839,12 @@ export interface components {
          * @enum {string}
          */
         ChangeKind: "editorial" | "process" | "data_model" | "executable" | "governance" | "corpus" | "knowledge_data";
+        /**
+         * ChangeReason
+         * @description One way an item changed; the web app says each in words.
+         * @enum {string}
+         */
+        ChangeReason: "editorial" | "lifecycle_changed" | "retired" | "terms_added" | "terms_removed" | "terms_renamed" | "term_signatures_changed" | "term_hierarchy_changed" | "statements_changed" | "shapes_added" | "shapes_changed" | "placeholders_changed" | "prompt_text_changed" | "step_kind_changed" | "inputs_added" | "required_inputs_added" | "inputs_removed" | "inputs_became_required" | "inputs_accept_less" | "outputs_added" | "outputs_removed" | "outputs_changed_kind" | "step_prompt_changed" | "step_tool_changed" | "step_method_changed" | "steps_added" | "steps_removed" | "steps_reordered" | "steps_replaced" | "step_versions_changed" | "wiring_changed" | "labels_added" | "labels_removed" | "label_terms_changed" | "labels_changed" | "tool_interface_changed" | "tool_code_changed" | "content_changed" | "items_added" | "items_removed" | "documents_added" | "documents_removed" | "documents_changed";
         /** ChangeSetAlignmentsBody */
         ChangeSetAlignmentsBody: {
             /**
@@ -4858,6 +5053,30 @@ export interface components {
             /** Results */
             results: components["schemas"]["CheckResult"][];
         };
+        /**
+         * CheckReportBody
+         * @description The model's checks of one model version.
+         */
+        CheckReportBody: {
+            /** Asserted Triple Count */
+            asserted_triple_count: number;
+            /** Engine */
+            engine: string;
+            /** Inferred Triple Count */
+            inferred_triple_count: number | null;
+            /**
+             * Results
+             * @description The model's checks.
+             */
+            results: components["schemas"]["CheckResultBody"][];
+            /** @description fail if any check failed, else cannot_run if any could not run, else pass. */
+            status: components["schemas"]["CheckStatus"];
+            /**
+             * Version
+             * @description The model version checked: <collection id>@<commit>.
+             */
+            version: string;
+        };
         /** CheckResult */
         CheckResult: {
             cannot_run_reason: components["schemas"]["CannotRunReason"] | null;
@@ -4903,7 +5122,10 @@ export interface components {
             /** Summary */
             summary: string;
         };
-        /** CheckRunBody */
+        /**
+         * CheckRunBody
+         * @description A change set head's stored check run; its status covers the process checks too.
+         */
         CheckRunBody: {
             /** Asserted Triple Count */
             asserted_triple_count: number;
@@ -4925,7 +5147,7 @@ export interface components {
              * @description The model's checks.
              */
             results: components["schemas"]["CheckResultBody"][];
-            /** @description fail if any check of the model or the process failed, else cannot_run if any could not run, else pass. */
+            /** @description fail if any check failed, else cannot_run if any could not run, else pass. */
             status: components["schemas"]["CheckStatus"];
             /**
              * Version
@@ -5650,6 +5872,8 @@ export interface components {
         };
         /** CorpusSearchHitBody */
         CorpusSearchHitBody: {
+            /** Corpus Version */
+            corpus_version: string;
             /** Document */
             document: string;
             /** Document Key */
@@ -5663,8 +5887,9 @@ export interface components {
         };
         /** CorpusSearchResultBody */
         CorpusSearchResultBody: {
-            /** Corpus Version */
-            corpus_version: string;
+            /** Corpus Versions */
+            corpus_versions: string[];
+            engine: components["schemas"]["SearchEngineBody"];
             /** Hits */
             hits: components["schemas"]["CorpusSearchHitBody"][];
         };
@@ -5805,6 +6030,7 @@ export interface components {
             /** User Id */
             user_id: string;
         };
+        DataKind: components["schemas"]["ValueKind"] | components["schemas"]["SubjectDataKind"] | components["schemas"]["RouteDataKind"] | components["schemas"]["ScalarDataKind"];
         /** DatasetBody */
         DatasetBody: {
             /**
@@ -5979,6 +6205,13 @@ export interface components {
             covered_items: components["schemas"]["ItemLocationBody"][];
             /** Decision Id */
             decision_id: string;
+            /**
+             * Item Bumps
+             * @description For a merge: the bump confirmed per item.
+             */
+            item_bumps?: {
+                [key: string]: components["schemas"]["VersionBump"];
+            };
             kind: components["schemas"]["ReviewDecisionKind"];
             /**
              * Merge Approvers
@@ -6025,6 +6258,78 @@ export interface components {
              * @description The head the curator saw; anything newer is stale.
              */
             reviewed_head: string;
+        };
+        /** DeclaredInputBody */
+        DeclaredInputBody: {
+            /** @description The step's default; `null` if it has none. */
+            default: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            /**
+             * Item Kind
+             * @description With `item`: the item kind it takes; `null`: any.
+             */
+            item_kind?: string | null;
+            /**
+             * Kinds
+             * @description One or more: it takes a value of any of them.
+             */
+            kinds: components["schemas"]["DataKind"][];
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Segment Type
+             * @description With `segment`: the segment type it takes; `null`: any.
+             */
+            segment_type?: string | null;
+        };
+        /** DeclaredOutputBody */
+        DeclaredOutputBody: {
+            /**
+             * Item Kinds
+             * @description With `item` or `change_set`: the item kinds it may hold; empty: any.
+             */
+            item_kinds?: string[];
+            kind: components["schemas"]["DataKind"];
+            /** Name */
+            name: string;
+        };
+        /** DeclaredWorkflowInputBody */
+        DeclaredWorkflowInputBody: {
+            /** @description The step's default; `null` if it has none. */
+            default: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            /**
+             * Destination
+             * @description `<flat step key>.<step input>`: the step input it fills; the input name is after the last dot.
+             */
+            destination: string;
+            /**
+             * Item Kind
+             * @description With `item`: the item kind it takes; `null`: any.
+             */
+            item_kind?: string | null;
+            /**
+             * Kinds
+             * @description One or more: it takes a value of any of them.
+             */
+            kinds: components["schemas"]["DataKind"][];
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Segment Type
+             * @description With `segment`: the segment type it takes; `null`: any.
+             */
+            segment_type?: string | null;
         };
         /** DeclineReviewRequestBody */
         DeclineReviewRequestBody: {
@@ -6167,6 +6472,20 @@ export interface components {
          * @enum {string}
          */
         DevicePollStatus: "pending" | "slow_down" | "approved" | "denied" | "expired";
+        /**
+         * DisabledCode
+         * @description Why Run is disabled.
+         * @enum {string}
+         */
+        DisabledCode: "missing_context" | "missing_input" | "invalid_value" | "unknown_input" | "does_not_resolve" | "not_a_value_input";
+        /** DisabledReasonBody */
+        DisabledReasonBody: {
+            code: components["schemas"]["DisabledCode"];
+            /** Input */
+            input: string | null;
+            /** Kinds */
+            kinds: components["schemas"]["DataKind"][];
+        };
         /** DiscussionBody */
         DiscussionBody: {
             /**
@@ -7271,6 +7590,34 @@ export interface components {
          * @enum {string}
          */
         HostOfferState: "pending" | "accepted" | "declined" | "withdrawn" | "expired";
+        /** HostedSourceBody */
+        HostedSourceBody: {
+            /** Archived At */
+            archived_at: string | null;
+            /**
+             * Clone Path
+             * @description Where Git clients clone it, below the server's origin.
+             */
+            clone_path: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Project Id */
+            project_id: string;
+            /** Repository Id */
+            repository_id: string;
+            /**
+             * Upstream Remote
+             * @description The upstream the source mirrors; null for one that gets uploads or pushes.
+             */
+            upstream_remote: string | null;
+        };
         /**
          * HostingChange
          * @enum {string}
@@ -7353,6 +7700,10 @@ export interface components {
         HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"];
         /** HumanStepDefinition */
         HumanStepDefinition: {
+            /** Declared Inputs */
+            declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
+            /** Declared Outputs */
+            declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
             /** Description */
             description: string;
             /** Inputs */
@@ -7684,6 +8035,23 @@ export interface components {
             purpose: components["schemas"]["InputPurpose"];
             /** Text */
             text: string;
+        };
+        /** InputDeclaration */
+        InputDeclaration: {
+            default?: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            item_kind?: components["schemas"]["ProjectItemKind"] | null;
+            /** Kinds */
+            kinds: components["schemas"]["DataKind"][];
+            label: components["schemas"]["ItemName"];
+            /** Name */
+            name: string;
+            parameter?: components["schemas"]["ToolParameter"] | null;
+            /** Required */
+            required: boolean;
+            /** Segment Type */
+            segment_type?: string | null;
         };
         /**
          * InputPurpose
@@ -8410,6 +8778,13 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** LabelledReferenceBody */
+        LabelledReferenceBody: {
+            /** @description None where the version has no label. */
+            label: components["schemas"]["VersionLabelBody"] | null;
+            /** Reference */
+            reference: string;
+        };
         /** LatestDocumentVersionBody */
         LatestDocumentVersionBody: {
             /**
@@ -8422,6 +8797,35 @@ export interface components {
              * @description Document version reference: <item id>@<blob id>.
              */
             reference: string;
+        };
+        /** LibrarySearchBody */
+        LibrarySearchBody: {
+            /** Content Version */
+            content_version: string;
+            /** Items */
+            items: components["schemas"]["LibrarySearchHitBody"][];
+        };
+        /** LibrarySearchHitBody */
+        LibrarySearchHitBody: {
+            /** Description */
+            description: string;
+            kind: components["schemas"]["ProjectItemKind"];
+            /** Name */
+            name: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Schema
+             * @description An artifact's content type, such as `markdown`.
+             */
+            schema: string | null;
+            /** Score */
+            score: number;
+            /**
+             * Snippet
+             * @description The body around its first match, matches in `[` `]`.
+             */
+            snippet: string | null;
         };
         /**
          * LifecycleState
@@ -8710,13 +9114,20 @@ export interface components {
             /** @description Required when checks fail, did not run, or conflicts were found (R-3). */
             acknowledgement?: components["schemas"]["AcknowledgementBody"] | null;
             /**
+             * Item Bumps
+             * @description By item ID, the bump confirmed for each modified item (ADR-0033 D3, built provisionally). An item left out gets DMW's proposal; only modified items may be named.
+             */
+            item_bumps?: {
+                [key: string]: components["schemas"]["VersionBump"];
+            };
+            /**
              * Reason
              * @description Why, in the curator's words; required and not blank (FR-VERSION-3). Who approved the merged head is recorded apart (`merge_approvers`).
              */
             reason: string;
             /**
              * Release Note
-             * @description A changelog line for the model's history (v1's publish message).
+             * @description The change line the version labels show (ADR-0033 D3).
              * @default
              */
             release_note: string;
@@ -8725,7 +9136,7 @@ export interface components {
              * @description The head the curator saw; anything newer is stale.
              */
             reviewed_head: string;
-            /** @description How big the change is: major, minor or patch. */
+            /** @description How big the change is for the project content as a whole: major, minor or patch. Without it, DMW's proposal (`version-plan`) stands. */
             version_bump?: components["schemas"]["VersionBump"] | null;
         };
         /** MergeRuleBody */
@@ -9061,6 +9472,17 @@ export interface components {
          */
         OriginKind: "person" | "agent";
         OutputContract: components["schemas"]["TextOutput"] | components["schemas"]["AnnotationsOutput"] | components["schemas"]["InstanceDataOutput"] | components["schemas"]["ChangeSetOutput"];
+        /** OutputDeclaration */
+        OutputDeclaration: {
+            /**
+             * Item Kinds
+             * @default []
+             */
+            item_kinds: components["schemas"]["ProjectItemKind"][];
+            kind: components["schemas"]["DataKind"];
+            /** Name */
+            name: string;
+        };
         /**
          * OutputKind
          * @enum {string}
@@ -9380,6 +9802,100 @@ export interface components {
             mentions?: components["schemas"]["Mention"][];
             /** Text */
             text: string;
+        };
+        /** PreparationBody */
+        PreparationBody: {
+            /** Version */
+            version: string;
+            /** Workflows */
+            workflows: components["schemas"]["PreparedWorkflowBody"][];
+        };
+        /** PrepareBody */
+        PrepareBody: {
+            /**
+             * Available
+             * @description What it starts from, such as `[{kind: document}]`; empty: nothing.
+             */
+            available?: components["schemas"]["AvailableKind"][];
+            /**
+             * Values
+             * @description This run's values, by exposed input name.
+             */
+            values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Version
+             * @description Commit ID of the model version; the latest if none.
+             */
+            version?: string | null;
+            /** @description What it wants made, such as `{kind: corpus_import}`. */
+            wanted_output?: components["schemas"]["WantedOutput"] | null;
+            /**
+             * Workflow
+             * @description The Workflow version picked first; it is prepared even if it is not eligible, so its reasons show why.
+             */
+            workflow?: string | null;
+        };
+        /** PreparedInputBody */
+        PreparedInputBody: {
+            /** @description The step's default; `null` if it has none. */
+            default: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            /**
+             * Destination
+             * @description `<flat step key>.<step input>`: the step input it fills; the input name is after the last dot.
+             */
+            destination: string;
+            /**
+             * Item Kind
+             * @description With `item`: the item kind it takes; `null`: any.
+             */
+            item_kind?: string | null;
+            /**
+             * Kinds
+             * @description One or more: it takes a value of any of them.
+             */
+            kinds: components["schemas"]["DataKind"][];
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Segment Type
+             * @description With `segment`: the segment type it takes; `null`: any.
+             */
+            segment_type?: string | null;
+            /** @description The value from its source; `null` from the context. */
+            value: components["schemas"]["JsonValue"];
+            value_source: components["schemas"]["ValueSource"];
+        };
+        /** PreparedWorkflowBody */
+        PreparedWorkflowBody: {
+            /** Description */
+            description: string;
+            /** Disabled Reasons */
+            disabled_reasons: components["schemas"]["DisabledReasonBody"][];
+            /**
+             * Form Schema
+             * @description The start form as JSON Schema 2020-12; DMW's kinds are `x-dmw-kinds`.
+             */
+            form_schema: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Inputs */
+            inputs: components["schemas"]["PreparedInputBody"][];
+            /** Library */
+            library: string | null;
+            /** Name */
+            name: string;
+            /** Ready */
+            ready: boolean;
+            /** Reference */
+            reference: string;
         };
         /** PresenceBody */
         PresenceBody: {
@@ -10423,6 +10939,13 @@ export interface components {
             input_entries?: {
                 [key: string]: number;
             };
+            /**
+             * Input Values
+             * @description Values for the step's declared inputs, by input name (ADR-0032 D7): each fills the input slot a placeholder reads, instead of an entry's output.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             kind: components["schemas"]["TurnKind"];
             /** Step */
             step?: string | null;
@@ -10798,6 +11321,11 @@ export interface components {
          */
         RouteCondition: "usable" | "rate_limited" | "blocked";
         /**
+         * RouteDataKind
+         * @enum {string}
+         */
+        RouteDataKind: "model";
+        /**
          * RouteKind
          * @enum {string}
          */
@@ -10907,6 +11435,12 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["SavedStepBody"][];
         };
+        /**
+         * ScalarDataKind
+         * @description The types of tool parameters (P-2): `tools.py` names its parameter models by them.
+         * @enum {string}
+         */
+        ScalarDataKind: "string" | "integer" | "number" | "boolean" | "enum";
         /** ScopeBatchSource */
         ScopeBatchSource: {
             /**
@@ -10960,6 +11494,19 @@ export interface components {
             structural?: number | null;
             /** Total */
             total: number;
+        };
+        /** SearchEngineBody */
+        SearchEngineBody: {
+            /**
+             * Engine
+             * @description `mongodb_search`, or `sqlite_fts5` in light mode.
+             */
+            engine: string;
+            /**
+             * Features
+             * @description What queries may use beyond words, phrases, AND, OR.
+             */
+            features: string[];
         };
         /** SearchHitBody */
         SearchHitBody: {
@@ -11684,6 +12231,36 @@ export interface components {
             /** Timeout Seconds */
             timeout_seconds: number;
         };
+        /** StepListingBody */
+        StepListingBody: {
+            /** Steps */
+            steps: components["schemas"]["StepListingEntryBody"][];
+            /** Version */
+            version: string;
+        };
+        /** StepListingEntryBody */
+        StepListingEntryBody: {
+            /** Description */
+            description: string;
+            /** Inputs */
+            inputs: components["schemas"]["DeclaredInputBody"][];
+            /**
+             * Library
+             * @description The library project the step comes from; `null` for the project's own.
+             */
+            library: string | null;
+            /** Name */
+            name: string;
+            /** Outputs */
+            outputs: components["schemas"]["DeclaredOutputBody"][];
+            /** Reference */
+            reference: string;
+            /**
+             * Step Kind
+             * @enum {string}
+             */
+            step_kind: "agent" | "human" | "tool";
+        };
         /**
          * StepOutputPayload
          * @description A valid structured submission; a later one in the same turn replaces it. An agent
@@ -11771,10 +12348,54 @@ export interface components {
             workflow: string;
         };
         /**
+         * SubjectDataKind
+         * @description What a Thread works on: its bindings, which selectors read (W-5, ADR-0032 D1).
+         * @enum {string}
+         */
+        SubjectDataKind: "document" | "segment" | "document_set" | "corpus";
+        /**
          * SubjectKind
          * @enum {string}
          */
         SubjectKind: "change_set" | "item" | "ontology_term" | "thread_entry" | "collection_version";
+        /**
+         * SubjectPlanBody
+         * @description "Draft based on 1.2.0 · proposes 1.3.0 · why" for one subject.
+         */
+        SubjectPlanBody: {
+            /** @description None for a new or removed item. */
+            bump: components["schemas"]["VersionBump"] | null;
+            /**
+             * Current
+             * @description None for a new item, which starts at 1.0.0.
+             */
+            current: string | null;
+            /**
+             * Item Id
+             * @description None: the project content as a whole.
+             */
+            item_id: string | null;
+            /** Kind */
+            kind: string | null;
+            /**
+             * May Change Method
+             * @description Proposed as minor, but major if it changes what the item does.
+             */
+            may_change_method: boolean;
+            /** Proposed */
+            proposed: string | null;
+            /** Reasons */
+            reasons: components["schemas"]["ChangeReason"][];
+            /** Removed */
+            removed: boolean;
+            /**
+             * Versions By Bump
+             * @description What each choice the person merging may make would give; empty for a new or removed item.
+             */
+            versions_by_bump: {
+                [key: string]: string;
+            };
+        };
         /**
          * SubjectRendering
          * @enum {string}
@@ -12683,6 +13304,10 @@ export interface components {
         };
         /** ToolStepDefinition */
         ToolStepDefinition: {
+            /** Declared Inputs */
+            declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
+            /** Declared Outputs */
+            declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
             /** Description */
             description: string;
             /** Input Slots */
@@ -13054,6 +13679,15 @@ export interface components {
             /** Input Digest */
             input_digest: string;
             /**
+             * Input Values
+             * @description This run's values for the step's declared inputs (ADR-0032 D7), frozen with the
+             *     turn; each is rendered into the prompt block, so `input_digest` covers it. Absent when
+             *     there are none, so earlier turns keep their bytes.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -13210,6 +13844,12 @@ export interface components {
          * @enum {string}
          */
         UpdateRequestState: "pending" | "started" | "proposed" | "failed";
+        /**
+         * UpdateUnavailable
+         * @description Why "Update" can't be chosen here.
+         * @enum {string}
+         */
+        UpdateUnavailable: "library";
         /** UploadSourceBody */
         UploadSourceBody: {
             /** Connection Id */
@@ -13371,13 +14011,68 @@ export interface components {
          * @enum {string}
          */
         ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version";
+        /**
+         * ValueSource
+         * @enum {string}
+         */
+        ValueSource: "run_value" | "context" | "workflow_default" | "step_default" | "missing";
         VariableName: string;
         /**
          * VersionBump
-         * @description How big the merged change is, as v1 asked at publish (built provisionally).
+         * @description How big a merged change is (semver.org), least to most.
          * @enum {string}
          */
-        VersionBump: "major" | "minor" | "patch";
+        VersionBump: "patch" | "minor" | "major";
+        /**
+         * VersionLabelBody
+         * @description One label: exactly one version, shown by name; the reference stays copyable.
+         */
+        VersionLabelBody: {
+            /** @description None for a subject's first label, 1.0.0. */
+            bump: components["schemas"]["VersionBump"] | null;
+            /** Change Line */
+            change_line: string;
+            /**
+             * Confirmed
+             * @description True if the person merging confirmed the bump; false for DMW's proposal.
+             */
+            confirmed: boolean;
+            /**
+             * Item Id
+             * @description None: the project content or corpus as a whole.
+             */
+            item_id: string | null;
+            /**
+             * Labelled At
+             * Format: date-time
+             */
+            labelled_at: string;
+            /** Reasons */
+            reasons: components["schemas"]["ChangeReason"][];
+            /**
+             * Reference
+             * @description The exact version: `<item id>@<blob>`, or `<collection id>@<commit>`.
+             */
+            reference: string;
+            /**
+             * Version
+             * @description The semantic version, `major.minor.patch`.
+             */
+            version: string;
+        };
+        /** VersionPlanBody */
+        VersionPlanBody: {
+            /** Change Set Id */
+            change_set_id: string;
+            /**
+             * Head
+             * @description The change set head the plan is for.
+             */
+            head: string;
+            /** Items */
+            items: components["schemas"]["SubjectPlanBody"][];
+            whole: components["schemas"]["SubjectPlanBody"];
+        };
         /**
          * VersionsUsed
          * @description Every exact version a turn's input was built from (invariant 6, NFR-16).
@@ -13415,6 +14110,11 @@ export interface components {
             /** Workflow */
             workflow: string | null;
         };
+        /** WantedOutput */
+        WantedOutput: {
+            item_kind?: components["schemas"]["ProjectItemKind"] | null;
+            kind: components["schemas"]["DataKind"];
+        };
         /** WorkflowActionBody */
         WorkflowActionBody: {
             /**
@@ -13431,6 +14131,8 @@ export interface components {
         };
         /** WorkflowContent */
         WorkflowContent: {
+            /** Declared Inputs */
+            declared_inputs?: components["schemas"]["WorkflowInputDeclaration"][] | null;
             /** Derived From */
             derived_from: string | string[] | null;
             /** Description */
@@ -13451,6 +14153,30 @@ export interface components {
             structure: components["schemas"]["SequenceStructure"];
             /** Types */
             types?: string[] | null;
+        };
+        /**
+         * WorkflowEdit
+         * @enum {string}
+         */
+        WorkflowEdit: "update" | "derive";
+        /**
+         * WorkflowEditChoiceBody
+         * @description F33's two named actions: "Update <W> to 1.3.0" or "Save as a new Workflow derived
+         *     from <W> 1.2.0", and which is the default.
+         */
+        WorkflowEditChoiceBody: {
+            /** Current */
+            current: string | null;
+            default: components["schemas"]["WorkflowEdit"];
+            /** May Change Method */
+            may_change_method: boolean;
+            /** Reasons */
+            reasons: components["schemas"]["ChangeReason"][];
+            update_unavailable: components["schemas"]["UpdateUnavailable"] | null;
+            /** Updated */
+            updated: string | null;
+            /** Workflow */
+            workflow: string;
         };
         /**
          * WorkflowEventKind
@@ -13476,6 +14202,25 @@ export interface components {
          * @enum {string}
          */
         WorkflowGraphDensity: "compact" | "standard" | "detailed";
+        /** WorkflowInputDeclaration */
+        WorkflowInputDeclaration: {
+            default?: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            /** Destination */
+            destination: string;
+            item_kind?: components["schemas"]["ProjectItemKind"] | null;
+            /** Kinds */
+            kinds: components["schemas"]["DataKind"][];
+            label: components["schemas"]["ItemName"];
+            /** Name */
+            name: string;
+            parameter?: components["schemas"]["ToolParameter"] | null;
+            /** Required */
+            required: boolean;
+            /** Segment Type */
+            segment_type?: string | null;
+        };
         /** WorkflowListingBody */
         WorkflowListingBody: {
             /** Version */
@@ -13487,8 +14232,18 @@ export interface components {
         WorkflowListingEntryBody: {
             /** Description */
             description: string;
+            /**
+             * Inputs
+             * @description What it takes to start: declared, or derived from its steps.
+             */
+            inputs: components["schemas"]["DeclaredWorkflowInputBody"][];
             /** Name */
             name: string;
+            /**
+             * Outputs
+             * @description Its exports.
+             */
+            outputs: components["schemas"]["DeclaredOutputBody"][];
             /**
              * Reads Source Version
              * @description A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.
@@ -19445,6 +20200,87 @@ export interface operations {
             };
         };
     };
+    read_version_plan_api_content_change_sets__change_set_id__version_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionPlanBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_corpus_change_set_api_content_corpus_change_sets__change_set_id__get: {
         parameters: {
             query?: {
@@ -20851,6 +21687,76 @@ export interface operations {
             };
         };
     };
+    read_search_engine_api_content_search_engine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchEngineBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_corpus_api_corpora__corpus_id__get: {
         parameters: {
             query?: never;
@@ -21136,95 +22042,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    search_corpus_api_corpora__corpus_id__search_get: {
-        parameters: {
-            query: {
-                /** @description Words; all must occur. */
-                query: string;
-                /** @description Commit ID of the corpus version; the latest if none. */
-                version?: string | null;
-                /** @description Only segments of this type. */
-                segment_type?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                corpus_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CorpusSearchResultBody"];
-                };
-            };
-            /** @description `invalid_identifier` or `invalid_version_reference`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: corpus, version or document. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */
@@ -23765,6 +24582,90 @@ export interface operations {
             };
         };
     };
+    read_content_versions_api_projects__project_id__content_versions_get: {
+        parameters: {
+            query: {
+                workflow: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionLabelBody"][];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_capability_vocabulary_api_projects__project_id__content_capability_vocabulary_get: {
         parameters: {
             query?: never;
@@ -24485,6 +25386,94 @@ export interface operations {
             };
         };
     };
+    search_library_api_projects__project_id__content_library_search_get: {
+        parameters: {
+            query?: {
+                /** @description DMW's search syntax, as the corpus search's; blank lists the items of the kinds and content types named, by name. */
+                query?: string;
+                kinds?: components["schemas"]["ProjectItemKind"][] | null;
+                /** @description Artifact content types. */
+                schemas?: string[] | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrarySearchBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post: {
         parameters: {
             query?: never;
@@ -24573,6 +25562,90 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_model_version_checks_api_projects__project_id__content_ontology_checks_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version; the latest if none. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckReportBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */
@@ -24781,6 +25854,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OntologyTermListingBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    prepare_api_projects__project_id__content_prepare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreparationBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -25116,6 +26274,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StepCatalogueBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_steps_api_projects__project_id__content_steps_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version. */
+                version?: string | null;
+                /** @description Text in the name or description. */
+                query?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepListingBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -28111,6 +29355,97 @@ export interface operations {
             };
         };
     };
+    search_corpora_api_projects__project_id__search_get: {
+        parameters: {
+            query: {
+                /** @description Words, all required; `"…"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it. */
+                query: string;
+                /** @description Corpus IDs to search at their latest versions; all of the project's corpora if neither this nor `version` names one. */
+                corpus?: string[];
+                /** @description Exact corpus versions (`<corpus>@<commit>`) to search. */
+                version?: string[];
+                /** @description Only segments of this type. */
+                segment_type?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpusSearchResultBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_project_settings_api_projects__project_id__settings_get: {
         parameters: {
             query?: never;
@@ -28381,7 +29716,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RepositoryBody"][];
+                    "application/json": components["schemas"]["HostedSourceBody"][];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -28802,6 +30137,259 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_version_labels_api_projects__project_id__version_labels_get: {
+        parameters: {
+            query?: {
+                item_version?: string[];
+                collection_version?: string[];
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelledReferenceBody"][];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_label_history_api_projects__project_id__version_labels_history_get: {
+        parameters: {
+            query?: {
+                item?: string | null;
+                corpus?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionLabelBody"][];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_workflow_edit_choice_api_projects__project_id__workflow_edits_get: {
+        parameters: {
+            query: {
+                workflow: string;
+                change_set?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowEditChoiceBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

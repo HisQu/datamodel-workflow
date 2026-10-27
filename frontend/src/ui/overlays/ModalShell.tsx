@@ -8,7 +8,12 @@ type ModalSize = "md" | "lg" | "xl" | "2xl" | "4xl" | "5xl" | "6xl";
 interface ModalShellProps {
   title: string;
   subtitle?: string;
+  /** The × button; also Escape, unless `onDismiss` is given. */
   onClose: () => void;
+  /** Escape and a click outside the dialog, where they mean something other than × (WA-10's split question). */
+  onDismiss?: () => void;
+  /** The × button's name, where "Close" doesn't say what it does. */
+  closeLabel?: string;
   /** While something is being saved: Escape and the close button wait. */
   closeDisabled?: boolean;
   headerActions?: React.ReactNode;
@@ -39,6 +44,8 @@ export default function ModalShell({
   title,
   subtitle,
   onClose,
+  onDismiss,
+  closeLabel,
   closeDisabled = false,
   headerActions,
   size = "2xl",
@@ -53,7 +60,11 @@ export default function ModalShell({
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalFocus(overlayRef, dialogRef);
   return createPortal(
-    <div ref={overlayRef} className={`fixed inset-0 ${zIndexClassName} app-modal-overlay flex items-center justify-center p-4`}>
+    <div
+      ref={overlayRef}
+      className={`fixed inset-0 ${zIndexClassName} app-modal-overlay flex items-center justify-center p-4`}
+      onMouseDown={onDismiss === undefined ? undefined : (event) => { if (event.target === event.currentTarget) onDismiss(); }}
+    >
       <div
         ref={dialogRef}
         role="dialog"
@@ -61,7 +72,7 @@ export default function ModalShell({
         aria-labelledby={titleId}
         aria-describedby={subtitle === undefined ? undefined : subtitleId}
         tabIndex={-1}
-        onKeyDown={(event) => { handleModalKeys(event, closeDisabled, onClose); }}
+        onKeyDown={(event) => { handleModalKeys(event, closeDisabled, onDismiss ?? onClose); }}
         className={`app-modal-container relative flex max-h-[92vh] w-full ${SIZE_CLASS[size]} flex-col overflow-hidden outline-none`}
       >
         <DialogHeader
@@ -70,6 +81,7 @@ export default function ModalShell({
           subtitle={subtitle}
           subtitleId={subtitleId}
           onClose={onClose}
+          closeLabel={closeLabel}
           closeDisabled={closeDisabled}
           actions={headerActions}
           className="px-6 py-4"

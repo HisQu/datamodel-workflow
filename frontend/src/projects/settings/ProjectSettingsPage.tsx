@@ -6,14 +6,15 @@ import { readProjectSettings } from "../../api/settingsApi";
 import { appPaths } from "../../shared/routing/appPaths";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import ExportSection from "./export/ExportSection";
 import PermissionHistoryPanel from "./history/PermissionHistoryPanel";
 import MembersSection from "./members/MembersSection";
 import RulesSections from "./rules/RulesSections";
 
 /**
  * `/projects/<id>/settings`: what belongs to one project (web-app.md WA-5): members, their
- * roles and curations, the project's rules, what the installation sets, and the permission
- * history. Opening it does not switch the chosen project; the heading names it.
+ * roles and curations, the project's rules, what the installation sets, its export (F11),
+ * and the permission history. Opening it does not switch the chosen project; the heading names it.
  */
 export default function ProjectSettingsPage() {
   const { t } = useTranslation();
@@ -34,6 +35,7 @@ export default function ProjectSettingsPage() {
       </header>
       <MembersSection key={summary.projectId} projectId={summary.projectId} projectName={summary.name} newMemberRole={settings.value.rules.newMemberRole} curatableKinds={settings.value.curatableItemKinds} permitted={permittedActions} />
       <RulesSections key={summary.projectId} projectId={summary.projectId} settings={settings.value} permitted={permittedActions} onChanged={refreshSettings} />
+      <ExportSection key={`export-${summary.projectId}`} projectId={summary.projectId} canRelease={permittedActions.has("propose_change")} />
       {permittedActions.has("manage_members") ? <PermissionHistoryPanel key={summary.projectId} projectId={summary.projectId} /> : null}
     </div>
   );

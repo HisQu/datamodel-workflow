@@ -723,7 +723,9 @@ document. The server anchors quotes to absolute, half-open Unicode code-point of
 in the original document; exports and annotation review keep that same coordinate system.
 
 Sources links parent segment paths as well as leaves. A segment's detail view offers
-**Start a Workflow on this segment**, using the document's existing start dialog. The
+**Start a Workflow on this segment**, using the document's existing start dialog
+(*superseded by [web-app.md WA-11](web-app.md#wa-11--starting-work-the-thread-view-in-preparation),
+proposed, F27: the header's one start action binds the focused segment*). The
 suggested Thread title includes the document title and segment path. The list projection
 also carries the exact subject independently of the editable title. Both Thread lists
 and the header show the document title and segment path at the pinned version.

@@ -11,6 +11,7 @@ import {
   type ToolSummary,
   type WorkflowDefinition,
 } from "../../../api/content/processDefinitions";
+import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
 import type { ListedItem, ProcessItem } from "../../../api/content/processItemsApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { reportUiError, toUiError } from "../../../errors/uiError";
@@ -33,6 +34,8 @@ export interface ProcessReader {
   listWorkflows(): Promise<readonly string[]>;
   /** The built-in tools by `builtin:<name>@<version>`; empty without a project. */
   readBuiltInTools(): Promise<ReadonlyMap<string, ToolSummary>>;
+  /** The value kind each selector version renders, by `selectorVersionKey`; empty without a project. */
+  readSelectorValueKinds(): Promise<ReadonlyMap<string, ValueKind | null>>;
   /** Items of each kind in the project's latest content version; empty without a project. */
   countItemsByKind(): Promise<ReadonlyMap<string, number>>;
 }
@@ -55,7 +58,8 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
   // Counts need only the steps read so far; tools wait for the producers' steps too.
   const counts = countsIfNeeded(catalogue.steps, reader);
   const declaredProducers = await findDeclaredProducers(catalogue, reader);
-  const [tools, itemCounts] = await Promise.all([readTools(catalogue.steps, reader), counts]);
+  const readsSelectors = [...catalogue.steps.values()].some((step) => step.selectorReads.length > 0);
+  const [tools, itemCounts, selectorValueKinds] = await Promise.all([readTools(catalogue.steps, reader), counts, readsSelectors ? orNothing(reader.readSelectorValueKinds()) : null]);
   return {
     workflow: root.workflow,
     catalogue: {
@@ -66,6 +70,7 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
       namedItems: catalogue.namedItems,
       itemCounts,
       declaredProducers,
+      selectorValueKinds: selectorValueKinds ?? new Map(),
     },
   };
 }

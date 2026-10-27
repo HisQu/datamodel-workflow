@@ -125,7 +125,7 @@ def test_each_run_has_its_own_id_names_and_labels(gate: ModuleType) -> None:
 
     assert re.fullmatch(r"dmw-gate-[0-9a-f]{8}", first.run_id)
     assert first.run_id != second.run_id
-    assert first.mongo_container == f"{first.run_id}-mongo"
+    assert first.search_stack.mongo == f"{first.run_id}-mongo"
     assert first.exchange_project == f"{first.run_id}-exchange"
     assert first.labels == {
         "dmw.owner": "gate",
@@ -255,6 +255,7 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
             arguments,
             gate_run,
             "mongo@sha256:x",
+            "mongodb/mongodb-community-search@sha256:y",
             "dmw-nrese:t",
             pytest_command,
             exclusions,
@@ -267,6 +268,7 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
 
     assert "just check" in full
     assert "dmw-gate-0000abcd-mongo" in full
+    assert "mongot mongodb/mongodb-community-search@sha256:y as dmw-gate-0000abcd-mongot" in full
     assert "project dmw-gate-0000abcd-exchange" in full
     assert "remove exactly what carries dmw-gate-0000abcd" in full
     assert "exchange stack" in full

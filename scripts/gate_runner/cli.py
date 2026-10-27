@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import mongo_search
 import pinned_versions
 
 from . import fleet, gta_input
@@ -22,6 +23,7 @@ from .common import (
     EXCHANGE_TEST,
     LOCAL_FOLDER,
     MEMORY_LIMIT,
+    MONGOD_MEMORY_LIMIT,
     OPT_IN_EXCLUSIONS,
     OUTCOME_REPORT,
     ROOT,
@@ -229,6 +231,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, gate_run: GateRun) -> in
         arguments,
         gate_run,
         mongo_image,
+        versions.images["mongot"].reference,
         nrese_image,
         pytest,
         exclusions,
@@ -315,6 +318,7 @@ def plan(  # noqa: PLR0913
     arguments: argparse.Namespace,
     gate_run: GateRun,
     mongo_image: str,
+    mongot_image: str,
     nrese_image: str,
     pytest: list[str],
     exclusions: dict[str, str],
@@ -323,9 +327,13 @@ def plan(  # noqa: PLR0913
 ) -> list[str]:
     """The steps after the snapshot."""
     steps = [] if arguments.tests else [f"just {CHECK_RECIPE}, beside the server tests"]
+    stack = gate_run.search_stack
     steps.append(
-        f"disposable MongoDB {mongo_image} as {gate_run.mongo_container} on a port Docker "
-        f"picks, its data in memory ({MEMORY_LIMIT}, {CPU_LIMIT} cpus)"
+        f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "
+        f"single-node replica set, with mongot {mongot_image} as {stack.mongot} beside it on "
+        f"network {stack.network} (MongoDB Search); data and index in memory "
+        f"(mongod {MONGOD_MEMORY_LIMIT} with a {mongo_search.IN_MEMORY_OPLOG[1]} MB oplog, mongot "
+        f"{MEMORY_LIMIT}; {CPU_LIMIT} cpus each)"
     )
     if with_exchange:
         steps.append(

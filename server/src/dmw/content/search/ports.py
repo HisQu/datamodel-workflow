@@ -1,43 +1,91 @@
-"""The `CorpusSearch` port: full-text search over one corpus version (mcp-endpoint.md).
+"""The search ports of project content (content.md D-16).
 
-The MVP adapter is SQLite FTS5 (`sqlite_corpus_search.py`); a better engine can follow
-behind the same port. Synchronous: callers run it in a worker thread.
+`CorpusSearch` is DMW's one full-text search over corpus versions. Its engine is an
+installation setting (`content.search_engine`): MongoDB Search, served by `mongot`, by
+default (`mongo_corpus_search.py`), or SQLite FTS5 in light mode
+(`sqlite_corpus_search.py`). Both take the same typed query (`query.py`); nothing outside
+this package knows which engine runs.
+
+`CorpusEntryIndex` lists a version's entries by key and title, for pickers. It is not a
+full-text search and runs on SQLite in both modes. Synchronous: callers run it in a worker
+thread.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from dmw.content.domain.documents import CorpusDocument, DocumentListing
-    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, SegmentPath, VersionRef
+    from dmw.content.search.query import SearchQuery
+    from dmw.kernel.config import SearchEngine
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 
 @dataclass(frozen=True, slots=True)
 class IndexedDocument:
-    """One document file of a corpus version: its item, blob and a way to read it."""
+    """One document file of a corpus version: its blob and a way to read it."""
 
     blob: GitObjectId
     read: Callable[[], CorpusDocument]
 
 
 @dataclass(frozen=True, slots=True)
-class SearchMatch:
-    """One leaf segment (or a document without segments) that matches the query."""
+class SearchedCorpus:
+    """A corpus version to search, and how to list its documents to index it."""
 
+    version: CollectionVersionRef
+    documents: Callable[[], Sequence[IndexedDocument]]
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentMatch:
+    corpus_version: CollectionVersionRef
     document: VersionRef
-    segment_path: SegmentPath | None
-    """`None`: the document has no segments below itself."""
     document_key: str
-    snippet: str
     score: float
     """Higher is better; comparable within one search only."""
 
 
+class SearchFeature(StrEnum):
+    """What a query may use beyond words, phrases, AND and OR, which every engine has."""
+
+    FUZZY = "fuzzy"
+
+
+@dataclass(frozen=True, slots=True)
+class SearchEngineDescription:
+    engine: SearchEngine
+    features: frozenset[SearchFeature]
+
+
 class CorpusSearch(Protocol):
+    @property
+    def description(self) -> SearchEngineDescription: ...
+
+    async def search(
+        self,
+        corpora: Sequence[SearchedCorpus],
+        query: SearchQuery,
+        *,
+        segment_type: str | None,
+        limit: int,
+    ) -> list[DocumentMatch]:
+        """Documents of `corpora` that match `query`, best first, at most `limit`.
+
+        A document matches when one alternative's every term occurs in it, in any of its
+        segments; a phrase stands within one segment. With `segment_type`, only segments of
+        that type count. A version is indexed on its first search; a document blob indexed
+        for one version is reused by the others. The caller checks `query` against
+        `description.features` first."""
+        ...
+
+
+class CorpusEntryIndex(Protocol):
     def index_entries(
         self,
         corpus_version: CollectionVersionRef,
@@ -61,18 +109,4 @@ class CorpusSearch(Protocol):
         limit: int,
     ) -> DocumentListing:
         """A bounded page of key/title matches; exact keys take precedence."""
-        ...
-
-    def search(
-        self,
-        corpus_version: CollectionVersionRef,
-        documents: Callable[[], Sequence[IndexedDocument]],
-        *,
-        terms: Sequence[str],
-        segment_type: str | None,
-        limit: int,
-    ) -> list[SearchMatch]:
-        """Matches of every term in `corpus_version`, best first. The version's documents
-        are listed and indexed on its first search; documents whose blobs were indexed for
-        another version are reused."""
         ...

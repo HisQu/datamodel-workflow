@@ -1,4 +1,4 @@
-import { XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowUturnLeftIcon } from "@heroicons/react/24/outline";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -6,7 +6,6 @@ import { readSegment } from "../../../api/content/sourcesApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useLoad } from "../../../shared/loading/useLoad";
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
-import IconButton from "../../../ui/buttons/IconButton";
 import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import Chip from "../../../ui/feedback/Chip";
@@ -15,11 +14,14 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 interface SegmentFocusProps {
   document: DocumentVersionRef;
   segmentPath: string;
-  onStartWorkflow?: () => void;
 }
 
-/** The segment a segment reference names, opened from the server by that reference (FR-CORPUS-4). */
-export default function SegmentFocus({ document, segmentPath, onStartWorkflow }: SegmentFocusProps) {
+/**
+ * The segment a segment reference names, opened from the server by that reference
+ * (FR-CORPUS-4), with a way back to the whole document. Work on it starts from the
+ * document header's one action (F27).
+ */
+export default function SegmentFocus({ document, segmentPath }: SegmentFocusProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { documentId, version } = document;
@@ -42,20 +44,14 @@ export default function SegmentFocus({ document, segmentPath, onStartWorkflow }:
             </>
           ) : null}
         </div>
-        <IconButton
-          onClick={() => void navigate(appPaths.sourceDocument({ documentId, version }), { replace: true })}
-          label={t("sources.segment.close")}
-          className="h-8 w-8 shrink-0"
-        >
-          <XMarkIcon className="h-4 w-4" />
-        </IconButton>
+        <AppButton variant="ghost" size="sm" className="shrink-0" onClick={() => void navigate(appPaths.sourceDocument({ documentId, version }), { replace: true })}>
+          <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
+          {t("sources.segment.wholeDocument")}
+        </AppButton>
       </div>
       <LoadStatus state={segment} loadingLabel={t("common.loading")} onRetry={reload} compact />
       {segment.status === "loaded" ? (
-        <>
-          {onStartWorkflow === undefined ? null : <AppButton variant="secondary" size="sm" onClick={onStartWorkflow}>{t("sources.segment.startWorkflow")}</AppButton>}
-          <p className="app-text whitespace-pre-line text-sm">{segment.value.text}</p>
-        </>
+        <p className="app-text whitespace-pre-line text-sm">{segment.value.text}</p>
       ) : null}
     </section>
   );

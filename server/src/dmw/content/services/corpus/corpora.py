@@ -25,11 +25,7 @@ from dmw.content.corpus.corpus_repository import (
 from dmw.content.corpus.import_input import ImportMode, check_import_records, parse_json_lines
 from dmw.content.corpus.import_planning import CorpusImportRequest, plan_corpus_import
 from dmw.content.domain.collections import CollectionKind, CollectionRecord, CorpusImportResult
-from dmw.content.domain.documents import (
-    CorpusSearchHit,
-    CorpusSearchResult,
-    SegmentVersion,
-)
+from dmw.content.domain.documents import SegmentVersion
 from dmw.content.domain.segmentation import SegmentationConfiguration, check_segmentation_limits
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus.entry_index import prepare_entry_index
@@ -301,7 +297,7 @@ class CorpusService:
             store = self._context.open_store(corpus_version.collection_id)
             if store.commit_summary(corpus_version.commit) is None:
                 raise _collection_version_not_found(corpus_version)
-            return self._context.corpus_search.search_entries(
+            return self._context.corpus_entry_index.search_entries(
                 corpus_version,
                 lambda: indexed_documents(store, corpus_version.commit),
                 query=query,
@@ -371,58 +367,6 @@ class CorpusService:
             segment=segment,
             text=document_version.document.text_of(segment),
         )
-
-    async def search_documents(
-        self,
-        corpus_version: CollectionVersionRef,
-        query: str,
-        *,
-        segment_type: str | None,
-        limit: int,
-    ) -> CorpusSearchResult:
-        """Segments of a corpus version that hold every word of `query`, best first.
-        Permissions are the caller's: the API checks them on the corpus's project."""
-        await self._context.collection(corpus_version.collection_id, CollectionKind.CORPUS)
-        maximum = self._context.maximum_search_query_characters
-        terms = query.split()
-        if not terms or len(query) > maximum:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                f"A search query has 1 to {maximum} characters and at least one word.",
-                details={"field": "query", "setting": "content.maximum_search_query_characters"},
-            )
-        page_size = self._context.checked_page_size(limit)
-
-        def search() -> CorpusSearchResult:
-            store = self._context.open_store(corpus_version.collection_id)
-            if store.commit_summary(corpus_version.commit) is None:
-                raise _collection_version_not_found(corpus_version)
-            matches = self._context.corpus_search.search(
-                corpus_version,
-                lambda: indexed_documents(store, corpus_version.commit),
-                terms=terms,
-                segment_type=segment_type,
-                limit=page_size,
-            )
-            return CorpusSearchResult(
-                corpus_version=corpus_version,
-                hits=tuple(
-                    CorpusSearchHit(
-                        document=match.document,
-                        segment=(
-                            SegmentRef(document=match.document, segment_path=match.segment_path)
-                            if match.segment_path is not None
-                            else None
-                        ),
-                        document_key=match.document_key,
-                        snippet=match.snippet,
-                        score=match.score,
-                    )
-                    for match in matches
-                ),
-            )
-
-        return await in_worker_thread(search)
 
     def _required_head(self, store: VersionStore, corpus_id: CollectionId) -> GitObjectId:
         head = store.read_reference(self._context.main_branch)

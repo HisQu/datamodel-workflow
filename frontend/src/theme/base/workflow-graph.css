@@ -90,75 +90,54 @@
 }
 
 /*
- * Edges (processes.md P-14, design D14). Solid: an earlier step's result, into the input it
- * fills. Dashed: read from the project, or prepared beforehand. Thin: then, nothing
- * passed; dotted when the next step runs only on request. The legend draws the same.
+ * Edges (processes.md P-14, design D14; F40, R-10). Solid: passes a result. Dashed: reads
+ * a saved input. Thin: then, nothing passed; dotted when the next step waits for Run. Each
+ * edge is an `EdgeLine`, its arrowhead the line's own marker in the line's colour; the
+ * legend draws its samples with the same component.
  */
 .app-flow,
-.app-flow-legend {
+.app-flow-legend-block {
   --app-flow-edge-step: color-mix(in srgb, var(--app-text) 72%, var(--app-surface));
   --app-flow-edge-read: color-mix(in srgb, var(--app-text-muted) 85%, var(--app-surface));
   --app-flow-edge-then: color-mix(in srgb, var(--app-text-muted) 60%, var(--app-surface));
 }
 
-.app-flow-edge-step_result .react-flow__edge-path,
-.app-flow-legend-step_result {
-  stroke: var(--app-flow-edge-step);
+.app-flow-edge-line {
+  stroke: currentColor;
+}
+
+.app-flow-arrowhead {
+  fill: currentColor;
+}
+
+.app-flow-edge-step_result {
+  color: var(--app-flow-edge-step);
+}
+
+.app-flow-edge-step_result .app-flow-edge-line {
   stroke-width: 1.8;
 }
 
-.app-flow-edge-read .react-flow__edge-path,
-.app-flow-legend-read {
-  stroke: var(--app-flow-edge-read);
+.app-flow-edge-read {
+  color: var(--app-flow-edge-read);
+}
+
+.app-flow-edge-read .app-flow-edge-line {
   stroke-width: 1.4;
   stroke-dasharray: 5 4;
 }
 
-.app-flow-edge-then .react-flow__edge-path,
-.app-flow-legend-then {
-  stroke: var(--app-flow-edge-then);
+.app-flow-edge-then {
+  color: var(--app-flow-edge-then);
+}
+
+.app-flow-edge-then .app-flow-edge-line {
   stroke-width: 1.2;
 }
 
-.app-flow-edge-optional .react-flow__edge-path {
+.app-flow-edge-optional .app-flow-edge-line {
   stroke-dasharray: 1.5 4;
   stroke-linecap: round;
-}
-
-.app-flow-legend-head-step_result {
-  fill: var(--app-flow-edge-step);
-}
-
-.app-flow-legend-head-read {
-  fill: var(--app-flow-edge-read);
-}
-
-.app-flow-legend-head-then {
-  fill: var(--app-flow-edge-then);
-}
-
-.app-flow-legend-dot {
-  fill: var(--app-accent);
-}
-
-/* The legend beside the graph's toolbar: each entry is a line sample and its words. */
-.app-flow-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  font-size: var(--app-font-size-xs);
-  color: var(--app-text-muted);
-}
-
-.app-flow-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.app-flow-legend svg {
-  flex: none;
 }
 
 /* Handles that only anchor edges; nothing is connected by hand. */
@@ -222,29 +201,81 @@
   color: var(--app-text-faint);
 }
 
-/* A port's dot sits on the card's edge, where its edge starts or ends. */
-.app-flow .react-flow__handle.app-flow-port-dot {
-  width: 9px;
-  height: 9px;
+/*
+ * A port's handle sits on the card's edge, where its edge starts or ends, and holds the
+ * port's mark (F40, R-10). An input's outline says whether the step needs it: solid
+ * required, dotted optional. An output is filled when a later step uses it and hollow when
+ * none does; an input card's outputs are read from above and take the read colour.
+ */
+.app-flow .react-flow__handle.app-flow-port-anchor {
+  display: grid;
+  width: 11px;
+  height: 11px;
   min-width: 0;
   min-height: 0;
-  border: 2px solid var(--app-accent);
+  place-items: center;
+  border: 0;
   border-radius: 9999px;
-  background: var(--app-accent);
+  background: transparent;
   pointer-events: none;
 }
 
-.app-flow .react-flow__handle.app-flow-port-read {
+.app-flow-port-mark {
+  display: block;
+  box-sizing: border-box;
+  border-radius: 9999px;
+}
+
+.app-flow-port-input {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 22%, var(--app-surface));
+}
+
+.app-flow-port-optional {
+  border-style: dotted;
+}
+
+.app-flow-port-undeclared {
+  border-color: var(--app-border-strong);
+}
+
+.app-flow-port-output {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--app-accent);
+  background: var(--app-accent);
+}
+
+.app-flow-port-output.app-flow-port-read {
   width: 11px;
   height: 11px;
   border-color: var(--app-flow-edge-read);
+  background: var(--app-flow-edge-read);
+}
+
+/* An output no later step uses. */
+.app-flow-port-output.app-flow-port-hollow {
+  border-color: var(--app-border-strong);
   background: var(--app-surface);
 }
 
-/* An output no later step uses, or an input nothing fills. */
-.app-flow .react-flow__handle.app-flow-port-hollow {
-  border-color: var(--app-border-strong);
-  background: var(--app-surface);
+/* A port's words: its purpose whole where it fits, then its type, which gives way first. */
+/* The type is F40's fact: it stays whole, and the purpose gives way (whole in the tooltip). */
+.app-flow-port-name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.app-flow-port-type-slot {
+  flex: 0 0 auto;
+  color: var(--app-text-faint);
+}
+
+.app-flow-port-type {
+  color: var(--app-text-muted);
+  font-style: italic;
 }
 
 /* An input filled from the band above: a named tab on the card's top edge. */
@@ -254,18 +285,29 @@
   display: flex;
   justify-content: center;
   padding: 0 6px;
-  border: var(--app-border-width) solid var(--app-accent);
+  gap: 0.25rem;
+  border: 1.5px solid var(--app-accent);
   border-radius: 9999px;
   background: var(--app-surface);
   color: var(--app-accent);
   font-size: 11px;
-  line-height: 18px;
+  line-height: 17px;
   white-space: nowrap;
+}
+
+.app-flow-tab-optional {
+  border-style: dotted;
+}
+
+.app-flow-tab-undeclared {
+  border-color: var(--app-border-strong);
 }
 
 /* The name of an input's output, beside its dot under the card. */
 .app-flow-port-below {
   position: absolute;
+  display: flex;
+  gap: 0.25rem;
   color: var(--app-text-muted);
   font-size: 11.5px;
   white-space: nowrap;
@@ -314,7 +356,7 @@
   cursor: auto;
 }
 
-/* The settings scroll inside their block; the actions stay below them. */
+/* The settings scroll inside their block; the actions stay above them. */
 .app-flow-details-lines {
   display: grid;
   min-height: 0;
@@ -345,8 +387,9 @@
   font-size: 11.5px;
 }
 
+/* The actions come first, so Edit… is in view however far the lines scroll. */
 .app-flow-details-actions {
-  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 /*
@@ -359,6 +402,7 @@
 }
 
 .app-flow-editing .react-flow__handle.app-flow-port-bindable:hover {
+  border-radius: 9999px;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 35%, transparent);
 }
 

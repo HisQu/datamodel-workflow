@@ -169,6 +169,17 @@ export interface ProcessCatalogue {
    * artifact whose shown version no Workflow run made (seeded, or edited by hand).
    */
   readonly declaredProducers: ReadonlyMap<string, string>;
+  /**
+   * The value kind each selector version renders, by `selectorVersionKey`, from the step
+   * catalogue; `null` for one that renders only text. Empty when no step reads a selector or
+   * the catalogue could not be read.
+   */
+  readonly selectorValueKinds: ReadonlyMap<string, ValueKind | null>;
+}
+
+/** The key of a selector version in `selectorValueKinds`: `<kind>@<version>`. */
+export function selectorVersionKey(selector: Pick<Selector, "kind" | "version">): string {
+  return `${selector.kind}@${String(selector.version)}`;
 }
 
 /** The item ID a `VersionRef` names. */

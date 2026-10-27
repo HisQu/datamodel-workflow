@@ -9,11 +9,20 @@ import { hasNoContentYet } from "../../ontology/modelVersions";
 import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import { corpusTargetDraft, importTargetOf, type ImportTarget, type SegmentationTemplateName } from "./corpusImport";
 
-/** The corpus an import goes into, as both import forms choose it (CorpusTargetFields). */
-export function useCorpusTarget(projectId: string, template: SegmentationTemplateName) {
+/** What each import form gets from the import's preparation view (`ImportForms`). */
+export interface ImportFormProps {
+  readonly projectId: string;
+  /** The corpus to import into first; `null` for the corpus worked in. */
+  readonly corpusId: string | null;
+  /** The server made the import's update Thread: the preparation turns into it (WA-12). */
+  readonly onStarted: (threadId: string) => void;
+}
+
+/** The corpus an import goes into, as both import forms choose it (CorpusTargetFields); first `corpusId`, else the corpus worked in. */
+export function useCorpusTarget(projectId: string, corpusId: string | null, template: SegmentationTemplateName) {
   const { corpora, selectedCorpus, selectCorpus, reloadCorpora } = useCorpusSelection();
   const existingCorpora = corpora?.status === "loaded" ? corpora.value : [];
-  const [draft, setDraft] = useState(() => corpusTargetDraft(selectedCorpus?.corpusId ?? null, template));
+  const [draft, setDraft] = useState(() => corpusTargetDraft(corpusId ?? selectedCorpus?.corpusId ?? null, template));
   const [segmentationInvalid, setSegmentationInvalid] = useState(false);
   const existingCorpusId = existingCorpora.some((candidate) => candidate.corpusId === draft.corpusId) ? draft.corpusId : null;
   return {

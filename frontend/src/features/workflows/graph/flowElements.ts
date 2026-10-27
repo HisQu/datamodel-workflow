@@ -1,4 +1,4 @@
-import { MarkerType, type Edge, type Node } from "@xyflow/react";
+import type { Edge, Node } from "@xyflow/react";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { CardGeometry, Point } from "../model/cardGeometry";
 import { absoluteOrigins, type EdgeRoute } from "../model/edgeRoutes";
@@ -6,7 +6,6 @@ import type { NodeBox } from "../model/graphLayout";
 import { isExpandable, type GraphEdge, type GraphNode, type WorkflowGraph } from "../model/workflowGraph";
 import type { CardInteraction } from "./cardInteraction";
 import type { DetailContext } from "./detailLines";
-import { EDGE_KINDS, edgeClassName } from "./edgeKinds";
 import type { NodeText } from "./nodeText";
 
 /**
@@ -42,6 +41,8 @@ export type ProcessFlowNode = Node<ProcessNodeData, "processCard" | "processFram
 export interface PortEdgeData extends Record<string, unknown> {
   readonly route: EdgeRoute;
   readonly kind: GraphEdge["kind"];
+  /** A `then` into a step that waits for Run: dotted (`edgeClassName`). */
+  readonly waitsForRun: boolean;
   /** Where the layout put both cards: a card dragged away from it takes the edge's end along. */
   readonly sourceOrigin: Point;
   readonly targetOrigin: Point;
@@ -105,9 +106,7 @@ export function flowElements(
         target: edge.target,
         sourceHandle: edge.sourcePort ?? THEN_HANDLES.out,
         targetHandle: edge.targetPort ?? THEN_HANDLES.in,
-        className: edgeClassName(edge.kind, onRequest.has(edge.target)),
-        markerEnd: { type: MarkerType.ArrowClosed, width: EDGE_KINDS[edge.kind].marker, height: EDGE_KINDS[edge.kind].marker, color: EDGE_KINDS[edge.kind].color },
-        data: { route, kind: edge.kind, sourceOrigin, targetOrigin },
+        data: { route, kind: edge.kind, waitsForRun: onRequest.has(edge.target), sourceOrigin, targetOrigin },
         // Edges between steps inside an open frame are drawn above the frame.
         zIndex: Math.max(depthOf.get(edge.source) ?? 0, depthOf.get(edge.target) ?? 0),
         focusable: false,

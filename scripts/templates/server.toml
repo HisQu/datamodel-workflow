@@ -10,7 +10,9 @@ api_documentation = true
 trusted_proxy_addresses = ["127.0.0.1"]
 
 [mongo]
-# A URL with a user is kept when this file is written again.
+# A URL with a user is kept when this file is written again. `just db-start`'s MongoDB is a
+# replica-set member that names itself `mongo` for its mongot; directConnection=true keeps the
+# server on 127.0.0.1 instead of that name.
 connection_url = "{mongo_url}"
 database_name = "{database_name}"
 

@@ -93,9 +93,10 @@ class DocumentListingEntry:
 
 @dataclass(frozen=True, slots=True)
 class CorpusSearchHit:
-    """Text that matches a search: in a segment of a document version, or in the
-    document itself where no segment below it holds the text."""
+    """A document version that matches a search, with the segment where it matches most
+    (`None`: the document's own text, outside every segment below it)."""
 
+    corpus_version: CollectionVersionRef
     document: VersionRef
     segment: SegmentRef | None
     document_key: str
@@ -107,7 +108,8 @@ class CorpusSearchHit:
 
 @dataclass(frozen=True, slots=True)
 class CorpusSearchResult:
-    corpus_version: CollectionVersionRef
+    corpus_versions: tuple[CollectionVersionRef, ...]
+    """The versions searched, each once."""
     hits: tuple[CorpusSearchHit, ...]
 
 

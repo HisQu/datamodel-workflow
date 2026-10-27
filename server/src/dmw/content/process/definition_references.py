@@ -5,11 +5,10 @@ Discovery's reverse references and the versions a run reads both use it. Pure.""
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Final
+from collections.abc import Iterator, Mapping
+from typing import TYPE_CHECKING, Final, override
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
-
     from pydantic import JsonValue
 
 _REFERENCE: Final = re.compile(r"^[0-9a-f-]{36}@[0-9a-f]{40}$")
@@ -33,3 +32,34 @@ def structured_references(
             yield from structured_references(child, current, f"{path}[{number}]")
     elif isinstance(value, str) and _REFERENCE.fullmatch(value):
         yield path, value
+
+
+def floating_items(value: JsonValue) -> frozenset[str]:
+    """The item IDs a definition's floating `item` selectors name in structured fields: what
+    it reads as of a content version (W-5)."""
+    return frozenset(
+        text for _path, text in structured_references(value, _EVERY_ITEM) if "@" not in text
+    )
+
+
+class _EveryItemAsItself(Mapping[str, str]):
+    """Resolves any floating ID to itself, so the one walk above names them all."""
+
+    @override
+    def __contains__(self, key: object) -> bool:
+        return isinstance(key, str)
+
+    @override
+    def __getitem__(self, key: str) -> str:
+        return key
+
+    @override
+    def __iter__(self) -> Iterator[str]:
+        return iter(())
+
+    @override
+    def __len__(self) -> int:
+        return 0
+
+
+_EVERY_ITEM: Final = _EveryItemAsItself()

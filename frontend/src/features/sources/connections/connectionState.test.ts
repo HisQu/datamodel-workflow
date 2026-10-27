@@ -3,7 +3,7 @@ import { connectionStatus, latestUpdateRequest } from "./connectionState";
 import type { SourceConnection } from "./sourceConnectionsApi";
 
 const connection: SourceConnection = {
-  connectionId: "connection", sourceId: "source", sourceName: "Fictional source", corpusId: "corpus",
+  connectionId: "connection", sourceId: "source", sourceName: "Fictional source", sourceRemote: null, corpusId: "corpus",
   branch: "main", host: "fictional-host", policy: "on_demand", upstream: "B", imported: "A",
   upstreamAt: null, importedAt: null, requests: [],
 };

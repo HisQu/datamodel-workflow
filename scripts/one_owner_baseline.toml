@@ -1,8 +1,74 @@
-# Sites of the one-owner rules (scripts/check_one_owner.py) when the check was added.
+# Sites of the one-owner rules (scripts/check_one_owner.py) when each rule was added.
 # A listed file may not gain sites. This list only shrinks; each entry says why it is here.
+# The workspace rules (WA-13) were counted at efc2c245; each package deletes only its own rows
+# (docs/plans/frontend-f19-f40.md).
 
 [[sites]]
 rule = "sparql-guard"
 path = "tools/researchspace-config/dmw_researchspace/rewrite.py"
 count = 1
 reason = "Not a guard: rewrites ResearchSpace's Blazegraph full-text SERVICE call into a local pattern before the query reaches QLever. Another runtime and another job; stays."
+
+# work-start-modal: work or a blocking form in a modal, not in the Thread view (WA-11).
+
+[[sites]]
+rule = "work-start-modal"
+path = "frontend/src/features/batches/StartBatchDialog.tsx"
+count = 1
+reason = "SB-21, Run on many documents. Keeps its dialog until the orchestrator Workflow exists (WA-11)."
+
+[[sites]]
+rule = "work-start-modal"
+path = "frontend/src/features/knowledgeData/releases/ReleaseDialog.tsx"
+count = 1
+reason = "ADR-0026 D6: a release starts a Thread. P3."
+
+[[sites]]
+rule = "work-start-modal"
+path = "frontend/src/features/memories/keep/KeepMemoryDialog.tsx"
+count = 1
+reason = "SB-18, Keep as memory. P3."
+
+[[sites]]
+rule = "work-start-modal"
+path = "frontend/src/features/ontology/proposals/ProposeTermEditDialog.tsx"
+count = 1
+reason = "SB-17, a term edit proposed in a modal. P3."
+
+[[sites]]
+rule = "work-start-modal"
+path = "frontend/src/features/processAuthoring/similar/UseInWorkflow.tsx"
+count = 1
+reason = "F36: a step is added from the Workflow view. P3, with P4's step list."
+
+[[sites]]
+rule = "work-start-modal"
+path = "frontend/src/features/workflowSaving/SaveAsWorkflowDialog.tsx"
+count = 1
+reason = "A change set made in a modal (ADR-0031 D3). P3."
+
+[[sites]]
+rule = "work-start-modal"
+path = "frontend/src/features/workflows/edit/WorkflowEditor.tsx"
+count = 1
+reason = "SB-12, the step form in a modal. P4."
+
+[[sites]]
+rule = "work-start-modal"
+path = "frontend/src/projects/settings/members/CurationDialog.tsx"
+count = 1
+reason = "A settings form, not work, but it blocks the app ('get rid of as many popups as possible'); inline in the members table. P9."
+
+# thread-start: a Thread, fork or batch started outside threads.prepare (WA-11).
+
+[[sites]]
+rule = "thread-start"
+path = "frontend/src/features/batches/BatchPage.tsx"
+count = 1
+reason = "SB-21: Start on a planned batch's page, through the same call as pause, resume and cancel. Stays with StartBatchDialog until the orchestrator Workflow exists (WA-11)."
+
+[[sites]]
+rule = "thread-start"
+path = "frontend/src/features/batches/StartBatchDialog.tsx"
+count = 2
+reason = "SB-21: plans the batch and starts it. Stays with its dialog until the orchestrator Workflow exists (WA-11)."

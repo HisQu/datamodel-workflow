@@ -53,7 +53,16 @@ function NestedPage() {
     createElement("button", { onClick: () => { requestClose(() => { void navigate("/away"); }, true); } }, "Close Workflow"),
     drawer ? createElement(Editor, { close: () => { setDrawer(false); }, afterSave: () => { setValue("repinned"); setDrawer(false); } }) : null);
 }
-async function mount(nested = false) {
+/** An editor that connects no saver, like the problem report: it can be kept or dropped, not saved. */
+function NoSaverPage() {
+  const [value, setValue] = useState("");
+  const navigate = useNavigate();
+  useUnsavedDraft(value);
+  return createElement("div", null,
+    createElement("button", { onClick: () => { setValue(`${value}edit`); } }, "Edit"),
+    createElement("button", { onClick: () => { void navigate("/away"); } }, "Away"));
+}
+async function mount(nested = false, page?: () => ReturnType<typeof createElement>) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   maySave = true;
   editDuringSave = false;
@@ -62,7 +71,7 @@ async function mount(nested = false) {
   document.body.append(container);
   root = createRoot(container);
   const router = createMemoryRouter([
-    { path: "/", element: createElement(UnsavedDraftGuard, null, createElement(nested ? NestedPage : Page)) },
+    { path: "/", element: createElement(UnsavedDraftGuard, null, createElement(page ?? (nested ? NestedPage : Page))) },
     { path: "/away", element: createElement("p", null, "Away page") },
   ]);
   await act(async () => { await Promise.resolve(); root.render(createElement(RouterProvider, { router })); });
@@ -82,6 +91,16 @@ afterEach(async () => {
 });
 
 describe("unsaved editor lifecycle", () => {
+  it("offers only keep or drop for an editor that cannot save", async () => {
+    await mount(false, NoSaverPage);
+    await click("Edit");
+    await click("Away");
+    expect(asks()).toBe(true);
+    expect([...document.body.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("authoring.unsaved.save");
+    await click("authoring.unsaved.drop");
+    expect(document.body.textContent).toContain("Away page");
+  });
+
   it("asks on close, keeps changes when cancelled, and loses discarded changes", async () => {
     await mount();
     await click("Edit");

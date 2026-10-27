@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import type { PlaceholderSource, Selector } from "../../../api/content/authoring/selectorDecoders";
 import type { AgentStepDefinition, HumanStepDefinition, ToolStepDefinition } from "../../../api/content/authoring/stepDecoders";
 import type { OutputPartReference, ProcessCatalogue } from "../../../api/content/processDefinitions";
-import { targetKey } from "../../../api/content/processDefinitions";
+import { builtInToolName, targetKey } from "../../../api/content/processDefinitions";
 import { selectorTargets } from "../../../api/content/processItemsApi";
 import { shortReference } from "../../../shared/references/shortReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -40,6 +40,7 @@ export type DetailKey =
   | "answer"
   | "agent"
   | "mayCall"
+  | "skills"
   | "tool"
   | "starts"
   | "madeBy"
@@ -107,12 +108,14 @@ function stepLines(node: StepGraphNode, context: DetailContext, t: TFunction): D
         { key: "gives", values: [{ text: agentGives(definition, t) }] },
         { key: "agent", values: [{ text: agentRun(definition, t) }] },
         { key: "mayCall", values: definition.tools.dmw.map((tool) => ({ text: tool, code: true })) },
+        // Each skill links to its version: with no Library, the Workflow view is where it is reached (F36).
+        { key: "skills", values: definition.skills.map((use, index) => ({ text: t("workflows.details.skillNumbered", { number: index + 1 }), link: appPaths.item(use.skill), note: t(`workflows.details.skillUse.${use.use}`) })) },
         starts,
       ];
     case "tool":
       return [
         ...head,
-        { key: "tool", values: [{ text: toolFact(definition.tool, node, t) }] },
+        { key: "tool", values: [{ text: toolFact(definition.tool, node, t), ...(builtInToolName(definition.tool) === null ? { link: appPaths.item(definition.tool) } : {}) }] },
         { key: "reads", values: [...readValues(definition.inputs, node.bindings, context, t), ...slotValues(definition, node.bindings, context, t)] },
         { key: "gives", values: toolGives(definition, node, t) },
         starts,
@@ -216,7 +219,6 @@ function agentRun(definition: AgentStepDefinition, t: TFunction): string {
     t(`workflows.details.session.${definition.session.mode}`),
     typeof maximum === "number" ? t("workflows.details.budget", { count: maximum }) : null,
     shortened.length === 0 ? null : t("workflows.details.shortenedFirst", { inputs: shortened.join(", ") }),
-    definition.skills.length === 0 ? null : t("workflows.details.skills", { count: definition.skills.length }),
   ]
     .filter((part) => part !== null)
     .join(" ");

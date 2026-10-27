@@ -200,13 +200,8 @@
       "youCurate": "you curate it"
     },
     "decide": {
-      "bumps": {"major": "Major", "minor": "Minor", "patch": "Patch"},
-      "noVersionBump": "No version label",
-      "releaseNote": "Release note (optional)",
-      "released": "Release note: {{note}} · {{bump}}",
       "unmarked_one": "{{count}} of your units is not marked OK. Approve anyway?",
-      "unmarked_other": "{{count}} of your units are not marked OK. Approve anyway?",
-      "versionBump": "Version label"
+      "unmarked_other": "{{count}} of your units are not marked OK. Approve anyway?"
     },
     "download": {
       "markdown": "Proposal as Markdown",

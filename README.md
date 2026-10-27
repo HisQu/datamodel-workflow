@@ -27,7 +27,7 @@ with MongoDB in Docker. Each line links to its step below. Times were measured o
 | Tools | `winget install` Git, uv, Node.js LTS, just and Docker Desktop ([A1](#a1-install-the-tools), [B1](#b1-install-the-tools)); start Docker Desktop; open a **new** PowerShell | 10–20 min, once |
 | Code | `git clone --branch v2 https://github.com/HisQu/datamodel-workflow.git dmw-v2`, `cd dmw-v2`, `just check-prerequisites` ([A2](#a2-get-the-code-just-check-prerequisites)) | 1 min |
 | Install | `just install` ([A3](#a3-install-the-dependencies-just-install)) | 1 min with warm caches, 3–5 min the first time |
-| Configure | `just configure-local`, then `just db-start` ([A4](#a4-write-the-local-configuration-just-configure-local), [A5](#a5-start-mongodb-just-db-start)) | 10 s; the first `db-start` downloads MongoDB (about 1 min) |
+| Configure | `just configure-local`, then `just db-start` ([A4](#a4-write-the-local-configuration-just-configure-local), [A5](#a5-start-mongodb-just-db-start)) | 10 s; the first `db-start` downloads MongoDB and MongoDB Search's mongot (about 1.9 GB) and waits up to a minute for mongot |
 | Run | `just server` in a second PowerShell, `just web` in a third, both in `dmw-v2` ([A6](#a6-start-the-server-just-server), [A7](#a7-start-the-web-app-just-web)) | 15 s |
 | Administrator | `just setup-token`, `just open`, **Sign in → Set up the first administrator** ([1](#1-create-the-first-administrator-just-setup-token-just-open)) | 1 min |
 | MVP 1 | `just seed-mvp1 <your email>` ([2](#2-load-the-mvp-1-example-just-seed-mvp1)) | 5 s |
@@ -55,11 +55,24 @@ second Windows PC on 21 October, with its own ports and container names.
 
 There are two ways to run DMW on your PC. Both need the same few tools; Path B adds Docker.
 
-- **Path A, no Docker.** The server and the web app run directly on your PC. MongoDB runs
-  as an installed service, or in one container if you have Docker anyway. Best for
-  working on the code.
-- **Path B, Docker Compose.** The web app, the server and MongoDB run in containers. You
-  install no database. Best for trying DMW out.
+- **Path A, no Docker.** The server and the web app run directly on your PC. MongoDB and
+  MongoDB Search run in two containers if you have Docker; an installed MongoDB service
+  serves light mode only. Best for working on the code.
+- **Path B, Docker Compose.** The web app, the server, MongoDB and MongoDB Search run in
+  containers. You install no database. Best for trying DMW out.
+
+**Search and light mode.** DMW searches project content with MongoDB Search by default: its
+search process, mongot, runs in a container beside MongoDB, which runs as a single-node
+replica set for it (content.md D-16). mongot runs on Java (its own bundled runtime, nothing
+to install) and needs memory of its own: measured on 27 October 2026, about 0.25 GiB idle
+and 0.45 GiB while searching 20,000 fictional documents; its container is capped at 1 GiB, so
+plan 1 GiB of RAM for it. Johannes chose it over the rule to prefer native,
+memory-light dependencies (`rule:native-low-memory`) for this one component
+([decisions-frontend.md F31](docs/decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form)). `--light` runs DMW without it
+and searches with SQLite FTS5 instead: `just db-start --light` and `just server --light` on
+Path A, `just up --light` on Path B. Light mode only sets the server's
+`content.search_engine` to `sqlite_fts5` ([light-mode.env](light-mode.env)); without
+`--light` the server keeps its default, `mongodb_search`.
 
 Each step names its `just` recipe in brackets. A recipe only runs the commands the step
 describes; `just` with no arguments lists them all. Commands are the same on Windows
@@ -75,7 +88,7 @@ describes; `just` with no arguments lists them all. Commands are the same on Win
 | uv | runs Python 3.13 and the server's packages; installs Python itself | <https://docs.astral.sh/uv/getting-started/installation/> |
 | Node.js 24 LTS (with npm) | the web app and the connector | <https://nodejs.org/en/download> |
 | just | runs the recipes in this README | <https://just.systems/man/en/packages.html> |
-| MongoDB Community Server 9.0 | the database | <https://www.mongodb.com/docs/manual/administration/install-community/> |
+| MongoDB Community Server 9.0 | the database, in light mode only; with Docker, step A5 runs it with MongoDB Search instead | <https://www.mongodb.com/docs/manual/administration/install-community/> |
 
 **Windows** (PowerShell; `winget` comes with Windows 11):
 
@@ -87,10 +100,10 @@ winget install --id Casey.Just --exact
 winget install --id MongoDB.Server --exact --version 9.0.4
 ```
 
-MongoDB installs as the Windows service "MongoDB" and starts with Windows. If you have
-Docker Desktop (step [B1](#b1-install-the-tools)), skip
-MongoDB: step A5 starts it in a container. Close the terminal and open a new one, so it
-finds the new programs.
+MongoDB installs as the Windows service "MongoDB" and starts with Windows; it has no
+MongoDB Search, so use it with `--light`. If you have Docker Desktop (step
+[B1](#b1-install-the-tools)), skip MongoDB: step A5 starts it with MongoDB Search in
+containers. Close the terminal and open a new one, so it finds the new programs.
 
 **macOS** (with [Homebrew](https://brew.sh)):
 
@@ -114,8 +127,8 @@ uv tool install rust-just                                 # just, from its offic
 For MongoDB on Linux, follow the official guide for your distribution
 ([Ubuntu](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-ubuntu/),
 [Debian](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-debian/)), then
-`sudo systemctl start mongod`. Or skip it: with Docker installed, step A5 starts MongoDB
-in a container.
+`sudo systemctl start mongod`, and use it with `--light`. Or skip it: with Docker
+installed, step A5 starts MongoDB with MongoDB Search in containers.
 
 Step A2 checks that everything is there, once the code is on your PC: it shows each
 tool's version and `ok`. On a fresh PC the first run of a recipe also lets uv
@@ -185,9 +198,15 @@ recipe uses them.
 just db-start
 ```
 
-If MongoDB already runs (the installed service), this only says so. Otherwise, if Docker
-is installed, it starts MongoDB in the container `dmw-mongo`, with its data in the volume
-`dmw-mongo-data`. `dmw-mongo` serves only the port it publishes; any other port gets
+With Docker installed, it starts MongoDB in the container `dmw-mongo`, with its data in the
+volume `dmw-mongo-data`, as a single-node replica set, and MongoDB Search's mongot beside it
+in `dmw-mongo-mongot` (index in the volume `dmw-mongo-mongot-data`, at most 1 GiB of memory and two CPUs), on
+the network `dmw-mongo-net`. mongot publishes no port and takes up to a minute to start.
+A `dmw-mongo` from before MongoDB Search is replaced on the same data when it is stopped;
+while it runs, the step says to run `just db-stop` first. `just db-start --light` starts no
+mongot and stops a running one. If MongoDB already runs as the installed service, the step
+only says so with `--light`; without it, it stops and points to `--light`, since mongot runs
+only in Docker. `dmw-mongo` serves only the port it publishes; any other port gets
 `dmw-mongo-<port>` and `dmw-mongo-<port>-data`, so two installations on one PC keep apart.
 If `dmw-mongo` exists but its port cannot be read, the step stops and says how to check it.
 The first start records the container and volume it chose in `.local/dmw/settings.env`
@@ -206,7 +225,11 @@ In a new terminal, in the same folder:
 just server
 ```
 
-It is ready when it logs `Application startup complete`. Leave it running.
+It is ready when it logs `Application startup complete`. Leave it running. In light mode
+(step A5 with `--light`, or the installed MongoDB service), run `just server --light`.
+
+A configuration written before MongoDB Search connects without `directConnection=true`;
+`just db-start` says so. Run `just configure-local` once more: it keeps the setup token.
 
 #### A7. Start the web app [`just web`]
 
@@ -281,8 +304,10 @@ just configure-local docker
 
 Like step A4, but the app's address is <http://127.0.0.1:8080>, and the setup token goes to
 `.local/dmw/compose.env`, which `compose.yaml` hands to the server container. It also
-generates the MongoDB passwords (`.local/dmw/mongo.env`): the database needs a login and
-publishes no port. They are never printed; keep the files when you run this step again.
+generates the MongoDB passwords and the replica set's key (`.local/dmw/mongo.env`, and
+mongot's own password in `mongot.env`): the database needs a login and publishes no port.
+They are never printed; keep the files when you run this step again. Running it again in an
+installation from before MongoDB Search adds the new ones and keeps the rest.
 If port 8080 is taken, choose another once here, for example
 `just docker_port=8091 configure-local docker`; `just up` then publishes that one.
 
@@ -293,9 +318,11 @@ just up
 ```
 
 The first run builds the images, which takes a few minutes (under a minute when Docker
-has the layers already). It returns when all three containers are healthy. The app is at
-<http://127.0.0.1:8080> (or your `docker_port`). `just down` stops them and keeps the
-data. `docker compose logs -f server` shows the server's log.
+has the layers already). It returns when `web`, `server`, `mongo` and `mongot` are healthy
+and `mongo-setup` has initiated the replica set and the users. The app is at
+<http://127.0.0.1:8080> (or your `docker_port`). `just up --light` starts no mongot (and
+stops a running one) and runs the server in light mode. `just down` stops them and keeps
+the data. `docker compose logs -f server` shows the server's log.
 
 ## First steps
 
@@ -539,6 +566,7 @@ The full demo script: [docs/demo/2026-10-21/README.md](docs/demo/2026-10-21/READ
 |---|---|---|
 | Configuration and setup token | `.local/dmw/` | `.local/dmw/` |
 | Database | the MongoDB service, or the volume named by `LOCAL_MONGO_VOLUME` in `.local/dmw/settings.env` | the volume `dmw-v2_mongo-data` |
+| MongoDB Search's index | the volume `<LOCAL_MONGO_CONTAINER>-mongot-data` | the volume `dmw-v2_mongot-data` |
 | Content (Git repositories), search indexes, knowledge store | `.local/dmw/data/` | the volume `dmw-v2_server-data` |
 | Connector journal and logs | `.local/dmw/connector-data/` | `.local/dmw/connector-data/` |
 | MVP 2: the reports' PDFs and the converter's wheel | `.local/dmw/workspace/`, `.local/dmw/wheels/` | the same |
@@ -554,17 +582,18 @@ possible. Once everything works, raise it in `mongosh`, as the root user on Path
 
 ## Stop, reset, remove
 
-- **Stop:** Ctrl+C in each terminal. Path A: `just db-stop` stops the MongoDB container.
-  Path B: `just down`.
+- **Stop:** Ctrl+C in each terminal. Path A: `just db-stop` stops the MongoDB and mongot
+  containers. Path B: `just down`.
 - **Reset to empty** [`just reset-local-data`]: stop the server and connector first. This
   drops the database `dmw`, deletes `.local/dmw/data/` and the connector's data (Path B:
   `docker compose down --volumes`). The configuration and the setup token stay. Start
   again, create the first administrator, load the examples and pair again.
 - **Remove everything:** `just connector-forget` (deletes the connector key), then
-  `docker rm -f <container>` and `docker volume rm <volume>` with the names of
-  `LOCAL_MONGO_CONTAINER` and `LOCAL_MONGO_VOLUME` in `.local/dmw/settings.env` (Path A with a
-  container) or `docker compose down --volumes --rmi local` (Path B), then delete the
-  folder.
+  `docker rm -f <container>` and `docker volume rm <volume> <container>-mongot-data`, then
+  `docker network rm <container>-net`, with the names of `LOCAL_MONGO_CONTAINER` and
+  `LOCAL_MONGO_VOLUME` in `.local/dmw/settings.env` (Path A with a container; `just db-stop`
+  first removes mongot), or `docker compose down --volumes --rmi local` (Path B), then
+  delete the folder.
 
 ## Troubleshooting
 
@@ -577,7 +606,8 @@ possible. Once everything works, raise it in `mongosh`, as the root user on Path
 | Signing in works, but the next page is signed out again | The browser dropped the session cookie, which is `Secure` by default, on plain HTTP. `just configure-local` sets `secure = false` for local use; if you wrote your own configuration, set it ([server/README.md](server/README.md#local-development-over-plain-http)). |
 | Signing into one stack signs another out on the same host | Run `just configure-local` again and restart: it assigns an origin-specific cookie name. Custom/hosted setups need a unique `accounts.session_cookie.name` per installation; cookies ignore ports ([accounts](docs/components/accounts.md#configuration)). |
 | "Server connected" stays grey, Thread pages do not update | The browser's address is not in `threads.live_updates.allowed_origins`. Open the app at exactly the address `just configure-local` printed (`127.0.0.1`, not `localhost`), or run `just configure-local` again after changing ports. |
-| The server stops with `ServerSelectionTimeoutError` or `/api/health/ready` says not ready | MongoDB is not running. Run `just db-start`; with the Windows service, `Start-Service MongoDB` in an administrator PowerShell. |
+| The server stops with `ServerSelectionTimeoutError` or `/api/health/ready` says not ready | MongoDB is not running. Run `just db-start`; with the Windows service, `Start-Service MongoDB` in an administrator PowerShell. If the error names the host `mongo:27017`, the configuration predates MongoDB Search: run `just configure-local` again. |
+| Search fails, or `just db-start` says mongot did not report SERVING | mongot is not running beside MongoDB. Run `just db-start` again and read `docker logs dmw-mongo-mongot` while it starts; or use light mode (`just db-start --light`, `just server --light`). Path B: `docker compose logs mongot`, or `just up --light`. |
 | The server stops with `Unknown environment variables: DMW_…` | A `DMW_` variable in your terminal names no setting. Remove it (`Remove-Item Env:DMW_…` or `unset DMW_…`). |
 | "Set up the first administrator" says setup is closed | Path B without step B4, or the administrator exists already. Run `just configure-local docker` and `just up` again; or sign in. |
 | `just connector-pair` fails with an origin error | Pair with the app's address (5173 or 8080), never the server's port 8000. Run `just configure-local` (or `just configure-local docker`) so the recipes use the right one. |
@@ -678,7 +708,8 @@ What a hosted DMW relies on (security review of 2026-10-20). The hosting checkli
   ([accounts.md](docs/components/accounts.md)). The client address comes only from the
   proxy DMW trusts.
 - **MongoDB** in compose has a login and no host port. The server connects as its own
-  user with `readWrite` on the DMW database only.
+  user with `readWrite` on the DMW database only; mongot, also without a host port, as its
+  own user with the `searchCoordinator` role.
 - **Projects stay apart.** A version reference from another project reads as not found,
   in the API and in the MCP tools. A corpus with documents is replaced directly only by
   its curator.

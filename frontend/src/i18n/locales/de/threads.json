@@ -1,14 +1,12 @@
 {
   "actions": {
-    "answerStep": "Answer the waiting step",
     "changeAgent": "Agent und Connector …",
     "close": "Schließen",
     "detach": "Speichern (offline gehen)",
     "goLive": "Live schalten …",
     "handOff": "Übergeben …",
     "more": "More",
-    "reopen": "Wieder öffnen",
-    "runStep": "Run {{step}}"
+    "reopen": "Wieder öffnen"
   },
   "answering": {
     "failed": "Nicht geändert",
@@ -18,16 +16,7 @@
       "every_message": "auf jede Nachricht"
     }
   },
-  "beside": {
-    "label": "Show beside the Thread",
-    "noSubject": "Dieser Thread hat kein Dokument.",
-    "ontology": "Ontology",
-    "openDocumentPage": "Dokumentseite mit diesem Thread daneben öffnen",
-    "resize": "Thread und Bereich daneben in der Größe anpassen",
-    "source": "Document"
-  },
   "composer": {
-    "agentCandidate": "der Agent",
     "cancelTurn": "Abbrechen",
     "cancelling": "Wird abgebrochen …",
     "cannotWrite": {
@@ -35,8 +24,6 @@
       "savedNotHost": "Dieser Thread ist gespeichert: Der Host ist offline, also kann nur er schreiben. Zweigen Sie ihn ab, um selbst weiterzumachen."
     },
     "label": "Nachricht",
-    "memberCandidate": "Mitglied",
-    "mentions": "Erwähnungen",
     "outlook": {
       "answersNow": "Der Agent wird antworten.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
@@ -44,9 +31,104 @@
       "notAddressed": "Nur Menschen lesen das.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
-    "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ nennt ein Mitglied.",
+    "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ schlägt Personen, Dokumente, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
     "queue": "Für den Agenten einreihen",
-    "send": "Senden"
+    "send": "Senden",
+    "suggestions": {
+      "kinds": {
+        "agent": "Agent",
+        "document": "Dokument",
+        "member": "Mitglied",
+        "memory": "Erinnerung",
+        "prompt": "Prompt-Vorlage",
+        "skill": "Skill",
+        "tool": "Werkzeug"
+      },
+      "label": "Vorschläge",
+      "someFailed": "Einige Vorschläge konnten nicht geladen werden."
+    }
+  },
+  "current": {
+    "defaults": {
+      "apply": {
+        "attempt": "Für diesen Versuch behalten",
+        "workflow": "Neue Schrittversion vorschlagen…"
+      },
+      "legend": "Diese Werte behalten für",
+      "notYet": "Noch nicht angeboten: Es braucht Laufwerte und Vorgaben (ADR-0032), noch nicht angenommen.",
+      "open": "Beim nächsten Mal als Standard verwenden…",
+      "policy": "Ein Wert als Standard startet nie von selbst einen Schritt; das entscheidet die Startregel des Schritts.",
+      "scopes": {
+        "attempt": {
+          "description": "Die Werte gelten nur für diesen Lauf; kein späterer Lauf übernimmt sie.",
+          "title": "Diesen Versuch"
+        },
+        "project": {
+          "description": "Eine Projektvorgabe, mit der neue Threads beginnen.",
+          "title": "Neue Threads in diesem Projekt"
+        },
+        "thread": {
+          "description": "Spätere Läufe in diesem Thread verwenden sie.",
+          "title": "Den Rest dieses Threads"
+        },
+        "workflow": {
+          "description": "Eine neue Version des Schritts und damit des Workflows, zur Prüfung vorgeschlagen.",
+          "title": "Den Schritt selbst"
+        }
+      }
+    },
+    "earlier_one": "{{count}} früherer Schritt",
+    "earlier_other": "{{count}} frühere Schritte",
+    "edit": "Diesen Schritt bearbeiten…",
+    "editAndTryAgain": "Bearbeiten und erneut versuchen…",
+    "editQuestion": "Ein geänderter Schritt ergibt eine neue Workflow-Version. Diesen Workflow aktualisieren oder einen neuen davon ableiten?",
+    "failed": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Nichts wird von selbst wiederholt.",
+    "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfe also den Verlauf, bevor du es erneut versuchst.",
+    "goLiveToRun": "Schalte den Thread auf deinem Connector live, um seine Schritte auszuführen.",
+    "hostRuns": "Nur der Host führt die Schritte dieses Threads aus. Verzweige ihn, um sie selbst auszuführen.",
+    "inputs": {
+      "changed": "Für diesen Lauf geändert",
+      "optional": "optional",
+      "or": " oder ",
+      "required": "erforderlich",
+      "reset": "Zurücksetzen"
+    },
+    "kinds": {"agent": "Agentenschritt", "human": "Personenschritt", "tool": "Werkzeugschritt"},
+    "label": "Aktueller Schritt",
+    "needs": "Ausführen wartet auf: {{inputs}}.",
+    "newStep": "Neuer Schritt…",
+    "position": "Schritt {{position}} von {{total}} · {{workflow}}",
+    "recoveryStep": "Einen Wiederherstellungsschritt verwenden…",
+    "run": "„{{step}}“ ausführen",
+    "runAgainFromHere": "Ab hier erneut ausführen",
+    "running": "Läuft gerade. Die Ausgabe erscheint oben, sobald sie kommt; Abbrechen steht beim Nachrichtenfeld.",
+    "skip": "Überspringen",
+    "sources": {
+      "document": "Dieses Dokument",
+      "missing": "Fehlt",
+      "noResult": "Kein Ergebnis: „{{step}}“ wurde übersprungen",
+      "notSet": "Nicht gesetzt",
+      "project": "Aus dem Projekt",
+      "result": "Ergebnis von „{{step}}“ ({{part}})",
+      "stepSetting": "Einstellung des Schritts"
+    },
+    "states": {
+      "failed": "Fehlgeschlagen",
+      "needsInput": "Braucht Eingaben",
+      "ready": "Bereit",
+      "running": "Läuft",
+      "waitingForYou": "Wartet auf dich"
+    },
+    "swap": "Gegen einen anderen Schritt tauschen…",
+    "tryAgain": "Erneut versuchen",
+    "upcoming": {
+      "all": "Alle {{count}} kommenden zeigen",
+      "fewer": "Weniger zeigen",
+      "label": "Kommende Schritte",
+      "next": "Als Nächstes:",
+      "starts": {"automatic": "startet automatisch", "on_request": "wartet auf Ausführen"},
+      "then": "Danach:"
+    }
   },
   "entry": {
     "agent": "Agent",
@@ -272,6 +354,7 @@
     "workspaceProfileMissing": "Schritt {{steps}} liest eine Datei aus Ihrem Arbeitsordner, aber dieses Profil öffnet ihn nicht für Werkzeuge. Wählen Sie ein Profil mit item_tools_workspace; `just connector-status` listet sie auf."
   },
   "humanStep": {
+    "answerInCurrentStep": "Beantworte ihn im aktuellen Schritt, über dem Nachrichtenfeld.",
     "answered": "Antwortet auf #{{entry}}",
     "cannotAnswer": "Antworten können nur Beteiligte, die gerade schreiben dürfen.",
     "choose": "Ihre Wahl",
@@ -352,6 +435,92 @@
   },
   "page": {"loading": "Thread wird geladen …"},
   "people": {"unknown": "Jemand (…{{id}})", "you": "Sie"},
+  "prepare": {
+    "author": {
+      "about": "Zum Element ({{kind}})",
+      "agent": "Mit dem Agenten",
+      "agentHint": "Ein freier Thread: Der Agent liest das Element in dieser Version und schlägt einen Änderungssatz zur Prüfung vor.",
+      "answerHint": "Füllt die erste Antwort, nach der dieser Workflow fragt; du sendest sie dort.",
+      "byHand": "Von Hand",
+      "byHandHint": "Öffnet das Formular des Elements hier. Speichern schlägt einen Änderungssatz zur Prüfung vor.",
+      "byHandNote": "Das Formular öffnet sich in diesem Bereich.",
+      "editTitle": "Verbessern: {{name}}",
+      "how": "Wie",
+      "message": "Erste Nachricht",
+      "messageHint": "Wird als erste Nachricht des Threads gesendet.",
+      "newTitle": "Neu: {{name}}",
+      "openForm": "Formular öffnen"
+    },
+    "close": "Schließen, ohne zu starten",
+    "documents": {
+      "chosen_one": "{{count}} Dokument",
+      "chosen_other": "{{count}} Dokumente",
+      "hint": "Suche nach Schlüssel oder Titel. Das erste Dokument ist der Gegenstand.",
+      "limit": "Eine Arbeit umfasst höchstens {{count}} Dokumente.",
+      "none": "Keine Dokumente gefunden.",
+      "overlap": "Dieses Dokument ist schon gewählt, oder es enthält ein gewähltes Segment oder liegt darin.",
+      "remove": "{{document}} entfernen",
+      "results": "Passende Dokumente",
+      "search": "Dokumente hinzufügen",
+      "subject": "Gegenstand"
+    },
+    "earlier": {
+      "branch": "Von einem Schritt verzweigen…",
+      "continue": "Fortsetzen",
+      "hint": "Starte unten neu, oder setze einen davon fort, oder verzweige von einem seiner Schritte. Eine Verzweigung ist ein neuer Thread; der frühere Lauf bleibt, wie er ist.",
+      "open": "Öffnen",
+      "title": "Frühere Läufe auf diesem Dokument",
+      "workflow": "Workflow"
+    },
+    "fork": {
+      "atEntry": "Eintrag #{{entry}}, wie er ist",
+      "beforeStep": "Vor „{{step}}“ (Eintrag #{{entry}})",
+      "point": "Verzweigen ab",
+      "pointHint": "Eine Verzweigung vor einem Schritt behält alles vor dem neuesten Versuch dieses Schritts und führt den Schritt in der Verzweigung erneut aus."
+    },
+    "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starte erneut vom Dokument, vom Workflow oder von der Thread-Liste aus.",
+    "invalidTitle": "Nichts vorzubereiten",
+    "label": "Vorbereiten",
+    "notYetBody": "Diese Art Arbeit startet noch auf ihrer eigenen Seite. Sie zieht bald in die Thread-Ansicht um.",
+    "notYetTitle": "Hier noch nicht vorbereitet",
+    "run": {
+      "contentVersion": "Inhaltsversion",
+      "contentVersionHint": "Die Version der Workflows, Prompts und des Datenmodells, mit der der Thread läuft. Standard ist die neueste.",
+      "corpus": "Korpus: {{corpus}} in der neuesten Version.",
+      "free": "Kein Workflow",
+      "freeHint": "Ein freies Gespräch. Schritte kannst du später trotzdem ausführen.",
+      "freeTitle": "Neuer Thread",
+      "hostHint": "Du bist der Host. Der Agent arbeitet, sobald du den Thread auf deinem Connector live schaltest.",
+      "loadingVersions": "Inhaltsversionen werden geladen…",
+      "loadingWorkflows": "Workflows werden geladen…",
+      "newThread": "Neuer Thread",
+      "newest": "Neueste",
+      "noContentBody": "Dieses Projekt ist neu: Es hat noch keine Inhaltsversion und keine Workflows. Starte jetzt ein freies Gespräch; das legt die erste, leere Inhaltsversion des Projekts an.",
+      "noContentTitle": "Noch keine Workflows",
+      "noCorpus": "In Dokumente ist kein Korpus gewählt.",
+      "noWorkflows": "Diese Inhaltsversion hat keine Workflows.",
+      "openWorkflow": "Öffnen",
+      "start": "Starten",
+      "steps_one": "{{count}} Schritt",
+      "steps_other": "{{count}} Schritte",
+      "title": "Titel: {{title}}.",
+      "titleOnDocument": "{{name}} · {{document}}",
+      "titleOnEntries": "{{name}} auf {{count}} Dokumenten",
+      "versions": "Versionen",
+      "workflow": "Workflow",
+      "worksOn": "Arbeitet mit"
+    },
+    "starting": "Wird gestartet…",
+    "titles": {
+      "author": "Neues Element erstellen",
+      "batch": "Auf vielen Dokumenten ausführen",
+      "edit": "An einem Element arbeiten",
+      "fork": "Diesen Thread verzweigen",
+      "import": "Dokumente importieren",
+      "memory": "Als Erinnerung behalten",
+      "run": "Arbeit starten"
+    }
+  },
   "progress": {
     "planStatus": {"completed": "Erledigt", "in_progress": "In Arbeit", "pending": "Offen"},
     "toolCalls_one": "{{count}} Werkzeugaufruf",
@@ -372,54 +541,6 @@
     "results": "Suchergebnisse",
     "searching": "Suche läuft …",
     "titleMatch": "Titel"
-  },
-  "start": {
-    "corpus": "Korpus: {{corpus}} in der neuesten Version.",
-    "entries": {
-      "add": "Eintrag hinzufügen",
-      "document": "Dokument",
-      "down": "Nach unten",
-      "empty": "Keine Dokumente gefunden.",
-      "find": "Suchen",
-      "hint": "Bis zu 200 verschiedene Einträge dieser Korpusversion. Einträge dürfen einander nicht enthalten. Der erste Eintrag ist das Thema. Die Suche zeigt bis zu 30 Treffer; Grenzen Sie die Suche für weitere Treffer ein.",
-      "label": "Einträge ({{count}})",
-      "limit": "Ein Thread kann höchstens 200 Einträge enthalten.",
-      "next": "Weitere Treffer",
-      "overlap": "Dieser Eintrag ist bereits ausgewählt, enthält einen ausgewählten Eintrag oder liegt in einem. Entfernen Sie zuerst den überlappenden Eintrag.",
-      "path": "Segmentpfad (optional)",
-      "previous": "Vorherige Treffer",
-      "remove": "Entfernen",
-      "search": "Dokumente nach Schlüssel oder Titel suchen",
-      "searching": "Dokumente werden gesucht...",
-      "segmentFailed": "Dieser Segmentpfad konnte im Dokument nicht aufgelöst werden. Prüfen Sie den Pfad und versuchen Sie es erneut.",
-      "up": "Nach oben"
-    },
-    "entriesTitle": "{{title}} zu {{count}} Einträgen",
-    "freeOption": "Kein Workflow",
-    "freeOptionHint": "Ein freies Gespräch. Schritte können Sie später trotzdem ausführen.",
-    "freeTitle": "Neuer Thread",
-    "hostHint": "Sie sind der Host. Der Agent läuft, sobald Sie den Thread auf Ihrem Connector live schalten.",
-    "loadingVersions": "Inhaltsversionen werden geladen …",
-    "loadingWorkflows": "Workflows werden geladen …",
-    "modelVersion": "Inhaltsversion",
-    "newest": "Neueste",
-    "noContentBody": "Dieses Projekt ist neu: Es hat noch keine Inhaltsversion und keine Workflows. Starten Sie jetzt ein freies Gespräch; dabei entsteht die erste, leere Inhaltsversion des Projekts. Workflows bekommen Sie, indem Sie einen Thread, der funktioniert, mit „Als Workflow speichern“ sichern oder in der Workflow-Bibliothek einen vorschlagen. Eine Administratorin oder ein Administrator kann auch die DMW-Beispielbibliothek laden (just seed-library) und sie in den Bindungen dieses Projekts festlegen.",
-    "noContentTitle": "Noch keine Workflows",
-    "noCorpus": "Unter Dokumente ist kein Korpus gewählt.",
-    "noWorkflows": "Diese Inhaltsversion hat keine Workflows.",
-    "onDocument": "Zu {{document}}",
-    "onEntries_one": "Zu {{count}} Eintrag",
-    "onEntries_other": "Zu {{count}} Einträgen",
-    "open": "Neuer Thread",
-    "openLibrary": "Workflow-Bibliothek öffnen",
-    "starting": "Wird gestartet …",
-    "steps_one": "{{count}} Schritt",
-    "steps_other": "{{count}} Schritte",
-    "subjectTitle": "Thread zu {{document}}",
-    "submit": "Starten",
-    "threadTitle": "Titel",
-    "title": "Thread starten",
-    "workflow": "Workflow"
   },
   "status": {
     "closed": {"explanation": "Nur lesbar. Abzweigen geht weiterhin.", "label": "Geschlossen"},
@@ -622,15 +743,9 @@
   },
   "workflow": {
     "completed": "Abgeschlossen",
-    "hideGraph": "Graph ausblenden",
-    "label": "Workflow-Fortschritt",
     "leave": "Workflow verlassen",
     "left": "Verlassen",
-    "rerun": "Erneut ausführen",
     "resume": "Workflow fortsetzen",
-    "run": "Ausführen",
-    "showGraph": "Graph zeigen",
-    "skip": "Überspringen",
     "states": {
       "done": "Erledigt",
       "due": "Fällig",
@@ -638,7 +753,6 @@
       "in_progress": "Läuft",
       "not_due": "Nicht fällig",
       "skipped": "Übersprungen"
-    },
-    "title": "Workflow"
+    }
   }
 }

@@ -50,6 +50,9 @@ Before `just server`, configure the server through `DMW_LOCAL_CONFIGURATION_FILE
 ```toml
 [mongo]
 connection_url = "mongodb://127.0.0.1:27017"
+[content]
+# Light mode: SQLite FTS5 search, no mongot. Leave it out for MongoDB Search, the default.
+search_engine = "sqlite_fts5"
 [accounts]
 first_administrator_setup_token = "replace-with-a-new-random-token"
 [accounts.session_cookie]
@@ -59,6 +62,12 @@ public_origin = "http://127.0.0.1:5173"
 [data.identifiers]
 iri_base = "http://127.0.0.1:5173/id"
 ```
+
+The example runs in light mode, since a plain MongoDB has no MongoDB Search. The default,
+MongoDB Search, needs MongoDB as a replica set with its search process, mongot, beside it
+(Java, see the root README's "Search and light mode"); the source checkout's `just db-start`
+and `just up` start both. With such a MongoDB, drop the `[content]` table and add
+`?directConnection=true` to a URL that reaches a replica-set member through a published port.
 
 Generate the setup token with a password manager. Keep the file private and use an
 absolute path for `DMW_LOCAL_CONFIGURATION_FILE`. Start your MongoDB, `just server`,

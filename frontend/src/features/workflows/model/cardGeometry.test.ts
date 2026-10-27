@@ -50,12 +50,17 @@ describe("cardGeometry's words", () => {
     expect(twoLines.thenY).toBe(oneLine.thenY);
   });
 
-  it("gives each name of a shared port row its half, and stops widening at the cap", () => {
+  it("splits a shared port row by what each name needs, and stops widening at the cap", () => {
     const propose = node("propose");
     const out = propose.ports.find((port) => port.direction === "output")?.id ?? "";
-    // "Änderungspaket" beside "annotations": the output's half must hold it.
-    const german = cardGeometry(propose, { density: "standard", open: false, words: words(propose, 14, [], { [out]: 14 }) });
-    expect(german.width / 2).toBeGreaterThanOrEqual(14 * CARD.words.characterWidth + CARD.paddingX);
+    const into = propose.ports.find((port) => port.side === "left")?.id ?? "";
+    // 24 characters of input words beside 14 of output: half the capped card would cut the
+    // input; a share by need holds both (F40: a port's type is shown whole).
+    const long = cardGeometry(propose, { density: "standard", open: false, words: words(propose, 14, [], { [into]: 24, [out]: 14 }) });
+    const [input, output] = [long.left[0], long.right[0]];
+    expect(input?.width).toBeGreaterThanOrEqual(24 * CARD.words.characterWidth + CARD.paddingX);
+    expect(output?.width).toBeGreaterThanOrEqual(14 * CARD.words.characterWidth + CARD.paddingX);
+    expect((input?.width ?? 0) + (output?.width ?? 0) + CARD.words.rowGap).toBeCloseTo(long.width);
     const endless = cardGeometry(propose, { density: "standard", open: false, words: words(propose, 14, [], { [out]: 200 }) });
     expect(endless.width).toBe(CARD.mainWidth + CARD.words.maxWiden);
   });
