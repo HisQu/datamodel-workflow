@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
@@ -19,6 +19,7 @@ from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, Sor
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.placements import (
     PLACEMENT_STATE_MACHINE,
+    PinOrderEntry,
     PlacementEvent,
     PlacementState,
     ThreadPlacement,
@@ -26,13 +27,14 @@ from dmw.threads.domain.placements import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Collection, Sequence
 
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
 
 PLACEMENTS_COLLECTION_NAME: Final = "threads_placements"
+PIN_ORDERS_COLLECTION_NAME: Final = "threads_pin_orders"
 
 
 class StoredPlacement(StoredDocument):
@@ -46,7 +48,6 @@ class StoredPlacement(StoredDocument):
     snoozed_until: datetime | None
     woke_at: datetime | None = None
     pinned_at: datetime | None = None
-    pin_order_key: str | None = None
     returned_at: datetime | None = None
 
     def placement(self) -> ThreadPlacement:
@@ -54,7 +55,6 @@ class StoredPlacement(StoredDocument):
             thread_id=ThreadId(self.thread_id),
             state=self.state,
             pinned_at=self.pinned_at,
-            pin_order_key=self.pin_order_key,
             settled_at=self.settled_at,
             snoozed_at=self.snoozed_at,
             snoozed_until=self.snoozed_until,
@@ -104,7 +104,7 @@ class PlacementRepository:
         )
 
     async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ThreadPlacement]:
-        """The person's settled and snoozed Threads in the project."""
+        """The person's placed (pinned, settled or snoozed) Threads in the project."""
         found = await self._collection.find_many(
             {"user_id": user_id.value, "project_id": project_id.value},
             sort=(("thread_id", SortDirection.ASCENDING),),
@@ -127,7 +127,6 @@ class PlacementRepository:
             "snoozed_until": placement.snoozed_until,
             "woke_at": placement.woke_at,
             "pinned_at": placement.pinned_at,
-            "pin_order_key": placement.pin_order_key,
             "returned_at": placement.returned_at,
         }
         if await self._collection.update_one(key, {"$set": fields}):
@@ -143,7 +142,6 @@ class PlacementRepository:
             snoozed_until=placement.snoozed_until,
             woke_at=placement.woke_at,
             pinned_at=placement.pinned_at,
-            pin_order_key=placement.pin_order_key,
             returned_at=placement.returned_at,
         )
         if await self._collection.insert_one(stored.to_document()) is InsertOutcome.DUPLICATE_KEY:
@@ -176,6 +174,81 @@ class PlacementRepository:
             if updated is not None:
                 woken.append(UserId(StoredPlacement.from_document(updated).user_id))
         return woken
+
+
+class StoredPinOrderEntry(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    thread_id: uuid.UUID
+    pinned_at: datetime
+
+
+class StoredPinOrder(StoredDocument):
+    pin_order_id: uuid.UUID = Field(alias="_id")
+    user_id: uuid.UUID
+    project_id: uuid.UUID
+    entries: list[StoredPinOrderEntry]
+
+
+@final
+class PinOrderRepository:
+    """`threads_pin_orders`: each person's order of their pins in a project (F44), one record
+    written whole, so of two orders sent at once one wins entirely (Sol, 27 Oct). Kept apart
+    from the placements, which never write it: each entry names the pin it orders, so an
+    entry for a pin since removed is ignored when read and dropped by the next order."""
+
+    __slots__ = ("_collection",)
+
+    def __init__(self, connection: DatabaseConnection) -> None:
+        self._collection: DocumentCollection = connection.document_collection(
+            PIN_ORDERS_COLLECTION_NAME
+        )
+
+    async def ensure_indexes(self) -> None:
+        await self._collection.ensure_indexes(
+            [
+                IndexDefinition(
+                    name="person_project_unique",
+                    keys=(
+                        ("user_id", SortDirection.ASCENDING),
+                        ("project_id", SortDirection.ASCENDING),
+                    ),
+                    unique=True,
+                )
+            ]
+        )
+
+    async def find(self, user_id: UserId, project_id: ProjectId) -> list[PinOrderEntry]:
+        found = await self._collection.find_one(
+            {"user_id": user_id.value, "project_id": project_id.value}
+        )
+        if found is None:
+            return []
+        return [
+            PinOrderEntry(thread_id=ThreadId(entry.thread_id), pinned_at=entry.pinned_at)
+            for entry in StoredPinOrder.from_document(found).entries
+        ]
+
+    async def save(
+        self, user_id: UserId, project_id: ProjectId, entries: Sequence[PinOrderEntry]
+    ) -> None:
+        key: Document = {"user_id": user_id.value, "project_id": project_id.value}
+        stored_entries = [
+            StoredPinOrderEntry(thread_id=entry.thread_id.value, pinned_at=entry.pinned_at)
+            for entry in entries
+        ]
+        fields = {"entries": [entry.model_dump(mode="python") for entry in stored_entries]}
+        if await self._collection.update_one(key, {"$set": fields}):
+            return
+        stored = StoredPinOrder(
+            pin_order_id=uuid.uuid4(),
+            user_id=user_id.value,
+            project_id=project_id.value,
+            entries=stored_entries,
+        )
+        if await self._collection.insert_one(stored.to_document()) is InsertOutcome.DUPLICATE_KEY:
+            # Written by another request in between: this one is the later write.
+            await self._collection.update_one(key, {"$set": fields})
 
 
 def _snoozed_before(thread_id: ThreadId, before: datetime) -> Document:

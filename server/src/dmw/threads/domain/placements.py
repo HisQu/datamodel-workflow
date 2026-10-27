@@ -7,9 +7,12 @@ the Thread and the other participants' lists don't change. A Thread nobody place
 unpinned, so it has no record.
 
 Pins follow T3 Code: pinning un-settles a Thread and ends its snooze; settling unpins it;
-snoozing keeps the pin, and the list shows a snoozed Thread under Snoozed until it wakes. A
-pin may carry an order key, as T3 Code's dragged pins do: a short lowercase key that sorts
-between its neighbours'; pins without one follow, newest Thread first.
+snoozing keeps the pin, and the list shows a snoozed Thread under Snoozed until it wakes. As
+T3 Code's dragged pins, a pin may have a place among the person's pins: dragging sends the
+whole new order, kept apart from the placements, each entry naming the pin it orders by
+when that pin began (`pin_order_entries`). A pinned Thread takes its place when read, only
+from an entry for its current pin (`listed_placements`); pins without one follow, newest
+Thread first.
 
 A snoozed Thread wakes in two ways. Its time passes: the web app reads that from
 `snoozed_until`, which can't be undone. Or the Thread wakes it (Johannes, 27 Oct): it starts
@@ -24,7 +27,7 @@ Code's server refuses to settle a running Thread or one with a pending question 
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
@@ -32,6 +35,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.state_machine import StateMachine, Transition
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from datetime import datetime
 
     from dmw.kernel.ids import ThreadId
@@ -107,9 +111,6 @@ class ThreadPlacement:
     thread_id: ThreadId
     state: PlacementState
     pinned_at: datetime | None = None
-    pin_order_key: str | None = None
-    """While pinned and dragged into place: the Pinned section sorts by it (T3 Code's
-    `pinOrderKey`)."""
     settled_at: datetime | None = None
     snoozed_at: datetime | None = None
     """When the snooze began: work or a person step asked for after it wakes the Thread early."""
@@ -171,17 +172,72 @@ def require_idle_for(event: PlacementEvent, activity: ThreadActivity) -> None:
         )
 
 
-def is_pin_order_key(key: str) -> bool:
-    """T3 Code's order keys: lowercase letters, not ending in `a` (so one always fits before)."""
-    return (
-        0 < len(key) <= MAXIMUM_PIN_ORDER_KEY
-        and key.isascii()
-        and key.isalpha()
-        and (key.islower() and not key.endswith("a"))
+MAXIMUM_PIN_ORDER: Final = 1000
+"""The most pins one new order may name."""
+
+
+def checked_pin_order(order: Sequence[ThreadId]) -> tuple[ThreadId, ...]:
+    """A person's new pin order, as dragging sends it: each Thread once, a bounded number."""
+    if len(order) > MAXIMUM_PIN_ORDER or len(set(order)) != len(order):
+        raise DmwError(
+            ErrorCode.INVALID_VALUE,
+            f"A pin order names each Thread once, at most {MAXIMUM_PIN_ORDER} of them.",
+            details={"field": "thread_ids"},
+        )
+    return tuple(order)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PinOrderEntry:
+    thread_id: ThreadId
+    pinned_at: datetime
+    """The pin it orders, by when that pin began. Pinned again later, the Thread has another
+    pin, so an entry left from the earlier one is ignored (Sol, 27 Oct)."""
+
+
+def pin_order_entries(
+    order: Sequence[ThreadId], placements: Sequence[ThreadPlacement]
+) -> tuple[PinOrderEntry, ...]:
+    """A person's new pin order as stored: an entry for each Thread pinned now, naming its
+    pin. A Thread no longer pinned is left out, and nothing else is kept from earlier orders."""
+    pinned = {
+        placement.thread_id: placement.pinned_at
+        for placement in placements
+        if placement.pinned_at is not None
+    }
+    return tuple(
+        PinOrderEntry(thread_id=thread_id, pinned_at=pinned[thread_id])
+        for thread_id in checked_pin_order(order)
+        if thread_id in pinned
     )
 
 
-MAXIMUM_PIN_ORDER_KEY: Final = 64
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ListedPlacement:
+    placement: ThreadPlacement
+    pin_rank: int | None
+    """While pinned and its current pin is in the person's pin order: its place there, from 0
+    (T3 Code's `pinOrderKey`)."""
+
+
+def listed_placements(
+    placements: Sequence[ThreadPlacement], pin_order: Sequence[PinOrderEntry]
+) -> list[ListedPlacement]:
+    """The person's placements with their pins' places. A place counts only for the pin its
+    entry names, so neither a stale order nor one from before an unpin and a new pin brings an
+    old place back (Sol, 27 Oct)."""
+    ranks = {(entry.thread_id, entry.pinned_at): rank for rank, entry in enumerate(pin_order)}
+    return [
+        ListedPlacement(
+            placement=placement,
+            pin_rank=(
+                ranks.get((placement.thread_id, placement.pinned_at))
+                if placement.pinned_at is not None
+                else None
+            ),
+        )
+        for placement in placements
+    ]
 
 
 def placed(
@@ -190,31 +246,8 @@ def placed(
     *,
     now: datetime,
     snoozed_until: datetime | None,
-    pin_order_key: str | None = None,
 ) -> ThreadPlacement:
-    """The placement after `event`. Snoozing needs a time after `now`; nothing else takes one.
-    Pinning may name the pin's order key; nothing else takes one."""
-    if pin_order_key is not None and (
-        event is not PlacementEvent.PIN or not is_pin_order_key(pin_order_key)
-    ):
-        raise DmwError(
-            ErrorCode.INVALID_VALUE,
-            "Only pinning takes an order key: lowercase letters, not ending in `a`.",
-            details={"field": "pin_order_key", "event": event.value},
-        )
-    result = _placed(current, event, now=now, snoozed_until=snoozed_until)
-    # A pin keeps its order key until it is unpinned or settled, or pinned again with one.
-    key = pin_order_key if pin_order_key is not None else current.pin_order_key
-    return replace(result, pin_order_key=key if result.pinned_at is not None else None)
-
-
-def _placed(
-    current: ThreadPlacement,
-    event: PlacementEvent,
-    *,
-    now: datetime,
-    snoozed_until: datetime | None,
-) -> ThreadPlacement:
+    """The placement after `event`. Snoozing needs a time after `now`; nothing else takes one."""
     if (event is PlacementEvent.SNOOZE) != (snoozed_until is not None):
         raise DmwError(
             ErrorCode.INVALID_VALUE,

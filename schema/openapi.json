@@ -10468,6 +10468,19 @@
         "title": "PersonalSkill",
         "type": "object"
       },
+      "PinOrderBody": {
+        "additionalProperties": false,
+        "properties": {
+          "thread_ids": {
+            "items": {"type": "string"},
+            "title": "Thread Ids",
+            "type": "array"
+          }
+        },
+        "required": ["thread_ids"],
+        "title": "PinOrderBody",
+        "type": "object"
+      },
       "PinnedExamples": {
         "additionalProperties": false,
         "description": "These examples, in this order.",
@@ -10499,13 +10512,6 @@
         "additionalProperties": false,
         "properties": {
           "event": {"$ref": "#/components/schemas/PlacementEvent"},
-          "pin_order_key": {
-            "anyOf": [
-              {"type": "string"},
-              {"type": "null"}
-            ],
-            "title": "Pin Order Key"
-          },
           "snoozed_until": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -16258,12 +16264,12 @@
       "ThreadPlacementBody": {
         "additionalProperties": false,
         "properties": {
-          "pin_order_key": {
+          "pin_rank": {
             "anyOf": [
-              {"type": "string"},
+              {"type": "integer"},
               {"type": "null"}
             ],
-            "title": "Pin Order Key"
+            "title": "Pin Rank"
           },
           "pinned_at": {
             "anyOf": [
@@ -16314,7 +16320,7 @@
           "thread_id",
           "state",
           "pinned_at",
-          "pin_order_key",
+          "pin_rank",
           "settled_at",
           "snoozed_at",
           "snoozed_until",
@@ -37300,6 +37306,95 @@
           }
         },
         "summary": "The Threads you settled or snoozed in this project; the others are active",
+        "tags": ["threads"]
+      }
+    },
+    "/api/projects/{project_id}/thread-placements/pin-order": {
+      "put": {
+        "operationId": "order_pinned_threads_api_projects__project_id__thread_placements_pin_order_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/PinOrderBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {"description": "Successful Response"},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Put your pinned Threads in this project in a new order",
         "tags": ["threads"]
       }
     },

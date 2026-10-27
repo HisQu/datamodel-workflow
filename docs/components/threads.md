@@ -784,12 +784,13 @@ Thread, its log and the other participants' lists don't change.
   does so after each `thread_list` too, as a reconnect may have missed a notice. No reader
   depends on the order of the bus's handlers (Sol round 3, S5).
 - **Storage.** `threads_placements` holds one record per person and Thread once they placed it,
-  with `pinned_at`, `pin_order_key`, `settled_at`, `snoozed_at`, `snoozed_until`, `woke_at` and
+  with `pinned_at`, `settled_at`, `snoozed_at`, `snoozed_until`, `woke_at` and
   `returned_at`; a
   record that ends active, unpinned and never returned is deleted again.
 - **Routes.** `GET /projects/{p}/thread-placements` lists the caller's placed Threads;
-  `POST /threads/{t}/placement` takes `event`, for `snooze` `snoozed_until`, and for `pin`
-  optionally `pin_order_key`. Both need
+  `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`;
+  `PUT /projects/{p}/thread-placements/pin-order` takes the caller's pinned Threads in their
+  new order (`thread_ids`). All three need
   `read_project`. Each Thread list line also carries `created_at` and the times of the newest
   turn requested, turn finished and thing a person wrote (a message or an answer), which
   module C notes as entries are appended (`activity_field`) and the list's order counts.
@@ -804,7 +805,7 @@ Thread, its log and the other participants' lists don't change.
   Thread is in the first that fits: snoozed, settled, pinned, working, else active (Woke among
   them). Orders (Sol S3): Active by the latest of its start, its return, its newest turn
   requested or finished, and its wake; Working by the later of its start and what a person
-  last wrote; other entries move nothing. Pinned by the person's order keys, then pins nobody
+  last wrote; other entries move nothing. Pinned by the person's pin order, then pins nobody
   dragged, newest Thread first (T3 Code's order); Snoozed by wake time, soonest first;
   Settled by settle time, newest first. Live, Saved and Closed are statuses, not sections: they
   show as the row's badge. The Threads page's "needs you" groups (Input, Failed, Working) read
@@ -816,12 +817,27 @@ Thread, its log and the other participants' lists don't change.
   settled or snoozed Thread comes back: unpinned, un-settled, or woken (and unpinned). Dropped on
   Settled, it is settled, where it may be. A working Thread doesn't move. Active keeps its
   activity order, as T3 Code's does while its Working shelf is on (its default); T3 Code's manual
-  Active order only applies with that shelf off, which DMW doesn't offer. The order is T3 Code's
-  order keys (`orderKeys.ts`: short lowercase keys, never ending in `a`, one taken between the
-  neighbours' or all spread evenly again), stored per person as the placement's `pin_order_key`,
-  which module C checks (`is_pin_order_key`) and keeps until the Thread is unpinned or settled.
-  The browser's own drag events carry it (the app has no drag library). Keyboard: Alt+↑ and
-  Alt+↓ on a pin move it one place.
+  Active order only applies with that shelf off, which DMW doesn't offer. Dropping a pin on
+  itself changes nothing, and a drop on a pin's lower half goes just after it among all the
+  pins, so a pin the filter hides keeps its place. A reorder is the person's whole new pin
+  order, all their pins, not only those the list's filter shows, in one request after any pin
+  the drop needs (Sol, 27 Oct). Module C keeps it apart from the placements, as one record per
+  person and project written whole (`threads_pin_orders`), so of two orders sent at once one
+  wins entirely, and no pin, settle or snooze writes it. Each entry names the pin it orders,
+  by when that pin began (`pinned_at`, kept through snoozes and pinning again, gone on unpin or
+  settle), as read when the order is written (`pin_order_entries`); a Thread not pinned then
+  gets none. A pin takes its place when the list is read, only from an entry for its current
+  pin (`listed_placements`), so neither a stale order nor one from before an unpin brings an old
+  place back, and a Thread pinned again starts without a place, as in T3 Code. Entries for
+  removed pins are ignored until the next order drops them; nothing cleans up after an unpin
+  (Sol, 27 Oct). Known limit, accepted at the end of the drag-ordering budget (Sol's final
+  check of `5f76924b`): MongoDB keeps times to the millisecond, so a person who unpins and pins
+  the same Thread again within one millisecond, with an order written for the first pin, gets
+  its old place back. Only two requests inside that millisecond can do it; a unique pin ID would
+  close it if it ever matters.
+  The browser makes no order keys (T3 Code's `threadSort` makes them in the client; here the
+  places are module C's own). The browser's own drag events carry it (the app has no drag
+  library). Keyboard: Alt+↑ and Alt+↓ on a pin move it past the pin shown above or below.
 - **Snooze choices** follow T3 Code: in 1 hour, in 3 hours, this evening at 18:00 while that is
   over an hour away, tomorrow at 9:00, next Monday at 9:00 unless that is tomorrow, or a time of
   one's own.

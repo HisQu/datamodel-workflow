@@ -22,6 +22,8 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
     NEEDS_AN_IDLE_THREAD,
     activity_of,
+    listed_placements,
+    pin_order_entries,
     placed,
     require_idle_for,
 )
@@ -42,10 +44,10 @@ if TYPE_CHECKING:
 
     from dmw.content.public.project import ItemLocation
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
-    from dmw.threads.domain.placements import PlacementEvent, ThreadPlacement
+    from dmw.threads.domain.placements import ListedPlacement, PlacementEvent, ThreadPlacement
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.ports import PersonStepAudience
@@ -92,9 +94,14 @@ class ThreadPlacements:
         self._audience = audience
         self._memory_answers = memory_answers
 
-    async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ThreadPlacement]:
-        """The person's placed Threads in the project; the others are active and unpinned."""
-        return await self._context.storage.placements.of_project(user_id, project_id)
+    async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ListedPlacement]:
+        """The person's placed Threads in the project, their pins with their places; the
+        others are active and unpinned."""
+        storage = self._context.storage
+        return listed_placements(
+            await storage.placements.of_project(user_id, project_id),
+            await storage.pin_orders.find(user_id, project_id),
+        )
 
     async def place(
         self,
@@ -103,7 +110,6 @@ class ThreadPlacements:
         event: PlacementEvent,
         *,
         snoozed_until: datetime | None,
-        pin_order_key: str | None = None,
     ) -> ThreadPlacement:
         runner = self._context.runner
         repository = self._context.storage.placements
@@ -114,20 +120,25 @@ class ThreadPlacements:
                 loaded = await runner.load(thread.thread_id)
                 require_idle_for(event, activity_of(loaded.view))
             current = await repository.find(user_id, thread.thread_id)
-            placement = placed(
-                current,
-                event,
-                now=self._context.now(),
-                snoozed_until=snoozed_until,
-                pin_order_key=pin_order_key,
-            )
+            placement = placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
             await repository.save(user_id, thread.project_id, placement)
         await self._events.publish(
-            ThreadPlacementChanged(
-                thread_id=thread.thread_id, project_id=thread.project_id, user_ids=(user_id,)
-            )
+            ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
         return placement
+
+    async def order_pins(
+        self, user_id: UserId, project_id: ProjectId, order: Sequence[ThreadId]
+    ) -> None:
+        """The person's new pin order, as one write of its own (Sol, 27 Oct): it writes no
+        placement, and of two orders sent at once one wins entirely. Each entry names the pin
+        it orders, as read now; a pin removed or replaced meanwhile doesn't take the place."""
+        storage = self._context.storage
+        entries = pin_order_entries(order, await storage.placements.of_project(user_id, project_id))
+        await storage.pin_orders.save(user_id, project_id, entries)
+        await self._events.publish(
+            ThreadPlacementChanged(project_id=project_id, user_ids=(user_id,))
+        )
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
         """Work starting, or a person step asked for, wakes snoozes begun before the entry."""
@@ -155,9 +166,7 @@ class ThreadPlacements:
         woken = await repository.wake_snoozed(event.thread_id, stored.at, only=only)
         if woken:
             await self._events.publish(
-                ThreadPlacementChanged(
-                    thread_id=event.thread_id, project_id=event.project_id, user_ids=tuple(woken)
-                )
+                ThreadPlacementChanged(project_id=event.project_id, user_ids=tuple(woken))
             )
 
     async def _asked(

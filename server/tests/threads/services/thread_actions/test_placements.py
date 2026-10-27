@@ -4,8 +4,7 @@ are pure; the early wake's conditional update runs on the disposable test MongoD
 
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, cast
 
@@ -39,9 +38,14 @@ from tests.content.mongo_support import (
     mongo_test_settings,
 )
 from tests.threads.log_builder import LogBuilder
+from tests.threads.services.thread_actions.placement_support import (
+    LATER,
+    NOW,
+    PROJECT,
+    placement_runner,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
     from pathlib import Path
 
     from dmw.kernel.events import EventBus
@@ -50,11 +54,8 @@ if TYPE_CHECKING:
     from dmw.threads.ports import PersonStepAudience
     from dmw.threads.services.dependencies import ServiceContext
 
-NOW: Final = datetime(2026, 10, 27, 12, 0, tzinfo=UTC)
-LATER: Final = NOW + timedelta(hours=3)
 ACTIVE: Final = active_placement(ThreadId.generate())
 IDLE: Final = ThreadActivity(working=False, asks_for_input=False)
-PROJECT: Final = ProjectId.generate()
 
 
 def test_snoozing_keeps_when_it_began_and_waking_makes_it_active_again() -> None:
@@ -212,21 +213,6 @@ def test_pins_follow_t3_code() -> None:
     require_idle_for(PlacementEvent.PIN, ThreadActivity(working=True, asks_for_input=True))
 
 
-def _runner(view: object) -> SimpleNamespace:
-    """Module C's runner as the service uses it: the Thread's lock and its folded log."""
-
-    @asynccontextmanager
-    async def held(thread_id: ThreadId) -> AsyncIterator[None]:
-        del thread_id
-        yield
-
-    async def load(thread_id: ThreadId) -> object:
-        del thread_id
-        return SimpleNamespace(view=view)
-
-    return SimpleNamespace(locks=SimpleNamespace(held=held), load=load)
-
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("case", "woken_only"),
@@ -292,7 +278,7 @@ async def test_the_log_wakes_everyone_for_work_and_the_asked_for_a_person_step(
         placements=SimpleNamespace(snoozing=snoozing, wake_snoozed=wake_snoozed),
     )
     service = ThreadPlacements(
-        cast("ServiceContext", SimpleNamespace(storage=storage, runner=_runner(view))),
+        cast("ServiceContext", SimpleNamespace(storage=storage, runner=placement_runner(view))),
         cast("EventBus", SimpleNamespace(publish=publish)),
         audience=cast("PersonStepAudience", SimpleNamespace(may_comment=may_comment)),
         memory_answers=cast("MemoryStepAnswers", SimpleNamespace(reviewers_among=reviewers_among)),
@@ -359,7 +345,7 @@ async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() 
     storage = SimpleNamespace(placements=SimpleNamespace(find=find, save=save))
     context = cast(
         "ServiceContext",
-        SimpleNamespace(storage=storage, now=lambda: NOW, runner=_runner(working_now)),
+        SimpleNamespace(storage=storage, now=lambda: NOW, runner=placement_runner(working_now)),
     )
     service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
     for event, until in ((PlacementEvent.SNOOZE, LATER), (PlacementEvent.SETTLE, None)):
@@ -401,24 +387,3 @@ def test_a_step_waiting_for_the_pc_owners_tool_approval_holds_no_turn_so_it_can_
     rejected = TURN_STATE_MACHINE.apply(TurnState.DISPATCHED, TurnEvent.REJECTED_FINAL)
     assert (rejected, rejected.is_final) == (TurnState.FAILED, True)
     assert can_settle_or_snooze(IDLE)
-
-
-def test_a_dragged_pin_keeps_its_order_key_until_unpinned() -> None:
-    """T3 Code's pinOrderKey: dragging a pin into place gives it a key; pinning again with a key
-    moves it; unpinning and settling drop it. Only pinning takes one, and only a valid one."""
-    pinned = placed(ACTIVE, PlacementEvent.PIN, now=NOW, snoozed_until=None, pin_order_key="m")
-    assert (pinned.pinned_at, pinned.pin_order_key) == (NOW, "m")
-    moved = placed(pinned, PlacementEvent.PIN, now=LATER, snoozed_until=None, pin_order_key="d")
-    assert (moved.pinned_at, moved.pin_order_key) == (NOW, "d")
-    snoozed = placed(moved, PlacementEvent.SNOOZE, now=NOW, snoozed_until=LATER)
-    assert snoozed.pin_order_key == "d"
-    assert placed(moved, PlacementEvent.UNPIN, now=NOW, snoozed_until=None).pin_order_key is None
-    assert placed(moved, PlacementEvent.SETTLE, now=NOW, snoozed_until=None).pin_order_key is None
-    for event, key in (
-        (PlacementEvent.PIN, "ma"),
-        (PlacementEvent.PIN, "M"),
-        (PlacementEvent.UNPIN, "m"),
-    ):
-        with pytest.raises(DmwError) as raised:
-            placed(moved, event, now=NOW, snoozed_until=None, pin_order_key=key)
-        assert raised.value.code is ErrorCode.INVALID_VALUE

@@ -97,8 +97,10 @@
       "owners": ["ui/buttons/", "ui/styles/buttonStyles.ts"],
       "selectors": [
         "CallExpression[callee.name='buttonClassName']",
-        "Literal[value=/(^| )app-button(-(primary|secondary|danger|danger-solid|ghost|xs|sm|md))?( |$)/]",
-        "TemplateElement[value.raw=/(^| )app-button(-(primary|secondary|danger|danger-solid|ghost|xs|sm|md))?( |$)/]"
+        "JSXAttribute[name.name='className'] Literal[value=/(^| )app-button(-(primary|secondary|danger|danger-solid|ghost|xs|sm|md))?( |$)/]",
+        "JSXAttribute[name.name='className'] TemplateElement[value.raw=/(^| )app-button(-(primary|secondary|danger|danger-solid|ghost|xs|sm|md))?( |$)/]",
+        "VariableDeclarator[id.name=/(CLASS|ClassName)$/] Literal[value=/(^| )app-button(-(primary|secondary|danger|danger-solid|ghost|xs|sm|md))?( |$)/]",
+        "VariableDeclarator[id.name=/(CLASS|ClassName)$/] TemplateElement[value.raw=/(^| )app-button(-(primary|secondary|danger|danger-solid|ghost|xs|sm|md))?( |$)/]"
       ],
       "use": "AppButton for an action, ButtonLink (src/ui/buttons/) for a call to action that goes to another page or a download (F48: a link goes somewhere, a button does something)"
     },
