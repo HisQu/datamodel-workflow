@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
+import { kindsText } from "../graph/nodeText";
 import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
@@ -91,7 +92,7 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
       const source = draft.steps.find((step) => step.key === from.from_step);
       const kinds = source === undefined ? [] : (ports.get("step" in source ? source.step : source.workflow)?.outputs[from.part] ?? []);
       const others = inputsAccepting(draft, ports, kinds).map((input) => `${input.key}.${input.slot}`);
-      setMessage(t(`workflows.edit.refusals.${refusal}`, { target: `${key}.${slot}`, source: `${from.from_step}.${from.part}`, kinds: kinds.join(", "), others: others.length === 0 ? t("workflows.edit.noOtherInputs") : others.join(", ") }));
+      setMessage(t(`workflows.edit.refusals.${refusal}`, { target: `${key}.${slot}`, source: `${from.from_step}.${from.part}`, kinds: kindsText(kinds, t), others: others.length === 0 ? t("workflows.edit.noOtherInputs") : others.join(", ") }));
     },
     [draft, ports, dispatch, t],
   );

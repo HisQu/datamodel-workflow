@@ -285,7 +285,7 @@
       "loading": "Reading the steps this project can use…",
       "noMatch": "No step matches the search.",
       "nothing": "nothing",
-      "search": "Search by name, input or output type",
+      "search": "Search by name or type",
       "takes": "Takes",
       "title": "Add a step"
     },

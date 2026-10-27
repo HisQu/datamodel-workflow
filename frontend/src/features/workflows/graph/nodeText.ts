@@ -83,12 +83,13 @@ export function kindsText(kinds: readonly DataKind[], t: TFunction): string {
 
 /**
  * What a port's card shows: its purpose and its type, "Candidate claims · Annotations".
- * A step's result that is named by its type says it once.
+ * A step's result that is named by its type says it once, as its type.
  */
 export function portWords(node: GraphNode, port: GraphPort, t: TFunction): { readonly purpose: string; readonly type: string | null } {
   const purpose = portLabel(node, port, t);
   const type = portType(port, t);
-  return { purpose, type: purpose.toLocaleLowerCase() === type.toLocaleLowerCase() ? null : type };
+  // "annotations · Annotations" says it once, as the type.
+  return purpose.toLocaleLowerCase() === type.toLocaleLowerCase() ? { purpose: type, type: null } : { purpose, type };
 }
 
 /** The words of a port's need: Required, Optional, or not declared; `null` for an output. */
