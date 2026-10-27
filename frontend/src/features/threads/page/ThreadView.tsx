@@ -20,8 +20,13 @@ import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
-import WorkflowSteps from "./WorkflowSteps";
+import CurrentStep from "./currentStep/CurrentStep";
+import UpcomingSteps from "./currentStep/UpcomingSteps";
+import { useStepFocus } from "./currentStep/useStepFocus";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+
+/** A Workflow left or completed has no current step. */
+const NO_PROGRESS: Readonly<Record<string, never>> = {};
 
 /** Entries read when a Thread opens; earlier ones on request. */
 const INITIAL_ENTRIES = 100;
@@ -33,7 +38,7 @@ export interface ThreadViewProps {
   hostOfferId: string | null;
 }
 
-/** One Thread: header, Workflow steps, the live log and the composer. */
+/** One Thread: header, the live log, the current step, the composer, and the steps to come (F33). */
 export default function ThreadView(props: ThreadViewProps) {
   const { t } = useTranslation();
   const [startAfter, setStartAfter] = useState<number | null>(null);
@@ -87,6 +92,15 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   }, [client, threadId, highlightedEntry, base, loadingEarlier, live]);
 
   const superseded = useMemo(() => supersededRequests(entries), [entries]);
+  const followsWorkflow = overview.workflow !== null;
+  const focus = useStepFocus({
+    process: loadedProcess,
+    progress: overview.workflowActive && !overview.workflowCompleted ? facts.workflowProgress : NO_PROGRESS,
+    entries,
+    runningStep: openTurn?.stepKey ?? null,
+    openHumanStepEntry: facts.openHumanStepEntry,
+    threadHasSubject: overview.bindings.subject !== null,
+  });
   const context: ThreadContextValue = {
     threadId,
     overview,
@@ -115,12 +129,12 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
           status={threadDisplayStatus(facts)}
           connectorOnline={live?.state?.connector_online ?? overview.connectorOnline}
           lastEntryNumber={lastEntryNumber}
-          actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} progress={facts.workflowProgress} runner={runner} />}
+          actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} />}
         />
-        <WorkflowSteps progress={facts.workflowProgress} entries={entries} process={process} runner={runner} />
         <div className="flex-1">
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>
+        {followsWorkflow ? <CurrentStep focus={focus} progress={facts.workflowProgress} runner={runner} /> : null}
         <KeepAsMemory projectId={overview.projectId} entries={entries} />
         <div className="sticky bottom-0 z-10 pb-2">
           <Composer
@@ -137,6 +151,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
             lastEntryNumber={lastEntryNumber}
             onFork={() => { forkAt(lastEntryNumber); }}
           />
+          {followsWorkflow ? <UpcomingSteps upcoming={focus.upcoming} /> : null}
         </div>
       </div>
     </ThreadContext.Provider>

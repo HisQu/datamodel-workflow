@@ -234,6 +234,12 @@ export interface TurnRequest {
   readonly clientRequestId: string;
   /** `dmw_only`: "Try with DMW only", without the host's own agent setup (agent-profiles.md AP-6). */
   readonly agentSetup?: AgentSetupKind;
+  /**
+   * Values of the step's declared inputs changed for this run (ADR-0032 D7, built
+   * provisionally, awaiting acceptance): sent as `input_values` only when not empty, so a
+   * server without the field takes every other request as before.
+   */
+  readonly inputValues?: Readonly<Record<string, unknown>>;
 }
 
 /** Run the agent now: a reply, or a step by key (also a rerun). */
@@ -244,7 +250,9 @@ export function requestTurn(threadId: string, request: TurnRequest): Promise<Thr
     client_request_id: request.clientRequestId,
     agent_setup: request.agentSetup ?? "extend",
   } satisfies ApiSchema<"RequestTurnBody">;
-  return requestJson({ method: "POST", path: threadPath(threadId, "/turns"), body: jsonBody(body), decodeResponse: readThreadEntry });
+  const inputValues = request.inputValues ?? {};
+  const sent = Object.keys(inputValues).length === 0 ? body : { ...body, input_values: inputValues };
+  return requestJson({ method: "POST", path: threadPath(threadId, "/turns"), body: jsonBody(sent), decodeResponse: readThreadEntry });
 }
 
 export function cancelTurn(threadId: string, turnId: string): Promise<TurnSummary> {

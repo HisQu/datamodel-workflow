@@ -1,14 +1,12 @@
 {
   "actions": {
-    "answerStep": "Answer the waiting step",
     "changeAgent": "Agent…",
     "close": "Close",
     "detach": "Go offline",
     "goLive": "Go live…",
     "handOff": "Hand off…",
     "more": "More",
-    "reopen": "Reopen",
-    "runStep": "Run {{step}}"
+    "reopen": "Reopen"
   },
   "answering": {
     "failed": "Not changed",
@@ -36,6 +34,83 @@
     "placeholder": "Write a message, or {{mention}} to ask the agent",
     "queue": "Queue for the agent",
     "send": "Send"
+  },
+  "current": {
+    "defaults": {
+      "apply": {"attempt": "Keep for this attempt", "workflow": "Propose a new step version…"},
+      "legend": "Keep these values for",
+      "notYet": "Not offered yet: it needs run values and presets (ADR-0032), not yet accepted.",
+      "open": "Use as default next time…",
+      "policy": "A value used as a default never starts a step on its own; the step's start policy decides.",
+      "scopes": {
+        "attempt": {
+          "description": "The values go into this run only; no later run inherits them.",
+          "title": "This attempt"
+        },
+        "project": {
+          "description": "A project preset that new Threads start from.",
+          "title": "New Threads in this project"
+        },
+        "thread": {
+          "description": "Later runs in this Thread use them.",
+          "title": "The rest of this Thread"
+        },
+        "workflow": {
+          "description": "A new version of the step, and so of the Workflow, proposed for review.",
+          "title": "The step itself"
+        }
+      }
+    },
+    "earlier_one": "{{count}} earlier step",
+    "earlier_other": "{{count}} earlier steps",
+    "edit": "Edit this step…",
+    "editAndTryAgain": "Edit and try again…",
+    "failed": "This attempt failed; its problem is in the log above. Nothing is tried again on its own.",
+    "failedAgent": "This attempt failed; its problem is in the log above. A call that may have reached the provider is never repeated on its own, so check the log before you try again.",
+    "goLiveToRun": "Put the Thread live on your connector to run its steps.",
+    "hostRuns": "Only the host runs this Thread's steps. Fork it to run them yourself.",
+    "inputs": {
+      "changed": "Changed for this run",
+      "optional": "optional",
+      "or": " or ",
+      "required": "required",
+      "reset": "Reset"
+    },
+    "kinds": {"agent": "Agent step", "human": "Person step", "tool": "Tool step"},
+    "label": "Current step",
+    "needs": "Run waits for: {{inputs}}.",
+    "newStep": "New step…",
+    "position": "Step {{position}} of {{total}} · {{workflow}}",
+    "recoveryStep": "Use a recovery step…",
+    "run": "Run “{{step}}”",
+    "runAgainFromHere": "Run again from here",
+    "running": "Running now. Its output appears above as it comes; Cancel is by the message box.",
+    "skip": "Skip",
+    "sources": {
+      "document": "This document",
+      "missing": "Missing",
+      "notSet": "Not set",
+      "project": "From the project",
+      "result": "Result of “{{step}}” ({{part}})",
+      "stepSetting": "Step setting"
+    },
+    "states": {
+      "failed": "Failed",
+      "needsInput": "Needs input",
+      "ready": "Ready",
+      "running": "Running",
+      "waitingForYou": "Waiting for you"
+    },
+    "swap": "Swap for another step…",
+    "tryAgain": "Try again",
+    "upcoming": {
+      "all": "Show all {{count}} upcoming",
+      "fewer": "Show fewer",
+      "label": "Upcoming steps",
+      "next": "Next:",
+      "starts": {"automatic": "starts automatically", "on_request": "waits for Run"},
+      "then": "Then:"
+    }
   },
   "entry": {
     "agent": "Agent",
@@ -256,6 +331,7 @@
     "workspaceProfileMissing": "Step {{steps}} reads a file from your workspace, but this profile does not open it to tools. Choose a profile with item_tools_workspace; `just connector-status` lists them."
   },
   "humanStep": {
+    "answerInCurrentStep": "Answer it in the current step, above the message box.",
     "answered": "Answers #{{entry}}",
     "cannotAnswer": "Only participants who may write now can answer.",
     "choose": "Your choice",
@@ -640,15 +716,9 @@
   },
   "workflow": {
     "completed": "Completed",
-    "hideGraph": "Hide graph",
-    "label": "Workflow progress",
     "leave": "Leave Workflow",
     "left": "Left",
-    "rerun": "Run again",
     "resume": "Resume Workflow",
-    "run": "Run",
-    "showGraph": "Show graph",
-    "skip": "Skip",
     "states": {
       "done": "Done",
       "due": "Due",
@@ -656,7 +726,6 @@
       "in_progress": "Running",
       "not_due": "Not due",
       "skipped": "Skipped"
-    },
-    "title": "Workflow"
+    }
   }
 }
