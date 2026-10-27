@@ -780,3 +780,10 @@ On O-4, Apple's certificate:
 On the vocabulary research results:
 
 > I would say you can at least ingest the papers that Daniel shared
+
+
+## Snooze questions and the sidebar (27 Oct, late afternoon)
+
+On the three snooze questions T3 Code can't answer (a Thread that starts working ends the snooze; a person step wakes only the people it asks; Woke stays until opened):
+
+> Yes to all 3 and make sure to also mirror the behaviour of the threads getting sorted and being pinnable in the sidebar like in t3 code on the left by category
