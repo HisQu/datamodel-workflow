@@ -5,13 +5,16 @@ Fictional content only."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 import pytest
 from pydantic import JsonValue, ValidationError
 
-from dmw.content.process.declarations.model import InputDeclaration
+from dmw.content.process.declarations.fitting import DisabledCode, readiness, value_fits
+from dmw.content.process.declarations.form_schema import form_schema
+from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
 from dmw.content.process.declarations.step_declarations import (
     InputTarget,
     input_target,
@@ -36,6 +39,7 @@ from dmw.kernel.ids import ItemId
 from tests.content.fictional_definitions import REVIEW_STEP, annotation_step
 from tests.content.process.test_project_libraries import fictional_library, pinning_project
 from tests.seed.seed_files import item_file_codec
+from tests.support import at
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -141,7 +145,8 @@ def test_tool_parameters_are_scalar_inputs_with_their_defaults_apart_from_slots(
         False,
     )
     assert (inputs["depth"].default, inputs["depth"].required) == (None, True)
-    assert (inputs["mode"].default, inputs["mode"].choices) == ("quick", ("quick", "full"))
+    assert inputs["mode"].default == "quick"
+    assert inputs["mode"].parameter == _TOOL.parameters["mode"]
     assert input_target(step.definition, inputs["depth"]) is InputTarget.PARAMETER
     assert [(output.name, output.kind) for output in declarations.outputs] == [
         ("report", ValueKind.CHECK_REPORT)
@@ -227,3 +232,21 @@ def test_a_binding_input_takes_a_name_no_slot_has() -> None:
     )
     assert binding.name == "subject_binding_2"
     assert input_target(step.definition, binding) is InputTarget.BINDING
+
+
+def test_a_parameter_input_keeps_the_pinned_parameters_bounds() -> None:
+    bounded = IntegerParameter(type="integer", minimum=1, maximum=10, default=5)
+    tool = replace(_TOOL, parameters=MappingProxyType({"limit": bounded}))
+    (declaration,) = [
+        item
+        for item in step_declarations(_tool_step({}).definition, tool).inputs
+        if item.name == "limit"
+    ]
+    assert not value_fits(declaration, 0)
+    assert value_fits(declaration, 5)
+
+    exposed = WorkflowInputDeclaration(**declaration.model_dump(), destination="check.limit")
+    prepared = readiness((exposed,), (), {"limit": 0}, {})
+    assert [reason.code for reason in prepared.reasons] == [DisabledCode.INVALID_VALUE]
+    limit = at(form_schema(prepared.inputs), "properties", "limit")
+    assert (at(limit, "minimum"), at(limit, "maximum")) == (1, 10)

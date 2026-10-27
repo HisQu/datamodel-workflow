@@ -7826,8 +7826,6 @@ export interface components {
         };
         /** InputDeclaration */
         InputDeclaration: {
-            /** Choices */
-            choices?: string[] | null;
             default?: components["schemas"]["JsonValue"];
             /** Description */
             description: string;
@@ -7837,6 +7835,7 @@ export interface components {
             label: components["schemas"]["ItemName"];
             /** Name */
             name: string;
+            parameter?: components["schemas"]["ToolParameter"] | null;
             /** Required */
             required: boolean;
             /** Segment Type */
@@ -13819,8 +13818,6 @@ export interface components {
         WorkflowGraphDensity: "compact" | "standard" | "detailed";
         /** WorkflowInputDeclaration */
         WorkflowInputDeclaration: {
-            /** Choices */
-            choices?: string[] | null;
             default?: components["schemas"]["JsonValue"];
             /** Description */
             description: string;
@@ -13832,6 +13829,7 @@ export interface components {
             label: components["schemas"]["ItemName"];
             /** Name */
             name: string;
+            parameter?: components["schemas"]["ToolParameter"] | null;
             /** Required */
             required: boolean;
             /** Segment Type */

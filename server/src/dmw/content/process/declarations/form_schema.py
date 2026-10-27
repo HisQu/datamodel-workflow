@@ -10,6 +10,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.declarations.fitting import ValueSource, is_context_input
+from dmw.content.process.tools import (
+    EnumParameter,
+    IntegerParameter,
+    NumberParameter,
+    StringParameter,
+)
 from dmw.content.process.value_kinds import ScalarDataKind, ValueKind
 
 if TYPE_CHECKING:
@@ -17,6 +23,7 @@ if TYPE_CHECKING:
 
     from dmw.content.process.declarations.fitting import PreparedInput
     from dmw.content.process.declarations.model import InputDeclaration
+    from dmw.content.process.tools import ToolParameter
     from dmw.content.process.value_kinds import DataKind
 
 JSON_SCHEMA_DIALECT: Final = "https://json-schema.org/draft/2020-12/schema"
@@ -62,8 +69,7 @@ def _property(declaration: InputDeclaration, value: JsonValue) -> dict[str, Json
         schema["type"] = "string"
     elif len(types) == 1 and None not in types:
         schema["type"] = types.pop()
-    if declaration.choices is not None:
-        schema["enum"] = list(declaration.choices)
+    schema.update(_constraints(declaration.parameter))
     if value is not None:
         schema["default"] = value
     if declaration.segment_type is not None:
@@ -71,3 +77,21 @@ def _property(declaration: InputDeclaration, value: JsonValue) -> dict[str, Json
     if declaration.item_kind is not None:
         schema["x-dmw-item-kind"] = declaration.item_kind.value
     return schema
+
+
+def _constraints(parameter: ToolParameter | None) -> dict[str, JsonValue]:
+    """The tool parameter's bounds, pattern or values as JSON Schema keywords (P-2)."""
+    match parameter:
+        case IntegerParameter() | NumberParameter():
+            bounds: dict[str, JsonValue] = {}
+            if parameter.minimum is not None:
+                bounds["minimum"] = parameter.minimum
+            if parameter.maximum is not None:
+                bounds["maximum"] = parameter.maximum
+            return bounds
+        case StringParameter(pattern=pattern) if pattern is not None:
+            return {"pattern": pattern}
+        case EnumParameter(values=values):
+            return {"enum": list(values)}
+        case _:
+            return {}

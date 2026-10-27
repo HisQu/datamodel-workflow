@@ -52,7 +52,6 @@ from dmw.content.process.tool_steps import (
     ProposalTarget,
     ToolStepDefinition,
 )
-from dmw.content.process.tools import EnumParameter
 from dmw.content.process.value_kinds import (
     RouteDataKind,
     ScalarDataKind,
@@ -356,7 +355,7 @@ def _parameter_input(
         default=default,
         label=_label(name),
         description=parameter.description or "",
-        choices=parameter.values if isinstance(parameter, EnumParameter) else None,
+        parameter=parameter,
     )
 
 

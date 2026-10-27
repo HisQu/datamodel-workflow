@@ -28,6 +28,14 @@ from dmw.content.process.declarations.step_declarations import (
     value_inputs,
 )
 from dmw.content.process.definition_values import DefinitionModel
+from dmw.content.process.tools import (
+    BooleanParameter,
+    IntegerParameter,
+    NumberParameter,
+    StringParameter,
+    ToolParameter,
+    parameter_value_problem,
+)
 from dmw.content.process.value_kinds import (
     DataKind,
     RouteDataKind,
@@ -40,7 +48,7 @@ from dmw.content.process.value_kinds import (
 from dmw.content.project.item_kinds import ProjectItemKind
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import Iterable, Mapping
 
     from pydantic import JsonValue
 
@@ -285,35 +293,37 @@ def step_value_problems(
 
 
 def value_fits(declaration: InputDeclaration, value: JsonValue) -> bool:
-    """Whether a value given for the input fits one of its kinds: a scalar of its type (one
-    of its choices for `enum`), a value of a value kind, or a reference text for a context
-    kind."""
+    """Whether a value given for the input fits one of its kinds: a scalar that fits its
+    tool parameter's contract (`tools.parameter_value_problem`, P-2), a value of a value
+    kind, or a reference text for a context kind."""
     return any(_fits_kind(kind, declaration, value) for kind in declaration.kinds)
 
 
 def _fits_kind(kind: DataKind, declaration: InputDeclaration, value: JsonValue) -> bool:
-    if kind is ScalarDataKind.ENUM:
-        return isinstance(value, str) and value in (declaration.choices or ())
-    scalar = _SCALAR_CHECKS.get(kind)
-    if scalar is not None:
-        return scalar(value)
+    if isinstance(kind, ScalarDataKind):
+        parameter = scalar_parameter(declaration, kind)
+        return parameter is not None and parameter_value_problem(parameter, value) is None
     if isinstance(kind, ValueKind) and kind in tool_value_kinds():
         return not value_problems(kind, value)
     # A context kind, or a value DMW makes itself (`change_set`): a reference text.
     return isinstance(value, str) and bool(value)
 
 
-def _is_number(value: JsonValue) -> bool:
-    return isinstance(value, int | float) and not isinstance(value, bool)
+def scalar_parameter(declaration: InputDeclaration, kind: ScalarDataKind) -> ToolParameter | None:
+    """The contract a scalar of `kind` must fit: the input's tool parameter of that type,
+    else a plain parameter of the type; `None` for an `enum` without one, which has no
+    values."""
+    parameter = declaration.parameter
+    if parameter is not None and ScalarDataKind(parameter.type) is kind:
+        return parameter
+    return _PLAIN_PARAMETERS.get(kind)
 
 
-_SCALAR_CHECKS: Final[Mapping[DataKind, Callable[[JsonValue], bool]]] = MappingProxyType(
+_PLAIN_PARAMETERS: Final[Mapping[ScalarDataKind, ToolParameter]] = MappingProxyType(
     {
-        ScalarDataKind.BOOLEAN: lambda value: isinstance(value, bool),
-        ScalarDataKind.INTEGER: lambda value: (
-            isinstance(value, int) and not isinstance(value, bool)
-        ),
-        ScalarDataKind.NUMBER: _is_number,
-        ScalarDataKind.STRING: lambda value: isinstance(value, str),
+        ScalarDataKind.BOOLEAN: BooleanParameter(type="boolean"),
+        ScalarDataKind.INTEGER: IntegerParameter(type="integer"),
+        ScalarDataKind.NUMBER: NumberParameter(type="number"),
+        ScalarDataKind.STRING: StringParameter(type="string"),
     }
 )
