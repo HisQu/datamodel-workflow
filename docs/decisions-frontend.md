@@ -931,6 +931,10 @@ native, memory-light preference for this one component: the default costs about 
 memory and runs Java; the light mode keeps the native path.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#simeons-search-as-the-default-sqlite-as-the-light-mode-f31)
 
+**Added (27 Oct, night).** The search can be switched out later; Simeon handles it, as the expert.
+DMW keeps the engine behind the `CorpusSearch` port so that a later switch stays his decision and
+stays cheap. [His words](sources/johannes-intent-2026-10-27-frontend.md#simeons-search-as-the-default-sqlite-as-the-light-mode-f31)
+
 **Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F32 · The connector: onboarding, a visible state, and cloud models only with permission
