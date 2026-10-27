@@ -79,6 +79,120 @@ def test_a_second_service_guard_is_refused(
     assert set(check.find(tmp_path)) == {("sparql-guard", relative)}
 
 
+# Each witness is a line of today's code (efc2c245), at the path under `frontend/src/` it came
+# from; the baseline lists those files. The owners' copies and the look-alikes are not sites.
+_WEB: Final = "frontend/src/"
+_SPLIT_PANE: Final = 'import ResizableSplitPane from "../../../ui/layout/ResizableSplitPane";\n'
+_MODAL: Final = 'import ModalShell from "../../../ui/overlays/ModalShell";\n'
+_SPLIT_KEY: Final = 'export const SPLIT_PARAMETER = "split";\n'
+_START: Final = "      const thread = await startThread({\n"
+_WORKSPACE_WITNESSES: Final = {
+    "pane-layout": (
+        {"features/sources/document/DocumentAtVersion.tsx": _SPLIT_PANE},
+        {
+            "features/ontology/viewer/OntologyViewer.tsx": _SPLIT_PANE,
+            "shell/AppShell.tsx": _SPLIT_PANE.replace("../../../", "../"),
+        },
+    ),
+    "beside-state": (
+        {
+            "features/threads/page/ThreadPage.tsx": (
+                'import { threadPageBeside } from "../beside/besidePanes";\n'
+                '        storageScope="beside"\n'
+                "      beside={{ open, toggle }}\n"
+                " * recipient. `?beside=source` or `?beside=ontology` opens the subject.\n"
+                '      ariaLabel={t("threads.beside.resize")}\n'
+            ),
+            "features/threads/beside/besidePanes.ts": (
+                '/** The private protocol. */\nexport const BESIDE_QUERY_KEY = "beside";\n'
+            ),
+        },
+        {"shell/workspace/legacyLinks.ts": 'const LEGACY_KEY = "beside";\n'},
+    ),
+    "split-address": (
+        {"features/sources/document/paneQuery.ts": _SPLIT_KEY},
+        {
+            "shell/splitView/splitAddress.ts": _SPLIT_KEY,
+            "shell/AppShell.tsx": "          split={splitControls}\n",
+            "features/sources/document/DocumentAtVersion.tsx": (
+                '      storageKey={beside === "thread" ? "dmw.split.documentThread" : null}\n'
+            ),
+        },
+    ),
+    "work-start-modal": (
+        {"features/threads/start/StartThreadDialog.tsx": _MODAL},
+        {
+            "features/threads/hosting/HandOffDialog.tsx": _MODAL,
+            "ui/overlays/ConfirmAction.tsx": 'import ModalShell from "./ModalShell";\n',
+        },
+    ),
+    "thread-start": (
+        {
+            "features/batches/StartBatchDialog.tsx": (
+                '        await controlBatch(batchId, "start");\n'
+                "    const planned = await planBatch({\n"
+            ),
+            "features/threads/start/StartThreadDialog.tsx": _START,
+            "features/batches/BatchPage.tsx": "      await controlBatch(batch.batchId, action);\n",
+        },
+        {
+            "api/threads/threadsApi.ts": (
+                "export function startThread(request: StartThreadRequest): Promise<Thread> {\n"
+            ),
+            "features/batches/BatchControls.tsx": '      await controlBatch(batchId, "pause");\n',
+            "features/threads/prepare/startPrepared.ts": _START,
+        },
+    ),
+}
+
+
+@pytest.mark.parametrize("rule", list(_WORKSPACE_WITNESSES))
+def test_a_workspace_rule_refuses_todays_private_layout_and_work_starts(
+    check: ModuleType, tmp_path: Path, rule: str
+) -> None:
+    sites, clean = _WORKSPACE_WITNESSES[rule]
+    for relative, text in {**sites, **clean}.items():
+        _write(tmp_path, _WEB + relative, text)
+
+    found = {key: lines for key, lines in check.find(tmp_path).items() if key[0] == rule}
+    reported = check.problems(found, Counter())
+
+    assert {path for (_, path) in found} == {_WEB + relative for relative in sites}
+    assert len(reported) == len(sites)
+    assert all("(WA-1" in problem for problem in reported)  # each error names the replacement
+
+
+def test_the_beside_rule_counts_each_use_and_each_file_of_the_protocol(
+    check: ModuleType, tmp_path: Path
+) -> None:
+    sites, _ = _WORKSPACE_WITNESSES["beside-state"]
+    for relative, text in sites.items():
+        _write(tmp_path, _WEB + relative, text)
+
+    found = check.find(tmp_path)
+
+    assert found["beside-state", _WEB + "features/threads/page/ThreadPage.tsx"] == [1, 2]
+    assert found["beside-state", _WEB + "features/threads/beside/besidePanes.ts"] == [1, 2]
+
+
+def test_beside_as_the_workspace_placement_passes_and_as_a_query_key_fails(
+    check: ModuleType, tmp_path: Path
+) -> None:
+    # WA-13: `beside` is a finding as a query key, a URL parameter or a storage key or scope,
+    # not as the value of WA-10's `placement` option.
+    _write(
+        tmp_path,
+        _WEB + "features/sources/document/OpenThread.tsx",
+        'workspace.open(path, { placement: "beside" });\n'
+        'export type Placement = "active" | "beside";\n'
+        "void navigate(`${path}?beside=source`);\n",
+    )
+
+    found = check.find(tmp_path)
+
+    assert found == {("beside-state", _WEB + "features/sources/document/OpenThread.tsx"): [3]}
+
+
 def test_the_baseline_only_shrinks(check: ModuleType) -> None:
     found = {("child-environment", "connector/src/a.ts"): [3, 9]}
 
