@@ -74,3 +74,16 @@ uv run --no-sync --project ../../server python -m dmw_slice_eval.live prompts <g
 node live/modelling_turns.mjs <built connector> codex prompts.json results.json -- uv run --no-sync --project ../../server python -m dmw_slice_eval.live serve <same arguments> --file x
 uv run --no-sync --project ../../server python -m dmw_slice_eval.live score <same arguments> --file results.json
 ```
+
+### Result (2026-10-27, Codex `gpt-6.1-sol`, three entries)
+
+| Arm | Classes | Properties | Terms named | Invented | Tool calls | Uncached input tokens per turn |
+|---|---:|---:|---:|---:|---:|---:|
+| `v1` (haiu's Turtle, no tools) | 30/41 | 27/35 | 35–39 | 3 * | 0 | 72,571–78,047 |
+| `slice` + tools | 28/41 | 27/35 | 31–35 | 0 | 2–14 | 15,246–27,124 |
+
+\* Each is `:hat_Namen`, which haiu's own ontology snapshot has and the test ontology does
+not: a version mismatch, not an invention. Every turn ended `agent_failed: exited` after
+its answer (the Codex adapter exits when the turn ends in this harness); answers and usage
+were complete. Cost: the subscription route reports none. Three entries cannot show a
+difference in recall; the slice gives the same recall from about a third of the input.
