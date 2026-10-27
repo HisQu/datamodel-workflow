@@ -353,3 +353,7 @@ Prompt, Reads, Gives, Agent; buttons Open the step, Edit…, Ask the agent):
 
 > here for example also redundant fucntionality, edit, and open the step shoudl be one and the same, when you open the step it is editable by default, thats the edit a step thread view right?
 > -> step view in the wworkflow panel makes no sense now that we know they aren't safed individually or used individualyl anyways, and you can browse the step library anywys directly in the workflow view to see hat steps you can add
+
+He added:
+
+> and ask the agent is again also the same thead edit view, just we have basically the choice in the thread view which of the workflows that exist for this fucntionaltiy to have a step input and a step output to use
