@@ -66,3 +66,16 @@ equivalences. The reports' private-repository access failure is not a DMW qualit
 Public-source scratch is owned by this intake under
 `.local/lit-r7-r8-2026-10-27/`, outside the repository, and expires at successful commit.
 No servers, containers, package caches or model sessions were started for this task.
+
+## Post-commit status
+
+The intake was committed as `157e1c496c0a10add846f98be86a5d6c4767153d` through
+`../.local/relay2/safe-commit.sh`. All 168 paths are under `docs/research/`; committed
+report bytes match the supplied attachments. No AI attribution appears in the commit
+message, and nothing was pushed.
+
+Automatic approval review rejected removal of the owned scratch directory as
+**blocked by policy**, before execution. A read-only size check finds **17,869,321
+bytes** remaining; **zero space was reclaimed**. The expired directory remains at
+`C:\Users\Johannes\Documents\DMW\.local\lit-r7-r8-2026-10-27`.
+No alternative deletion route was attempted. This follow-up records the outcome only.
