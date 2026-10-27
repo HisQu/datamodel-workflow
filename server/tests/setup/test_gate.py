@@ -37,6 +37,28 @@ def sample_run() -> object:
     return importlib.import_module("gate_runner.runs").GateRun(SAMPLE_RUN_ID, 1)
 
 
+def phase_log() -> object:
+    phases = importlib.import_module("gate_runner.phases")
+    return phases.PhaseLog(SAMPLE_RUN_ID, "0000abc", phases.Scope.FULL)
+
+
+class QuietWatch:
+    """A container watch that starts no `docker events` and sees no death."""
+
+    def __init__(self, _docker: str, _gate_run: object) -> None:
+        self.death: str | None = None
+        self.on_death = lambda _why: None
+
+    def start(self) -> None:
+        pass
+
+    def stop(self) -> None:
+        pass
+
+    def summary(self) -> dict[str, object]:
+        return {}
+
+
 class FakeArchive:
     """What `git archive` returns: a tar stream and an exit code."""
 
@@ -305,6 +327,7 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     monkeypatch.setattr(gate, "run", lambda *_args, **_kwargs: "")
     monkeypatch.setattr(gate, "wait_until", not_ready)
     monkeypatch.setattr(gate, "remove_run", remove_run)
+    monkeypatch.setattr(gate, "ContainerWatch", QuietWatch)
     with pytest.raises(gate.GateError) as caught:
         gate.test_against_databases(
             tmp_path,
@@ -313,6 +336,7 @@ def test_readiness_and_cleanup_errors_are_both_reported(
             "mongo",
             "nrese",
             gate_run,
+            phase_log(),
             with_exchange=True,
         )
     assert "MongoDB was not ready" in str(caught.value)

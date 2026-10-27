@@ -18,6 +18,8 @@ if TYPE_CHECKING:
     import subprocess
     from collections.abc import Callable, Iterator
 
+    from .phases import Phase
+
 
 @contextlib.contextmanager
 def claimed_snapshot(local: Path) -> Iterator[Path]:
@@ -98,7 +100,7 @@ def remove_tree(path: Path) -> None:
         path.unlink()
 
 
-def install_node_packages(snapshot: Path) -> None:
+def install_node_packages(snapshot: Path, phase: Phase | None = None) -> None:
     """`npm ci` only when the lock file changed since the last install."""
     for package in ("connector", "frontend"):
         lock = snapshot / package / "package-lock.json"
@@ -106,5 +108,6 @@ def install_node_packages(snapshot: Path) -> None:
         digest = hashlib.sha256(lock.read_bytes()).hexdigest()
         if stamp.is_file() and stamp.read_text(encoding="utf-8") == digest:
             continue
-        run([tool("npm"), "--prefix", package, "ci", "--no-audit", "--no-fund"], snapshot)
+        npm_ci = [tool("npm"), "--prefix", package, "ci", "--no-audit", "--no-fund"]
+        run(npm_ci, snapshot, phase=phase)
         stamp.write_text(digest, encoding="utf-8")
