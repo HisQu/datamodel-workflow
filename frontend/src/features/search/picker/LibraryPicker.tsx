@@ -147,7 +147,7 @@ function PickerRow({ item, showsKind }: { item: LibrarySearchItem; showsKind: bo
         <span className="min-w-0 truncate font-medium">{item.name}</span>
         {showsKind ? <Chip size="compact">{t(`reviews.kinds.${item.kind}`)}</Chip> : null}
       </span>
-      <span className="flex min-w-0 flex-wrap items-center gap-1 break-all text-xs">
+      <span className="flex min-w-0 flex-wrap items-center gap-1 text-xs [overflow-wrap:anywhere]">
         <LibraryHitDetail item={item} />
       </span>
     </span>

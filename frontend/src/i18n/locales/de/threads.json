@@ -33,7 +33,7 @@
       "notAddressed": "Nur Menschen lesen das.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
-    "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ schlägt Personen, Dokumente, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
+    "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ schlägt Personen, Dokumente, Artefakte, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
     "queue": "Für den Agenten einreihen",
     "send": "Senden",
     "suggestions": {
