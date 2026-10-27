@@ -50,6 +50,7 @@ from dmw.content.domain.segmentation import (
     SegmentSource,
     SplitRule,
 )
+from dmw.content.search.ports import SearchEngineDescription, SearchFeature
 
 __all__ = [
     "CORPUS_CURATION_KIND",
@@ -75,6 +76,8 @@ __all__ = [
     "MetadataScope",
     "ResolvedScope",
     "ScopeUnit",
+    "SearchEngineDescription",
+    "SearchFeature",
     "SeedSource",
     "Segment",
     "SegmentChangeKind",

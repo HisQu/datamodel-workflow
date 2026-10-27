@@ -10,6 +10,7 @@ from types import MappingProxyType
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query
+from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import Action
 from dmw.api.mcp.tools.process_discovery import FindProcessItemsOutput, ProcessSearchHit
@@ -58,6 +59,69 @@ async def find_process_items(
     return FindProcessItemsOutput(
         content_version=str(version),
         items=[ProcessSearchHit.of(hit) for hit in hits],
+    )
+
+
+class LibrarySearchHitBody(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    kind: ProjectItemKind
+    reference: str
+    name: str
+    description: str
+    schema_name: str | None = Field(
+        serialization_alias="schema", description="An artifact's content type, such as `markdown`."
+    )
+    snippet: str | None = Field(description="The body around its first match, matches in `[` `]`.")
+    score: float
+
+
+class LibrarySearchBody(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    content_version: str
+    items: list[LibrarySearchHitBody]
+
+
+class LibrarySearchQuery(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    query: str = Field(min_length=1, description="DMW's search syntax, as the corpus search's.")
+    kinds: list[ProjectItemKind] | None = None
+    schemas: list[str] | None = Field(default=None, description="Artifact content types.")
+    limit: int = Field(default=20, ge=1, le=100)
+
+
+@process_authoring_router.get(
+    "/projects/{project_id}/content/library/search",
+    summary="Search the library's items in DMW's search syntax, by kind and content type",
+    responses=CONTENT_READ_RESPONSES,
+)
+async def search_library(
+    project_id: str, search: Annotated[LibrarySearchQuery, Query()], caller: Caller
+) -> LibrarySearchBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    version = await caller.content.project_content.latest_version(project)
+    found = await caller.content.process_discovery.search(
+        version, search.query, kinds=search.kinds, schemas=search.schemas, limit=search.limit
+    )
+    return LibrarySearchBody(
+        content_version=str(version),
+        items=[
+            LibrarySearchHitBody(
+                kind=hit.item.kind,
+                reference=str(hit.item.reference),
+                name=hit.item.name,
+                description=hit.item.description,
+                schema_name=(
+                    schema if isinstance(schema := hit.item.details.get("schema"), str) else None
+                ),
+                snippet=hit.snippet,
+                score=hit.score,
+            )
+            for hit in found
+        ],
     )
 
 

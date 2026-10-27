@@ -5,7 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.process.discovery.library_search import search_items
 from dmw.content.process.discovery.ranking import rank_items
+from dmw.content.search.query import parse_search_query
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -15,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content.process.discovery.index import ProcessIndex, ProcessUsage
+    from dmw.content.process.discovery.library_search import FoundItem
     from dmw.content.process.discovery.ranking import RankedItem
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.services.context import ContentContext
@@ -43,6 +46,36 @@ class ProcessDiscoveryService:
             if item.kind.is_process_definition and (kinds is None or item.kind in kinds)
         )
         return rank_items(query, items, limit=limit)
+
+    async def search(
+        self,
+        version: CollectionVersionRef,
+        query: str,
+        *,
+        kinds: Sequence[ProjectItemKind] | None = None,
+        schemas: Sequence[str] | None = None,
+        limit: int = 20,
+    ) -> tuple[FoundItem, ...]:
+        """The library search (F38): process items matching `query` in DMW's one search
+        syntax, optionally only of `kinds` and, for artifacts, of the content `schemas`."""
+        self._context.checked_page_size(limit)
+        maximum = self._context.maximum_search_query_characters
+        parsed = parse_search_query(query) if len(query) <= maximum else None
+        if parsed is None:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"A search query has 1 to {maximum} characters and at least one word.",
+                details={"field": "query", "setting": "content.maximum_search_query_characters"},
+            )
+        index = await self.index_at(version)
+        items = (
+            item
+            for item in index.items
+            if item.kind.is_process_definition
+            and (kinds is None or item.kind in kinds)
+            and (schemas is None or item.details.get("schema") in schemas)
+        )
+        return search_items(parsed, query, items, limit=limit)
 
     async def usages(self, version: CollectionVersionRef, ref: str) -> tuple[ProcessUsage, ...]:
         """A bare ID matches all pins; an exact version matches only that version."""

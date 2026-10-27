@@ -18,10 +18,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
-from dmw.content import build_content_module_from_parts
+from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.content.domain.change_sets import ChangeSetOrigin
 from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
-from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
 from dmw.data import build_check_engine
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.threads import ThreadsStepCatalogue
@@ -43,7 +42,7 @@ async def benchmark(directory: Path, original: bytes | None) -> None:
             records=InMemoryContentRecords(),
             check_engine=engine,
             step_catalogue=ThreadsStepCatalogue(),
-            corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
+            **light_search_adapters(settings.content.search_index_directory),
             iri_base=settings.data.identifiers.iri_base,
             project_curators=FixedProjectCurators(),
             now=lambda: datetime.now(UTC),

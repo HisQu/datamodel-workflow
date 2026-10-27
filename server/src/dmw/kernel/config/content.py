@@ -35,6 +35,15 @@ class ConflictRuleSettings(SettingsSection):
     unused_term_changed: ConflictLevelName
 
 
+class SearchEngine(StrEnum):
+    """The engine behind DMW's one corpus search (content.md D-16)."""
+
+    MONGODB_SEARCH = "mongodb_search"
+    """MongoDB Search: `$search`, served by `mongot` beside `mongod` (needs Java)."""
+    SQLITE_FTS5 = "sqlite_fts5"
+    """Light mode: SQLite FTS5 files in the server, without fuzzy matching."""
+
+
 class CandidateFieldAction(StrEnum):
     ADD = "add"
     REPLACE = "replace"
@@ -114,7 +123,9 @@ class ContentSettings(SettingsSection):
     maximum_workflow_depth: int = Field(ge=1, le=8)
     maximum_tool_file_bytes: PositiveInt
     maximum_skill_description_characters: int = Field(ge=1, le=1024)
+    search_engine: SearchEngine
     search_index_directory: pathlib.Path
+    search_ready_timeout_seconds: PositiveInt
     maximum_search_query_characters: PositiveInt
     maximum_listed_conflict_findings: PositiveInt
     possible_duplicate_similarity: float = Field(ge=0, le=1)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict
 
 from dmw.content.conflicts.conflict_checker import ConflictChecker
 from dmw.content.conflicts.model import ConflictLevel, ConflictRules, TermChangeKind
@@ -21,7 +21,14 @@ from dmw.content.process.definition_files import DefinitionLimits
 from dmw.content.project.item_files import ItemFileCodec
 from dmw.content.project.rdf_item_files import RdfItemCodec, RdfItemLimits
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
+from dmw.content.search.mongo_corpus_search import (
+    DOCUMENTS_COLLECTION,
+    VERSIONS_COLLECTION,
+    MongoCorpusSearch,
+)
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
+from dmw.content.search.sqlite_entry_index import SqliteEntryIndex
+from dmw.content.search.sqlite_files import CorpusIndexFiles
 from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
 from dmw.content.services.change_sets.instance_data import InstanceDataService
@@ -29,6 +36,7 @@ from dmw.content.services.change_sets.project_change_sets import ProjectChangeSe
 from dmw.content.services.context import ContentContext
 from dmw.content.services.corpus.corpora import CorpusService
 from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
+from dmw.content.services.corpus.corpus_search import CorpusSearchService
 from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportService
 from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
@@ -55,14 +63,16 @@ from dmw.content.services.reviews.review_requests import ReviewRequestService
 from dmw.content.services.reviews.reviews import ReviewService
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
+from dmw.kernel.config import SearchEngine
 from dmw.kernel.instance_iris import InstanceIris
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.process.catalogue import StepCatalogue
-    from dmw.content.search.ports import CorpusSearch
+    from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
     from dmw.content.services.context import ProjectCurators
     from dmw.content.versioning.ports import VersionStoreProvider
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
@@ -78,6 +88,8 @@ class ContentModule:
     """The services of project content. Build it with `build_content_module`."""
 
     corpora: CorpusService
+    corpus_search: CorpusSearchService
+    """DMW's one full-text search over corpus versions (D-16)."""
     source_scopes: SourceScopeService
     """Which documents or segments of a corpus version a source scope names (V-1)."""
     seed_sources: SeedSourceService
@@ -144,7 +156,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     iri_base: str,
     project_curators: ProjectCurators,
 ) -> ContentModule:
-    """The module over pygit2 repositories, MongoDB records and SQLite search indexes,
+    """The module over pygit2 repositories, MongoDB records and the configured search,
     checking change sets with `check_engine` (module D's) and definitions against
     `step_catalogue` (module C's), both injected so B imports neither. `iri_base` is
     `data.identifiers.iri_base`, the base of the IRIs the process graph writes, and
@@ -164,11 +176,41 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
         records=MongoContentRecords(connection),
         check_engine=check_engine,
         step_catalogue=step_catalogue,
-        corpus_search=SqliteCorpusSearch(settings.search_index_directory),
+        **search_adapters(settings, connection),
         iri_base=iri_base,
         project_curators=project_curators,
         now=_utc_now,
     )
+
+
+class SearchAdapters(TypedDict):
+    corpus_search: CorpusSearch
+    corpus_entry_index: CorpusEntryIndex
+
+
+def search_adapters(settings: ContentSettings, connection: DatabaseConnection) -> SearchAdapters:
+    """The engine `content.search_engine` names, and the entry index, which is SQLite in
+    both modes (D-16)."""
+    light = light_search_adapters(settings.search_index_directory)
+    if settings.search_engine is SearchEngine.SQLITE_FTS5:
+        return light
+    return {
+        "corpus_search": MongoCorpusSearch(
+            connection.document_collection(DOCUMENTS_COLLECTION),
+            connection.document_collection(VERSIONS_COLLECTION),
+            ready_timeout_seconds=settings.search_ready_timeout_seconds,
+        ),
+        "corpus_entry_index": light["corpus_entry_index"],
+    }
+
+
+def light_search_adapters(index_directory: Path) -> SearchAdapters:
+    """Light mode: SQLite FTS5 and the entry index, in one file per corpus."""
+    files = CorpusIndexFiles(index_directory)
+    return {
+        "corpus_search": SqliteCorpusSearch(files),
+        "corpus_entry_index": SqliteEntryIndex(files),
+    }
 
 
 def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected by keyword
@@ -179,6 +221,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     check_engine: CheckEngine,
     step_catalogue: StepCatalogue,
     corpus_search: CorpusSearch,
+    corpus_entry_index: CorpusEntryIndex,
     iri_base: str,
     project_curators: ProjectCurators,
     now: Callable[[], datetime],
@@ -225,6 +268,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         check_engine=check_engine,
         step_catalogue=step_catalogue,
         corpus_search=corpus_search,
+        corpus_entry_index=corpus_entry_index,
         maximum_search_query_characters=settings.maximum_search_query_characters,
         maximum_listed_items=settings.maximum_listed_items,
         maximum_edits_per_commit=settings.maximum_edits_per_commit,
@@ -290,6 +334,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     return ContentModule(
         review_history=ReviewHistoryService(context, project_change_sets),
         corpora=corpora,
+        corpus_search=CorpusSearchService(context),
         seed_sources=seed_sources,
         source_scopes=SourceScopeService(context),
         collection_versions=CollectionVersionService(context, project_libraries),

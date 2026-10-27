@@ -13,11 +13,17 @@ from pymongo.errors import (
     ConfigurationError,
     ConnectionFailure,
     DuplicateKeyError,
+    OperationFailure,
     PyMongoError,
 )
+from pymongo.operations import SearchIndexModel
 
 from dmw.kernel.errors import INTERNAL_ERROR_MESSAGE, DmwError, ErrorCode
-from dmw.kernel.persistence.documents import InsertOutcome, TextIndexDefinition
+from dmw.kernel.persistence.documents import (
+    SEARCH_SCORE_FIELD,
+    InsertOutcome,
+    TextIndexDefinition,
+)
 
 if TYPE_CHECKING:
     import socket
@@ -31,6 +37,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.documents import (
         Document,
         IndexDefinition,
+        SearchIndexDefinition,
         SortSpecification,
     )
 
@@ -148,10 +155,17 @@ class MongoDocumentCollection:
             return await self._collection.find_one(query)
 
     async def find_many(
-        self, query: Document, *, sort: SortSpecification, limit: int | None
+        self,
+        query: Document,
+        *,
+        sort: SortSpecification,
+        limit: int | None,
+        fields: Sequence[str] | None = None,
     ) -> list[Document]:
         with self._driver_errors_translated("find_many"):
-            cursor = self._collection.find(query)
+            cursor = self._collection.find(
+                query, None if fields is None else dict.fromkeys(fields, 1)
+            )
             if sort:
                 cursor = cursor.sort([(field, int(direction)) for field, direction in sort])
             if limit is not None:
@@ -182,6 +196,44 @@ class MongoDocumentCollection:
         for document in found:
             document.pop(_TEXT_SCORE_FIELD, None)
         return found
+
+    async def ensure_search_index(self, index: SearchIndexDefinition) -> None:
+        with self._search_errors_translated("ensure_search_index"):
+            existing = await (await self._collection.list_search_indexes(index.name)).to_list()
+            if not existing:
+                await self._collection.create_search_index(
+                    SearchIndexModel(definition=index.definition, name=index.name)
+                )
+            elif existing[0].get("latestDefinition") != index.definition:
+                await self._collection.update_search_index(index.name, index.definition)
+
+    async def search_index_queryable(self, name: str) -> bool:
+        with self._search_errors_translated("search_index_queryable"):
+            existing = await (await self._collection.list_search_indexes(name)).to_list()
+        return bool(existing) and existing[0].get("queryable") is True
+
+    async def search(
+        self, index: str, operator: Document, *, limit: int, fields: Sequence[str]
+    ) -> list[Document]:
+        projection: dict[str, object] = dict.fromkeys(fields, 1)
+        projection[SEARCH_SCORE_FIELD] = {"$meta": "searchScore"}
+        pipeline: list[Document] = [
+            {"$search": {"index": index, **operator}},
+            {"$limit": limit},
+            {"$project": projection},
+        ]
+        with self._search_errors_translated("search"):
+            return await (await self._collection.aggregate(pipeline)).to_list()
+
+    async def search_count(self, index: str, operator: Document) -> int:
+        pipeline: list[Document] = [
+            {"$searchMeta": {"index": index, **operator, "count": {"type": "total"}}}
+        ]
+        with self._search_errors_translated("search_count"):
+            found = await (await self._collection.aggregate(pipeline)).to_list()
+        count = found[0].get("count", {}) if found else {}
+        total = count.get("total", 0) if isinstance(count, dict) else 0
+        return int(total) if isinstance(total, int) else 0
 
     async def count(self, query: Document) -> int:
         with self._driver_errors_translated("count"):
@@ -226,6 +278,24 @@ class MongoDocumentCollection:
                 details={"collection": self._collection.name, "operation": operation},
                 cause=error,
             ) from error
+
+    @contextmanager
+    def _search_errors_translated(self, operation: str) -> Iterator[None]:
+        """A database that refuses a search command serves no MongoDB Search: `mongot` is
+        missing or not wired to it."""
+        try:
+            with self._driver_errors_translated(operation):
+                yield
+        except DmwError as error:
+            if not isinstance(error.__cause__, OperationFailure):
+                raise
+            raise DmwError(
+                ErrorCode.DEPENDENCY_UNAVAILABLE,
+                "MongoDB Search is not available: mongot is not running beside the "
+                "database. Start DMW with it, or in light mode (--light).",
+                details={"dependency": "mongot", "operation": operation},
+                cause=error.__cause__,
+            ) from error.__cause__
 
 
 def _unavailable_error(error: PyMongoError) -> DmwError:

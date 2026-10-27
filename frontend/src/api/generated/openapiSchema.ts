@@ -1444,6 +1444,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/search-engine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The installation's search engine, and what its queries may use */
+        get: operations["read_search_engine_api_content_search_engine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/corpora/{corpus_id}": {
         parameters: {
             query?: never;
@@ -1489,23 +1506,6 @@ export interface paths {
         put?: never;
         /** Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version */
         post: operations["import_json_lines_api_corpora__corpus_id__imports_json_lines_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/corpora/{corpus_id}/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Segments of a corpus version (the latest if none is named) holding every word */
-        get: operations["search_corpus_api_corpora__corpus_id__search_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2087,6 +2087,23 @@ export interface paths {
         };
         /** An item's versions with who or what made each, and the steps, skills and Workflows that read it at a model version (the latest if none is named) */
         get: operations["read_item_usage_api_projects__project_id__content_items_by_id__item_id__usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/content/library/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the library's items in DMW's search syntax, by kind and content type */
+        get: operations["search_library_api_projects__project_id__content_library_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2682,6 +2699,23 @@ export interface paths {
         };
         /** What waits for the caller: to decide, sent back, own proposals, merged */
         get: operations["read_inbox_api_projects__project_id__reviews_inbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** DMW's one search over the project's corpora, or the ones named */
+        get: operations["search_corpora_api_projects__project_id__search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5650,6 +5684,8 @@ export interface components {
         };
         /** CorpusSearchHitBody */
         CorpusSearchHitBody: {
+            /** Corpus Version */
+            corpus_version: string;
             /** Document */
             document: string;
             /** Document Key */
@@ -5663,8 +5699,9 @@ export interface components {
         };
         /** CorpusSearchResultBody */
         CorpusSearchResultBody: {
-            /** Corpus Version */
-            corpus_version: string;
+            /** Corpus Versions */
+            corpus_versions: string[];
+            engine: components["schemas"]["SearchEngineBody"];
             /** Hits */
             hits: components["schemas"]["CorpusSearchHitBody"][];
         };
@@ -8423,6 +8460,35 @@ export interface components {
              */
             reference: string;
         };
+        /** LibrarySearchBody */
+        LibrarySearchBody: {
+            /** Content Version */
+            content_version: string;
+            /** Items */
+            items: components["schemas"]["LibrarySearchHitBody"][];
+        };
+        /** LibrarySearchHitBody */
+        LibrarySearchHitBody: {
+            /** Description */
+            description: string;
+            kind: components["schemas"]["ProjectItemKind"];
+            /** Name */
+            name: string;
+            /** Reference */
+            reference: string;
+            /**
+             * Schema
+             * @description An artifact's content type, such as `markdown`.
+             */
+            schema: string | null;
+            /** Score */
+            score: number;
+            /**
+             * Snippet
+             * @description The body around its first match, matches in `[` `]`.
+             */
+            snippet: string | null;
+        };
         /**
          * LifecycleState
          * @enum {string}
@@ -10960,6 +11026,19 @@ export interface components {
             structural?: number | null;
             /** Total */
             total: number;
+        };
+        /** SearchEngineBody */
+        SearchEngineBody: {
+            /**
+             * Engine
+             * @description `mongodb_search`, or `sqlite_fts5` in light mode.
+             */
+            engine: string;
+            /**
+             * Features
+             * @description What queries may use beyond words, phrases, AND, OR.
+             */
+            features: string[];
         };
         /** SearchHitBody */
         SearchHitBody: {
@@ -20851,6 +20930,76 @@ export interface operations {
             };
         };
     };
+    read_search_engine_api_content_search_engine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchEngineBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_corpus_api_corpora__corpus_id__get: {
         parameters: {
             query?: never;
@@ -21136,95 +21285,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    search_corpus_api_corpora__corpus_id__search_get: {
-        parameters: {
-            query: {
-                /** @description Words; all must occur. */
-                query: string;
-                /** @description Commit ID of the corpus version; the latest if none. */
-                version?: string | null;
-                /** @description Only segments of this type. */
-                segment_type?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                corpus_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CorpusSearchResultBody"];
-                };
-            };
-            /** @description `invalid_identifier` or `invalid_version_reference`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: corpus, version or document. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */
@@ -24422,6 +24482,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ItemUsageBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    search_library_api_projects__project_id__content_library_search_get: {
+        parameters: {
+            query: {
+                /** @description DMW's search syntax, as the corpus search's. */
+                query: string;
+                kinds?: components["schemas"]["ProjectItemKind"][] | null;
+                /** @description Artifact content types. */
+                schemas?: string[] | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrarySearchBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */
@@ -28048,6 +28196,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    search_corpora_api_projects__project_id__search_get: {
+        parameters: {
+            query: {
+                /** @description Words, all required; `"…"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it. */
+                query: string;
+                /** @description Corpus IDs to search at their latest versions; all of the project's corpora if neither this nor `version` names one. */
+                corpus?: string[];
+                /** @description Exact corpus versions (`<corpus>@<commit>`) to search. */
+                version?: string[];
+                /** @description Only segments of this type. */
+                segment_type?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpusSearchResultBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

@@ -47,6 +47,7 @@ from dmw.kernel.config.content import (
     ConflictRuleSettings,
     ContentSettings,
     HostingSettings,
+    SearchEngine,
 )
 from dmw.kernel.config.data import (
     CheckSettings,
@@ -157,6 +158,7 @@ __all__ = [
     "ProjectDefaultSettings",
     "RequestThrottlingSettings",
     "ResearchSpaceSettings",
+    "SearchEngine",
     "SecretPatternSetting",
     "SelfMerge",
     "SelfRegistration",

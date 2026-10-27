@@ -3678,6 +3678,7 @@
       "CorpusSearchHitBody": {
         "additionalProperties": false,
         "properties": {
+          "corpus_version": {"title": "Corpus Version", "type": "string"},
           "document": {"title": "Document", "type": "string"},
           "document_key": {"title": "Document Key", "type": "string"},
           "score": {"title": "Score", "type": "number"},
@@ -3690,21 +3691,26 @@
           },
           "snippet": {"title": "Snippet", "type": "string"}
         },
-        "required": ["document", "segment", "document_key", "snippet", "score"],
+        "required": ["corpus_version", "document", "segment", "document_key", "snippet", "score"],
         "title": "CorpusSearchHitBody",
         "type": "object"
       },
       "CorpusSearchResultBody": {
         "additionalProperties": false,
         "properties": {
-          "corpus_version": {"title": "Corpus Version", "type": "string"},
+          "corpus_versions": {
+            "items": {"type": "string"},
+            "title": "Corpus Versions",
+            "type": "array"
+          },
+          "engine": {"$ref": "#/components/schemas/SearchEngineBody"},
           "hits": {
             "items": {"$ref": "#/components/schemas/CorpusSearchHitBody"},
             "title": "Hits",
             "type": "array"
           }
         },
-        "required": ["corpus_version", "hits"],
+        "required": ["corpus_versions", "engine", "hits"],
         "title": "CorpusSearchResultBody",
         "type": "object"
       },
@@ -8043,6 +8049,49 @@
         "title": "LatestDocumentVersionBody",
         "type": "object"
       },
+      "LibrarySearchBody": {
+        "additionalProperties": false,
+        "properties": {
+          "content_version": {"title": "Content Version", "type": "string"},
+          "items": {
+            "items": {"$ref": "#/components/schemas/LibrarySearchHitBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["content_version", "items"],
+        "title": "LibrarySearchBody",
+        "type": "object"
+      },
+      "LibrarySearchHitBody": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {"title": "Description", "type": "string"},
+          "kind": {"$ref": "#/components/schemas/ProjectItemKind"},
+          "name": {"title": "Name", "type": "string"},
+          "reference": {"title": "Reference", "type": "string"},
+          "schema": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "An artifact's content type, such as `markdown`.",
+            "title": "Schema"
+          },
+          "score": {"title": "Score", "type": "number"},
+          "snippet": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The body around its first match, matches in `[` `]`.",
+            "title": "Snippet"
+          }
+        },
+        "required": ["kind", "reference", "name", "description", "schema", "snippet", "score"],
+        "title": "LibrarySearchHitBody",
+        "type": "object"
+      },
       "LifecycleState": {
         "enum": ["draft", "active", "deprecated", "retired", "withdrawn"],
         "title": "LifecycleState",
@@ -12142,6 +12191,25 @@
         },
         "required": ["total"],
         "title": "ScoresBody",
+        "type": "object"
+      },
+      "SearchEngineBody": {
+        "additionalProperties": false,
+        "properties": {
+          "engine": {
+            "description": "`mongodb_search`, or `sqlite_fts5` in light mode.",
+            "title": "Engine",
+            "type": "string"
+          },
+          "features": {
+            "description": "What queries may use beyond words, phrases, AND, OR.",
+            "items": {"type": "string"},
+            "title": "Features",
+            "type": "array"
+          }
+        },
+        "required": ["engine", "features"],
+        "title": "SearchEngineBody",
         "type": "object"
       },
       "SearchHitBody": {
@@ -23966,6 +24034,68 @@
         "tags": ["reviews"]
       }
     },
+    "/api/content/search-engine": {
+      "get": {
+        "operationId": "read_search_engine_api_content_search_engine_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/SearchEngineBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The installation's search engine, and what its queries may use",
+        "tags": ["project content"]
+      }
+    },
     "/api/corpora/{corpus_id}": {
       "get": {
         "operationId": "read_corpus_api_corpora__corpus_id__get",
@@ -24290,130 +24420,6 @@
         },
         "summary": "Import a JSON Lines file of documents (one {key, text, metadata} per line), optionally with a new segmentation, as one new corpus version",
         "tags": ["corpora"]
-      }
-    },
-    "/api/corpora/{corpus_id}/search": {
-      "get": {
-        "operationId": "search_corpus_api_corpora__corpus_id__search_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "corpus_id",
-            "required": true,
-            "schema": {"title": "Corpus Id", "type": "string"}
-          },
-          {
-            "description": "Words; all must occur.",
-            "in": "query",
-            "name": "query",
-            "required": true,
-            "schema": {
-              "description": "Words; all must occur.",
-              "minLength": 1,
-              "title": "Query",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Commit ID of the corpus version; the latest if none.",
-            "in": "query",
-            "name": "version",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"type": "string"},
-                {"type": "null"}
-              ],
-              "description": "Commit ID of the corpus version; the latest if none.",
-              "title": "Version"
-            }
-          },
-          {
-            "description": "Only segments of this type.",
-            "in": "query",
-            "name": "segment_type",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {"type": "string"},
-                {"type": "null"}
-              ],
-              "description": "Only segments of this type.",
-              "title": "Segment Type"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {"default": 20, "minimum": 1, "title": "Limit", "type": "integer"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/CorpusSearchResultBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: corpus, version or document."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Segments of a corpus version (the latest if none is named) holding every word",
-        "tags": ["project content"]
       }
     },
     "/api/corpora/{corpus_id}/seed-source": {
@@ -27761,6 +27767,140 @@
         },
         "summary": "An item's versions with who or what made each, and the steps, skills and Workflows that read it at a model version (the latest if none is named)",
         "tags": ["project content"]
+      }
+    },
+    "/api/projects/{project_id}/content/library/search": {
+      "get": {
+        "operationId": "search_library_api_projects__project_id__content_library_search_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "DMW's search syntax, as the corpus search's.",
+            "in": "query",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "description": "DMW's search syntax, as the corpus search's.",
+              "minLength": 1,
+              "title": "Query",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kinds",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {"$ref": "#/components/schemas/ProjectItemKind"},
+                  "type": "array"
+                },
+                {"type": "null"}
+              ],
+              "title": "Kinds"
+            }
+          },
+          {
+            "description": "Artifact content types.",
+            "in": "query",
+            "name": "schemas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {"type": "string"},
+                  "type": "array"
+                },
+                {"type": "null"}
+              ],
+              "description": "Artifact content types.",
+              "title": "Schemas"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/LibrarySearchBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Search the library's items in DMW's search syntax, by kind and content type",
+        "tags": ["process authoring"]
       }
     },
     "/api/projects/{project_id}/content/new-project-libraries": {
@@ -31604,6 +31744,140 @@
         },
         "summary": "What waits for the caller: to decide, sent back, own proposals, merged",
         "tags": ["reviews"]
+      }
+    },
+    "/api/projects/{project_id}/search": {
+      "get": {
+        "operationId": "search_corpora_api_projects__project_id__search_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "Words, all required; `\"…\"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it.",
+            "in": "query",
+            "name": "query",
+            "required": true,
+            "schema": {
+              "description": "Words, all required; `\"…\"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it.",
+              "minLength": 1,
+              "title": "Query",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Corpus IDs to search at their latest versions; all of the project's corpora if neither this nor `version` names one.",
+            "in": "query",
+            "name": "corpus",
+            "required": false,
+            "schema": {
+              "description": "Corpus IDs to search at their latest versions; all of the project's corpora if neither this nor `version` names one.",
+              "items": {"type": "string"},
+              "title": "Corpus",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Exact corpus versions (`<corpus>@<commit>`) to search.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "description": "Exact corpus versions (`<corpus>@<commit>`) to search.",
+              "items": {"type": "string"},
+              "title": "Version",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Only segments of this type.",
+            "in": "query",
+            "name": "segment_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only segments of this type.",
+              "title": "Segment Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {"default": 20, "minimum": 1, "title": "Limit", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/CorpusSearchResultBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "DMW's one search over the project's corpora, or the ones named",
+        "tags": ["project content"]
       }
     },
     "/api/projects/{project_id}/settings": {

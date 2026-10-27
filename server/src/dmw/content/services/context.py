@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
-    from dmw.content.search.ports import CorpusSearch
+    from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import CandidateSettings
@@ -64,6 +64,7 @@ class ContentContext:
     check_engine: CheckEngine
     step_catalogue: StepCatalogue
     corpus_search: CorpusSearch
+    corpus_entry_index: CorpusEntryIndex
     maximum_search_query_characters: int
     maximum_listed_items: int
     maximum_edits_per_commit: int

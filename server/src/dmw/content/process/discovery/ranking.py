@@ -41,6 +41,9 @@ class DiscoverableItem:
     details: dict[str, JsonValue]
     content_digest: str
     executable_digest: str | None
+    text: str = ""
+    """The body the library search reads beyond name and description: an artifact's
+    content, a prompt's text."""
 
 
 @dataclass(frozen=True, slots=True)

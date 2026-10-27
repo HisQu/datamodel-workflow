@@ -519,13 +519,65 @@ stay in memory; versions never change.
 
 ### D-16 · Corpus search (M3)
 
-`corpora.search_documents(corpus version, query, segment type, limit)` behind the
-`CorpusSearch` port. MVP adapter: SQLite FTS5, one file per corpus under
-`content.search_index_directory`. A version is indexed on its first search; a document
-blob indexed for one version is reused by every other. Each segment's own text (what no
-child covers) is indexed once, so all text is searchable and a hit names the deepest
-segment holding it. Every word of the query must occur; words are matched as quoted
-strings, never as FTS5 syntax. The index holds nothing that is not in the repositories.
+Amended 2026-10-27 by [ADR-0034](../adr/0034-one-search-mongodb-search-by-default.md) (Proposed).
+`corpus_search.search(corpus versions, query, segment type, limit)` is DMW's one search: every
+caller, over one corpus version, a selection or all of a project's corpora (F20, F31). The
+query is Simeon's v1 syntax, parsed once into a typed query that no engine owns
+(`content/search/query.py`; his parser tests from `legacy/dmw/datamodel-workflow` at
+`7d072dff` are its acceptance cases): words are all required, `"…"` is a phrase, `OR`
+separates alternatives (`AND` binds tighter), and `word~1` or `word~2` is fuzzy. **A document
+matches when an alternative's every term occurs in it, in any segments; a phrase stays within
+one segment** (as v1; this replaces the earlier rule of every word in one segment). With a
+segment type, only segments of that type count. A hit is a document, with the segment where it
+matches most and a snippet with the matches in `[` `]`, found the same way for every engine.
+
+The engine sits behind the `CorpusSearch` port and is an installation setting,
+`content.search_engine`:
+
+- **`mongodb_search`, the default:** MongoDB Search (`$search`), served by `mongot` beside
+  `mongod`, Simeon's mapping (phrase, `text` with `fuzzy.maxEdits`, `compound.must` and
+  `compound.should`). One projection collection holds a record per corpus and document blob
+  (its segments' own texts, by type too, and the versions holding it); one index ranks every
+  corpus together.
+- **`sqlite_fts5`, light mode:** one SQLite FTS5 file per corpus under
+  `content.search_index_directory`, a row per document (and per segment type), without fuzzy
+  words: the API refuses them with `invalid_value`, naming the feature. Several corpora are
+  merged by reciprocal rank (k = 60).
+
+The start commands' `--light` option sets `sqlite_fts5`; nothing else chooses. A version is
+indexed on its first search; a document blob indexed for one version is reused by every other.
+Each segment's own text (what no child covers) is indexed once. User input never reaches an
+engine as its own syntax. The indexes hold nothing that is not in the repositories. Entry
+keys and titles (`CorpusEntryIndex`, for pickers) stay in the SQLite file in both modes.
+
+**Memory: Johannes's override.** The default runs `mongot`, a Java process of about 0.9 GiB.
+That goes against NFR-10 and `rule:native-low-memory`; Johannes chose it for this one
+component: "we use simeons version as default with options to add to the command to get the
+light version instead" ([F31](../decisions-frontend.md#f31--starting-work-opens-the-thread-view-not-a-modal-form),
+[his words](../sources/johannes-intent-2026-10-27-frontend.md#simeons-search-as-the-default-sqlite-as-the-light-mode-f31)).
+Light mode keeps the native path.
+
+#### As built: one search (P6, 2026-10-27)
+
+- `GET /projects/{project}/search?query=&corpus=&version=&segment_type=&limit=` searches the
+  project's corpora (all, the `corpus` IDs at their latest versions, or exact `version`s) and
+  returns the engine with its features; `GET /content/search-engine` names them ahead. The
+  per-corpus `GET /corpora/{corpus}/search` is gone. The agents' `search_corpus` tool reads the
+  Thread's corpus version through the same operation.
+- The library search (F38), `GET /projects/{project}/content/library/search?query=&kinds=&schemas=`,
+  matches process items in the same syntax, in memory with the hit locator (fuzzy words in
+  both modes): artifacts by name, description and content, filtered by content type. The
+  similarity ranking `process_discovery.find`, for reuse and duplicates, is unchanged.
+- Light mode's common-term fix: the rank is taken in the FTS5 table before any join (no
+  `USE TEMP B-TREE FOR ORDER BY`), the version is checked by primary key for the page only,
+  and connections stay open per worker thread (closing the last WAL connection cost more than a
+  search). On the RG bench's 19 common probes, p95 fell from 883 ms to under 100 ms
+  (`.local/p6-search-bench/`).
+- **Later engine changes are Simeon's.** Johannes: "We can later switch the search out but i
+  want to let simeon handle it he is the expert"
+  ([his words](../sources/johannes-intent-2026-10-27-frontend.md#simeons-search-as-the-default-sqlite-as-the-light-mode-f31)).
+  The engines carry the decision and no more; tuning, prefix syntax, highlighting by the engine
+  and vector search wait for him.
 
 ### D-17 · Edits based on a version, and triple patches (M3)
 
@@ -637,7 +689,7 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `process_items.resolve_item` | `CollectionVersionRef`, `ItemSelector`, kind | `VersionRef` | not found | yes |
 | `process_items.list_workflows` | model version, optional text filter | `WorkflowListing` | not found | yes |
 | `ontology.search_terms` · `terms` · `slice` | model version, query or IRIs and depth, optional modules | `TermSearchResult`, `OntologyTermListing`, `OntologySlice` (each names the version and modules read) | not found, `invalid_value` | yes |
-| `corpora.search_documents` | corpus version, query, optional segment type, limit | `CorpusSearchResult` (hits with document, segment, key, snippet, score) | not found, `invalid_value` | yes |
+| `corpus_search.search` · `engine` | corpus versions, query, optional segment type, limit | `CorpusSearchResult` (the versions; hits with corpus version, document, segment, key, snippet, score) · the engine and its features | not found, `invalid_value`, `dependency_unavailable` (`mongot`) | yes |
 | `project_change_sets.run_conflict_check` · `displayed_head` | change set | `ConflictCheckRun` for its head; the head it shows | not found | no (a new run) · yes |
 | `process_items.reference_for` | project, item ID, process content | the `VersionRef` it will have | as saving it | yes |
 | `reviews.*`, `discussions.*` | see [reviews.md](reviews.md#provided-interface) | | | |
@@ -662,7 +714,7 @@ HTTP (`dmw.api.routes.content`), all behind module A's session.
 | `GET /content/change-sets/{id}` (record, head, diff, latest check run for the head) | `read_project` |
 | `POST /content/change-sets/{id}/commits` · `/resubmit` · `/reopen` · `/checks` | `propose_change` |
 | review, decisions (approve, request changes, scrap), merge, conflict checks, comments and issues | see [reviews.md](reviews.md#provided-interface); deciding needs `review_change` on a touched item, and a merge needs every touched item's curator (R-2) |
-| `GET /corpora/{corpus}/search?query=&version=&segment_type=&limit=` | `read_project` in the corpus's project |
+| `GET /projects/{project}/search?query=&corpus=&version=&segment_type=&limit=` (D-16) · `GET /content/search-engine` | `read_project` · a session |
 | `GET /projects/{project}/content/workflows?version=&query=` (the library) | `read_project` |
 | `GET /projects/{project}/content/ontology/terms?version=&module=` (every term card and the modules read) · `…/ontology/search?query=&version=` · `…/ontology/term?iri=&version=` (one term: labels and definitions as stored with their modules, children, restrictions, its Turtle, and the items that use it, read as the conflict check reads connected items) | `read_project` |
 
@@ -684,7 +736,8 @@ the conflict branch of `item_merge.py`).
 | `RdfSyntax` | pyoxigraph adapter (here) | parse Turtle into DMW's term types with its prefixes; canonicalise one blank-node component (RDFC-1.0). |
 | `CheckEngine` | module D, through the kernel's check contract, injected at composition | run one `CheckRequest`, return one `CheckReport`. |
 | `StepCatalogue` | module C, injected at composition (D-14) | a tool by name and what it submits; selector versions; compaction parameter problems. |
-| `CorpusSearch` | SQLite FTS5 adapter (here, D-16) | search one corpus version, indexing it on first use. |
+| `CorpusSearch` | MongoDB Search (default) or SQLite FTS5 (light) adapter (here, D-16) | search corpus versions with the typed query, indexing each on first use. |
+| `CorpusEntryIndex` | SQLite adapter (here, D-16) | entry keys and titles of a version, for pickers. |
 | Identity and permission | module A, through the API | B receives the acting `UserId`; it never checks permissions itself. |
 
 ## Invariants
@@ -755,7 +808,9 @@ Section `content` in `configuration_defaults.toml`:
 | `maximum_edits_per_commit` | 200 | ≥ 1 |
 | `maximum_listed_diff_triples` | 1000 | ≥ 1; per item and side |
 | `maximum_prompt_characters` · `maximum_labels_per_list` · `maximum_workflow_steps` | 200000 · 2000 · 100 | ≥ 1 (workflows.md) |
+| `search_engine` | `mongodb_search` | `mongodb_search` or `sqlite_fts5` (light mode; `--light`) (D-16) |
 | `search_index_directory` | `data/search-indexes` | a writable directory (D-16) |
+| `search_ready_timeout_seconds` | 120 | ≥ 1; longest wait for `mongot` to see a new version |
 | `maximum_search_query_characters` | 500 | ≥ 1 |
 
 Review, discussion and conflict check settings: [reviews.md](reviews.md#configuration).
@@ -791,7 +846,7 @@ and blank-node relabelling give the same blob and no diff; real changes are repo
 precisely. M3: the W-8 definitions round-trip and resend without a commit; wrong-kind
 pins, placeholder mismatches, unknown selector versions and mistyped bindings are refused
 together; stale `based_on` is a conflict; a patch changes exactly its triples; term search
-and slices; corpus search per version, without FTS5 syntax. With MongoDB
+and slices; the one search syntax with Simeon's parser cases, and corpus search on both engines (document-level AND, phrases in one segment, versions, several corpora, fuzzy only on MongoDB Search; the MongoDB Search cases need `mongot` beside the test MongoDB). With MongoDB
 (`DMW_TEST_MONGO_URL`, databases `test_content_*`, `test_m2_*`, `test_m3a_*` and
 `test_m5_*`): records, the change-set and review routes' state transitions and permission
 denials, search permissions. M5's tests: [reviews.md](reviews.md#testing).
