@@ -118,8 +118,10 @@ converter shipped to every project.
 - **It is read-only for people** (Johannes, 2026-10-27). Its content changes only through
   software releases, which are reviewed upstream in the DMW repository. People, its
   members and account administrators alike, may read it and clone its repository; they
-  may not propose, review, comment, keep memories or manage its members or rules there.
-  The installation alone writes it, through D1's load.
+  may not propose, review, comment, keep project memories, or manage its members, invitations
+  or rules there. The installation alone writes it, through D1's load. Open: a memory a
+  person kept there before adoption stays theirs to edit; the memories module would need a
+  write right to close that.
 - **Later, it is where the process vocabulary and the library are managed,** through DMW's own
   Threads, reviews and releases (ADR-0029).
 - **Built now:** the project and its ownership.

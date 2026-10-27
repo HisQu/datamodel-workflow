@@ -12,7 +12,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import (
+    AccountRole,
     InstallationSettingName,
+    InvitationTerms,
+    InvitedMembership,
     MergeRule,
     PermissionChange,
     ProjectRole,
@@ -26,6 +29,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from tests.accounts.signup_support import signup_accounts
 from tests.accounts.support import (
     create_project,
+    email,
     invite_and_accept,
     principal_of,
     set_up_administrator,
@@ -234,6 +238,17 @@ async def test_only_releases_change_the_installations_core(
         for action in (Action.PROPOSE_CHANGE, Action.MANAGE_MEMBERS, Action.COMMENT):
             assert not await accounts.access.can(admin, action, core)
         assert await accounts.access.can(installation, Action.PROPOSE_CHANGE, core)
+        # Not even an administrator's invitation brings a member into it.
+        with pytest.raises(DmwError) as invited:
+            await accounts.invitations.invite(
+                admin,
+                InvitationTerms(
+                    email=email("ivo.new"),
+                    account_role=AccountRole.ADMINISTRATOR,
+                    membership=InvitedMembership(core.project_id, ProjectRole.READER),
+                ),
+            )
+        assert invited.value.code is ErrorCode.PERMISSION_DENIED
 
         rules = accounts.project_settings
         assert not await rules.executable_items_need_second_reviewer(
