@@ -143,7 +143,11 @@ Option A.
 - **Built provisionally, awaiting acceptance:** the vocabulary classes, the type hierarchy and
   fit rule, the declaration format and the mapping of the stored short names. The D6 shapes, the
   `graph: process` header for ontology modules (ADR-0029), and type references in the tool and
-  slot formats follow after acceptance.
+  slot formats follow after acceptance. Two known gaps follow with them: a port writes its
+  cardinality once, so a port whose alternatives differ in cardinality or facets needs one node
+  per alternative; and an item input of a project subtype is filled by a version at hand, not
+  yet by a version reference typed into a form, which needs the service to read the version's
+  classes.
 
 ## Questions for Johannes
 
