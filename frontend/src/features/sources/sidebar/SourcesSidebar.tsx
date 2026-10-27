@@ -1,5 +1,5 @@
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useMatch, useNavigate } from "react-router";
 import type { CorpusSummary } from "../../../api/content/corporaApi";
@@ -86,15 +86,23 @@ interface CorpusDocumentsProps {
   navigationSlot: HTMLElement | null;
 }
 
-/** One corpus's documents; using them makes it the corpus worked in. */
+/**
+ * One corpus's documents; using them, or opening one of them by any way (a search hit, a
+ * reference, a link), makes it the corpus worked in, so the top buttons browse it (F41).
+ */
 function CorpusDocuments({ corpus, navigationSlot }: CorpusDocumentsProps) {
   const { t } = useTranslation();
-  const { selectCorpus } = useCorpusSelection();
+  const { selectedCorpus, selectCorpus } = useCorpusSelection();
   const documentMatch = useMatch(ROUTE_PATTERNS.sourceDocument);
   const selectedDocumentId = parseDocumentAddress(documentMatch?.params.documentAddress)?.documentId ?? null;
   const list = useDocumentList(corpus.latestVersion);
   const navigation = useDocumentNavigation(corpus.latestVersion, list.totalDocumentCount, list.documents, selectedDocumentId);
   const listAvailable = list.firstPage.status === "loaded";
+  const holdsOpenDocument = selectedDocumentId !== null && list.documents.some((document) => document.ref.documentId === selectedDocumentId);
+  const workedIn = selectedCorpus?.corpusId === corpus.corpusId;
+  useEffect(() => {
+    if (holdsOpenDocument && !workedIn) selectCorpus(corpus.corpusId);
+  }, [holdsOpenDocument, workedIn, corpus.corpusId, selectCorpus]);
 
   return (
     <section className="space-y-4" aria-label={corpus.name} onClickCapture={() => { selectCorpus(corpus.corpusId); }}>

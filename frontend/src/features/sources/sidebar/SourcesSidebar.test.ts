@@ -42,8 +42,8 @@ function PathProbe() {
   return null;
 }
 
-async function render() {
-  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(CorpusSelectionProvider, null, createElement(SourcesSidebar), createElement(PathProbe)))); await Promise.resolve(); });
+async function render(start = "/documents") {
+  await act(async () => { root.render(createElement(MemoryRouter, { initialEntries: [start] }, createElement(CorpusSelectionProvider, null, createElement(SourcesSidebar), createElement(PathProbe)))); await Promise.resolve(); });
   await act(async () => { await Promise.resolve(); });
 }
 const loadedCorpora = () => vi.mocked(sourcesApi.listSourceDocuments).mock.calls.map(([query]) => query.corpusVersion.collectionId);
@@ -88,6 +88,16 @@ describe("Documents sidebar with several corpora", () => {
     expect(randomButtons).toHaveLength(1);
     expect(sidebar?.firstElementChild?.contains(randomButtons[0] ?? null)).toBe(true);
     expect(loadedCorpora().filter((corpus) => corpus === "plays")).toHaveLength(1);
+  });
+
+  // Spec: F41 with Sol round 1 S1: the open document's corpus is the one browsed, however it was opened.
+  it("browses the open document's corpus, not the one remembered", async () => {
+    window.localStorage.setItem("dmw.selectedCorpus.project", "letters");
+    await render("/documents/plays-1@d1");
+    await act(async () => { await Promise.resolve(); });
+    const random = [...host.querySelectorAll("button")].find((button) => button.textContent === "Random");
+    await act(async () => { random?.click(); await Promise.resolve(); });
+    expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[0]).toEqual({ collectionId: "plays", commit: "v1" });
   });
 
   // Spec: F20 with WA-10's split view, whose panes are separate windows sharing one stored choice.
