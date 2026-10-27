@@ -56,7 +56,7 @@ describe("thread display status", () => {
   });
 
   it("shows a waiting human step before a failure", () => {
-    expect(threadDisplayStatus({ ...IDLE_LIVE, openHumanStepEntry: 7, lastTurnFailed: true })).toBe("waitingForHuman");
+    expect(threadDisplayStatus({ ...IDLE_LIVE, openHumanStepEntry: 7, lastTurnFailed: true })).toBe("input");
     expect(threadDisplayStatus({ ...IDLE_LIVE, lastTurnFailed: true })).toBe("failed");
     expect(threadDisplayStatus({ ...IDLE_LIVE, state: "saved", stepFailed: true })).toBe("failed");
   });
@@ -93,7 +93,7 @@ describe("thread display status", () => {
     };
     expect(threadDisplayStatus(listedStatusFacts(listed))).toBe("working");
     expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: { turnId: "turn-1", state: "failed" } }))).toBe("failed");
-    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: null, openHumanStepEntry: 6 }))).toBe("waitingForHuman");
+    expect(threadDisplayStatus(listedStatusFacts({ ...listed, openTurn: null, openHumanStepEntry: 6 }))).toBe("input");
   });
 });
 

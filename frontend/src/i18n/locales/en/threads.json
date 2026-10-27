@@ -111,7 +111,7 @@
       "needsInput": "Needs input",
       "ready": "Ready",
       "running": "Running",
-      "waitingForYou": "Waiting for you"
+      "waitingForYou": "Input"
     },
     "swap": "Swap for another step…",
     "tryAgain": "Try again",
@@ -544,6 +544,7 @@
       "explanation": "The last turn or a step failed. Open the Thread to see why.",
       "label": "Failed"
     },
+    "input": {"explanation": "A person step waits for an answer from a participant.", "label": "Input"},
     "live": {
       "explanation": "The host's connector is online; the agent can answer.",
       "label": "Live"
@@ -551,10 +552,6 @@
     "saved": {
       "explanation": "No connector runs this Thread now. Only the host can write; others can fork it.",
       "label": "Saved"
-    },
-    "waitingForHuman": {
-      "explanation": "A human step waits for an answer from a participant.",
-      "label": "Waiting for you"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
   },
