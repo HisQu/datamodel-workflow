@@ -81,19 +81,18 @@ def test_an_item_of_a_kind_is_given_by_a_change_set_that_may_hold_it() -> None:
 
 def test_values_come_from_the_most_specific_source_and_reasons_are_codes() -> None:
     inputs = (PASSAGES, LIMIT)
-    stepped = readiness(inputs, (DOCUMENT,), {}, {"match.limit": 5})
+    stepped = readiness(inputs, (DOCUMENT,), {}, {"match.limit": 5}, {})
     assert [(item.source, item.value) for item in stepped.inputs] == [
         (ValueSource.CONTEXT, None),
         (ValueSource.STEP_DEFAULT, 5),
     ]
     assert stepped.ready
 
-    with_workflow_default = (PASSAGES, LIMIT.model_copy(update={"default": 7}))
-    run = readiness(with_workflow_default, (DOCUMENT,), {"limit": 9}, {"match.limit": 5})
+    run = readiness(inputs, (DOCUMENT,), {"limit": 9}, {"match.limit": 5}, {"match.limit": 7})
     assert [item.source for item in run.inputs] == [ValueSource.CONTEXT, ValueSource.RUN_VALUE]
     assert run.inputs[1].default == 7
 
-    blocked = readiness(inputs, (), {"limit": "many", "other": 1}, {})
+    blocked = readiness(inputs, (), {"limit": "many", "other": 1}, {}, {})
     assert [(reason.code, reason.input) for reason in blocked.reasons] == [
         (DisabledCode.UNKNOWN_INPUT, "other"),
         (DisabledCode.MISSING_CONTEXT, "subject"),

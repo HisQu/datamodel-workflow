@@ -12,8 +12,8 @@ conservatively from its flattened steps, never from unconnected graph ports (R-2
   required from the start; its destination is the first step that reads it. Where steps
   read the subject differently, the Workflow takes the kinds all of them take, and the
   first segment type one of them names.
-- **Sub-workflows' inputs.** The stored inputs of each nested Workflow, with their
-  defaults, their destinations read below its flat key.
+- **Sub-workflows' inputs.** The stored inputs of each nested Workflow, their
+  destinations read below its flat key, without their defaults.
 - **Required inputs nothing fills.** A required slot no binding wires, and a required tool
   parameter with no value or default. A valid Workflow binds every required slot (W-7,
   invariant 4), so these show only where that does not hold.
@@ -123,8 +123,9 @@ def _sub_workflow_inputs(
     flat: FlatWorkflow, read: DefinitionReader
 ) -> list[WorkflowInputDeclaration]:
     """The stored inputs of each sub-workflow, with destinations below its flat key, so a
-    Workflow that nests one takes what it declares, with its defaults (D4). For one
-    destination, the outermost sub-workflow's input is kept."""
+    Workflow that nests one takes what it declares. For one destination, the outermost
+    sub-workflow's input is kept. Defaults are left out: which one applies is
+    `fitting.workflow_defaults_at`'s answer, for `prepare` and a run alike."""
     found: dict[str, WorkflowInputDeclaration] = {}
     for key, reference in sorted(flat.sub_workflows.items(), key=lambda item: item[0].count(".")):
         workflow = read(reference)
@@ -132,9 +133,8 @@ def _sub_workflow_inputs(
             continue
         for declaration in workflow.declared_inputs or ():
             destination = f"{key}{DESTINATION_SEPARATOR}{declaration.destination}"
-            found.setdefault(
-                destination, declaration.model_copy(update={"destination": destination})
-            )
+            exposed = {"destination": destination, "default": None}
+            found.setdefault(destination, declaration.model_copy(update=exposed))
     return list(found.values())
 
 

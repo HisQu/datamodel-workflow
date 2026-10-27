@@ -7,15 +7,20 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, cast
 
-from dmw.content.process.declarations.fitting import readiness
+from dmw.content.process.declarations.fitting import (
+    readiness,
+    workflow_defaults_by_destination,
+)
 from dmw.content.process.declarations.workflow_declarations import workflow_declarations
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.public.process import (
     AgentStepDefinition,
     DisabledCode,
+    SubWorkflowUse,
     ValueSource,
     WorkflowContent,
     WorkflowInputDeclaration,
+    WorkflowRole,
     step_declarations,
     step_values,
     workflow_defaults_at,
@@ -203,17 +208,64 @@ def test_a_sub_workflows_default_reaches_its_step_when_nested() -> None:
         assert dict(workflow_defaults_at(flat, key, read)) == {"feedback": "Child default"}
 
 
-def test_prepare_and_a_run_give_a_nested_childs_default_alike() -> None:
-    contents, parent_ref = _nested_child()
+def test_prepare_and_a_run_give_a_twice_nested_childs_default_alike() -> None:
+    """Root → middle → child: the child gives `feedback` a default; the middle exposes
+    that destination as required, with no default of its own."""
+    contents, nesting_ref = _nested_child()
+    child_ref = next(
+        ref
+        for ref, item in contents.items()
+        if isinstance(item, WorkflowContent) and ref != nesting_ref
+    )
+    nesting = cast("WorkflowContent", contents[nesting_ref])
+    exposed = {
+        "name": "feedback",
+        "kinds": ["text"],
+        "required": True,
+        "label": "Feedback",
+        "description": "",
+        "destination": "inner.propose.feedback",
+    }
+    middle = nesting.model_copy(
+        update={
+            "steps": (
+                SubWorkflowUse(key="inner", workflow=str(child_ref), role=WorkflowRole.MAIN),
+            ),
+            "declared_inputs": (WorkflowInputDeclaration.model_validate(exposed),),
+        }
+    )
+    middle_ref = VersionRef(item_id=ItemId.generate(), version=GitObjectId("f" * 40))
+    root_ref = VersionRef(item_id=ItemId.generate(), version=GitObjectId("a" * 40))
+    root = nesting.model_copy(
+        update={
+            "steps": (
+                SubWorkflowUse(key="middle", workflow=str(middle_ref), role=WorkflowRole.MAIN),
+            )
+        }
+    )
+    contents |= {middle_ref: middle, root_ref: root}
     read = cast("DefinitionReader", contents.get)
-    flat = flatten_workflow(parent_ref, read, maximum_depth=3)
+    flat = flatten_workflow(root_ref, read, maximum_depth=4)
+    key = "middle.inner.propose"
     steps = {step.key: step_declarations(step.definition, None) for step in flat.steps}
-    parent = cast("WorkflowContent", contents[parent_ref])
-    inputs = workflow_declarations(parent, flat, steps, read).inputs
-    (feedback,) = [item for item in inputs if item.destination == "nested.propose.feedback"]
-    prepared = readiness((feedback,), (), {}, {})
-    assert [(item.source, item.value) for item in prepared.inputs] == [
-        (ValueSource.WORKFLOW_DEFAULT, "Child default")
-    ]
-    run = workflow_defaults_at(flat, "nested.propose", read)
-    assert run[feedback.destination_input] == prepared.inputs[0].value
+    inputs = workflow_declarations(root, flat, steps, read).inputs
+    (feedback,) = [item for item in inputs if item.destination == f"{key}.feedback"]
+
+    prepared = readiness((feedback,), (), {}, {}, workflow_defaults_by_destination(flat, read))
+    (step,) = [item for item in flat.steps if item.key == key]
+    run = step_values(
+        step.definition,
+        steps[key].inputs,
+        {},
+        filled_otherwise=frozenset({"annotations"}),
+        workflow_defaults=workflow_defaults_at(flat, key, read),
+    )
+    assert prepared.ready
+    assert (prepared.inputs[0].source, prepared.inputs[0].value) == (
+        ValueSource.WORKFLOW_DEFAULT,
+        "Child default",
+    )
+    assert (run.sources["feedback"], run.values["feedback"]) == (
+        prepared.inputs[0].source,
+        prepared.inputs[0].value,
+    )

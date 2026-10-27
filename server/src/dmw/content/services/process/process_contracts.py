@@ -239,7 +239,13 @@ def _prepared(entry: WorkflowListingEntry, intent: PrepareIntent) -> PreparedWor
         for declaration in declarations.inputs
         if declaration.default is not None
     }
-    prepared = readiness(entry.declarations.inputs, intent.available, intent.values, step_defaults)
+    prepared = readiness(
+        entry.declarations.inputs,
+        intent.available,
+        intent.values,
+        step_defaults,
+        entry.workflow_defaults,
+    )
     if not entry.declarations.resolved:
         prepared = Readiness(inputs=prepared.inputs, reasons=(unresolved(), *prepared.reasons))
     return PreparedWorkflow(

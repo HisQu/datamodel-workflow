@@ -22,6 +22,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.corpus.source_scopes import SegmentType
+from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import (
     InputTarget,
     input_target,
@@ -207,9 +208,11 @@ def readiness(
     available: tuple[AvailableKind, ...],
     values: Mapping[str, JsonValue],
     step_defaults: Mapping[str, JsonValue],
+    workflow_defaults: Mapping[str, JsonValue],
 ) -> Readiness:
-    """Each input's value and its source, and why Run is disabled. `step_defaults`, the
-    default of each destination (`<flat step key>.<input>`) that has one."""
+    """Each input's value and its source, and why Run is disabled. `step_defaults` and
+    `workflow_defaults`: the step's and the Workflows' default of each destination
+    (`<flat step key>.<input>`) that has one, the latter from `workflow_defaults_by_destination`."""
     prepared: list[PreparedInput] = []
     reasons = [
         DisabledReason(code=DisabledCode.UNKNOWN_INPUT, input=name, kinds=())
@@ -217,11 +220,10 @@ def readiness(
         if name not in {item.name for item in inputs}
     ]
     for declaration in inputs:
-        source, value = _value_of(declaration, available, values, step_defaults)
-        default = (
-            declaration.default
-            if declaration.default is not None
-            else step_defaults.get(declaration.destination)
+        source, value = _value_of(declaration, available, values, step_defaults, workflow_defaults)
+        _, default = _default_of(
+            workflow_defaults.get(declaration.destination),
+            step_defaults.get(declaration.destination),
         )
         prepared.append(
             PreparedInput(declaration=declaration, source=source, value=value, default=default)
@@ -247,12 +249,14 @@ def _value_of(
     available: tuple[AvailableKind, ...],
     values: Mapping[str, JsonValue],
     step_defaults: Mapping[str, JsonValue],
+    workflow_defaults: Mapping[str, JsonValue],
 ) -> tuple[ValueSource, JsonValue]:
     if declaration.name in values:
         return ValueSource.RUN_VALUE, values[declaration.name]
     if filled(available, declaration):
         return ValueSource.CONTEXT, None
-    return _default_of(declaration.default, step_defaults.get(declaration.destination))
+    destination = declaration.destination
+    return _default_of(workflow_defaults.get(destination), step_defaults.get(destination))
 
 
 def _default_of(
@@ -286,6 +290,8 @@ class StepValues:
     """Each slot a value fills: this run's value, else the Workflow's default, else the
     step's default; a slot an entry or the wiring fills, or with none of these, is left
     out."""
+    sources: Mapping[str, ValueSource]
+    """Where each of `values` came from."""
     problems: tuple[DisabledReason, ...]
 
 
@@ -313,6 +319,7 @@ def step_values(
         elif name not in takes_values:
             problems.append(_reason(DisabledCode.NOT_A_VALUE_INPUT, declaration))
     resolved: dict[str, JsonValue] = {}
+    sources: dict[str, ValueSource] = {}
     for declaration in inputs:
         name = declaration.name
         if input_target(definition, declaration) is not InputTarget.SLOT:
@@ -327,9 +334,14 @@ def step_values(
             if not value_fits(declaration, value):
                 problems.append(_reason(DisabledCode.INVALID_VALUE, declaration, source))
             resolved[name] = value
+            sources[name] = source
         elif source is ValueSource.MISSING and declaration.required:
             problems.append(_reason(DisabledCode.MISSING_INPUT, declaration))
-    return StepValues(values=MappingProxyType(resolved), problems=tuple(problems))
+    return StepValues(
+        values=MappingProxyType(resolved),
+        sources=MappingProxyType(sources),
+        problems=tuple(problems),
+    )
 
 
 def workflow_defaults_at(
@@ -358,6 +370,20 @@ def workflow_defaults_at(
             ):
                 defaults[declaration.destination_input] = declaration.default
     return MappingProxyType(defaults)
+
+
+def workflow_defaults_by_destination(
+    flat: FlatWorkflow, read: DefinitionReader
+) -> Mapping[str, JsonValue]:
+    """`workflow_defaults_at` for every flat step, by destination (`<flat key>.<input>`):
+    what `prepare` takes as the Workflow default, as a run does."""
+    return MappingProxyType(
+        {
+            f"{step.key}{DESTINATION_SEPARATOR}{name}": default
+            for step in flat.steps
+            for name, default in workflow_defaults_at(flat, step.key, read).items()
+        }
+    )
 
 
 def value_fits(declaration: InputDeclaration, value: JsonValue) -> bool:
