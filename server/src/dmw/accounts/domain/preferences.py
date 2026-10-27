@@ -22,9 +22,20 @@ class WorkflowGraphDensity(StrEnum):
     """Also what the step does; every input starts expanded."""
 
 
+class WorkflowGraphLayout(StrEnum):
+    """Which way the Workflow graph runs (frontend decision F59)."""
+
+    HORIZONTAL = "horizontal"
+    """The main line left to right, its inputs in a band above it."""
+    VERTICAL = "vertical"
+    """The main line top to bottom on the left, its inputs to the side: for phones and the
+    split view."""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserPreferences:
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
+    workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -32,3 +43,4 @@ class UserPreferencesChange:
     """The settings to change; `None` leaves a setting as it is."""
 
     workflow_graph_density: WorkflowGraphDensity | None = None
+    workflow_graph_layout: WorkflowGraphLayout | None = None

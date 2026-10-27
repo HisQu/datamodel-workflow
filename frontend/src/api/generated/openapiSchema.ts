@@ -14489,6 +14489,7 @@ export interface components {
         /** UserPreferencesBody */
         UserPreferencesBody: {
             workflow_graph_density: components["schemas"]["WorkflowGraphDensity"];
+            workflow_graph_layout: components["schemas"]["WorkflowGraphLayout"];
         };
         /**
          * UserPreferencesChangeBody
@@ -14496,6 +14497,7 @@ export interface components {
          */
         UserPreferencesChangeBody: {
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;
+            workflow_graph_layout?: components["schemas"]["WorkflowGraphLayout"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -14706,6 +14708,12 @@ export interface components {
          * @enum {string}
          */
         WorkflowGraphDensity: "compact" | "standard" | "detailed";
+        /**
+         * WorkflowGraphLayout
+         * @description Which way the Workflow graph runs (frontend decision F59).
+         * @enum {string}
+         */
+        WorkflowGraphLayout: "horizontal" | "vertical";
         /** WorkflowInputDeclaration */
         WorkflowInputDeclaration: {
             default?: components["schemas"]["JsonValue"];

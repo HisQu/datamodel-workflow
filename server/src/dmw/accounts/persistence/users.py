@@ -17,6 +17,7 @@ from dmw.accounts.domain.preferences import (
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
+    WorkflowGraphLayout,
 )
 from dmw.accounts.domain.users import (
     INITIAL_CREDENTIAL_GENERATION,
@@ -56,9 +57,13 @@ class _PreferencesDocument(StoredDocument):
     """The user's own view settings; each one added later reads as its default."""
 
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
+    workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
 
     def domain(self) -> UserPreferences:
-        return UserPreferences(workflow_graph_density=self.workflow_graph_density)
+        return UserPreferences(
+            workflow_graph_density=self.workflow_graph_density,
+            workflow_graph_layout=self.workflow_graph_layout,
+        )
 
 
 class _ConnectorSetupGuideDocument(StoredDocument):
@@ -348,6 +353,8 @@ class UserRepository:
         fields: dict[str, object] = {}
         if change.workflow_graph_density is not None:
             fields["preferences.workflow_graph_density"] = change.workflow_graph_density.value
+        if change.workflow_graph_layout is not None:
+            fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
         if not fields:
             return await self.preferences_of(user_id)
         document = await self._collection.find_one_and_update(

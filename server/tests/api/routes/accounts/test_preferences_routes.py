@@ -35,18 +35,20 @@ def test_each_user_reads_and_changes_only_their_own_settings(tmp_path: Path) -> 
         verify_and_approve(client, MEMBER_EMAIL, _bearer(administrator))
         member = _log_in_with_bearer(client, MEMBER_EMAIL)
 
-        assert client.get(PATH, headers=_bearer(member)).json() == {
-            "workflow_graph_density": "standard"
-        }
+        defaults = {"workflow_graph_density": "standard", "workflow_graph_layout": "horizontal"}
+        assert client.get(PATH, headers=_bearer(member)).json() == defaults
         changed = client.patch(
-            PATH, headers=_bearer(member), json={"workflow_graph_density": "compact"}
+            PATH,
+            headers=_bearer(member),
+            json={"workflow_graph_density": "compact", "workflow_graph_layout": "vertical"},
         )
         assert changed.status_code == 200, changed.text
-        assert changed.json() == {"workflow_graph_density": "compact"}
-        assert client.get(PATH, headers=_bearer(member)).json() == changed.json()
-        assert client.get(PATH, headers=_bearer(administrator)).json() == {
-            "workflow_graph_density": "standard"
+        assert changed.json() == {
+            "workflow_graph_density": "compact",
+            "workflow_graph_layout": "vertical",
         }
+        assert client.get(PATH, headers=_bearer(member)).json() == changed.json()
+        assert client.get(PATH, headers=_bearer(administrator)).json() == defaults
         # A setting left out stays as it is.
         assert client.patch(PATH, headers=_bearer(member), json={}).json() == changed.json()
 
@@ -62,7 +64,8 @@ def test_unknown_settings_and_values_are_refused(tmp_path: Path) -> None:
         unknown_setting = client.patch(PATH, headers=_bearer(token), json={"theme": "dark"})
         assert unknown_setting.status_code == 422
         assert client.get(PATH, headers=_bearer(token)).json() == {
-            "workflow_graph_density": "standard"
+            "workflow_graph_density": "standard",
+            "workflow_graph_layout": "horizontal",
         }
 
 

@@ -5,7 +5,12 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 
 from fastapi import APIRouter
 
-from dmw.accounts import UserPreferences, UserPreferencesChange, WorkflowGraphDensity
+from dmw.accounts import (
+    UserPreferences,
+    UserPreferencesChange,
+    WorkflowGraphDensity,
+    WorkflowGraphLayout,
+)
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
     Accounts,
@@ -19,16 +24,21 @@ preferences_router = APIRouter(prefix="/accounts/users/me/preferences", tags=["a
 
 class UserPreferencesBody(ResponseBody):
     workflow_graph_density: WorkflowGraphDensity
+    workflow_graph_layout: WorkflowGraphLayout
 
     @classmethod
     def of(cls, preferences: UserPreferences) -> "UserPreferencesBody":
-        return cls(workflow_graph_density=preferences.workflow_graph_density)
+        return cls(
+            workflow_graph_density=preferences.workflow_graph_density,
+            workflow_graph_layout=preferences.workflow_graph_layout,
+        )
 
 
 class UserPreferencesChangeBody(RequestBody):
     """The settings to change; a setting left out stays as it is."""
 
     workflow_graph_density: WorkflowGraphDensity | None = None
+    workflow_graph_layout: WorkflowGraphLayout | None = None
 
 
 @preferences_router.get("", summary="Your view settings", responses=AUTHENTICATED_ROUTE_RESPONSES)
@@ -42,5 +52,8 @@ async def read_preferences(principal: CurrentPrincipal, accounts: Accounts) -> U
 async def change_preferences(
     body: UserPreferencesChangeBody, principal: CurrentPrincipal, accounts: Accounts
 ) -> UserPreferencesBody:
-    change = UserPreferencesChange(workflow_graph_density=body.workflow_graph_density)
+    change = UserPreferencesChange(
+        workflow_graph_density=body.workflow_graph_density,
+        workflow_graph_layout=body.workflow_graph_layout,
+    )
     return UserPreferencesBody.of(await accounts.preferences.change(principal, change))

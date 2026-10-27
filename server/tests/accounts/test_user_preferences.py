@@ -6,7 +6,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dmw.accounts import UserPreferences, UserPreferencesChange, WorkflowGraphDensity
+from dmw.accounts import (
+    UserPreferences,
+    UserPreferencesChange,
+    WorkflowGraphDensity,
+    WorkflowGraphLayout,
+)
 from dmw.accounts.persistence.users import USERS_COLLECTION_NAME
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import invite_and_accept, principal_of, set_up_administrator
@@ -22,6 +27,7 @@ async def test_a_new_account_reads_the_defaults(accounts: AccountsModule) -> Non
     administrator = await set_up_administrator(accounts)
     assert await accounts.preferences.read(principal_of(administrator)) == UserPreferences()
     assert UserPreferences().workflow_graph_density is WorkflowGraphDensity.STANDARD
+    assert UserPreferences().workflow_graph_layout is WorkflowGraphLayout.HORIZONTAL
 
 
 async def test_a_change_is_kept_and_touches_only_its_own_account(accounts: AccountsModule) -> None:
@@ -41,6 +47,19 @@ async def test_an_empty_change_leaves_the_settings_as_they_are(accounts: Account
     await accounts.preferences.change(principal, detailed)
     unchanged = await accounts.preferences.change(principal, UserPreferencesChange())
     assert unchanged.workflow_graph_density is WorkflowGraphDensity.DETAILED
+
+
+async def test_changing_one_setting_keeps_the_others(accounts: AccountsModule) -> None:
+    administrator = await set_up_administrator(accounts)
+    principal = principal_of(administrator)
+    compact = UserPreferencesChange(workflow_graph_density=WorkflowGraphDensity.COMPACT)
+    await accounts.preferences.change(principal, compact)
+    vertical = UserPreferencesChange(workflow_graph_layout=WorkflowGraphLayout.VERTICAL)
+    changed = await accounts.preferences.change(principal, vertical)
+    assert changed == UserPreferences(
+        workflow_graph_density=WorkflowGraphDensity.COMPACT,
+        workflow_graph_layout=WorkflowGraphLayout.VERTICAL,
+    )
 
 
 async def test_an_account_stored_before_the_settings_existed_reads_the_defaults(

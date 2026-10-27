@@ -17550,9 +17550,10 @@
       "UserPreferencesBody": {
         "additionalProperties": false,
         "properties": {
-          "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"}
+          "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"},
+          "workflow_graph_layout": {"$ref": "#/components/schemas/WorkflowGraphLayout"}
         },
-        "required": ["workflow_graph_density"],
+        "required": ["workflow_graph_density", "workflow_graph_layout"],
         "title": "UserPreferencesBody",
         "type": "object"
       },
@@ -17563,6 +17564,12 @@
           "workflow_graph_density": {
             "anyOf": [
               {"$ref": "#/components/schemas/WorkflowGraphDensity"},
+              {"type": "null"}
+            ]
+          },
+          "workflow_graph_layout": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WorkflowGraphLayout"},
               {"type": "null"}
             ]
           }
@@ -18000,6 +18007,12 @@
         "description": "How much a collapsed card of the Workflow graph shows (processes.md P-14).",
         "enum": ["compact", "standard", "detailed"],
         "title": "WorkflowGraphDensity",
+        "type": "string"
+      },
+      "WorkflowGraphLayout": {
+        "description": "Which way the Workflow graph runs (frontend decision F59).",
+        "enum": ["horizontal", "vertical"],
+        "title": "WorkflowGraphLayout",
         "type": "string"
       },
       "WorkflowInputDeclaration": {
