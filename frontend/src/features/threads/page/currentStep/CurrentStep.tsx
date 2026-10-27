@@ -1,16 +1,15 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkflowEdit } from "../../../../api/content/versionDecoders";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
 import ErrorNotice from "../../../../errors/ErrorNotice";
-import { appPaths } from "../../../../shared/routing/appPaths";
-import { useWorkspace } from "../../../../shell/workspace";
+import { appPaths, THREAD_STEP_PARAMETER } from "../../../../shared/routing/appPaths";
+import { usePaneQuery, useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
 import Chip from "../../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../../ui/styles/chipStyles";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import WorkflowEditButtons from "../../../versions/workflowEdit/WorkflowEditButtons";
-import { HumanStepAnswer } from "../../entries/HumanStepEntries";
 import { editIntent, useHerePath, useThreadPreparation } from "../../prepare";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
@@ -19,6 +18,7 @@ import DefaultScopeChoice from "./DefaultScopeChoice";
 import { inputsOfStep, missingInputs } from "./stepInputs";
 import StepInputsList, { type RunValues } from "./StepInputsList";
 import type { StepFocusView } from "./useStepFocus";
+import WaitingStepView from "./WaitingStepView";
 
 const STATE_TONE: Readonly<Record<CurrentStepState, ChipTone>> = {
   needsInput: "warning",
@@ -58,6 +58,14 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const [draft, setDraft] = useState<RunValuesDraft>(NO_DRAFT);
   const [editing, setEditing] = useState(false);
   const { current } = focus;
+  const [query] = usePaneQuery();
+  const addressedStep = query.get(THREAD_STEP_PARAMETER);
+  const section = useRef<HTMLElement>(null);
+  // An address naming this step (a review's owning step, ADR-0031 D4) brings it into view once.
+  const addressedHere = addressedStep !== null && addressedStep === current?.stepKey;
+  useEffect(() => {
+    if (addressedHere) section.current?.scrollIntoView({ block: "start" });
+  }, [addressedHere]);
   const runValues = current !== null && draft.forStep === current.stepKey ? draft.values : NO_DRAFT.values;
   // Once the request went through, the step runs: its values were sent with it, so they go.
   if (current?.state === "running" && draft.forStep === current.stepKey) {
@@ -108,7 +116,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const earlier = Object.entries(progress).filter(([, state]) => state === "done");
 
   return (
-    <section aria-label={t("threads.current.label")} className="app-card space-y-3 p-3">
+    <section ref={section} aria-label={t("threads.current.label")} className="app-card space-y-3 p-3">
       <header className="flex flex-wrap items-center gap-2 text-xs">
         <button type="button" className="app-link" title={workflow} onClick={() => { workspace.open(appPaths.workflow(workflow), { placement: "beside" }); }}>
           {current === null
@@ -146,7 +154,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
           </div>
           {summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>}
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
-            mayWrite ? <HumanStepAnswer entry={focus.waitingRequest} payload={focus.waitingRequest.payload} /> : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.humanStep.cannotAnswer")}</p>
+            <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
           ) : null}
           {current.state === "running" ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.running")}</p> : null}
           {current.state === "failed" ? <p className="text-sm">{t(summary?.kind === "agent" ? "threads.current.failedAgent" : "threads.current.failed")}</p> : null}

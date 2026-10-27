@@ -1,7 +1,6 @@
 import { Bars3Icon, ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import SourcesSidebar from "../features/sources/sidebar/SourcesSidebar";
-import ReviewsSidebar from "../features/reviews/list/ReviewsSidebar";
 import ThreadsSidebar from "../features/threads/list/ThreadsSidebar";
 import WorkflowsSidebar from "../features/workflows/library/WorkflowsSidebar";
 import IconButton from "../ui/buttons/IconButton";
@@ -47,7 +46,6 @@ export default function Sidebar({ open, section, onOpenChange }: SidebarProps) {
         <div className="min-h-0 flex-1 overflow-y-auto">
           {section === "sources" ? <SourcesSidebar /> : null}
           {section === "threads" ? <ThreadsSidebar /> : null}
-          {section === "reviews" ? <ReviewsSidebar /> : null}
           {section === "workflows" ? <WorkflowsSidebar /> : null}
         </div>
       </aside>

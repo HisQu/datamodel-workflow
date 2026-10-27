@@ -110,6 +110,9 @@ export const WORKFLOW_ADD_PARAMETER = "add";
 /** A step of the Workflow whose form the editor opens: a graph card's "Edit…". */
 export const WORKFLOW_EDIT_STEP_PARAMETER = "step";
 
+/** A Thread's step to show in its current-step area: a review's owning step (ADR-0031 D4). */
+export const THREAD_STEP_PARAMETER = "step";
+
 /** The preparation view's intent, as JSON (WA-11); built and read by `features/threads/prepare/` only. */
 export const PREPARATION_INTENT_PARAMETER = "intent";
 
@@ -193,6 +196,12 @@ export const appPaths = {
     const threadPath = `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}`;
     return entryNumber === null ? threadPath : `${threadPath}${SEGMENT_SEPARATOR}${String(entryNumber)}`;
   },
+  /** A Thread at one of its steps (ADR-0031 D4); `unit` is a review unit to focus, as the review view names it. */
+  threadStep: (threadId: string, stepKey: string, unit: string | null = null) => {
+    const parameters = new URLSearchParams({ [THREAD_STEP_PARAMETER]: stepKey });
+    if (unit !== null) parameters.set("unit", unit);
+    return `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}?${parameters.toString()}`;
+  },
   /** The page a host offer's recipient opens to accept or decline it (threads.md T-9). */
   threadHostOffer: (threadId: string, offerId: string) =>
     `${ROUTE_PATTERNS.threads}/${encodePathSegment(threadId)}/host-offers/${encodePathSegment(offerId)}`,
@@ -224,7 +233,6 @@ export const appPaths = {
     const parameters = new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE, [WORKFLOW_EDIT_STEP_PARAMETER]: stepKey });
     return `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${parameters.toString()}`;
   },
-  reviews: () => ROUTE_PATTERNS.reviews,
   /** The full-page review of one change set. */
   review: (changeSetId: string) => `${ROUTE_PATTERNS.reviews}/${encodePathSegment(changeSetId)}`,
   /** A corpus import a Workflow proposed, for its curator (Q-30). */

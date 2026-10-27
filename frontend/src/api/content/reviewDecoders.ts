@@ -193,8 +193,23 @@ export interface ReviewSummary {
   readonly callerCanMerge: boolean;
 }
 
+/** The Thread step that decides a change set (ADR-0031 D4); `null` for one made outside any Workflow. */
+export interface ReviewSubject {
+  readonly threadId: string;
+  readonly stepKey: string;
+}
+
+function readReviewSubject(value: unknown): ReviewSubject | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const subject = readObject(value, "review subject");
+  return { threadId: readString(subject, "thread_id"), stepKey: readString(subject, "step_key") };
+}
+
 export interface Review {
   readonly historicalReview?: HistoricalReview | null;
+  readonly reviewSubject: ReviewSubject | null;
   readonly changeSet: ChangeSetSummary;
   readonly head: string;
   readonly items: readonly ItemChange[];
@@ -392,6 +407,7 @@ export function readReview(value: unknown): Review {
   const summary = readObject(body["summary"], "review summary");
   return {
     historicalReview: readHistoricalReview(body["historical_review"]),
+    reviewSubject: readReviewSubject(body["review_subject"]),
     changeSet: readChangeSetSummary(view["change_set"]),
     head: readString(view, "head"),
     items: readArray(view["items"], "item changes", readItemChange),
@@ -421,6 +437,7 @@ export interface ReviewListEntry {
   readonly callerCanDecide: boolean;
   readonly callerApprovedHead: boolean;
   readonly lastDecisionAt: string | null;
+  readonly reviewSubject: ReviewSubject | null;
 }
 
 export function readReviewListEntry(value: unknown): ReviewListEntry {
@@ -435,5 +452,6 @@ export function readReviewListEntry(value: unknown): ReviewListEntry {
     callerCanDecide: readBoolean(entry, "caller_can_decide"),
     callerApprovedHead: readBoolean(entry, "caller_approved_head"),
     lastDecisionAt: readNullableString(entry, "last_decision_at"),
+    reviewSubject: readReviewSubject(entry["review_subject"]),
   };
 }

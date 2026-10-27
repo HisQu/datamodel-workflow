@@ -1,0 +1,74 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ReviewSubject } from "../../../api/content/reviewDecoders";
+import ReviewWorkspace, { type ReviewPlace } from "./ReviewWorkspace";
+
+const { redirect, review, pending } = vi.hoisted(() => ({
+  redirect: vi.fn(),
+  review: { subject: null as ReviewSubject | null },
+  pending: () => new Promise<never>(() => undefined),
+}));
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("../../../shell/workspace", () => ({ usePaneQuery: () => [new URLSearchParams("unit=item:core"), vi.fn()], usePaneRedirect: () => redirect }));
+vi.mock("../../../api/content/reviewsApi", async () => {
+  const fixtures = await import("../state/reviewFixtures");
+  return { getReview: () => Promise.resolve(fixtures.fictionalReview({ reviewSubject: review.subject })) };
+});
+vi.mock("../../../api/content/curationApi", () => ({ getCandidates: pending, getUnits: pending, markUnit: vi.fn() }));
+vi.mock("../../../api/content/discussionsApi", () => ({ getReviewDiscussion: pending }));
+vi.mock("../../../api/content/reviewCollaborationApi", () => ({ listReviewRequests: pending }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({}), chosenProjectPermits: () => true }));
+vi.mock("../../threads/data/useMemberNames", () => ({ useMemberNames: () => ({ currentUserId: "u", nameOf: (id: string) => id, members: [] }) }));
+vi.mock("../state/useReviewPresence", () => ({ useReviewPresence: () => ({ present: [], newHead: false }) }));
+vi.mock("./ReviewHeader", () => ({ default: () => "header" }));
+vi.mock("./DecisionBar", () => ({ default: () => "decision" }));
+vi.mock("../context/PresenceBar", () => ({ default: () => null }));
+vi.mock("../decide/DownloadMenu", () => ({ default: () => null }));
+
+let container: HTMLDivElement;
+let root: Root;
+
+async function show(place: ReviewPlace): Promise<void> {
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(ReviewWorkspace, { changeSetId: "cs", place })));
+    await Promise.resolve();
+  });
+  await act(async () => { await Promise.resolve(); });
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  redirect.mockClear();
+  container = document.createElement("div");
+  root = createRoot(container);
+});
+
+afterEach(async () => {
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  vi.unstubAllGlobals();
+});
+
+it("hands an old review address over to the Thread step that decides it, keeping the unit (ADR-0031 D4)", async () => {
+  review.subject = { threadId: "thread-1", stepKey: "review" };
+  await show({ kind: "address" });
+  expect(redirect).toHaveBeenCalledWith("/threads/thread-1?step=review&unit=item%3Acore");
+  expect(container.textContent).not.toContain("decision");
+});
+
+it("reviews a change set made outside any Workflow at its address, until ensured review Threads exist", async () => {
+  review.subject = null;
+  await show({ kind: "address" });
+  expect(redirect).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("decision");
+});
+
+it("in a fork, names the owning Thread instead of offering an answer that would be refused", async () => {
+  review.subject = { threadId: "thread-1", stepKey: "review" };
+  await show({ kind: "step", threadId: "fork-of-thread-1" });
+  expect(container.textContent).toContain("reviews.inThread.elsewhere");
+  expect(container.textContent).not.toContain("decision");
+});

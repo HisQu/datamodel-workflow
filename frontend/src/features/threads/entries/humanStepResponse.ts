@@ -12,7 +12,11 @@ export type ResponseDefinition =
   | { readonly kind: "text" }
   | { readonly kind: "choice"; readonly options: readonly { key: string; label: string }[] }
   | { readonly kind: "review_output"; readonly input: string; readonly commentRequired: boolean }
-  | { readonly kind: "workspace_file"; readonly suffixes: readonly string[] };
+  | { readonly kind: "workspace_file"; readonly suffixes: readonly string[] }
+  /** Curators decide the change set the input names, in the review view (ADR-0026 D2, ADR-0031 D4). */
+  | { readonly kind: "review_change_set"; readonly input: string }
+  /** The person edits in the item's form and answers with the change set they saved (ADR-0031 D2). */
+  | { readonly kind: "propose_change" };
 
 /** The step's response definition, read leniently: the entry stores it as plain JSON. */
 export function responseDefinition(response: HumanStepRequestedPayload["response"]): ResponseDefinition {
@@ -32,7 +36,21 @@ export function responseDefinition(response: HumanStepRequestedPayload["response
     const suffixes = Array.isArray(response["suffixes"]) ? (response["suffixes"] as unknown[]).filter((suffix): suffix is string => typeof suffix === "string") : [];
     return { kind: "workspace_file", suffixes };
   }
+  if (kind === "review_change_set" && typeof response["input"] === "string") {
+    return { kind: "review_change_set", input: response["input"] };
+  }
+  if (kind === "propose_change") {
+    return { kind: "propose_change" };
+  }
   return { kind: "text" };
+}
+
+/** The change set a review step decides, from the input its request froze; `null` for any other step. */
+export function reviewedChangeSetOf(payload: HumanStepRequestedPayload): string | null {
+  const definition = responseDefinition(payload.response);
+  if (definition.kind !== "review_change_set") return null;
+  const value = payload.inputs.find((input) => input.slot === definition.input)?.value;
+  return value?.output_kind === "change_set" ? value.change_set_id : null;
 }
 
 /** The input a review step reviews, as its request froze it; `undefined` for any other step. */

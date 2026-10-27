@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import AuthCubeShell from "../features/auth/AuthCubeShell";
 import FirstAdministratorSetupPage from "../features/auth/FirstAdministratorSetupPage";
 import ForgotPasswordPage from "../features/auth/ForgotPasswordPage";
@@ -36,7 +36,6 @@ import NewStepPage from "../features/processAuthoring/steps/NewStepPage";
 import ProfilePage from "../features/profile/ProfilePage";
 import { helpHandle } from "../features/help/helpArticles";
 import ServerKeysPage from "../features/serverKeys/ServerKeysPage";
-import ReviewsIndexPage from "../features/reviews/list/ReviewsIndexPage";
 import ReviewPage from "../features/reviews/page/ReviewPage";
 import SourceDocumentPage from "../features/sources/document/SourceDocumentPage";
 import SourcesIndexPage from "../features/sources/SourcesIndexPage";
@@ -115,7 +114,8 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage />, handle: helpHandle("workflows") },
               { path: ROUTE_PATTERNS.newCapabilityOverrides, element: <NewCapabilityOverridesPage />, handle: helpHandle("workflows") },
               { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage />, handle: helpHandle("workflows") },
-              { path: ROUTE_PATTERNS.reviews, element: <ReviewsIndexPage />, handle: helpHandle("reviews") },
+              // The Reviews page went: the Threads list is the inbox (ADR-0031 D4).
+              { path: ROUTE_PATTERNS.reviews, element: <Navigate to={ROUTE_PATTERNS.threads} replace={true} /> },
               { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: helpHandle("reviews") },
               { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
               { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: helpHandle("workflows") },

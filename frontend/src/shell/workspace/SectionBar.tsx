@@ -54,7 +54,7 @@ export default function SectionBar({ owner }: { owner: WorkspaceOwner }) {
             >
               {t(section.labelKey)}
               {section.id === "threads" ? <HostOfferBadge /> : null}
-              {section.id === "reviews" ? <ReviewInboxBadge /> : null}
+              {section.id === "threads" ? <ReviewInboxBadge /> : null}
               {splitOpen && mark.left ? <PaneMarker letter="L" label={t("shell.pane.left")} side="left" /> : null}
               {splitOpen && mark.right ? <PaneMarker letter="R" label={t("shell.pane.right")} side="right" /> : null}
             </Link>

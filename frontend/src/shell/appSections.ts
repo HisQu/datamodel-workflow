@@ -4,7 +4,7 @@ import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
  * The top-level sections of the app shell (UX review §4). Each is a route; the sidebar
  * follows the active section.
  */
-export type AppSectionId = "threads" | "workflows" | "sources" | "ontology" | "reviews" | "memories";
+export type AppSectionId = "threads" | "workflows" | "sources" | "ontology" | "memories";
 
 export interface AppSection {
   readonly id: AppSectionId;
@@ -21,14 +21,14 @@ export const APP_SECTIONS: readonly AppSection[] = [
   { id: "workflows", path: ROUTE_PATTERNS.workflows, labelKey: "sections.workflows", sidebar: true },
   // The Data model has tabs and a version picker above its content, no sidebar (F11).
   { id: "ontology", path: ROUTE_PATTERNS.ontology, labelKey: "sections.ontology", sidebar: false },
-  // Reviews and Memories leave the bar once P3 has rehomed them into Threads (F19); Data now
-  // lives in the Data model's Instances tab (F11).
-  { id: "reviews", path: ROUTE_PATTERNS.reviews, labelKey: "sections.reviews", sidebar: true },
+  // Reviews are steps of Threads, and the Threads list is their inbox (ADR-0031 D4); Memories
+  // leave the bar once their Threads hold them (D5); Data lives in the Data model's
+  // Instances tab (F11).
   { id: "memories", path: ROUTE_PATTERNS.memories, labelKey: "sections.memories", sidebar: false },
 ];
 
 /** The sections whose pages sit beside a sidebar. */
-export type SidebarSectionId = Extract<AppSectionId, "threads" | "workflows" | "sources" | "reviews">;
+export type SidebarSectionId = Extract<AppSectionId, "threads" | "workflows" | "sources">;
 
 /** The section of a path if it has a sidebar, else `null`. */
 export function sidebarSectionOfPath(pathname: string): SidebarSectionId | null {

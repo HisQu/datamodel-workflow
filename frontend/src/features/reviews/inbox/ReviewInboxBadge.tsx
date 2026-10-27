@@ -9,8 +9,8 @@ import Chip from "../../../ui/feedback/Chip";
 const REFRESH_MILLISECONDS = 120_000;
 
 /**
- * The number of change sets waiting for the user's decision, on the Reviews tab
- * (curation-ui.md CU-10): those to approve and those someone asked them to look at.
+ * The number of change sets waiting for the user's decision, on the Threads tab, the inbox
+ * (CU-10, ADR-0031 D4): those to approve and those someone asked them to look at.
  */
 export default function ReviewInboxBadge() {
   const { t } = useTranslation();
