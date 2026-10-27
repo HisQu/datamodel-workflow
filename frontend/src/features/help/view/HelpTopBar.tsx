@@ -1,12 +1,12 @@
 import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { useSession } from "../../../session/sessionContext";
-import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import AccountMenu from "../../../shell/AccountMenu";
 import TopbarControl from "../../../ui/buttons/TopbarControl";
 import LanguageThemeControls from "../../../ui/controls/LanguageThemeControls";
+import { HELP_START } from "../helpArticles";
 import { useHelpClose } from "../opening/helpOpening";
+import HelpPageLink from "./HelpPageLink";
 import HelpSearch from "./HelpSearch";
 
 /**
@@ -22,10 +22,10 @@ export default function HelpTopBar() {
   return (
     <header className="app-topbar sticky top-0 z-50 flex h-16 items-center gap-3 px-4">
       <a href="#help-content" className="sr-only focus:not-sr-only">{t("help.skipToContent")}</a>
-      <Link to={ROUTE_PATTERNS.help} className="flex shrink-0 items-baseline gap-2 text-xl font-semibold">
+      <HelpPageLink place={HELP_START} className="flex shrink-0 items-baseline gap-2 text-xl font-semibold">
         {t("app.title")}
         <span className="text-base font-normal opacity-85">{t("help.title")}</span>
-      </Link>
+      </HelpPageLink>
       <HelpSearch className="mx-auto w-full max-w-md" />
       {session.status === "signedIn" ? null : (
         <LanguageThemeControls className="w-auto" compact={true} showLabels={false} slim={true} layout="inline" />
