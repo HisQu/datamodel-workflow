@@ -98,6 +98,15 @@ describe("the agent programs: bundled or the person's own (Johannes, 27 Oct)", (
     expect(bundledProgramOf(programOf({ command: ["opencode", "acp"] }), "/data", lock)).toBeNull();
   });
 
+  it("points the adapter at exactly the chosen program: a path in env names the person's own only", () => {
+    const dataDirectory = temporaryDirectory("chosen-program");
+    const own = path.join(temporaryDirectory("own-install"), "claude.exe");
+    const named = { env: { CLAUDE_CODE_EXECUTABLE: own } };
+    const bundled = adapterEnvironment("claude-code", { ...claudeAgent, ...named }, dataDirectory, "dmw_only", {})["CLAUDE_CODE_EXECUTABLE"];
+    expect(bundled).toContain(path.join("node_modules", "@anthropic-ai"));
+    expect(adapterEnvironment("claude-code", { ...ownClaudeAgent, ...named }, dataDirectory, "dmw_only", {})["CLAUDE_CODE_EXECUTABLE"]).toBe(own);
+  });
+
   it("hands a carried adapter the connector's own data folder, so a test connector's adapters unpack there", () => {
     const dataDirectory = temporaryDirectory("adapter-data-folder");
     const environment = adapterEnvironment("claude-code", { ...claudeAgent, env: { CLAUDE_CODE_EXECUTABLE: process.execPath } }, dataDirectory, "dmw_only", {});

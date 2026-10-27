@@ -85,22 +85,25 @@ export function bundledProgramFor(agent: AgentConfiguration, dataDirectory: stri
 }
 
 /**
- * Where the agent's program is: the path the owner set in the agent's `env`; else, by its
- * choice, the bundled one once present, or the command found on the `PATH` an agent gets (or
- * `environment`'s, in tests). `null` for an agent without a known program, or when none is found.
+ * The program the agent runs, by its choice: the bundled one once present, or the person's
+ * own install (`installedProgramPath`). `null` for an agent without a known program, or when
+ * none is found. The adapter is pointed at exactly this one.
  */
 export function agentProgramPath(agent: AgentConfiguration, dataDirectory: string, environment?: NodeJS.ProcessEnv): string | null {
   const program = agentProgramOf(agent);
   if (program === null) return null;
-  const configured = program.pathVariable === null ? undefined : environmentValue(agent.env ?? {}, program.pathVariable);
-  if (configured !== undefined) return configured;
-  if (programChoiceOf(agent, program) === "own") return installedProgramPath(program, environment);
+  if (programChoiceOf(agent, program) === "own") return installedProgramPath(agent, program, environment);
   const bundled = bundledProgramOf(program, dataDirectory);
   return bundled === null ? null : bundledProgramPath(bundled);
 }
 
-function installedProgramPath(program: AgentProgram, environment?: NodeJS.ProcessEnv): string | null {
-  return findExecutable(program.command, environment ?? childEnvironment({ kind: "agent", alsoPassed: [] }), process.platform);
+/**
+ * The person's own install: the path the owner set in the agent's `env`, else the command
+ * found on the `PATH` an agent gets (or `environment`'s, in tests).
+ */
+function installedProgramPath(agent: AgentConfiguration, program: AgentProgram, environment?: NodeJS.ProcessEnv): string | null {
+  const configured = program.pathVariable === null ? undefined : environmentValue(agent.env ?? {}, program.pathVariable);
+  return configured ?? findExecutable(program.command, environment ?? childEnvironment({ kind: "agent", alsoPassed: [] }), process.platform);
 }
 
 /** The identity of the file at `programPath`, or `null` when it can't be read. Only a stat: cheap enough to watch. */
@@ -122,7 +125,7 @@ export function programFingerprint(agent: AgentConfiguration, dataDirectory: str
   const program = agentProgramOf(agent);
   if (program === null) return null;
   const running = fingerprintOf(agentProgramPath(agent, dataDirectory, environment));
-  return program.bundledPackage === null ? running : `${running} | ${fingerprintOf(installedProgramPath(program, environment))}`;
+  return program.bundledPackage === null ? running : `${running} | ${fingerprintOf(installedProgramPath(agent, program, environment))}`;
 }
 
 function fingerprintOf(programPath: string | null): string {
@@ -142,7 +145,7 @@ export async function checkAgentProgram(agent: AgentConfiguration, dataDirectory
   const choice = programChoiceOf(agent, program);
   const pinned = program.bundledPackage === null ? null : bundledProgramOf(program, dataDirectory);
   const bundled = pinned === null ? null : { version: pinned.version, present: bundledProgramPath(pinned) !== null, downloadable: isInside(pinned.folder, managedProgramsFolder(dataDirectory)) };
-  const installedPath = program.bundledPackage === null ? null : installedProgramPath(program, environment);
+  const installedPath = program.bundledPackage === null ? null : installedProgramPath(agent, program, environment);
   const installed = installedPath === null ? null : { path: installedPath, version: await readVersion(installedPath) };
   const programPath = agentProgramPath(agent, dataDirectory, environment);
   if (programPath === null) return { kind: "missing", program, choice, bundled, installed };

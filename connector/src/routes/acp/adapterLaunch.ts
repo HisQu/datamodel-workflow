@@ -10,7 +10,7 @@ import type { AgentConfiguration } from "../../config/generated/connectorConfigu
 import { dataDirectoryVariable } from "../../config/paths.js";
 import type { AgentSetupKind } from "../../protocol/messages.js";
 import { resolveCommand } from "../../childProcess/commandResolution.js";
-import { childEnvironment, environmentValue, setEnvironmentValue } from "../../childProcess/environment.js";
+import { childEnvironment, setEnvironmentValue } from "../../childProcess/environment.js";
 import type { ProcessLaunch } from "../../childProcess/processTree.js";
 import { isCarriedAdapter } from "../../packaged/internalCommands.js";
 import { selfCommand } from "../../packaged/packagedRuntime.js";
@@ -125,10 +125,10 @@ export function adapterEnvironment(
     fs.mkdirSync(directory, { recursive: true });
     setEnvironmentValue(added, variable, directory);
   }
-  // The program the owner chose, bundled or their own, unless `env` names one already.
+  // Exactly the program the owner chose, bundled or their own; `env` names their own only.
   const program = agentProgramOf(agent);
   const programPath = agentProgramPath(agent, dataDirectory, connectorEnvironment);
-  if (program !== null && program.pathVariable !== null && programPath !== null && environmentValue(added, program.pathVariable) === undefined) {
+  if (program !== null && program.pathVariable !== null && programPath !== null) {
     setEnvironmentValue(added, program.pathVariable, programPath);
   }
   // A carried adapter is the connector started again: it unpacks its bundled files into this
