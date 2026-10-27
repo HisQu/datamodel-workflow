@@ -10,6 +10,11 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.accounts.persistence.avatars import (
+    AVATAR_INDEXES,
+    AVATARS_COLLECTION_NAME,
+    AvatarRepository,
+)
 from dmw.accounts.persistence.companion_links import (
     COMPANION_LINK_INDEXES,
     COMPANION_LINKS_COLLECTION_NAME,
@@ -84,6 +89,7 @@ _COLLECTION_INDEXES: Final[tuple[tuple[str, tuple[IndexDefinition, ...]], ...]] 
     (PERMISSION_EVENTS_COLLECTION_NAME, PERMISSION_EVENT_INDEXES),
     (COMPANION_LINKS_COLLECTION_NAME, COMPANION_LINK_INDEXES),
     (COMPANION_REVOCATIONS_COLLECTION_NAME, COMPANION_REVOCATION_INDEXES),
+    (AVATARS_COLLECTION_NAME, AVATAR_INDEXES),
 )
 
 ACCOUNTS_COLLECTION_NAMES: Final = tuple(name for name, _ in _COLLECTION_INDEXES)
@@ -97,6 +103,7 @@ class AccountsStorage:
         "_collections",
         "_ready",
         "_ready_lock",
+        "avatars",
         "companion_links",
         "companion_revocations",
         "connector_devices",
@@ -149,6 +156,7 @@ class AccountsStorage:
         self.companion_revocations: Final = CompanionRevocationRepository(
             self._collections[COMPANION_REVOCATIONS_COLLECTION_NAME]
         )
+        self.avatars: Final = AvatarRepository(self._collections[AVATARS_COLLECTION_NAME])
         self._ready = False
         self._ready_lock: Final = asyncio.Lock()
 
