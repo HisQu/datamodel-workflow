@@ -454,19 +454,22 @@ class ExternalConnectionService:
             if existing is None:
                 raise DmwError(ErrorCode.INTERNAL_ERROR, "A new connection could not be stored.")
         current = existing.connection
-        if current.account.account_id != authorized.account.account_id:
-            # Another upstream account: what was bound through the old one stops.
-            async with credentials.grant_lock(current.id):
+        changed = current.account.account_id != authorized.account.account_id
+        async with credentials.grant_lock(current.id):
+            if changed:
+                # Another upstream account: what was bound through the old one stops.
                 await credentials.stop_bindings(
                     await self._records.active_bindings_of(current.id), provider
                 )
-        written = await self._records.reconnect(
-            current,
-            account=authorized.account,
-            state=CONNECTION_STATE_MACHINE.apply(current.state, ExternalConnectionEvent.RECONNECT),
-            tokens=credentials.seal(current.id, authorized.tokens),
-            now=now,
-        )
+            written = await self._records.reconnect(
+                current,
+                account=authorized.account,
+                state=CONNECTION_STATE_MACHINE.apply(
+                    current.state, ExternalConnectionEvent.RECONNECT
+                ),
+                tokens=credentials.seal(current.id, authorized.tokens),
+                now=now,
+            )
         if written is None:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,

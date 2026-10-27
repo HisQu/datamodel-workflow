@@ -13,12 +13,8 @@ upstream, the opaque ID of A's binding, never a credential.
 from __future__ import annotations
 
 import json
-import shutil
-import stat
-import tempfile
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
 from typing import TYPE_CHECKING, Final, override
 
 import pygit2
@@ -32,7 +28,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_bytes
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Mapping, Sequence
+    from pathlib import Path
 
     from dmw.content.git_host.model import UpstreamLease
     from dmw.content.versioning.ports import VersionStore
@@ -42,7 +39,6 @@ HOST_STATE_FILE_NAME: Final = "dmw-host.json"
 MIRROR_TRACKING_PREFIX: Final = "refs/dmw/mirror/"
 _ALLOWED_REMOTE_SCHEMES: Final = ("https://", "file://")
 _LOOPBACK_HTTP: Final = ("http://127.0.0.1:", "http://localhost:")
-_QUARANTINE_PREFIX: Final = "dmw-quarantine-"
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,6 +167,7 @@ def fetch_tracking_refs(
     With a `lease`, its credential is offered for `remote` alone."""
     if lease is not None and lease.remote != remote:
         raise DmwError(ErrorCode.INTERNAL_ERROR, "A mirror lease names another remote.")
+    repository: pygit2.Repository | None = None
     try:
         repository = pygit2.Repository(str(directory))
         anonymous = repository.remotes.create_anonymous(remote)
@@ -178,7 +175,6 @@ def fetch_tracking_refs(
             [f"+refs/heads/{branch}:{MIRROR_TRACKING_PREFIX}{branch}" for branch in branches],
             callbacks=None if lease is None else _LeaseCallbacks(lease),
         )
-        repository.free()
     except (pygit2.GitError, OSError, ValueError) as error:
         raise DmwError(
             ErrorCode.DEPENDENCY_UNAVAILABLE,
@@ -186,64 +182,10 @@ def fetch_tracking_refs(
             details={"remote": remote},
             cause=error,
         ) from error
-
-
-def fetch_into_quarantine(
-    directory: Path, remote: str, branches: Sequence[str], lease: UpstreamLease
-) -> Path:
-    """Fetch a private upstream into a new quarantine repository inside `directory`, which
-    borrows the source's objects (alternates) and starts from its refs, so only what is new
-    is sent and none of it enters the source's object store. Leftovers of a fetch that
-    stopped half-way are removed first; the caller holds the repository's write lock."""
-    for stale in directory.glob(f"{_QUARANTINE_PREFIX}*"):
-        discard_quarantine(stale)
-    quarantine = Path(tempfile.mkdtemp(prefix=_QUARANTINE_PREFIX, dir=directory))
-    try:
-        held = pygit2.init_repository(str(quarantine), bare=True)
-        alternates = quarantine / "objects" / "info" / "alternates"
-        objects = (directory / "objects").resolve().as_posix()
-        alternates.write_text(f"{objects}\n", encoding="utf-8")
-        source = pygit2.Repository(str(directory))
-        for name in source.references:
-            if name.startswith(("refs/heads/", MIRROR_TRACKING_PREFIX)):
-                held.references.create(name, source.references[name].target, force=True)
-        fetch_tracking_refs(quarantine, remote, branches, lease)
-        held.free()
-        source.free()
-    except BaseException:
-        discard_quarantine(quarantine)
-        raise
-    return quarantine
-
-
-def admit_quarantine(directory: Path, quarantine: Path, branches: Sequence[str]) -> None:
-    """Copy what the quarantine fetched into the source and set its tracking refs; a local
-    fetch, without credentials."""
-    try:
-        source = pygit2.Repository(str(directory))
-        source.remotes.create_anonymous(str(quarantine)).fetch(
-            [f"+{ref}:{ref}" for ref in (f"{MIRROR_TRACKING_PREFIX}{name}" for name in branches)]
-        )
-        source.free()
-    except (pygit2.GitError, OSError, ValueError) as error:
-        raise DmwError(
-            ErrorCode.CONTENT_STORE_FAILED,
-            "A fetched upstream could not be taken into the source.",
-            cause=error,
-        ) from error
-
-
-def discard_quarantine(quarantine: Path) -> None:
-    """Delete a quarantine. Git writes its pack files read-only, which Windows will not
-    delete, so they are made writable first; a quarantine left behind is removed by the
-    next private fetch of the source."""
-
-    def writable_and_again(function: Callable[[str], object], path: str, _: BaseException) -> None:
-        Path(path).chmod(stat.S_IWRITE | stat.S_IREAD)
-        function(path)
-
-    if quarantine.exists():
-        shutil.rmtree(quarantine, onexc=writable_and_again)
+    finally:
+        # libgit2 keeps pack files open until freed; Windows cannot delete them before.
+        if repository is not None:
+            repository.free()
 
 
 def publish_tracked_branches(

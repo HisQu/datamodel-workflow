@@ -226,7 +226,8 @@ class ExternalConnectionRecords:
         tokens: StoredTokens,
         now: datetime,
     ) -> StoredConnection | None:
-        """New tokens and account on the record as last read; `None` if it changed since."""
+        """New tokens and account on the record as last read; `None` if it changed since.
+        Another upstream account raises the generation, so no older lease holds."""
         return await self._swap(
             connection,
             {
@@ -238,6 +239,7 @@ class ExternalConnectionRecords:
                 "remote_revocation": None,
             },
             now=now,
+            revoke=account.account_id != connection.account.account_id,
         )
 
     async def replace_tokens(
@@ -271,6 +273,7 @@ class ExternalConnectionRecords:
         now: datetime,
         revoke: bool = False,
     ) -> StoredConnection | None:
+        """`revoke` raises the generation as well as the revision."""
         increments = {"revision": 1, "generation": 1} if revoke else {"revision": 1}
         document = await self._connections.find_one_and_update(
             {"_id": connection.id.value, "revision": connection.revision},

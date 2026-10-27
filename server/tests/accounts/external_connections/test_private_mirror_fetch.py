@@ -13,6 +13,12 @@ import pytest
 from dmw.accounts.external_connections import oauth
 from dmw.accounts.external_connections.github import GitHubAppProvider, build_github_provider
 from dmw.content.git_host.mirror import MIRROR_TRACKING_PREFIX, fetch_tracking_refs
+from dmw.content.git_host.quarantine import (
+    admit_quarantine,
+    discard_quarantine,
+    fill_quarantine,
+    new_quarantine,
+)
 from dmw.content.public.git_host import UpstreamLease
 from dmw.kernel.config import GitHubAppSettings
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -136,3 +142,50 @@ async def test_a_lease_is_offered_for_its_own_remote_only(
         )
     assert refused.value.code is ErrorCode.INTERNAL_ERROR
     assert fake.requests_with(lease.password.get_secret_value()) == []
+
+
+@pytest.mark.asyncio
+async def test_a_quarantined_fetch_enters_the_source_only_when_admitted(
+    tmp_path: Path, fake: FakeGitHub, app_key: RSAKey
+) -> None:
+    # ADR-0035 D5: objects of a private fetch stay apart until the grant holds at publication.
+    source_directory = tmp_path / "dmw-source.git"
+    source = pygit2.init_repository(str(source_directory), bare=True)
+    remote = fake.remote(PRIVATE_REPOSITORY)
+    lease = await _lease_for(tmp_path, fake, app_key, minted_for=PRIVATE_REPOSITORY, remote=remote)
+    upstream = pygit2.Repository(str(fake.root / f"{PRIVATE_REPOSITORY}.git"))
+    upstream_head = str(upstream.references["refs/heads/main"].target)
+
+    refused = new_quarantine(source_directory)
+    fill_quarantine(source_directory, refused, remote, ("main",), lease)
+    discard_quarantine(refused)
+    assert upstream_head not in source
+    assert TRACKED_MAIN not in source.references
+
+    admitted = new_quarantine(source_directory)
+    fill_quarantine(source_directory, admitted, remote, ("main",), lease)
+    admit_quarantine(source_directory, admitted, ("main",))
+    discard_quarantine(admitted)
+    assert str(source.references[TRACKED_MAIN].target) == upstream_head
+    assert upstream_head in source
+    assert list(source_directory.glob("dmw-quarantine-*")) == []
+
+
+@pytest.mark.asyncio
+async def test_a_failed_private_fetch_leaves_no_quarantine_and_keeps_its_own_error(
+    tmp_path: Path, fake: FakeGitHub, app_key: RSAKey
+) -> None:
+    source_directory = tmp_path / "dmw-source.git"
+    pygit2.init_repository(str(source_directory), bare=True)
+    remote = fake.remote(PRIVATE_REPOSITORY)
+    # A token for another repository: the upstream refuses the fetch.
+    lease = await _lease_for(
+        tmp_path, fake, app_key, minted_for=OTHER_PRIVATE_REPOSITORY, remote=remote
+    )
+    quarantine = new_quarantine(source_directory)
+    with pytest.raises(DmwError) as failed:
+        fill_quarantine(source_directory, quarantine, remote, ("main",), lease)
+    discard_quarantine(quarantine)
+
+    assert failed.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    assert list(source_directory.glob("dmw-quarantine-*")) == []

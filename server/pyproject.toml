@@ -397,6 +397,7 @@ allow_indirect_imports = true
 ignore_imports = [
     "dmw.content.versioning.pygit2_store -> pygit2",
     "dmw.content.git_host.mirror -> pygit2",
+    "dmw.content.git_host.quarantine -> pygit2",
 ]
 
 [[tool.importlinter.contracts]]

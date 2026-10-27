@@ -134,3 +134,31 @@ async def test_a_revocation_waits_for_a_publication_holding_the_grant(
     assert after.connection.state is ExternalConnectionState.REVOKED
     assert after.connection.generation == 1
     assert after.tokens is None
+
+
+@pytest.mark.asyncio
+async def test_reconnecting_with_another_account_ends_every_older_lease(
+    records: ExternalConnectionRecords, clock: ControlledClock
+) -> None:
+    credentials = _credentials(records, clock)
+    connection = await _connected(records, credentials, clock)
+    sealed = credentials.seal(connection.id, _tokens("other"))
+
+    same = await records.reconnect(
+        connection,
+        account=connection.account,
+        state=ExternalConnectionState.ACTIVE,
+        tokens=sealed,
+        now=clock.now(),
+    )
+    assert same is not None
+    assert same.connection.generation == 0
+    other = await records.reconnect(
+        same.connection,
+        account=UpstreamAccount("4712", "another-fictional-octo"),
+        state=ExternalConnectionState.ACTIVE,
+        tokens=sealed,
+        now=clock.now(),
+    )
+    assert other is not None
+    assert other.connection.generation == 1

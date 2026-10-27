@@ -106,12 +106,15 @@ class RepositoryLeases:
         it fetched: a revocation of the connection waits until the publication is done,
         and one written before finds the grant gone. The connecting person's eligibility
         is checked again too (SC-27)."""
-        binding = await self._records.binding(lease.binding_id)
-        if binding is None or self._credentials is None:
+        seen = await self._records.binding(lease.binding_id)
+        if seen is None or self._credentials is None:
             yield False
             return
-        async with self._credentials.grant_lock(binding.connection_id):
-            yield await self._still_granted(lease, binding)
+        async with self._credentials.grant_lock(seen.connection_id):
+            # Read again under the lock: a revocation or an account switch may have
+            # finished while this waited for it.
+            binding = await self._records.binding(lease.binding_id)
+            yield binding is not None and await self._still_granted(lease, binding)
 
     async def _still_granted(self, lease: RepositoryLease, binding: RepositoryBinding) -> bool:
         if binding.state is not BindingState.ACTIVE:
