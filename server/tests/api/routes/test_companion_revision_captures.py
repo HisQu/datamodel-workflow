@@ -20,7 +20,11 @@ from dmw.data import (
 )
 from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import SegmentRef
-from tests.api.companion_captures_setup import NAME, TARGET, CaptureWorld
+from tests.api.companion_captures_setup import (
+    NAME,
+    TARGET,
+    CaptureWorld,
+)
 from tests.api.routes.data.test_instance_data_routes import _ok
 from tests.api.threads_setup import ENTRY
 from tests.data.knowledge.companion_admissions.support import replace_value

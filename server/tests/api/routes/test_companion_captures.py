@@ -9,9 +9,7 @@ import re
 from typing import TYPE_CHECKING
 
 import pytest
-from fastapi.testclient import TestClient
 
-from dmw.api.application import create_app
 from dmw.content.public.project import ListedTripleDiff, PatchRdfItem, ProjectItemKind
 from dmw.content.public.services import ProjectChangeSetService
 from dmw.content.public.versioning import ChangeSetOrigin
@@ -23,29 +21,19 @@ from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf import Iri, Literal, Quad, canonical_n_triples
 from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import ThreadEntryRef
-from tests.accounts.support import FAST_HASHING_CONFIGURATION
 from tests.accounts.test_companion_identity import FakeEngine
 from tests.api.companion_captures_setup import (
     ISSUER,
     NAME,
     TARGET,
     TOKEN,
-    TOKEN_DIGEST,
     CaptureWorld,
-    build_capture_world,
     propose_unaligned_term,
 )
-from tests.api.routes.data.test_instance_data_routes import IRI_BASE, MODEL, _ok
-from tests.api.test_extraction_workflow import _extractions
-from tests.api.threads_setup import SERVER_ORIGIN, build_api_world
-from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
-    mongo_test_settings,
-)
-from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
+from tests.api.library_extraction import extractions
+from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
-from tests.support import at, each, unused_local_port
+from tests.support import at, each
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -54,52 +42,20 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.data import CompanionCapture
+    from tests.api.companion_captures_setup import SeededLibrary
 
 pytestmark = pytest.mark.mongo_integration
 PATH = "/api/companion-apps/researchspace/captures"
 
 
 @pytest.fixture
-def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[CaptureWorld]:
+def world(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seeded_library: SeededLibrary
+) -> Iterator[CaptureWorld]:
     engine = FakeEngine()
     monkeypatch.setattr("dmw.accounts.services.module.HydraEngine", lambda _url: engine)
-    with GraphStoreStandIn(unused_local_port(), token=None) as stand_in:
-        settings = mongo_test_settings(
-            tmp_path,
-            database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
-            extra_configuration=f'''
-            [threads.connector_hub]
-            public_origin = "{SERVER_ORIGIN}"
-            [data.identifiers]
-            iri_base = "{IRI_BASE}"
-            [[data.exports.targets]]
-            id = "{TARGET}"
-            title = "Fictional Graph Store"
-            kind = "graph_store"
-            endpoint = "{stand_in.endpoint}"
-            bearer_token = ""
-            [[data.companion_apps]]
-            app_id = "researchspace"
-            export_target = "{TARGET}"
-            correction_workflow = ""
-            correction_step = "correct"
-            [accounts.companion_identity]
-            engine_admin_url = "http://engine.invalid"
-            issuer = "{ISSUER}"
-            [[accounts.companion_identity.apps]]
-            app_id = "researchspace"
-            client_id = "fictional-researchspace"
-            scopes = ["openid", "profile"]
-            roles = ["dmw-editor"]
-            service_token_sha256 = "{TOKEN_DIGEST}"
-            {FAST_HASHING_CONFIGURATION}
-            ''',
-        )
-        try:
-            with TestClient(create_app(settings)) as client:
-                yield build_capture_world(build_api_world(client, model=MODEL))
-        finally:
-            drop_test_database(settings)
+    with seeded_library.capture_world(tmp_path) as world:
+        yield world
 
 
 def _answer(world: CaptureWorld, edit: CompanionCapture) -> dict[str, JsonValue]:
@@ -121,7 +77,7 @@ def _answer(world: CaptureWorld, edit: CompanionCapture) -> dict[str, JsonValue]
     assert at(answers[0], "author", "user_id") == admission.proposal.human_binding.user_id
     assert at(answers[0], "payload", "result", "output_kind") == "instance_data"
     return next(
-        result for result in _extractions(world.api) if result["source"] == admission.answer_ref
+        result for result in extractions(world.api) if result["source"] == admission.answer_ref
     )
 
 
@@ -214,7 +170,7 @@ def test_a_b_a_are_three_ordered_proposals_by_the_same_historian(world: CaptureW
     assert admissions[0].proposal.additions == admissions[2].proposal.additions
     assert admissions[1].proposal.parent_proposal_id == responses[0]["proposal_id"]
     assert admissions[2].proposal.parent_proposal_id == responses[1]["proposal_id"]
-    assert len(_extractions(world.api)) == 4
+    assert len(extractions(world.api)) == 4
 
 
 def test_retry_is_one_admission_and_answer_and_changed_bytes_conflict(world: CaptureWorld) -> None:
@@ -229,7 +185,7 @@ def test_retry_is_one_admission_and_answer_and_changed_bytes_conflict(world: Cap
     assert world.api.client.portal is not None
     assert world.api.client.portal.call(admissions) == 1
     _answer(world, edit)
-    assert len(_extractions(world.api)) == 2
+    assert len(extractions(world.api)) == 2
     changed = edit.model_copy(update={"page": "https://fictional.invalid/other"})
     response = world.api.client.post(
         PATH, headers={"Authorization": f"Bearer {TOKEN}"}, json=changed.model_dump(mode="json")
@@ -237,7 +193,7 @@ def test_retry_is_one_admission_and_answer_and_changed_bytes_conflict(world: Cap
     assert response.status_code == 409, response.text
     assert response.json()["code"] == "capture_conflict"
     assert world.admission(edit).proposal.proposal_id == first["proposal_id"]
-    assert len(_extractions(world.api)) == 2
+    assert len(extractions(world.api)) == 2
 
 
 def test_authentication_validation_membership_and_publication_refusals(world: CaptureWorld) -> None:
@@ -276,7 +232,7 @@ def test_authentication_validation_membership_and_publication_refusals(world: Ca
     response = client.post(PATH, headers=headers, json=body)
     assert response.status_code == 403, response.text
     assert response.json()["details"]["reason"] == "companion_actor_not_linked"
-    assert len(_extractions(world.api)) == 1
+    assert len(extractions(world.api)) == 1
 
 
 def test_pending_delivery_recovers_exactly_once_when_workflow_becomes_available(
@@ -289,7 +245,7 @@ def test_pending_delivery_recovers_exactly_once_when_workflow_becomes_available(
     assert response["delivered"] is False
     before = world.admission(edit)
     assert before.answer_ref is None
-    assert len(_extractions(world.api)) == 1
+    assert len(extractions(world.api)) == 1
     proposals = world.configure(available=True)
     assert world.api.client.portal is not None
     assert world.api.client.portal.call(proposals.deliver_pending) == 1
@@ -298,13 +254,13 @@ def test_pending_delivery_recovers_exactly_once_when_workflow_becomes_available(
     assert after.proposal == before.proposal
     assert world.api.client.portal.call(proposals.deliver_pending) == 0
     assert world.admission(edit) == after
-    assert len(_extractions(world.api)) == 2
+    assert len(extractions(world.api)) == 2
 
 
 def test_model_label_is_routed_to_modelling_without_a_data_result(world: CaptureWorld) -> None:
     edit = world.model_edit()
     counts = world.delivery_counts()
-    before = _extractions(world.api)
+    before = extractions(world.api)
     response = world.post(edit)
     assert response["route"] == "modelling"
     assert response["state"] == "routed_to_modelling", world.admission(edit)
@@ -346,7 +302,7 @@ def test_model_label_is_routed_to_modelling_without_a_data_result(world: Capture
     assert world.post(edit) == response
     assert world.api.client.portal.call(world.configure(available=True).deliver_pending) == 0
     assert world.delivery_counts() == (counts[0] + 1, counts[1] + 1)
-    assert _extractions(world.api) == before
+    assert extractions(world.api) == before
 
 
 @pytest.mark.parametrize("after_b", [False, True])
@@ -389,7 +345,7 @@ def test_keyed_modelling_opening_crash_recovers_exactly_once(
     assert world.api.client.portal.call(proposals.deliver_pending) == 0
     assert world.admission(edit) == routed
     assert world.delivery_counts() == (counts[0] + 1, counts[1] + 1)
-    assert len(_extractions(world.api)) == 1
+    assert len(extractions(world.api)) == 1
 
 
 def test_legacy_modelling_opening_without_key_requires_manual_duplicate_check(
@@ -512,7 +468,7 @@ def test_new_unaligned_term_is_refused_by_capture_and_fails_real_al_checks(
     assert any(
         "AL-2:" in finding.message and finding.focus == f"<{term}>" for finding in failures
     ), failures
-    assert len(_extractions(world.api)) == 1
+    assert len(extractions(world.api)) == 1
 
 
 def test_unavailable_workflow_records_a_serializable_delivery_failure(world: CaptureWorld) -> None:
@@ -530,4 +486,4 @@ def test_unavailable_workflow_records_a_serializable_delivery_failure(world: Cap
     assert response["state"] == "delivery_failed"
     assert admission.delivery_failure == "resource_not_found"
     assert admission.answer_ref is None
-    assert len(_extractions(world.api)) == 1
+    assert len(extractions(world.api)) == 1

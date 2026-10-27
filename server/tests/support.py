@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import json
+import os
 import socket
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.accounts import Action, ProjectResource
-from dmw.kernel.config import DmwSettings, load_settings
+from dmw.kernel.config import ENVIRONMENT_VARIABLE_PREFIX, DmwSettings, load_settings
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     import io
     from pathlib import Path
 
+    import pytest
     from pydantic import JsonValue
 
     from dmw.accounts import Principal, Resource
@@ -32,6 +34,13 @@ def settings_with_local_configuration(tmp_path: Path, local_configuration: str) 
     local_configuration_file = tmp_path / "local.toml"
     local_configuration_file.write_text(local_configuration, encoding="utf-8")
     return load_settings(local_configuration_file=local_configuration_file)
+
+
+def clear_dmw_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the developer's DMW_ environment variables out of a test's settings."""
+    for name in list(os.environ):
+        if name.upper().startswith(ENVIRONMENT_VARIABLE_PREFIX):
+            monkeypatch.delenv(name)
 
 
 def unused_local_port() -> int:
