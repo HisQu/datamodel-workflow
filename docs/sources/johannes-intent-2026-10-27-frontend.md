@@ -688,3 +688,35 @@ Version 429729; "Typ nicht deklariert" below):
 > -> and better would be if they were also distinct slightly in color that fits with the theme
 >
 > Send off what already is a workable item without further input to the orchestrator, the rest we ll discuss after lunch
+
+## After lunch: going live, the step view, input cards, person-given inputs (F55, F56, F61, W-7)
+
+> i am back, can you elaborate on the 4 points, i would love to do the next revision soon when all the work we scheduled is done already
+
+On "Recommendation, matching what you decided: Your own Thread runs automatically on your last-used
+connector and agent, or on the only one that's ready. A small line shows "Runs on: Kraris-PC ·
+Codex", with a Change button. Someone else's Thread: you read it, and when you want the agent to
+work for you, you press "Take over". You get a short confirmation that from then on it runs on your
+PC and subscription. If no connector is online, the Thread says so in one line, with a "Set up my
+PC" button.":
+
+> Agreed
+
+On "So that screen should shrink to the step, one question ("Which entry?"), a Run button, and the
+message box.":
+
+> Yes we can still brign thigns back when we find the need, make sure its thoughtfully layed out for the usecases it serves and modularly designed to fit them based on the udnerlying datamodel and machinery
+
+On "Proposal for unifying it … Steps, on the main line: tool, agent, person, each with its own
+slight colour. A sub-workflow becomes a collapsible group of steps on the main line, not an input
+card. Inputs, in the band above: one single card style for everything read from the project. Each
+card shows its type from the ontology … its version (1.2.0) and "made by hand" or "made by
+‹Workflow›", and has Edit, which opens a Thread.":
+
+> Yes we might design input cards for that but it could be that they become very complex and we need to make sure that does not mean redundant repeated work all over the palce but still modular reuseable functionality
+
+On "My recommendation: yes to all four … 1. Your own Threads run automatically; someone else's
+needs "Take over". 2. The step view gets stripped down as in the table. 3. Steps are tool, agent or
+person, plus one typed input card. 4. Option B.":
+
+> Yes!

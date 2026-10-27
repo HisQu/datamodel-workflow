@@ -1528,6 +1528,15 @@ follows after lunch.
 **For the build (interpretation):** use the connector and agent the person used last, or the only
 ready one; show which one runs it in a small line with a "Change" button.
 
+**Decided (27 Oct, after lunch).** Your own Thread runs automatically on your last-used connector
+and agent, or the only ready one; a small line "Runs on: ‹PC› · ‹agent›" with **Change**. Someone
+else's Thread: you read it, and **Take over** (with a short confirmation that it then runs on your
+PC and subscription) makes the agent work for you. With no connector online, one line with "Set up
+my PC". Why the old design existed: the agent runs on the host's PC, subscription and files, and in
+a shared Thread everyone's requests spend the host's subscription (`docs/components/threads.md`
+T-8, T-9); that holds for someone else's Thread, not for your own.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#after-lunch-going-live-the-step-view-input-cards-person-given-inputs-f55-f56-f61-w-7)
+
 **Passed on.** Yes, 27 Oct, before lunch (the direction; the explanation follows).
 
 ## F56 · The current step: generated input cards, prefilled
@@ -1538,6 +1547,18 @@ prompt. This sharpens F33. He doesn't understand many of the view's lines ("Nur 
 das", "Ausführen wartet auf: units", "Aus dem Projekt", "Fehlt" …); a clarification follows after
 lunch, and the wording is to be cut down.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#second-demo-round-27-oct-before-lunch-the-graph-run-this-workflow-split-close-labels-going-live-the-step-view-the-connector-fork-layouts-card-kinds-f51-to-f61)
+
+**Decided (27 Oct, after lunch).** The view shrinks to the step, one question where an input is
+missing (for example "Which entry?" with a document picker), a Run button and the message box.
+"Gespeichert" and "Von Ihnen gehostet" become the "Runs on" line (F55); tool-call density moves to
+settings; "Leave Workflow" moves under "More"; inputs found automatically fold under "Filled
+automatically (n)"; Skip, Edit this step, Swap and New step sit under one "Change step" button; "Nur
+Menschen lesen das" becomes one clear switch, "Message to: people / agent". Things can come back
+when a need shows. Lay it out thoughtfully for the use cases it serves, and design it modularly,
+derived from the underlying data model and machinery.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#after-lunch-going-live-the-step-view-input-cards-person-given-inputs-f55-f56-f61-w-7)
+**Found while explaining:** "units · Fehlt" in his screenshot is the text of the entry being worked
+on. The Thread was started from the Workflows page, so no document was ever chosen (F28, F31).
 
 **Passed on.** Yes, 27 Oct, before lunch (the direction; the clarification follows).
 
@@ -1585,7 +1606,7 @@ Ausführen" shown twice, once as a chip and once as text). Keep what is useful a
 
 **Passed on.** Yes, 27 Oct, before lunch.
 
-## F61 · Card kinds in the graph (open, after lunch)
+## F61 · Card kinds in the graph: three step kinds, one typed input card
 
 **His words (27 Oct, second demo round).** He doesn't understand the "Corpus description" artifact
 card (Edit, Ask the agent, "Erstellt von: Von Hand erstellt", Version 429729, "Typ nicht
@@ -1596,6 +1617,20 @@ differ slightly in colour, fitting the theme. He also asks what "corpus · Item"
 **Workable now:** a slight colour per step kind (tool, agent, person) that fits the theme.
 **After lunch:** what the input cards are, whether they unify, what "Item" and "Type not declared"
 mean (with ADR-0032's revision to open, ontology-defined types).
+
+**Decided (27 Oct, after lunch).**
+- **Steps** on the main line are tool, agent or person, each with a slight colour of its own. A
+  sub-workflow is a collapsible group of steps on the main line, not an input card.
+- **Inputs** in the band above share one card style for everything read from the project. Each
+  shows its type from DMW's ontology (for example "Corpus description", "Label list", "Guideline")
+  instead of "Item" or "Type not declared", its version (1.2.0, F29), "made by hand" or "made by
+  ‹Workflow›", and **Edit**, which opens a Thread.
+- Input cards may grow complex; they must be built from modular, reusable parts, with no repeated
+  work in different places.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#after-lunch-going-live-the-step-view-input-cards-person-given-inputs-f55-f56-f61-w-7)
+**Explained:** "corpus · Item" is the slot the prompt fills (`{corpus}`) and a generic kind meaning
+"some versioned project item"; "Typ nicht deklariert" means the item has no data type yet;
+"Version 429729" is a hash.
 
 **Passed on.** The colours only, 27 Oct, before lunch.
 
@@ -1705,4 +1740,8 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
     waiting step, not necessarily at the start of the run.
   - **Needs his acceptance:** it amends W-7 invariant 4. Asked in the thread on 27 Oct; built
     provisionally until then.
+- **W-7 invariant 4, required inputs a person gives: accepted (27 Oct, after lunch).** Option B: a
+  required input may stay unwired if the Workflow declares it as given by a person; validation
+  still refuses undeclared holes; DMW asks for it where it's needed, at the step or recursively at
+  the waiting step. [His words](sources/johannes-intent-2026-10-27-frontend.md#after-lunch-going-live-the-step-view-input-cards-person-given-inputs-f55-f56-f61-w-7)
 
