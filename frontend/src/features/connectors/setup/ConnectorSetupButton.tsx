@@ -1,10 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
-import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import { classNames } from "../../../ui/styles/classNames";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { glowsFor, useConnectorSetup } from "./useConnectorSetup";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /**
  * "Connect your PC", wherever a model is picked (F32): it leads to the guided setup while no
@@ -26,9 +25,9 @@ export default function ConnectorSetupButton({ className }: { className?: string
           <p>{t("connectors.setup.button.cloudNeedsPermission")}</p>
         </StatusMessage>
       )}
-      <Link to={appPaths.connectorSetup()} className={classNames(buttonClassName("secondary", "sm"), glowsFor(state.value) && "app-connector-glow")}>
+      <ButtonLink to={appPaths.connectorSetup()} className={glowsFor(state.value) ? "app-connector-glow" : undefined}>
         {t("connectors.setup.button.label")}
-      </Link>
+      </ButtonLink>
     </div>
   );
 }

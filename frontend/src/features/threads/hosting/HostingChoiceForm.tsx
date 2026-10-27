@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { listRouteOptions } from "../../../api/threads/routeOptions";
 import type { AgentRoute, ApiKeyRoute } from "../../../api/threads/liveMessages";
@@ -21,6 +20,7 @@ import { routeFitSuffix } from "./routeFitText";
 import { hasOnlyDefaultReplyTools, onlineConnectors, opensWorkspaceToTools, optionOf, replyLacksTools, routeChoicesOf, routeFitOf, routeOf, sameRoute, suggestedProfile, type HostingChoice, type TurnRoute } from "./routeChoices";
 import Field from "../../../ui/forms/Field";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
@@ -66,9 +66,9 @@ function HostingChoices(props: HostingChoiceFormProps) {
             <PairCommand className="mt-2" />
           )}
         </StatusMessage>
-        <div className="flex flex-wrap gap-3 text-sm">
-          <Link to={appPaths.connectorPairing()} className="app-action-link font-semibold">{t("threads.hosting.pairLink")}</Link>
-          <Link to={appPaths.profileConnectors()} className="app-action-link">{t("threads.hosting.connectorsLink")}</Link>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink to={appPaths.connectorPairing()} variant="primary" size="xs">{t("threads.hosting.pairLink")}</ButtonLink>
+          <ButtonLink to={appPaths.profileConnectors()} size="xs">{t("threads.hosting.connectorsLink")}</ButtonLink>
           <AppButton variant="secondary" size="xs" onClick={reload}>{t("threads.hosting.checkAgain")}</AppButton>
         </div>
       </div>

@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
-import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import CopyReference from "../../../ui/content/CopyReference";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { shortReference } from "../../../shared/references/shortReferences";
 import type { ToolApproval } from "./toolApproval";
 import { useApprovalPage } from "./useApprovalPage";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 interface ToolApprovalNoticeProps {
   approval: ToolApproval;
@@ -41,9 +41,9 @@ export default function ToolApprovalNotice({ approval, onRetry, hostConnectorId 
         <p>{t("threads.toolApproval.message")}</p>
         {approvalPageUrl === null ? null : (
           <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <a href={approvalPageUrl} target="_blank" rel="noopener" referrerPolicy="origin" className={buttonClassName("primary", "sm")}>
+            <ButtonLink href={approvalPageUrl} target="_blank" rel="noopener" referrerPolicy="origin" variant="primary">
               {t("threads.toolApproval.approveOnThisPc")}
-            </a>
+            </ButtonLink>
             <span>{t("threads.toolApproval.pageHint")}</span>
           </p>
         )}

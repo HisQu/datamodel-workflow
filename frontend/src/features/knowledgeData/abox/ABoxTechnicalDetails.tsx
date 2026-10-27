@@ -6,6 +6,7 @@ import ErrorNotice from "../../../errors/ErrorNotice";
 import { toUiError, type UiError } from "../../../errors/uiError";
 import { wholeGraph } from "./aboxViewModel";
 import SourceView from "../../../ui/content/source/SourceView";
+import AppButton from "../../../ui/buttons/AppButton";
 
 export default function ABoxTechnicalDetails({ extraction }: { extraction: Pick<Extraction, "instanceStatements"> & Partial<Pick<Extraction, "threadId" | "outputEntry">> }) {
   const { t } = useTranslation();
@@ -33,7 +34,7 @@ export default function ABoxTechnicalDetails({ extraction }: { extraction: Pick<
     <details>
       <summary className="app-link cursor-pointer text-sm">{t("data.abox.technical")}</summary>
       <SourceView label={t("data.abox.technical")} language="turtle" value={wholeGraph(extraction.instanceStatements)} className="my-2" />
-      {extraction.threadId === undefined || extraction.outputEntry === undefined ? null : <button type="button" className="app-link text-sm" disabled={busy} onClick={() => { void download(); }}>{t("data.abox.download")}</button>}
+      {extraction.threadId === undefined || extraction.outputEntry === undefined ? null : <AppButton variant="secondary" size="sm" disabled={busy} onClick={() => { void download(); }}>{t("data.abox.download")}</AppButton>}
       {error === null ? null : <ErrorNotice error={error} />}
     </details>
   );
