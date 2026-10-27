@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import type { ListedConnector } from "../../../api/connectorsApi";
+import type { ConnectorStatus, ReportedAgent, ReportedApiRoute } from "../../../api/connectorStatus";
+import { providerCardsOf } from "./providersOfConnectors";
+
+const AT = "2026-10-27T08:00:00.000Z";
+const PAGE = "http://127.0.0.1:40123/";
+
+function pc(id: string, status: Partial<ConnectorStatus>, extra: Partial<ListedConnector> = {}): ListedConnector {
+  return {
+    connectorId: id,
+    userId: "0192f0d0-1111-7000-8000-000000000001",
+    state: "active",
+    device: { label: `fictional-${id}`, platformOs: "win32", platformArch: "x64", connectorVersion: "0.1.0", keyFingerprint: "00:11" },
+    pairedAt: AT,
+    revokedAt: null,
+    status: { online: true, lastSeenAt: AT, reportReceivedAt: AT, agents: [], apiRoutes: [], permissionProfiles: [], factSources: {}, gta: null, approvalPageUrl: PAGE, ...status },
+    hostedByServer: false,
+    ...extra,
+  };
+}
+
+function agent(agentId: string, status: ReportedAgent["status"], models = 0): ReportedAgent {
+  const offered = Array.from({ length: models }, (_, index) => ({ modelId: `m${String(index)}`, displayName: `M${String(index)}` }));
+  return { agentId, status, title: null, models: offered, catalogue: null, problem: status === "ready" ? null : "The agent asks for a login.", omittedFacts: 0 };
+}
+
+const route: ReportedApiRoute = { routeId: "openai", status: "ready", baseUrlHost: "api.openai.com", keyPresent: false, models: [], api: "openai", providerState: null, problem: null, omittedFacts: 0 };
+
+describe("one card per provider on the person's PCs (F49)", () => {
+  it("joins an agent across PCs, shows its best state and connects it on a PC where it is not ready", () => {
+    const cards = providerCardsOf([
+      pc("one", { agents: [agent("codex", "ready", 8), agent("claude-code", "not_logged_in")] }),
+      pc("two", { agents: [agent("claude-code", "not_logged_in"), agent("codex", "not_logged_in", 2)], apiRoutes: [route] }),
+    ]);
+    expect(cards.map((card) => [card.key, card.state, card.models, card.pcs.length])).toEqual([
+      ["agent:claude-code", "needs_sign_in", 0, 2],
+      ["agent:codex", "ready", 8, 2],
+      ["api_key:openai", "needs_key", 0, 1],
+    ]);
+    expect(cards[0]?.connectAt).toBe(`${PAGE}#agents`);
+    expect(cards[1]?.connectAt).toBeNull();
+    expect(cards[2]?.connectAt).toBeNull();
+  });
+
+  it("offers no PC page while the PC is offline, and leaves out server hosts and revoked PCs", () => {
+    const cards = providerCardsOf([
+      pc("asleep", { online: false, agents: [agent("claude-code", "not_logged_in")] }),
+      pc("server", { agents: [agent("server-only", "ready")] }, { hostedByServer: true }),
+      pc("gone", { agents: [agent("revoked-only", "ready")] }, { state: "revoked" }),
+    ]);
+    expect(cards.map((card) => [card.key, card.state, card.connectAt])).toEqual([["agent:claude-code", "offline", null]]);
+  });
+});

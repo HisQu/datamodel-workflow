@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { applyConnectorSetupGuideEvent, type ConnectorSetupGuideEvent } from "../../../api/connectorSetupApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { reportUiError, toUiError } from "../../../errors/uiError";
@@ -12,13 +12,13 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { AgentsStep, DoneStep, PairStep, ServerAddressStep, StartStep, WelcomeStep } from "./SetupStepBodies";
 import SetupStepList, { type SetupView } from "./SetupStepList";
 import { currentStepOf } from "./setupProgress";
-import { useConnectorSetup, type ConnectorSetupView } from "./useConnectorSetup";
+import { startsGuideAtOnce, useConnectorSetup, type ConnectorSetupView } from "./useConnectorSetup";
 
 /**
  * `/get-started`: the guided connector setup (onboarding.md C-A1, Shape A; F32). A page, not a
- * dialog: it waits beside the person's terminal and moves on by itself as the PC reports in.
- * Opening it the first time introduces the guide; "Not now" puts it away, and Profile ›
- * Connectors › Setup guide brings it back.
+ * dialog: it waits beside the person's PC and moves on by itself as the PC reports in.
+ * Opening it the first time introduces the guide; "Not now" puts it away. "Set up my PC" and
+ * "Connect your PC" start it at once, at the current step (F46).
  */
 export default function ConnectorSetupPage() {
   const { t } = useTranslation();
@@ -38,8 +38,9 @@ function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: 
   const { session } = useSession();
   const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
   const submission = useSubmission();
-  // Whoever has not started it, or put it away, meets the welcome first; others their current step.
-  const [chosen, setChosen] = useState<SetupView | null>(() => (view.guide.state === "active" ? null : "welcome"));
+  const startedAtOnce = startsGuideAtOnce(useLocation().state);
+  // Whoever has not started it, or put it away, meets the welcome first, unless a button started it.
+  const [chosen, setChosen] = useState<SetupView | null>(() => (view.guide.state === "active" || startedAtOnce ? null : "welcome"));
   // The end screen follows the facts: a PC revoked meanwhile takes it away again.
   const followed = chosen === "done" && !view.progress.complete ? null : chosen;
   const shown: SetupView = followed ?? currentStepOf(view.progress) ?? "done";
@@ -53,6 +54,16 @@ function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: 
       reportUiError(toUiError(caught));
     });
   }, [view.guide.state, onChanged]);
+
+  // Started at once while put away: the guide resumes, as "Start" on the welcome would.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!startedAtOnce || view.guide.state !== "dismissed" || resumed.current) return;
+    resumed.current = true;
+    applyConnectorSetupGuideEvent("resume").then(onChanged, (caught: unknown) => {
+      reportUiError(toUiError(caught));
+    });
+  }, [startedAtOnce, view.guide.state, onChanged]);
 
   const apply = (event: ConnectorSetupGuideEvent, then: () => void) => {
     submission.submit(async () => {

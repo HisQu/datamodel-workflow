@@ -4,9 +4,10 @@ import { refreshConnectorCapabilities, type ListedConnector } from "../../../api
 import { appPaths } from "../../../shared/routing/appPaths";
 import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
+import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import ConnectorExplanation from "../ConnectorExplanation";
 import PairCommand from "../PairCommand";
-import ConnectorRoutes from "../management/ConnectorRoutes";
+import ProviderCards from "../providers/ProviderCards";
 import { pcConnectorsOf } from "./setupProgress";
 
 /**
@@ -54,7 +55,7 @@ export function PairStep() {
         <p className="app-text text-sm">{t("connectors.setup.pair.body")}</p>
         <PairCommand />
         <p className="app-help-text text-xs">{t("connectors.setup.pair.notFound")}</p>
-        <Link to={appPaths.connectorPairing()} className="app-action-link inline-block text-sm font-semibold">{t("connectors.list.enterCode")}</Link>
+        <Link to={appPaths.connectorPairing()} className={buttonClassName("secondary", "xs")}>{t("connectors.list.enterCode")}</Link>
       </section>
       <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p>
     </div>
@@ -72,7 +73,7 @@ export function StartStep() {
   );
 }
 
-/** Step 5, with the optional API keys (step 6) as a hint: one usable route is enough. */
+/** Step 5, with the optional API keys (step 6): one usable route is enough; the cards connect them (F49). */
 export function AgentsStep({ connectors, onChecked }: { connectors: readonly ListedConnector[]; onChecked: () => void }) {
   const { t } = useTranslation();
   const pcs = pcConnectorsOf(connectors).filter((connector) => connector.status.reportReceivedAt !== null);
@@ -84,16 +85,7 @@ export function AgentsStep({ connectors, onChecked }: { connectors: readonly Lis
   return (
     <div className="space-y-3">
       <p className="app-text text-sm">{t("connectors.setup.agents.needOne")}</p>
-      <p className="app-help-text text-xs">{t("connectors.setup.agents.login")}</p>
-      <code className={COMMAND_CLASS}>dmw-connector agents login &lt;agent&gt;</code>
-      <p className="app-help-text text-xs">{t("connectors.setup.keys.body")}</p>
-      <code className={COMMAND_CLASS}>dmw-connector keys set &lt;name&gt;</code>
-      {pcs.map((connector) => (
-        <section key={connector.connectorId} className="space-y-1">
-          <h3 className="app-title text-sm font-semibold">{connector.device.label}</h3>
-          <ConnectorRoutes status={connector.status} />
-        </section>
-      ))}
+      <ProviderCards connectors={pcs} />
       <AppButton variant="secondary" size="xs" disabled={online.length === 0} onClick={checkAgain}>{t("connectors.setup.check")}</AppButton>
     </div>
   );

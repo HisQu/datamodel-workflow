@@ -4,7 +4,7 @@ import { appPaths } from "../../../shared/routing/appPaths";
 import { buttonClassName } from "../../../ui/styles/buttonStyles";
 import { classNames } from "../../../ui/styles/classNames";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
-import { glowsFor, useConnectorSetup } from "./useConnectorSetup";
+import { glowsFor, GUIDE_STARTS_AT_ONCE, useConnectorSetup } from "./useConnectorSetup";
 
 /**
  * "Connect your PC", wherever a model is picked (F32): it leads to the guided setup while no
@@ -26,7 +26,7 @@ export default function ConnectorSetupButton({ className }: { className?: string
           <p>{t("connectors.setup.button.cloudNeedsPermission")}</p>
         </StatusMessage>
       )}
-      <Link to={appPaths.connectorSetup()} className={classNames(buttonClassName("secondary", "sm"), glowsFor(state.value) && "app-connector-glow")}>
+      <Link to={appPaths.connectorSetup()} state={GUIDE_STARTS_AT_ONCE} className={classNames(buttonClassName("secondary", "sm"), glowsFor(state.value) && "app-connector-glow")}>
         {t("connectors.setup.button.label")}
       </Link>
     </div>

@@ -62,6 +62,16 @@ export function useConnectorSetupGlow(): boolean {
   return state.status === "loaded" && glowsFor(state.value);
 }
 
+/**
+ * The navigation state of the buttons that start the setup (F46): the guide opens at the
+ * current step, without the welcome, and resumes if it was put away.
+ */
+export const GUIDE_STARTS_AT_ONCE = { connectorGuide: "start" } as const;
+
+export function startsGuideAtOnce(navigationState: unknown): boolean {
+  return typeof navigationState === "object" && navigationState !== null && (navigationState as { connectorGuide?: unknown }).connectorGuide === "start";
+}
+
 export function glowsFor(view: Pick<ConnectorSetupView, "guide" | "progress">): boolean {
   return view.guide.state === "active" && !view.progress.pcConnectorOnline;
 }
