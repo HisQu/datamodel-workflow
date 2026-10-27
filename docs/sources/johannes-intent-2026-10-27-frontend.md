@@ -887,3 +887,76 @@ On the More menu:
 On "So the corrected answer to question 1 is the opposite of my recommendation: every input and output definition is a formal parameter (bioschemas:FormalParameter, under P-Plan's Variable), and the filling stays separate. Where the name "Port" comes from: … For historians, "input" and "output" are clearest.":
 
 > Can you fix that in the udnerlying vocab and make sure the rest of the code still works, i would like that we have not too much split brain and the sources of truth themselves are used more as references rather than hardcoded all over the DMWs codebase
+
+## Names, reasoning first, memories, the DMW basis, chat with the agent only (V4 to V8, F63 to F72)
+
+On "rename `runs` to `usesStep`":
+
+> usesStep
+>
+> Do you have more proposals here?
+>
+> whats the difference to
+> StepUse
+>
+> what would be the better name, and take the better name you propose here, also go over all the other names as well, and just review our vocabulary where we can make it more in lign with the industry standard ontologies and reuse existing vocab where adequate first
+> evaluate that from an ontology-engineering Experts perspective
+
+On "`ModelRoute` … label "model execution route", name stays":
+
+> What is a model execution route, what type of model. Model is often too ambigue
+
+On the process checks (the graph checked against SHACL shapes PS-1 to PS-12 and competency
+questions; a violation shows up as a finding at merge):
+
+> i would also ask for running the reasoning first before shacl and CQs so its done on the OWL-DL 2 deductive hull (or what ever OWL dialect and complexity set was correctly configured for those toolings, where the user can configure it)
+
+On "What it doesn't cover … Memories: only reserved.":
+
+> What about the memories?
+>
+> Can we fix and extend the vocabulary now to be compelte for all thigns we have in the DMW that need it? Please propose it properly for me
+
+On the RG library ("Proposal (F63): RG's own items move into the RG project. A library project
+exists only for things several projects share, and the DMW core stays a library."):
+
+> Correct and the inheritance should be somehow set up by default on the first setup, and marked also in the projects overview page, and it should be possible to migrate to a new udpated DMW basis with a newer version seemlessly by swapping that out or adding another basis like DMW V2 yourself if you want and ofc you ll probably add more project specific stuff inside the project
+
+On "The Thread went live on "Clickpath pc1" … But no agent was chosen.":
+
+> Yes sothe created modal inside the thread view itself, failed to preent all inputs, which seems like there is some bug in the consistancy on how those modals are generated from the steps specification
+
+On "How long: nothing shows it … The step should show at least elapsed time and progress.":
+
+> I agree it show some sort of the progress and elapsed time, as we assume we have document based corpora we can measure the percentage of documents and check that every second or so to update the progress bar
+
+On "Close: makes the Thread read-only … → merge into settling.":
+
+> That's not something that should be there no? I would assume the thread gets settled that's what its for, we don't duplicate functionality here, decide for sth and we already agreed we take T3 as the reference for the behavior, which also means we need a configurable auto settle time in the user options.
+>
+> User options should all be presented in very short easy and intuitive to see option cards, just like the language and theme are inside that submenu
+
+On "Go offline: unplugs your PC from this Thread … → remove.":
+
+> Also stupidi'd say why would we have that as an option, thats not owned by a thread no?
+>
+> Can you check generally the ui and ux for weird ownership options on pages with a sol subagent?
+
+On "Agent answers every message … → remove, it's a duplicate.":
+
+> Remove this option entirely, and the message to People option on the bottom, i also don't get that, we don't chat with people here, we have specific workflows for how to curate and review, tht is never by sending chat messages. That's not what a chat window is for, its for communicating with the agent and using the tools we have to do the work we want to do.
+
+On "F63: RG's own Workflows and tools move into the RG project; library projects only for shared
+things. Yes.":
+
+> Yes!
+
+On "F65: keep "Data model". Each section becomes a clearly bounded button in the bar … Yes.":
+
+> Yes but like clearly bounded while keeping the cosistant design and not making these to regular buttons
+
+On "F69: remove "Go offline" and "Agent answers every message"; merge "Close" into settling. Yes.":
+
+> yes
+>
+> what else is still open?

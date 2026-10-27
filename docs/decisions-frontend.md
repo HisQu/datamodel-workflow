@@ -1643,7 +1643,7 @@ slightly different colour or a marker that says it is protected basis tooling.
 
 **Passed on.** No.
 
-## F63 · Project-specific tooling lives in its project, not a separate library (open)
+## F63 · Project-specific tooling lives in its project; the DMW basis is inherited and swappable
 
 **At stake.** ADR-0037 D4 moved RG's own Workflows and tools ("Update the source", "Render the
 regests") out of the DMW library into a separate project "RG library", which RG pins. He asks why
@@ -1654,6 +1654,12 @@ wrong for the RG library.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
 **Proposal (not yet accepted):** RG's own items move into the RG project; a separate library project
 exists only for items several projects share. The DMW core stays a library.
+
+**Decided (28 Oct).** Yes: RG's own items move into the RG project; library projects only for what
+several projects share. Added: inheriting the DMW basis is set up by default when a project is
+first set up, and shown on the projects overview. A project can move to a newer DMW basis
+seamlessly by swapping it, or add another basis (for example "DMW v2") itself; project-specific
+items keep growing inside the project. [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
 
 **Passed on.** No.
 
@@ -1674,6 +1680,10 @@ the top bar where possible.
 **Proposal (not yet accepted):** keep "Data model" (German "Datenmodell" is one word anyway) and make
 each section a clearly bounded button in a segmented bar, so no label can read as two; centre the
 bar and the split controls in the top bar.
+
+**Decided (28 Oct).** Yes: "Data model" stays; each section is clearly bounded, keeping the
+consistent design of the bar, not as regular buttons; the sections and the split controls are
+centred in the top bar. [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
 
 **Passed on.** No.
 
@@ -1708,6 +1718,11 @@ bar and the split controls in the top bar.
 - A tool step shows "Agent working: Convert the source", though no agent runs a tool step. There is no
   sign of how long it takes.
 
+**Added (28 Oct).** The missing agent is a consistency defect in how the Thread view's input forms
+are generated from the step's specification: the agent or route is an input the form should have
+offered. Progress: a step over a document-based corpus shows a progress bar (share of documents
+done, refreshed about every second) and the elapsed time. [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
+
 **Passed on.** No.
 
 ## F68 · Threads list: smaller row buttons, and renaming
@@ -1719,7 +1734,7 @@ fits the work (asked already in F31; not built).
 
 **Passed on.** No.
 
-## F69 · The More menu: Go offline, Agent answers every message, Close (open)
+## F69 · The More menu: Go offline, Agent answers every message and Close go
 
 **His words (28 Oct, demo round 3).** Explain and challenge these three.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
@@ -1730,6 +1745,42 @@ so the Thread is saved and no agent runs; Agent answers every message switches t
 and Pause, if wanted, belongs beside "Runs on"); remove Agent answers every message (the composer's
 "Message to: People / Agent" decides per message); merge Close into settle (F44), since both put a
 Thread away.
+
+**Decided (28 Oct).** Yes. "Go offline" goes: it isn't the Thread's to own. "Agent answers every
+message" goes entirely. "Close" goes: a Thread is settled, as in T3 Code, the reference for this
+behaviour; no duplicate. User settings get a configurable auto-settle time.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
+
+**Passed on.** No.
+
+## F70 · The chat is for working with the agent
+
+**Decision (28 Oct).** The Thread's message box is for communicating with the agent and using
+DMW's tools to do the work. "Message to: People" goes, with "Agent answers every message". People
+don't chat in Threads; curating and reviewing happen through their Workflows.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
+**Consequences to settle (not yet decided):** F21's "@ suggests people", the "@agent" convention,
+messages only people read, and how shared Threads (Take over, F55) show other people's work, were
+designed for people writing in Threads.
+
+**Passed on.** No.
+
+## F71 · User settings as short option cards
+
+**Decision (28 Oct).** All user settings are short, easy, intuitive option cards, like language and
+theme in the profile menu. Among them the auto-settle time (F69).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
+
+**Passed on.** No.
+
+## F72 · Reasoning before shapes and competency questions
+
+**Decision (28 Oct).** The process checks first run OWL reasoning, so the SHACL shapes and the
+competency questions work on the entailed closure, in the OWL 2 profile configured for the tooling
+(OWL 2 DL or another dialect and complexity), which the user can configure. Today the process check
+runs shapes and questions with no consistency check (`docs/components/process-governance.md`, the
+process check section). The profile that fits is part of the vocabulary review.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
 
 **Passed on.** No.
 
@@ -1908,4 +1959,13 @@ and the R7/R8/R9 syntheses beside it.
   pending).** A Thread is one overall activity following a plan (`prov:hadPlan`), made of many
   activities: step executions (`p-plan:correspondsToStep`), attempts, agent turns, tool calls,
   answers, each part of the Thread (wfprov or ProvONE). Status in an export: schema.org action status.
+- **V4, names: reopened for an expert review (28 Oct).** He asks for better names than `StepUse`
+  and `runs`/`usesStep`, and says "model" in `ModelRoute` is ambiguous; all names reviewed against
+  the industry-standard ontologies, reuse first, from an ontology-engineering expert's view, and
+  the vocabulary extended to cover everything in DMW that needs it, memories included. An Opus
+  helper writes the proposal (`.local/vocab-review/proposal.md`). [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
+- **V7, memories (28 Oct).** Asked what the vocabulary does with memories: today only a reserved
+  `Memory` class; the review proposes their terms (F23: memory as a data kind).
+- **V8, complete coverage (28 Oct).** "Can we fix and extend the vocabulary now to be compelte for
+  all thigns we have in the DMW that need it?" Part of the review.
 
