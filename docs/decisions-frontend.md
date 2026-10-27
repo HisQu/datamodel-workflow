@@ -1369,6 +1369,27 @@ official ones. His reply builds on the proposal above; whether that proposal cou
 asked in the thread.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#getting-the-connector-must-be-simple-f47)
 
+**Decided (27 Oct, demo round): no console for the user.** Historians must never have to open a
+console. The copied command is only the backup. The main path is simpler than Tailscale's.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#getting-the-connector-must-be-simple-f47)
+
+**Proposal for that main path (not yet accepted),** as Zoom, Slack, Dropbox or GitHub Desktop do it
+for non-technical users:
+1. "Set up my PC" offers one download button for the PC's system: a normal installer (Windows
+   `.exe`, macOS `.pkg`, Linux AppImage), installed per user without administrator rights.
+2. The user double-clicks it. The installer sets up the connector with its own runtime, registers
+   a `dmw-connector://` link, starts it in the background and at sign-in, and shows a small tray
+   icon with its state ("Connected to DMW").
+3. Back in the browser, a "Connect this PC" button opens that link with the server's address and a
+   one-time pairing code, so pairing needs one click and one "Approve"; the user never types a
+   code.
+4. The agent setup follows in the same guided way (installing Claude Code or Codex, the account
+   question, signing in), with buttons, not commands.
+5. The copied command and a plain download stay as the backup for technical users.
+**Needs his decision:** code signing. Unsigned installers trigger Windows SmartScreen and macOS
+Gatekeeper warnings ("unknown publisher"), which historians will read as danger. Signing needs a
+Windows code-signing certificate and an Apple Developer account, both paid yearly.
+
 **Passed on.** No.
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night

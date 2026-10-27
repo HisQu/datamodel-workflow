@@ -532,3 +532,11 @@ installs it without administrator rights, pairs it, starts it, then checks the a
 their official installers):
 
 > If Codex or Claude Code aren'T installed, we might even ask / and set up installing them automatically, and with the question if the user has an account there and guide them through the set up
+
+On "My proposal, modelled on how Tailscale, ngrok and GitHub's self-hosted runners do it: 1. "Set
+up my PC" detects whether you're on Windows, macOS or Linux, and shows one command to copy. The
+server's address and a one-time pairing code are already filled in. There's also a plain download
+link.":
+
+> It needs to be even simpler than that, the command copy jut being the bacakup. Tailscale is for already computer scientists or tech savy users, we are dealign with Historians here
+> (THEY DO NOT WANT TO OPEN A CONSOLE THEMSELVES!)
