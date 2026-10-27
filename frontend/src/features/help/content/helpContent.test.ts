@@ -58,7 +58,7 @@ describe("the help's pages", () => {
     const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(HelpArticle, { markdown: page.markdown })));
     for (const section of page.sections) expect(html).toContain(`id="${section.id}"`);
     expect(html).not.toContain("{#");
-    expect(html).toMatch(/class="markdown-alert markdown-alert-warning"[^>]*>\s*<p class="markdown-alert-title"[^>]*>.*Private Repositorys/s);
+    expect(html).toMatch(/class="markdown-alert markdown-alert-note"[^>]*>\s*<p class="markdown-alert-title"[^>]*>.*Private Repositorys/s);
     // A heading's own link stays on the page.
     expect(html).toContain('<a href="#folder">');
   });

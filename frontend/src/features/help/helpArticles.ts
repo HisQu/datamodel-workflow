@@ -21,6 +21,9 @@ export type HelpArticleId =
   | "projectSettings"
   | "profile"
   | "connectors"
+  | "agents"
+  | "githubConnection"
+  | "privateRepository"
   | "administration"
   | "executableItems";
 
@@ -45,6 +48,9 @@ export const HELP_ARTICLES: Readonly<Record<HelpArticleId, HelpPlace>> = {
   projectSettings: { page: "project-settings", section: null },
   profile: { page: "profile", section: null },
   connectors: { page: "connectors", section: null },
+  agents: { page: "agents", section: null },
+  githubConnection: { page: "github", section: null },
+  privateRepository: { page: "github", section: "private-repository" },
   administration: { page: "administration", section: null },
   executableItems: { page: "glossary", section: "tool" },
 };

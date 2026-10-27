@@ -16,6 +16,8 @@ Prüfen Sie, dass beide Codes übereinstimmen, und wählen Sie **Kopplung bestä
 
 Das ist einmal je PC nötig. Auf der Seite **Connectors** führt Sie **Meinen PC einrichten**
 hindurch, und jeder Agent hat eine Karte, die sagt, ob er bereit ist, und ihn verbindet.
+Welche Agenten Sie nutzen können und wie Sie einen installieren, steht unter
+[Einen Agenten auf dem PC installieren](/help/agents).
 
 Was ein Connector tut:
 

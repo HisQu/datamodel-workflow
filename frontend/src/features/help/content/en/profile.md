@@ -33,9 +33,11 @@ every device; the others are kept in this browser.
 closes that tab and takes you back. Turn it off to have help take the place of the page;
 **?** in the help then brings you back to the page you came from.
 
-## Your connectors and memories {#connectors-memories}
+## Your connectors, connections and memories {#connectors-memories}
 
 **Connectors** lists the PCs paired with your account; see [Connect your PC](/help/connectors).
+**Connections** on the account page links your account to outside services such as GitHub;
+see [Connect GitHub](/help/github).
 **My memories** lists your personal memories in the chosen project; see
 [Memories](/help/memories#manage).
 

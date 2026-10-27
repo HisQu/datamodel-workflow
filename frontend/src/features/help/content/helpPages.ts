@@ -3,11 +3,11 @@
  * navigation. Their text is `helpContent.ts`'s, loaded with the help itself.
  */
 export const HELP_GROUPS = [
-  { id: "start", pages: ["start", "projects", "connectors"] },
+  { id: "start", pages: ["start", "projects", "connectors", "agents"] },
   { id: "documents", pages: ["documents", "import"] },
   { id: "work", pages: ["threads", "reviews", "memories", "workflows", "batches"] },
   { id: "dataModel", pages: ["data-model", "data"] },
-  { id: "settings", pages: ["profile", "project-settings", "administration"] },
+  { id: "settings", pages: ["profile", "github", "project-settings", "administration"] },
   { id: "reference", pages: ["glossary"] },
 ] as const;
 
