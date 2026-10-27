@@ -574,14 +574,15 @@
     "approveOnThisPc": "Auf diesem PC freigeben",
     "copyCommand": "Befehl kopieren",
     "copyVersion": "Werkzeugversion kopieren",
-    "inCheckout": "Auf diesem PC, im DMW-Ordner (v2):",
-    "message": "Dieser Schritt lief nicht. Diese Version des Werkzeugs lief auf dem PC des Hosts noch nie, und nur die Person, der der PC gehört, kann sie erlauben. Sie gibt sie dort einmal frei: auf der Freigabeseite des Connectors oder in einem Terminal. Aus der Web-App kann niemand sie freigeben.",
-    "pageHint": "Öffnet die Freigabeseite deines Connectors. Sie funktioniert in einem Browser auf dem PC, auf dem der Connector läuft; die Seite fordert beim Connector einen Anmeldelink an, und von hier wird nichts freigegeben.",
+    "inCheckout": "Läuft der Connector aus einem DMW-Checkout mit just, im Ordner v2:",
+    "inTerminal": "Oder in einem Terminal auf diesem PC:",
+    "message": "Dieser Schritt wartet auf eine Freigabe. Er führt eine neue Version eines Werkzeugs auf dem PC aus, dessen Connector diesen Thread hostet, und nur die Person, der dieser PC gehört, kann sie erlauben. Sie gibt diese Version einmal an ihrem Connector frei: auf seiner Freigabeseite oder in einem Terminal. Aus der Web-App kann niemand sie freigeben.",
+    "pageHint": "Öffnet die Freigabeseite Ihres Connectors. Sie funktioniert in einem Browser auf dem PC, auf dem der Connector läuft; die Seite fordert beim Connector einen Anmeldelink an, und von hier wird nichts freigegeben.",
     "retry": "Schritt wiederholen",
     "retryByHost": "Nach der Freigabe wiederholt, wer den Thread ausführt, den Schritt.",
     "title": "{{tool}} auf dem PC des Hosts freigeben",
     "version": "Werkzeug {{tool}}, Version {{version}}",
-    "withoutJust": "Oder ohne just, mit den Einstellungen des laufenden Connectors (dasselbe DMW_CONNECTOR_DATA_DIRECTORY):"
+    "withConfig": "Wurde der Connector mit --config gestartet, geben Sie dieselbe Option an."
   },
   "toolCall": {
     "failed": "{{tool}} fehlgeschlagen: {{reason}}",

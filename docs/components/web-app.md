@@ -86,9 +86,10 @@ Thread used to show only the generic "HTTP 403" text. Now it says:
 
 - which tool and version (the tool item and its version, from the step's request);
 - that the PC owner approves it once, on that PC: on the connector's approval page (**Approve on this PC**) or in a terminal;
-- the commands, as in [Morning approvals](../demo/rg/README.md#morning-approvals):
-  `just connector-approve-tool`, or `node connector/dist/cli/main.js tools approve --server
-  <origin> --config <config>`, with each copied by one click;
+- the commands, each copied by one click: `dmw-connector tools approve --server <origin>` in
+  a terminal on that PC (with the same `--config` the connector was started with, if any),
+  or `just connector-approve-tool` in a DMW checkout. It names no configuration file: the
+  web app doesn't know which one the hosting connector uses (27 Oct demo);
 - a **Retry step** button for whoever may run steps in a live Thread with no turn open.
   It requests the step again; it never approves anything. Approval stays on the PC.
 

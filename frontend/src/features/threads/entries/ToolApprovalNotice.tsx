@@ -51,10 +51,11 @@ export default function ToolApprovalNotice({ approval, onRetry, hostConnectorId 
           {t("threads.toolApproval.version", { tool: approval.toolName, version: shortReference("version", approval.toolReference) })}
           <CopyReference value={approval.toolReference} label={t("threads.toolApproval.copyVersion")} />
         </p>
-        <p className="mt-3 text-xs font-semibold">{t("threads.toolApproval.inCheckout")}</p>
-        <Command text={approval.approveCommand} />
-        <p className="mt-2 text-xs">{t("threads.toolApproval.withoutJust")}</p>
+        <p className="mt-3 text-xs font-semibold">{t("threads.toolApproval.inTerminal")}</p>
         <Command text={approval.connectorCommand} />
+        <p className="mt-2 text-xs">{t("threads.toolApproval.withConfig")}</p>
+        <p className="mt-2 text-xs">{t("threads.toolApproval.inCheckout")}</p>
+        <Command text={approval.approveCommand} />
         <p className="mt-3 text-xs">{t("threads.toolApproval.answer")}</p>
         {onRetry === null ? (
           <p className="app-text-muted mt-2 text-xs">{t("threads.toolApproval.retryByHost")}</p>

@@ -563,14 +563,15 @@
     "approveOnThisPc": "Approve on this PC",
     "copyCommand": "Copy the command",
     "copyVersion": "Copy the tool version",
-    "inCheckout": "On that PC, in the DMW folder (v2):",
-    "message": "This step did not run. This version of the tool has not run on the Thread host's PC before, and only that PC's owner can allow it. They approve it once on that PC: on the connector's approval page, or in a terminal. Nobody can approve it from the web app.",
+    "inCheckout": "If that connector runs from a DMW checkout with just, in its v2 folder:",
+    "inTerminal": "Or in a terminal on that PC:",
+    "message": "This step waits for an approval. It runs a new version of a tool on the PC whose connector hosts this Thread, and only that PC's owner can allow it. They approve this version once, on their connector: on its approval page, or in a terminal. Nobody can approve it from the web app.",
     "pageHint": "Opens your connector's approval page. It works in a browser on the PC where the connector runs; the page asks the connector for a sign-in link, and nothing is approved from here.",
     "retry": "Retry step",
     "retryByHost": "After the approval, whoever runs the Thread retries the step.",
     "title": "Approve {{tool}} on the host's PC",
     "version": "Tool {{tool}}, version {{version}}",
-    "withoutJust": "Or without just, with the running connector's settings (the same DMW_CONNECTOR_DATA_DIRECTORY):"
+    "withConfig": "If the connector was started with --config, add the same option."
   },
   "toolCall": {
     "failed": "{{tool}} failed: {{reason}}",
