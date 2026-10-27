@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import ActionMenu, { type ActionMenuItem } from "../ActionMenu";
 
@@ -27,7 +28,12 @@ export default function ChangeStepMenu({ failed, busy, earlier, stepName, onSkip
     { id: "edit", label: t(failed ? "threads.current.editAndTryAgain" : "threads.current.edit"), onSelect: onEdit },
     { id: "swap", label: t(failed ? "threads.current.recoveryStep" : "threads.current.swap"), onSelect: onSwap },
     { id: "newStep", label: t("threads.current.newStep"), onSelect: onNewStep },
-    ...earlier.map((stepKey) => ({ id: `again:${stepKey}`, label: t("threads.current.runAgainFrom", { step: stepName(stepKey) }), onSelect: () => { onRunAgainFrom(stepKey); }, disabled: busy })),
+    ...runAgainItems(earlier, stepName, busy, onRunAgainFrom, t),
   ];
   return <ActionMenu label={t("threads.current.change")} items={items} />;
+}
+
+/** "Run again from ‹step›" for each earlier step: here, and on its own once no step is current. */
+export function runAgainItems(earlier: readonly string[], stepName: (stepKey: string) => string, busy: boolean, onRunAgainFrom: (stepKey: string) => void, t: TFunction): ActionMenuItem[] {
+  return earlier.map((stepKey) => ({ id: `again:${stepKey}`, label: t("threads.current.runAgainFrom", { step: stepName(stepKey) }), onSelect: () => { onRunAgainFrom(stepKey); }, disabled: busy }));
 }

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import AppButton from "../../../ui/buttons/AppButton";
 import { classNames } from "../../../ui/styles/classNames";
 import type { ItemAtVersion } from "../../threads/prepare";
+import EditItemButton from "./EditItemButton";
 import { inputCardMeta, type InputCardFacts } from "./inputCardFacts";
 
 interface InputCardProps {
@@ -35,11 +35,7 @@ export default function InputCard({ title, facts, need = null, description, onEd
       <div className="flex flex-wrap items-baseline gap-x-1.5" title={description === "" ? undefined : description}>
         <span className="font-medium">{title}</span>
         <span className="app-text-muted text-xs">{[need, type].filter((part) => part !== null).join(" · ")}</span>
-        {edit === null || onEdit === null ? null : (
-          <AppButton variant="ghost" size="xs" className="ml-auto" aria-label={t("workflows.details.editNamed", { name: edit.name })} onClick={() => { onEdit(edit); }}>
-            {t("workflows.inputCard.edit")}
-          </AppButton>
-        )}
+        {edit === null || onEdit === null ? null : <EditItemButton item={edit} title={edit.name} onEdit={onEdit} />}
       </div>
       {meta === null ? null : <p className="app-text-muted text-xs">{meta}</p>}
       {children}

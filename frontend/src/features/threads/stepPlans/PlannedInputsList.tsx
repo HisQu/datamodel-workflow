@@ -1,10 +1,10 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import { LibraryPicker } from "../../search";
 import InputCard from "../../workflows/inputCards/InputCard";
 import { plannedCardFacts } from "../../workflows/inputCards/inputCardFacts";
+import { useItemFacts } from "../../workflows/inputCards/itemFacts";
 import { itemTypeText } from "../../workflows/inputCards/typeWords";
 import type { ItemAtVersion } from "../prepare";
 import Chip from "../../../ui/feedback/Chip";
@@ -30,7 +30,10 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
   keyOf?: (input: Input) => string;
   /** An agent step's prewritten prompt: shown as the first card (F56). */
   prompt?: string | null;
-  /** The project whose library an editable `item` input picks from (F38); none where items are not picked, as at a start. */
+  /**
+   * The project whose library an editable `item` input picks from (F38), and whose items the
+   * cards show by class, version and origin (F61); none where items are not picked, as at a start.
+   */
   pickItemsIn?: string;
   /** Opens the edit Thread on an item picked here (F51); none where nothing is edited. */
   onEditItem?: ((item: ItemAtVersion) => void) | null;
@@ -48,8 +51,13 @@ interface PlannedInputsListProps<Input extends PlannedInput> {
  */
 export default function PlannedInputsList<Input extends PlannedInput>({ inputs, stepName, values, onChange, keyOf = (input) => input.name, prompt = null, pickItemsIn, onEditItem = null }: PlannedInputsListProps<Input>) {
   const { t } = useTranslation();
-  // The items picked here, by reference: a given value holds only the reference.
-  const [picked, setPicked] = useState<Readonly<Record<string, ItemAtVersion>>>({});
+  const prefilledOf = (input: Input) => input.value ?? (input.source === "wired_pending" ? null : input.default);
+  // The item an item input holds, given here or prefilled: a value holds only its reference.
+  const itemReferenceOf = (input: Input): string | null => {
+    const held = values?.[keyOf(input)] ?? prefilledOf(input);
+    return input.takesItem && typeof held === "string" ? held : null;
+  };
+  const items = useItemFacts(pickItemsIn, inputs.flatMap((input) => itemReferenceOf(input) ?? []));
   if (inputs.length === 0 && prompt === null) return null;
   const ordered = [...inputs.filter((input) => input.required), ...inputs.filter((input) => !input.required)];
   return (
@@ -67,13 +75,14 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
         // Where items are picked, an item input takes the picker; one that also takes another type keeps its field.
         const pickIn = editable && input.takesItem ? pickItemsIn : undefined;
         const note = given === undefined ? sourceNote(input, t, stepName) : null;
-        const prefilled = input.value ?? (input.source === "wired_pending" ? null : input.default);
-        const pickedItem = typeof given === "string" ? (picked[given] ?? null) : null;
+        const prefilled = prefilledOf(input);
+        const reference = itemReferenceOf(input);
+        const item = reference === null ? null : (items.get(reference) ?? null);
         return (
           <InputCard
             key={key}
             title={input.label}
-            facts={plannedCardFacts(input, pickedItem, t)}
+            facts={plannedCardFacts(input, item, t)}
             need={input.required ? t("threads.current.inputs.required") : t("threads.current.inputs.optional")}
             description={input.description}
             onEdit={onEditItem}
@@ -82,12 +91,11 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
               <LibraryPicker
                 projectId={pickIn}
                 kinds={ITEM_KINDS}
-                buttonLabel={typeof given === "string" ? (pickedItem?.name ?? given) : t("threads.current.inputs.choose")}
+                buttonLabel={typeof given === "string" ? (item?.name ?? given) : t("threads.current.inputs.choose")}
                 buttonAccessibleName={t("threads.current.inputs.chooseFor", { name: input.label })}
                 searchLabel={t("threads.current.inputs.chooseSearch")}
-                onPick={(item) => {
-                  setPicked({ ...picked, [item.reference]: { itemKind: item.kind, name: item.name, reference: item.reference } });
-                  onChange({ ...values, [key]: item.reference });
+                onPick={(picked) => {
+                  onChange({ ...values, [key]: picked.reference });
                 }}
               />
             ) : null}
@@ -96,7 +104,7 @@ export default function PlannedInputsList<Input extends PlannedInput>({ inputs, 
             ) : editable ? null : prefilled === null ? null : typeof prefilled === "boolean" ? (
               <ValueEditor label={input.label} accepts={input.accepts} value={prefilled} disabled={true} onChange={() => undefined} />
             ) : (
-              <p className={VALUE_PREVIEW_CLASS}>{shownValue(prefilled)}</p>
+              <p className={VALUE_PREVIEW_CLASS}>{item === null ? shownValue(prefilled) : item.name}</p>
             )}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {given === undefined ? (

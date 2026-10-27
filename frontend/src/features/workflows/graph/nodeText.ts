@@ -148,7 +148,7 @@ function parts(node: GraphNode, t: TFunction): Pick<NodeText, "title" | "kind" |
 
 /** An input card (F61): its type as its kind, then its version and origin before what it holds. */
 function sourceParts(node: SourceGraphNode, title: string, holds: string | null, t: TFunction): Pick<NodeText, "title" | "kind" | "fact" | "does"> {
-  const facts = sourceCardFacts(node, title, false, t);
+  const facts = sourceCardFacts(node, title, t);
   const fact = [inputCardMeta(facts, t), holds].filter((part) => part !== null).join(" · ");
   return { title, kind: facts.type, fact: fact === "" ? null : fact, does: null };
 }

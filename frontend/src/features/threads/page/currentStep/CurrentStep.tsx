@@ -15,7 +15,8 @@ import PlannedInputsList, { type GivenValues } from "../../stepPlans/PlannedInpu
 import { namesText, reasonText } from "../../stepPlans/planText";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
-import ChangeStepMenu from "./ChangeStepMenu";
+import ActionMenu from "../ActionMenu";
+import ChangeStepMenu, { runAgainItems } from "./ChangeStepMenu";
 import DefaultScopeChoice from "./DefaultScopeChoice";
 import EntryQuestion from "./EntryQuestion";
 import { withDraft, type LabelledStepState } from "./stepFocus";
@@ -145,6 +146,12 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
         </button>
         {overview.workflowActive && !overview.workflowCompleted ? null : (
           <Chip>{overview.workflowCompleted ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>
+        )}
+        {/* With no step current, as when the Workflow is done, earlier steps can still run again. */}
+        {current !== null || !mayRun || earlier.length === 0 ? null : (
+          <span className="ml-auto">
+            <ActionMenu label={t("threads.current.runAgain")} items={runAgainItems(earlier, stepName, busy, run, t)} />
+          </span>
         )}
       </header>
       {current === null ? null : (

@@ -1,9 +1,11 @@
 import type { TFunction } from "i18next";
+import { ITEM_KINDS } from "../../../api/content/reviewDecoders";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import type { ItemAtVersion } from "../../threads/prepare";
 import { editTarget } from "../graph/editTarget";
 import { sourceItemKind } from "../model/graphSources";
 import type { SourceGraphNode } from "../model/workflowGraph";
+import type { ItemFacts, ItemOrigin } from "./itemFacts";
 import { itemTypeText, typesText } from "./typeWords";
 
 /**
@@ -25,18 +27,24 @@ export interface InputCardFacts {
   readonly edit: ItemAtVersion | null;
 }
 
-/** A source in the graph's input band; `edits`: the view has a project to edit in. */
-export function sourceCardFacts(node: SourceGraphNode, title: string, edits: boolean, t: TFunction): InputCardFacts {
-  return { type: itemTypeText(sourceItemKind(node), t), version: node.version, origin: sourceOrigin(node, t), edit: edits ? editTarget(node, title) : null };
+/** A source in the graph's input band, with the item Edit opens (`editTarget`). */
+export function sourceCardFacts(node: SourceGraphNode, title: string, t: TFunction): InputCardFacts {
+  return { type: itemTypeText(sourceItemKind(node), t), version: node.version, origin: originOf(sourceOrigin(node), t), edit: editTarget(node, title) };
 }
 
 /**
- * A step's input from its plan (ADR-0032 D7): its declared types, and the item picked for
- * it, which Edit opens. A value's version and origin are the item's, so only a picked item
- * has them.
+ * A step's input from its plan (ADR-0032 D7): the item it holds, prefilled or picked, as
+ * the graph shows a source (its class, version, origin and Edit); else its declared types.
  */
-export function plannedCardFacts(input: PlannedInput, picked: ItemAtVersion | null, t: TFunction): InputCardFacts {
-  return { type: typesText(input.accepts, t), version: null, origin: null, edit: picked };
+export function plannedCardFacts(input: PlannedInput, item: ItemFacts | null, t: TFunction): InputCardFacts {
+  if (item === null) return { type: typesText(input.accepts, t), version: null, origin: null, edit: null };
+  const kind = ITEM_KINDS.find((candidate) => candidate === item.kind);
+  return {
+    type: itemTypeText({ kind: item.kind, many: false }, t),
+    version: item.version,
+    origin: originOf(item.origin, t),
+    edit: kind === undefined ? null : { itemKind: kind, name: item.name, reference: item.reference },
+  };
 }
 
 /** "Version 1.2.0 · Made by hand": the line a card shows under its name; `null` when it knows neither. */
@@ -45,10 +53,19 @@ export function inputCardMeta(facts: Pick<InputCardFacts, "version" | "origin">,
   return parts.length === 0 ? null : parts.join(" · ");
 }
 
+/** "Made by hand" or "Made by ‹Workflow›". */
+export function originText(origin: ItemOrigin, t: TFunction): string {
+  return origin.kind === "hand" ? t("workflows.node.madeByHand") : t("workflows.node.madeBy", { workflow: origin.name });
+}
+
+function originOf(origin: ItemOrigin | null, t: TFunction): string | null {
+  return origin === null ? null : originText(origin, t);
+}
+
 /** Only an artifact records what made its version: a Workflow run, or a person by hand. */
-function sourceOrigin(node: SourceGraphNode, t: TFunction): string | null {
+function sourceOrigin(node: SourceGraphNode): ItemOrigin | null {
   if (node.kind !== "artifact") return null;
   const { madeBy } = node.artifact;
   // A Workflow that only proposes the artifact (`declared`) did not make this version: it opens in place.
-  return madeBy === null ? t("workflows.node.madeByHand") : t("workflows.node.madeBy", { workflow: node.producer?.name ?? madeBy.workflow });
+  return madeBy === null ? { kind: "hand" } : { kind: "workflow", name: node.producer?.name ?? madeBy.workflow };
 }

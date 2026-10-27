@@ -111,6 +111,7 @@
     "position": "Schritt {{position}} von {{total}} · {{workflow}}",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden…",
     "run": "Ausführen",
+    "runAgain": "Erneut ausführen ab …",
     "runAgainFrom": "Erneut ab „{{step}}“ ausführen",
     "skip": "Überspringen",
     "states": {"failed": "Fehlgeschlagen", "running": "Läuft", "waitingForYou": "Eingabe"},

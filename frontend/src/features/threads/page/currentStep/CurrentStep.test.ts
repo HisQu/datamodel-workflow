@@ -29,6 +29,11 @@ vi.mock("../../prepare", () => ({
     createElement("button", { type: "button", onClick: () => { onChange([{ document: "letter-7@v1", label: "Letter 7" }]); } }, "pick-an-entry"),
   entryReference: (entry: { document: string }) => entry.document,
 }));
+// The item a step input holds, as the card system reads it (F61): its class, version and origin.
+vi.mock("../../../workflows/inputCards/itemFacts", () => ({
+  useItemFacts: (_project: string | undefined, references: readonly string[]) =>
+    new Map(references.filter((reference) => reference === GUIDE).map((reference) => [reference, { kind: "artifact", name: "Fictional guide", reference, version: "1.2.0", origin: { kind: "hand" } }])),
+}));
 const changeThreadSettings = vi.fn((..._args: unknown[]) => Promise.resolve());
 vi.mock("../../data/settingsChanges", () => ({ changeThreadSettings: (...args: unknown[]) => changeThreadSettings(...args) }));
 
@@ -60,10 +65,10 @@ const context = {
 let container: HTMLDivElement;
 let root: Root;
 
-async function show(focus: Partial<StepFocusView>): Promise<void> {
+async function show(focus: Partial<StepFocusView>, progress: Readonly<Record<string, string>> = { extract: "failed" }): Promise<void> {
   const view: StepFocusView = { current: null, upcoming: [], total: 3, steps: new Map(), plans: new Map(), waitingRequest: null, ...focus };
   await act(async () => {
-    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(CurrentStep, { focus: view, progress: { extract: "failed" }, runner })));
+    root.render(createElement(ThreadContext.Provider, { value: context }, createElement(CurrentStep, { focus: view, progress: progress as never, runner })));
     await Promise.resolve();
   });
 }
@@ -154,4 +159,25 @@ it("lets a run's chosen item fill a required item input, so Run waits no longer 
   expect(button("threads.current.run")?.disabled).toBe(false);
   await act(async () => { button("threads.current.run")?.click(); await Promise.resolve(); });
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", { guide: GUIDE });
+});
+
+it("shows a prefilled item by its class, version and origin, with Edit opening its Thread (F61)", async () => {
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", accepts: [ITEM_VERSION], required: true, source: "workflow_default", value: GUIDE, default: GUIDE, wiredFrom: null, takesValue: true, takesItem: true };
+  const plan: StepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [guide], asked: [], prompt: null };
+  await show({ current: { stepKey: "extract", position: 1, state: "ready" }, plans: new Map([["extract", plan]]) });
+  const card = container.querySelector("details li");
+  // Its class in the process vocabulary, not the port's generic "Item".
+  expect(card?.textContent).toContain("reviews.kinds.artifact");
+  expect(card?.textContent).not.toContain("ItemVersion");
+  expect(card?.textContent).toContain("workflows.inputCard.version");
+  expect(card?.textContent).toContain("workflows.node.madeByHand");
+  await click("workflows.inputCard.edit");
+  expect(prepare).toHaveBeenCalledExactlyOnceWith({ kind: "edit", projectId: "fictional-project", item: { itemKind: "artifact", name: "Fictional guide", reference: GUIDE } });
+});
+
+it("still offers Run again from an earlier step once no step is current, as when the Workflow is done", async () => {
+  await show({ current: null }, { extract: "done" });
+  await click("threads.current.runAgain");
+  await click("threads.current.runAgainFrom");
+  expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", undefined);
 });

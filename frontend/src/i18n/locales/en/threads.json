@@ -105,6 +105,7 @@
     "position": "Step {{position}} of {{total}} · {{workflow}}",
     "recoveryStep": "Use a recovery step…",
     "run": "Run",
+    "runAgain": "Run again from…",
     "runAgainFrom": "Run again from “{{step}}”",
     "skip": "Skip",
     "states": {"failed": "Failed", "running": "Running", "waitingForYou": "Input"},
