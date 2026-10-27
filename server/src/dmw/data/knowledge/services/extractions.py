@@ -246,10 +246,11 @@ class Extractions:
 
     async def accepted_instance_data(self, project_id: ProjectId) -> AcceptedInstanceData:
         """The accepted head of each instance-data lineage of the project, with what it
-        asserts: the `accepted_instance_data@1` selector's value (K-9)."""
+        asserts: the `accepted_instance_data@1` selector's value (K-9). All of them: the
+        listing limit of the pages is no limit of what a tool reads."""
         heads = accepted_heads(
-            await self.list_of_project(
-                project_id, state=CurationState.ACCEPTED, instance_data_only=True
+            await self._context.records.extractions.list_of_project(
+                project_id, state=CurationState.ACCEPTED, limit=None, instance_data_only=True
             )
         )
         quads = [quad for head in heads for quad in self._graphs(head.facts).assertion]
