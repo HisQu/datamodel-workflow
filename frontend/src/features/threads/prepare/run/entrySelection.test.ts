@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { addEntry, entryBindings, moveEntry, selectionError } from "./entrySelection";
-import type { ThreadSubject } from "./StartThreadDialog";
+import { addEntry, entryBindings, selectionError } from "./entrySelection";
+import type { ThreadSubject } from "../threadIntent";
 
 const entry = (id: string, segmentPath?: string): ThreadSubject => ({ document: { documentId: id, version: "v1" }, label: id, ...(segmentPath === undefined ? {} : { segmentPath }) });
 
@@ -22,16 +22,8 @@ it("limits a selection to 200 entries", () => {
   expect(addEntry(entries, entry("extra"))).toBe(entries);
 });
 
-it("preserves ordering and makes the first entry the subject", () => {
-  const entries = [entry("a"), entry("b"), entry("c", "part.1")];
-  const moved = moveEntry(entries, 2, -1);
-  expect(entryBindings(moved)).toEqual({ subject: "a@v1", selection: ["a@v1", "c@v1#part.1", "b@v1"] });
-  expect(entryBindings(moveEntry(moved, 1, -1)).subject).toBe("c@v1#part.1");
-  expect(moveEntry(entries, 0, -1)).toBe(entries);
-  expect(moveEntry(entries, 2, 1)).toBe(entries);
-});
-
-it("omits selection for a single entry and includes all three in order", () => {
-  expect(JSON.stringify(entryBindings([entry("a")]))).toBe('{"subject":"a@v1"}');
-  expect(entryBindings([entry("a"), entry("b"), entry("c")])).toEqual({ subject: "a@v1", selection: ["a@v1", "b@v1", "c@v1"] });
+it("keeps the order and makes the first entry the subject", () => {
+  const entries = [entry("a"), entry("c", "part.1"), entry("b")];
+  expect(entryBindings(entries)).toEqual({ subject: "a@v1", selection: ["a@v1", "c@v1#part.1", "b@v1"] });
+  expect(entryBindings([entry("a")])).toEqual({ subject: "a@v1" });
 });

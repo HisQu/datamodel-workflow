@@ -1,5 +1,5 @@
-import { formatDocumentVersionRef, formatSegmentRef } from "../../../shared/references/contentReferences";
-import type { ThreadSubject } from "./StartThreadDialog";
+import { formatDocumentVersionRef, formatSegmentRef } from "../../../../shared/references/contentReferences";
+import type { ThreadSubject } from "../threadIntent";
 
 export type SelectionError = "limit" | "overlap";
 export const MAXIMUM_ENTRIES = 200;
@@ -21,17 +21,6 @@ export function selectionError(entries: readonly ThreadSubject[], candidate: Thr
 
 export function addEntry(entries: readonly ThreadSubject[], candidate: ThreadSubject): readonly ThreadSubject[] {
   return selectionError(entries, candidate) === null ? [...entries, candidate] : entries;
-}
-
-export function moveEntry(entries: readonly ThreadSubject[], index: number, direction: -1 | 1): readonly ThreadSubject[] {
-  const target = index + direction;
-  if (index < 0 || index >= entries.length || target < 0 || target >= entries.length) return entries;
-  const result = [...entries];
-  const current = result[index];
-  const next = result[target];
-  if (current === undefined || next === undefined) return entries;
-  [result[index], result[target]] = [next, current];
-  return result;
 }
 
 /** Omit selection for one subject so existing start requests keep their shape. */
