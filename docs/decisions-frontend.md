@@ -1017,6 +1017,12 @@ work opens the Thread view in a preparation state, an automated check with a shr
 and the old spec sections rewritten around the one owner. "Easier to maintain and overall more
 robust." [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
+**Clarified (27 Oct).** Nothing starts in a modal: every one of those actions starts in the Thread
+view, and their modals go. The only modal left is the simple question when opening the Thread view
+would replace a pane of the split view. Remove as many popups that block the rest of the app as
+possible.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#no-work-starts-in-a-modal-f31-f34)
+
 **Passed on.** No.
 
 ## F35 · v1's random, previous and next buttons

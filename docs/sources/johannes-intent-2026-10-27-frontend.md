@@ -400,3 +400,12 @@ Thread view in a preparation state, an automated check with a shrinking baseline
 sections rewritten around the one owner (F34):
 
 > Yes we have that common fucntionality, its easier to maintain and overall more robust
+
+## No work starts in a modal (F31, F34)
+
+On the audit's group "Work that starts in a modal instead of the Thread view: Start a Thread, Run
+this Workflow, the segment's own start button; every "Ask the agent", "New … with the agent" and
+"Write with the agent"; Import, Keep as memory, Run on many documents, and Fork; two different
+components that create Threads; two separate answers to "which Workflow fits these inputs"":
+
+> Confusing i would say nothing starts in a modal it all starts in the thread view, the modal is gone we can replace with simple modal in case split view replacements are in order for opening the thread view. We can get rid of as many popups as possible that block the usage of the rest of the app that way ^^
