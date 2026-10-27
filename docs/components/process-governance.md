@@ -155,8 +155,8 @@ The namespace follows Q-77. Shapes items name `dmwp:` terms, so a per-installati
 namespace would make library shapes non-portable between installations; this strengthens
 Q-77's option (b).
 
-**As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D6's terms;
-2026-10-27, awaiting acceptance).** A step or Workflow version `wfdesc:hasInput` and
+**As built ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D6's terms;
+accepted 2026-10-27, evening).** A step or Workflow version `wfdesc:hasInput` and
 `wfdesc:hasOutput` its declared or derived inputs and outputs. Each is a `dmwp:Port`
 (also a `schema:FormalParameter`) typed `wfdesc:Input` or `wfdesc:Output`, with a
 `dmwp:dataType` for each data type it accepts or may give (a class under `dmwp:Data`,

@@ -1,7 +1,8 @@
 # ADR-0032: Steps and Workflows declare typed inputs and outputs in the process vocabulary
 
-- Status: Proposed, built provisionally, awaiting acceptance. Johannes answered Q1, Q2 and Q4
-  with yes on 27 Oct, afternoon ([his words](../sources/johannes-intent-2026-10-26.md#adr-0032s-four-questions-transactions-github-the-connector-avatars-27-oct-afternoon)), agreed to Q3 and approved the type-tooling
+- Status: Accepted by Johannes, 2026-10-27, evening ("Yes :)"), with the card's wording "Shown
+  as Document; only Annual report fits" (D8); [his words](../sources/johannes-intent-2026-10-26.md#answers-to-the-open-decisions-list-27-oct-evening).
+  Before that, Johannes answered Q1, Q2 and Q4 with yes on 27 Oct, afternoon ([his words](../sources/johannes-intent-2026-10-26.md#adr-0032s-four-questions-transactions-github-the-connector-avatars-27-oct-afternoon)), agreed to Q3 and approved the type-tooling
   plan on 27 Oct, late afternoon ([his words](../sources/johannes-intent-2026-10-26.md#his-answers-to-the-eight-decisions-27-oct-late-afternoon)). This revision writes those answers in,
   takes the type-tooling research's R1 to R9 as the design (D8, D9 and the R map below), and
   decides item subtypes with option B (D10), a Workflow or a Thread as an input (D11) and

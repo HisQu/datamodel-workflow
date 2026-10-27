@@ -315,7 +315,7 @@ An agent reviews a change set, or answers the review of its own, without the rev
 | `propose_change_set` | B `project_change_sets.propose_change_set` and `commit_item_edits`, with `ReplaceItem.expected_version` and a new `PatchRdfItem` edit | the two edit changes |
 | `run_checks` | B `project_change_sets.run_checks` | no |
 | `search_dmw_vocabulary`, `read_dmw_term` | B `search_dmw_vocabularies`, `read_dmw_term` over `dmw_vocabulary_files` (`content/process/graph/dmw_vocabularies.py`) | registered 2026-10-21 |
-| `read_data_type` | B `type_contracts.contract(content version, IRI, limit)` | registered 2026-10-27, provisional (ADR-0032 D9) |
+| `read_data_type` | B `type_contracts.contract(content version, IRI, limit)` | registered 2026-10-27 (ADR-0032 D9) |
 | `read_change_set`, `resubmit_change_set` | B `project_change_sets`, `reviews.review_view`, `review_marks.units_and_marks`, `candidates.list_candidates`, `discussions.discussion_of`, `project_change_sets.resubmit_change_set`; C `tool_support.change_set_opened_here` | registered 2026-10-21 |
 | `submit_annotations` | B label list read; C `tool_support.record_step_output`, which validates and anchors | in C |
 | `propose_term_candidates` | B `dmw.content.candidates` (curation-ui.md CU-6): candidate proposals for a change set's head, `source: tool_run` or `agent_turn` | registered 2026-10-21 |

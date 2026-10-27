@@ -175,8 +175,8 @@ import { readRequest, writeResult } from "./dmw-tool-sdk.mjs";
   only Node's built-in modules and the run's `dmw-tool-sdk.mjs` (P-6), so they need no
   install and fetch nothing.
 
-**As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D1, D2;
-2026-10-27, revised the same day, awaiting acceptance).** The parameter types (`string`,
+**As built ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D1, D2;
+2026-10-27, revised the same day, accepted that evening).** The parameter types (`string`,
 `integer`, `number`, `boolean`, `enum`) mean the base data types `Text`, `Integer`,
 `Number` and `Boolean`; an `enum` is text its values constrain. A tool step's declarations
 derive each parameter of its pinned tool as an input of that type, kept apart from its
