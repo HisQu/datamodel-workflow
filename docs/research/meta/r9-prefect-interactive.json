@@ -1,0 +1,98 @@
+{
+  "key": "r9-prefect-interactive",
+  "area": "workflow-tools",
+  "title": "Prefect 3 interactive workflows: official documentation source",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1035"
+  ],
+  "authors": [
+    "Prefect Technologies"
+  ],
+  "venue": "Prefect Technologies official documentation / source",
+  "source_urls": [
+    "https://docs.prefect.io/v3/advanced/interactive",
+    "https://docs.prefect.io/llms.txt",
+    "https://docs.prefect.io/v3/",
+    "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Official repository copy repairs the deployed docs site's 404. pause_flow_run and suspend_flow_run accept typed wait_for_input via built-ins, Pydantic and RunInput. Structured input is not an assignee/authorization ontology, and pause and suspend have different operational behavior."
+  ],
+  "evidence_scope": "bounded skim: Official repository copy repairs the deployed docs site's 404. pause_flow_run and suspend_flow_run accept typed wait_for_input via built-ins, Pydantic and RunInput. Structured input is not an assignee/authorization ontology, and pause and suspend have different operational behavior.",
+  "relevance": "core",
+  "fullcitation": "Prefect Technologies. Undated. Prefect 3 interactive workflows: official documentation source. Prefect Technologies official documentation / source. https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx. Checked 2026-10-27.",
+  "summary": "Official repository copy repairs the deployed docs site's 404. pause_flow_run and suspend_flow_run accept typed wait_for_input via built-ins, Pydantic and RunInput. Structured input is not an assignee/authorization ontology, and pause and suspend have different operational behavior.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S28",
+      "source_entry": "**[S28] [Official documentation]** Prefect Technologies. *Flows and human-in-the-loop / pause-and-resume documentation*. Prefect 3 Documentation, accessed 2026-10-27. URL: `https://docs.prefect.io/v3/`. citeturn6search5turn6search1turn6search17",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Official repository copy repairs the deployed docs site's 404. pause_flow_run and suspend_flow_run accept typed wait_for_input via built-ins, Pydantic and RunInput. Structured input is not an assignee/authorization ontology, and pause and suspend have different operational behavior.",
+      "body_scope": "bounded skim: Official repository copy repairs the deployed docs site's 404. pause_flow_run and suspend_flow_run accept typed wait_for_input via built-ins, Pydantic and RunInput. Structured input is not an assignee/authorization ontology, and pause and suspend have different operational behavior.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1035",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.prefect.io/v3/advanced/interactive",
+          "status": 404,
+          "final_url": "https://docs.prefect.io/v3/advanced/interactive",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "2ce5ab14470ccfc66b7828db30161c1c6db9bcc3faaaa9854e78fc65c89ee096",
+          "bytes": 107,
+          "text_chars": 107,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://docs.prefect.io/llms.txt",
+          "status": 404,
+          "final_url": "https://docs.prefect.io/llms.txt",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "884c11bde943bbf1fcf4fc0c8d91be4ac39da8a4fd9c78fe825480b9a3ffa8c4",
+          "bytes": 107,
+          "text_chars": 107,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://docs.prefect.io/v3/",
+          "status": 404,
+          "final_url": "https://docs.prefect.io/v3/",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "0c81262a643e9915702db156c0b9ad3b44a94293b4f10ef0517b4fe630db595f",
+          "bytes": 107,
+          "text_chars": 107,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "8406fa191598fe87065f39f78564d1b800ed5f96f7f5081aef70605c27f01fa9",
+          "bytes": 28327,
+          "text_chars": 28321,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

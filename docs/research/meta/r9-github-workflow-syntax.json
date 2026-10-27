@@ -1,0 +1,63 @@
+{
+  "key": "r9-github-workflow-syntax",
+  "area": "workflow-tools",
+  "title": "Workflow syntax for GitHub Actions",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1040"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "GitHub official documentation / source",
+  "source_urls": [
+    "https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: GitHub syntax describes workflows, jobs, ordered steps, dependencies, reusable calls and matrix expansion. These uses of job/step differ from an OWL plan/run distinction. A matrix expands jobs rather than making a single port collection-valued."
+  ],
+  "evidence_scope": "bounded skim: GitHub syntax describes workflows, jobs, ordered steps, dependencies, reusable calls and matrix expansion. These uses of job/step differ from an OWL plan/run distinction. A matrix expands jobs rather than making a single port collection-valued.",
+  "relevance": "core",
+  "fullcitation": "GitHub. Undated. Workflow syntax for GitHub Actions. GitHub official documentation / source. https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions. Checked 2026-10-27.",
+  "summary": "GitHub syntax describes workflows, jobs, ordered steps, dependencies, reusable calls and matrix expansion. These uses of job/step differ from an OWL plan/run distinction. A matrix expands jobs rather than making a single port collection-valued.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S33",
+      "source_entry": "**[S33] [Official documentation]** GitHub. *Workflow syntax for GitHub Actions; Jobs; Action metadata; Job outputs and matrices*. GitHub Docs, accessed 2026-10-27. URL: `https://docs.github.com/actions`. citeturn10search0turn10search14turn10search22turn10search4",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "GitHub syntax describes workflows, jobs, ordered steps, dependencies, reusable calls and matrix expansion. These uses of job/step differ from an OWL plan/run distinction. A matrix expands jobs rather than making a single port collection-valued.",
+      "body_scope": "bounded skim: GitHub syntax describes workflows, jobs, ordered steps, dependencies, reusable calls and matrix expansion. These uses of job/step differ from an OWL plan/run distinction. A matrix expands jobs rather than making a single port collection-valued.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1040",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions",
+          "status": 200,
+          "final_url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "2b16143e36c4955699db6e24acb744b07f4664868e7bbf070f12277465c70015",
+          "bytes": 2104873,
+          "page_title": "Workflow syntax for GitHub Actions - GitHub Docs",
+          "text_chars": 143066,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

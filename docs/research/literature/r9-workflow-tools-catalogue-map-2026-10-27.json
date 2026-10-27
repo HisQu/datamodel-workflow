@@ -1,0 +1,2508 @@
+{
+  "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+  "original_sha256": "ade9d956d96d5e4854a67c75b0461fcc83288cc434deb389a3fe6314ad4764cd",
+  "checked_date": "2026-10-27",
+  "sources": [
+    {
+      "source_id": "S1",
+      "organisation": "Galaxy Training Network",
+      "title": "Galaxy workflow editor",
+      "routes": "https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html",
+      "attempts": [
+        {
+          "requested_url": "https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html",
+          "status": 200,
+          "final_url": "https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "e948a8e231320265086a1ae8750b10152707a16d48834dbe42e3a1414216c496",
+          "bytes": 108383,
+          "page_title": "Hands-on: Creating, Editing and Importing Galaxy Workflows / Creating, Editing and Importing Galaxy Workflows / Using Galaxy and Managing your Data",
+          "text_chars": 21378,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Step kinds are workflow inputs, tools and workflows; editor, output labels and nested-workflow examples inspected. A workflow invocation is not a reusable definition; this guide does not establish universally immutable run pins.",
+      "source_entry": "**[S1] [Official documentation]** Galaxy Training Network. *Galaxy Workflow Editor*. Galaxy Training Materials, current documentation, accessed 2026-10-27. URL: `https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html`. citeturn0search0",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Step kinds are workflow inputs, tools and workflows; editor, output labels and nested-workflow examples inspected. A workflow invocation is not a reusable definition; this guide does not establish universally immutable run pins.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1014"
+      ],
+      "keys": [
+        "r9-galaxy-editor"
+      ]
+    },
+    {
+      "source_id": "S2",
+      "organisation": "Galaxy Project",
+      "title": "Galaxy 23.0 release: conditional workflow steps",
+      "routes": "https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html",
+      "attempts": [
+        {
+          "requested_url": "https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html",
+          "status": 200,
+          "final_url": "https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html",
+          "content_type": "text/html",
+          "sha256": "48613d9c462ea2e3ebb1802f7fdb6e2aaee4079603fcd8c67268b09c1a295d9b",
+          "bytes": 40548,
+          "page_title": "2023 Galaxy Release (v 23.0) — Galaxy Project 23.0.7.dev0 documentation",
+          "text_chars": 7263,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Galaxy 23.0 release note explicitly makes skipped-step outputs optional and only connectable to optional inputs. A Boolean gate is not a general human-task model.",
+      "source_entry": "**[S2] [Official release documentation]** Galaxy Project. *Galaxy release documentation: conditional workflow step skipping and optional outputs*. Galaxy Project, 2023-era feature documentation, accessed 2026-10-27. citeturn0search16",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Galaxy 23.0 release note explicitly makes skipped-step outputs optional and only connectable to optional inputs. A Boolean gate is not a general human-task model.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1015"
+      ],
+      "keys": [
+        "r9-galaxy-conditional-steps"
+      ]
+    },
+    {
+      "source_id": "S3",
+      "organisation": "Common Workflow Language Project",
+      "title": "CWL User Guide: Workflows",
+      "routes": "https://www.commonwl.org/user_guide/topics/workflows.html",
+      "attempts": [
+        {
+          "requested_url": "https://www.commonwl.org/user_guide/topics/workflows.html",
+          "status": 200,
+          "final_url": "https://www.commonwl.org/user_guide/topics/workflows.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "9a998a81bab7bdcfc89d5ae974fd10259d873683459a15ee98e7c492f59560d4",
+          "bytes": 107908,
+          "page_title": "2.10. Workflows — Common Workflow Language User Guide 0.1 documentation",
+          "text_chars": 21870,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Workflow examples connect declared steps and data; scatter runs a tool/workflow over an input list. Exact WorkflowStep and Process names are checked in the additional normative CWL source A1.",
+      "source_entry": "**[S3] [Official language guide/specification]** Common Workflow Language Project. *Workflows — Common Workflow Language User Guide*. CommonWL.org, current documentation, accessed 2026-10-27. URL: `https://www.commonwl.org/user_guide/topics/workflows.html`. citeturn0search1",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Workflow examples connect declared steps and data; scatter runs a tool/workflow over an input list. Exact WorkflowStep and Process names are checked in the additional normative CWL source A1.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1016"
+      ],
+      "keys": [
+        "r9-cwl-guide-workflows"
+      ]
+    },
+    {
+      "source_id": "S4",
+      "organisation": "Common Workflow Language Project",
+      "title": "CWL User Guide: Input parameters",
+      "routes": "https://www.commonwl.org/user_guide/topics/inputs.html",
+      "attempts": [
+        {
+          "requested_url": "https://www.commonwl.org/user_guide/topics/inputs.html",
+          "status": 200,
+          "final_url": "https://www.commonwl.org/user_guide/topics/inputs.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "2793e3ffbb775ebee619b89be1e1165240c25f0297e0704bde323def44a34331",
+          "bytes": 81087,
+          "page_title": "2.4. Inputs — Common Workflow Language User Guide 0.1 documentation",
+          "text_chars": 15316,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Input guide lists primitive, array, record, File, Directory and Any types. Null/default semantics are checked with A1; list-valued data is separate from scatter multiplicity and graph cardinality.",
+      "source_entry": "**[S4] [Official language guide]** Common Workflow Language Project. *Input Parameters / Types — Common Workflow Language User Guide*. CommonWL.org, current documentation, accessed 2026-10-27. URL: `https://www.commonwl.org/user_guide/`. citeturn0search5turn0search33",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Input guide lists primitive, array, record, File, Directory and Any types. Null/default semantics are checked with A1; list-valued data is separate from scatter multiplicity and graph cardinality.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1017"
+      ],
+      "keys": [
+        "r9-cwl-guide-inputs"
+      ]
+    },
+    {
+      "source_id": "S5",
+      "organisation": "Nextflow Project",
+      "title": "Nextflow static typing: accepted typed-workflows ADR and 25.10 migration guide",
+      "routes": "https://www.nextflow.io/docs/latest/typed-process.html",
+      "attempts": [
+        {
+          "requested_url": "https://www.nextflow.io/docs/latest/typed-process.html",
+          "status": 404,
+          "final_url": "https://docs.seqera.io/nextflow/typed-process",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "c04c579f608ffe2b21bff7c7d48471ef525272d65661baf7e2480296b4966154",
+          "bytes": 26953,
+          "page_title": "Page Not Found | Seqera Docs",
+          "text_chars": 180,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "2b85b12aefd99d347cc47e20b6461a586aa6e6287c35a561c6d437508c0b9df4",
+          "bytes": 24004,
+          "text_chars": 23990,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://www.nextflow.io/docs/latest/migrations/25-10.html",
+          "status": 200,
+          "final_url": "https://docs.seqera.io/nextflow/migrations/25-10",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "43fadd6b7f1996c5dd393533c61bf265b736f2887487e15214510fc900ca2a6b",
+          "bytes": 108703,
+          "page_title": "Migrating to 25.10 | Seqera Docs",
+          "text_chars": 9120,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Accepted 2026-03-10 typed-workflows ADR and 25.10 migration documentation distinguish opt-in typing, strict-parser requirements and incremental features. An accepted ADR does not prove every deployed Nextflow pipeline uses these types.",
+      "source_entry": "**[S5] [Official language documentation]** Seqera / Nextflow Project. *Nextflow migration/static typing documentation*. Nextflow Documentation, current 2026 documentation, accessed 2026-10-27. URL: `https://www.nextflow.io/docs/latest/`. citeturn0search6",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        1,
+        2
+      ],
+      "body_scope": "bounded skim: Accepted 2026-03-10 typed-workflows ADR and 25.10 migration documentation distinguish opt-in typing, strict-parser requirements and incremental features. An accepted ADR does not prove every deployed Nextflow pipeline uses these types.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1018"
+      ],
+      "keys": [
+        "r9-nextflow-types"
+      ]
+    },
+    {
+      "source_id": "S6",
+      "organisation": "Nextflow Project",
+      "title": "Nextflow sharing pipelines",
+      "routes": "https://www.nextflow.io/docs/latest/sharing.html",
+      "attempts": [
+        {
+          "requested_url": "https://www.nextflow.io/docs/latest/sharing.html",
+          "status": 200,
+          "final_url": "https://docs.seqera.io/nextflow/sharing",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "bbdd8e7d704997400440464aa6de2cc9d70ed97cf77c893595401262c4026e3d",
+          "bytes": 85772,
+          "page_title": "Sharing pipelines | Seqera Docs",
+          "text_chars": 9969,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Official pipeline-sharing guide supports Git-hosted reuse. A branch/tag or pipeline name alone is not an immutable content pin, and this page alone does not prove all environment dependencies are pinned.",
+      "source_entry": "**[S6] [Official documentation]** Nextflow Project. *Sharing and reproducibility of Nextflow pipelines*. Nextflow Documentation, accessed 2026-10-27. URL: `https://www.nextflow.io/docs/latest/`. citeturn0search22",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Official pipeline-sharing guide supports Git-hosted reuse. A branch/tag or pipeline name alone is not an immutable content pin, and this page alone does not prove all environment dependencies are pinned.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1019"
+      ],
+      "keys": [
+        "r9-nextflow-sharing"
+      ]
+    },
+    {
+      "source_id": "S7",
+      "organisation": "Nextflow Project",
+      "title": "nf-prov provenance plugin",
+      "routes": "https://github.com/nextflow-io/nf-prov",
+      "attempts": [
+        {
+          "requested_url": "https://github.com/nextflow-io/nf-prov",
+          "status": 200,
+          "final_url": "https://github.com/nextflow-io/nf-prov",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "aa4117b91992cbf4ddc1571bf01452ed6efd52951249d823fbe38191822edc85",
+          "bytes": 298166,
+          "page_title": "GitHub - nextflow-io/nf-prov: Nextflow plugin to render provenance reports for pipeline runs. Supports standard formats such as BioCompute Object and Workflow Run RO-Crate. · GitHub",
+          "text_chars": 4148,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Official nf-prov repository README names BioCompute Object and Workflow Run RO-Crate exports. This is a plugin mapping, not a Nextflow-owned workflow ontology or a guarantee that all installations enable it.",
+      "source_entry": "**[S7] [Official repository]** Nextflow Project. *nf-prov: Nextflow provenance plugin*. GitHub, current release information, accessed 2026-10-27. URL: `https://github.com/nextflow-io/nf-prov`. citeturn19search10",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Official nf-prov repository README names BioCompute Object and Workflow Run RO-Crate exports. This is a plugin mapping, not a Nextflow-owned workflow ontology or a guarantee that all installations enable it.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1020"
+      ],
+      "keys": [
+        "r9-nf-prov"
+      ]
+    },
+    {
+      "source_id": "S8",
+      "organisation": "Snakemake Project",
+      "title": "Snakefiles and rules",
+      "routes": "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html",
+      "attempts": [
+        {
+          "requested_url": "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html",
+          "status": 200,
+          "final_url": "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "3b188ce65839f09a811c5d3193014d3cea8eaec37400049c08eafe62845de4cc",
+          "bytes": 504325,
+          "page_title": "Snakefiles and Rules | Snakemake 9.27.1 documentation",
+          "text_chars": 133535,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Rule input/output file semantics and checkpoint-driven DAG reevaluation inspected. File dependencies are not a universal nominal port-type system; a failed search for assignees is not proof that external human interaction is impossible.",
+      "source_entry": "**[S8] [Official documentation]** Snakemake Project. *Snakefiles and Rules*. Snakemake Documentation, current stable documentation, accessed 2026-10-27. URL: `https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html`. citeturn0search7turn0search23turn0search27",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Rule input/output file semantics and checkpoint-driven DAG reevaluation inspected. File dependencies are not a universal nominal port-type system; a failed search for assignees is not proof that external human interaction is impossible.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1021"
+      ],
+      "keys": [
+        "r9-snakemake-rules"
+      ]
+    },
+    {
+      "source_id": "S9",
+      "organisation": "Snakemake Project",
+      "title": "Snakemake command-line interface: summary",
+      "routes": "https://snakemake.readthedocs.io/en/stable/executing/cli.html",
+      "attempts": [
+        {
+          "requested_url": "https://snakemake.readthedocs.io/en/stable/executing/cli.html",
+          "status": 200,
+          "final_url": "https://snakemake.readthedocs.io/en/stable/executing/cli.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "7dba5fc222744361046cfa011ad52a64866efafa9acaa9251e199a1a0d84586b",
+          "bytes": 214332,
+          "page_title": "Command line interface | Snakemake 9.27.1 documentation",
+          "text_chars": 71680,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "CLI summary documents filename, modification time, rule version, status and plan. Summary information is not a complete interoperable provenance graph or proof of reproducibility.",
+      "source_entry": "**[S9] [Official documentation]** Snakemake Project. *Provenance / summary functionality*. Snakemake Documentation, accessed 2026-10-27. URL: `https://snakemake.readthedocs.io/`. citeturn0search31",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: CLI summary documents filename, modification time, rule version, status and plan. Summary information is not a complete interoperable provenance graph or proof of reproducibility.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1022"
+      ],
+      "keys": [
+        "r9-snakemake-summary"
+      ]
+    },
+    {
+      "source_id": "S10",
+      "organisation": "OpenWDL Community",
+      "title": "WDL language specification 1.2",
+      "routes": "https://raw.githubusercontent.com/openwdl/wdl/main/versions/1.2/SPEC.md",
+      "attempts": [
+        {
+          "requested_url": "https://raw.githubusercontent.com/openwdl/wdl/main/versions/1.2/SPEC.md",
+          "status": 404,
+          "final_url": "https://raw.githubusercontent.com/openwdl/wdl/main/versions/1.2/SPEC.md",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed",
+          "bytes": 14,
+          "text_chars": 14,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/openwdl/wdl/wdl-1.2/SPEC.md",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/openwdl/wdl/wdl-1.2/SPEC.md",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "eeb8d18ddcc80fe4b4345f73f9a1fcbabb757ad7780efac3c96df5c8e48e28db",
+          "bytes": 365501,
+          "text_chars": 365332,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/openwdl/wdl/wdl-1.2/LICENSE",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/openwdl/wdl/wdl-1.2/LICENSE",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "607c7a66f7e55902ac4bd5a7af184f52b32168c7150c9d8120b4f8e0744a2bf9",
+          "bytes": 1483,
+          "text_chars": 1483,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "WDL 1.2 specification defines task/workflow/call, optional types, arrays, defaults, conditionals and scatter. It is a language specification, not a general human authorization or PROV run-record standard.",
+      "source_entry": "**[S10] [Official specification/documentation]** OpenWDL Community. *Workflow Description Language documentation, including tasks, workflows, variables and scatter/gather*. OpenWDL, accessed 2026-10-27. URL: `https://docs.openwdl.org/`. citeturn1search7turn1search9turn1search3",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        1,
+        2
+      ],
+      "body_scope": "bounded skim: WDL 1.2 specification defines task/workflow/call, optional types, arrays, defaults, conditionals and scatter. It is a language specification, not a general human authorization or PROV run-record standard.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1023"
+      ],
+      "keys": [
+        "r9-wdl12"
+      ]
+    },
+    {
+      "source_id": "S11",
+      "organisation": "KNIME AG",
+      "title": "KNIME Analytics Platform guide",
+      "routes": "https://docs.knime.com/latest/analytics_platform_workbench_guide/index.html",
+      "attempts": [
+        {
+          "requested_url": "https://docs.knime.com/latest/analytics_platform_workbench_guide/index.html",
+          "status": 404,
+          "final_url": "https://docs.knime.com/latest/analytics_platform_workbench_guide/index.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "15944c85fb2375c617faf212f702057e6cc48525924f0229cdb1df79d0144ed9",
+          "bytes": 84075,
+          "page_title": "404 | KNIME Documentation",
+          "text_chars": 25,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html",
+          "status": 200,
+          "final_url": "https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "d07916ff54f1f859f949eb4705e9a91e3e6ded2171703770975628c08dab555f",
+          "bytes": 261253,
+          "page_title": "User Guide | KNIME Documentation",
+          "text_chars": 70584,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Platform user guide explains mandatory/optional typed ports, nodes and components. Port availability differs from whether an individual data value may be null.",
+      "source_entry": "**[S11] [Official documentation]** KNIME AG. *KNIME Analytics Platform workflow and component documentation*. KNIME Documentation, accessed 2026-10-27. URL: `https://docs.knime.com/`. citeturn2search0turn2search3turn2search5",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        1
+      ],
+      "body_scope": "bounded skim: Platform user guide explains mandatory/optional typed ports, nodes and components. Port availability differs from whether an individual data value may be null.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1024"
+      ],
+      "keys": [
+        "r9-knime-platform"
+      ]
+    },
+    {
+      "source_id": "S12",
+      "organisation": "KNIME AG",
+      "title": "KNIME Business Hub user guide",
+      "routes": "https://docs.knime.com/latest/business_hub_user_guide/index.html",
+      "attempts": [
+        {
+          "requested_url": "https://docs.knime.com/latest/business_hub_user_guide/index.html",
+          "status": 200,
+          "final_url": "https://docs.knime.com/hub/latest/business_hub_user_guide/index.html",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "47b68434985bba3845de60195a44b5344526587084ffe0465ead9d485a41f13e",
+          "bytes": 257376,
+          "page_title": "KNIME Business Hub User Guide | KNIME Documentation",
+          "text_chars": 74822,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://docs.knime.com/hub/latest/business_hub_workflow_validation_guide/",
+          "status": 200,
+          "final_url": "https://docs.knime.com/hub/latest/business_hub_workflow_validation_guide/",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "1f70957cd37c07903215ec53c64807d0bbc1181e19bfd789006a25909c94aaf0",
+          "bytes": 183427,
+          "page_title": "Workflow Validation | KNIME Documentation",
+          "text_chars": 41204,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Business Hub user and validation guides describe version labels, manual/automatic validation flows and execution restrictions. This is versioned-artifact governance, not proof that every scientific workflow contains a runtime HumanTask node.",
+      "source_entry": "**[S12] [Official documentation]** KNIME AG. *Business Hub workflow validation, approval and deployment versioning*. KNIME Documentation, accessed 2026-10-27. URL: `https://docs.knime.com/`. citeturn2search1turn2search12",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0,
+        1
+      ],
+      "body_scope": "bounded skim: Business Hub user and validation guides describe version labels, manual/automatic validation flows and execution restrictions. This is versioned-artifact governance, not proof that every scientific workflow contains a runtime HumanTask node.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1025"
+      ],
+      "keys": [
+        "r9-knime-hub"
+      ]
+    },
+    {
+      "source_id": "S13",
+      "organisation": "Apache Taverna Project",
+      "title": "Apache Taverna SCUFL2 workflow, port and revision source model",
+      "routes": "https://taverna.incubator.apache.org/documentation/scufl2/",
+      "attempts": [
+        {
+          "requested_url": "https://taverna.incubator.apache.org/documentation/scufl2/",
+          "status": 200,
+          "final_url": "https://incubator.apache.org/projects/taverna.html",
+          "content_type": "text/html",
+          "sha256": "7d21c2f7214d87177d0f041e994602f3fa4011717dd5dd7cd6aef713f5e9b23e",
+          "bytes": 23422,
+          "page_title": "Taverna - Apache Incubator",
+          "text_chars": 8112,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "rejected_body": "Apache incubation page, not SCUFL2 API."
+        },
+        {
+          "requested_url": "https://taverna.incubator.apache.org/documentation/scufl2/api",
+          "status": 200,
+          "final_url": "https://incubator.apache.org/projects/taverna.html",
+          "content_type": "text/html",
+          "sha256": "7d21c2f7214d87177d0f041e994602f3fa4011717dd5dd7cd6aef713f5e9b23e",
+          "bytes": 23422,
+          "page_title": "Taverna - Apache Incubator",
+          "text_chars": 8112,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "rejected_body": "Apache incubation page, not SCUFL2 API."
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "3bad92977fe5d3a9402a48b95ad7c9c083413ede15469bb89d9a894146b194f8",
+          "bytes": 8219,
+          "text_chars": 8219,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/port/OutputProcessorPort.java",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/port/OutputProcessorPort.java",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "a0388283b0b9e56bdc9fd6275b47f9d226e9ad77377d54a697c200310338bd72",
+          "bytes": 2714,
+          "text_chars": 2714,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/annotation/Revision.java",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/annotation/Revision.java",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "380f7f4e9f246c25b0f6687f0ab975d39b514bc06f19d47256b009baf005fc04",
+          "bytes": 8233,
+          "text_chars": 8233,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Retired Taverna documentation redirects to an Apache incubation record, not SCUFL2 documentation. Repaired with official archived Workflow, OutputProcessorPort and Revision source declarations: processors, data/control links, ports, depth/granularDepth and revisions. Static Java/RDF models are evidence, not a current maintained engine promise.",
+      "source_entry": "**[S13] [Official API/model documentation]** Apache Taverna Project. *SCUFL2 API: WorkflowBundle and revision model*. Apache Taverna documentation/Javadocs, accessed 2026-10-27. URL: `https://taverna.incubator.apache.org/`. citeturn3search11turn3search13",
+      "identity_state": "corrected",
+      "body_attempt_indices": [
+        2,
+        3,
+        4
+      ],
+      "body_scope": "bounded skim: Retired Taverna documentation redirects to an Apache incubation record, not SCUFL2 documentation. Repaired with official archived Workflow, OutputProcessorPort and Revision source declarations: processors, data/control links, ports, depth/granularDepth and revisions. Static Java/RDF models are evidence, not a current maintained engine promise.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1026"
+      ],
+      "keys": [
+        "r9-taverna-scufl2"
+      ]
+    },
+    {
+      "source_id": "S14",
+      "organisation": "Wf4Ever community",
+      "title": "wfdesc and wfprov",
+      "routes": "https://w3id.org/ro/wfdesc https://w3id.org/ro/wfprov",
+      "attempts": [
+        {
+          "requested_url": "https://w3id.org/ro/wfdesc",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro/wfdesc.owl",
+          "content_type": "application/rdf+xml",
+          "sha256": "839294db7b6604a5cff38a8e945bbb50bb5ef76a69b8d6d82eba61a0e7b9238c",
+          "bytes": 13020,
+          "text_chars": 13020,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://w3id.org/ro/wfprov",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro/wfprov.owl",
+          "content_type": "application/rdf+xml",
+          "sha256": "21cb863543bac5a47fd61f5f157e975c874d16ddb1e4d8d371b99047049e936e",
+          "bytes": 9264,
+          "text_chars": 9264,
+          "readable_candidate": true,
+          "body_inspected": false
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Checked RDF/OWL wfdesc and wfprov artifacts distinguish Workflow/Process/Parameter/DataLink from WorkflowRun/ProcessRun/Artifact. One bibliography row resolves to two existing source identities.",
+      "source_entry": "**[S14] [Official vocabulary documentation]** Wf4Ever / Research Object community. *wfdesc and wfprov workflow/provenance vocabularies*. Research Object / Wf4Ever, accessed 2026-10-27. URL: `https://www.researchobject.org/`. citeturn3search2turn3search7",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Checked RDF/OWL wfdesc and wfprov artifacts distinguish Workflow/Process/Parameter/DataLink from WorkflowRun/ProcessRun/Artifact. One bibliography row resolves to two existing source identities.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-998",
+        "LIT-999"
+      ],
+      "keys": [
+        "wf4ever2016wfdesc",
+        "wf4ever2016wfprov"
+      ]
+    },
+    {
+      "source_id": "S15",
+      "organisation": "Pegasus Project",
+      "title": "Pegasus workflow schema",
+      "routes": "https://pegasus.isi.edu/documentation/reference-guide/api-reference.html",
+      "attempts": [
+        {
+          "requested_url": "https://pegasus.isi.edu/documentation/reference-guide/api-reference.html",
+          "status": 200,
+          "final_url": "https://pegasus.isi.edu/documentation/reference-guide/api-reference.html",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "8af981fa3ffbaa653f90f53fbee8d4a3d3605c5fa4d2b3c96bf87b107a8d9e29",
+          "bytes": 237986,
+          "page_title": "1. Workflow API — Pegasus WMS 5.1.3 documentation",
+          "text_chars": 54264,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Official Python API defines Workflow, Job, SubWorkflow, file inputs/outputs and dependencies. This verifies the structural model, not a complete schema/licence audit or a scalar port type algebra.",
+      "source_entry": "**[S15] [Official schema/documentation]** Pegasus Project / USC Information Sciences Institute. *Pegasus Abstract Workflow and Workflow Schema*. Pegasus Documentation, accessed 2026-10-27. URL: `https://pegasus.isi.edu/documentation/`. citeturn1search6turn1search2",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Official Python API defines Workflow, Job, SubWorkflow, file inputs/outputs and dependencies. This verifies the structural model, not a complete schema/licence audit or a scalar port type algebra.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1027"
+      ],
+      "keys": [
+        "r9-pegasus-workflow-api"
+      ]
+    },
+    {
+      "source_id": "S16",
+      "organisation": "Pegasus Project",
+      "title": "Pegasus submit directory",
+      "routes": "https://pegasus.isi.edu/documentation/reference-guide/submit-directory.html",
+      "attempts": [
+        {
+          "requested_url": "https://pegasus.isi.edu/documentation/reference-guide/submit-directory.html",
+          "status": 404,
+          "final_url": "https://pegasus.isi.edu/documentation/reference-guide/submit-directory.html",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "d87c04c2bccf7857afa169ec63409d52b1e5e5a5ee15ffe9eeeb1a2c9fff4fc4",
+          "bytes": 136709,
+          "page_title": "Page not found – Pegasus WMS",
+          "text_chars": 362,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://pegasus.isi.edu/documentation/user-guide/submit-directory.html",
+          "status": 200,
+          "final_url": "https://pegasus.isi.edu/documentation/user-guide/submit-directory.html",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "c4f68d0991f81ee157c40eb7ac9256fc2a570a9ded8d620a24feab94694c3196",
+          "bytes": 91598,
+          "page_title": "8. Submit Directory Details — Pegasus WMS 5.1.3 documentation",
+          "text_chars": 24768,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Submit-directory guide describes Stampede runtime provenance, jobstate logs, Kickstart records and planner/version files. Operational files are not automatically a portable PROV export.",
+      "source_entry": "**[S16] [Official documentation]** Pegasus Project / USC Information Sciences Institute. *Pegasus Submit Directory and runtime provenance*. Pegasus Documentation, accessed 2026-10-27. URL: `https://pegasus.isi.edu/documentation/`. citeturn1search4",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        1
+      ],
+      "body_scope": "bounded skim: Submit-directory guide describes Stampede runtime provenance, jobstate logs, Kickstart records and planner/version files. Operational files are not automatically a portable PROV export.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1028"
+      ],
+      "keys": [
+        "r9-pegasus-submit-directory"
+      ]
+    },
+    {
+      "source_id": "S17",
+      "organisation": "Research Object and WorkflowHub community",
+      "title": "Workflow RO-Crate 1.1",
+      "routes": "https://www.researchobject.org/workflow-ro-crate/profiles/1.1/",
+      "attempts": [
+        {
+          "requested_url": "https://www.researchobject.org/workflow-ro-crate/profiles/1.1/",
+          "status": 404,
+          "final_url": "https://www.researchobject.org/workflow-ro-crate/profiles/1.1/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+          "bytes": 9379,
+          "page_title": "Page not found · GitHub Pages",
+          "text_chars": 426,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://www.researchobject.org/workflow-ro-crate/",
+          "status": 404,
+          "final_url": "https://www.researchobject.org/workflow-ro-crate/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+          "bytes": 9379,
+          "page_title": "Page not found · GitHub Pages",
+          "text_chars": 426,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://w3id.org/workflowhub/workflow-ro-crate/1.1",
+          "status": 200,
+          "final_url": "https://about.workflowhub.eu/Workflow-RO-Crate/1.1/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "61eedb9770d56fe7dadb49cac3fb39c3f19401cb7aedbc0bbe7b9bb5d6d22127",
+          "bytes": 55569,
+          "page_title": "Workflow RO-Crate profile 1.1 | WorkflowHub project",
+          "text_chars": 11738,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Persistent 1.1 profile identifier resolves to WorkflowHub documentation, not the report's dead ResearchObject root. Profile requires RO-Crate 1.3-compatible JSON-LD, a File/SoftwareSourceCode/ComputationalWorkflow main entity and programmingLanguage; parameter descriptions are optional, but when present must use FormalParameter. Not a run or authorization model.",
+      "source_entry": "**[S17] [Profile specification]** Research Object / WorkflowHub community. *Workflow RO-Crate 1.1*. ResearchObject.org, 2026-current profile, accessed 2026-10-27. URL: `https://www.researchobject.org/workflow-ro-crate/`. Persistent ID: `https://w3id.org/workflowhub/workflow-ro-crate/1.1`. citeturn5search0",
+      "identity_state": "corrected",
+      "body_attempt_indices": [
+        2
+      ],
+      "body_scope": "bounded skim: Persistent 1.1 profile identifier resolves to WorkflowHub documentation, not the report's dead ResearchObject root. Profile requires RO-Crate 1.3-compatible JSON-LD, a File/SoftwareSourceCode/ComputationalWorkflow main entity and programmingLanguage; parameter descriptions are optional, but when present must use FormalParameter. Not a run or authorization model.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1029"
+      ],
+      "keys": [
+        "r9-workflow-ro-crate11"
+      ]
+    },
+    {
+      "source_id": "S18",
+      "organisation": "Workflow Run RO-Crate community",
+      "title": "Provenance Run Crate 0.6",
+      "routes": "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/",
+      "attempts": [
+        {
+          "requested_url": "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "856812be4c64aba65ece9a74099f53925e76da2b0b80e1acb4114f2ef0727f54",
+          "bytes": 90689,
+          "page_title": "Provenance Run Crate | Workflow Run RO-Crate",
+          "text_chars": 23702,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/ResearchObject/workflow-run-crate/main/LICENSE",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/ResearchObject/workflow-run-crate/main/LICENSE",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "bytes": 11357,
+          "text_chars": 11357,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Provenance Run Crate 0.6 requires tool-run CreateAction records and recommends step ControlAction details linked to HowToStep. SHOULD is not MUST; workflow description, workflow execution and step provenance are different profile scopes. Repository LICENSE confirms Apache-2.0, not a licence for every packaged workflow.",
+      "source_entry": "**[S18] [Profile specification]** Research Object community. *Workflow Run RO-Crate — Provenance Run Crate 0.6*. ResearchObject.org, current profile, accessed 2026-10-27. URL: `https://www.researchobject.org/workflow-run-crate/`. Persistent ID: `https://w3id.org/ro/wfrun/provenance/0.6`. Licence: Apache-2.0. citeturn5search4",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0,
+        1
+      ],
+      "body_scope": "bounded skim: Provenance Run Crate 0.6 requires tool-run CreateAction records and recommends step ControlAction details linked to HowToStep. SHOULD is not MUST; workflow description, workflow execution and step provenance are different profile scopes. Repository LICENSE confirms Apache-2.0, not a licence for every packaged workflow.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1012"
+      ],
+      "keys": [
+        "wrroc06provenance"
+      ]
+    },
+    {
+      "source_id": "S19",
+      "organisation": "WorkflowHub Project",
+      "title": "WorkflowHub workflow versions and DOI",
+      "routes": "https://about.workflowhub.eu/docs/doi/",
+      "attempts": [
+        {
+          "requested_url": "https://about.workflowhub.eu/docs/doi/",
+          "status": 404,
+          "final_url": "https://about.workflowhub.eu/docs/doi/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+          "bytes": 9379,
+          "page_title": "Page not found · GitHub Pages",
+          "text_chars": 426,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://about.workflowhub.eu/docs/guide-to-using-workflowhub/",
+          "status": 200,
+          "final_url": "https://about.workflowhub.eu/docs/guide-to-using-workflowhub/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "22ee34d0b010c2ec0bcdea8495ea17ddec97033fb43ba9cc80db84aa53152be5",
+          "bytes": 51747,
+          "page_title": "A guide to using WorkflowHub | WorkflowHub project",
+          "text_chars": 21138,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "WorkflowHub guide requires freezing each workflow version before minting its DOI and checking DataCite metadata. A DOI identifies a snapshot, not proof that its dependencies or remote execution environment are reproducible.",
+      "source_entry": "**[S19] [Official service documentation]** WorkflowHub Project. *WorkflowHub workflow registration, versions, DOI/citation and GA4GH TRS documentation*. WorkflowHub, accessed 2026-10-27. URL: `https://www.workflowhub.eu/`. citeturn5search2turn5search3turn5search11",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        1
+      ],
+      "body_scope": "bounded skim: WorkflowHub guide requires freezing each workflow version before minting its DOI and checking DataCite metadata. A DOI identifies a snapshot, not proof that its dependencies or remote execution environment are reproducible.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1030"
+      ],
+      "keys": [
+        "r9-workflowhub-versions"
+      ]
+    },
+    {
+      "source_id": "S20",
+      "organisation": "Bioschemas community",
+      "title": "ComputationalWorkflow 1.0-RELEASE",
+      "routes": "https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE",
+      "attempts": [
+        {
+          "requested_url": "https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE",
+          "status": 200,
+          "final_url": "https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "d29f3a5fd84da09557d9ea98d08e4a53ec01d02a9df68c81707c64192ac49904",
+          "bytes": 155868,
+          "page_title": "Bioschemas - 1.0 Release",
+          "text_chars": 113324,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "The 2021-03-09 ComputationalWorkflow 1.0-RELEASE profile supports discovery and FormalParameter metadata. Its historical type URL is not the RO-Crate 1.3 term namespace; use context-resolved /terms/ IRIs for that release. Metadata cardinality is not arbitrary runtime min/max validation.",
+      "source_entry": "**[S20] [Profile specification]** Bioschemas Community. *ComputationalWorkflow Profile 1.0-RELEASE*. Bioschemas, 2021-03-09; later draft revisions also reviewed; accessed 2026-10-27. URL: `https://bioschemas.org/profiles/ComputationalWorkflow/1.0-RELEASE`. Canonical type: `https://bioschemas.org/ComputationalWorkflow`. citeturn4search1turn4search7turn4search9",
+      "identity_state": "corrected",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: The 2021-03-09 ComputationalWorkflow 1.0-RELEASE profile supports discovery and FormalParameter metadata. Its historical type URL is not the RO-Crate 1.3 term namespace; use context-resolved /terms/ IRIs for that release. Metadata cardinality is not arbitrary runtime min/max validation.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1006"
+      ],
+      "keys": [
+        "bioschemasndworkflow"
+      ]
+    },
+    {
+      "source_id": "S21",
+      "organisation": "EDAM ontology project",
+      "title": "EDAM ontology",
+      "routes": "https://edamontology.org/",
+      "attempts": [
+        {
+          "requested_url": "https://edamontology.org/",
+          "status": 200,
+          "final_url": "https://edamontology.org/page",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "60a707164507ef7ce1b7942773d07775724cfd645fc7b2fa2b21ebc22dccc624",
+          "bytes": 17134,
+          "page_title": "EDAM - The ontology of data analysis and management",
+          "text_chars": 118,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/edamontology/edamontology/main/EDAM.owl",
+          "status": 404,
+          "final_url": "https://raw.githubusercontent.com/edamontology/edamontology/main/EDAM.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed",
+          "bytes": 14,
+          "text_chars": 14,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://github.com/edamontology/edamontology",
+          "status": 200,
+          "final_url": "https://github.com/edamontology/edamontology",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "2862f7e004011069b6f7a3207c3179016d331db0b022b0779a7b094b3497dc11",
+          "bytes": 319094,
+          "page_title": "GitHub - edamontology/edamontology: EDAM is an ontology of data analysis and data management in bio- and other sciences, and science-based applications. It comprises concepts related to analysis, modelling, optimisation, and data life cycle. Targeting usability by diverse users, EDAM's structure is relatively simple, divided into 4 sections: Topic, Operation, Data, and Format. · GitHub",
+          "text_chars": 4089,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://edamontology.org/EDAM.owl",
+          "status": 200,
+          "final_url": "https://edamontology.org/EDAM.owl",
+          "content_type": "application/rdf+xml; charset=utf-8",
+          "sha256": "a3ebbd7df78f845854c285389f5e788bb6a4852bb50cc6f7a991843dbc538158",
+          "bytes": 3413870,
+          "text_chars": 3413857,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "EDAM OWL version 1.25-20260626T1230Z and repository inspected: Topic, Operation, Data and Format branches; persistent edamontology.org terms; ontology declares CC BY-SA 4.0. Domain annotation is complementary to structural typing, not control flow.",
+      "source_entry": "**[S21] [Ontology]** EDAM Ontology Project. *EDAM — ontology of bioinformatics operations, data, formats and topics*. EDAM, current ontology, accessed 2026-10-27. URL: `https://edamontology.org/`. Persistent term namespace: `http://edamontology.org/`. citeturn4search2turn4search4",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        2,
+        3
+      ],
+      "body_scope": "bounded skim: EDAM OWL version 1.25-20260626T1230Z and repository inspected: Topic, Operation, Data and Format branches; persistent edamontology.org terms; ontology declares CC BY-SA 4.0. Domain annotation is complementary to structural typing, not control flow.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1031"
+      ],
+      "keys": [
+        "r9-edam"
+      ]
+    },
+    {
+      "source_id": "S22",
+      "organisation": "W3C",
+      "title": "PROV-O: The PROV Ontology",
+      "routes": "https://www.w3.org/TR/prov-o/",
+      "attempts": [
+        {
+          "requested_url": "https://www.w3.org/TR/prov-o/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/prov-o/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "6b96671ab84faf12ce3f041aca12c3f93a6df2ed242348810743179a68e69555",
+          "bytes": 464179,
+          "page_title": "PROV-O: The PROV Ontology",
+          "text_chars": 196034,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "PROV-O Recommendation defines Entity, Activity, Agent and qualified associations/roles. A definition-time pin, prospective eligibility or approval policy is not equivalent to retrospective used/wasAssociatedWith.",
+      "source_entry": "**[S22] [W3C Recommendation]** Lebo, Timothy; Sahoo, Satya; McGuinness, Deborah, et al. *PROV-O: The PROV Ontology*. W3C Recommendation, 2013-04-30. URL: `https://www.w3.org/TR/prov-o/`. Namespace: `http://www.w3.org/ns/prov#`. Accessed 2026-10-27. citeturn22search0turn22search8",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: PROV-O Recommendation defines Entity, Activity, Agent and qualified associations/roles. A definition-time pin, prospective eligibility or approval policy is not equivalent to retrospective used/wasAssociatedWith.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-708"
+      ],
+      "keys": [
+        "lebo2013provo"
+      ]
+    },
+    {
+      "source_id": "S23",
+      "organisation": "DataONE",
+      "title": "ProvONE ontology",
+      "routes": "https://purl.dataone.org/provone/2015/01/15/ontology",
+      "attempts": [
+        {
+          "requested_url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+          "status": 200,
+          "final_url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "5c4e9750c36a6fe13e90cff1e93554bd522748d530f53e292922374b71637248",
+          "bytes": 20302,
+          "text_chars": 20302,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "DataONE ontology defines Program, Port, Channel and Execution on top of PROV. Namespace and ontology comments inspected; it explicitly disclaims standards-organization sponsorship. No rich human-task/authorization policy follows.",
+      "source_entry": "**[S23] [Ontology]** DataONE Provenance Working Group. *ProvONE: A PROV Extension Data Model for Scientific Workflow Provenance*. DataONE / official ontology repository, accessed 2026-10-27. citeturn3search14turn3search3",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: DataONE ontology defines Program, Port, Channel and Execution on top of PROV. Namespace and ontology comments inspected; it explicitly disclaims standards-organization sponsorship. No rich human-task/authorization policy follows.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1005"
+      ],
+      "keys": [
+        "provone2015ontology"
+      ]
+    },
+    {
+      "source_id": "S24",
+      "organisation": "Daniel Garijo; Yolanda Gil",
+      "title": "P-Plan ontology",
+      "routes": "https://www.opmw.org/model/p-plan/",
+      "attempts": [
+        {
+          "requested_url": "https://www.opmw.org/model/p-plan/",
+          "status": 200,
+          "final_url": "https://www.opmw.org/model/p-plan/",
+          "content_type": "text/html",
+          "sha256": "cf0fa7152ae6cbe66d81140e63086a3c996e05f15fd6432cce7b697bcd725544",
+          "bytes": 47536,
+          "page_title": "The P-Plan Ontology",
+          "text_chars": 17017,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Checked P-Plan page is revision 1.1, release 2013-09-17. Plan, Step, Variable and execution correspondence support prospective/retrospective separation; the report's 2012 route does not establish a separate checked release.",
+      "source_entry": "**[S24] [Ontology]** Garijo, Daniel; Gil, Yolanda. *P-Plan: The Ontology for Provenance and Plans*. OPMW/LinkedData vocabulary publication, 2012–2013, accessed 2026-10-27. URL: `https://www.opmw.org/model/p-plan10112012/`. citeturn22search6turn22search4",
+      "identity_state": "corrected",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Checked P-Plan page is revision 1.1, release 2013-09-17. Plan, Step, Variable and execution correspondence support prospective/retrospective separation; the report's 2012 route does not establish a separate checked release.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-963"
+      ],
+      "keys": [
+        "garijo2013pplan"
+      ]
+    },
+    {
+      "source_id": "S25",
+      "organisation": "Apache Software Foundation",
+      "title": "Airflow Dags",
+      "routes": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html",
+      "attempts": [
+        {
+          "requested_url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html",
+          "status": 200,
+          "final_url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html",
+          "content_type": "text/html",
+          "sha256": "8474cde37671fa8ad0583e02a7d7cdbcd90243845966fb744ba1b8fd88e3c226",
+          "bytes": 229316,
+          "page_title": "Dags — Airflow 3.3.2 Documentation",
+          "text_chars": 41206,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Airflow 3.3.2 DAG guide covers tasks, task dependencies, task groups, control flow and dynamic DAGs. These are engine API constructs, not an RDF ontology; a task definition differs from its task instance. XCom/Params details are not exhaustively audited here.",
+      "source_entry": "**[S25] [Official documentation]** Apache Software Foundation. *Dags — Apache Airflow 3.3.2 Documentation*, plus XCom/Params core documentation. Apache Airflow, 2026-current documentation, accessed 2026-10-27. URL: `https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html`. citeturn16search12turn6search0turn6search16",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Airflow 3.3.2 DAG guide covers tasks, task dependencies, task groups, control flow and dynamic DAGs. These are engine API constructs, not an RDF ontology; a task definition differs from its task instance. XCom/Params details are not exhaustively audited here.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1032"
+      ],
+      "keys": [
+        "r9-airflow-dags"
+      ]
+    },
+    {
+      "source_id": "S26",
+      "organisation": "Apache Software Foundation",
+      "title": "Airflow human in the loop operators",
+      "routes": "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/operators/hitl.html",
+      "attempts": [
+        {
+          "requested_url": "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/operators/hitl.html",
+          "status": 200,
+          "final_url": "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/operators/hitl.html",
+          "content_type": "text/html",
+          "sha256": "156769e3e26424972475b202d9fe6e31ebcfec33b3aa69fdf7eceb7bfb9b832e",
+          "bytes": 95250,
+          "page_title": "Human in the Loop (HITL) Operators — apache-airflow-providers-standard Documentation",
+          "text_chars": 1455,
+          "readable_candidate": true,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html",
+          "status": 200,
+          "final_url": "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html",
+          "content_type": "text/html",
+          "sha256": "8b5cc0d8e7d804966ee7c89c1ee0d293840869147c473078ffe65729673535f8",
+          "bytes": 150550,
+          "page_title": "airflow.providers.standard.operators.hitl — apache-airflow-providers-standard Documentation",
+          "text_chars": 8153,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Standard provider 1.21.0 API defines HITLOperator, ApprovalOperator, response options and assigned_users. Provider-version scope matters; this is not evidence that all Airflow 3.x installations share identical HITL behavior.",
+      "source_entry": "**[S26] [Official documentation/release evidence]** Apache Software Foundation. *Human-in-the-loop task functionality*. Apache Airflow documentation/release notes, current 3.x series, accessed 2026-10-27. citeturn6search24",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        1
+      ],
+      "body_scope": "bounded skim: Standard provider 1.21.0 API defines HITLOperator, ApprovalOperator, response options and assigned_users. Provider-version scope matters; this is not evidence that all Airflow 3.x installations share identical HITL behavior.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1033"
+      ],
+      "keys": [
+        "r9-airflow-hitl"
+      ]
+    },
+    {
+      "source_id": "S27",
+      "organisation": "Apache Software Foundation",
+      "title": "Airflow Dag bundles",
+      "routes": "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html",
+      "attempts": [
+        {
+          "requested_url": "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html",
+          "status": 200,
+          "final_url": "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html",
+          "content_type": "text/html",
+          "sha256": "8c85dbc82cd62d805e6d736fa90f9bd4cfe42e8189f4d2c162ba4a726b5da288",
+          "bytes": 148413,
+          "page_title": "Dag Bundles — Airflow 3.3.2 Documentation",
+          "text_chars": 18353,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Airflow 3.3.2 bundle guide explains versioned bundles keeping a run's DAG code consistent. Local/unversioned bundles and disable_bundle_versioning qualify any universal pinning claim; task rerun version behavior is configurable.",
+      "source_entry": "**[S27] [Official documentation]** Apache Software Foundation. *Dag Bundles*. Apache Airflow 3.3.2 Documentation, accessed 2026-10-27. URL: `https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html`. citeturn16search0turn16search8",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Airflow 3.3.2 bundle guide explains versioned bundles keeping a run's DAG code consistent. Local/unversioned bundles and disable_bundle_versioning qualify any universal pinning claim; task rerun version behavior is configurable.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1034"
+      ],
+      "keys": [
+        "r9-airflow-bundles"
+      ]
+    },
+    {
+      "source_id": "S28",
+      "organisation": "Prefect Technologies",
+      "title": "Prefect 3 interactive workflows: official documentation source",
+      "routes": "https://docs.prefect.io/v3/advanced/interactive",
+      "attempts": [
+        {
+          "requested_url": "https://docs.prefect.io/v3/advanced/interactive",
+          "status": 404,
+          "final_url": "https://docs.prefect.io/v3/advanced/interactive",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "2ce5ab14470ccfc66b7828db30161c1c6db9bcc3faaaa9854e78fc65c89ee096",
+          "bytes": 107,
+          "text_chars": 107,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://docs.prefect.io/llms.txt",
+          "status": 404,
+          "final_url": "https://docs.prefect.io/llms.txt",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "884c11bde943bbf1fcf4fc0c8d91be4ac39da8a4fd9c78fe825480b9a3ffa8c4",
+          "bytes": 107,
+          "text_chars": 107,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://docs.prefect.io/v3/",
+          "status": 404,
+          "final_url": "https://docs.prefect.io/v3/",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "0c81262a643e9915702db156c0b9ad3b44a94293b4f10ef0517b4fe630db595f",
+          "bytes": 107,
+          "text_chars": 107,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "8406fa191598fe87065f39f78564d1b800ed5f96f7f5081aef70605c27f01fa9",
+          "bytes": 28327,
+          "text_chars": 28321,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Official repository copy repairs the deployed docs site's 404. pause_flow_run and suspend_flow_run accept typed wait_for_input via built-ins, Pydantic and RunInput. Structured input is not an assignee/authorization ontology, and pause and suspend have different operational behavior.",
+      "source_entry": "**[S28] [Official documentation]** Prefect Technologies. *Flows and human-in-the-loop / pause-and-resume documentation*. Prefect 3 Documentation, accessed 2026-10-27. URL: `https://docs.prefect.io/v3/`. citeturn6search5turn6search1turn6search17",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        3
+      ],
+      "body_scope": "bounded skim: Official repository copy repairs the deployed docs site's 404. pause_flow_run and suspend_flow_run accept typed wait_for_input via built-ins, Pydantic and RunInput. Structured input is not an assignee/authorization ontology, and pause and suspend have different operational behavior.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1035"
+      ],
+      "keys": [
+        "r9-prefect-interactive"
+      ]
+    },
+    {
+      "source_id": "S29",
+      "organisation": "Prefect Technologies",
+      "title": "Prefect Cloud deployment versioning: official documentation source",
+      "routes": "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+      "attempts": [
+        {
+          "requested_url": "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+          "status": 404,
+          "final_url": "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "fe1577774e8d4f6c8e46baa10e84740dd6ec51c9af8e7e28aee1cc3a409a4499",
+          "bytes": 107,
+          "text_chars": 107,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+          "status": 404,
+          "final_url": "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "006032a718254e518150217be03e8018613b03a36140522c23c0063bb3d6aa84",
+          "bytes": 107,
+          "text_chars": 107,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "62debdacc98c03382be0e974d4692ae1339fca802b92a490db249352d6ec4b89",
+          "bytes": 10773,
+          "text_chars": 10773,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Official repository copy explicitly scopes deployment-version history/live version/rollback to Prefect Cloud. Some properties are versioned and others persist across versions. Do not generalize this to every OSS deployment or to complete executable environment pinning.",
+      "source_entry": "**[S29] [Official documentation/API]** Prefect Technologies. *How to version deployments* and *Create Flow Run From Deployment*. Prefect 3 Documentation, accessed 2026-10-27. URL: `https://docs.prefect.io/v3/how-to-guides/deployments/versioning`. citeturn16search1turn16search17",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        2
+      ],
+      "body_scope": "bounded skim: Official repository copy explicitly scopes deployment-version history/live version/rollback to Prefect Cloud. Some properties are versioned and others persist across versions. Do not generalize this to every OSS deployment or to complete executable environment pinning.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1036"
+      ],
+      "keys": [
+        "r9-prefect-deployment-versions"
+      ]
+    },
+    {
+      "source_id": "S30",
+      "organisation": "Dagster Labs",
+      "title": "Dagster types",
+      "routes": "https://docs.dagster.io/api/dagster/types",
+      "attempts": [
+        {
+          "requested_url": "https://docs.dagster.io/api/dagster/types",
+          "status": 200,
+          "final_url": "https://dagster.io/docs/api/dagster/types",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "194ec5c266d626c10e5cfbce5fea99315ea8bfde9b0ccdc00d06e794a3888a09",
+          "bytes": 75054,
+          "page_title": "Types API reference | Dagster Docs",
+          "text_chars": 8876,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Dagster Types API checks runtime Python values and Nothing can create an execution dependency without passing a value. It does not by itself verify all asset, dynamic mapping or lineage claims grouped into this report source.",
+      "source_entry": "**[S30] [Official API/documentation]** Dagster Labs. *Types, Dynamic Mapping & Collect, and Assets*. Dagster Documentation, current 2026 documentation, accessed 2026-10-27. URL: `https://docs.dagster.io/api/dagster/types`. citeturn17search0turn17search3turn17search9",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Dagster Types API checks runtime Python values and Nothing can create an execution dependency without passing a value. It does not by itself verify all asset, dynamic mapping or lineage claims grouped into this report source.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1037"
+      ],
+      "keys": [
+        "r9-dagster-types"
+      ]
+    },
+    {
+      "source_id": "S31",
+      "organisation": "Dagster Labs",
+      "title": "Dagster and OpenLineage integration",
+      "routes": "https://docs.dagster.io/integrations/libraries/openlineage",
+      "attempts": [
+        {
+          "requested_url": "https://docs.dagster.io/integrations/libraries/openlineage",
+          "status": 200,
+          "final_url": "https://dagster.io/docs/integrations/libraries/openlineage",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "fc924bd9df0f635cda38395d4cf9e127549f2440d0d45785efcf28bc8598e955",
+          "bytes": 78812,
+          "page_title": "Dagster & OpenLineage | Dagster Docs",
+          "text_chars": 5021,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Dagster's integration page labels dagster-openlineage community-maintained and describes asset-centric events. An optional integration is not native universal PROV support.",
+      "source_entry": "**[S31] [Official integration catalogue]** Dagster Labs. *Dagster & OpenLineage — community-supported integration*. Dagster Documentation, accessed 2026-10-27. URL: `https://docs.dagster.io/`. citeturn17search7",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Dagster's integration page labels dagster-openlineage community-maintained and describes asset-centric events. An optional integration is not native universal PROV support.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1038"
+      ],
+      "keys": [
+        "r9-dagster-openlineage"
+      ]
+    },
+    {
+      "source_id": "S32",
+      "organisation": "Argo Project",
+      "title": "Argo workflow field reference",
+      "routes": "https://argo-workflows.readthedocs.io/en/latest/fields/",
+      "attempts": [
+        {
+          "requested_url": "https://argo-workflows.readthedocs.io/en/latest/fields/",
+          "status": 200,
+          "final_url": "https://argo-workflows.readthedocs.io/en/latest/fields/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "89c62220487bb8b2650cdef409a2d9b35d691ebd9bb45a5caaf9298fb040d4a8",
+          "bytes": 1115859,
+          "page_title": "Field Reference - Argo Workflows - The workflow engine for Kubernetes",
+          "text_chars": 319041,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Argo field reference covers Workflow/Template, parameter/artifact wiring, DAG/steps, suspend, loops and retryStrategy. CRD/schema fields are not an RDF ontology; a suspend does not encode complete approval or reviewer policy.",
+      "source_entry": "**[S32] [Official documentation/schema reference]** Argo Project. *Workflow Templates, artifacts, suspend templates and Field Reference*. Argo Workflows Documentation, accessed 2026-10-27. URL: `https://argo-workflows.readthedocs.io/en/latest/`. citeturn6search3turn6search12turn6search18turn16search7",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Argo field reference covers Workflow/Template, parameter/artifact wiring, DAG/steps, suspend, loops and retryStrategy. CRD/schema fields are not an RDF ontology; a suspend does not encode complete approval or reviewer policy.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1039"
+      ],
+      "keys": [
+        "r9-argo-fields"
+      ]
+    },
+    {
+      "source_id": "S33",
+      "organisation": "GitHub",
+      "title": "Workflow syntax for GitHub Actions",
+      "routes": "https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions",
+      "attempts": [
+        {
+          "requested_url": "https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions",
+          "status": 200,
+          "final_url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "2b16143e36c4955699db6e24acb744b07f4664868e7bbf070f12277465c70015",
+          "bytes": 2104873,
+          "page_title": "Workflow syntax for GitHub Actions - GitHub Docs",
+          "text_chars": 143066,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "GitHub syntax describes workflows, jobs, ordered steps, dependencies, reusable calls and matrix expansion. These uses of job/step differ from an OWL plan/run distinction. A matrix expands jobs rather than making a single port collection-valued.",
+      "source_entry": "**[S33] [Official documentation]** GitHub. *Workflow syntax for GitHub Actions; Jobs; Action metadata; Job outputs and matrices*. GitHub Docs, accessed 2026-10-27. URL: `https://docs.github.com/actions`. citeturn10search0turn10search14turn10search22turn10search4",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: GitHub syntax describes workflows, jobs, ordered steps, dependencies, reusable calls and matrix expansion. These uses of job/step differ from an OWL plan/run distinction. A matrix expands jobs rather than making a single port collection-valued.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1040"
+      ],
+      "keys": [
+        "r9-github-workflow-syntax"
+      ]
+    },
+    {
+      "source_id": "S34",
+      "organisation": "GitHub",
+      "title": "Managing deployment environments: required reviewers",
+      "routes": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+      "attempts": [
+        {
+          "requested_url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+          "status": 200,
+          "final_url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "859d4890a3fc91948ce7f9fc4e4522fdfe469ea64b5acff16dfae12ce071d858",
+          "bytes": 360035,
+          "page_title": "Managing environments for deployment - GitHub Docs",
+          "text_chars": 7875,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Environment guide supports required reviewers and prevent-self-review settings with plan/repository restrictions. Deployment permission is not workflow-author review. The single guide does not establish every action pinning claim grouped under S34.",
+      "source_entry": "**[S34] [Official documentation]** GitHub. *Required reviewers, reviewing deployments and action version references*. GitHub Docs, accessed 2026-10-27. URL: `https://docs.github.com/actions`. citeturn10search1turn10search5turn10search6turn10search11",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Environment guide supports required reviewers and prevent-self-review settings with plan/repository restrictions. Deployment permission is not workflow-author review. The single guide does not establish every action pinning claim grouped under S34.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1041"
+      ],
+      "keys": [
+        "r9-github-environment-review"
+      ]
+    },
+    {
+      "source_id": "S35",
+      "organisation": "Object Management Group",
+      "title": "Business Process Model and Notation 2.0.2",
+      "routes": "https://www.omg.org/spec/BPMN/2.0.2/PDF",
+      "attempts": [
+        {
+          "requested_url": "https://www.omg.org/spec/BPMN/2.0.2/PDF",
+          "status": 200,
+          "final_url": "https://www.omg.org/spec/BPMN/2.0.2/PDF",
+          "content_type": "application/pdf",
+          "sha256": "d3d9258a70bf808c11ac52becea4ce645540a8b881117535f60a56fbf13e22f2",
+          "bytes": 7296515,
+          "text_chars": 937197,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Normative PDF is December 2013, formal/2013-12-09, not January 2014. UserTask, ManualTask, ServiceTask, human/resource roles, data associations, subprocesses and multi-instance semantics inspected. Its UML/XSD/MOF model is not an official BPMN OWL ontology.",
+      "source_entry": "**[S35] [Normative specification]** Object Management Group. *Business Process Model and Notation (BPMN), Version 2.0.2*. OMG, January 2014 adoption/publication family. URL: `https://www.omg.org/spec/BPMN/2.0.2/PDF`. Accessed 2026-10-27. citeturn13search0turn20view0turn20view1",
+      "identity_state": "corrected",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Normative PDF is December 2013, formal/2013-12-09, not January 2014. UserTask, ManualTask, ServiceTask, human/resource roles, data associations, subprocesses and multi-instance semantics inspected. Its UML/XSD/MOF model is not an official BPMN OWL ontology.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1042"
+      ],
+      "keys": [
+        "r9-bpmn202"
+      ]
+    },
+    {
+      "source_id": "S36",
+      "organisation": "Camunda",
+      "title": "Camunda user tasks",
+      "routes": "https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/",
+      "attempts": [
+        {
+          "requested_url": "https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/",
+          "status": 200,
+          "final_url": "https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "aec78aa4cfa52e663b732dc21f9beb9af39efa8c681c75a9451f411b83cb2fab",
+          "bytes": 122207,
+          "page_title": "User tasks | Camunda 8 Docs",
+          "text_chars": 16889,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Camunda 8.10 user-task page distinguishes assignee/candidate users/groups from access control. Tasklist V2 does not use candidate fields as visibility/assignment authorization; use authorization rules. UserTask is human work assisted by software, not a Person.",
+      "source_entry": "**[S36] [Official documentation]** Camunda Services GmbH. *User Tasks, lifecycle listeners and authorization*. Camunda 8 Docs, current documentation, accessed 2026-10-27. URL: `https://docs.camunda.io/`. citeturn11search1turn11search10turn11search20",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Camunda 8.10 user-task page distinguishes assignee/candidate users/groups from access control. Tasklist V2 does not use candidate fields as visibility/assignment authorization; use authorization rules. UserTask is human work assisted by software, not a Person.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1043"
+      ],
+      "keys": [
+        "r9-camunda-user-tasks"
+      ]
+    },
+    {
+      "source_id": "S37",
+      "organisation": "Camunda",
+      "title": "Versioning process definitions",
+      "routes": "https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/",
+      "attempts": [
+        {
+          "requested_url": "https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/",
+          "status": 200,
+          "final_url": "https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "89b5f1235a12deb6f85470e9ca27482cb4b668ecd7a9bc2a0bd6c5a805c1304b",
+          "bytes": 66450,
+          "page_title": "Versioning process definitions | Camunda 8 Docs",
+          "text_chars": 11953,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Camunda 8.10 guide separates incrementing deployment versions and user version tags; existing instances normally retain their starting definition. This is not immutable dependency/environment pinning or a vocabulary-release policy.",
+      "source_entry": "**[S37] [Official documentation]** Camunda Services GmbH. *Versioning process definitions* and *Camunda glossary: process definition version*. Camunda 8 Docs, accessed 2026-10-27. URL: `https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/`. citeturn18search0turn18search4",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Camunda 8.10 guide separates incrementing deployment versions and user version tags; existing instances normally retain their starting definition. This is not immutable dependency/environment pinning or a vocabulary-release policy.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1044"
+      ],
+      "keys": [
+        "r9-camunda-versioning"
+      ]
+    },
+    {
+      "source_id": "S38",
+      "organisation": "Temporal Technologies",
+      "title": "Temporal workflow execution",
+      "routes": "https://docs.temporal.io/workflow-execution",
+      "attempts": [
+        {
+          "requested_url": "https://docs.temporal.io/workflow-execution",
+          "status": 200,
+          "final_url": "https://docs.temporal.io/workflow-execution",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "af8cf515b549803e108a6fc7ca1cd1e78b87c9674ef6cf986247d18ab7e318a2",
+          "bytes": 71398,
+          "page_title": "Temporal Workflow Execution overview | Temporal Documentation",
+          "text_chars": 10859,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Temporal documentation defines a durable Workflow Execution and replay against Event History. Runtime durability is not by itself a human-assignment model or a standard provenance interchange graph; detailed Signals/Updates claims are outside this one-page skim.",
+      "source_entry": "**[S38] [Official documentation]** Temporal Technologies. *Workflows, Activities, Signals/Updates and Event History*. Temporal Documentation, accessed 2026-10-27. URL: `https://docs.temporal.io/`. citeturn11search5turn11search2turn11search11",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Temporal documentation defines a durable Workflow Execution and replay against Event History. Runtime durability is not by itself a human-assignment model or a standard provenance interchange graph; detailed Signals/Updates claims are outside this one-page skim.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1045"
+      ],
+      "keys": [
+        "r9-temporal-execution"
+      ]
+    },
+    {
+      "source_id": "S39",
+      "organisation": "Temporal Technologies",
+      "title": "Temporal worker versioning",
+      "routes": "https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning",
+      "attempts": [
+        {
+          "requested_url": "https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning",
+          "status": 200,
+          "final_url": "https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "328f9e43ba030e69a9a9d3359449e478d9fcbeef2e184bae6ee9b08ee664cbae",
+          "bytes": 66455,
+          "page_title": "Worker Versioning | Temporal Documentation",
+          "text_chars": 9802,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Temporal explicitly distinguishes Pinned and Auto-Upgrade versioning behavior. A pinned execution stays on one Worker Deployment Version; do not claim all executions do. Replay compatibility and complete reproducibility are separate requirements.",
+      "source_entry": "**[S39] [Official documentation]** Temporal Technologies. *Worker Versioning* and *Safely deploying changes to Workflow code*. Temporal Documentation, accessed 2026-10-27. URL: `https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning`. citeturn18search1turn18search17turn18search28",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Temporal explicitly distinguishes Pinned and Auto-Upgrade versioning behavior. A pinned execution stays on one Worker Deployment Version; do not claim all executions do. Replay compatibility and complete reproducibility are separate requirements.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1046"
+      ],
+      "keys": [
+        "r9-temporal-worker-versions"
+      ]
+    },
+    {
+      "source_id": "S40",
+      "organisation": "n8n GmbH",
+      "title": "n8n data structure",
+      "routes": "https://docs.n8n.io/data/data-structure/",
+      "attempts": [
+        {
+          "requested_url": "https://docs.n8n.io/data/data-structure/",
+          "status": 200,
+          "final_url": "https://docs.n8n.io/build/work-with-data/understand-n8ns-data-structure",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "f244e343f8fad59753bfb15027eb57e0bfac9fa84dceac6faf61f1b8d4f05b52",
+          "bytes": 606512,
+          "page_title": "Understand n8n's data structure | Build | n8n Docs",
+          "text_chars": 3857,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "n8n data are arrays of items with json and optional binary content. JSON item batches are not equivalent to a CWL typed port or a multi-instance task. The report's old build path is replaced by the official data-structure route.",
+      "source_entry": "**[S40] [Official documentation]** n8n GmbH. *Work with data* and *Execute Sub-workflow*. n8n Documentation, updated 2026-10-12/current, accessed 2026-10-27. URL: `https://docs.n8n.io/build/work-with-data/`. citeturn18search14turn18search22",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: n8n data are arrays of items with json and optional binary content. JSON item batches are not equivalent to a CWL typed port or a multi-instance task. The report's old build path is replaced by the official data-structure route.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1047"
+      ],
+      "keys": [
+        "r9-n8n-data"
+      ]
+    },
+    {
+      "source_id": "S41",
+      "organisation": "n8n GmbH",
+      "title": "Human in the loop for AI tool calls",
+      "routes": "https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/",
+      "attempts": [
+        {
+          "requested_url": "https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/",
+          "status": 200,
+          "final_url": "https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "199623404f6ef0af75c700318169cefc9080d4b75da093c8c9a82406059821cd",
+          "bytes": 677087,
+          "page_title": "Human-in-the-loop for tools | Build | n8n Docs",
+          "text_chars": 6239,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "n8n tool review pauses before a selected AI tool call; approve executes it and deny cancels the action. This checks action authorization, not validation of the resulting data or all claims about workflow history/project roles.",
+      "source_entry": "**[S41] [Official documentation/API]** n8n GmbH. *Human-in-the-loop for tools; approvals; workflow history and project roles*. n8n Documentation, updated 2026-10-12/current, accessed 2026-10-27. URL: `https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools/`. citeturn18search33turn18search30turn18search10turn18search11",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: n8n tool review pauses before a selected AI tool call; approve executes it and deny cancels the action. This checks action authorization, not validation of the resulting data or all claims about workflow history/project roles.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1048"
+      ],
+      "keys": [
+        "r9-n8n-tool-approval"
+      ]
+    },
+    {
+      "source_id": "S42",
+      "organisation": "LangChain",
+      "title": "LangGraph interrupts",
+      "routes": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+      "attempts": [
+        {
+          "requested_url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+          "status": 200,
+          "final_url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "029eb7f96dae5567c12df591f89a5dd65ab92bc72228a0342cac4dd29ef36afe",
+          "bytes": 1306730,
+          "page_title": "Interrupts - Docs by LangChain",
+          "text_chars": 38010,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "LangGraph interrupts persist graph state and resume via an external value with checkpoint/thread identity. Nodes can restart on resume; interrupts are not an exactly-once side-effect guarantee or an ontology of human eligibility. This page does not audit every memory/subgraph claim grouped under S42.",
+      "source_entry": "**[S42] [Official documentation]** LangChain. *LangGraph: Interrupts, Persistence, Subgraphs, Thinking in LangGraph*. LangChain Docs, current 2026 documentation, accessed 2026-10-27. URL: `https://docs.langchain.com/oss/python/langgraph/`. citeturn14search0turn14search8turn14search20turn14search28",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: LangGraph interrupts persist graph state and resume via an external value with checkpoint/thread identity. Nodes can restart on resume; interrupts are not an exactly-once side-effect guarantee or an ontology of human eligibility. This page does not audit every memory/subgraph claim grouped under S42.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1049"
+      ],
+      "keys": [
+        "r9-langgraph-interrupts"
+      ]
+    },
+    {
+      "source_id": "S43",
+      "organisation": "CrewAI",
+      "title": "CrewAI tasks",
+      "routes": "https://docs.crewai.com/en/concepts/tasks",
+      "attempts": [
+        {
+          "requested_url": "https://docs.crewai.com/en/concepts/tasks",
+          "status": 200,
+          "final_url": "https://docs.crewai.com/v1.15.30/en/concepts/tasks",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "b643f7b9f36bbecc5890a7891bcd2cc07ff11ff0c9108bb4abd1d23765d889f6",
+          "bytes": 843283,
+          "page_title": "Tasks - CrewAI",
+          "text_chars": 35636,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "CrewAI Tasks have assigned agents, expected/structured outputs and human_input review of the final answer. That flag is not a full human role model; this task-page skim does not validate the report's wider Flow/memory/tracing bundle.",
+      "source_entry": "**[S43] [Official documentation]** CrewAI. *Flows, Tasks, Memory, Human Feedback and Tracing*. CrewAI Documentation, current 2026 documentation, accessed 2026-10-27. URL: `https://docs.crewai.com/`. citeturn14search1turn14search29turn14search13turn14search37turn14search21",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: CrewAI Tasks have assigned agents, expected/structured outputs and human_input review of the final answer. That flag is not a full human role model; this task-page skim does not validate the report's wider Flow/memory/tracing bundle.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1050"
+      ],
+      "keys": [
+        "r9-crewai-tasks"
+      ]
+    },
+    {
+      "source_id": "S44",
+      "organisation": "Microsoft",
+      "title": "AutoGen AgentChat human in the loop",
+      "routes": "https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html",
+      "attempts": [
+        {
+          "requested_url": "https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html",
+          "status": 200,
+          "final_url": "https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "30e1e8ee229b26adf4a262a3612e9e83c82322f83fef02037bbcbe611517af7d",
+          "bytes": 64688,
+          "page_title": "Human-in-the-Loop — AutoGen",
+          "text_chars": 14729,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "AutoGen offers UserProxyAgent feedback and feedback between runs. The documentation warns that in-run UserProxyAgent blocking leaves state unsuitable for save/resume; it is not interchangeable with LangGraph's durable interrupt model.",
+      "source_entry": "**[S44] [Official documentation]** Microsoft. *AutoGen AgentChat: Agents, Teams, Tools and Human-in-the-Loop*. AutoGen Documentation, current stable documentation, accessed 2026-10-27. URL: `https://microsoft.github.io/autogen/stable/`. citeturn14search2turn14search6turn14search10turn14search14",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: AutoGen offers UserProxyAgent feedback and feedback between runs. The documentation warns that in-run UserProxyAgent blocking leaves state unsuitable for save/resume; it is not interchangeable with LangGraph's durable interrupt model.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1051"
+      ],
+      "keys": [
+        "r9-autogen-hitl"
+      ]
+    },
+    {
+      "source_id": "S45",
+      "organisation": "Flyte Project",
+      "title": "Flyte 2 Tasks, Runs and Actions",
+      "routes": "https://www.flyte.org/docs/",
+      "attempts": [
+        {
+          "requested_url": "https://www.flyte.org/docs/",
+          "status": 404,
+          "final_url": "https://flyte.org/docs",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "56ccab6862458ac3df8bb2ed8624510bd90685548d3780f1b402e540e3f8444c",
+          "bytes": 57672,
+          "page_title": "Not Found",
+          "text_chars": 2567,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://docs.flyte.org/",
+          "status": 200,
+          "final_url": "https://www.union.ai/docs/v2/flyte/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "100330bf92ba9bd549648f7c8c4730b83256b37e074a39673f6fed593f255fef",
+          "bytes": 506285,
+          "page_title": "Home | Flyte OSS Docs",
+          "text_chars": 433,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/",
+          "status": 200,
+          "final_url": "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "a96ffb17f289d4512458c2e5d5d4e00c9ea7f884902c8d9b598680c355b2b767",
+          "bytes": 521919,
+          "page_title": "Tasks | Flyte OSS Docs",
+          "text_chars": 3197,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/runs-and-actions/",
+          "status": 200,
+          "final_url": "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/runs-and-actions/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "24ee0c3db2178f5e373a879c039e0c7c6d15925ec0b8e5cda2fb874eb4bef9ac",
+          "bytes": 518659,
+          "page_title": "Runs and actions | Flyte OSS Docs",
+          "text_chars": 2871,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Flyte 2 Tasks and Runs/Actions pages confirm tasks calling tasks, required type hints, one root task per Run and child Actions. Flyte 1's separate workflow/task decorators must not be projected onto Flyte 2.",
+      "source_entry": "**[S45] [Official documentation]** Flyte Project. *Flyte 2 Tasks and Workflows; Core Concepts; Run Context*. Flyte OSS Docs, current 2026 documentation, accessed 2026-10-27. URL: `https://docs.flyte.org/`. citeturn22search3turn22search35turn22search15",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        2,
+        3
+      ],
+      "body_scope": "bounded skim: Flyte 2 Tasks and Runs/Actions pages confirm tasks calling tasks, required type hints, one root task per Run and child Actions. Flyte 1's separate workflow/task decorators must not be projected onto Flyte 2.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1052"
+      ],
+      "keys": [
+        "r9-flyte2"
+      ]
+    },
+    {
+      "source_id": "S46",
+      "organisation": "Model Context Protocol maintainers",
+      "title": "MCP specification 2026-07-28",
+      "routes": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+      "attempts": [
+        {
+          "requested_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+          "status": 200,
+          "final_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "8490d8ecde3786f277cf4c1bf6be404f535087322fc65f88aaec3948bfdd2652",
+          "bytes": 818003,
+          "page_title": "Tools - Model Context Protocol",
+          "text_chars": 19718,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/json-schema",
+          "status": 404,
+          "final_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/json-schema",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "66316de8700731785eebf5bd43a97fbda8b54737555167553110ec57bf017630",
+          "bytes": 127281,
+          "page_title": "",
+          "text_chars": 0,
+          "readable_candidate": false,
+          "body_inspected": false
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "MCP 2026-07-28 Tools defines required inputSchema and optional outputSchema with JSON Schema 2020-12 default. These are tool interface schemas, not a workflow ontology. The report's executive S42/S43 references are wrong; the bibliography's S46 is the relevant source.",
+      "source_entry": "**[S46] [Normative protocol specification]** Model Context Protocol maintainers. *Model Context Protocol Specification, 2026-07-28*. ModelContextProtocol.io, 2026-07-28. URL: `https://modelcontextprotocol.io/specification/2026-07-28`. Accessed 2026-10-27. citeturn15search4turn15search13turn15search11turn15search16turn15search17",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: MCP 2026-07-28 Tools defines required inputSchema and optional outputSchema with JSON Schema 2020-12 default. These are tool interface schemas, not a workflow ontology. The report's executive S42/S43 references are wrong; the bibliography's S46 is the relevant source.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1053"
+      ],
+      "keys": [
+        "r9-mcp20260728-tools"
+      ]
+    },
+    {
+      "source_id": "S47",
+      "organisation": "Agent Client Protocol project",
+      "title": "ACP overview and schema",
+      "routes": "https://agentclientprotocol.com/protocol/v1/overview https://agentclientprotocol.com/protocol/v1/schema",
+      "attempts": [
+        {
+          "requested_url": "https://agentclientprotocol.com/protocol/v1/overview",
+          "status": 200,
+          "final_url": "https://agentclientprotocol.com/protocol/v1/overview",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "1573b14bb5e24c8d1f21b47845cf24b701267586a2e0ae2832efe0bbbb8f0759",
+          "bytes": 274403,
+          "page_title": "Overview - Agent Client Protocol",
+          "text_chars": 4819,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://agentclientprotocol.com/protocol/v1/schema",
+          "status": 200,
+          "final_url": "https://agentclientprotocol.com/protocol/v1/schema",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "06c4517ccfaf24d5bd9a01d102b0cd4ea7de7b97d1c03ca9cbe255dd11bf0491",
+          "bytes": 2660587,
+          "page_title": "Schema - Agent Client Protocol",
+          "text_chars": 139993,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/protocol/v2/migration.mdx",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/protocol/v2/migration.mdx",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "24bbc2da39d1b0748f1f5879e912a35da651a164b531f2069c93b4388e24bcb5",
+          "bytes": 85615,
+          "text_chars": 85579,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Existing ACP v1 overview/schema define session messages, plans, tool calls and permission requests. Official v2 migration text remains draft-scoped and changes prompt response from completion to acceptance. July announcement date is not independently checked; protocol plans are not a reusable workflow ontology.",
+      "source_entry": "**[S47] [Official protocol specification]** Agent Client Protocol project. *Agent Client Protocol v1 Overview and Schema; ACP v2 Draft announcement*. AgentClientProtocol.com, v2 draft announced 2026-07-20; accessed 2026-10-27. URLs: `https://agentclientprotocol.com/protocol/v1/overview`, `https://agentclientprotocol.com/protocol/v1/schema`. citeturn15search2turn15search3turn15search21",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0,
+        1,
+        2
+      ],
+      "body_scope": "bounded skim: Existing ACP v1 overview/schema define session messages, plans, tool calls and permission requests. Official v2 migration text remains draft-scoped and changes prompt response from completion to acceptance. July announcement date is not independently checked; protocol plans are not a reusable workflow ontology.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-395",
+        "LIT-397"
+      ],
+      "keys": [
+        "gem395-overview-agent-client-protocol",
+        "gem397-schema-agent-client-protocol"
+      ]
+    },
+    {
+      "source_id": "P1",
+      "organisation": "Simone Leo et al.",
+      "title": "Recording provenance of workflow runs with RO-Crate",
+      "routes": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+      "attempts": [
+        {
+          "requested_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+          "status": 200,
+          "final_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+          "content_type": "text/html;charset=UTF-8",
+          "sha256": "3e3261d5e63c74a7940812ad21fd8426bbc2b3ac29a2c2654a1c6fdc4b776830",
+          "bytes": 366912,
+          "page_title": "Recording provenance of workflow runs with RO-Crate | PLOS One",
+          "text_chars": 118767,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Correct journal identity is Leo et al., PLOS ONE 19(9), e0309210, 2024, DOI 10.1371/journal.pone.0309210; arXiv is another route. Profiles and PROV comparison inspected. It is not the CWLProv study claimed in the CWL table cell: use A2/LIT-989 for that identity.",
+      "source_entry": "**[P1] [Peer-reviewed/provenance research]** Leo, Simone, et al. *Recording provenance of workflow runs with RO-Crate*. 2024 publication/preprint record; arXiv:2312.07852. URL: `https://arxiv.org/abs/2312.07852`. Accessed 2026-10-27. The work describes Workflow Run RO-Crate, alignment with W3C PROV and implementations in multiple workflow systems. citeturn19search18turn19search3",
+      "identity_state": "corrected",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Correct journal identity is Leo et al., PLOS ONE 19(9), e0309210, 2024, DOI 10.1371/journal.pone.0309210; arXiv is another route. Profiles and PROV comparison inspected. It is not the CWLProv study claimed in the CWL table cell: use A2/LIT-989 for that identity.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-710"
+      ],
+      "keys": [
+        "leo2024workflowrunrocrate"
+      ]
+    },
+    {
+      "source_id": "P2",
+      "organisation": "Kathrin Figl",
+      "title": "Comprehension of Procedural Visual Business Process Models: A Literature Review",
+      "routes": "https://aisel.aisnet.org/bise/vol59/iss1/4/",
+      "attempts": [
+        {
+          "requested_url": "https://aisel.aisnet.org/bise/vol59/iss1/4/",
+          "status": 200,
+          "final_url": "https://aisel.aisnet.org/bise/vol59/iss1/4/",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "06be418ead015a32596786c340fbe66f9fd48e3464512489430f213564a664ef",
+          "bytes": 44756,
+          "page_title": "\"Comprehension of Procedural Visual Business Process Models - A Literat\" by Kathrin Figl",
+          "text_chars": 5032,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://api.crossref.org/works/10.1007/s12599-016-0460-2",
+          "status": 200,
+          "final_url": "https://api.crossref.org/works/10.1007/s12599-016-0460-2",
+          "content_type": "application/json",
+          "sha256": "20308fcf906392db90a55755aef6dbc773e9d866267098875308ff062bc7b2ea",
+          "bytes": 52373,
+          "text_chars": 52373,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "metadata_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Figl 2017 identity/abstract and Crossref metadata inspected; 40 objective-comprehension studies are reviewed. Full primary body remains uninspected. Abstract-level support for multiple comprehension factors is not an empirical ranking of the scoped engines.",
+      "source_entry": "**[P2] [Peer-reviewed literature review]** Figl, Kathrin. *Comprehension of Procedural Visual Business Process Models: A Literature Review*. *Business & Information Systems Engineering*, 59, 41–67, 2017. DOI: `10.1007/s12599-016-0460-2`. Accessed 2026-10-27. citeturn21search0",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Figl 2017 identity/abstract and Crossref metadata inspected; 40 objective-comprehension studies are reviewed. Full primary body remains uninspected. Abstract-level support for multiple comprehension factors is not an empirical ranking of the scoped engines.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1054"
+      ],
+      "keys": [
+        "r9-figl2017-comprehension"
+      ]
+    },
+    {
+      "source_id": "P3",
+      "organisation": "Jan Mendling; Mark Strembeck; Jan Recker",
+      "title": "Factors of process model comprehension: Findings from a series of experiments",
+      "routes": "https://nm.wu.ac.at/nm/strembeck/publications/dss-v53n1-april12.pdf",
+      "attempts": [
+        {
+          "requested_url": "https://nm.wu.ac.at/nm/strembeck/publications/dss-v53n1-april12.pdf",
+          "status": 200,
+          "final_url": "https://nm.wu.ac.at/nm/strembeck/publications/dss-v53n1-april12.pdf",
+          "content_type": "application/pdf",
+          "sha256": "7d2fa16eeb64c5818da54c20221ce6d8ac18cb897c9d3eb9430817461ad70b48",
+          "bytes": 640050,
+          "text_chars": 77198,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Institutional full-text PDF repairs the supplied publisher locator; authors are Mendling, Strembeck and Recker, DSS 53(1), 195-206, DOI 10.1016/j.dss.2011.12.013 (2012). Abstract/introduction and study conclusions checked: syntax comprehension and expertise findings are narrower than general domain-expert vocabulary preference.",
+      "source_entry": "**[P3] [Peer-reviewed empirical study]** Mendling, Jan, et al. *Factors of process model comprehension—Findings from a series of experiments*. *Decision Support Systems*, 2012. Publisher URL: `https://www.sciencedirect.com/science/article/abs/pii/S0167923612000085`. Accessed 2026-10-27. citeturn21search1",
+      "identity_state": "corrected",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Institutional full-text PDF repairs the supplied publisher locator; authors are Mendling, Strembeck and Recker, DSS 53(1), 195-206, DOI 10.1016/j.dss.2011.12.013 (2012). Abstract/introduction and study conclusions checked: syntax comprehension and expertise findings are narrower than general domain-expert vocabulary preference.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1055"
+      ],
+      "keys": [
+        "r9-mendling2012-comprehension"
+      ]
+    },
+    {
+      "source_id": "P4",
+      "organisation": "Daniel Luebke et al.",
+      "title": "Influence of diagram layout and scrolling on understandability of BPMN processes: an eye tracking experiment with BPMN diagrams",
+      "routes": "https://link.springer.com/article/10.1007/s10799-021-00327-7",
+      "attempts": [
+        {
+          "requested_url": "https://link.springer.com/article/10.1007/s10799-021-00327-7",
+          "status": 200,
+          "final_url": "https://link.springer.com/article/10.1007/s10799-021-00327-7",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "a5213dfd24f77c2d8882f9fa7bbfe50b01f86a3f7a5b7c30900bee292b9b155d",
+          "bytes": 546576,
+          "page_title": "Influence of diagram layout and scrolling on understandability of BPMN processes: an eye tracking experiment with BPMN diagrams | Information Technology and Management | Springer Nature Link",
+          "text_chars": 121988,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Correct title includes an eye tracking experiment with BPMN diagrams; venue is Information Technology and Management 22, 99-131 (2021), not Information Systems and e-Business Management. Publisher abstract, design and limitations: 21 professional software developers; no cross-engine or humanities-expert ranking follows.",
+      "source_entry": "**[P4] [Peer-reviewed empirical study]** Lübke, Daniel, et al. *Influence of diagram layout and scrolling on understandability of BPMN processes*. *Information Systems and e-Business Management*, 2021/2022 publication family. URL: `https://link.springer.com/article/10.1007/s10799-021-00327-7`. Accessed 2026-10-27. citeturn21search4",
+      "identity_state": "corrected",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Correct title includes an eye tracking experiment with BPMN diagrams; venue is Information Technology and Management 22, 99-131 (2021), not Information Systems and e-Business Management. Publisher abstract, design and limitations: 21 professional software developers; no cross-engine or humanities-expert ranking follows.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1056"
+      ],
+      "keys": [
+        "r9-luebke2021-layout"
+      ]
+    },
+    {
+      "source_id": "P5",
+      "organisation": "Jeannette Stark; Maria Neubauer; Steffen Greiffenberg",
+      "title": "How Novices and Experts Understand Hierarchies in Business Process Modeling",
+      "routes": "https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/",
+      "attempts": [
+        {
+          "requested_url": "https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/",
+          "status": 200,
+          "final_url": "https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "8a5f0e5bebda6e7afaff4ead5e68c733f6f2e3b32b3db369d17953b928047a03",
+          "bytes": 33886,
+          "page_title": "AIS Electronic Library (AISeL) - ICIS 2023 Proceedings: How Novices and Experts Understand Hierarchies in Business Process Modeling",
+          "text_chars": 3936,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Recovered exact plural title Hierarchies, authors Stark/Neubauer/Greiffenberg, ICIS 2023 completed paper 7. Official proceedings abstract only: expertise moderates benefits of hiding irrelevant information and familiar patterns. Methods/full body uninspected; not a general hierarchy-is-always-better result.",
+      "source_entry": "**[P5] [Empirical research]** *How Novices and Experts Understand Hierarchy in Business Process Modeling*. 2023. Research record reviewed 2026-10-27. citeturn20search13",
+      "identity_state": "corrected",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Recovered exact plural title Hierarchies, authors Stark/Neubauer/Greiffenberg, ICIS 2023 completed paper 7. Official proceedings abstract only: expertise moderates benefits of hiding irrelevant information and familiar patterns. Methods/full body uninspected; not a general hierarchy-is-always-better result.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1057"
+      ],
+      "keys": [
+        "r9-stark2023-hierarchies"
+      ]
+    },
+    {
+      "source_id": "P6",
+      "organisation": "The Galaxy Community",
+      "title": "The Galaxy platform for accessible, reproducible, and collaborative data analyses: 2024 update",
+      "routes": "https://academic.oup.com/nar/article/52/W1/W83/7676834",
+      "attempts": [
+        {
+          "requested_url": "https://academic.oup.com/nar/article/52/W1/W83/7676834",
+          "status": 403,
+          "final_url": "https://academic.oup.com/nar/article/52/W1/W83/7676834",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "22d62924776530728acaac12bec2fe452cd5bcfbe4cb9a8e972ee4794e3ae5e4",
+          "bytes": 5568,
+          "page_title": "Just a moment...",
+          "text_chars": 58,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11223765/",
+          "status": 200,
+          "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11223765/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "98be03677bd43e29ab76f02cbb3ef71e3a9b58f816d07ca44b4511e47b8cfd82",
+          "bytes": 219645,
+          "page_title": "Involvement of TRPV4 in temperature-dependent perspiration in mice - PMC",
+          "text_chars": 71662,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "rejected_identity": "Unrelated mouse/TRPV4 paper; not Galaxy evidence."
+        },
+        {
+          "requested_url": "https://galaxyproject.org/news/2024-06-10-2024galaxy-update-paper/",
+          "status": 200,
+          "final_url": "https://galaxyproject.org/news/2024-06-10-2024galaxy-update-paper/",
+          "content_type": "text/html",
+          "sha256": "f9c6f2e613cf83f8d089840b684c38c1a8e4d9e79425806b864a24872ad9609f",
+          "bytes": 54385,
+          "page_title": "The 2024 Galaxy Community Update Paper is Here! | Galaxy Hub",
+          "text_chars": 4142,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "metadata_inspected": true
+        },
+        {
+          "requested_url": "https://api.crossref.org/works/10.1093/nar/gkae410",
+          "status": 200,
+          "final_url": "https://api.crossref.org/works/10.1093/nar/gkae410",
+          "content_type": "application/json",
+          "sha256": "e91fce5c602c74346695d3788073864a319272bec27f3d8df1ecd7f410bcec0e",
+          "bytes": 31714,
+          "text_chars": 31714,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "metadata_inspected": true
+        }
+      ],
+      "verdict": "not verifiable",
+      "finding": "Identity corrected to The Galaxy Community, Nucleic Acids Research 52(W1), W83-W94 (2024), DOI 10.1093/nar/gkae410; report's Hiltemann lead attribution is inaccurate. Publisher body is blocked; Crossref and project announcement establish identity only. An attempted PMC candidate was an unrelated TRPV4 mouse paper and was discarded. No primary full-body support or usability comparison is claimed.",
+      "source_entry": "**[P6] [Peer-reviewed platform paper]** Hiltemann, Saskia, et al. *The Galaxy platform for accessible, reproducible, and collaborative data analyses: 2024 update*. 2024. Publication record accessed 2026-10-27. citeturn21search18",
+      "identity_state": "corrected",
+      "body_attempt_indices": [],
+      "body_scope": "unread primary article; metadata and project announcement only",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1058"
+      ],
+      "keys": [
+        "r9-galaxy2024-update"
+      ]
+    },
+    {
+      "source_id": "P7",
+      "organisation": "Daniel Garijo; Pinar Alper; Khalid Belhajjame; Oscar Corcho; Yolanda Gil; Carole Goble",
+      "title": "Common Motifs in Scientific Workflows: An Empirical Analysis",
+      "routes": "https://dgarijo.com/papers/motifs2012.pdf",
+      "attempts": [
+        {
+          "requested_url": "https://dgarijo.com/papers/motifs2012.pdf",
+          "status": 200,
+          "final_url": "https://dgarijo.com/papers/motifs2012.pdf",
+          "content_type": "application/pdf",
+          "sha256": "f3c9d8aa451d4380dd526a8a895d66152187b39e424c00aca91aa5b175b46ce2",
+          "bytes": 1511761,
+          "text_chars": 38629,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://api.crossref.org/works/10.1109/eScience.2012.6404427",
+          "status": 200,
+          "final_url": "https://api.crossref.org/works/10.1109/eScience.2012.6404427",
+          "content_type": "application/json",
+          "sha256": "400b2f48b676ea2fd1fdd198eb98a03f3ad7d6d1accb81a9c39392daa85ee4a4",
+          "bytes": 4393,
+          "text_chars": 4393,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "metadata_inspected": true
+        }
+      ],
+      "verdict": "qualified",
+      "finding": "Author-hosted PDF and DOI metadata identify Garijo, Alper, Belhajjame, Corcho, Gil and Goble, IEEE eScience 2012, pp. 1-8, DOI 10.1109/eScience.2012.6404427. Abstract/introduction and motifs/conclusion skim: 177 Taverna/Wings workflows support recurring motif descriptions, not expert usability rankings.",
+      "source_entry": "**[P7] [Peer-reviewed scientific-workflow study]** Garijo, Daniel, et al. *Common Motifs in Scientific Workflows: An Empirical Analysis*. IEEE eScience, 2012. Publication record accessed 2026-10-27. citeturn21search15",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Author-hosted PDF and DOI metadata identify Garijo, Alper, Belhajjame, Corcho, Gil and Goble, IEEE eScience 2012, pp. 1-8, DOI 10.1109/eScience.2012.6404427. Abstract/introduction and motifs/conclusion skim: 177 Taverna/Wings workflows support recurring motif descriptions, not expert usability rankings.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1059"
+      ],
+      "keys": [
+        "r9-garijo2012-motifs"
+      ]
+    },
+    {
+      "source_id": "A1",
+      "organisation": "Common Workflow Language Project",
+      "title": "CWL v1.2.1 specification",
+      "routes": "https://www.commonwl.org/v1.2/Workflow.html",
+      "attempts": [
+        {
+          "requested_url": "https://www.commonwl.org/v1.2/Workflow.html",
+          "status": 200,
+          "final_url": "https://www.commonwl.org/v1.2/Workflow.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "0ab95077277dbf6ccca98a2fecce296e0d4373ddb4c802ebbeef5090f4088336",
+          "bytes": 285993,
+          "page_title": "Common Workflow Language (CWL) Workflow Description, v1.2.1",
+          "text_chars": 149378,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Normative CWL 1.2.1 Workflow specification checks WorkflowStep, Process, ports, unions/null, array types, defaults, scatter, conditionals and subworkflow requirements. Existing source, no duplicate guide/spec identity created.",
+      "source_entry": "Audit supplement: checked primary source; absent as a distinct R9 bibliography entry.",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Normative CWL 1.2.1 Workflow specification checks WorkflowStep, Process, ports, unions/null, array types, defaults, scatter, conditionals and subworkflow requirements. Existing source, no duplicate guide/spec identity created.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-962"
+      ],
+      "keys": [
+        "cwl12spec"
+      ]
+    },
+    {
+      "source_id": "A2",
+      "organisation": "Farah Zaib Khan et al.",
+      "title": "Sharing interoperable workflow provenance: CWLProv",
+      "routes": "https://academic.oup.com/gigascience/article/8/11/giz095/5609721",
+      "attempts": [
+        {
+          "requested_url": "https://academic.oup.com/gigascience/article/8/11/giz095/5609721",
+          "status": 403,
+          "final_url": "https://academic.oup.com/gigascience/article/8/11/giz095/5609721",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "78631e04f6c6ae2ad2d5545bf3e2f82716a3fc07035cde356e3c1cdc67d5629b",
+          "bytes": 5640,
+          "page_title": "Just a moment...",
+          "text_chars": 58,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6843763/",
+          "status": 200,
+          "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6843763/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "cd94711a1204530eaf5a4f239384af9044f897f50be1b77fb2755cb8407a9a45",
+          "bytes": 21426,
+          "page_title": "Checking your browser - reCAPTCHA",
+          "text_chars": 165,
+          "readable_candidate": false,
+          "body_inspected": false,
+          "rejected_body": "HTTP 200 recaptcha challenge, not an article."
+        },
+        {
+          "requested_url": "https://doi.org/10.1093/gigascience/giz095",
+          "status": 403,
+          "final_url": "https://academic.oup.com/gigascience/article/doi/10.1093/gigascience/giz095/5611001",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "ce8c5058ce5ee93cf62f2425ee6b1287309a7674c9c7e39a8c33e952f2f3b476",
+          "bytes": 5719,
+          "page_title": "Just a moment...",
+          "text_chars": 58,
+          "readable_candidate": false,
+          "body_inspected": false
+        }
+      ],
+      "verdict": "not verifiable",
+      "finding": "Existing audited Khan et al. CWLProv identity repairs R9's P1 confusion. Current publisher/DOI requests return a challenge and the PMC candidate is also a challenge. No new body reading; prior R7/R8 bounded evidence remains attributed to its original audit.",
+      "source_entry": "Audit supplement: checked primary source; absent as a distinct R9 bibliography entry.",
+      "identity_state": "verified",
+      "body_attempt_indices": [],
+      "body_scope": "no new body reading; prior audit retained",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-989"
+      ],
+      "keys": [
+        "khan2019cwlprov"
+      ]
+    },
+    {
+      "source_id": "A3",
+      "organisation": "RO-Crate community",
+      "title": "RO-Crate 1.3 workflows and scripts",
+      "routes": "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html",
+      "attempts": [
+        {
+          "requested_url": "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/ro-crate/specification/1.3/workflows.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "598eafa689db9c6cd1fe8791228419a7cc934e718d795a42be4eabe850fa05cd",
+          "bytes": 69891,
+          "page_title": "Workflows and scripts | Research Object Crate (RO-Crate)",
+          "text_chars": 13149,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ],
+      "verdict": "supported",
+      "finding": "RO-Crate 1.3 Workflows/Scripts uses /terms/ComputationalWorkflow and /terms/FormalParameter. Exact context matters; this is not schema:FormalParameter or an assertion that every DMW port is a formal parameter.",
+      "source_entry": "Audit supplement: checked primary source; absent as a distinct R9 bibliography entry.",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: RO-Crate 1.3 Workflows/Scripts uses /terms/ComputationalWorkflow and /terms/FormalParameter. Exact context matters; this is not schema:FormalParameter or an assertion that every DMW port is a formal parameter.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1007"
+      ],
+      "keys": [
+        "rocrate13workflowterms"
+      ]
+    },
+    {
+      "source_id": "A4",
+      "organisation": "Schema.org",
+      "title": "Parameter properties",
+      "routes": "https://schema.org/valueRequired https://schema.org/multipleValues https://schema.org/defaultValue",
+      "attempts": [
+        {
+          "requested_url": "https://schema.org/valueRequired",
+          "status": 200,
+          "final_url": "https://schema.org/valueRequired",
+          "content_type": "text/html",
+          "sha256": "57c39479faeb1eef78bcd342ea3be5a3b942a70471c1e5ef33a938828c247ccd",
+          "bytes": 11120,
+          "page_title": "valueRequired - Schema.org Property",
+          "text_chars": 657,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://schema.org/multipleValues",
+          "status": 200,
+          "final_url": "https://schema.org/multipleValues",
+          "content_type": "text/html",
+          "sha256": "32cdeb242224a0e20e7bd7dc5f012137378750f16fd4e7a2c1d1973be50dda98",
+          "bytes": 11110,
+          "page_title": "multipleValues - Schema.org Property",
+          "text_chars": 652,
+          "readable_candidate": true,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://schema.org/defaultValue",
+          "status": 200,
+          "final_url": "https://schema.org/defaultValue",
+          "content_type": "text/html",
+          "sha256": "46281259a77b03b4f48b03743a3595cee354fb3095d75cebdf322bab570dbc2f",
+          "bytes": 11658,
+          "page_title": "defaultValue - Schema.org Property",
+          "text_chars": 771,
+          "readable_candidate": true,
+          "body_inspected": false
+        }
+      ],
+      "verdict": "supported",
+      "finding": "Schema.org valueRequired, multipleValues and defaultValue are documented properties. MultipleValues is Boolean and not arbitrary min/max cardinality; a serialized JSON string default must be distinguished from the decoded value.",
+      "source_entry": "Audit supplement: checked primary source; absent as a distinct R9 bibliography entry.",
+      "identity_state": "verified",
+      "body_attempt_indices": [
+        0
+      ],
+      "body_scope": "bounded skim: Schema.org valueRequired, multipleValues and defaultValue are documented properties. MultipleValues is Boolean and not arbitrary min/max cardinality; a serialized JSON string default must be distinguished from the decoded value.",
+      "checked_date": "2026-10-27",
+      "lit_ids": [
+        "LIT-1008"
+      ],
+      "keys": [
+        "schema30parameterterms"
+      ]
+    }
+  ]
+}

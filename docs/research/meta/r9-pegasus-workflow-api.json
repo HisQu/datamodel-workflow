@@ -1,0 +1,63 @@
+{
+  "key": "r9-pegasus-workflow-api",
+  "area": "workflow-tools",
+  "title": "Pegasus workflow schema",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1027"
+  ],
+  "authors": [
+    "Pegasus Project"
+  ],
+  "venue": "Pegasus Project official documentation / source",
+  "source_urls": [
+    "https://pegasus.isi.edu/documentation/reference-guide/api-reference.html"
+  ],
+  "verified_urls": [
+    "https://pegasus.isi.edu/documentation/reference-guide/api-reference.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://pegasus.isi.edu/documentation/reference-guide/api-reference.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Official Python API defines Workflow, Job, SubWorkflow, file inputs/outputs and dependencies. This verifies the structural model, not a complete schema/licence audit or a scalar port type algebra."
+  ],
+  "evidence_scope": "bounded skim: Official Python API defines Workflow, Job, SubWorkflow, file inputs/outputs and dependencies. This verifies the structural model, not a complete schema/licence audit or a scalar port type algebra.",
+  "relevance": "core",
+  "fullcitation": "Pegasus Project. Undated. Pegasus workflow schema. Pegasus Project official documentation / source. https://pegasus.isi.edu/documentation/reference-guide/api-reference.html. Checked 2026-10-27.",
+  "summary": "Official Python API defines Workflow, Job, SubWorkflow, file inputs/outputs and dependencies. This verifies the structural model, not a complete schema/licence audit or a scalar port type algebra.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S15",
+      "source_entry": "**[S15] [Official schema/documentation]** Pegasus Project / USC Information Sciences Institute. *Pegasus Abstract Workflow and Workflow Schema*. Pegasus Documentation, accessed 2026-10-27. URL: `https://pegasus.isi.edu/documentation/`. citeturn1search6turn1search2",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Official Python API defines Workflow, Job, SubWorkflow, file inputs/outputs and dependencies. This verifies the structural model, not a complete schema/licence audit or a scalar port type algebra.",
+      "body_scope": "bounded skim: Official Python API defines Workflow, Job, SubWorkflow, file inputs/outputs and dependencies. This verifies the structural model, not a complete schema/licence audit or a scalar port type algebra.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1027",
+      "access_attempts": [
+        {
+          "requested_url": "https://pegasus.isi.edu/documentation/reference-guide/api-reference.html",
+          "status": 200,
+          "final_url": "https://pegasus.isi.edu/documentation/reference-guide/api-reference.html",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "8af981fa3ffbaa653f90f53fbee8d4a3d3605c5fa4d2b3c96bf87b107a8d9e29",
+          "bytes": 237986,
+          "page_title": "1. Workflow API — Pegasus WMS 5.1.3 documentation",
+          "text_chars": 54264,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

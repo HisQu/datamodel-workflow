@@ -1,0 +1,89 @@
+{
+  "key": "r9-nextflow-types",
+  "area": "workflow-tools",
+  "title": "Nextflow static typing: accepted typed-workflows ADR and 25.10 migration guide",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1018"
+  ],
+  "authors": [
+    "Nextflow Project"
+  ],
+  "venue": "Nextflow Project official documentation / source",
+  "source_urls": [
+    "https://www.nextflow.io/docs/latest/typed-process.html",
+    "https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md",
+    "https://www.nextflow.io/docs/latest/migrations/25-10.html"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md",
+    "https://www.nextflow.io/docs/latest/migrations/25-10.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Accepted 2026-03-10 typed-workflows ADR and 25.10 migration documentation distinguish opt-in typing, strict-parser requirements and incremental features. An accepted ADR does not prove every deployed Nextflow pipeline uses these types."
+  ],
+  "evidence_scope": "bounded skim: Accepted 2026-03-10 typed-workflows ADR and 25.10 migration documentation distinguish opt-in typing, strict-parser requirements and incremental features. An accepted ADR does not prove every deployed Nextflow pipeline uses these types.",
+  "relevance": "core",
+  "fullcitation": "Nextflow Project. Undated. Nextflow static typing: accepted typed-workflows ADR and 25.10 migration guide. Nextflow Project official documentation / source. https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md. Checked 2026-10-27.",
+  "summary": "Accepted 2026-03-10 typed-workflows ADR and 25.10 migration documentation distinguish opt-in typing, strict-parser requirements and incremental features. An accepted ADR does not prove every deployed Nextflow pipeline uses these types.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S5",
+      "source_entry": "**[S5] [Official language documentation]** Seqera / Nextflow Project. *Nextflow migration/static typing documentation*. Nextflow Documentation, current 2026 documentation, accessed 2026-10-27. URL: `https://www.nextflow.io/docs/latest/`. citeturn0search6",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Accepted 2026-03-10 typed-workflows ADR and 25.10 migration documentation distinguish opt-in typing, strict-parser requirements and incremental features. An accepted ADR does not prove every deployed Nextflow pipeline uses these types.",
+      "body_scope": "bounded skim: Accepted 2026-03-10 typed-workflows ADR and 25.10 migration documentation distinguish opt-in typing, strict-parser requirements and incremental features. An accepted ADR does not prove every deployed Nextflow pipeline uses these types.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1018",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.nextflow.io/docs/latest/typed-process.html",
+          "status": 404,
+          "final_url": "https://docs.seqera.io/nextflow/typed-process",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "c04c579f608ffe2b21bff7c7d48471ef525272d65661baf7e2480296b4966154",
+          "bytes": 26953,
+          "page_title": "Page Not Found | Seqera Docs",
+          "text_chars": 180,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "2b85b12aefd99d347cc47e20b6461a586aa6e6287c35a561c6d437508c0b9df4",
+          "bytes": 24004,
+          "text_chars": 23990,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://www.nextflow.io/docs/latest/migrations/25-10.html",
+          "status": 200,
+          "final_url": "https://docs.seqera.io/nextflow/migrations/25-10",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "43fadd6b7f1996c5dd393533c61bf265b736f2887487e15214510fc900ca2a6b",
+          "bytes": 108703,
+          "page_title": "Migrating to 25.10 | Seqera Docs",
+          "text_chars": 9120,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ each note's front matter. Don't edit it by hand: change the note or the corpus l
 
 Status: `studied` (named sections read, relevant claims checked) ; `read` ; `skimmed` (name the sections actually inspected) ; `unread`. Relevance: `core` ; `useful` ; `background`.
 
-**Totals:** 788 skimmed, 73 unread; 861 sources.
+**Totals:** 833 skimmed, 74 unread; 907 sources.
 
 ## Ontology and knowledge graphs
 
@@ -821,8 +821,8 @@ Status: `studied` (named sections read, relevant claims checked) ; `read` ; `ski
 | [[courtot2011mireot]] MIREOT: The minimum information to reference an external ontology term | 2011 | unread | core | - | - |
 | [[ghazvinian2011orthogonal]] How orthogonal are the OBO Foundry ontologies? | 2011 | skimmed | core | - | - |
 | [[wf4ever2012primer]] Wf4Ever Research Object Ontologies and Vocabularies Primer | 2012 | skimmed | core | - | - |
-| [[clark2014micropublications]] Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications | 2014 | skimmed | core | - | - |
 | [[garijo2013pplan]] The P-Plan Ontology | 2013 | skimmed | core | - | - |
+| [[clark2014micropublications]] Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications | 2014 | skimmed | core | - | - |
 | [[w3c2014linkeddata]] Best Practices for Publishing Linked Data | 2014 | skimmed | core | - | - |
 | [[kamdar2015termreuse]] Investigating Term Reuse and Overlap in Biomedical Ontologies | 2015 | skimmed | core | - | - |
 | [[provone2015ontology]] DataONE PROV Extension for Scientific Workflow Provenance | 2015 | skimmed | core | - | - |
@@ -947,6 +947,57 @@ Status: `studied` (named sections read, relevant claims checked) ; `read` ; `ski
 | [[wang2024e5cluster]] Multilingual E5 Text Embeddings: A Technical Report / multilingual-e5-small model card | 2024 | skimmed | useful | - | "V-1", "V-3", "V-4", "V-5", "V-7", "V-8" |
 | [[akram2026jina]] jina-embeddings-v5-text: Task-Targeted Embedding Distillation | 2026 | skimmed | useful | - | "V-1", "V-3", "V-4", "V-5", "V-7", "V-8" |
 | [[dadas2026eurodense]] Parameter-Efficient Retrievers for Polish and European Languages | 2026 | skimmed | useful | - | "V-1", "V-3", "V-4", "V-5", "V-7", "V-8" |
+
+## Workflow tools
+
+| Source | Year | Status | Relevance | Text | DMW |
+|---|---|---|---|---|---|
+| [[r9-airflow-bundles]] Airflow Dag bundles | ? | skimmed | core | - | - |
+| [[r9-airflow-dags]] Airflow Dags | ? | skimmed | core | - | - |
+| [[r9-airflow-hitl]] Airflow human in the loop operators | ? | skimmed | core | - | - |
+| [[r9-argo-fields]] Argo workflow field reference | ? | skimmed | core | - | - |
+| [[r9-autogen-hitl]] AutoGen AgentChat human in the loop | ? | skimmed | core | - | - |
+| [[r9-camunda-user-tasks]] Camunda user tasks | ? | skimmed | core | - | - |
+| [[r9-camunda-versioning]] Versioning process definitions | ? | skimmed | core | - | - |
+| [[r9-crewai-tasks]] CrewAI tasks | ? | skimmed | core | - | - |
+| [[r9-cwl-guide-inputs]] CWL User Guide: Input parameters | ? | skimmed | core | - | - |
+| [[r9-cwl-guide-workflows]] CWL User Guide: Workflows | ? | skimmed | core | - | - |
+| [[r9-dagster-openlineage]] Dagster and OpenLineage integration | ? | skimmed | core | - | - |
+| [[r9-dagster-types]] Dagster types | ? | skimmed | core | - | - |
+| [[r9-edam]] EDAM ontology | ? | skimmed | core | - | - |
+| [[r9-flyte2]] Flyte 2 Tasks, Runs and Actions | ? | skimmed | core | - | - |
+| [[r9-galaxy-editor]] Galaxy workflow editor | ? | skimmed | core | - | - |
+| [[r9-github-environment-review]] Managing deployment environments: required reviewers | ? | skimmed | core | - | - |
+| [[r9-github-workflow-syntax]] Workflow syntax for GitHub Actions | ? | skimmed | core | - | - |
+| [[r9-knime-hub]] KNIME Business Hub user guide | ? | skimmed | core | - | - |
+| [[r9-knime-platform]] KNIME Analytics Platform guide | ? | skimmed | core | - | - |
+| [[r9-langgraph-interrupts]] LangGraph interrupts | ? | skimmed | core | - | - |
+| [[r9-n8n-data]] n8n data structure | ? | skimmed | core | - | - |
+| [[r9-n8n-tool-approval]] Human in the loop for AI tool calls | ? | skimmed | core | - | - |
+| [[r9-nextflow-sharing]] Nextflow sharing pipelines | ? | skimmed | core | - | - |
+| [[r9-nextflow-types]] Nextflow static typing: accepted typed-workflows ADR and 25.10 migration guide | ? | skimmed | core | - | - |
+| [[r9-nf-prov]] nf-prov provenance plugin | ? | skimmed | core | - | - |
+| [[r9-pegasus-submit-directory]] Pegasus submit directory | ? | skimmed | core | - | - |
+| [[r9-pegasus-workflow-api]] Pegasus workflow schema | ? | skimmed | core | - | - |
+| [[r9-prefect-deployment-versions]] Prefect Cloud deployment versioning: official documentation source | ? | skimmed | core | - | - |
+| [[r9-prefect-interactive]] Prefect 3 interactive workflows: official documentation source | ? | skimmed | core | - | - |
+| [[r9-snakemake-rules]] Snakefiles and rules | ? | skimmed | core | - | - |
+| [[r9-snakemake-summary]] Snakemake command-line interface: summary | ? | skimmed | core | - | - |
+| [[r9-taverna-scufl2]] Apache Taverna SCUFL2 workflow, port and revision source model | ? | skimmed | core | - | - |
+| [[r9-temporal-execution]] Temporal workflow execution | ? | skimmed | core | - | - |
+| [[r9-temporal-worker-versions]] Temporal worker versioning | ? | skimmed | core | - | - |
+| [[r9-wdl12]] WDL language specification 1.2 | ? | skimmed | core | - | - |
+| [[r9-workflow-ro-crate11]] Workflow RO-Crate 1.1 | ? | skimmed | core | - | - |
+| [[r9-workflowhub-versions]] WorkflowHub workflow versions and DOI | ? | skimmed | core | - | - |
+| [[r9-garijo2012-motifs]] Common Motifs in Scientific Workflows: An Empirical Analysis | 2012 | skimmed | core | - | - |
+| [[r9-mendling2012-comprehension]] Factors of process model comprehension: Findings from a series of experiments | 2012 | skimmed | core | - | - |
+| [[r9-bpmn202]] Business Process Model and Notation 2.0.2 | 2013 | skimmed | core | - | - |
+| [[r9-figl2017-comprehension]] Comprehension of Procedural Visual Business Process Models: A Literature Review | 2017 | skimmed | core | - | - |
+| [[r9-luebke2021-layout]] Influence of diagram layout and scrolling on understandability of BPMN processes: an eye tracking experiment with BPMN diagrams | 2021 | skimmed | core | - | - |
+| [[r9-galaxy-conditional-steps]] Galaxy 23.0 release: conditional workflow steps | 2023 | skimmed | core | - | - |
+| [[r9-stark2023-hierarchies]] How Novices and Experts Understand Hierarchies in Business Process Modeling | 2023 | skimmed | core | - | - |
+| [[r9-galaxy2024-update]] The Galaxy platform for accessible, reproducible, and collaborative data analyses: 2024 update | 2024 | unread | core | - | - |
+| [[r9-mcp20260728-tools]] MCP specification 2026-07-28 | 2026 | skimmed | core | - | - |
 
 ## AR-1/AR-2 intake (2026-10-20)
 

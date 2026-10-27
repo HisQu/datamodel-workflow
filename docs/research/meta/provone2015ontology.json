@@ -61,6 +61,32 @@
           "bytes": 20302
         }
       ]
+    },
+    {
+      "source_id": "S23",
+      "source_entry": "**[S23] [Ontology]** DataONE Provenance Working Group. *ProvONE: A PROV Extension Data Model for Scientific Workflow Provenance*. DataONE / official ontology repository, accessed 2026-10-27. citeturn3search14turn3search3",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "DataONE ontology defines Program, Port, Channel and Execution on top of PROV. Namespace and ontology comments inspected; it explicitly disclaims standards-organization sponsorship. No rich human-task/authorization policy follows.",
+      "body_scope": "bounded skim: DataONE ontology defines Program, Port, Channel and Execution on top of PROV. Namespace and ontology comments inspected; it explicitly disclaims standards-organization sponsorship. No rich human-task/authorization policy follows.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1005",
+      "access_attempts": [
+        {
+          "requested_url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+          "status": 200,
+          "final_url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "5c4e9750c36a6fe13e90cff1e93554bd522748d530f53e292922374b71637248",
+          "bytes": 20302,
+          "text_chars": 20302,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
     }
   ]
 }

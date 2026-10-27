@@ -44,3 +44,9 @@ Recorded source review (copied as recorded; does not change note reading status)
 Profile requires tool-execution CreateAction and recommends step ControlAction details; publication metadata/pins do not establish engine execution or DMW governance equivalence.
 
 See the [citation audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) for report-specific metadata corrections, access and support limits.
+
+## R9 intake attribution — 2026-10-27
+
+R9:S18 reuses LIT-1012; Provenance Run Crate 0.6 requires tool-run CreateAction records and recommends step ControlAction details linked to HowToStep. SHOULD is not MUST; workflow description, workflow execution and step provenance are different profile scopes. Repository LICENSE confirms Apache-2.0, not a licence for every packaged workflow.
+
+Reading for this intake: bounded skim: Provenance Run Crate 0.6 requires tool-run CreateAction records and recommends step ControlAction details linked to HowToStep. SHOULD is not MUST; workflow description, workflow execution and step provenance are different profile scopes. Repository LICENSE confirms Apache-2.0, not a licence for every packaged workflow.. Earlier claims and reading status remain unchanged. See the [R9 audit](../../../literature/r9-workflow-tools-citation-audit-2026-10-27.md).

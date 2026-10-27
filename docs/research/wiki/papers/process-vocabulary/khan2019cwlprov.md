@@ -44,3 +44,9 @@ Recorded source review (copied as recorded; does not change note reading status)
 DOI resolves to a 403 challenge. Identity follows the primary project's citation; paper body not read in this intake.
 
 See the [citation audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) for report-specific metadata corrections, access and support limits.
+
+## R9 intake attribution — 2026-10-27
+
+R9:A2 reuses LIT-989; Existing audited Khan et al. CWLProv identity repairs R9's P1 confusion. Current publisher/DOI requests return a challenge and the PMC candidate is also a challenge. No new body reading; prior R7/R8 bounded evidence remains attributed to its original audit.
+
+Reading for this intake: no new body reading; prior audit retained. Earlier claims and reading status remain unchanged. See the [R9 audit](../../../literature/r9-workflow-tools-citation-audit-2026-10-27.md).

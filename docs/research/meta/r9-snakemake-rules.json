@@ -1,0 +1,63 @@
+{
+  "key": "r9-snakemake-rules",
+  "area": "workflow-tools",
+  "title": "Snakefiles and rules",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1021"
+  ],
+  "authors": [
+    "Snakemake Project"
+  ],
+  "venue": "Snakemake Project official documentation / source",
+  "source_urls": [
+    "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html"
+  ],
+  "verified_urls": [
+    "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Rule input/output file semantics and checkpoint-driven DAG reevaluation inspected. File dependencies are not a universal nominal port-type system; a failed search for assignees is not proof that external human interaction is impossible."
+  ],
+  "evidence_scope": "bounded skim: Rule input/output file semantics and checkpoint-driven DAG reevaluation inspected. File dependencies are not a universal nominal port-type system; a failed search for assignees is not proof that external human interaction is impossible.",
+  "relevance": "core",
+  "fullcitation": "Snakemake Project. Undated. Snakefiles and rules. Snakemake Project official documentation / source. https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html. Checked 2026-10-27.",
+  "summary": "Rule input/output file semantics and checkpoint-driven DAG reevaluation inspected. File dependencies are not a universal nominal port-type system; a failed search for assignees is not proof that external human interaction is impossible.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S8",
+      "source_entry": "**[S8] [Official documentation]** Snakemake Project. *Snakefiles and Rules*. Snakemake Documentation, current stable documentation, accessed 2026-10-27. URL: `https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html`. citeturn0search7turn0search23turn0search27",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Rule input/output file semantics and checkpoint-driven DAG reevaluation inspected. File dependencies are not a universal nominal port-type system; a failed search for assignees is not proof that external human interaction is impossible.",
+      "body_scope": "bounded skim: Rule input/output file semantics and checkpoint-driven DAG reevaluation inspected. File dependencies are not a universal nominal port-type system; a failed search for assignees is not proof that external human interaction is impossible.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1021",
+      "access_attempts": [
+        {
+          "requested_url": "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html",
+          "status": 200,
+          "final_url": "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "3b188ce65839f09a811c5d3193014d3cea8eaec37400049c08eafe62845de4cc",
+          "bytes": 504325,
+          "page_title": "Snakefiles and Rules | Snakemake 9.27.1 documentation",
+          "text_chars": 133535,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

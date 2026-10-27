@@ -25,3 +25,9 @@ labels without cosmetic IRI churn, correct the Bioschemas parameter alignment, m
 data/type and lifecycle semantics explicit, and leave engine/profile gaps to R9.
 Optional upper-ontology bridges require release-pinned evidence and concrete use cases.
 Nothing in this intake edits the vocabulary or approves the proposal.
+
+## R9 continuation
+
+[[Workflow tools R9]] closes the engine/profile comparison dependency. The shared mapping
+now has R9 deltas for every local class/property and a common-tool terminology section.
+The R7/R8 counts and verdicts above remain historical; see the current index for totals.

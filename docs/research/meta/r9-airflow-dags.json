@@ -1,0 +1,63 @@
+{
+  "key": "r9-airflow-dags",
+  "area": "workflow-tools",
+  "title": "Airflow Dags",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1032"
+  ],
+  "authors": [
+    "Apache Software Foundation"
+  ],
+  "venue": "Apache Software Foundation official documentation / source",
+  "source_urls": [
+    "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html"
+  ],
+  "verified_urls": [
+    "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Airflow 3.3.2 DAG guide covers tasks, task dependencies, task groups, control flow and dynamic DAGs. These are engine API constructs, not an RDF ontology; a task definition differs from its task instance. XCom/Params details are not exhaustively audited here."
+  ],
+  "evidence_scope": "bounded skim: Airflow 3.3.2 DAG guide covers tasks, task dependencies, task groups, control flow and dynamic DAGs. These are engine API constructs, not an RDF ontology; a task definition differs from its task instance. XCom/Params details are not exhaustively audited here.",
+  "relevance": "core",
+  "fullcitation": "Apache Software Foundation. Undated. Airflow Dags. Apache Software Foundation official documentation / source. https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html. Checked 2026-10-27.",
+  "summary": "Airflow 3.3.2 DAG guide covers tasks, task dependencies, task groups, control flow and dynamic DAGs. These are engine API constructs, not an RDF ontology; a task definition differs from its task instance. XCom/Params details are not exhaustively audited here.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S25",
+      "source_entry": "**[S25] [Official documentation]** Apache Software Foundation. *Dags — Apache Airflow 3.3.2 Documentation*, plus XCom/Params core documentation. Apache Airflow, 2026-current documentation, accessed 2026-10-27. URL: `https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html`. citeturn16search12turn6search0turn6search16",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Airflow 3.3.2 DAG guide covers tasks, task dependencies, task groups, control flow and dynamic DAGs. These are engine API constructs, not an RDF ontology; a task definition differs from its task instance. XCom/Params details are not exhaustively audited here.",
+      "body_scope": "bounded skim: Airflow 3.3.2 DAG guide covers tasks, task dependencies, task groups, control flow and dynamic DAGs. These are engine API constructs, not an RDF ontology; a task definition differs from its task instance. XCom/Params details are not exhaustively audited here.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1032",
+      "access_attempts": [
+        {
+          "requested_url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html",
+          "status": 200,
+          "final_url": "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html",
+          "content_type": "text/html",
+          "sha256": "8474cde37671fa8ad0583e02a7d7cdbcd90243845966fb744ba1b8fd88e3c226",
+          "bytes": 229316,
+          "page_title": "Dags — Airflow 3.3.2 Documentation",
+          "text_chars": 41206,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

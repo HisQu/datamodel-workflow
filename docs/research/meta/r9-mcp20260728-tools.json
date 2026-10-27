@@ -1,0 +1,79 @@
+{
+  "key": "r9-mcp20260728-tools",
+  "area": "workflow-tools",
+  "title": "MCP specification 2026-07-28",
+  "source_type": "specification",
+  "lit_ids": [
+    "LIT-1053"
+  ],
+  "authors": [
+    "Model Context Protocol maintainers"
+  ],
+  "venue": "Model Context Protocol maintainers official documentation / source",
+  "source_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+    "https://modelcontextprotocol.io/specification/2026-07-28/basic/json-schema"
+  ],
+  "verified_urls": [
+    "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+  "year": 2026,
+  "version": "2026-07-28",
+  "version_date": "2026-07-28",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: MCP 2026-07-28 Tools defines required inputSchema and optional outputSchema with JSON Schema 2020-12 default. These are tool interface schemas, not a workflow ontology. The report's executive S42/S43 references are wrong; the bibliography's S46 is the relevant source."
+  ],
+  "evidence_scope": "bounded skim: MCP 2026-07-28 Tools defines required inputSchema and optional outputSchema with JSON Schema 2020-12 default. These are tool interface schemas, not a workflow ontology. The report's executive S42/S43 references are wrong; the bibliography's S46 is the relevant source.",
+  "relevance": "core",
+  "fullcitation": "Model Context Protocol maintainers. 2026. MCP specification 2026-07-28. Model Context Protocol maintainers official documentation / source. https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Checked 2026-10-27.",
+  "summary": "MCP 2026-07-28 Tools defines required inputSchema and optional outputSchema with JSON Schema 2020-12 default. These are tool interface schemas, not a workflow ontology. The report's executive S42/S43 references are wrong; the bibliography's S46 is the relevant source.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S46",
+      "source_entry": "**[S46] [Normative protocol specification]** Model Context Protocol maintainers. *Model Context Protocol Specification, 2026-07-28*. ModelContextProtocol.io, 2026-07-28. URL: `https://modelcontextprotocol.io/specification/2026-07-28`. Accessed 2026-10-27. citeturn15search4turn15search13turn15search11turn15search16turn15search17",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "MCP 2026-07-28 Tools defines required inputSchema and optional outputSchema with JSON Schema 2020-12 default. These are tool interface schemas, not a workflow ontology. The report's executive S42/S43 references are wrong; the bibliography's S46 is the relevant source.",
+      "body_scope": "bounded skim: MCP 2026-07-28 Tools defines required inputSchema and optional outputSchema with JSON Schema 2020-12 default. These are tool interface schemas, not a workflow ontology. The report's executive S42/S43 references are wrong; the bibliography's S46 is the relevant source.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1053",
+      "access_attempts": [
+        {
+          "requested_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+          "status": 200,
+          "final_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "8490d8ecde3786f277cf4c1bf6be404f535087322fc65f88aaec3948bfdd2652",
+          "bytes": 818003,
+          "page_title": "Tools - Model Context Protocol",
+          "text_chars": 19718,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/json-schema",
+          "status": 404,
+          "final_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/json-schema",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "66316de8700731785eebf5bd43a97fbda8b54737555167553110ec57bf017630",
+          "bytes": 127281,
+          "page_title": "",
+          "text_chars": 0,
+          "readable_candidate": false,
+          "body_inspected": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "key": "r9-prefect-deployment-versions",
+  "area": "workflow-tools",
+  "title": "Prefect Cloud deployment versioning: official documentation source",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1036"
+  ],
+  "authors": [
+    "Prefect Technologies"
+  ],
+  "venue": "Prefect Technologies official documentation / source",
+  "source_urls": [
+    "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+    "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+    "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Official repository copy explicitly scopes deployment-version history/live version/rollback to Prefect Cloud. Some properties are versioned and others persist across versions. Do not generalize this to every OSS deployment or to complete executable environment pinning."
+  ],
+  "evidence_scope": "bounded skim: Official repository copy explicitly scopes deployment-version history/live version/rollback to Prefect Cloud. Some properties are versioned and others persist across versions. Do not generalize this to every OSS deployment or to complete executable environment pinning.",
+  "relevance": "core",
+  "fullcitation": "Prefect Technologies. Undated. Prefect Cloud deployment versioning: official documentation source. Prefect Technologies official documentation / source. https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx. Checked 2026-10-27.",
+  "summary": "Official repository copy explicitly scopes deployment-version history/live version/rollback to Prefect Cloud. Some properties are versioned and others persist across versions. Do not generalize this to every OSS deployment or to complete executable environment pinning.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S29",
+      "source_entry": "**[S29] [Official documentation/API]** Prefect Technologies. *How to version deployments* and *Create Flow Run From Deployment*. Prefect 3 Documentation, accessed 2026-10-27. URL: `https://docs.prefect.io/v3/how-to-guides/deployments/versioning`. citeturn16search1turn16search17",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Official repository copy explicitly scopes deployment-version history/live version/rollback to Prefect Cloud. Some properties are versioned and others persist across versions. Do not generalize this to every OSS deployment or to complete executable environment pinning.",
+      "body_scope": "bounded skim: Official repository copy explicitly scopes deployment-version history/live version/rollback to Prefect Cloud. Some properties are versioned and others persist across versions. Do not generalize this to every OSS deployment or to complete executable environment pinning.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1036",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+          "status": 404,
+          "final_url": "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "fe1577774e8d4f6c8e46baa10e84740dd6ec51c9af8e7e28aee1cc3a409a4499",
+          "bytes": 107,
+          "text_chars": 107,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+          "status": 404,
+          "final_url": "https://docs.prefect.io/v3/how-to-guides/deployments/versioning",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "006032a718254e518150217be03e8018613b03a36140522c23c0063bb3d6aa84",
+          "bytes": 107,
+          "text_chars": 107,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "62debdacc98c03382be0e974d4692ae1339fca802b92a490db249352d6ec4b89",
+          "bytes": 10773,
+          "text_chars": 10773,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

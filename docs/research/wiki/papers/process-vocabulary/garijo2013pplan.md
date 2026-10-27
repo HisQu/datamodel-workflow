@@ -45,3 +45,9 @@ Recorded source review (copied as recorded; does not change note reading status)
 Supplied HTTP PURL reset; official /model/p-plan/ documentation repairs it. The checked page identifies release 2013-09-17, revision 1.1; R8's reference to 1.3/2014 is not established by this route. Step, Variable, Plan and correspondsToStep inspected.
 
 See the [citation audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) for report-specific metadata corrections, access and support limits.
+
+## R9 intake attribution — 2026-10-27
+
+R9:S24 reuses LIT-963; Checked P-Plan page is revision 1.1, release 2013-09-17. Plan, Step, Variable and execution correspondence support prospective/retrospective separation; the report's 2012 route does not establish a separate checked release.
+
+Reading for this intake: bounded skim: Checked P-Plan page is revision 1.1, release 2013-09-17. Plan, Step, Variable and execution correspondence support prospective/retrospective separation; the report's 2012 route does not establish a separate checked release.. Earlier claims and reading status remain unchanged. See the [R9 audit](../../../literature/r9-workflow-tools-citation-audit-2026-10-27.md).

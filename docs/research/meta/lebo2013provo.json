@@ -241,6 +241,33 @@
           "bytes": 464179
         }
       ]
+    },
+    {
+      "source_id": "S22",
+      "source_entry": "**[S22] [W3C Recommendation]** Lebo, Timothy; Sahoo, Satya; McGuinness, Deborah, et al. *PROV-O: The PROV Ontology*. W3C Recommendation, 2013-04-30. URL: `https://www.w3.org/TR/prov-o/`. Namespace: `http://www.w3.org/ns/prov#`. Accessed 2026-10-27. citeturn22search0turn22search8",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "PROV-O Recommendation defines Entity, Activity, Agent and qualified associations/roles. A definition-time pin, prospective eligibility or approval policy is not equivalent to retrospective used/wasAssociatedWith.",
+      "body_scope": "bounded skim: PROV-O Recommendation defines Entity, Activity, Agent and qualified associations/roles. A definition-time pin, prospective eligibility or approval policy is not equivalent to retrospective used/wasAssociatedWith.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-708",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.w3.org/TR/prov-o/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/prov-o/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "6b96671ab84faf12ce3f041aca12c3f93a6df2ed242348810743179a68e69555",
+          "bytes": 464179,
+          "page_title": "PROV-O: The PROV Ontology",
+          "text_chars": 196034,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
     }
   ],
   "primary_papers": [],

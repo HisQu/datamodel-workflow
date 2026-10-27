@@ -1,5 +1,21 @@
 # DMW research sources and notes
 
+## R9 workflow tools intake (2026-10-27)
+
+**911 allocated LIT IDs, highest LIT-1059; 907 canonical catalog/metadata/source-note records; 842 verified identities and 65 unresolved/provisional; 833 skimmed and 74 unread, zero read/studied; 191 distinct primary-paper component keys**. Separately recorded theses are unchanged.
+
+R9 adds **LIT-1014–LIT-1059 (46 sources)** and **IMP-202–IMP-209**. Its 54 bibliography
+rows and four audit supplements map to 60 canonical sources (46 new, 14 reused).
+S14 and S47 each resolve to two existing records. P1 reuses LIT-710; CWLProv remains
+LIT-989. Metadata/reachability, reading and claim support are distinct. P6's primary
+body remains unread; P2/P5 are abstract-only. The English original is unchanged.
+
+See [[Workflow tools R9]], the [audit](literature/r9-workflow-tools-citation-audit-2026-10-27.md), [synthesis](literature/r9-workflow-tools-synthesis-2026-10-27.md),
+[updated mapping](literature/dmw-process-vocabulary-mapping-2026-10-27.md) and
+[original](2026-10-27-r9-workflow-tools/README.md). Recommendations are proposals;
+no vocabulary or specification was changed. Older intake totals below are historical.
+
+
 ## R7/R8 process vocabulary intake (2026-10-27)
 
 **865 allocated LIT IDs, highest LIT-1013; 861 canonical catalog/metadata/source-note records; 796 verified identities and 65 unresolved/provisional; 788 skimmed and 73 unread, zero read/studied; 185 distinct primary-paper component keys**. Separately recorded theses are unchanged.

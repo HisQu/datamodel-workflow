@@ -1,0 +1,77 @@
+{
+  "key": "r9-luebke2021-layout",
+  "area": "workflow-tools",
+  "title": "Influence of diagram layout and scrolling on understandability of BPMN processes: an eye tracking experiment with BPMN diagrams",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1056"
+  ],
+  "authors": [
+    "Daniel Lübke",
+    "Maike Ahrens",
+    "Kurt Schneider"
+  ],
+  "venue": "Information Technology and Management 22, 99-131",
+  "source_urls": [
+    "https://link.springer.com/article/10.1007/s10799-021-00327-7"
+  ],
+  "verified_urls": [
+    "https://link.springer.com/article/10.1007/s10799-021-00327-7"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://link.springer.com/article/10.1007/s10799-021-00327-7",
+  "year": 2021,
+  "doi": "10.1007/s10799-021-00327-7",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Correct title includes an eye tracking experiment with BPMN diagrams; venue is Information Technology and Management 22, 99-131 (2021), not Information Systems and e-Business Management. Publisher abstract, design and limitations: 21 professional software developers; no cross-engine or humanities-expert ranking follows."
+  ],
+  "evidence_scope": "bounded skim: Correct title includes an eye tracking experiment with BPMN diagrams; venue is Information Technology and Management 22, 99-131 (2021), not Information Systems and e-Business Management. Publisher abstract, design and limitations: 21 professional software developers; no cross-engine or humanities-expert ranking follows.",
+  "relevance": "core",
+  "fullcitation": "Daniel Lübke; Maike Ahrens; Kurt Schneider. 2021. Influence of diagram layout and scrolling on understandability of BPMN processes: an eye tracking experiment with BPMN diagrams. Information Technology and Management 22, 99-131. 10.1007/s10799-021-00327-7. Checked 2026-10-27.",
+  "summary": "Correct title includes an eye tracking experiment with BPMN diagrams; venue is Information Technology and Management 22, 99-131 (2021), not Information Systems and e-Business Management. Publisher abstract, design and limitations: 21 professional software developers; no cross-engine or humanities-expert ranking follows.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "P4",
+      "source_entry": "**[P4] [Peer-reviewed empirical study]** Lübke, Daniel, et al. *Influence of diagram layout and scrolling on understandability of BPMN processes*. *Information Systems and e-Business Management*, 2021/2022 publication family. URL: `https://link.springer.com/article/10.1007/s10799-021-00327-7`. Accessed 2026-10-27. citeturn21search4",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "finding": "Correct title includes an eye tracking experiment with BPMN diagrams; venue is Information Technology and Management 22, 99-131 (2021), not Information Systems and e-Business Management. Publisher abstract, design and limitations: 21 professional software developers; no cross-engine or humanities-expert ranking follows.",
+      "body_scope": "bounded skim: Correct title includes an eye tracking experiment with BPMN diagrams; venue is Information Technology and Management 22, 99-131 (2021), not Information Systems and e-Business Management. Publisher abstract, design and limitations: 21 professional software developers; no cross-engine or humanities-expert ranking follows.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1056",
+      "access_attempts": [
+        {
+          "requested_url": "https://link.springer.com/article/10.1007/s10799-021-00327-7",
+          "status": 200,
+          "final_url": "https://link.springer.com/article/10.1007/s10799-021-00327-7",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "a5213dfd24f77c2d8882f9fa7bbfe50b01f86a3f7a5b7c30900bee292b9b155d",
+          "bytes": 546576,
+          "page_title": "Influence of diagram layout and scrolling on understandability of BPMN processes: an eye tracking experiment with BPMN diagrams | Information Technology and Management | Springer Nature Link",
+          "text_chars": 121988,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1007/s10799-021-00327-7",
+      "title": "Influence of diagram layout and scrolling on understandability of BPMN processes: an eye tracking experiment with BPMN diagrams",
+      "urls": [
+        "https://link.springer.com/article/10.1007/s10799-021-00327-7"
+      ],
+      "scope": "bounded skim: Correct title includes an eye tracking experiment with BPMN diagrams; venue is Information Technology and Management 22, 99-131 (2021), not Information Systems and e-Business Management. Publisher abstract, design and limitations: 21 professional software developers; no cross-engine or humanities-expert ranking follows."
+    }
+  ]
+}

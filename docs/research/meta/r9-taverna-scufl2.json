@@ -1,0 +1,116 @@
+{
+  "key": "r9-taverna-scufl2",
+  "area": "workflow-tools",
+  "title": "Apache Taverna SCUFL2 workflow, port and revision source model",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1026"
+  ],
+  "authors": [
+    "Apache Taverna Project"
+  ],
+  "venue": "Apache Taverna Project official documentation / source",
+  "source_urls": [
+    "https://taverna.incubator.apache.org/documentation/scufl2/",
+    "https://taverna.incubator.apache.org/documentation/scufl2/api",
+    "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java",
+    "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/port/OutputProcessorPort.java",
+    "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/annotation/Revision.java"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java",
+    "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/port/OutputProcessorPort.java",
+    "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/annotation/Revision.java"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Retired Taverna documentation redirects to an Apache incubation record, not SCUFL2 documentation. Repaired with official archived Workflow, OutputProcessorPort and Revision source declarations: processors, data/control links, ports, depth/granularDepth and revisions. Static Java/RDF models are evidence, not a current maintained engine promise."
+  ],
+  "evidence_scope": "bounded skim: Retired Taverna documentation redirects to an Apache incubation record, not SCUFL2 documentation. Repaired with official archived Workflow, OutputProcessorPort and Revision source declarations: processors, data/control links, ports, depth/granularDepth and revisions. Static Java/RDF models are evidence, not a current maintained engine promise.",
+  "relevance": "core",
+  "fullcitation": "Apache Taverna Project. Undated. Apache Taverna SCUFL2 workflow, port and revision source model. Apache Taverna Project official documentation / source. https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java. Checked 2026-10-27.",
+  "summary": "Retired Taverna documentation redirects to an Apache incubation record, not SCUFL2 documentation. Repaired with official archived Workflow, OutputProcessorPort and Revision source declarations: processors, data/control links, ports, depth/granularDepth and revisions. Static Java/RDF models are evidence, not a current maintained engine promise.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S13",
+      "source_entry": "**[S13] [Official API/model documentation]** Apache Taverna Project. *SCUFL2 API: WorkflowBundle and revision model*. Apache Taverna documentation/Javadocs, accessed 2026-10-27. URL: `https://taverna.incubator.apache.org/`. citeturn3search11turn3search13",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "finding": "Retired Taverna documentation redirects to an Apache incubation record, not SCUFL2 documentation. Repaired with official archived Workflow, OutputProcessorPort and Revision source declarations: processors, data/control links, ports, depth/granularDepth and revisions. Static Java/RDF models are evidence, not a current maintained engine promise.",
+      "body_scope": "bounded skim: Retired Taverna documentation redirects to an Apache incubation record, not SCUFL2 documentation. Repaired with official archived Workflow, OutputProcessorPort and Revision source declarations: processors, data/control links, ports, depth/granularDepth and revisions. Static Java/RDF models are evidence, not a current maintained engine promise.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1026",
+      "access_attempts": [
+        {
+          "requested_url": "https://taverna.incubator.apache.org/documentation/scufl2/",
+          "status": 200,
+          "final_url": "https://incubator.apache.org/projects/taverna.html",
+          "content_type": "text/html",
+          "sha256": "7d21c2f7214d87177d0f041e994602f3fa4011717dd5dd7cd6aef713f5e9b23e",
+          "bytes": 23422,
+          "page_title": "Taverna - Apache Incubator",
+          "text_chars": 8112,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "rejected_body": "Apache incubation page, not SCUFL2 API."
+        },
+        {
+          "requested_url": "https://taverna.incubator.apache.org/documentation/scufl2/api",
+          "status": 200,
+          "final_url": "https://incubator.apache.org/projects/taverna.html",
+          "content_type": "text/html",
+          "sha256": "7d21c2f7214d87177d0f041e994602f3fa4011717dd5dd7cd6aef713f5e9b23e",
+          "bytes": 23422,
+          "page_title": "Taverna - Apache Incubator",
+          "text_chars": 8112,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "rejected_body": "Apache incubation page, not SCUFL2 API."
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "3bad92977fe5d3a9402a48b95ad7c9c083413ede15469bb89d9a894146b194f8",
+          "bytes": 8219,
+          "text_chars": 8219,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/port/OutputProcessorPort.java",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/port/OutputProcessorPort.java",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "a0388283b0b9e56bdc9fd6275b47f9d226e9ad77377d54a697c200310338bd72",
+          "bytes": 2714,
+          "text_chars": 2714,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/annotation/Revision.java",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/annotation/Revision.java",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "380f7f4e9f246c25b0f6687f0ab975d39b514bc06f19d47256b009baf005fc04",
+          "bytes": 8233,
+          "text_chars": 8233,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

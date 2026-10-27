@@ -1,0 +1,63 @@
+{
+  "key": "r9-argo-fields",
+  "area": "workflow-tools",
+  "title": "Argo workflow field reference",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1039"
+  ],
+  "authors": [
+    "Argo Project"
+  ],
+  "venue": "Argo Project official documentation / source",
+  "source_urls": [
+    "https://argo-workflows.readthedocs.io/en/latest/fields/"
+  ],
+  "verified_urls": [
+    "https://argo-workflows.readthedocs.io/en/latest/fields/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://argo-workflows.readthedocs.io/en/latest/fields/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Argo field reference covers Workflow/Template, parameter/artifact wiring, DAG/steps, suspend, loops and retryStrategy. CRD/schema fields are not an RDF ontology; a suspend does not encode complete approval or reviewer policy."
+  ],
+  "evidence_scope": "bounded skim: Argo field reference covers Workflow/Template, parameter/artifact wiring, DAG/steps, suspend, loops and retryStrategy. CRD/schema fields are not an RDF ontology; a suspend does not encode complete approval or reviewer policy.",
+  "relevance": "core",
+  "fullcitation": "Argo Project. Undated. Argo workflow field reference. Argo Project official documentation / source. https://argo-workflows.readthedocs.io/en/latest/fields/. Checked 2026-10-27.",
+  "summary": "Argo field reference covers Workflow/Template, parameter/artifact wiring, DAG/steps, suspend, loops and retryStrategy. CRD/schema fields are not an RDF ontology; a suspend does not encode complete approval or reviewer policy.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S32",
+      "source_entry": "**[S32] [Official documentation/schema reference]** Argo Project. *Workflow Templates, artifacts, suspend templates and Field Reference*. Argo Workflows Documentation, accessed 2026-10-27. URL: `https://argo-workflows.readthedocs.io/en/latest/`. citeturn6search3turn6search12turn6search18turn16search7",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Argo field reference covers Workflow/Template, parameter/artifact wiring, DAG/steps, suspend, loops and retryStrategy. CRD/schema fields are not an RDF ontology; a suspend does not encode complete approval or reviewer policy.",
+      "body_scope": "bounded skim: Argo field reference covers Workflow/Template, parameter/artifact wiring, DAG/steps, suspend, loops and retryStrategy. CRD/schema fields are not an RDF ontology; a suspend does not encode complete approval or reviewer policy.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1039",
+      "access_attempts": [
+        {
+          "requested_url": "https://argo-workflows.readthedocs.io/en/latest/fields/",
+          "status": 200,
+          "final_url": "https://argo-workflows.readthedocs.io/en/latest/fields/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "89c62220487bb8b2650cdef409a2d9b35d691ebd9bb45a5caaf9298fb040d4a8",
+          "bytes": 1115859,
+          "page_title": "Field Reference - Argo Workflows - The workflow engine for Kubernetes",
+          "text_chars": 319041,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

@@ -71,6 +71,43 @@
           "bytes": 24317
         }
       ]
+    },
+    {
+      "source_id": "S14",
+      "source_entry": "**[S14] [Official vocabulary documentation]** Wf4Ever / Research Object community. *wfdesc and wfprov workflow/provenance vocabularies*. Research Object / Wf4Ever, accessed 2026-10-27. URL: `https://www.researchobject.org/`. citeturn3search2turn3search7",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Checked RDF/OWL wfdesc and wfprov artifacts distinguish Workflow/Process/Parameter/DataLink from WorkflowRun/ProcessRun/Artifact. One bibliography row resolves to two existing source identities.",
+      "body_scope": "bounded skim: Checked RDF/OWL wfdesc and wfprov artifacts distinguish Workflow/Process/Parameter/DataLink from WorkflowRun/ProcessRun/Artifact. One bibliography row resolves to two existing source identities.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-998",
+      "access_attempts": [
+        {
+          "requested_url": "https://w3id.org/ro/wfdesc",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro/wfdesc.owl",
+          "content_type": "application/rdf+xml",
+          "sha256": "839294db7b6604a5cff38a8e945bbb50bb5ef76a69b8d6d82eba61a0e7b9238c",
+          "bytes": 13020,
+          "text_chars": 13020,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://w3id.org/ro/wfprov",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro/wfprov.owl",
+          "content_type": "application/rdf+xml",
+          "sha256": "21cb863543bac5a47fd61f5f157e975c874d16ddb1e4d8d371b99047049e936e",
+          "bytes": 9264,
+          "text_chars": 9264,
+          "readable_candidate": true,
+          "body_inspected": false
+        }
+      ]
     }
   ]
 }

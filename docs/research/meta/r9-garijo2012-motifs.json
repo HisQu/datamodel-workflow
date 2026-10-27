@@ -1,0 +1,92 @@
+{
+  "key": "r9-garijo2012-motifs",
+  "area": "workflow-tools",
+  "title": "Common Motifs in Scientific Workflows: An Empirical Analysis",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1059"
+  ],
+  "authors": [
+    "Daniel Garijo",
+    "Pinar Alper",
+    "Khalid Belhajjame",
+    "Oscar Corcho",
+    "Yolanda Gil",
+    "Carole Goble"
+  ],
+  "venue": "2012 IEEE 8th International Conference on E-Science, 1-8",
+  "source_urls": [
+    "https://dgarijo.com/papers/motifs2012.pdf",
+    "https://api.crossref.org/works/10.1109/eScience.2012.6404427"
+  ],
+  "verified_urls": [
+    "https://dgarijo.com/papers/motifs2012.pdf"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://dgarijo.com/papers/motifs2012.pdf",
+  "year": 2012,
+  "doi": "10.1109/eScience.2012.6404427",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Author-hosted PDF and DOI metadata identify Garijo, Alper, Belhajjame, Corcho, Gil and Goble, IEEE eScience 2012, pp. 1-8, DOI 10.1109/eScience.2012.6404427. Abstract/introduction and motifs/conclusion skim: 177 Taverna/Wings workflows support recurring motif descriptions, not expert usability rankings."
+  ],
+  "evidence_scope": "bounded skim: Author-hosted PDF and DOI metadata identify Garijo, Alper, Belhajjame, Corcho, Gil and Goble, IEEE eScience 2012, pp. 1-8, DOI 10.1109/eScience.2012.6404427. Abstract/introduction and motifs/conclusion skim: 177 Taverna/Wings workflows support recurring motif descriptions, not expert usability rankings.",
+  "relevance": "core",
+  "fullcitation": "Daniel Garijo; Pinar Alper; Khalid Belhajjame; Oscar Corcho; Yolanda Gil; Carole Goble. 2012. Common Motifs in Scientific Workflows: An Empirical Analysis. 2012 IEEE 8th International Conference on E-Science, 1-8. 10.1109/eScience.2012.6404427. Checked 2026-10-27.",
+  "summary": "Author-hosted PDF and DOI metadata identify Garijo, Alper, Belhajjame, Corcho, Gil and Goble, IEEE eScience 2012, pp. 1-8, DOI 10.1109/eScience.2012.6404427. Abstract/introduction and motifs/conclusion skim: 177 Taverna/Wings workflows support recurring motif descriptions, not expert usability rankings.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "P7",
+      "source_entry": "**[P7] [Peer-reviewed scientific-workflow study]** Garijo, Daniel, et al. *Common Motifs in Scientific Workflows: An Empirical Analysis*. IEEE eScience, 2012. Publication record accessed 2026-10-27. citeturn21search15",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Author-hosted PDF and DOI metadata identify Garijo, Alper, Belhajjame, Corcho, Gil and Goble, IEEE eScience 2012, pp. 1-8, DOI 10.1109/eScience.2012.6404427. Abstract/introduction and motifs/conclusion skim: 177 Taverna/Wings workflows support recurring motif descriptions, not expert usability rankings.",
+      "body_scope": "bounded skim: Author-hosted PDF and DOI metadata identify Garijo, Alper, Belhajjame, Corcho, Gil and Goble, IEEE eScience 2012, pp. 1-8, DOI 10.1109/eScience.2012.6404427. Abstract/introduction and motifs/conclusion skim: 177 Taverna/Wings workflows support recurring motif descriptions, not expert usability rankings.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1059",
+      "access_attempts": [
+        {
+          "requested_url": "https://dgarijo.com/papers/motifs2012.pdf",
+          "status": 200,
+          "final_url": "https://dgarijo.com/papers/motifs2012.pdf",
+          "content_type": "application/pdf",
+          "sha256": "f3c9d8aa451d4380dd526a8a895d66152187b39e424c00aca91aa5b175b46ce2",
+          "bytes": 1511761,
+          "text_chars": 38629,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://api.crossref.org/works/10.1109/eScience.2012.6404427",
+          "status": 200,
+          "final_url": "https://api.crossref.org/works/10.1109/eScience.2012.6404427",
+          "content_type": "application/json",
+          "sha256": "400b2f48b676ea2fd1fdd198eb98a03f3ad7d6d1accb81a9c39392daa85ee4a4",
+          "bytes": 4393,
+          "text_chars": 4393,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "metadata_inspected": true
+        }
+      ]
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1109/escience.2012.6404427",
+      "title": "Common Motifs in Scientific Workflows: An Empirical Analysis",
+      "urls": [
+        "https://dgarijo.com/papers/motifs2012.pdf"
+      ],
+      "scope": "bounded skim: Author-hosted PDF and DOI metadata identify Garijo, Alper, Belhajjame, Corcho, Gil and Goble, IEEE eScience 2012, pp. 1-8, DOI 10.1109/eScience.2012.6404427. Abstract/introduction and motifs/conclusion skim: 177 Taverna/Wings workflows support recurring motif descriptions, not expert usability rankings."
+    }
+  ]
+}

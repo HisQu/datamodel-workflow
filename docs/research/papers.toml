@@ -12838,3 +12838,668 @@ source_urls = ["https://www.ontologydesignpatterns.org/ont/dul/DUL.owl"]
 verified_urls = []
 checked_date = "2026-10-27"
 identity_verified = false
+
+[[paper]]
+key = "r9-galaxy-editor"
+area = "workflow-tools"
+title = "Galaxy workflow editor"
+source_type = "documentation"
+lit_ids = ["LIT-1014"]
+authors = ["Galaxy Training Network"]
+venue = "Galaxy Training Network official documentation / source"
+source_urls = ["https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html"]
+verified_urls = ["https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html"
+
+[[paper]]
+key = "r9-galaxy-conditional-steps"
+area = "workflow-tools"
+title = "Galaxy 23.0 release: conditional workflow steps"
+source_type = "documentation"
+lit_ids = ["LIT-1015"]
+authors = ["Galaxy Project"]
+venue = "Galaxy Project official documentation / source"
+source_urls = ["https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html"]
+verified_urls = ["https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html"
+year = 2023
+
+[[paper]]
+key = "r9-cwl-guide-workflows"
+area = "workflow-tools"
+title = "CWL User Guide: Workflows"
+source_type = "documentation"
+lit_ids = ["LIT-1016"]
+authors = ["Common Workflow Language Project"]
+venue = "Common Workflow Language Project official documentation / source"
+source_urls = ["https://www.commonwl.org/user_guide/topics/workflows.html"]
+verified_urls = ["https://www.commonwl.org/user_guide/topics/workflows.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.commonwl.org/user_guide/topics/workflows.html"
+
+[[paper]]
+key = "r9-cwl-guide-inputs"
+area = "workflow-tools"
+title = "CWL User Guide: Input parameters"
+source_type = "documentation"
+lit_ids = ["LIT-1017"]
+authors = ["Common Workflow Language Project"]
+venue = "Common Workflow Language Project official documentation / source"
+source_urls = ["https://www.commonwl.org/user_guide/topics/inputs.html"]
+verified_urls = ["https://www.commonwl.org/user_guide/topics/inputs.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.commonwl.org/user_guide/topics/inputs.html"
+
+[[paper]]
+key = "r9-nextflow-types"
+area = "workflow-tools"
+title = "Nextflow static typing: accepted typed-workflows ADR and 25.10 migration guide"
+source_type = "documentation"
+lit_ids = ["LIT-1018"]
+authors = ["Nextflow Project"]
+venue = "Nextflow Project official documentation / source"
+source_urls = ["https://www.nextflow.io/docs/latest/typed-process.html", "https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md", "https://www.nextflow.io/docs/latest/migrations/25-10.html"]
+verified_urls = ["https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md", "https://www.nextflow.io/docs/latest/migrations/25-10.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://raw.githubusercontent.com/nextflow-io/nextflow/master/adr/20260310-typed-workflows.md"
+
+[[paper]]
+key = "r9-nextflow-sharing"
+area = "workflow-tools"
+title = "Nextflow sharing pipelines"
+source_type = "documentation"
+lit_ids = ["LIT-1019"]
+authors = ["Nextflow Project"]
+venue = "Nextflow Project official documentation / source"
+source_urls = ["https://www.nextflow.io/docs/latest/sharing.html"]
+verified_urls = ["https://www.nextflow.io/docs/latest/sharing.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.nextflow.io/docs/latest/sharing.html"
+
+[[paper]]
+key = "r9-nf-prov"
+area = "workflow-tools"
+title = "nf-prov provenance plugin"
+source_type = "documentation"
+lit_ids = ["LIT-1020"]
+authors = ["Nextflow Project"]
+venue = "Nextflow Project official documentation / source"
+source_urls = ["https://github.com/nextflow-io/nf-prov"]
+verified_urls = ["https://github.com/nextflow-io/nf-prov"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://github.com/nextflow-io/nf-prov"
+
+[[paper]]
+key = "r9-snakemake-rules"
+area = "workflow-tools"
+title = "Snakefiles and rules"
+source_type = "documentation"
+lit_ids = ["LIT-1021"]
+authors = ["Snakemake Project"]
+venue = "Snakemake Project official documentation / source"
+source_urls = ["https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html"]
+verified_urls = ["https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://snakemake.readthedocs.io/en/stable/snakefiles/rules.html"
+
+[[paper]]
+key = "r9-snakemake-summary"
+area = "workflow-tools"
+title = "Snakemake command-line interface: summary"
+source_type = "documentation"
+lit_ids = ["LIT-1022"]
+authors = ["Snakemake Project"]
+venue = "Snakemake Project official documentation / source"
+source_urls = ["https://snakemake.readthedocs.io/en/stable/executing/cli.html"]
+verified_urls = ["https://snakemake.readthedocs.io/en/stable/executing/cli.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://snakemake.readthedocs.io/en/stable/executing/cli.html"
+
+[[paper]]
+key = "r9-wdl12"
+area = "workflow-tools"
+title = "WDL language specification 1.2"
+source_type = "specification"
+lit_ids = ["LIT-1023"]
+authors = ["OpenWDL Community"]
+venue = "OpenWDL Community official documentation / source"
+source_urls = ["https://raw.githubusercontent.com/openwdl/wdl/main/versions/1.2/SPEC.md", "https://raw.githubusercontent.com/openwdl/wdl/wdl-1.2/SPEC.md", "https://raw.githubusercontent.com/openwdl/wdl/wdl-1.2/LICENSE"]
+verified_urls = ["https://raw.githubusercontent.com/openwdl/wdl/wdl-1.2/SPEC.md"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://raw.githubusercontent.com/openwdl/wdl/wdl-1.2/SPEC.md"
+license = "BSD-3-Clause"
+
+[[paper]]
+key = "r9-knime-platform"
+area = "workflow-tools"
+title = "KNIME Analytics Platform guide"
+source_type = "documentation"
+lit_ids = ["LIT-1024"]
+authors = ["KNIME AG"]
+venue = "KNIME AG official documentation / source"
+source_urls = ["https://docs.knime.com/latest/analytics_platform_workbench_guide/index.html", "https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html"]
+verified_urls = ["https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html"
+
+[[paper]]
+key = "r9-knime-hub"
+area = "workflow-tools"
+title = "KNIME Business Hub user guide"
+source_type = "documentation"
+lit_ids = ["LIT-1025"]
+authors = ["KNIME AG"]
+venue = "KNIME AG official documentation / source"
+source_urls = ["https://docs.knime.com/latest/business_hub_user_guide/index.html", "https://docs.knime.com/hub/latest/business_hub_workflow_validation_guide/"]
+verified_urls = ["https://docs.knime.com/latest/business_hub_user_guide/index.html", "https://docs.knime.com/hub/latest/business_hub_workflow_validation_guide/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.knime.com/latest/business_hub_user_guide/index.html"
+
+[[paper]]
+key = "r9-taverna-scufl2"
+area = "workflow-tools"
+title = "Apache Taverna SCUFL2 workflow, port and revision source model"
+source_type = "documentation"
+lit_ids = ["LIT-1026"]
+authors = ["Apache Taverna Project"]
+venue = "Apache Taverna Project official documentation / source"
+source_urls = ["https://taverna.incubator.apache.org/documentation/scufl2/", "https://taverna.incubator.apache.org/documentation/scufl2/api", "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java", "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/port/OutputProcessorPort.java", "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/annotation/Revision.java"]
+verified_urls = ["https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java", "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/port/OutputProcessorPort.java", "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/annotation/Revision.java"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://raw.githubusercontent.com/apache/incubator-taverna-language/master/taverna-scufl2-api/src/main/java/org/apache/taverna/scufl2/api/core/Workflow.java"
+
+[[paper]]
+key = "r9-pegasus-workflow-api"
+area = "workflow-tools"
+title = "Pegasus workflow schema"
+source_type = "documentation"
+lit_ids = ["LIT-1027"]
+authors = ["Pegasus Project"]
+venue = "Pegasus Project official documentation / source"
+source_urls = ["https://pegasus.isi.edu/documentation/reference-guide/api-reference.html"]
+verified_urls = ["https://pegasus.isi.edu/documentation/reference-guide/api-reference.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://pegasus.isi.edu/documentation/reference-guide/api-reference.html"
+
+[[paper]]
+key = "r9-pegasus-submit-directory"
+area = "workflow-tools"
+title = "Pegasus submit directory"
+source_type = "documentation"
+lit_ids = ["LIT-1028"]
+authors = ["Pegasus Project"]
+venue = "Pegasus Project official documentation / source"
+source_urls = ["https://pegasus.isi.edu/documentation/reference-guide/submit-directory.html", "https://pegasus.isi.edu/documentation/user-guide/submit-directory.html"]
+verified_urls = ["https://pegasus.isi.edu/documentation/user-guide/submit-directory.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://pegasus.isi.edu/documentation/user-guide/submit-directory.html"
+
+[[paper]]
+key = "r9-workflow-ro-crate11"
+area = "workflow-tools"
+title = "Workflow RO-Crate 1.1"
+source_type = "documentation"
+lit_ids = ["LIT-1029"]
+authors = ["Research Object and WorkflowHub community"]
+venue = "Research Object and WorkflowHub community official documentation / source"
+source_urls = ["https://www.researchobject.org/workflow-ro-crate/profiles/1.1/", "https://www.researchobject.org/workflow-ro-crate/", "https://w3id.org/workflowhub/workflow-ro-crate/1.1"]
+verified_urls = ["https://w3id.org/workflowhub/workflow-ro-crate/1.1"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://w3id.org/workflowhub/workflow-ro-crate/1.1"
+
+[[paper]]
+key = "r9-workflowhub-versions"
+area = "workflow-tools"
+title = "WorkflowHub workflow versions and DOI"
+source_type = "documentation"
+lit_ids = ["LIT-1030"]
+authors = ["WorkflowHub Project"]
+venue = "WorkflowHub Project official documentation / source"
+source_urls = ["https://about.workflowhub.eu/docs/doi/", "https://about.workflowhub.eu/docs/guide-to-using-workflowhub/"]
+verified_urls = ["https://about.workflowhub.eu/docs/guide-to-using-workflowhub/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://about.workflowhub.eu/docs/guide-to-using-workflowhub/"
+
+[[paper]]
+key = "r9-edam"
+area = "workflow-tools"
+title = "EDAM ontology"
+source_type = "documentation"
+lit_ids = ["LIT-1031"]
+authors = ["EDAM ontology project"]
+venue = "EDAM ontology project official documentation / source"
+source_urls = ["https://edamontology.org/", "https://raw.githubusercontent.com/edamontology/edamontology/main/EDAM.owl", "https://github.com/edamontology/edamontology", "https://edamontology.org/EDAM.owl"]
+verified_urls = ["https://github.com/edamontology/edamontology", "https://edamontology.org/EDAM.owl"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://github.com/edamontology/edamontology"
+version = "1.25-20260626T1230Z"
+license = "CC-BY-SA-4.0"
+
+[[paper]]
+key = "r9-airflow-dags"
+area = "workflow-tools"
+title = "Airflow Dags"
+source_type = "documentation"
+lit_ids = ["LIT-1032"]
+authors = ["Apache Software Foundation"]
+venue = "Apache Software Foundation official documentation / source"
+source_urls = ["https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html"]
+verified_urls = ["https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html"
+
+[[paper]]
+key = "r9-airflow-hitl"
+area = "workflow-tools"
+title = "Airflow human in the loop operators"
+source_type = "documentation"
+lit_ids = ["LIT-1033"]
+authors = ["Apache Software Foundation"]
+venue = "Apache Software Foundation official documentation / source"
+source_urls = ["https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/operators/hitl.html", "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html"]
+verified_urls = ["https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html"
+
+[[paper]]
+key = "r9-airflow-bundles"
+area = "workflow-tools"
+title = "Airflow Dag bundles"
+source_type = "documentation"
+lit_ids = ["LIT-1034"]
+authors = ["Apache Software Foundation"]
+venue = "Apache Software Foundation official documentation / source"
+source_urls = ["https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html"]
+verified_urls = ["https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html"
+
+[[paper]]
+key = "r9-prefect-interactive"
+area = "workflow-tools"
+title = "Prefect 3 interactive workflows: official documentation source"
+source_type = "documentation"
+lit_ids = ["LIT-1035"]
+authors = ["Prefect Technologies"]
+venue = "Prefect Technologies official documentation / source"
+source_urls = ["https://docs.prefect.io/v3/advanced/interactive", "https://docs.prefect.io/llms.txt", "https://docs.prefect.io/v3/", "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx"]
+verified_urls = ["https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/advanced/interactive.mdx"
+
+[[paper]]
+key = "r9-prefect-deployment-versions"
+area = "workflow-tools"
+title = "Prefect Cloud deployment versioning: official documentation source"
+source_type = "documentation"
+lit_ids = ["LIT-1036"]
+authors = ["Prefect Technologies"]
+venue = "Prefect Technologies official documentation / source"
+source_urls = ["https://docs.prefect.io/v3/how-to-guides/deployments/versioning", "https://docs.prefect.io/v3/how-to-guides/deployments/versioning", "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx"]
+verified_urls = ["https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://raw.githubusercontent.com/PrefectHQ/prefect/main/docs/v3/how-to-guides/deployments/versioning.mdx"
+
+[[paper]]
+key = "r9-dagster-types"
+area = "workflow-tools"
+title = "Dagster types"
+source_type = "documentation"
+lit_ids = ["LIT-1037"]
+authors = ["Dagster Labs"]
+venue = "Dagster Labs official documentation / source"
+source_urls = ["https://docs.dagster.io/api/dagster/types"]
+verified_urls = ["https://docs.dagster.io/api/dagster/types"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.dagster.io/api/dagster/types"
+
+[[paper]]
+key = "r9-dagster-openlineage"
+area = "workflow-tools"
+title = "Dagster and OpenLineage integration"
+source_type = "documentation"
+lit_ids = ["LIT-1038"]
+authors = ["Dagster Labs"]
+venue = "Dagster Labs official documentation / source"
+source_urls = ["https://docs.dagster.io/integrations/libraries/openlineage"]
+verified_urls = ["https://docs.dagster.io/integrations/libraries/openlineage"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.dagster.io/integrations/libraries/openlineage"
+
+[[paper]]
+key = "r9-argo-fields"
+area = "workflow-tools"
+title = "Argo workflow field reference"
+source_type = "documentation"
+lit_ids = ["LIT-1039"]
+authors = ["Argo Project"]
+venue = "Argo Project official documentation / source"
+source_urls = ["https://argo-workflows.readthedocs.io/en/latest/fields/"]
+verified_urls = ["https://argo-workflows.readthedocs.io/en/latest/fields/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://argo-workflows.readthedocs.io/en/latest/fields/"
+
+[[paper]]
+key = "r9-github-workflow-syntax"
+area = "workflow-tools"
+title = "Workflow syntax for GitHub Actions"
+source_type = "documentation"
+lit_ids = ["LIT-1040"]
+authors = ["GitHub"]
+venue = "GitHub official documentation / source"
+source_urls = ["https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions"]
+verified_urls = ["https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions"
+
+[[paper]]
+key = "r9-github-environment-review"
+area = "workflow-tools"
+title = "Managing deployment environments: required reviewers"
+source_type = "documentation"
+lit_ids = ["LIT-1041"]
+authors = ["GitHub"]
+venue = "GitHub official documentation / source"
+source_urls = ["https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"]
+verified_urls = ["https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"
+
+[[paper]]
+key = "r9-bpmn202"
+area = "workflow-tools"
+title = "Business Process Model and Notation 2.0.2"
+source_type = "specification"
+lit_ids = ["LIT-1042"]
+authors = ["Object Management Group"]
+venue = "OMG formal/2013-12-09"
+source_urls = ["https://www.omg.org/spec/BPMN/2.0.2/PDF"]
+verified_urls = ["https://www.omg.org/spec/BPMN/2.0.2/PDF"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.omg.org/spec/BPMN/2.0.2/PDF"
+year = 2013
+version = "2.0.2"
+version_date = "2013-12"
+
+[[paper]]
+key = "r9-camunda-user-tasks"
+area = "workflow-tools"
+title = "Camunda user tasks"
+source_type = "documentation"
+lit_ids = ["LIT-1043"]
+authors = ["Camunda"]
+venue = "Camunda official documentation / source"
+source_urls = ["https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/"]
+verified_urls = ["https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/"
+
+[[paper]]
+key = "r9-camunda-versioning"
+area = "workflow-tools"
+title = "Versioning process definitions"
+source_type = "documentation"
+lit_ids = ["LIT-1044"]
+authors = ["Camunda"]
+venue = "Camunda official documentation / source"
+source_urls = ["https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/"]
+verified_urls = ["https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/"
+
+[[paper]]
+key = "r9-temporal-execution"
+area = "workflow-tools"
+title = "Temporal workflow execution"
+source_type = "documentation"
+lit_ids = ["LIT-1045"]
+authors = ["Temporal Technologies"]
+venue = "Temporal Technologies official documentation / source"
+source_urls = ["https://docs.temporal.io/workflow-execution"]
+verified_urls = ["https://docs.temporal.io/workflow-execution"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.temporal.io/workflow-execution"
+
+[[paper]]
+key = "r9-temporal-worker-versions"
+area = "workflow-tools"
+title = "Temporal worker versioning"
+source_type = "documentation"
+lit_ids = ["LIT-1046"]
+authors = ["Temporal Technologies"]
+venue = "Temporal Technologies official documentation / source"
+source_urls = ["https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning"]
+verified_urls = ["https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning"
+
+[[paper]]
+key = "r9-n8n-data"
+area = "workflow-tools"
+title = "n8n data structure"
+source_type = "documentation"
+lit_ids = ["LIT-1047"]
+authors = ["n8n GmbH"]
+venue = "n8n GmbH official documentation / source"
+source_urls = ["https://docs.n8n.io/data/data-structure/"]
+verified_urls = ["https://docs.n8n.io/data/data-structure/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.n8n.io/data/data-structure/"
+
+[[paper]]
+key = "r9-n8n-tool-approval"
+area = "workflow-tools"
+title = "Human in the loop for AI tool calls"
+source_type = "documentation"
+lit_ids = ["LIT-1048"]
+authors = ["n8n GmbH"]
+venue = "n8n GmbH official documentation / source"
+source_urls = ["https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/"]
+verified_urls = ["https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/"
+
+[[paper]]
+key = "r9-langgraph-interrupts"
+area = "workflow-tools"
+title = "LangGraph interrupts"
+source_type = "documentation"
+lit_ids = ["LIT-1049"]
+authors = ["LangChain"]
+venue = "LangChain official documentation / source"
+source_urls = ["https://docs.langchain.com/oss/python/langgraph/interrupts"]
+verified_urls = ["https://docs.langchain.com/oss/python/langgraph/interrupts"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.langchain.com/oss/python/langgraph/interrupts"
+
+[[paper]]
+key = "r9-crewai-tasks"
+area = "workflow-tools"
+title = "CrewAI tasks"
+source_type = "documentation"
+lit_ids = ["LIT-1050"]
+authors = ["CrewAI"]
+venue = "CrewAI official documentation / source"
+source_urls = ["https://docs.crewai.com/en/concepts/tasks"]
+verified_urls = ["https://docs.crewai.com/en/concepts/tasks"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://docs.crewai.com/en/concepts/tasks"
+
+[[paper]]
+key = "r9-autogen-hitl"
+area = "workflow-tools"
+title = "AutoGen AgentChat human in the loop"
+source_type = "documentation"
+lit_ids = ["LIT-1051"]
+authors = ["Microsoft"]
+venue = "Microsoft official documentation / source"
+source_urls = ["https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html"]
+verified_urls = ["https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html"
+
+[[paper]]
+key = "r9-flyte2"
+area = "workflow-tools"
+title = "Flyte 2 Tasks, Runs and Actions"
+source_type = "documentation"
+lit_ids = ["LIT-1052"]
+authors = ["Flyte Project"]
+venue = "Flyte Project official documentation / source"
+source_urls = ["https://www.flyte.org/docs/", "https://docs.flyte.org/", "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/", "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/runs-and-actions/"]
+verified_urls = ["https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/", "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/runs-and-actions/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/"
+
+[[paper]]
+key = "r9-mcp20260728-tools"
+area = "workflow-tools"
+title = "MCP specification 2026-07-28"
+source_type = "specification"
+lit_ids = ["LIT-1053"]
+authors = ["Model Context Protocol maintainers"]
+venue = "Model Context Protocol maintainers official documentation / source"
+source_urls = ["https://modelcontextprotocol.io/specification/2026-07-28/server/tools", "https://modelcontextprotocol.io/specification/2026-07-28/basic/json-schema"]
+verified_urls = ["https://modelcontextprotocol.io/specification/2026-07-28/server/tools"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+year = 2026
+version = "2026-07-28"
+version_date = "2026-07-28"
+
+[[paper]]
+key = "r9-figl2017-comprehension"
+area = "workflow-tools"
+title = "Comprehension of Procedural Visual Business Process Models: A Literature Review"
+source_type = "paper"
+lit_ids = ["LIT-1054"]
+authors = ["Kathrin Figl"]
+venue = "Business & Information Systems Engineering 59(1), 41-67"
+source_urls = ["https://aisel.aisnet.org/bise/vol59/iss1/4/", "https://api.crossref.org/works/10.1007/s12599-016-0460-2"]
+verified_urls = ["https://aisel.aisnet.org/bise/vol59/iss1/4/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://aisel.aisnet.org/bise/vol59/iss1/4/"
+year = 2017
+doi = "10.1007/s12599-016-0460-2"
+
+[[paper]]
+key = "r9-mendling2012-comprehension"
+area = "workflow-tools"
+title = "Factors of process model comprehension: Findings from a series of experiments"
+source_type = "paper"
+lit_ids = ["LIT-1055"]
+authors = ["Jan Mendling", "Mark Strembeck", "Jan Recker"]
+venue = "Decision Support Systems 53(1), 195-206"
+source_urls = ["https://nm.wu.ac.at/nm/strembeck/publications/dss-v53n1-april12.pdf"]
+verified_urls = ["https://nm.wu.ac.at/nm/strembeck/publications/dss-v53n1-april12.pdf"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://nm.wu.ac.at/nm/strembeck/publications/dss-v53n1-april12.pdf"
+year = 2012
+doi = "10.1016/j.dss.2011.12.013"
+
+[[paper]]
+key = "r9-luebke2021-layout"
+area = "workflow-tools"
+title = "Influence of diagram layout and scrolling on understandability of BPMN processes: an eye tracking experiment with BPMN diagrams"
+source_type = "paper"
+lit_ids = ["LIT-1056"]
+authors = ["Daniel Lübke", "Maike Ahrens", "Kurt Schneider"]
+venue = "Information Technology and Management 22, 99-131"
+source_urls = ["https://link.springer.com/article/10.1007/s10799-021-00327-7"]
+verified_urls = ["https://link.springer.com/article/10.1007/s10799-021-00327-7"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://link.springer.com/article/10.1007/s10799-021-00327-7"
+year = 2021
+doi = "10.1007/s10799-021-00327-7"
+
+[[paper]]
+key = "r9-stark2023-hierarchies"
+area = "workflow-tools"
+title = "How Novices and Experts Understand Hierarchies in Business Process Modeling"
+source_type = "paper"
+lit_ids = ["LIT-1057"]
+authors = ["Jeannette Stark", "Maria Neubauer", "Steffen Greiffenberg"]
+venue = "ICIS 2023 Proceedings, paper 7"
+source_urls = ["https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/"]
+verified_urls = ["https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/"
+year = 2023
+
+[[paper]]
+key = "r9-galaxy2024-update"
+area = "workflow-tools"
+title = "The Galaxy platform for accessible, reproducible, and collaborative data analyses: 2024 update"
+source_type = "paper"
+lit_ids = ["LIT-1058"]
+authors = ["The Galaxy Community"]
+venue = "Nucleic Acids Research 52(W1), W83-W94"
+source_urls = ["https://academic.oup.com/nar/article/52/W1/W83/7676834", "https://galaxyproject.org/news/2024-06-10-2024galaxy-update-paper/", "https://api.crossref.org/works/10.1093/nar/gkae410"]
+verified_urls = ["https://galaxyproject.org/news/2024-06-10-2024galaxy-update-paper/", "https://api.crossref.org/works/10.1093/nar/gkae410"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://doi.org/10.1093/nar/gkae410"
+year = 2024
+doi = "10.1093/nar/gkae410"
+
+[[paper]]
+key = "r9-garijo2012-motifs"
+area = "workflow-tools"
+title = "Common Motifs in Scientific Workflows: An Empirical Analysis"
+source_type = "paper"
+lit_ids = ["LIT-1059"]
+authors = ["Daniel Garijo", "Pinar Alper", "Khalid Belhajjame", "Oscar Corcho", "Yolanda Gil", "Carole Goble"]
+venue = "2012 IEEE 8th International Conference on E-Science, 1-8"
+source_urls = ["https://dgarijo.com/papers/motifs2012.pdf", "https://api.crossref.org/works/10.1109/eScience.2012.6404427"]
+verified_urls = ["https://dgarijo.com/papers/motifs2012.pdf"]
+checked_date = "2026-10-27"
+identity_verified = true
+url = "https://dgarijo.com/papers/motifs2012.pdf"
+year = 2012
+doi = "10.1109/eScience.2012.6404427"

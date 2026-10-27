@@ -1,0 +1,77 @@
+{
+  "key": "r9-knime-hub",
+  "area": "workflow-tools",
+  "title": "KNIME Business Hub user guide",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1025"
+  ],
+  "authors": [
+    "KNIME AG"
+  ],
+  "venue": "KNIME AG official documentation / source",
+  "source_urls": [
+    "https://docs.knime.com/latest/business_hub_user_guide/index.html",
+    "https://docs.knime.com/hub/latest/business_hub_workflow_validation_guide/"
+  ],
+  "verified_urls": [
+    "https://docs.knime.com/latest/business_hub_user_guide/index.html",
+    "https://docs.knime.com/hub/latest/business_hub_workflow_validation_guide/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.knime.com/latest/business_hub_user_guide/index.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Business Hub user and validation guides describe version labels, manual/automatic validation flows and execution restrictions. This is versioned-artifact governance, not proof that every scientific workflow contains a runtime HumanTask node."
+  ],
+  "evidence_scope": "bounded skim: Business Hub user and validation guides describe version labels, manual/automatic validation flows and execution restrictions. This is versioned-artifact governance, not proof that every scientific workflow contains a runtime HumanTask node.",
+  "relevance": "core",
+  "fullcitation": "KNIME AG. Undated. KNIME Business Hub user guide. KNIME AG official documentation / source. https://docs.knime.com/latest/business_hub_user_guide/index.html. Checked 2026-10-27.",
+  "summary": "Business Hub user and validation guides describe version labels, manual/automatic validation flows and execution restrictions. This is versioned-artifact governance, not proof that every scientific workflow contains a runtime HumanTask node.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S12",
+      "source_entry": "**[S12] [Official documentation]** KNIME AG. *Business Hub workflow validation, approval and deployment versioning*. KNIME Documentation, accessed 2026-10-27. URL: `https://docs.knime.com/`. citeturn2search1turn2search12",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Business Hub user and validation guides describe version labels, manual/automatic validation flows and execution restrictions. This is versioned-artifact governance, not proof that every scientific workflow contains a runtime HumanTask node.",
+      "body_scope": "bounded skim: Business Hub user and validation guides describe version labels, manual/automatic validation flows and execution restrictions. This is versioned-artifact governance, not proof that every scientific workflow contains a runtime HumanTask node.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1025",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.knime.com/latest/business_hub_user_guide/index.html",
+          "status": 200,
+          "final_url": "https://docs.knime.com/hub/latest/business_hub_user_guide/index.html",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "47b68434985bba3845de60195a44b5344526587084ffe0465ead9d485a41f13e",
+          "bytes": 257376,
+          "page_title": "KNIME Business Hub User Guide | KNIME Documentation",
+          "text_chars": 74822,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://docs.knime.com/hub/latest/business_hub_workflow_validation_guide/",
+          "status": 200,
+          "final_url": "https://docs.knime.com/hub/latest/business_hub_workflow_validation_guide/",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "1f70957cd37c07903215ec53c64807d0bbc1181e19bfd789006a25909c94aaf0",
+          "bytes": 183427,
+          "page_title": "Workflow Validation | KNIME Documentation",
+          "text_chars": 41204,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

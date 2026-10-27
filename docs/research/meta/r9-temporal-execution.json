@@ -1,0 +1,63 @@
+{
+  "key": "r9-temporal-execution",
+  "area": "workflow-tools",
+  "title": "Temporal workflow execution",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1045"
+  ],
+  "authors": [
+    "Temporal Technologies"
+  ],
+  "venue": "Temporal Technologies official documentation / source",
+  "source_urls": [
+    "https://docs.temporal.io/workflow-execution"
+  ],
+  "verified_urls": [
+    "https://docs.temporal.io/workflow-execution"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.temporal.io/workflow-execution",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Temporal documentation defines a durable Workflow Execution and replay against Event History. Runtime durability is not by itself a human-assignment model or a standard provenance interchange graph; detailed Signals/Updates claims are outside this one-page skim."
+  ],
+  "evidence_scope": "bounded skim: Temporal documentation defines a durable Workflow Execution and replay against Event History. Runtime durability is not by itself a human-assignment model or a standard provenance interchange graph; detailed Signals/Updates claims are outside this one-page skim.",
+  "relevance": "core",
+  "fullcitation": "Temporal Technologies. Undated. Temporal workflow execution. Temporal Technologies official documentation / source. https://docs.temporal.io/workflow-execution. Checked 2026-10-27.",
+  "summary": "Temporal documentation defines a durable Workflow Execution and replay against Event History. Runtime durability is not by itself a human-assignment model or a standard provenance interchange graph; detailed Signals/Updates claims are outside this one-page skim.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S38",
+      "source_entry": "**[S38] [Official documentation]** Temporal Technologies. *Workflows, Activities, Signals/Updates and Event History*. Temporal Documentation, accessed 2026-10-27. URL: `https://docs.temporal.io/`. citeturn11search5turn11search2turn11search11",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Temporal documentation defines a durable Workflow Execution and replay against Event History. Runtime durability is not by itself a human-assignment model or a standard provenance interchange graph; detailed Signals/Updates claims are outside this one-page skim.",
+      "body_scope": "bounded skim: Temporal documentation defines a durable Workflow Execution and replay against Event History. Runtime durability is not by itself a human-assignment model or a standard provenance interchange graph; detailed Signals/Updates claims are outside this one-page skim.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1045",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.temporal.io/workflow-execution",
+          "status": 200,
+          "final_url": "https://docs.temporal.io/workflow-execution",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "af8cf515b549803e108a6fc7ca1cd1e78b87c9674ef6cf986247d18ab7e318a2",
+          "bytes": 71398,
+          "page_title": "Temporal Workflow Execution overview | Temporal Documentation",
+          "text_chars": 10859,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

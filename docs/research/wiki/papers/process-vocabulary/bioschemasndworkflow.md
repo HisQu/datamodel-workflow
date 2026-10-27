@@ -44,3 +44,9 @@ Recorded source review (copied as recorded; does not change note reading status)
 Profile describes workflow discovery metadata. It is not a workflow engine or a proof of plan/runtime interchangeability.
 
 See the [citation audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) for report-specific metadata corrections, access and support limits.
+
+## R9 intake attribution — 2026-10-27
+
+R9:S20 reuses LIT-1006; The 2021-03-09 ComputationalWorkflow 1.0-RELEASE profile supports discovery and FormalParameter metadata. Its historical type URL is not the RO-Crate 1.3 term namespace; use context-resolved /terms/ IRIs for that release. Metadata cardinality is not arbitrary runtime min/max validation.
+
+Reading for this intake: bounded skim: The 2021-03-09 ComputationalWorkflow 1.0-RELEASE profile supports discovery and FormalParameter metadata. Its historical type URL is not the RO-Crate 1.3 term namespace; use context-resolved /terms/ IRIs for that release. Metadata cardinality is not arbitrary runtime min/max validation.. Earlier claims and reading status remain unchanged. See the [R9 audit](../../../literature/r9-workflow-tools-citation-audit-2026-10-27.md).

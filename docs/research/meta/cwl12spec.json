@@ -60,6 +60,33 @@
           "bytes": 6491
         }
       ]
+    },
+    {
+      "source_id": "A1",
+      "source_entry": "Audit supplement: checked primary source; absent as a distinct R9 bibliography entry.",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Normative CWL 1.2.1 Workflow specification checks WorkflowStep, Process, ports, unions/null, array types, defaults, scatter, conditionals and subworkflow requirements. Existing source, no duplicate guide/spec identity created.",
+      "body_scope": "bounded skim: Normative CWL 1.2.1 Workflow specification checks WorkflowStep, Process, ports, unions/null, array types, defaults, scatter, conditionals and subworkflow requirements. Existing source, no duplicate guide/spec identity created.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-962",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.commonwl.org/v1.2/Workflow.html",
+          "status": 200,
+          "final_url": "https://www.commonwl.org/v1.2/Workflow.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "0ab95077277dbf6ccca98a2fecce296e0d4373ddb4c802ebbeef5090f4088336",
+          "bytes": 285993,
+          "page_title": "Common Workflow Language (CWL) Workflow Description, v1.2.1",
+          "text_chars": 149378,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,63 @@
+{
+  "key": "r9-crewai-tasks",
+  "area": "workflow-tools",
+  "title": "CrewAI tasks",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1050"
+  ],
+  "authors": [
+    "CrewAI"
+  ],
+  "venue": "CrewAI official documentation / source",
+  "source_urls": [
+    "https://docs.crewai.com/en/concepts/tasks"
+  ],
+  "verified_urls": [
+    "https://docs.crewai.com/en/concepts/tasks"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.crewai.com/en/concepts/tasks",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: CrewAI Tasks have assigned agents, expected/structured outputs and human_input review of the final answer. That flag is not a full human role model; this task-page skim does not validate the report's wider Flow/memory/tracing bundle."
+  ],
+  "evidence_scope": "bounded skim: CrewAI Tasks have assigned agents, expected/structured outputs and human_input review of the final answer. That flag is not a full human role model; this task-page skim does not validate the report's wider Flow/memory/tracing bundle.",
+  "relevance": "core",
+  "fullcitation": "CrewAI. Undated. CrewAI tasks. CrewAI official documentation / source. https://docs.crewai.com/en/concepts/tasks. Checked 2026-10-27.",
+  "summary": "CrewAI Tasks have assigned agents, expected/structured outputs and human_input review of the final answer. That flag is not a full human role model; this task-page skim does not validate the report's wider Flow/memory/tracing bundle.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S43",
+      "source_entry": "**[S43] [Official documentation]** CrewAI. *Flows, Tasks, Memory, Human Feedback and Tracing*. CrewAI Documentation, current 2026 documentation, accessed 2026-10-27. URL: `https://docs.crewai.com/`. citeturn14search1turn14search29turn14search13turn14search37turn14search21",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "CrewAI Tasks have assigned agents, expected/structured outputs and human_input review of the final answer. That flag is not a full human role model; this task-page skim does not validate the report's wider Flow/memory/tracing bundle.",
+      "body_scope": "bounded skim: CrewAI Tasks have assigned agents, expected/structured outputs and human_input review of the final answer. That flag is not a full human role model; this task-page skim does not validate the report's wider Flow/memory/tracing bundle.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1050",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.crewai.com/en/concepts/tasks",
+          "status": 200,
+          "final_url": "https://docs.crewai.com/v1.15.30/en/concepts/tasks",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "b643f7b9f36bbecc5890a7891bcd2cc07ff11ff0c9108bb4abd1d23765d889f6",
+          "bytes": 843283,
+          "page_title": "Tasks - CrewAI",
+          "text_chars": 35636,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

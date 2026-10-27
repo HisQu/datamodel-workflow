@@ -44,3 +44,9 @@ Recorded source review (copied as recorded; does not change note reading status)
 SoftwareSourceCode and the three parameter-related properties exist. Their documented expected values/domainIncludes do not alone justify all DMW subproperty axioms.
 
 See the [citation audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) for report-specific metadata corrections, access and support limits.
+
+## R9 intake attribution — 2026-10-27
+
+R9:A4 reuses LIT-1008; Schema.org valueRequired, multipleValues and defaultValue are documented properties. MultipleValues is Boolean and not arbitrary min/max cardinality; a serialized JSON string default must be distinguished from the decoded value.
+
+Reading for this intake: bounded skim: Schema.org valueRequired, multipleValues and defaultValue are documented properties. MultipleValues is Boolean and not arbitrary min/max cardinality; a serialized JSON string default must be distinguished from the decoded value.. Earlier claims and reading status remain unchanged. See the [R9 audit](../../../literature/r9-workflow-tools-citation-audit-2026-10-27.md).

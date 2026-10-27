@@ -90,6 +90,57 @@
           "bytes": 11658
         }
       ]
+    },
+    {
+      "source_id": "A4",
+      "source_entry": "Audit supplement: checked primary source; absent as a distinct R9 bibliography entry.",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Schema.org valueRequired, multipleValues and defaultValue are documented properties. MultipleValues is Boolean and not arbitrary min/max cardinality; a serialized JSON string default must be distinguished from the decoded value.",
+      "body_scope": "bounded skim: Schema.org valueRequired, multipleValues and defaultValue are documented properties. MultipleValues is Boolean and not arbitrary min/max cardinality; a serialized JSON string default must be distinguished from the decoded value.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1008",
+      "access_attempts": [
+        {
+          "requested_url": "https://schema.org/valueRequired",
+          "status": 200,
+          "final_url": "https://schema.org/valueRequired",
+          "content_type": "text/html",
+          "sha256": "57c39479faeb1eef78bcd342ea3be5a3b942a70471c1e5ef33a938828c247ccd",
+          "bytes": 11120,
+          "page_title": "valueRequired - Schema.org Property",
+          "text_chars": 657,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://schema.org/multipleValues",
+          "status": 200,
+          "final_url": "https://schema.org/multipleValues",
+          "content_type": "text/html",
+          "sha256": "32cdeb242224a0e20e7bd7dc5f012137378750f16fd4e7a2c1d1973be50dda98",
+          "bytes": 11110,
+          "page_title": "multipleValues - Schema.org Property",
+          "text_chars": 652,
+          "readable_candidate": true,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://schema.org/defaultValue",
+          "status": 200,
+          "final_url": "https://schema.org/defaultValue",
+          "content_type": "text/html",
+          "sha256": "46281259a77b03b4f48b03743a3595cee354fb3095d75cebdf322bab570dbc2f",
+          "bytes": 11658,
+          "page_title": "defaultValue - Schema.org Property",
+          "text_chars": 771,
+          "readable_candidate": true,
+          "body_inspected": false
+        }
+      ]
     }
   ]
 }

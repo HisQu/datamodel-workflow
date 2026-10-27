@@ -60,6 +60,44 @@
           "bytes": 90689
         }
       ]
+    },
+    {
+      "source_id": "S18",
+      "source_entry": "**[S18] [Profile specification]** Research Object community. *Workflow Run RO-Crate — Provenance Run Crate 0.6*. ResearchObject.org, current profile, accessed 2026-10-27. URL: `https://www.researchobject.org/workflow-run-crate/`. Persistent ID: `https://w3id.org/ro/wfrun/provenance/0.6`. Licence: Apache-2.0. citeturn5search4",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Provenance Run Crate 0.6 requires tool-run CreateAction records and recommends step ControlAction details linked to HowToStep. SHOULD is not MUST; workflow description, workflow execution and step provenance are different profile scopes. Repository LICENSE confirms Apache-2.0, not a licence for every packaged workflow.",
+      "body_scope": "bounded skim: Provenance Run Crate 0.6 requires tool-run CreateAction records and recommends step ControlAction details linked to HowToStep. SHOULD is not MUST; workflow description, workflow execution and step provenance are different profile scopes. Repository LICENSE confirms Apache-2.0, not a licence for every packaged workflow.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1012",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/workflow-run-crate/profiles/0.6/provenance_run_crate/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "856812be4c64aba65ece9a74099f53925e76da2b0b80e1acb4114f2ef0727f54",
+          "bytes": 90689,
+          "page_title": "Provenance Run Crate | Workflow Run RO-Crate",
+          "text_chars": 23702,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/ResearchObject/workflow-run-crate/main/LICENSE",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/ResearchObject/workflow-run-crate/main/LICENSE",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "bytes": 11357,
+          "text_chars": 11357,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
     }
   ]
 }

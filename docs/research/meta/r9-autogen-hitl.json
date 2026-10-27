@@ -1,0 +1,63 @@
+{
+  "key": "r9-autogen-hitl",
+  "area": "workflow-tools",
+  "title": "AutoGen AgentChat human in the loop",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1051"
+  ],
+  "authors": [
+    "Microsoft"
+  ],
+  "venue": "Microsoft official documentation / source",
+  "source_urls": [
+    "https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html"
+  ],
+  "verified_urls": [
+    "https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: AutoGen offers UserProxyAgent feedback and feedback between runs. The documentation warns that in-run UserProxyAgent blocking leaves state unsuitable for save/resume; it is not interchangeable with LangGraph's durable interrupt model."
+  ],
+  "evidence_scope": "bounded skim: AutoGen offers UserProxyAgent feedback and feedback between runs. The documentation warns that in-run UserProxyAgent blocking leaves state unsuitable for save/resume; it is not interchangeable with LangGraph's durable interrupt model.",
+  "relevance": "core",
+  "fullcitation": "Microsoft. Undated. AutoGen AgentChat human in the loop. Microsoft official documentation / source. https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html. Checked 2026-10-27.",
+  "summary": "AutoGen offers UserProxyAgent feedback and feedback between runs. The documentation warns that in-run UserProxyAgent blocking leaves state unsuitable for save/resume; it is not interchangeable with LangGraph's durable interrupt model.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S44",
+      "source_entry": "**[S44] [Official documentation]** Microsoft. *AutoGen AgentChat: Agents, Teams, Tools and Human-in-the-Loop*. AutoGen Documentation, current stable documentation, accessed 2026-10-27. URL: `https://microsoft.github.io/autogen/stable/`. citeturn14search2turn14search6turn14search10turn14search14",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "AutoGen offers UserProxyAgent feedback and feedback between runs. The documentation warns that in-run UserProxyAgent blocking leaves state unsuitable for save/resume; it is not interchangeable with LangGraph's durable interrupt model.",
+      "body_scope": "bounded skim: AutoGen offers UserProxyAgent feedback and feedback between runs. The documentation warns that in-run UserProxyAgent blocking leaves state unsuitable for save/resume; it is not interchangeable with LangGraph's durable interrupt model.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1051",
+      "access_attempts": [
+        {
+          "requested_url": "https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html",
+          "status": 200,
+          "final_url": "https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/human-in-the-loop.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "30e1e8ee229b26adf4a262a3612e9e83c82322f83fef02037bbcbe611517af7d",
+          "bytes": 64688,
+          "page_title": "Human-in-the-Loop — AutoGen",
+          "text_chars": 14729,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

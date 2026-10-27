@@ -1,0 +1,103 @@
+{
+  "key": "r9-flyte2",
+  "area": "workflow-tools",
+  "title": "Flyte 2 Tasks, Runs and Actions",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1052"
+  ],
+  "authors": [
+    "Flyte Project"
+  ],
+  "venue": "Flyte Project official documentation / source",
+  "source_urls": [
+    "https://www.flyte.org/docs/",
+    "https://docs.flyte.org/",
+    "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/",
+    "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/runs-and-actions/"
+  ],
+  "verified_urls": [
+    "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/",
+    "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/runs-and-actions/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Flyte 2 Tasks and Runs/Actions pages confirm tasks calling tasks, required type hints, one root task per Run and child Actions. Flyte 1's separate workflow/task decorators must not be projected onto Flyte 2."
+  ],
+  "evidence_scope": "bounded skim: Flyte 2 Tasks and Runs/Actions pages confirm tasks calling tasks, required type hints, one root task per Run and child Actions. Flyte 1's separate workflow/task decorators must not be projected onto Flyte 2.",
+  "relevance": "core",
+  "fullcitation": "Flyte Project. Undated. Flyte 2 Tasks, Runs and Actions. Flyte Project official documentation / source. https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/. Checked 2026-10-27.",
+  "summary": "Flyte 2 Tasks and Runs/Actions pages confirm tasks calling tasks, required type hints, one root task per Run and child Actions. Flyte 1's separate workflow/task decorators must not be projected onto Flyte 2.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S45",
+      "source_entry": "**[S45] [Official documentation]** Flyte Project. *Flyte 2 Tasks and Workflows; Core Concepts; Run Context*. Flyte OSS Docs, current 2026 documentation, accessed 2026-10-27. URL: `https://docs.flyte.org/`. citeturn22search3turn22search35turn22search15",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Flyte 2 Tasks and Runs/Actions pages confirm tasks calling tasks, required type hints, one root task per Run and child Actions. Flyte 1's separate workflow/task decorators must not be projected onto Flyte 2.",
+      "body_scope": "bounded skim: Flyte 2 Tasks and Runs/Actions pages confirm tasks calling tasks, required type hints, one root task per Run and child Actions. Flyte 1's separate workflow/task decorators must not be projected onto Flyte 2.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1052",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.flyte.org/docs/",
+          "status": 404,
+          "final_url": "https://flyte.org/docs",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "56ccab6862458ac3df8bb2ed8624510bd90685548d3780f1b402e540e3f8444c",
+          "bytes": 57672,
+          "page_title": "Not Found",
+          "text_chars": 2567,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://docs.flyte.org/",
+          "status": 200,
+          "final_url": "https://www.union.ai/docs/v2/flyte/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "100330bf92ba9bd549648f7c8c4730b83256b37e074a39673f6fed593f255fef",
+          "bytes": 506285,
+          "page_title": "Home | Flyte OSS Docs",
+          "text_chars": 433,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/",
+          "status": 200,
+          "final_url": "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/tasks/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "a96ffb17f289d4512458c2e5d5d4e00c9ea7f884902c8d9b598680c355b2b767",
+          "bytes": 521919,
+          "page_title": "Tasks | Flyte OSS Docs",
+          "text_chars": 3197,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/runs-and-actions/",
+          "status": 200,
+          "final_url": "https://www.union.ai/docs/v2/flyte/user-guide/get-started/core-concepts/runs-and-actions/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "24ee0c3db2178f5e373a879c039e0c7c6d15925ec0b8e5cda2fb874eb4bef9ac",
+          "bytes": 518659,
+          "page_title": "Runs and actions | Flyte OSS Docs",
+          "text_chars": 2871,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

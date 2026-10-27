@@ -1,0 +1,89 @@
+{
+  "key": "r9-workflow-ro-crate11",
+  "area": "workflow-tools",
+  "title": "Workflow RO-Crate 1.1",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1029"
+  ],
+  "authors": [
+    "Research Object and WorkflowHub community"
+  ],
+  "venue": "Research Object and WorkflowHub community official documentation / source",
+  "source_urls": [
+    "https://www.researchobject.org/workflow-ro-crate/profiles/1.1/",
+    "https://www.researchobject.org/workflow-ro-crate/",
+    "https://w3id.org/workflowhub/workflow-ro-crate/1.1"
+  ],
+  "verified_urls": [
+    "https://w3id.org/workflowhub/workflow-ro-crate/1.1"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://w3id.org/workflowhub/workflow-ro-crate/1.1",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Persistent 1.1 profile identifier resolves to WorkflowHub documentation, not the report's dead ResearchObject root. Profile requires RO-Crate 1.3-compatible JSON-LD, a File/SoftwareSourceCode/ComputationalWorkflow main entity and programmingLanguage; parameter descriptions are optional, but when present must use FormalParameter. Not a run or authorization model."
+  ],
+  "evidence_scope": "bounded skim: Persistent 1.1 profile identifier resolves to WorkflowHub documentation, not the report's dead ResearchObject root. Profile requires RO-Crate 1.3-compatible JSON-LD, a File/SoftwareSourceCode/ComputationalWorkflow main entity and programmingLanguage; parameter descriptions are optional, but when present must use FormalParameter. Not a run or authorization model.",
+  "relevance": "core",
+  "fullcitation": "Research Object and WorkflowHub community. Undated. Workflow RO-Crate 1.1. Research Object and WorkflowHub community official documentation / source. https://w3id.org/workflowhub/workflow-ro-crate/1.1. Checked 2026-10-27.",
+  "summary": "Persistent 1.1 profile identifier resolves to WorkflowHub documentation, not the report's dead ResearchObject root. Profile requires RO-Crate 1.3-compatible JSON-LD, a File/SoftwareSourceCode/ComputationalWorkflow main entity and programmingLanguage; parameter descriptions are optional, but when present must use FormalParameter. Not a run or authorization model.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S17",
+      "source_entry": "**[S17] [Profile specification]** Research Object / WorkflowHub community. *Workflow RO-Crate 1.1*. ResearchObject.org, 2026-current profile, accessed 2026-10-27. URL: `https://www.researchobject.org/workflow-ro-crate/`. Persistent ID: `https://w3id.org/workflowhub/workflow-ro-crate/1.1`. citeturn5search0",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "finding": "Persistent 1.1 profile identifier resolves to WorkflowHub documentation, not the report's dead ResearchObject root. Profile requires RO-Crate 1.3-compatible JSON-LD, a File/SoftwareSourceCode/ComputationalWorkflow main entity and programmingLanguage; parameter descriptions are optional, but when present must use FormalParameter. Not a run or authorization model.",
+      "body_scope": "bounded skim: Persistent 1.1 profile identifier resolves to WorkflowHub documentation, not the report's dead ResearchObject root. Profile requires RO-Crate 1.3-compatible JSON-LD, a File/SoftwareSourceCode/ComputationalWorkflow main entity and programmingLanguage; parameter descriptions are optional, but when present must use FormalParameter. Not a run or authorization model.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1029",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.researchobject.org/workflow-ro-crate/profiles/1.1/",
+          "status": 404,
+          "final_url": "https://www.researchobject.org/workflow-ro-crate/profiles/1.1/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+          "bytes": 9379,
+          "page_title": "Page not found · GitHub Pages",
+          "text_chars": 426,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://www.researchobject.org/workflow-ro-crate/",
+          "status": 404,
+          "final_url": "https://www.researchobject.org/workflow-ro-crate/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "b620507312c5e97566a3c6cfaf99144fefc18a0da7d941401dfa0f5f58fb0368",
+          "bytes": 9379,
+          "page_title": "Page not found · GitHub Pages",
+          "text_chars": 426,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://w3id.org/workflowhub/workflow-ro-crate/1.1",
+          "status": 200,
+          "final_url": "https://about.workflowhub.eu/Workflow-RO-Crate/1.1/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "61eedb9770d56fe7dadb49cac3fb39c3f19401cb7aedbc0bbe7b9bb5d6d22127",
+          "bytes": 55569,
+          "page_title": "Workflow RO-Crate profile 1.1 | WorkflowHub project",
+          "text_chars": 11738,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

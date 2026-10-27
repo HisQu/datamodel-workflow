@@ -44,3 +44,9 @@ Recorded source review (copied as recorded; does not change note reading status)
 FormalParameter is a potential value in a reusable workflow; context uses Bioschemas /terms/ IRIs. schema.org/FormalParameter returns 404; Bioschemas term URL is a redirect shell, not independently read.
 
 See the [citation audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) for report-specific metadata corrections, access and support limits.
+
+## R9 intake attribution — 2026-10-27
+
+R9:A3 reuses LIT-1007; RO-Crate 1.3 Workflows/Scripts uses /terms/ComputationalWorkflow and /terms/FormalParameter. Exact context matters; this is not schema:FormalParameter or an assertion that every DMW port is a formal parameter.
+
+Reading for this intake: bounded skim: RO-Crate 1.3 Workflows/Scripts uses /terms/ComputationalWorkflow and /terms/FormalParameter. Exact context matters; this is not schema:FormalParameter or an assertion that every DMW port is a formal parameter.. Earlier claims and reading status remain unchanged. See the [R9 audit](../../../literature/r9-workflow-tools-citation-audit-2026-10-27.md).

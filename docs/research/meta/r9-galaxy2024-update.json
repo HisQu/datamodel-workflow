@@ -1,0 +1,114 @@
+{
+  "key": "r9-galaxy2024-update",
+  "area": "workflow-tools",
+  "title": "The Galaxy platform for accessible, reproducible, and collaborative data analyses: 2024 update",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1058"
+  ],
+  "authors": [
+    "The Galaxy Community"
+  ],
+  "venue": "Nucleic Acids Research 52(W1), W83-W94",
+  "source_urls": [
+    "https://academic.oup.com/nar/article/52/W1/W83/7676834",
+    "https://galaxyproject.org/news/2024-06-10-2024galaxy-update-paper/",
+    "https://api.crossref.org/works/10.1093/nar/gkae410"
+  ],
+  "verified_urls": [
+    "https://galaxyproject.org/news/2024-06-10-2024galaxy-update-paper/",
+    "https://api.crossref.org/works/10.1093/nar/gkae410"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://doi.org/10.1093/nar/gkae410",
+  "year": 2024,
+  "doi": "10.1093/nar/gkae410",
+  "schema_version": 1,
+  "status": "unread",
+  "read": [],
+  "evidence_scope": "unread primary article; metadata and project announcement only",
+  "relevance": "core",
+  "fullcitation": "The Galaxy Community. 2024. The Galaxy platform for accessible, reproducible, and collaborative data analyses: 2024 update. Nucleic Acids Research 52(W1), W83-W94. 10.1093/nar/gkae410. Checked 2026-10-27.",
+  "summary": "Identity corrected to The Galaxy Community, Nucleic Acids Research 52(W1), W83-W94 (2024), DOI 10.1093/nar/gkae410; report's Hiltemann lead attribution is inaccurate. Publisher body is blocked; Crossref and project announcement establish identity only. An attempted PMC candidate was an unrelated TRPV4 mouse paper and was discarded. No primary full-body support or usability comparison is claimed.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "P6",
+      "source_entry": "**[P6] [Peer-reviewed platform paper]** Hiltemann, Saskia, et al. *The Galaxy platform for accessible, reproducible, and collaborative data analyses: 2024 update*. 2024. Publication record accessed 2026-10-27. citeturn21search18",
+      "identity_state": "corrected",
+      "verdict": "not verifiable",
+      "finding": "Identity corrected to The Galaxy Community, Nucleic Acids Research 52(W1), W83-W94 (2024), DOI 10.1093/nar/gkae410; report's Hiltemann lead attribution is inaccurate. Publisher body is blocked; Crossref and project announcement establish identity only. An attempted PMC candidate was an unrelated TRPV4 mouse paper and was discarded. No primary full-body support or usability comparison is claimed.",
+      "body_scope": "unread primary article; metadata and project announcement only",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1058",
+      "access_attempts": [
+        {
+          "requested_url": "https://academic.oup.com/nar/article/52/W1/W83/7676834",
+          "status": 403,
+          "final_url": "https://academic.oup.com/nar/article/52/W1/W83/7676834",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "22d62924776530728acaac12bec2fe452cd5bcfbe4cb9a8e972ee4794e3ae5e4",
+          "bytes": 5568,
+          "page_title": "Just a moment...",
+          "text_chars": 58,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11223765/",
+          "status": 200,
+          "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11223765/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "98be03677bd43e29ab76f02cbb3ef71e3a9b58f816d07ca44b4511e47b8cfd82",
+          "bytes": 219645,
+          "page_title": "Involvement of TRPV4 in temperature-dependent perspiration in mice - PMC",
+          "text_chars": 71662,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "rejected_identity": "Unrelated mouse/TRPV4 paper; not Galaxy evidence."
+        },
+        {
+          "requested_url": "https://galaxyproject.org/news/2024-06-10-2024galaxy-update-paper/",
+          "status": 200,
+          "final_url": "https://galaxyproject.org/news/2024-06-10-2024galaxy-update-paper/",
+          "content_type": "text/html",
+          "sha256": "f9c6f2e613cf83f8d089840b684c38c1a8e4d9e79425806b864a24872ad9609f",
+          "bytes": 54385,
+          "page_title": "The 2024 Galaxy Community Update Paper is Here! | Galaxy Hub",
+          "text_chars": 4142,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "metadata_inspected": true
+        },
+        {
+          "requested_url": "https://api.crossref.org/works/10.1093/nar/gkae410",
+          "status": 200,
+          "final_url": "https://api.crossref.org/works/10.1093/nar/gkae410",
+          "content_type": "application/json",
+          "sha256": "e91fce5c602c74346695d3788073864a319272bec27f3d8df1ecd7f410bcec0e",
+          "bytes": 31714,
+          "text_chars": 31714,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "metadata_inspected": true
+        }
+      ]
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1093/nar/gkae410",
+      "title": "The Galaxy platform for accessible, reproducible, and collaborative data analyses: 2024 update",
+      "urls": [
+        "https://galaxyproject.org/news/2024-06-10-2024galaxy-update-paper/"
+      ],
+      "scope": "unread primary article; metadata and project announcement only"
+    }
+  ]
+}

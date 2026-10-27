@@ -1,0 +1,63 @@
+{
+  "key": "r9-n8n-data",
+  "area": "workflow-tools",
+  "title": "n8n data structure",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1047"
+  ],
+  "authors": [
+    "n8n GmbH"
+  ],
+  "venue": "n8n GmbH official documentation / source",
+  "source_urls": [
+    "https://docs.n8n.io/data/data-structure/"
+  ],
+  "verified_urls": [
+    "https://docs.n8n.io/data/data-structure/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.n8n.io/data/data-structure/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: n8n data are arrays of items with json and optional binary content. JSON item batches are not equivalent to a CWL typed port or a multi-instance task. The report's old build path is replaced by the official data-structure route."
+  ],
+  "evidence_scope": "bounded skim: n8n data are arrays of items with json and optional binary content. JSON item batches are not equivalent to a CWL typed port or a multi-instance task. The report's old build path is replaced by the official data-structure route.",
+  "relevance": "core",
+  "fullcitation": "n8n GmbH. Undated. n8n data structure. n8n GmbH official documentation / source. https://docs.n8n.io/data/data-structure/. Checked 2026-10-27.",
+  "summary": "n8n data are arrays of items with json and optional binary content. JSON item batches are not equivalent to a CWL typed port or a multi-instance task. The report's old build path is replaced by the official data-structure route.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S40",
+      "source_entry": "**[S40] [Official documentation]** n8n GmbH. *Work with data* and *Execute Sub-workflow*. n8n Documentation, updated 2026-10-12/current, accessed 2026-10-27. URL: `https://docs.n8n.io/build/work-with-data/`. citeturn18search14turn18search22",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "n8n data are arrays of items with json and optional binary content. JSON item batches are not equivalent to a CWL typed port or a multi-instance task. The report's old build path is replaced by the official data-structure route.",
+      "body_scope": "bounded skim: n8n data are arrays of items with json and optional binary content. JSON item batches are not equivalent to a CWL typed port or a multi-instance task. The report's old build path is replaced by the official data-structure route.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1047",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.n8n.io/data/data-structure/",
+          "status": 200,
+          "final_url": "https://docs.n8n.io/build/work-with-data/understand-n8ns-data-structure",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "f244e343f8fad59753bfb15027eb57e0bfac9fa84dceac6faf61f1b8d4f05b52",
+          "bytes": 606512,
+          "page_title": "Understand n8n's data structure | Build | n8n Docs",
+          "text_chars": 3857,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

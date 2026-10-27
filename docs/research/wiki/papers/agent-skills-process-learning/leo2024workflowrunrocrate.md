@@ -102,3 +102,9 @@ Imported audit scope (not new reading):
 ## R7/R8 process-vocabulary intake (2026-10-27)
 
 Existing identity and reading fields above are preserved. See [the new audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) and the separate R7/R8 report attributions in metadata.
+
+## R9 intake attribution — 2026-10-27
+
+R9:P1 reuses LIT-710; Correct journal identity is Leo et al., PLOS ONE 19(9), e0309210, 2024, DOI 10.1371/journal.pone.0309210; arXiv is another route. Profiles and PROV comparison inspected. It is not the CWLProv study claimed in the CWL table cell: use A2/LIT-989 for that identity.
+
+Reading for this intake: bounded skim: Correct journal identity is Leo et al., PLOS ONE 19(9), e0309210, 2024, DOI 10.1371/journal.pone.0309210; arXiv is another route. Profiles and PROV comparison inspected. It is not the CWLProv study claimed in the CWL table cell: use A2/LIT-989 for that identity.. Earlier claims and reading status remain unchanged. See the [R9 audit](../../../literature/r9-workflow-tools-citation-audit-2026-10-27.md).

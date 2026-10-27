@@ -44,3 +44,9 @@ Recorded source review (copied as recorded; does not change note reading status)
 Public RDF/XML declares Program, Workflow, Port, Execution and their PROV relations; directly contradicts R7's unavailable-specification claim.
 
 See the [citation audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) for report-specific metadata corrections, access and support limits.
+
+## R9 intake attribution — 2026-10-27
+
+R9:S23 reuses LIT-1005; DataONE ontology defines Program, Port, Channel and Execution on top of PROV. Namespace and ontology comments inspected; it explicitly disclaims standards-organization sponsorship. No rich human-task/authorization policy follows.
+
+Reading for this intake: bounded skim: DataONE ontology defines Program, Port, Channel and Execution on top of PROV. Namespace and ontology comments inspected; it explicitly disclaims standards-organization sponsorship. No rich human-task/authorization policy follows.. Earlier claims and reading status remain unchanged. See the [R9 audit](../../../literature/r9-workflow-tools-citation-audit-2026-10-27.md).

@@ -1,0 +1,63 @@
+{
+  "key": "r9-nf-prov",
+  "area": "workflow-tools",
+  "title": "nf-prov provenance plugin",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1020"
+  ],
+  "authors": [
+    "Nextflow Project"
+  ],
+  "venue": "Nextflow Project official documentation / source",
+  "source_urls": [
+    "https://github.com/nextflow-io/nf-prov"
+  ],
+  "verified_urls": [
+    "https://github.com/nextflow-io/nf-prov"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://github.com/nextflow-io/nf-prov",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Official nf-prov repository README names BioCompute Object and Workflow Run RO-Crate exports. This is a plugin mapping, not a Nextflow-owned workflow ontology or a guarantee that all installations enable it."
+  ],
+  "evidence_scope": "bounded skim: Official nf-prov repository README names BioCompute Object and Workflow Run RO-Crate exports. This is a plugin mapping, not a Nextflow-owned workflow ontology or a guarantee that all installations enable it.",
+  "relevance": "core",
+  "fullcitation": "Nextflow Project. Undated. nf-prov provenance plugin. Nextflow Project official documentation / source. https://github.com/nextflow-io/nf-prov. Checked 2026-10-27.",
+  "summary": "Official nf-prov repository README names BioCompute Object and Workflow Run RO-Crate exports. This is a plugin mapping, not a Nextflow-owned workflow ontology or a guarantee that all installations enable it.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S7",
+      "source_entry": "**[S7] [Official repository]** Nextflow Project. *nf-prov: Nextflow provenance plugin*. GitHub, current release information, accessed 2026-10-27. URL: `https://github.com/nextflow-io/nf-prov`. citeturn19search10",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Official nf-prov repository README names BioCompute Object and Workflow Run RO-Crate exports. This is a plugin mapping, not a Nextflow-owned workflow ontology or a guarantee that all installations enable it.",
+      "body_scope": "bounded skim: Official nf-prov repository README names BioCompute Object and Workflow Run RO-Crate exports. This is a plugin mapping, not a Nextflow-owned workflow ontology or a guarantee that all installations enable it.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1020",
+      "access_attempts": [
+        {
+          "requested_url": "https://github.com/nextflow-io/nf-prov",
+          "status": 200,
+          "final_url": "https://github.com/nextflow-io/nf-prov",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "aa4117b91992cbf4ddc1571bf01452ed6efd52951249d823fbe38191822edc85",
+          "bytes": 298166,
+          "page_title": "GitHub - nextflow-io/nf-prov: Nextflow plugin to render provenance reports for pipeline runs. Supports standard formats such as BioCompute Object and Workflow Run RO-Crate. · GitHub",
+          "text_chars": 4148,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

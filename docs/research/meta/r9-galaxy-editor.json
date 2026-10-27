@@ -1,0 +1,63 @@
+{
+  "key": "r9-galaxy-editor",
+  "area": "workflow-tools",
+  "title": "Galaxy workflow editor",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1014"
+  ],
+  "authors": [
+    "Galaxy Training Network"
+  ],
+  "venue": "Galaxy Training Network official documentation / source",
+  "source_urls": [
+    "https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html"
+  ],
+  "verified_urls": [
+    "https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Step kinds are workflow inputs, tools and workflows; editor, output labels and nested-workflow examples inspected. A workflow invocation is not a reusable definition; this guide does not establish universally immutable run pins."
+  ],
+  "evidence_scope": "bounded skim: Step kinds are workflow inputs, tools and workflows; editor, output labels and nested-workflow examples inspected. A workflow invocation is not a reusable definition; this guide does not establish universally immutable run pins.",
+  "relevance": "core",
+  "fullcitation": "Galaxy Training Network. Undated. Galaxy workflow editor. Galaxy Training Network official documentation / source. https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html. Checked 2026-10-27.",
+  "summary": "Step kinds are workflow inputs, tools and workflows; editor, output labels and nested-workflow examples inspected. A workflow invocation is not a reusable definition; this guide does not establish universally immutable run pins.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S1",
+      "source_entry": "**[S1] [Official documentation]** Galaxy Training Network. *Galaxy Workflow Editor*. Galaxy Training Materials, current documentation, accessed 2026-10-27. URL: `https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html`. citeturn0search0",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Step kinds are workflow inputs, tools and workflows; editor, output labels and nested-workflow examples inspected. A workflow invocation is not a reusable definition; this guide does not establish universally immutable run pins.",
+      "body_scope": "bounded skim: Step kinds are workflow inputs, tools and workflows; editor, output labels and nested-workflow examples inspected. A workflow invocation is not a reusable definition; this guide does not establish universally immutable run pins.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1014",
+      "access_attempts": [
+        {
+          "requested_url": "https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html",
+          "status": 200,
+          "final_url": "https://training.galaxyproject.org/training-material/topics/galaxy-interface/tutorials/workflow-editor/tutorial.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "e948a8e231320265086a1ae8750b10152707a16d48834dbe42e3a1414216c496",
+          "bytes": 108383,
+          "page_title": "Hands-on: Creating, Editing and Importing Galaxy Workflows / Creating, Editing and Importing Galaxy Workflows / Using Galaxy and Managing your Data",
+          "text_chars": 21378,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}
