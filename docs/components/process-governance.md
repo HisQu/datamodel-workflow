@@ -819,8 +819,9 @@ setting `new_project_libraries`.
 - **Every project has it.** A new project starts pinning it, with a copy of each starter
   (`services/process/project_starts.py`, `start`), once this start's load has finished
   (`PublishedDmwLibrary`); one made while it loads gets it in the reconciliation after it.
-  After each load, every project without the pin gets it: an empty one starts the same way;
-  one with items is offered it for review, as a newer version is (below; Johannes,
+  After each load, every project without the pin gets it: one whose creator asked for it
+  while the load ran starts the same way, and other empty ones, such as a seed's, are left
+  empty (its own bindings pin the library); one with items is offered it for review, as a newer version is (below; Johannes,
   2026-10-27: nothing writes into a project's namespace without its review). Module B's edit planning
   refuses an edit that drops it (`required_libraries`, `DEFINITION_INVALID`, rule
   `required_library`; content.md). Every project may pin it, whatever `pinning_projects`
@@ -854,7 +855,8 @@ setting `new_project_libraries`.
 - Tests: `tests/api/test_dmw_library.py` (a fresh start installs it and a member's new
   project pins it; no edit unpins it; an older installation adopts its library, whose members
   then only read it, and offers the newer version once to a project that pins an older one
-  and to one with items that pins none), `tests/seed/test_library_seed.py`.
+  and to one with items that pins none; a project seed loads into a fresh installation),
+  `tests/seed/test_library_seed.py`.
 
 ## Carry-over
 

@@ -67,12 +67,16 @@ converter shipped to every project.
 
 - **At creation,** a new project pins the DMW library at its latest version, with a copy of each
   starter, as before (ADR-0021, F16). The installation admits the pin. Only a version this
-  start finished loading is offered: while the load runs, a new project starts empty and
-  gets the pin in the reconciliation that follows.
+  start finished loading is offered: while the load runs, a new project waits empty and
+  starts in the reconciliation that follows. A creator may ask for an empty project
+  instead (`start_with_dmw_library: false`): a seed does, because its own bindings pin the
+  library. No start writes into it.
 - **At every server start,** each project that doesn't pin the DMW library gets it. A
-  project without items starts as a new one does. A project with items is offered the pin
-  as a change set from the installation, the same offer as a newer version (D3): nothing
-  writes into a project's namespace without that project's review (Johannes, 2026-10-27).
+  project whose creator asked for it while the load ran starts then, on the creator's
+  behalf. An empty project is otherwise left as its creator made it. A project with items
+  is offered the pin as a change set from the installation, the same offer as a newer
+  version (D3): nothing writes into a project's namespace without that project's review
+  (Johannes, 2026-10-27).
   Until its curators merge it, the project has no "Edit an item", so "Edit" offers only
   the agent.
 - **It can't be unpinned.** Module B's edit planning is the one path every writer takes. It

@@ -92,8 +92,7 @@ class ProjectStartService:
         without items (opened for a free Thread, or left by a start that failed) starts like
         none. The pin is admitted before anything is written, so a refusal leaves the project
         as it was."""
-        existing = await self._project_content.find_project_content(project_id)
-        if existing is not None and not await self._holds_no_items(project_id):
+        if await self.holds_items(project_id):
             return None
         version = await self._project_content.latest_version(library)
         await admit_pins(frozenset({library}))
@@ -171,10 +170,14 @@ class ProjectStartService:
         )
         return CollectionVersionRef(collection_id=record.collection_id, commit=commit)
 
-    async def _holds_no_items(self, project_id: ProjectId) -> bool:
+    async def holds_items(self, project_id: ProjectId) -> bool:
+        """Whether the project's content holds an item; content opened without one (for a
+        free Thread, or left by a start that failed) holds none."""
+        if await self._project_content.find_project_content(project_id) is None:
+            return False
         latest = await self._project_content.latest_version(project_id)
         listing = await self._project_content.list_items(latest, offset=0, limit=1)
-        return listing.total_item_count == 0
+        return listing.total_item_count > 0
 
     def _offered_at(self, library: CollectionVersionRef) -> LibraryOffer:
         """What a library version offers a new project: its starters, each a copy derived

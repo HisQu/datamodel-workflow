@@ -168,6 +168,62 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
         drop_test_database(settings)
 
 
+def test_a_project_seed_loads_into_a_fresh_installation(tmp_path: Path) -> None:
+    """From an empty database: the server installs the DMW library while a project seed with
+    its own bindings, which pin no library yet, loads into a project it made meanwhile; the
+    seed then pins the DMW library itself (the RG seed's path, `just seed-rg-full`)."""
+    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    try:
+        with _installing(settings, tmp_path) as client:
+            first, administrator, _, _ = _project_with_reader(client)
+            api = DmwApiClient(TestClientTransport(client))
+            user = api.log_in(ADMINISTRATOR_EMAIL, PASSWORD)
+            # Made while the library loads, as a seed makes it: empty, its bindings to come.
+            seeded = api.create_project("Fictional seeded").id
+            library = _wait_for(partial(_dmw_project, client, administrator))
+            # The reconciliation after the load has started the project that asked for it.
+            _wait_for(partial(_pins, client, administrator, first))
+
+            report = seed_processes(
+                api,
+                read_process_seed(_project_seed(tmp_path)),
+                project_name="Fictional seeded",
+                user=user,
+            )
+
+            assert report.project_id == seeded
+            items = _items(client, administrator, seeded)
+            assert "Project bindings" not in items
+            bindings = _item_file(client, administrator, items["Fictional project bindings"])
+            assert at(bindings, "content", "libraries") == {
+                library["id"]: _latest(client, administrator, str(library["id"]))
+            }
+    finally:
+        drop_test_database(settings)
+
+
+def _project_seed(directory: Path) -> Path:
+    """A fictional project seed whose bindings pin no library and name the DMW library to
+    pin, as RG's do."""
+    seed = directory / "fictional-project"
+    artifacts = seed / "items" / "artifacts"
+    artifacts.mkdir(parents=True)
+    manifest = {"format": "dmw-seed/2", "libraries": [{"project": "DMW library"}]}
+    (seed / "seed.json").write_bytes(readable_json_bytes(manifest))
+    bindings = {
+        "content": {"libraries": {}, "module": "project", "roles": {}},
+        "derived_from": [],
+        "description": "The fictional project's libraries.",
+        "format": "dmw-artifact/1",
+        "item_id": "019a0000-0000-7000-8000-0000000000c1",
+        "media_type": "application/json",
+        "name": "Fictional project bindings",
+        "schema": "dmw-bindings/1",
+    }
+    (artifacts / "project-bindings.json").write_bytes(readable_json_bytes(bindings))
+    return seed
+
+
 def _installing(settings: DmwSettings, directory: Path, seed: Path | None = None) -> TestClient:
     library = ShippedDmwLibrary.read(seed or _library_seed(directory))
     return TestClient(application.create_app(settings, dmw_library=InProcessDmwLibrary(library)))
