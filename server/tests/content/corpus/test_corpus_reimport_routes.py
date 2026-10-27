@@ -13,10 +13,9 @@ from dmw.api.application import create_app
 from tests.api.account_signup import verify_and_approve
 from tests.api.threads_setup import SEGMENTATION
 from tests.content.mongo_support import (
-    M2_TEST_DATABASE_PREFIX,
     SETUP_TOKEN,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import PASSWORD, _log_in
 
@@ -35,12 +34,12 @@ CONTRIBUTOR_EMAIL: Final = "cy.fictional@example.invalid"
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     # The shipped default: the project's creator curates its corpora (creator_curates).
-    settings = mongo_test_settings(tmp_path, database_prefix=M2_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(create_app(settings)) as test_client:
             yield test_client
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _people(client: TestClient) -> tuple[str, dict[str, str], dict[str, str]]:

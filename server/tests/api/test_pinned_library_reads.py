@@ -11,9 +11,8 @@ from fastapi.testclient import TestClient
 
 from dmw.api import application
 from tests.content.mongo_support import (
-    SIGNUP_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import _assert_problem, _project_with_reader
 from tests.support import at, each
@@ -27,12 +26,12 @@ pytestmark = pytest.mark.mongo_integration
 
 
 def test_a_member_reads_a_pinned_library_item_through_the_project(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(application.create_app(settings)) as client:
             _read_through_the_pin(client)
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _bindings(module: str, libraries: dict[str, str]) -> dict[str, JsonValue]:

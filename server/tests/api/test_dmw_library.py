@@ -24,9 +24,8 @@ from dmw.seeding import DmwApiClient, read_process_seed, seed_processes
 from dmw.seeding.dmw_library import ShippedDmwLibrary
 from tests.api.test_pinned_library_reads import _merged
 from tests.content.mongo_support import (
-    SIGNUP_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
     ADMINISTRATOR_EMAIL,
@@ -56,7 +55,7 @@ _TOOL_NAME: Final = re.findall(r'^# name = "([^"]+)"$', _TOOL.read_text(), re.MU
 
 
 def test_every_start_installs_it_and_every_new_project_pins_it(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with _installing(settings, tmp_path) as client:
             first, administrator, _, member = _project_with_reader(client)
@@ -101,11 +100,11 @@ def test_every_start_installs_it_and_every_new_project_pins_it(tmp_path: Path) -
             _assert_problem(refused, 422, "definition_invalid")
             assert at(refused.json(), "details", "rule") == "required_library"
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     loaded = _library_seed(tmp_path / "loaded", with_tool=True)
     shipped = _library_seed(tmp_path / "shipped")
     try:
@@ -160,7 +159,7 @@ def test_an_older_installation_adopts_its_library_and_offers_updates(tmp_path: P
                     library_id: _latest(client, administrator, library_id)
                 }
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _installing(settings: DmwSettings, directory: Path, seed: Path | None = None) -> TestClient:

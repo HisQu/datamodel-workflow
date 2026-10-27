@@ -13,10 +13,9 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from tests.api.account_signup import verify_and_approve
 from tests.content.mongo_support import (
-    M3_TEST_DATABASE_PREFIX,
     SETUP_TOKEN,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 
 if TYPE_CHECKING:
@@ -36,14 +35,13 @@ ENTRY: Final = "Ortwin Fabelmann, cleric.\n1. Asks for a benefice in Sonstwo; gr
 def client(tmp_path: Path) -> Iterator[TestClient]:
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=M3_TEST_DATABASE_PREFIX,
         extra_configuration=f'[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"',
     )
     try:
         with TestClient(create_app(settings)) as test_client:
             yield test_client
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _log_in(client: TestClient, email: str) -> dict[str, str]:

@@ -38,9 +38,8 @@ from dmw.kernel.rdf import Iri, Literal
 from dmw.kernel.rdf_vocabularies import PROV
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.curation_support import accepted_result, new_dataset, next_version
@@ -99,7 +98,6 @@ async def knowledge(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
     mapping_file = Path(__file__).parents[3] / "seed/rg/provenance-mapping.toml"
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration=f"""
         [data.knowledge.project_provenance_mapping_files]
         "{fictional.PROJECT}" = "{mapping_file.as_posix()}"
@@ -124,7 +122,7 @@ async def knowledge(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
             data.knowledge.release_sources.attach(FakeModuleB())
             yield data.knowledge
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 async def _version(knowledge: KnowledgeData) -> DatasetVersion:

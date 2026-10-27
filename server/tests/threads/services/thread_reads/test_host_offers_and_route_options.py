@@ -17,7 +17,7 @@ from dmw.threads import (
     CapabilitySource,
     RequirementOutcome,
 )
-from tests.content.mongo_support import THREAD_GAPS_TEST_DATABASE_PREFIX, mongo_test_settings
+from tests.content.mongo_support import mongo_test_settings
 from tests.threads.fictional_threads import AGENT_ID, capability_report
 from tests.threads.hub_support import connected
 from tests.threads.support import threads_settings_toml
@@ -40,7 +40,6 @@ def threads_settings(tmp_path: Path) -> DmwSettings:
     """The `world` fixture over a `test_gaps2_` database."""
     return mongo_test_settings(
         tmp_path,
-        database_prefix=THREAD_GAPS_TEST_DATABASE_PREFIX,
         extra_configuration=threads_settings_toml(),
     )
 

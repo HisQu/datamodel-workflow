@@ -14,9 +14,8 @@ from dmw.data import CurationDecisionKind, open_data_module
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.test_lineages import _first
@@ -34,7 +33,6 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration="[data.knowledge]\nmaximum_listed_extractions = 1\n",
     )
     try:
@@ -47,7 +45,7 @@ async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
             await data.knowledge.recover()
             yield data.knowledge
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 async def test_every_accepted_head_is_read_beyond_the_listing_limit(

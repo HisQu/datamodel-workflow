@@ -13,9 +13,8 @@ from dmw.api.application import create_app
 from tests.content.corpus.test_corpus_lookup_routes import _administrator, _corpus
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.content.mongo_support import (
-    GAPS_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 
 if TYPE_CHECKING:
@@ -29,12 +28,12 @@ TURN_ID = "0192f0d0-8888-7000-8000-000000000001"
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
-    settings = mongo_test_settings(tmp_path, database_prefix=GAPS_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(create_app(settings)) as test_client:
             yield test_client
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def test_an_upload_needs_the_turns_token(client: TestClient) -> None:

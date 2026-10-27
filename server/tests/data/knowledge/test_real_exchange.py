@@ -29,9 +29,8 @@ from dmw.kernel.ids import ProjectId
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.curation_support import accepted_result, new_dataset, next_version
@@ -141,7 +140,7 @@ def send_update(engine: str, url: str, update: str) -> None:
 
 
 async def release_package(tmp_path: Path) -> ExportPackage:
-    settings = mongo_test_settings(tmp_path, database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         async with (
             open_mongo_database_connection(settings.mongo) as connection,
@@ -164,7 +163,7 @@ async def release_package(tmp_path: Path) -> ExportPackage:
             )
             return await knowledge.datasets.export_package(version)
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 @pytest.mark.mongo_integration

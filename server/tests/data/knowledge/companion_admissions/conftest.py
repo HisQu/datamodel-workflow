@@ -10,9 +10,8 @@ import pytest_asyncio
 from dmw.data import open_data_module
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.data.knowledge.companion_admissions.support import TARGET
 
@@ -27,7 +26,6 @@ if TYPE_CHECKING:
 async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration=f'''
         [[data.exports.targets]]
         id = "{TARGET}"
@@ -46,4 +44,4 @@ async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
             await data.knowledge.recover()
             yield data.knowledge
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)

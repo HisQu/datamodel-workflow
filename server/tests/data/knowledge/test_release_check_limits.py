@@ -27,9 +27,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.companion_admissions.support import instance_facts
@@ -83,9 +82,7 @@ class _ModuleB(FakeModuleB):
 
 
 async def _knowledge(tmp_path: Path, configuration: str) -> AsyncIterator[KnowledgeData]:
-    settings = mongo_test_settings(
-        tmp_path, database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX, extra_configuration=configuration
-    )
+    settings = mongo_test_settings(tmp_path, extra_configuration=configuration)
     try:
         async with (
             open_mongo_database_connection(settings.mongo) as connection,
@@ -96,7 +93,7 @@ async def _knowledge(tmp_path: Path, configuration: str) -> AsyncIterator[Knowle
             await data.knowledge.recover()
             yield data.knowledge
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 @pytest_asyncio.fixture

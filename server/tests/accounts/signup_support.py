@@ -16,7 +16,6 @@ from dmw.accounts import (
     SecretToken,
 )
 from tests.accounts.support import CLIENT_ADDRESS, PASSWORD, email, open_test_accounts
-from tests.content.mongo_support import SIGNUP_TEST_DATABASE_PREFIX
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -36,7 +35,6 @@ async def signup_accounts(
     async with open_test_accounts(
         tmp_path,
         clock,
-        database_prefix=SIGNUP_TEST_DATABASE_PREFIX,
         extra_configuration=(
             f'self_registration = "{self_registration}"\n'
             f'[accounts.sign_up]\napproval = "{approval}"'

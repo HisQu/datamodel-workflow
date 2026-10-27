@@ -33,12 +33,11 @@ from dmw.threads.server_keys.gta_client import GtaGateway
 from dmw.threads.server_keys.server_host import InProcessSocket
 from tests.api.fake_provider import ANSWER, FakeProvider
 from tests.api.threads_setup import EMAIL, SERVER_ORIGIN, build_api_world
-from tests.conftest import TEST_MONGO_URL
 from tests.content.mongo_support import (
-    THREADS_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
+from tests.mongo_databases import TEST_MONGO_URL
 from tests.support import at, each
 
 if TYPE_CHECKING:
@@ -124,7 +123,6 @@ def _settings(tmp_path: Path, port: int) -> DmwSettings:
     )
     return mongo_test_settings(
         tmp_path,
-        database_prefix=THREADS_TEST_DATABASE_PREFIX,
         extra_configuration=f"""
         [threads]
         default_maximum_tool_rounds = {MAXIMUM_TOOL_ROUNDS}
@@ -210,7 +208,7 @@ def live(tmp_path: Path, capture: Capture) -> Iterator[tuple[httpx2.Client, DmwS
     finally:
         server.should_exit = True
         runner.join(30)
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _ok(response: httpx2.Response, status: int = 200) -> dict[str, JsonValue]:

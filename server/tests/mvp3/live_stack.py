@@ -32,7 +32,7 @@ from tests.content.corpus.test_corpus_lookup_routes import (
     PASSWORD,
     _administrator,
 )
-from tests.content.mongo_support import drop_test_database, mongo_test_settings
+from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.source_control.live_git import _Server
 from tests.support import at
 
@@ -299,4 +299,4 @@ def live_stack(directory: Path, companion_configuration: str = "") -> Iterator[R
         runner.join(30)
         listener.close()
         assert not runner.is_alive(), "Round-trip uvicorn did not stop."
-        drop_test_database(settings)
+        release_test_database(settings)

@@ -32,9 +32,8 @@ from dmw.threads.server_keys.records import (
 )
 from dmw.threads.server_keys.turns import ServerTurnRunner, TurnPolicy
 from tests.content.mongo_support import (
-    THREADS_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.support import at, each
 
@@ -182,12 +181,12 @@ async def _bench(
 
 @pytest_asyncio.fixture
 async def connection(tmp_path: Path) -> AsyncIterator[DatabaseConnection]:
-    settings = mongo_test_settings(tmp_path, database_prefix=THREADS_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         async with open_mongo_database_connection(settings.mongo) as opened:
             yield opened
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _turn() -> TurnStart:

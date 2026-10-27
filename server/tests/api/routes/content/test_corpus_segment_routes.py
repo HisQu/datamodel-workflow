@@ -17,7 +17,7 @@ from dmw.kernel.ids import CollectionId, UserId
 from tests.content.corpus.test_corpus_lookup_routes import _administrator, _corpus, _outsider
 from tests.content.corpus.test_corpus_segment_changes import NEW_TEXT, OLD_TEXT, PROVENANCE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
-from tests.content.mongo_support import drop_test_database, mongo_test_settings
+from tests.content.mongo_support import mongo_test_settings, release_test_database
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -33,7 +33,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
         with TestClient(create_app(settings)) as test_client:
             yield test_client
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def test_segment_review_pages_are_authorized_bounded_and_pinned(client: TestClient) -> None:

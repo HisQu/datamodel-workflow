@@ -12,9 +12,8 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.content.mongo_support import (
-    ONTOLOGY_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
@@ -43,14 +42,13 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
     # Curators are assigned explicitly here: the review rules are the subject.
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=ONTOLOGY_TEST_DATABASE_PREFIX,
         extra_configuration=CREATOR_CURATES_NOTHING,
     )
     try:
         with TestClient(create_app(settings)) as test_client:
             yield test_client
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _merged_model(client: TestClient) -> tuple[str, dict[str, str], str]:

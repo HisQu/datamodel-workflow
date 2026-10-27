@@ -35,9 +35,8 @@ from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.data.knowledge import fictional_facts as fictional
 from tests.data.knowledge.curation_support import accepted_result
@@ -138,7 +137,6 @@ async def published(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
     shapes = tmp_path / "shapes.ttl"
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration=f"""
         [data.knowledge.project_provenance_mapping_files]
         "{fictional.PROJECT}" = "{mapping_file.as_posix()}"
@@ -177,7 +175,7 @@ async def published(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
             data.knowledge.researchspace.attach_rules(rules)
             yield Fixture(data.knowledge, configurator, runtime, rules)
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _request(
