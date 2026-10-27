@@ -9,6 +9,7 @@ import { useLoad } from "../../../shared/loading/useLoad";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import { connectionStatus, latestUpdateRequest } from "./connectionState";
+import { upstreamLink } from "./upstreamLink";
 import { listSourceConnections, requestSourceUpdate, type ConnectionStatusView } from "./sourceConnectionsApi";
 
 interface Props {
@@ -53,28 +54,41 @@ function ConnectionRow({ view, corpusName, mayUpdate, refresh }: {
   function commitLabel(commit: string | null, date: string | null) {
     return commit === null ? t("sources.connections.none") : `${shortReference("gitObject", commit)}${date === null ? "" : ` (${formatDateTime(date, i18n.resolvedLanguage)})`}`;
   }
+  const upstream = connection.sourceRemote === null ? null : upstreamLink(connection.sourceRemote);
   return (
     <li className="app-card space-y-3 p-4 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4 className="app-title break-words font-semibold">{connection.sourceName}</h4>
         <span className="app-text-muted break-all">{t("sources.connections.corpus", { name: corpusName })}</span>
       </div>
-      <p className="break-words">{t("sources.connections.versions", {
-        upstream: commitLabel(connection.upstream, connection.upstreamAt),
-        imported: commitLabel(connection.imported, connection.importedAt) + (connection.importedSelection == null
-          ? "" : ` (${t("sources.connections.sample", { count: connection.importedSelection.length })})`),
-      })}</p>
-      <dl className="flex flex-wrap gap-x-6 gap-y-2 app-text-muted">
-        <div><dt className="inline">{t("sources.connections.policy")}: </dt><dd className="inline">{t(`sources.connections.policies.${connection.policy}`)}</dd></div>
-        <div className="min-w-0 break-all"><dt className="inline">{t("sources.connections.host")}: </dt><dd className="inline" title={connection.host}>{connection.hostName ?? connection.host}</dd></div>
-        <div><dt className="inline">{t("sources.connections.branch")}: </dt><dd className="inline">{connection.branch}</dd></div>
-      </dl>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status">{request?.thread ? <Link className="app-link underline" to={appPaths.thread(request.thread)}>{label}</Link> : label}</p>
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          {upstream === null ? (
+            <span className="break-all">{connection.sourceRemote ?? t("sources.connections.uploaded")}</span>
+          ) : (
+            <a className="app-link break-all underline" href={upstream.href} target="_blank" rel="noreferrer">{upstream.label}</a>
+          )}
+          <span role="status">{request?.thread ? <Link className="app-link underline" to={appPaths.thread(request.thread)}>{label}</Link> : label}</span>
+        </p>
         {(status === "update_available" || status === "up_to_date") && mayUpdate ? <AppButton size="sm" disabled={state.status === "submitting"}
           onClick={() => { submit(async () => { await requestSourceUpdate(connection); refresh(); }); }}>{t("sources.connections.updateNow")}</AppButton> : null}
       </div>
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      <details className="app-text-muted">
+        <summary className="cursor-pointer list-item">{t("sources.connections.details")}</summary>
+        <div className="mt-2 space-y-2">
+          <p className="break-words">{t("sources.connections.versions", {
+            upstream: commitLabel(connection.upstream, connection.upstreamAt),
+            imported: commitLabel(connection.imported, connection.importedAt) + (connection.importedSelection == null
+              ? "" : ` (${t("sources.connections.sample", { count: connection.importedSelection.length })})`),
+          })}</p>
+          <dl className="flex flex-wrap gap-x-6 gap-y-2">
+            <div><dt className="inline">{t("sources.connections.policy")}: </dt><dd className="inline">{t(`sources.connections.policies.${connection.policy}`)}</dd></div>
+            <div className="min-w-0 break-all"><dt className="inline">{t("sources.connections.host")}: </dt><dd className="inline" title={connection.host}>{connection.hostName ?? connection.host}</dd></div>
+            <div><dt className="inline">{t("sources.connections.branch")}: </dt><dd className="inline">{connection.branch}</dd></div>
+          </dl>
+        </div>
+      </details>
     </li>
   );
 }

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { appPaths } from "../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
+import { usePaneSidebar } from "../../shell/workspace";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
 import SourceConnections from "./connections/SourceConnections";
@@ -18,6 +19,7 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
   const projects = useProjects();
   const { corpora, selectedCorpus } = useCorpusSelection();
   const mayImport = chosenProjectPermits(projects, "propose_change");
+  const sidebar = usePaneSidebar();
   const [connectionsRevision, setConnectionsRevision] = useState(0);
 
   let nextStep;
@@ -38,7 +40,15 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
       </StatusMessage>
     );
   } else {
-    nextStep = <p className="app-text-muted text-sm">{t("sources.index.intro")}</p>;
+    // F24: with the document list closed, the hint opens it.
+    nextStep = (
+      <p className="app-text-muted text-sm">
+        {t("sources.index.intro")}
+        {sidebar === null || sidebar.isOpen ? null : (
+          <> <button type="button" className="app-link underline" onClick={sidebar.open}>{t("sources.index.openList")}</button></>
+        )}
+      </p>
+    );
   }
 
   return (

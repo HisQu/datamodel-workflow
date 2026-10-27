@@ -51,7 +51,7 @@ class RepositoryBody(_Body):
         )
 
 
-class SourceBody(RepositoryBody):
+class HostedSourceBody(RepositoryBody):
     upstream_remote: str | None = Field(
         description="The upstream the source mirrors; null for one that gets uploads or pushes."
     )

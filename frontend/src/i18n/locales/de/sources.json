@@ -2,6 +2,7 @@
   "connections": {
     "branch": "Branch",
     "corpus": "Korpus: {{name}}",
+    "details": "Details",
     "empty": "Dieses Projekt hat keine Quellverbindungen.",
     "host": "Host",
     "loading": "Quellverbindungen werden geladen…",
@@ -20,6 +21,7 @@
     },
     "title": "Quellverbindungen",
     "updateNow": "Jetzt aktualisieren",
+    "uploaded": "In DMW hochgeladen",
     "versions": "Quelle bei {{upstream}}, importiert {{imported}}"
   },
   "corpus": {"label": "Korpus", "latest": "Latest version"},
@@ -145,7 +147,8 @@
     "noCorpusAskSomeone": "Bitten Sie jemanden, der in diesem Projekt mitarbeitet, Dokumente zu importieren.",
     "noCorpusTitle": "Dieses Projekt hat noch kein Korpus",
     "noProjectAction": "Zu den Projekten",
-    "noProjectTitle": "Wählen Sie zuerst ein Projekt"
+    "noProjectTitle": "Wählen Sie zuerst ein Projekt",
+    "openList": "Dokumentliste öffnen"
   },
   "list": {
     "empty": "Diese Korpusversion enthält keine Dokumente.",

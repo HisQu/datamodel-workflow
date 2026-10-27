@@ -6175,6 +6175,48 @@
         "title": "HostOfferState",
         "type": "string"
       },
+      "HostedSourceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "archived_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Archived At"
+          },
+          "clone_path": {
+            "description": "Where Git clients clone it, below the server's origin.",
+            "title": "Clone Path",
+            "type": "string"
+          },
+          "created_at": {"format": "date-time", "title": "Created At", "type": "string"},
+          "kind": {"title": "Kind", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "project_id": {"title": "Project Id", "type": "string"},
+          "repository_id": {"title": "Repository Id", "type": "string"},
+          "upstream_remote": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The upstream the source mirrors; null for one that gets uploads or pushes.",
+            "title": "Upstream Remote"
+          }
+        },
+        "required": [
+          "repository_id",
+          "project_id",
+          "kind",
+          "name",
+          "created_at",
+          "archived_at",
+          "clone_path",
+          "upstream_remote"
+        ],
+        "title": "HostedSourceBody",
+        "type": "object"
+      },
       "HostingChange": {
         "enum": ["went_live", "saved", "closed", "reopened"],
         "title": "HostingChange",
@@ -31872,7 +31914,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {"$ref": "#/components/schemas/RepositoryBody"},
+                  "items": {"$ref": "#/components/schemas/HostedSourceBody"},
                   "title": "Response List Sources Api Projects  Project Id  Sources Get",
                   "type": "array"
                 }

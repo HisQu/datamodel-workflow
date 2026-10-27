@@ -7271,6 +7271,34 @@ export interface components {
          * @enum {string}
          */
         HostOfferState: "pending" | "accepted" | "declined" | "withdrawn" | "expired";
+        /** HostedSourceBody */
+        HostedSourceBody: {
+            /** Archived At */
+            archived_at: string | null;
+            /**
+             * Clone Path
+             * @description Where Git clients clone it, below the server's origin.
+             */
+            clone_path: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Project Id */
+            project_id: string;
+            /** Repository Id */
+            repository_id: string;
+            /**
+             * Upstream Remote
+             * @description The upstream the source mirrors; null for one that gets uploads or pushes.
+             */
+            upstream_remote: string | null;
+        };
         /**
          * HostingChange
          * @enum {string}
@@ -28381,7 +28409,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RepositoryBody"][];
+                    "application/json": components["schemas"]["HostedSourceBody"][];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

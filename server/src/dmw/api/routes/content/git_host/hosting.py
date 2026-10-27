@@ -23,6 +23,7 @@ from dmw.api.routes.content.dependencies import (
 from dmw.api.routes.content.git_host.hosting_bodies import (
     GitTokenBody,
     GitTokenRequestBody,
+    HostedSourceBody,
     MirrorFetchBody,
     MirrorSettingsBody,
     MountChangeBody,
@@ -30,7 +31,6 @@ from dmw.api.routes.content.git_host.hosting_bodies import (
     RefUpdatedBody,
     RepositoryBody,
     RepositoryCreationBody,
-    SourceBody,
     WorkspaceBody,
 )
 from dmw.content.public.git_host import MirrorIn, user_branch
@@ -68,13 +68,13 @@ async def create_source(
     summary="The project's hosted sources, oldest first",
     responses=CONTENT_READ_RESPONSES,
 )
-async def list_sources(project_id: str, caller: Caller) -> list[SourceBody]:
+async def list_sources(project_id: str, caller: Caller) -> list[HostedSourceBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_REPOSITORY, project)
     hosting = caller.content.hosting
     records = await hosting.list_repositories(project, CollectionKind.SOURCE)
     return [
-        SourceBody.of_source(record, await hosting.mirror_of(record.collection_id))
+        HostedSourceBody.of_source(record, await hosting.mirror_of(record.collection_id))
         for record in records
     ]
 

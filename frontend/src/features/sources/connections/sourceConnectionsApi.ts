@@ -9,6 +9,8 @@ export interface SourceConnection {
   readonly connectionId: string;
   readonly sourceId: string;
   readonly sourceName: string;
+  /** The upstream the source mirrors; `null` for uploads and pushes to DMW. */
+  readonly sourceRemote: string | null;
   readonly corpusId: string;
   readonly branch: string;
   readonly host: string;
@@ -40,7 +42,7 @@ export async function listSourceConnections(projectId: string, signal: AbortSign
     method: "GET", path: `/projects/${encodeURIComponent(projectId)}/sources`, signal,
     decodeResponse: (body) => readArray(body, "sources", (value) => {
       const source = readObject(value, "source");
-      return { id: readString(source, "repository_id"), name: readString(source, "name") };
+      return { id: readString(source, "repository_id"), name: readString(source, "name"), remote: readNullableString(source, "upstream_remote") };
     }),
   }), listProjectMembers(projectId, signal)]);
   const lists = await Promise.all(sources.map(async (source) => {
@@ -49,7 +51,7 @@ export async function listSourceConnections(projectId: string, signal: AbortSign
       decodeResponse: (body) => readArray(body, "source connections", (value): SourceConnection => {
         const item = readObject(value, "connection");
         return {
-          connectionId: readString(item, "connection_id"), sourceId: source.id, sourceName: source.name,
+          connectionId: readString(item, "connection_id"), sourceId: source.id, sourceName: source.name, sourceRemote: source.remote,
           corpusId: readString(item, "corpus_id"), branch: readString(item, "branch"), host: readString(item, "host"),
           hostName: members.find((member) => member.userId === readString(item, "host"))?.displayName ?? readString(item, "host"),
           policy: readOneOf(item, "policy", ["automatic", "on_demand"]),
