@@ -15,6 +15,7 @@ import { threadsNeedingAttention, type AttentionGroup } from "./threadsNeedingAt
 import { threadSections } from "./threadSections";
 import { useThreadPlacements } from "../data/useThreadPlacements";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
+import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /**
  * `/threads`: the inbox (ADR-0031 D4): the review and acceptance steps waiting for you, then
@@ -88,8 +89,8 @@ function NoThreadsYet() {
     <div className="app-card space-y-3 p-4">
       <p className="text-sm">{t("threads.index.empty")}</p>
       <div className="flex flex-wrap gap-2">
-        <Link to={appPaths.sources()} className="app-button app-button-primary app-button-sm inline-flex items-center">{t("threads.index.pickDocument")}</Link>
-        <Link to={appPaths.workflows()} className="app-button app-button-secondary app-button-sm inline-flex items-center">{t("threads.index.pickWorkflow")}</Link>
+        <ButtonLink to={appPaths.sources()} variant="primary">{t("threads.index.pickDocument")}</ButtonLink>
+        <ButtonLink to={appPaths.workflows()}>{t("threads.index.pickWorkflow")}</ButtonLink>
       </div>
     </div>
   );
