@@ -151,7 +151,10 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
           {current.state === "running" ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.running")}</p> : null}
           {current.state === "failed" ? <p className="text-sm">{t(summary?.kind === "agent" ? "threads.current.failedAgent" : "threads.current.failed")}</p> : null}
           {current.state === "running" || current.state === "waitingForYou" ? null : (
-            <StepInputsList inputs={inputs} runValues={summary?.kind === "tool" && mayRun ? runValues : null} onRunValuesChange={(values) => { setDraft({ forStep: current.stepKey, values }); }} />
+            // A tool step's settings can't be changed for a run yet: module B's step run takes values for
+            // an agent step's slots and refuses them for tool steps (ADR-0032 D7, `not_taken_by_this_step`);
+            // tool parameters by value are its follow-up. Then: summary?.kind === "tool" && mayRun ? runValues : null.
+            <StepInputsList inputs={inputs} runValues={null} onRunValuesChange={(values) => { setDraft({ forStep: current.stepKey, values }); }} />
           )}
           {changedValues ? <DefaultScopeChoice onNewStepVersion={editStep} /> : null}
           {current.state === "needsInput" ? (
