@@ -170,7 +170,9 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         name=workflow.name,
         description=workflow.description,
         step_count=len(workflow.steps),
-        declarations=workflow_declarations(workflow, plan, steps),
+        declarations=workflow_declarations(
+            workflow, plan, steps, definition_reader(searched, context.item_files)
+        ),
         step_declarations=MappingProxyType(steps),
         library=library,
         reads_source_version=plan is not None

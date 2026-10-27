@@ -7,6 +7,8 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, cast
 
+from dmw.content.process.declarations.fitting import readiness
+from dmw.content.process.declarations.workflow_declarations import workflow_declarations
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.public.process import (
     AgentStepDefinition,
@@ -156,7 +158,9 @@ def test_a_default_that_does_not_fit_is_refused_naming_its_source() -> None:
         )
 
 
-def test_a_sub_workflows_default_reaches_its_step_when_nested() -> None:
+def _nested_child() -> tuple[dict[VersionRef, object], VersionRef]:
+    """A child Workflow whose stored input gives `propose.feedback` a default, and a
+    parent that nests it as `nested`."""
     step_ref = VersionRef(item_id=ItemId.generate(), version=GitObjectId("c" * 40))
     child_ref = VersionRef(item_id=ItemId.generate(), version=GitObjectId("d" * 40))
     parent_ref = VersionRef(item_id=ItemId.generate(), version=GitObjectId("e" * 40))
@@ -183,7 +187,33 @@ def test_a_sub_workflows_default_reaches_its_step_when_nested() -> None:
         child_ref: child,
         parent_ref: parent,
     }
+    return contents, parent_ref
+
+
+def test_a_sub_workflows_default_reaches_its_step_when_nested() -> None:
+    contents, parent_ref = _nested_child()
+    child_ref = next(
+        ref
+        for ref, item in contents.items()
+        if isinstance(item, WorkflowContent) and ref != parent_ref
+    )
     read = cast("DefinitionReader", contents.get)
     for root, key in ((child_ref, "propose"), (parent_ref, "nested.propose")):
         flat = flatten_workflow(root, read, maximum_depth=3)
         assert dict(workflow_defaults_at(flat, key, read)) == {"feedback": "Child default"}
+
+
+def test_prepare_and_a_run_give_a_nested_childs_default_alike() -> None:
+    contents, parent_ref = _nested_child()
+    read = cast("DefinitionReader", contents.get)
+    flat = flatten_workflow(parent_ref, read, maximum_depth=3)
+    steps = {step.key: step_declarations(step.definition, None) for step in flat.steps}
+    parent = cast("WorkflowContent", contents[parent_ref])
+    inputs = workflow_declarations(parent, flat, steps, read).inputs
+    (feedback,) = [item for item in inputs if item.destination == "nested.propose.feedback"]
+    prepared = readiness((feedback,), (), {}, {})
+    assert [(item.source, item.value) for item in prepared.inputs] == [
+        (ValueSource.WORKFLOW_DEFAULT, "Child default")
+    ]
+    run = workflow_defaults_at(flat, "nested.propose", read)
+    assert run[feedback.destination_input] == prepared.inputs[0].value
