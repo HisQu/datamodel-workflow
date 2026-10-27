@@ -34,12 +34,13 @@ async function show(...people: readonly { userId: string | null; name: string }[
 }
 
 describe("a person's avatar", () => {
-  it("shows the initials, and the picture over them once it has loaded", async () => {
+  it("shows the generated avatar, and the picture over it once it has loaded", async () => {
     readAvatarVersion.mockResolvedValue("v1");
-    await show({ userId: "ada-1", name: "Ada Curator" }, { userId: "ada-1", name: "Ada Curator" });
+    await show({ userId: "ada-1", name: "Ada Curator" }, { userId: "ada-1", name: "Ada Renamed" });
     expect(readAvatarVersion).toHaveBeenCalledTimes(1);
-    const [first] = host.querySelectorAll(".app-avatar");
-    expect(first?.textContent).toBe("AC");
+    const [first, second] = host.querySelectorAll(".app-avatar");
+    // Drawn from the account ID, so a new name keeps the same avatar.
+    expect(first?.querySelector("svg")?.outerHTML).toBe(second?.querySelector("svg")?.outerHTML);
     const picture = first?.querySelector("img");
     expect(picture?.getAttribute("src")).toContain("version=v1");
     expect(picture?.classList.contains("app-avatar-picture-loaded")).toBe(false);
@@ -47,11 +48,11 @@ describe("a person's avatar", () => {
     expect(picture?.classList.contains("app-avatar-picture-loaded")).toBe(true);
   });
 
-  it("stays initials without a picture or an ID, and follows the person's own change", async () => {
+  it("stays generated without a picture or an ID, and follows the person's own change", async () => {
     readAvatarVersion.mockResolvedValue(null);
     await show({ userId: "bo-2", name: "Bo" }, { userId: null, name: "Cy Reader" });
     expect(host.querySelectorAll("img")).toHaveLength(0);
-    expect(host.textContent).toBe("BCR");
+    expect(host.querySelectorAll(".app-avatar > svg")).toHaveLength(2);
     act(() => { rememberAvatarVersion("bo-2", "v2"); });
     expect(host.querySelector("img")?.getAttribute("src")).toContain("version=v2");
     act(() => { rememberAvatarVersion("bo-2", null); });

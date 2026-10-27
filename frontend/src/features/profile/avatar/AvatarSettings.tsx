@@ -10,7 +10,7 @@ import AvatarCropEditor from "./AvatarCropEditor";
 
 /**
  * The person's picture on their Profile page (F14): choose one and the part shown, or
- * remove it. Without one, their initials stand in.
+ * remove it. Without one, the avatar generated for them stands in.
  */
 export default function AvatarSettings({ account }: { account: SignedInAccount }) {
   const { t } = useTranslation();

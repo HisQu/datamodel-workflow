@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { initials } from "../../../ui/avatars/initials";
 import { othersAt } from "./presenceNames";
 
 describe("presence names", () => {
-  it("makes initials of up to two words", () => {
-    expect(initials("Ada Fictional Lovelace")).toBe("AF");
-    expect(initials(" bo ")).toBe("B");
-  });
-
   it("names the others at a unit, not the viewer", () => {
     const present = [
       { userId: "ada", unitKey: "term:x#Abbey", since: "2026-10-21T09:00:00Z" },

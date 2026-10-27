@@ -2,12 +2,18 @@ import { useState } from "react";
 import { avatarPictureUrl } from "../../api/avatarsApi";
 import { classNames } from "../styles/classNames";
 import { useAvatarVersion } from "./avatarVersions";
-import { initials } from "./initials";
+import GeneratedAvatar from "./generated/GeneratedAvatar";
 
-export type PersonAvatarSize = "md" | "lg";
+export type PersonAvatarSize = "sm" | "md" | "lg";
+
+const SIZE_CLASSES: Readonly<Record<PersonAvatarSize, string>> = {
+  sm: "app-avatar-sm",
+  md: "app-avatar-md",
+  lg: "app-avatar-lg",
+};
 
 interface PersonAvatarProps {
-  /** `null` shows the initials only, for a person the page cannot name by ID. */
+  /** `null` draws the avatar from the name, for a person the page cannot name by ID. */
   userId: string | null;
   name: string;
   size?: PersonAvatarSize;
@@ -15,9 +21,10 @@ interface PersonAvatarProps {
 }
 
 /**
- * A person's avatar (F14): their uploaded picture, over the initials of their name, which
- * show while it loads, when it fails and when there is none. Decorative: the name always
- * stands beside it.
+ * A person's avatar (F14): their uploaded picture, over the avatar generated for them,
+ * which shows while it loads, when it fails and when there is none. The generated one is
+ * drawn from the account ID: unique, fixed when the account is made, and unchanged when
+ * the person renames themselves. Decorative: the name always stands beside it.
  */
 export default function PersonAvatar({ userId, name, size = "md", className }: PersonAvatarProps) {
   const version = useAvatarVersion(userId);
@@ -25,8 +32,8 @@ export default function PersonAvatar({ userId, name, size = "md", className }: P
   const [loadedSource, setLoadedSource] = useState<string | null>(null);
 
   return (
-    <span aria-hidden="true" className={classNames("app-avatar", size === "lg" ? "app-avatar-lg" : "app-avatar-md", className)}>
-      {initials(name)}
+    <span aria-hidden="true" className={classNames("app-avatar", SIZE_CLASSES[size], className)}>
+      <GeneratedAvatar seed={userId ?? name} />
       {source === null ? null : (
         <img
           src={source}
