@@ -101,7 +101,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
         returnTo: here,
         itemKind: "workflow",
         draft: { derived_from: [step.inWorkflow], edit_step: step.stepKey },
-        name: workflowName ?? "",
+        name: step.inWorkflowName ?? "",
       });
     }
   };
@@ -188,7 +188,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
           {editing && step !== undefined ? (
             <div className="space-y-1">
               <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.editQuestion")}</p>
-              <WorkflowEditButtons projectId={overview.projectId} workflow={step.inWorkflow} workflowName={step.inWorkflow === workflow ? (workflowName ?? workflow) : step.inWorkflow} onChoose={editWorkflow} />
+              <WorkflowEditButtons projectId={overview.projectId} workflow={step.inWorkflow} workflowName={step.inWorkflowName ?? step.inWorkflow} onChoose={editWorkflow} />
             </div>
           ) : null}
         </>

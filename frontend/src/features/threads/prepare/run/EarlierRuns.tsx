@@ -6,8 +6,9 @@ import { useLoad } from "../../../../shared/loading/useLoad";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import { useWorkspace } from "../../../../shell/workspace";
 import AppButton from "../../../../ui/buttons/AppButton";
-import Chip from "../../../../ui/feedback/Chip";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
+import { labelOf, useVersionLabels } from "../../../versions/labels/useVersionLabels";
+import VersionLabelText from "../../../versions/labels/VersionLabelText";
 import ThreadStatusBadge from "../../status/ThreadStatusBadge";
 import { listedStatusFacts, threadDisplayStatus } from "../../status/threadStatus";
 import { preparationPath } from "../intentAddress";
@@ -50,7 +51,8 @@ function EarlierRun({ projectId, run }: { projectId: string; run: ThreadSummary 
   const load = useCallback((signal: AbortSignal) => readThread(run.threadId, signal), [run.threadId]);
   const { state: overview } = useLoad(load);
   const workflow = overview.status === "loaded" ? overview.value.workflow : null;
-  const version = workflow?.split("@")[1] ?? null;
+  // The Workflow version by its label (ADR-0033 D1): `features/versions/` names it.
+  const labels = useVersionLabels(projectId, { itemVersions: workflow === null ? [] : [workflow], collectionVersions: [] });
   const branch = () => {
     workspace.open(
       preparationPath({
@@ -62,10 +64,8 @@ function EarlierRun({ projectId, run }: { projectId: string; run: ThreadSummary 
   return (
     <li className="app-card-muted flex flex-wrap items-center gap-2 border-l-4 border-l-[var(--app-accent)] px-2 py-1.5 text-sm">
       <span className="min-w-0 flex-1 truncate" title={run.title}>{run.title}</span>
-      {version === null || workflow === null ? null : (
-        <Chip size="compact" title={workflow}>
-          {t("threads.prepare.earlier.version", { version: version.slice(0, 12) })}
-        </Chip>
+      {workflow === null ? null : (
+        <VersionLabelText name={t("threads.prepare.earlier.workflow")} label={labelOf(labels, workflow)} className="app-text-muted text-xs" />
       )}
       <ThreadStatusBadge status={threadDisplayStatus(listedStatusFacts(run))} compact={true} />
       <AppButton variant="secondary" size="xs" onClick={() => { workspace.open(appPaths.thread(run.threadId)); }}>
