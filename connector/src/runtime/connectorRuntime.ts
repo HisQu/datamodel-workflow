@@ -301,6 +301,8 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     });
 
     stopSignal.addEventListener("abort", () => { hub.stop("shutdown"); }, { once: true });
+    // A stop asked for while the connector started (such as the tray's, before an update) holds too.
+    if (stopSignal.aborted) hub.stop("shutdown");
     const reason = await hub.stopped();
     stopPublishingStatus();
     stopWatchingFacts();

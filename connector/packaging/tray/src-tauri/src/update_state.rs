@@ -30,6 +30,8 @@ pub enum UpdateEvent {
     Downloaded { version: String },
     Failed { reason: String },
     InstallChosen,
+    /// The installer could not run; only this ends an install.
+    InstallFailed { reason: String },
 }
 
 impl UpdateState {
@@ -38,8 +40,8 @@ impl UpdateState {
         match (self, event) {
             // A staged or chosen update stays while later checks run: they only ask for newer ones.
             (Staged { .. } | Installing { .. }, UpdateEvent::CheckStarted | UpdateEvent::NothingNewer) => self.clone(),
-            // A failed install says so; anything else leaves an install that runs alone.
-            (Installing { .. }, UpdateEvent::Failed { reason }) => Failed { reason },
+            // An install ends only by its own failure; a check's failure leaves it running.
+            (_, UpdateEvent::InstallFailed { reason }) => Failed { reason },
             (Installing { .. }, _) => self.clone(),
             (_, UpdateEvent::CheckStarted) => Checking,
             (_, UpdateEvent::NothingNewer) => UpToDate,
@@ -117,7 +119,8 @@ mod tests {
         let installing = staged.next(UpdateEvent::InstallChosen);
         assert_eq!(installing, UpdateState::Installing { version: "0.2.0".into() });
         assert_eq!(installing.next(UpdateEvent::CheckStarted), installing);
-        assert!(matches!(installing.next(UpdateEvent::Failed { reason: "disk full".into() }), UpdateState::Failed { .. }));
+        assert_eq!(installing.next(UpdateEvent::Failed { reason: "offline".into() }), installing);
+        assert!(matches!(installing.next(UpdateEvent::InstallFailed { reason: "disk full".into() }), UpdateState::Failed { .. }));
     }
 
     #[test]

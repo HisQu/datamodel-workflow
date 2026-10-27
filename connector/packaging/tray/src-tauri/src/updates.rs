@@ -180,6 +180,10 @@ async fn check(app: &AppHandle, asked: bool) {
     }
     let Some(server) = online_server(app) else { return say("The connector isn't connected to a DMW server, so there is nowhere to ask.") };
     let updates = app.state::<Updates>();
+    // While an install waits for the connector's turns, nothing else is fetched.
+    if matches!(updates.state(), UpdateState::Installing { .. }) {
+        return say("An update is being installed.");
+    }
     let staged = updates.state().staged_version().map(str::to_string);
     let Some(url) = manifest_url(&server, &current_version(app), staged.as_deref()) else { return };
     apply(app, UpdateEvent::CheckStarted);
@@ -243,7 +247,7 @@ fn install(app: &AppHandle) {
     crate::connector::stop_when_idle_then(app, move |app| {
         if let Err(error) = update.install(bytes) {
             crate::trace(&format!("update install failed: {error}"));
-            apply(app, UpdateEvent::Failed { reason: error.to_string() });
+            apply(app, UpdateEvent::InstallFailed { reason: error.to_string() });
             crate::tray::notify(app, "DMW Connector", "The update could not be installed; the connector starts again as it was.");
             return crate::connector::start(app);
         }
