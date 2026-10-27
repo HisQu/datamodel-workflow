@@ -123,7 +123,7 @@ input.
 | Tool | Input | Output | Action |
 |---|---|---|---|
 | `read_source_text` | `reference`: a `VersionRef`, a `SegmentRef`, or a document key resolved at the bound corpus version; `offset?` (code points); `max_characters?`; `include_segments?` | `document` (`VersionRef`), `segment` (`SegmentRef` or null), `key`, `metadata`, `text`, `offset`, `total_characters`, `truncated`, optional `segments` tree with each segment's path, ref and span | `read_project` |
-| `search_corpus` | `query` (1–500 characters), `segment_type?`, `limit?` | `corpus_version`, `hits: [{segment, document_key, snippet, score}]` | `read_project` |
+| `search_corpus` | `query` (1–500 characters, DMW's one search syntax: [content.md D-16](content.md#d-16--corpus-search-m3)), `segment_type?`, `limit?` | `corpus_version`, `hits: [{segment, document, document_key, snippet, score}]`: documents, each with the segment where it matches most | `read_project` |
 | `search_ontology_terms` | `query` (label or IRI text), `term_kinds?`, `limit?` | `content_version`, `terms: [{iri, kind, labels, definition, module}]`; the model only | `read_project` |
 | `read_ontology_slice` | `iris` (1–50), `depth?` 0–2, `format?`: `turtle` or `term_cards` | `content_version`, `modules` read (`VersionRef`s), the slice, `missing_iris`, `truncated` | `read_project` |
 | `read_term_cards` | `iris` (1–50), `annotation_properties?` (≤ 20) | `content_version`, `modules`, `cards` (kind, labels, definition, parents, domain, range, module, the annotations asked for), `unknown_iris` | `read_project` |
@@ -275,7 +275,7 @@ An agent reviews a change set, or answers the review of its own, without the rev
 | Tool | Function | New in M3 |
 |---|---|---|
 | `read_source_text` | B `corpora.open_document`, `open_segment`, document by key at a version | by key |
-| `search_corpus` | B `corpora.search_documents(corpus version, query, limit)` behind a `CorpusSearch` port; MVP adapter: an SQLite FTS5 index per corpus commit, built on first use from the document blobs and reused for unchanged blobs, under `content.search_index_directory` | yes |
+| `search_corpus` | B `corpus_search.search([corpus version], query, segment type, limit)` behind the `CorpusSearch` port: MongoDB Search by default, SQLite FTS5 in light mode (D-16), each index built on first use from the document blobs and reused for unchanged blobs | yes |
 | `search_ontology_terms`, `read_ontology_slice` | B `ontology.search_terms`, `ontology.slice(content version, IRIs, depth)` over the canonical RDF items (content D-9) | yes |
 | `read_competency_questions` | B `project_content.list_items` and `open_item` for competency questions, filtered | filter only |
 | `search_threads`, `read_thread_entries` | C `search.search_threads`, `threads.read_entries` | in C |

@@ -1,5 +1,6 @@
-"""Reads agents use instead of whole items: full-text corpus search and ontology term
-search and slices (mcp-endpoint.md, What each tool needs from the modules)."""
+"""Reads agents use instead of whole items: ontology term search and slices, and the entry
+lookup after an import (mcp-endpoint.md, What each tool needs from the modules). Corpus
+search: test_corpus_search.py."""
 
 from __future__ import annotations
 
@@ -7,13 +8,12 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.corpus import CorpusImportRecord, CorpusImportRequest, ImportMode
+from dmw.content.public.corpus import CorpusImportRequest, ImportMode
 from dmw.content.public.process import OntologyTermKind
 from dmw.content.public.project import CreateItem, OntologyModuleContent
 from dmw.content.versioning.pygit2_store import Pygit2VersionStore
-from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.refs import CollectionVersionRef, SegmentPath
+from dmw.kernel.refs import CollectionVersionRef
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.fictional_ontologies import CORE_TURTLE, EXAMPLES_TURTLE, FICTIONAL_NAMESPACE
 from tests.support import admit_any_pins
@@ -43,58 +43,6 @@ async def _register(content_module: ContentModule) -> CollectionVersionRef:
         actor=ACTOR,
     )
     return result.version
-
-
-async def test_corpus_search_finds_segments_holding_every_word(
-    content_module: ContentModule,
-) -> None:
-    version = await _register(content_module)
-
-    result = await content_module.corpora.search_documents(
-        version, "benefice SONSTWO", segment_type=None, limit=10
-    )
-
-    (hit,) = result.hits
-    assert hit.document_key == "1/1"
-    assert hit.segment is not None
-    assert hit.segment.segment_path == SegmentPath.parse("subentry.1")
-    assert "[benefice]" in hit.snippet
-    head_hits = await content_module.corpora.search_documents(
-        version, "cleric", segment_type="head", limit=10
-    )
-    assert [hit.document_key for hit in head_hits.hits] == ["1/1"]
-    no_hits = await content_module.corpora.search_documents(
-        version, '"benefice" OR protection', segment_type=None, limit=10
-    )
-    assert no_hits.hits == ()  # query syntax is text, not FTS5 operators
-
-
-async def test_corpus_search_sees_only_its_version(content_module: ContentModule) -> None:
-    first = await _register(content_module)
-    second = await content_module.corpora.import_documents(
-        corpus_id=first.collection_id,
-        request=CorpusImportRequest(
-            records=(CorpusImportRecord(key="1/4", text="Hildebrand Ausgedacht, a scribe."),),
-            mode=ImportMode.UPSERT,
-            segmentation=None,
-        ),
-        expected_version=first.commit,
-        actor=ACTOR,
-    )
-
-    in_first = await content_module.corpora.search_documents(
-        first, "scribe", segment_type=None, limit=10
-    )
-    in_second = await content_module.corpora.search_documents(
-        second.version, "scribe", segment_type=None, limit=10
-    )
-
-    assert in_first.hits == ()
-    assert [hit.document_key for hit in in_second.hits] == ["1/4"]
-    assert str(in_second.hits[0].segment).endswith("#head")
-    with pytest.raises(DmwError) as empty:
-        await content_module.corpora.search_documents(first, "  ", segment_type=None, limit=10)
-    assert empty.value.code is ErrorCode.INVALID_VALUE
 
 
 async def _model(content_module: ContentModule) -> CollectionVersionRef:

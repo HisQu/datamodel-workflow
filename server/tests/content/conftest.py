@@ -10,8 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 import pytest_asyncio
 
-from dmw.content import build_content_module_from_parts
-from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
+from dmw.content import build_content_module_from_parts, light_search_adapters
 from dmw.data import build_check_engine, open_data_module
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.threads import ThreadsStepCatalogue
@@ -72,7 +71,7 @@ async def content_module(
             records=content_records,
             check_engine=check_engine,
             step_catalogue=ThreadsStepCatalogue(),
-            corpus_search=SqliteCorpusSearch(settings.content.search_index_directory),
+            **light_search_adapters(settings.content.search_index_directory),
             iri_base=settings.data.identifiers.iri_base,
             project_curators=FixedProjectCurators(),
             now=lambda: datetime.now(UTC),

@@ -26,6 +26,12 @@ from dmw.content.services.module import (
     ContentModule,
     build_content_module,
     build_content_module_from_parts,
+    light_search_adapters,
 )
 
-__all__ = ["ContentModule", "build_content_module", "build_content_module_from_parts"]
+__all__ = [
+    "ContentModule",
+    "build_content_module",
+    "build_content_module_from_parts",
+    "light_search_adapters",
+]

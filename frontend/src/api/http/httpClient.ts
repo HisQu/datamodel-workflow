@@ -34,19 +34,29 @@ export function jsonBody(value: unknown): RequestBody {
   return { kind: "json", value };
 }
 
-/** `path?name=value&…`, leaving out parameters whose value is `null`. */
+/**
+ * `path?name=value&…`, leaving out parameters whose value is `null`. A list repeats the
+ * parameter once per value (`corpus=a&corpus=b`); an empty list leaves it out.
+ */
 export function withQuery(
   path: `/${string}`,
-  parameters: Readonly<Record<string, string | number | null>>,
+  parameters: Readonly<Record<string, string | number | readonly string[] | null>>,
 ): `/${string}` {
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(parameters)) {
-    if (value !== null) {
+    if (isValueList(value)) {
+      for (const each of value) query.append(name, each);
+    } else if (value !== null) {
       query.set(name, String(value));
     }
   }
   const queryText = query.toString();
   return queryText === "" ? path : `${path}?${queryText}`;
+}
+
+// `Array.isArray` narrows to `any[]` and leaves a readonly array in the other branch.
+function isValueList(value: string | number | readonly string[] | null): value is readonly string[] {
+  return Array.isArray(value);
 }
 
 /**

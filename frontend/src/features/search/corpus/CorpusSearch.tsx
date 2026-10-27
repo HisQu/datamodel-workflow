@@ -1,0 +1,96 @@
+import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi";
+import { ALL_CORPORA, FUZZY_FEATURE, readSearchEngine, searchCorpora, type CorpusSearchHit, type CorpusSearchResult, type CorpusSearchScope } from "../../../api/content/searchApi";
+import ErrorNotice from "../../../errors/ErrorNotice";
+import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
+import { useLoad } from "../../../shared/loading/useLoad";
+import AppButton from "../../../ui/buttons/AppButton";
+import EmptyState from "../../../ui/feedback/EmptyState";
+import LoadStatus from "../../../ui/feedback/LoadStatus";
+import StatusMessage from "../../../ui/feedback/StatusMessage";
+import HighlightedSnippet from "../query/HighlightedSnippet";
+import SearchQueryField from "../query/SearchQueryField";
+import type { FuzzySupport } from "../query/SearchSyntaxHelp";
+import CorpusChoice from "./CorpusChoice";
+import { isFuzzyRefusal } from "./fuzzyRefusal";
+
+/** Hits per "Show more". */
+const HITS_PER_STEP = 20;
+const NO_CORPORA: readonly CorpusSummary[] = [];
+
+/** The corpora still ticked; `null` when the user unticked them all. */
+function scopeOf(corpora: readonly CorpusSummary[], excluded: ReadonlySet<string>): CorpusSearchScope | null {
+  if (excluded.size === 0) return ALL_CORPORA;
+  const corpusIds = corpora.map((corpus) => corpus.corpusId).filter((corpusId) => !excluded.has(corpusId));
+  return corpusIds.length === 0 ? null : { corpusIds, versions: [] };
+}
+
+export interface CorpusSearchProps {
+  projectId: string;
+  /** The host decides where a hit opens: a document pane, a Thread's input list, … */
+  onSelectHit: (hit: CorpusSearchHit) => void;
+}
+
+/**
+ * DMW's one search over the project's corpora (F20, F31; content.md D-16): a query in the
+ * search syntax, the corpora to cover, and the documents found with their best segment. It
+ * neither routes nor starts work; the host does both through `onSelectHit`.
+ */
+export default function CorpusSearch({ projectId, onSelectHit }: CorpusSearchProps) {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  const [limit, setLimit] = useState(HITS_PER_STEP);
+  const searched = useQueryAfterTypingPause(query);
+  const engine = useLoad(readSearchEngine).state;
+  const corpora = useLoad(useCallback((signal: AbortSignal) => listCorpora(projectId, signal), [projectId])).state;
+  const corpusList = corpora.status === "loaded" ? corpora.value : NO_CORPORA;
+  const scope = useMemo(() => scopeOf(corpusList, excluded), [corpusList, excluded]);
+  const load = useCallback(
+    (signal: AbortSignal): Promise<CorpusSearchResult | null> => searched === "" || scope === null
+      ? Promise.resolve(null)
+      : searchCorpora(projectId, { query: searched, scope, segmentType: null, limit }, signal),
+    [projectId, searched, scope, limit],
+  );
+  const { state: results, reload } = useLoad(load);
+  const fuzzy: FuzzySupport = engine.status !== "loaded" ? "unknown" : engine.value.features.includes(FUZZY_FEATURE) ? "available" : "unavailable";
+  const corpusName = new Map(corpusList.map((corpus) => [corpus.corpusId, corpus.name]));
+  const changeQuery = (next: string) => { setQuery(next); setLimit(HITS_PER_STEP); };
+  const changeExcluded = (next: ReadonlySet<string>) => { setExcluded(next); setLimit(HITS_PER_STEP); };
+
+  return (
+    <div className="space-y-2">
+      <SearchQueryField query={query} onQueryChange={changeQuery} fuzzy={fuzzy} label={t("search.corpora.field")} />
+      {corpusList.length > 1 ? <CorpusChoice corpora={corpusList} excluded={excluded} onExcludedChange={changeExcluded} /> : null}
+      {corpora.status === "failed" ? <ErrorNotice error={corpora.error} compact /> : null}
+      {scope === null ? <EmptyState size="small">{t("search.corpora.noneTicked")}</EmptyState> : null}
+      {results.status === "failed" && isFuzzyRefusal(results.error) ? (
+        <StatusMessage tone="warning">{t("search.fuzzyRefused")}</StatusMessage>
+      ) : results.status !== "loaded" ? (
+        <LoadStatus state={results} loadingLabel={t("search.searching")} onRetry={reload} compact />
+      ) : results.value === null ? null : results.value.hits.length === 0 ? (
+        <EmptyState size="small">{t("search.noHits")}</EmptyState>
+      ) : (
+        <>
+          <ul className="space-y-1">
+            {results.value.hits.map((hit) => (
+              <li key={`${hit.document.documentId}@${hit.document.version}`}>
+                <button type="button" className="app-card block w-full space-y-0.5 p-2 text-left hover:shadow" onClick={() => { onSelectHit(hit); }}>
+                  <span className="flex items-baseline gap-2">
+                    <span className="app-title min-w-0 flex-1 truncate text-sm font-semibold">{hit.documentKey}</span>
+                    <span className="app-text-muted shrink-0 text-xs">{corpusName.get(hit.corpusVersion.collectionId) ?? hit.corpusVersion.collectionId}</span>
+                  </span>
+                  <HighlightedSnippet snippet={hit.snippet} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {results.value.hits.length >= limit ? (
+            <AppButton variant="secondary" size="xs" onClick={() => { setLimit(limit + HITS_PER_STEP); }}>{t("search.showMore")}</AppButton>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}

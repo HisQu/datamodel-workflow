@@ -35,7 +35,9 @@ class Named(Protocol):
 class FakeDocker:
     """Records `docker` calls. Containers map a name to its state and what inspecting it
     returns; `run` creates one. `answering` is the set of ports something answers on;
-    `images` names a container's image where it is not the pinned one."""
+    `images` names a container's image where it is not the pinned one, which makes it as
+    outdated as a container from before the replica set. `search` records each start of
+    MongoDB Search beside a container, with whether it was light mode."""
 
     def __init__(self, mongo: ModuleType, containers: dict[str, tuple[str, object]]) -> None:
         self.mongo = mongo
@@ -46,6 +48,7 @@ class FakeDocker:
         self.daemon_up = True
         self.inspected: list[str] = []
         self.images: dict[str, str] = {}
+        self.search: list[tuple[str, bool]] = []
 
     def install(self, mongo: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
         self.mongo = mongo
@@ -54,9 +57,9 @@ class FakeDocker:
         monkeypatch.setattr(mongo, "_wait_for_container_mongo", lambda _container, _port: 0)
         monkeypatch.setattr(mongo, "_docker", self._docker)
         monkeypatch.setattr(mongo, "_container_state", self._state)
-        monkeypatch.setattr(
-            mongo, "_container_image", lambda c: self.images.get(c.name, mongo.MONGO_IMAGE)
-        )
+        monkeypatch.setattr(mongo, "_container_current", lambda c: c.name not in self.images)
+        monkeypatch.setattr(mongo, "_ensure_network", lambda _container: 0)
+        monkeypatch.setattr(mongo, "_start_search", self._start_search)
         monkeypatch.setattr(mongo, "_say", self.said.append)
         monkeypatch.setattr(mongo, "_inspect_container", self._inspect)
         monkeypatch.setattr(mongo, "_docker_available", lambda: self.daemon_up)
@@ -83,6 +86,10 @@ class FakeDocker:
                 self.containers[name] = ("exited", self.containers[name][1])
             case _:
                 pass
+
+    def _start_search(self, container: Named, *, light: bool) -> int:
+        self.search.append((container.name, light))
+        return 0
 
     def _state(self, container: Named) -> str | None:
         found = self.containers.get(container.name)

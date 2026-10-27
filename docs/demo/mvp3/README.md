@@ -75,7 +75,12 @@ about **1 second**, restart to HTTP-ready **12.45 seconds**.
 
 The dedicated resources are MongoDB `dmw-demo-mongo` (`dmw.owner=demo`, 1 GiB/one
 CPU, loopback **27080**, named volume `dmw-demo-ready-data`), database
-`dmw_demo_ready_20261026`, DMW server **8086** and web **5173**. Configuration,
+`dmw_demo_ready_20261026`, DMW server **8086** and web **5173**. Since MongoDB Search became
+the default search engine (27 Oct, content.md D-16), a server on this standalone MongoDB
+needs light mode (`DMW_CONTENT__SEARCH_ENGINE=sqlite_fts5`, [light-mode.env](../../../light-mode.env));
+for MongoDB Search, budget about 1 GiB more RAM for its mongot (measured 0.25 GiB idle,
+0.45 GiB searching 20,000 fictional documents, capped at 1 GiB) and a replica-set MongoDB
+beside it (README.md, "Search and light mode"). Configuration,
 repositories and the independent `pc1` / `pc2` connector folders live under
 `C:/Users/Johannes/Documents/DMW/.local/demo/ready/`. The snapshot is outside it,
 at `.local/demo/ready-snapshot/`. Reset replaces the full DMW database, repositories,

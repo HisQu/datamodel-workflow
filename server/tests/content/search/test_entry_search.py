@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -11,8 +12,11 @@ from typing import TYPE_CHECKING, override
 import pytest
 
 from dmw.content.domain.documents import CorpusDocument, Segment
-from dmw.content.search.ports import IndexedDocument
+from dmw.content.search.ports import IndexedDocument, SearchedCorpus
+from dmw.content.search.query import parse_search_query
 from dmw.content.search.sqlite_corpus_search import SqliteCorpusSearch
+from dmw.content.search.sqlite_entry_index import SqliteEntryIndex
+from dmw.content.search.sqlite_files import CorpusIndexFiles
 from dmw.kernel.ids import CollectionId, ItemId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
@@ -47,7 +51,7 @@ def test_large_entry_index_pages_titles_and_resolves_exact_keys_without_body_rea
     def documents() -> list[IndexedDocument]:
         return [document(number) for number in range(72_696)]
 
-    search = SqliteCorpusSearch(tmp_path)
+    search = SqliteEntryIndex(CorpusIndexFiles(tmp_path))
     first = search.search_entries(version, documents, query="register", offset=0, limit=30)
     assert first.total_document_count == 72_696
     assert len(first.documents) == 30
@@ -58,7 +62,7 @@ def test_large_entry_index_pages_titles_and_resolves_exact_keys_without_body_rea
         pytest.fail("A persisted entry index must not scan document metadata again.")
 
     # Reopen the adapter: this must survive a process restart, not only a memory cache.
-    reopened = SqliteCorpusSearch(tmp_path)
+    reopened = SqliteEntryIndex(CorpusIndexFiles(tmp_path))
     exact = reopened.search_entries(version, no_scan, query="fiction-72695", offset=0, limit=30)
     assert [entry.key for entry in exact.documents] == ["fiction-72695"]
     assert exact.total_document_count == 1
@@ -84,7 +88,7 @@ def test_literal_keys_win_over_case_insensitive_matches(tmp_path: Path) -> None:
             ),
         )
 
-    search = SqliteCorpusSearch(tmp_path)
+    search = SqliteEntryIndex(CorpusIndexFiles(tmp_path))
 
     def documents() -> list[IndexedDocument]:
         return [indexed("RG-1", 1), indexed("rg-1", 2)]
@@ -100,7 +104,7 @@ def test_simultaneous_old_cache_migrations_are_serialized(
     # Spec C7: concurrent entry selections must safely rebuild a disposable old cache.
     version = CollectionVersionRef(CollectionId.generate(), GitObjectId("c" * 40))
     cache = tmp_path / f"{version.collection_id}.sqlite"
-    SqliteCorpusSearch(tmp_path).index_entries(version, list)
+    SqliteEntryIndex(CorpusIndexFiles(tmp_path)).index_entries(version, list)
     setup = sqlite3.connect(cache)
     try:
         setup.executescript(
@@ -149,7 +153,7 @@ def test_simultaneous_old_cache_migrations_are_serialized(
     monkeypatch.setattr(
         sqlite3, "connect", partial(sqlite3.connect, factory=SimultaneousSchemaReaders)
     )
-    search = SqliteCorpusSearch(tmp_path)
+    search = SqliteEntryIndex(CorpusIndexFiles(tmp_path))
 
     def select() -> int:
         return search.search_entries(
@@ -176,15 +180,27 @@ def test_searches_read_an_indexed_version_while_another_request_holds_the_write_
             Segment("entry", None, 0, 13, ()),
         ),
     )
-    search = SqliteCorpusSearch(tmp_path)
-    search.index_entries(version, lambda: [indexed])
-    assert search.search(version, lambda: [indexed], terms=["invented"], segment_type=None, limit=1)
-    monkeypatch.setattr("dmw.content.search.sqlite_corpus_search._BUSY_TIMEOUT_MILLISECONDS", 100)
+    first = CorpusIndexFiles(tmp_path)
+    SqliteEntryIndex(first).index_entries(version, lambda: [indexed])
+    query = parse_search_query("invented")
+    assert query is not None
+    corpus = SearchedCorpus(version, lambda: [indexed])
+    assert asyncio.run(
+        SqliteCorpusSearch(first).search([corpus], query, segment_type=None, limit=1)
+    )
+    monkeypatch.setattr("dmw.content.search.sqlite_files._BUSY_TIMEOUT_MILLISECONDS", 100)
+    files = CorpusIndexFiles(tmp_path)  # new connections, with the short timeout
     writer = sqlite3.connect(tmp_path / f"{version.collection_id}.sqlite", isolation_level=None)
     try:
         writer.execute("BEGIN IMMEDIATE")
-        listing = search.search_entries(version, list, query="register", offset=0, limit=1)
-        matches = search.search(version, list, terms=["invented"], segment_type=None, limit=1)
+        listing = SqliteEntryIndex(files).search_entries(
+            version, list, query="register", offset=0, limit=1
+        )
+        matches = asyncio.run(
+            SqliteCorpusSearch(files).search(
+                [SearchedCorpus(version, list)], query, segment_type=None, limit=1
+            )
+        )
     finally:
         writer.execute("ROLLBACK")
         writer.close()
@@ -217,7 +233,7 @@ def test_a_read_keeps_its_version_while_priming_a_newer_one_prunes_it(
             ),
         )
 
-    SqliteCorpusSearch(tmp_path).index_entries(old, lambda: [indexed(1)])
+    SqliteEntryIndex(CorpusIndexFiles(tmp_path)).index_entries(old, lambda: [indexed(1)])
     pruned = False
 
     class PruneDuringRead(sqlite3.Connection):
@@ -229,7 +245,7 @@ def test_a_read_keeps_its_version_while_priming_a_newer_one_prunes_it(
             if pruned_before in sql and not pruned:
                 pruned = True
                 # A second connection primes the newer version and drops the old one's rows.
-                SqliteCorpusSearch(tmp_path).index_entries(
+                SqliteEntryIndex(CorpusIndexFiles(tmp_path)).index_entries(
                     new, lambda: [indexed(1), indexed(2)], superseded=old.commit
                 )
             return super().execute(sql, parameters)
@@ -239,7 +255,7 @@ def test_a_read_keeps_its_version_while_priming_a_newer_one_prunes_it(
     def no_scan() -> list[IndexedDocument]:
         pytest.fail("The old version was indexed when the read began.")
 
-    search = SqliteCorpusSearch(tmp_path)
+    search = SqliteEntryIndex(CorpusIndexFiles(tmp_path))
     listing = search.search_entries(old, no_scan, query="register", offset=0, limit=30)
     assert pruned
     assert [entry.key for entry in listing.documents] == ["fiction-1"]

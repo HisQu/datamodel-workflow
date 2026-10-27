@@ -18,6 +18,7 @@ from dmw.content.domain.project_items import (
     ProcessItemVersion,
     RdfItemVersion,
 )
+from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.definition_references import structured_references
 from dmw.content.process.discovery.ranking import DiscoverableItem, normalise
 from dmw.content.process.prompts import PromptContent
@@ -25,7 +26,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.project.project_repository import list_item_files, read_item_version
-from dmw.kernel.json_forms import jcs_digest
+from dmw.kernel.json_forms import compact_json_text, jcs_digest
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -143,6 +144,7 @@ def _build_index(
             details,
             jcs_digest(body),
             executable,
+            _searchable_text(content),
         )
         items.append(document)
         for path, target in structured_references(body, current):
@@ -150,6 +152,18 @@ def _build_index(
             reverse.setdefault(target, []).append(usage)
             reverse.setdefault(target.split("@", 1)[0], []).append(usage)
     return ProcessIndex(tuple(items), {key: tuple(value) for key, value in reverse.items()})
+
+
+def _searchable_text(content: object) -> str:
+    if isinstance(content, ArtifactContent):
+        return (
+            content.content
+            if isinstance(content.content, str)
+            else compact_json_text(content.content)
+        )
+    if isinstance(content, PromptContent):
+        return content.text
+    return ""
 
 
 def _digest(text: str) -> str:

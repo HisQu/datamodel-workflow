@@ -1,0 +1,16 @@
+# `just up --light`: compose.yaml without MongoDB Search. mongot is not started, and the
+# server gets the light mode's settings from light-mode.env (SQLite FTS5 search).
+services:
+  server:
+    env_file:
+      - path: light-mode.env
+        required: true
+    depends_on: !override
+      mongo:
+        condition: service_healthy
+      mongo-setup:
+        condition: service_completed_successfully
+
+  mongot:
+    # A profile no `just up` names: compose leaves the service out.
+    profiles: ["search-off-in-light-mode"]

@@ -41,6 +41,9 @@ class DiscoverableItem:
     details: dict[str, JsonValue]
     content_digest: str
     executable_digest: str | None
+    text: str = ""
+    """The body the library search reads beyond name and description: an artifact's
+    content, a prompt's text."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,12 +52,34 @@ class RankedItem:
     score: float
 
 
+@dataclass(frozen=True, slots=True)
+class FieldMatches:
+    """How many of a query's distinct terms each field of an item holds."""
+
+    name: int
+    description: int
+    interface: int
+    body: int = 0
+    """An artifact's content or a prompt's text; only the library search reads it."""
+
+
+def weighted_score(matches: FieldMatches, *, wanted: int, exact_name: bool) -> float:
+    """Query coverage weighted name 4, description 2, interface and body 1; an exact
+    normalised name adds 4. `wanted` counts the query's distinct terms."""
+    score = (4 * matches.name + 2 * matches.description + matches.interface + matches.body) / wanted
+    return score + 4 if exact_name else score
+
+
+def ranking_order(item: DiscoverableItem, score: float) -> tuple[float, str, str]:
+    """Best first; ties by name, then reference, never input order."""
+    return (-score, item.name.casefold(), str(item.reference))
+
+
 def rank_items(
     query: str, items: Iterable[DiscoverableItem], *, limit: int
 ) -> tuple[RankedItem, ...]:
-    """Query coverage weighted name 4, description 2, structured interface 1.
+    """Items sharing words with `query`, by `weighted_score`.
 
-    An exact normalised name adds 4; ties use name and reference, never input order.
     Empty/punctuation-only queries and zero-overlap items return no results.
     """
     wanted = tokens(query)
@@ -62,14 +87,15 @@ def rank_items(
         return ()
     ranked: list[RankedItem] = []
     for item in items:
-        score = (
-            4 * len(wanted & tokens(item.name))
-            + 2 * len(wanted & tokens(item.description))
-            + len(wanted & tokens(compact_json_text(item.details)))
-        ) / len(wanted)
-        if normalise(query) == normalise(item.name):
-            score += 4
+        matches = FieldMatches(
+            name=len(wanted & tokens(item.name)),
+            description=len(wanted & tokens(item.description)),
+            interface=len(wanted & tokens(compact_json_text(item.details))),
+        )
+        score = weighted_score(
+            matches, wanted=len(wanted), exact_name=normalise(query) == normalise(item.name)
+        )
         if score:
             ranked.append(RankedItem(item, score))
-    ranked.sort(key=lambda hit: (-hit.score, hit.item.name.casefold(), str(hit.item.reference)))
+    ranked.sort(key=lambda hit: ranking_order(hit.item, hit.score))
     return tuple(ranked[:limit])

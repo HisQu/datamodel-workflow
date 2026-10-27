@@ -1,0 +1,32 @@
+# mongot's configuration for every DMW stack: compose.yaml (Path B), `just db-start` (Path A),
+# the gate and the verify database (scripts/mongo_search.py). In each, mongod answers as `mongo`
+# and mongot as `mongot` on the stack's own Docker network, so one file serves them all.
+# Reference: https://www.mongodb.com/docs/search/self-managed/current/installation/docker/
+syncSource:
+  replicaSet:
+    hostAndPort: "mongo:27017"
+    scramAuth:
+      # The user replica-set.js creates with the searchCoordinator role.
+      username: mongot
+      authSource: admin
+      # Written from MONGOT_PASSWORD at start, owner-read-only, into a tmpfs.
+      passwordFile: /run/mongot/passwordFile
+      tls:
+        enabled: false
+storage:
+  dataPath: /data/mongot
+server:
+  grpc:
+    # mongod's mongotHost and searchIndexManagementHostAndPort name this port. Plain gRPC
+    # stays inside the stack's network: no stack publishes mongot on the host.
+    address: "0.0.0.0:27028"
+    tls:
+      mode: disabled
+healthCheck:
+  address: "0.0.0.0:8080"
+metrics:
+  # Nothing in DMW reads them.
+  enabled: false
+  address: "127.0.0.1:9946"
+logging:
+  verbosity: WARN

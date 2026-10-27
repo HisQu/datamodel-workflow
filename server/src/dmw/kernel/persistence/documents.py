@@ -64,6 +64,20 @@ class TextIndexDefinition:
     default_language: str = "none"
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SearchIndexDefinition:
+    """A MongoDB Search index over a collection, served by `mongot` beside the database,
+    for `DocumentCollection.search`. `definition` is the index definition as MongoDB
+    Search takes it: analyzers and field mappings."""
+
+    name: str
+    definition: Document
+
+
+SEARCH_SCORE_FIELD = "search_score"
+"""The field `DocumentCollection.search` adds to each document: its relevance."""
+
+
 class InsertOutcome(Enum):
     INSERTED = "inserted"
     DUPLICATE_KEY = "duplicate_key"
@@ -94,8 +108,15 @@ class DocumentCollection(Protocol):
     async def find_one(self, query: Document) -> Document | None: ...
 
     async def find_many(
-        self, query: Document, *, sort: SortSpecification, limit: int | None
-    ) -> list[Document]: ...
+        self,
+        query: Document,
+        *,
+        sort: SortSpecification,
+        limit: int | None,
+        fields: Sequence[str] | None = None,
+    ) -> list[Document]:
+        """Matching documents; with `fields`, only those fields and `_id`."""
+        ...
 
     async def find_text(
         self,
@@ -108,6 +129,26 @@ class DocumentCollection(Protocol):
     ) -> list[Document]:
         """Documents matching `query` whose text-indexed fields hold the words of `text`,
         best match first. Needs the collection's `TextIndexDefinition`."""
+        ...
+
+    async def ensure_search_index(self, index: SearchIndexDefinition) -> None:
+        """Create the search index, or replace its definition if it changed. Building it
+        takes `mongot` a while: `search_index_queryable` tells when it serves queries.
+        Without `mongot`, every search call raises `DEPENDENCY_UNAVAILABLE` naming it."""
+        ...
+
+    async def search_index_queryable(self, name: str) -> bool: ...
+
+    async def search(
+        self, index: str, operator: Document, *, limit: int, fields: Sequence[str]
+    ) -> list[Document]:
+        """Documents matching a MongoDB Search operator (the body of `$search` without its
+        `index`), best first, each with `fields`, `_id` and `SEARCH_SCORE_FIELD`. `mongot`
+        applies writes asynchronously, a moment after they return."""
+        ...
+
+    async def search_count(self, index: str, operator: Document) -> int:
+        """How many documents match the operator, as `search` sees them now."""
         ...
 
     async def count(self, query: Document) -> int: ...

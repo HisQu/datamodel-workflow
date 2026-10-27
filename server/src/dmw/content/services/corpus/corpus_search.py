@@ -1,0 +1,126 @@
+"""DMW's one search over corpus versions (content.md D-16, F20, F31).
+
+One operation for every caller: the documents page, Thread inputs and the agents' tool.
+It parses Simeon's syntax into the typed query, lets the configured engine find and rank
+documents over one or several corpus versions, then reads each hit's document and names
+the segment and snippet where it matches, the same way for every engine. Permissions are
+the caller's: the API checks them on each corpus's project.
+"""
+
+from __future__ import annotations
+
+from functools import partial
+from typing import TYPE_CHECKING
+
+from dmw.content.corpus.corpus_repository import indexed_documents, read_document_version
+from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
+from dmw.content.search.matching import locate_hit
+from dmw.content.search.ports import SearchedCorpus, SearchFeature
+from dmw.content.search.query import parse_search_query
+from dmw.content.services.context import in_worker_thread
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import SegmentRef
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from dmw.content.search.ports import DocumentMatch, SearchEngineDescription
+    from dmw.content.search.query import SearchQuery
+    from dmw.content.services.context import ContentContext
+    from dmw.kernel.refs import CollectionVersionRef
+
+
+class CorpusSearchService:
+    def __init__(self, context: ContentContext) -> None:
+        self._context = context
+
+    @property
+    def engine(self) -> SearchEngineDescription:
+        """The installation's engine and what its queries may use beyond the basics."""
+        return self._context.corpus_search.description
+
+    async def search(
+        self,
+        corpus_versions: Sequence[CollectionVersionRef],
+        query: str,
+        *,
+        segment_type: str | None,
+        limit: int,
+    ) -> CorpusSearchResult:
+        """Documents of the corpus versions that match `query`, best first, each with the
+        segment where it matches most and a snippet with the matches in `[` `]`."""
+        parsed = self._checked_query(query)
+        versions = tuple(dict.fromkeys(corpus_versions))
+        if not versions:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "A search reads at least one corpus.",
+                details={"field": "corpora"},
+            )
+        page_size = self._context.checked_page_size(limit)
+        for version in versions:
+            await self._context.collection(version.collection_id, CollectionKind.CORPUS)
+        corpora = await in_worker_thread(lambda: [self._searched(version) for version in versions])
+        matches = await self._context.corpus_search.search(
+            corpora, parsed, segment_type=segment_type, limit=page_size
+        )
+        hits = await in_worker_thread(
+            lambda: [self._hit(match, parsed, segment_type) for match in matches]
+        )
+        return CorpusSearchResult(corpus_versions=versions, hits=tuple(hits))
+
+    def _checked_query(self, query: str) -> SearchQuery:
+        maximum = self._context.maximum_search_query_characters
+        parsed = parse_search_query(query) if len(query) <= maximum else None
+        if parsed is None:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                f"A search query has 1 to {maximum} characters and at least one word.",
+                details={"field": "query", "setting": "content.maximum_search_query_characters"},
+            )
+        engine = self.engine
+        if parsed.is_fuzzy and SearchFeature.FUZZY not in engine.features:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "Fuzzy words (~1, ~2) need MongoDB Search; this installation runs the light "
+                "search without it.",
+                details={
+                    "field": "query",
+                    "search_feature": SearchFeature.FUZZY.value,
+                    "search_engine": engine.engine.value,
+                },
+            )
+        return parsed
+
+    def _searched(self, version: CollectionVersionRef) -> SearchedCorpus:
+        store = self._context.open_store(version.collection_id)
+        if store.commit_summary(version.commit) is None:
+            raise DmwError(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                "The corpus has no version with this commit.",
+                details={"resource_kind": "collection_version", "version": str(version)},
+            )
+        return SearchedCorpus(version, partial(indexed_documents, store, version.commit))
+
+    def _hit(
+        self, match: DocumentMatch, query: SearchQuery, segment_type: str | None
+    ) -> CorpusSearchHit:
+        store = self._context.open_store(match.corpus_version.collection_id)
+        document_version = read_document_version(store, match.document)
+        if document_version is None:
+            message = f"The search index names {match.document}, which the corpus lacks."
+            raise DmwError(ErrorCode.STORED_CONTENT_INVALID, message)
+        located = locate_hit(document_version.document, query, segment_type=segment_type)
+        return CorpusSearchHit(
+            corpus_version=match.corpus_version,
+            document=match.document,
+            segment=(
+                None
+                if located.segment_path is None
+                else SegmentRef(document=match.document, segment_path=located.segment_path)
+            ),
+            document_key=match.document_key,
+            snippet=located.snippet,
+            score=match.score,
+        )
