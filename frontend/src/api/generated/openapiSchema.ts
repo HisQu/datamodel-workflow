@@ -10584,7 +10584,7 @@ export interface components {
          * PlacementEvent
          * @enum {string}
          */
-        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "thread_asked";
+        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke";
         /**
          * PlacementState
          * @enum {string}
@@ -14009,6 +14009,12 @@ export interface components {
              *     Module C's own rule, so the web app offers what the server accepts.
              */
             can_settle_or_snooze: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the Thread was started or forked; the Thread list's order counts it (F44).
+             */
+            created_at: string;
             /** Host */
             host: string;
             /**
@@ -14045,6 +14051,10 @@ export interface components {
         };
         /** ThreadPlacementBody */
         ThreadPlacementBody: {
+            /** Pinned At */
+            pinned_at: string | null;
+            /** Returned At */
+            returned_at: string | null;
             /** Settled At */
             settled_at: string | null;
             /** Snoozed At */

@@ -82,6 +82,21 @@ class ChangeSetCuration(Protocol):
         ...
 
 
+class PersonStepAudience(Protocol):
+    """Module A's answer to whom a person step asks: the people who may answer it. Only their
+    snoozes wake when it is asked for (F44; Johannes, 27 Oct)."""
+
+    async def who_may_answer(
+        self,
+        project_id: ProjectId,
+        people: Collection[UserId],
+        reviewed_items: Sequence[ItemLocation] | None,
+    ) -> frozenset[UserId]:
+        """Among active `people`: for a change set review (`reviewed_items`), those who curate
+        one of its items; for any other person step, those who may comment in the project."""
+        ...
+
+
 class LibraryPinPermission(Protocol):
     """Module A's admission of library pins (JD-2) for the acting user, as for a person:
     they read each library, and its list of pinning projects admits the project."""

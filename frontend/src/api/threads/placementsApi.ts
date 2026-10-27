@@ -9,22 +9,26 @@ import { readArray, readNullableString, readObject, readOneOf, readString } from
 
 export type PlacementState = ApiSchema<"PlacementState">;
 export type PlacementEvent = ApiSchema<"PlacementEvent">;
-/** What a person does; `thread_asked` is module C's own, from the Thread's log. */
-export type PersonPlacementEvent = Exclude<PlacementEvent, "thread_asked">;
+/** What a person does; `thread_woke` is module C's own, from the Thread's log. */
+export type PersonPlacementEvent = Exclude<PlacementEvent, "thread_woke">;
 
 const PLACEMENT_STATES = enumMembers<PlacementState>({ active: true, settled: true, snoozed: true, woke: true });
 
 export interface ThreadPlacement {
   readonly threadId: string;
   readonly state: PlacementState;
+  /** ISO 8601, while pinned: the person's Pinned section holds it, unless it is snoozed. */
+  readonly pinnedAt: string | null;
   /** ISO 8601, while settled. */
   readonly settledAt: string | null;
   /** ISO 8601: when the snooze began; a person's input asked for after it wakes the Thread early. */
   readonly snoozedAt: string | null;
   /** ISO 8601: when the snooze ends. */
   readonly snoozedUntil: string | null;
-  /** ISO 8601, while `woke`: when the Thread asked a person for input (module C records it). */
+  /** ISO 8601, while `woke`: when the Thread woke the snooze (work started, or a person step for this person). */
   readonly wokeAt: string | null;
+  /** ISO 8601: when the person last brought it back to the active list; the active order counts it. */
+  readonly returnedAt: string | null;
 }
 
 function decodePlacement(body: unknown): ThreadPlacement {
@@ -32,14 +36,16 @@ function decodePlacement(body: unknown): ThreadPlacement {
   return {
     threadId: readString(placement, "thread_id"),
     state: readOneOf(placement, "state", PLACEMENT_STATES),
+    pinnedAt: readNullableString(placement, "pinned_at"),
     settledAt: readNullableString(placement, "settled_at"),
     snoozedAt: readNullableString(placement, "snoozed_at"),
     snoozedUntil: readNullableString(placement, "snoozed_until"),
     wokeAt: readNullableString(placement, "woke_at"),
+    returnedAt: readNullableString(placement, "returned_at"),
   };
 }
 
-/** The Threads the person settled or snoozed in the project; every other Thread is active. */
+/** The Threads the person placed in the project; every other Thread is active and unpinned. */
 export function listThreadPlacements(projectId: string, signal?: AbortSignal): Promise<readonly ThreadPlacement[]> {
   return requestJson({
     method: "GET",
@@ -49,7 +55,7 @@ export function listThreadPlacements(projectId: string, signal?: AbortSignal): P
   });
 }
 
-/** Settle, un-settle, snooze (until `snoozedUntil`) or wake a Thread in the person's list. */
+/** Settle, un-settle, snooze (until `snoozedUntil`), wake, pin or unpin a Thread in the person's list. */
 export function placeThread(threadId: string, event: PersonPlacementEvent, snoozedUntil: string | null = null): Promise<ThreadPlacement> {
   const body = { event, snoozed_until: snoozedUntil } satisfies ApiSchema<"PlaceThreadBody">;
   return requestJson({

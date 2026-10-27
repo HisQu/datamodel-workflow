@@ -32,22 +32,28 @@ class PlaceThreadBody(_Body):
 class ThreadPlacementBody(_Body):
     thread_id: str
     state: PlacementState
+    pinned_at: datetime | None
+    """While pinned: the person's Pinned section holds it (unless snoozed)."""
     settled_at: datetime | None
     snoozed_at: datetime | None
     """When the snooze began: a person's input asked for after it wakes the Thread early."""
     snoozed_until: datetime | None
     woke_at: datetime | None
-    """When the Thread asked a person for input, while `woke`."""
+    """When the Thread woke the snooze (work started, or a person step asked for), while `woke`."""
+    returned_at: datetime | None
+    """When the person last brought it back to the active list; the active order counts it."""
 
     @classmethod
     def of(cls, placement: ThreadPlacement) -> Self:
         return cls(
             thread_id=str(placement.thread_id),
             state=placement.state,
+            pinned_at=placement.pinned_at,
             settled_at=placement.settled_at,
             snoozed_at=placement.snoozed_at,
             snoozed_until=placement.snoozed_until,
             woke_at=placement.woke_at,
+            returned_at=placement.returned_at,
         )
 
 

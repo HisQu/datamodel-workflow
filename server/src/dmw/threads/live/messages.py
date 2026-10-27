@@ -153,6 +153,8 @@ class ThreadListing(LiveModel):
     """The fork point `<thread id>#<number>`, or `None` for a started Thread."""
     state: ThreadState
     host: str
+    created_at: datetime
+    """When the Thread was started or forked; the Thread list's order counts it (F44)."""
     last_entry_number: int
     last_entry_at: datetime
     open_turn: ListedOpenTurn | None

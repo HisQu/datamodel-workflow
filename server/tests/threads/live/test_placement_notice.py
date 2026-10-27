@@ -23,7 +23,7 @@ from dmw.threads.services.thread_actions.placements import ThreadPlacements
 from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Collection
 
     from dmw.kernel.ids import ThreadId
     from dmw.threads.domain.entries import ThreadEntry
@@ -65,8 +65,14 @@ class Placements:
 
     written: asyncio.Event = field(default_factory=asyncio.Event)
 
-    async def wake_snoozed(self, thread_id: ThreadId, at: datetime) -> list[UserId]:
-        del thread_id, at
+    async def snoozing(self, thread_id: ThreadId, before: datetime) -> list[UserId]:
+        del thread_id, before
+        return [ADA]
+
+    async def wake_snoozed(
+        self, thread_id: ThreadId, at: datetime, *, only: Collection[UserId] | None = None
+    ) -> list[UserId]:
+        del thread_id, at, only
         await self.written.wait()
         return [ADA]
 
@@ -80,6 +86,7 @@ def _line(thread_id: ThreadId, last_entry_number: int) -> ThreadListing:
         parent=None,
         state=ThreadState.SAVED,
         host=str(ADA),
+        created_at=datetime(2026, 10, 27, 11, 0, tzinfo=UTC),
         last_entry_number=last_entry_number,
         last_entry_at=datetime(2026, 10, 27, 12, last_entry_number, tzinfo=UTC),
         open_turn=None,

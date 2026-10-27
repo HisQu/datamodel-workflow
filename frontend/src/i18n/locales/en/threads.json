@@ -401,6 +401,8 @@
     "fork": "Fork",
     "placement": {
       "custom": "Another time",
+      "pin": "Pin",
+      "pinned": "Pinned",
       "presets": {
         "evening": "This evening",
         "hour": "In 1 hour",
@@ -415,10 +417,12 @@
       "snoozeMenu": "Snooze “{{title}}”",
       "snoozed": "Snoozed ({{count}})",
       "snoozedUntil": "until {{time}}",
+      "unpin": "Unpin",
       "unsettle": "Un-settle",
       "wake": "Wake now",
       "woke": "Woke",
-      "wokeTitle": "Its snooze has ended. Opening it dismisses this."
+      "wokeTitle": "Its snooze has ended. Opening it dismisses this.",
+      "working": "Working ({{count}})"
     },
     "title": "Threads",
     "unread": "New entries"

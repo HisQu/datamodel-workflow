@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon, ChevronRightIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useMatch } from "react-router";
@@ -19,7 +19,8 @@ import Field from "../../../ui/forms/Field";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
-import { inboxPlace, type InboxPlace } from "./inboxPlacement";
+import { threadSections, type PlacedThread, type ThreadSection } from "./threadSections";
+import { useStoredOpen } from "../../../ui/layout/useStoredOpen";
 
 type ThreadFilter = "all" | "mine" | "shared";
 const THREAD_FILTERS: readonly ThreadFilter[] = ["all", "mine", "shared"];
@@ -120,43 +121,73 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   if (shown.length === 0) {
     return <p className="app-text-muted px-2 py-3 text-xs">{t(`threads.list.empty.${filter}`)}</p>;
   }
-  const placed = shown.map((summary) => ({ summary, place: inboxPlace(placements.byThread.get(summary.threadId), placements.now) }));
-  const rowsIn = (...places: readonly InboxPlace[]) => (
+  const sections = threadSections(shown, placements.byThread, placements.now);
+  const rows = (threads: readonly PlacedThread[]) => (
     <ul className="space-y-0.5">
-      {placed
-        .filter((row) => places.includes(row.place))
-        .map(({ summary, place }) => (
-          <ThreadListRow
-            key={summary.threadId}
-            summary={summary}
-            hostName={summary.host === currentUserId ? null : nameOf(summary.host)}
-            selected={summary.threadId === selectedThreadId}
-            place={place}
-            snoozedUntil={placements.byThread.get(summary.threadId)?.snoozedUntil ?? null}
-            onPlace={(event, until) => { placements.place(summary.threadId, event, until); }}
-          />
-        ))}
+      {threads.map(({ summary, place, placement }) => (
+        <ThreadListRow
+          key={summary.threadId}
+          summary={summary}
+          hostName={summary.host === currentUserId ? null : nameOf(summary.host)}
+          selected={summary.threadId === selectedThreadId}
+          place={place}
+          snoozedUntil={placement?.snoozedUntil ?? null}
+          pinned={placement?.pinnedAt != null}
+          onPlace={(event, until) => { placements.place(summary.threadId, event, until); }}
+        />
+      ))}
     </ul>
   );
-  const count = (place: InboxPlace) => placed.filter((row) => row.place === place).length;
   return (
     <nav aria-label={t("threads.list.title")} className="space-y-2">
       {placements.error === null ? null : <ErrorNotice error={placements.error} compact={true} />}
-      {rowsIn("woke", "active")}
-      <PlacedSection label={t("threads.list.placement.snoozed", { count: count("snoozed") })} count={count("snoozed")}>{rowsIn("snoozed")}</PlacedSection>
-      <PlacedSection label={t("threads.list.placement.settled", { count: count("settled") })} count={count("settled")}>{rowsIn("settled")}</PlacedSection>
+      {sections.pinned.length === 0 ? null : (
+        <section aria-label={t("threads.list.placement.pinned")} className="app-divider-bottom border-b pb-1">
+          {rows(sections.pinned)}
+        </section>
+      )}
+      {rows(sections.active)}
+      {SHELVES.map((shelf) => (
+        <Shelf key={shelf} shelf={shelf} threads={sections[shelf]} selectedThreadId={selectedThreadId}>
+          {rows}
+        </Shelf>
+      ))}
     </nav>
   );
 }
 
-/** Snoozed or settled Threads, out of the active list until opened here (F44). */
-function PlacedSection({ label, count, children }: { label: string; count: number; children: ReactNode }) {
-  if (count === 0) return null;
+/** T3 Code's shelves under the active list, each collapsed until opened. */
+const SHELVES = ["working", "snoozed", "settled"] as const satisfies readonly ThreadSection[];
+
+interface ShelfProps {
+  shelf: (typeof SHELVES)[number];
+  threads: readonly PlacedThread[];
+  selectedThreadId: string | null;
+  children: (threads: readonly PlacedThread[]) => ReactNode;
+}
+
+/**
+ * Working, Snoozed or Settled Threads, as T3 Code's shelves: collapsed by default, kept open
+ * or closed in this browser, and while collapsed still showing the Thread that is open.
+ */
+function Shelf({ shelf, threads, selectedThreadId, children }: ShelfProps) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useStoredOpen(`dmw.threads.shelf.${shelf}`, false);
+  if (threads.length === 0) return null;
+  const shown = open ? threads : threads.filter((thread) => thread.summary.threadId === selectedThreadId);
   return (
-    <details className="group/placed">
-      <summary className="app-text-muted cursor-pointer select-none px-2 py-1 text-xs font-semibold">{label}</summary>
-      {children}
-    </details>
+    <section>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => { setOpen(!open); }}
+        className="app-text-muted flex w-full items-center gap-1 rounded px-2 py-1 text-left text-xs font-semibold hover:underline"
+      >
+        {open ? <ChevronDownIcon className="h-3 w-3" aria-hidden="true" /> : <ChevronRightIcon className="h-3 w-3" aria-hidden="true" />}
+        {t(`threads.list.placement.${shelf}`, { count: threads.length })}
+      </button>
+      {shown.length === 0 ? null : children(shown)}
+    </section>
   );
 }
 

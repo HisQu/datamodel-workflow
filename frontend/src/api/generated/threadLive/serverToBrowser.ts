@@ -834,6 +834,10 @@ export type ProjectId2 = string;
  * Module C's own rule, so the web app offers what the server accepts.
  */
 export type CanSettleOrSnooze = boolean;
+/**
+ * When the Thread was started or forked; the Thread list's order counts it (F44).
+ */
+export type CreatedAt = string;
 export type Host2 = string;
 export type LastEntryAt = string;
 export type LastEntryNumber2 = number;
@@ -1927,6 +1931,7 @@ export interface ThreadListMessage {
  */
 export interface ThreadListing {
   can_settle_or_snooze: CanSettleOrSnooze;
+  created_at: CreatedAt;
   host: Host2;
   last_entry_at: LastEntryAt;
   last_entry_number: LastEntryNumber2;

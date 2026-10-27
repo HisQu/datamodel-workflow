@@ -12,6 +12,8 @@ import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import ProjectInbox from "./ProjectInbox";
 import ThreadRowMeta from "./ThreadRowMeta";
 import { threadsNeedingAttention, type AttentionGroup } from "./threadsNeedingAttention";
+import { threadSections } from "./threadSections";
+import { useThreadPlacements } from "../data/useThreadPlacements";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /**
@@ -44,11 +46,12 @@ function WhatNeedsYou({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
   const people = useMemberNames(projectId);
   const { state, reload } = useProjectThreads(projectId);
+  const placements = useThreadPlacements(projectId);
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
   if (state.value.length === 0) {
     return <NoThreadsYet />;
   }
-  const groups = threadsNeedingAttention(state.value);
+  const groups = threadsNeedingAttention(threadSections(state.value, placements.byThread, placements.now));
   if (groups.length === 0) {
     return <p className="app-text-muted text-sm">{t("threads.index.nothingNeedsYou")}</p>;
   }

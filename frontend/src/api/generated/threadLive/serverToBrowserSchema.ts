@@ -1686,6 +1686,12 @@ export const serverToBrowserSchema: object = {
           "title": "Can Settle Or Snooze",
           "type": "boolean"
         },
+        "created_at": {
+          "description": "When the Thread was started or forked; the Thread list's order counts it (F44).",
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
         "host": {"title": "Host", "type": "string"},
         "last_entry_at": {"format": "date-time", "title": "Last Entry At", "type": "string"},
         "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
@@ -1736,6 +1742,7 @@ export const serverToBrowserSchema: object = {
         "parent",
         "state",
         "host",
+        "created_at",
         "last_entry_number",
         "last_entry_at",
         "open_turn",

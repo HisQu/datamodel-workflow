@@ -5,6 +5,7 @@ import type { PersonPlacementEvent } from "../../../api/threads/placementsApi";
 import { formatWeekdayTime } from "../../../shared/formatting/dateTimes";
 import AppButton from "../../../ui/buttons/AppButton";
 import IconButton from "../../../ui/buttons/IconButton";
+import PinIcon from "../../../ui/icons/PinIcon";
 import Field from "../../../ui/forms/Field";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
@@ -13,44 +14,57 @@ import { snoozePresets, type InboxPlace } from "./inboxPlacement";
 interface ThreadRowActionsProps {
   title: string;
   place: InboxPlace;
+  /** Pinned by this person: the Pinned section holds it, unless it is snoozed or settled. */
+  pinned: boolean;
   /** From the list line, by module C's rule: neither working nor waiting for a person's input. */
   canSettleOrSnooze: boolean;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
 }
 
 const ICON_CLASS = "h-4 w-4";
+const BUTTON_CLASS = "h-7 w-7 p-1";
 
 /**
- * A listed Thread's own settle and snooze buttons (F44), as T3 Code's row actions: Settle or
- * Un-settle, and Snooze, which asks until when (T3 Code's choices or a time of one's own), or
+ * A listed Thread's own buttons (F44), as T3 Code's row actions: Pin or Unpin; Settle or
+ * Un-settle; and Snooze, which asks until when (T3 Code's choices or a time of one's own), or
  * Wake now. The choice is a dialog, so a narrow, scrolling sidebar never cuts it off. A
  * working Thread, or one waiting for input, offers neither Settle nor Snooze (Johannes,
- * 27 Oct; T3 Code); Un-settle and Wake stay.
+ * 27 Oct; T3 Code); Pin, Un-settle and Wake stay. Pinning a settled Thread un-settles it.
  */
-export default function ThreadRowActions({ title, place, canSettleOrSnooze, onPlace }: ThreadRowActionsProps) {
+export default function ThreadRowActions({ title, place, pinned, canSettleOrSnooze, onPlace }: ThreadRowActionsProps) {
   const { t } = useTranslation();
   const [choosing, setChoosing] = useState(false);
+  const pinLabel = t(pinned ? "threads.list.placement.unpin" : "threads.list.placement.pin");
+  const pin = (
+    <IconButton label={pinLabel} title={pinLabel} aria-pressed={pinned} onClick={() => { onPlace(pinned ? "unpin" : "pin"); }} className={BUTTON_CLASS}>
+      <PinIcon className={ICON_CLASS} filled={pinned} />
+    </IconButton>
+  );
 
   if (place === "settled") {
     return (
-      <IconButton label={t("threads.list.placement.unsettle")} title={t("threads.list.placement.unsettle")} onClick={() => { onPlace("unsettle"); }} className="h-7 w-7 p-1">
-        <ArrowUturnUpIcon className={ICON_CLASS} />
-      </IconButton>
+      <>
+        {pin}
+        <IconButton label={t("threads.list.placement.unsettle")} title={t("threads.list.placement.unsettle")} onClick={() => { onPlace("unsettle"); }} className={BUTTON_CLASS}>
+          <ArrowUturnUpIcon className={ICON_CLASS} />
+        </IconButton>
+      </>
     );
   }
   return (
     <>
+      {pin}
       {place === "snoozed" ? (
-        <IconButton label={t("threads.list.placement.wake")} title={t("threads.list.placement.wake")} onClick={() => { onPlace("wake"); }} className="h-7 w-7 p-1">
+        <IconButton label={t("threads.list.placement.wake")} title={t("threads.list.placement.wake")} onClick={() => { onPlace("wake"); }} className={BUTTON_CLASS}>
           <BellAlertIcon className={ICON_CLASS} />
         </IconButton>
-      ) : !canSettleOrSnooze ? null : (
-        <IconButton label={t("threads.list.placement.snoozeMenu", { title })} title={t("threads.list.placement.snooze")} onClick={() => { setChoosing(true); }} className="h-7 w-7 p-1">
+      ) : canSettleOrSnooze ? (
+        <IconButton label={t("threads.list.placement.snoozeMenu", { title })} title={t("threads.list.placement.snooze")} onClick={() => { setChoosing(true); }} className={BUTTON_CLASS}>
           <ClockIcon className={ICON_CLASS} />
         </IconButton>
-      )}
-{canSettleOrSnooze ? (
-              <IconButton label={t("threads.list.placement.settle")} title={t("threads.list.placement.settleTitle")} onClick={() => { onPlace("settle"); }} className="h-7 w-7 p-1">
+      ) : null}
+      {canSettleOrSnooze ? (
+        <IconButton label={t("threads.list.placement.settle")} title={t("threads.list.placement.settleTitle")} onClick={() => { onPlace("settle"); }} className={BUTTON_CLASS}>
           <ArchiveBoxArrowDownIcon className={ICON_CLASS} />
         </IconButton>
       ) : null}

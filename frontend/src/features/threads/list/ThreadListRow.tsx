@@ -22,6 +22,8 @@ interface ThreadListRowProps {
   place: InboxPlace;
   /** ISO 8601, while snoozed: when it wakes. */
   snoozedUntil: string | null;
+  /** Pinned by the viewer. */
+  pinned: boolean;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
 }
 
@@ -31,7 +33,7 @@ interface ThreadListRowProps {
  * Settle and snooze show over the row's corner on hover or focus (F44, as in T3 Code); a
  * woken Thread carries "Woke" until it is opened.
  */
-export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, onPlace }: ThreadListRowProps) {
+export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, onPlace }: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
@@ -78,6 +80,7 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
         <ThreadRowActions
           title={summary.title}
           place={place}
+          pinned={pinned}
           canSettleOrSnooze={summary.canSettleOrSnooze}
           onPlace={onPlace}
         />

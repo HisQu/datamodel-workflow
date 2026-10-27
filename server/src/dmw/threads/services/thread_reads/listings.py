@@ -43,6 +43,7 @@ def thread_listing(
         parent=str(record.parent) if record.parent is not None else None,
         state=record.state,
         host=str(record.host),
+        created_at=record.created_at,
         last_entry_number=record.last_entry_number,
         last_entry_at=record.last_entry_at,
         open_turn=(

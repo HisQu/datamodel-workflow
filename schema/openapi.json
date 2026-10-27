@@ -10565,7 +10565,7 @@
         "type": "object"
       },
       "PlacementEvent": {
-        "enum": ["settle", "unsettle", "snooze", "wake", "thread_asked"],
+        "enum": ["settle", "unsettle", "snooze", "wake", "pin", "unpin", "thread_woke"],
         "title": "PlacementEvent",
         "type": "string"
       },
@@ -16114,6 +16114,12 @@
             "title": "Can Settle Or Snooze",
             "type": "boolean"
           },
+          "created_at": {
+            "description": "When the Thread was started or forked; the Thread list's order counts it (F44).",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
           "host": {"title": "Host", "type": "string"},
           "last_entry_at": {"format": "date-time", "title": "Last Entry At", "type": "string"},
           "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
@@ -16163,6 +16169,7 @@
           "parent",
           "state",
           "host",
+          "created_at",
           "last_entry_number",
           "last_entry_at",
           "open_turn",
@@ -16177,6 +16184,20 @@
       "ThreadPlacementBody": {
         "additionalProperties": false,
         "properties": {
+          "pinned_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Pinned At"
+          },
+          "returned_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Returned At"
+          },
           "settled_at": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -16208,7 +16229,16 @@
             "title": "Woke At"
           }
         },
-        "required": ["thread_id", "state", "settled_at", "snoozed_at", "snoozed_until", "woke_at"],
+        "required": [
+          "thread_id",
+          "state",
+          "pinned_at",
+          "settled_at",
+          "snoozed_at",
+          "snoozed_until",
+          "woke_at",
+          "returned_at"
+        ],
         "title": "ThreadPlacementBody",
         "type": "object"
       },

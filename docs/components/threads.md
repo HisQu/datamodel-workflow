@@ -733,16 +733,22 @@ open, or differs, it is listed here.
 
 ## As built: settling and snoozing Threads (F44, 2026-10-27)
 
-As in T3 Code, a person can settle (archive) a Thread or snooze it until a chosen time; a
-snoozed Thread wakes with a "Woke" badge. The placement is the person's own: the Thread, its
-log and the other participants' lists don't change.
+As in T3 Code, a person can settle (archive) a Thread, snooze it until a chosen time, and pin
+it; a snoozed Thread wakes with a "Woke" badge. The placement is the person's own: the
+Thread, its log and the other participants' lists don't change.
 
 - **State machine.** `thread_placement` (`threads/domain/placements.py`): `active` →
   `settle` → `settled` → `unsettle` → `active`; `active`, `snoozed` or `woke` → `snooze` (a time
   after now) → `snoozed`; `snoozed` or `woke` → `wake` → `active`; `snoozed` or `woke` → `settle`
-  → `settled`; `snoozed` → `thread_asked` → `woke`. Other moves are `illegal_state_transition`;
-  a missing or past time is `invalid_value`. People send the first four; `thread_asked` only
-  comes from the log, and the route refuses it.
+  → `settled`; `snoozed` → `thread_woke` → `woke`; `pin` from any state → `active`, `unpin`
+  keeps the state (a settled Thread has no pin). Other moves are `illegal_state_transition`; a
+  missing or past time is `invalid_value`. People send all but `thread_woke`, which only comes
+  from the log; the route refuses it.
+- **Pins** (Johannes, 27 Oct: "pinnable in the sidebar like in t3 code"), as T3 Code: pinning
+  un-settles a Thread and ends its snooze, settling unpins it, snoozing keeps the pin, and
+  pinning again keeps the first pin time. Pinning is open at any time. Each return to the
+  active list (un-settle, wake, pin from Settled or Snoozed) sets `returned_at`, which the
+  active order counts.
 - **What can be settled or snoozed** (Johannes, 27 Oct: "Working threads are not
   snoozeable"; T3 Code's server refuses to snooze with a pending approval or user-input
   request, and to settle a running Thread or one with a pending question). A Thread with an
@@ -756,28 +762,43 @@ log and the other participants' lists don't change.
   yet approved there (`tool_consent_required`, not retriable), the turn ends failed and the
   step waits for a retry, so such a Thread can be snoozed (T3 Code would refuse a pending
   approval; DMW has none pending in the Thread).
-- **Early wake.** On each appended entry that asks a person for input (a person step
-  requested), module C wakes every person's snooze of that Thread that began before it
-  (`wakes_snoozes`). A conditional update per snooze, so a settle or wake written meanwhile
+- **Early wake** (Johannes, 27 Oct: "Yes to all 3"). On each appended entry, module C wakes
+  snoozes of that Thread begun before it (`snooze_wake_of`): a turn requested (work starting,
+  by a message to the agent, an automatic step, or the host's connector coming back to a due
+  step) wakes everyone's; a person step requested wakes only the people who may answer it,
+  as module A says (`PersonStepAudience`: for a change set review, those who curate one of
+  its items; otherwise those who may comment in the project). A turn's end wakes nothing: its
+  start already did. A conditional update per snooze, so a settle or wake written meanwhile
   stays. Recorded, not read from the list's status, so answering the Thread doesn't undo the
-  badge (Sol round 1, S2). A failed turn wakes nothing: no snooze begins while work runs, so
-  that case was an empty set and went (Johannes, 27 Oct).
+  badge; it stays until the person opens the Thread.
 - **Live notice.** Every placement write, a person's or an early wake, publishes
   `ThreadPlacementChanged` after it is stored. The live hub's project feed sends those people's
   sockets that follow the project `thread_placements_changed` (no payload beyond the project),
   in the project's order with the list lines, and the browser reads its placements again. It
   does so after each `thread_list` too, as a reconnect may have missed a notice. No reader
   depends on the order of the bus's handlers (Sol round 3, S5).
-- **Storage.** `threads_placements` holds one record per person and Thread while it is settled,
-  snoozed or woke, with `snoozed_at`, `snoozed_until` and `woke_at`; an active Thread has none.
-- **Routes.** `GET /projects/{p}/thread-placements` lists the caller's settled and snoozed
-  Threads; `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`. Both
-  need `read_project`.
+- **Storage.** `threads_placements` holds one record per person and Thread once they placed it,
+  with `pinned_at`, `settled_at`, `snoozed_at`, `snoozed_until`, `woke_at` and `returned_at`; a
+  record that ends active, unpinned and never returned is deleted again.
+- **Routes.** `GET /projects/{p}/thread-placements` lists the caller's placed Threads;
+  `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`. Both need
+  `read_project`. Each Thread list line also carries `created_at`, which the list's order
+  counts.
 - **Woke** in the web app (`features/threads/list/inboxPlacement.ts`): a `woke` placement, or a
   snooze whose time has come (that can't be undone). The list reads the placements again on
-  the live notice. Opening a woke Thread from the list wakes it, which ends the
-  badge. Snoozed and settled Threads sit in their own sections under the list; Snooze asks
-  until when in a dialog, and a relative choice counts from the click.
+  the live notice. Opening a woke Thread from the list wakes it, which ends the badge. Snooze
+  asks until when in a dialog, and a relative choice counts from the click.
+- **Sections and order** (`features/threads/list/threadSections.ts`, the one owner; read from
+  T3 Code's `Sidebar.logic` and `threadSort`). The sidebar has T3 Code's sections: Pinned (with
+  a divider), Active, then the shelves Working, Snoozed and Settled, each collapsed until opened
+  and remembered in the browser; a collapsed shelf still shows the Thread that is open. A
+  Thread is in the first that fits: snoozed, settled, pinned, working, else active (Woke among
+  them). Orders: Active by the latest of its start, its newest entry, its return and its wake;
+  Working by the later of its start and its newest entry; Pinned newest Thread first (T3 Code's
+  order for pins nobody dragged; DMW has no dragging); Snoozed by wake time, soonest first;
+  Settled by settle time, newest first. Live, Saved and Closed are statuses, not sections: they
+  show as the row's badge. The Threads page's "needs you" groups (Input, Failed, Working) read
+  the same sections and order, so snoozed and settled Threads stay out of them too.
 - **Snooze choices** follow T3 Code: in 1 hour, in 3 hours, this evening at 18:00 while that is
   over an hour away, tomorrow at 9:00, next Monday at 9:00 unless that is tomorrow, or a time of
   one's own.

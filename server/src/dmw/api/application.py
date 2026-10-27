@@ -48,6 +48,7 @@ from dmw.api.threads_ports import (
     AccountsLibraryPinPermission,
     AccountsMemoryPermissions,
     AccountsParticipantDirectory,
+    AccountsPersonStepAudience,
     AccountsReleasePermission,
     AccountsSessionTokens,
     AccountsToolUploadTokens,
@@ -198,6 +199,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 memory_permissions=AccountsMemoryPermissions(accounts),
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
                 change_set_curation=AccountsChangeSetCuration(accounts, content),
+                person_step_audience=AccountsPersonStepAudience(accounts, content),
                 # The release Workflow's built-in steps act through D, as A permits (K-12).
                 releases=KnowledgeDataReleases(data.knowledge),
                 release_permission=AccountsReleasePermission(accounts),
