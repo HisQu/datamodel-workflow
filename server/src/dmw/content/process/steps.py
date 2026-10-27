@@ -29,6 +29,7 @@ from dmw.content.process.definition_values import (
     KeyName,
     LocalName,
     VersionRefText,
+    is_unset,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
 from dmw.content.process.requirements import (
@@ -304,13 +305,37 @@ class ProposeChangeResponse(DefinitionModel):
     kind: Literal["propose_change"]
 
 
+class KeepMemoryResponse(DefinitionModel):
+    """The participant keeps the passages the step's inputs name as a memory, with a title,
+    an optional note and a scope, in the step's view (ADR-0031 D5, built provisionally,
+    awaiting acceptance). Module C creates it through its memories service; the part
+    `result` names the memory. A memory active at once ends the Workflow; a proposed one
+    waits for the review step after it."""
+
+    kind: Literal["keep_memory"]
+    origin: KeyName | None = Field(default=None, exclude_if=is_unset)
+    """The input that names where the memory is kept from: a Thread ID, with `/<step key>`
+    when it is kept from a step. `None`: no origin is recorded."""
+
+
+class ReviewMemoryResponse(DefinitionModel):
+    """A participant who may approve confirms or discards the proposed memory the input
+    `input` names (ADR-0031 D5, built provisionally): the part `choice` is `confirm` or
+    `discard`, applied through module C's memories service."""
+
+    kind: Literal["review_memory"]
+    input: KeyName
+
+
 type HumanResponse = Annotated[
     TextResponse
     | ChoiceResponse
     | ReviewOutputResponse
     | WorkspaceFileResponse
     | ReviewChangeSetResponse
-    | ProposeChangeResponse,
+    | ProposeChangeResponse
+    | KeepMemoryResponse
+    | ReviewMemoryResponse,
     Field(discriminator="kind"),
 ]
 
@@ -335,11 +360,20 @@ class HumanStepDefinition(DefinitionModel):
     @model_validator(mode="after")
     def _reviewed_input_is_declared(self) -> Self:
         response = self.response
-        if not isinstance(response, ReviewOutputResponse | ReviewChangeSetResponse):
+        named = (
+            response.origin
+            if isinstance(response, KeepMemoryResponse)
+            else response.input
+            if isinstance(
+                response, ReviewOutputResponse | ReviewChangeSetResponse | ReviewMemoryResponse
+            )
+            else None
+        )
+        if named is None:
             return self
-        slot = self.inputs.get(response.input)
+        slot = self.inputs.get(named)
         if slot is None:
-            message = f"{response.kind} reads input '{response.input}', which is not declared"
+            message = f"{response.kind} reads input '{named}', which is not declared"
             raise ValueError(message)
         if isinstance(response, ReviewChangeSetResponse) and tuple(slot.accepts) != (
             ValueKind.CHANGE_SET,
@@ -367,6 +401,11 @@ class HumanStepDefinition(DefinitionModel):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.WORKSPACE_FILE})
         elif isinstance(self.response, ProposeChangeResponse):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.CHANGE_SET})
+        elif isinstance(self.response, KeepMemoryResponse):
+            # SEAM(types-ontology): the memory's ID as text until ADR-0032 reserves `Memory`.
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.TEXT})
+        elif isinstance(self.response, ReviewMemoryResponse):
+            parts[OutputPartName.CHOICE.value] = frozenset({ValueKind.CHOICE})
         return MappingProxyType(parts)
 
 

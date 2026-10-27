@@ -34,6 +34,8 @@ from dmw.threads.frozen_scopes.service import SourceInputs
 from dmw.threads.knowledge_recording.service import KnowledgeHandoff
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.memories import MEMORY_REPLY_TOOLS, ThreadMemories, build_thread_memories
+from dmw.threads.memories.services.memory_threads import MemoryThreads
+from dmw.threads.memories.services.step_answers import MemoryStepAnswers
 from dmw.threads.persistence.storage import ThreadsStorage
 from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.preparation.selector_reads import SelectorReader
@@ -132,6 +134,8 @@ class ThreadsModule:
     batches: BatchRuns
     """One Workflow over many documents, one child Thread each (FR-WF-5)."""
     memories: ThreadMemories
+    memory_threads: MemoryThreads
+    """Each memory's own small Thread, for memories kept outside one (ADR-0031 D5)."""
     change_set_reviews: ChangeSetReviewAnswers
     """Curators' answers to review steps, also for the review routes (ADR-0026-D6)."""
     review_outcomes: ReviewOutcomes
@@ -384,6 +388,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         context,
         maximum_output_items=mcp.maximum_annotations_per_submission,
         reviews=change_set_reviews,
+        memory_answers=MemoryStepAnswers(memories.memories, storage),
     )
     batches = build_batch_runs(
         connection,
@@ -439,6 +444,13 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         knowledge_handoff=knowledge_handoff,
         batches=batches,
         memories=memories,
+        memory_threads=MemoryThreads(
+            content=content,
+            memories=memories.memories,
+            starts=starts,
+            hosting=hosting,
+            conversation=conversation,
+        ),
         change_set_reviews=change_set_reviews,
         review_outcomes=review_outcomes,
         source_updates=SourceUpdates(

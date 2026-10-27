@@ -79,6 +79,8 @@ def check_response(
             problems.append("The choice is none of the step's options.")
     if kind == REVIEW_CHANGE_SET_RESPONSE:
         problems.append("A change set review is answered with the curator's decision.")
+    if kind in {"keep_memory", "review_memory"} and result is not None:
+        problems.append("A memory step's result is the memory the server keeps or reviews.")
     if kind == "review_output":
         reviewed_input = request.reviewed_input()
         reviewed = reviewed_input.value if reviewed_input is not None else None

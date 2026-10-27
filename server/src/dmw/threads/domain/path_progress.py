@@ -154,6 +154,19 @@ class WorkflowProgress:
         if key in self.steps:
             self.event(key, StepProgressEvent.OUTPUT_RECORDED)
 
+    def completes_here(self, key: str) -> None:
+        """An answer settled the step and finished the run: every later step is skipped,
+        so the Workflow completes (ADR-0031 D5: a memory kept at once needs no review)."""
+        if key not in self.steps:
+            return
+        self.event(key, StepProgressEvent.OUTPUT_RECORDED)
+        for later in self.outline.steps_after(key) if self.outline is not None else ():
+            if self.steps[later.key].state is StepProgressState.NOT_DUE:
+                self.event(later.key, StepProgressEvent.BECAME_DUE)
+            allowed = STEP_PROGRESS_STATE_MACHINE.allowed_events(self.steps[later.key].state)
+            if StepProgressEvent.SKIP in allowed:
+                self.event(later.key, StepProgressEvent.SKIP)
+
     def sent_back(self, key: str, to: str | None) -> None:
         """A curator sent the change set back (ADR-0026-D2, Q6): the review step waits again,
         and `to`, the step that produced the change set, is due on request, with every step

@@ -8,14 +8,19 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import (
     AgentMemoryPolicy,
     CleanupReport,
+    KeepMemoryAnswer,
+    MemoryDraft,
     MemoryEvent,
     MemoryReading,
     MemoryScope,
     MemoryState,
     OriginKind,
+    PassageAnswer,
+    SourceDraft,
 )
 
 
@@ -39,6 +44,44 @@ class KeepMemoryBody(_Body):
     title: Annotated[str, Field(min_length=1, max_length=120)]
     note: Annotated[str | None, Field(max_length=1000)] = None
     sources: Annotated[list[MemorySourceRequestBody], Field(min_length=1, max_length=5)]
+
+    def draft(self) -> MemoryDraft:
+        return MemoryDraft(
+            scope=self.scope, title=self.title, note=self.note, sources=self._sources()
+        )
+
+    def answer(self) -> KeepMemoryAnswer:
+        """As the answer to a "Keep a memory" step."""
+        return KeepMemoryAnswer(
+            scope="project" if self.scope is MemoryScope.PROJECT else "personal",
+            title=self.title,
+            note=self.note,
+            passages=tuple(
+                PassageAnswer(
+                    entry=ThreadEntryRef.parse(source.entry),
+                    quote=source.quote,
+                    occurrence=source.occurrence,
+                )
+                for source in self.sources
+            ),
+        )
+
+    def _sources(self) -> tuple[SourceDraft, ...]:
+        return tuple(
+            SourceDraft(
+                entry=ThreadEntryRef.parse(source.entry),
+                quote=source.quote,
+                occurrence=source.occurrence,
+            )
+            for source in self.sources
+        )
+
+
+class EditMemoryBody(_Body):
+    """New wording for a memory, from its Thread or the Workflow view that uses it."""
+
+    title: Annotated[str, Field(min_length=1, max_length=120)]
+    note: Annotated[str | None, Field(max_length=1000)] = None
 
 
 class MemoryAction(StrEnum):
@@ -79,6 +122,11 @@ class MemoryOriginBody(_Body):
     turn_id: str | None
 
 
+class MemoryAttachmentBody(_Body):
+    thread_id: str
+    step_key: str | None
+
+
 class MemoryBody(_Body):
     memory_id: str
     project_id: str
@@ -98,6 +146,14 @@ class MemoryBody(_Body):
     stale_since: datetime | None
     retired_at: datetime | None
     sources: list[MemorySourceBody]
+    kept_in: str | None = Field(
+        description='The memory\'s own small Thread, a run of "Keep a memory" (ADR-0031 '
+        "D5); none for memories kept before it existed."
+    )
+    attached_to: MemoryAttachmentBody | None = Field(
+        description="Where it was kept from: a Thread, and its step if one. List a Thread's "
+        "memories with `?attached_to=<thread id>`."
+    )
     may_change: bool
     """The caller may edit, keep, retire, restore and delete it: its owner, or for a project
     memory a role the project's rule `memory_edit_roles` names."""
@@ -140,6 +196,15 @@ class MemoryBody(_Body):
                 )
                 for source, stored in zip(reading.sources, memory.sources, strict=True)
             ],
+            kept_in=str(memory.kept_in) if memory.kept_in is not None else None,
+            attached_to=(
+                MemoryAttachmentBody(
+                    thread_id=str(memory.attached_to.thread_id),
+                    step_key=memory.attached_to.step_key,
+                )
+                if memory.attached_to is not None
+                else None
+            ),
             may_change=may_change,
             may_confirm=may_confirm,
         )

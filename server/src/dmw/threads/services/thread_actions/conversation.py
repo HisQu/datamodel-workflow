@@ -37,6 +37,10 @@ from dmw.threads.services.thread_actions.human_responses import (
     check_response,
     workspace_file_result,
 )
+from dmw.threads.services.thread_actions.memory_answers import (
+    KEEP_MEMORY_RESPONSE,
+    REVIEW_MEMORY_RESPONSE,
+)
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
@@ -64,6 +68,10 @@ if TYPE_CHECKING:
         ChangeSetReviewAnswers,
         ReviewAnswer,
     )
+    from dmw.threads.services.thread_actions.memory_answers import (
+        KeepMemoryAnswer,
+        MemoryAnswering,
+    )
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 MESSAGE_KEY_PREFIX: Final = "message:"
@@ -73,7 +81,7 @@ HUMAN_INPUT_KEY_PREFIX: Final = "human-input:"
 
 @final
 class Conversation:
-    __slots__ = ("_context", "_maximum_output_items", "_reviews")
+    __slots__ = ("_context", "_maximum_output_items", "_memory_answers", "_reviews")
 
     def __init__(
         self,
@@ -81,10 +89,12 @@ class Conversation:
         *,
         maximum_output_items: int,
         reviews: ChangeSetReviewAnswers,
+        memory_answers: MemoryAnswering,
     ) -> None:
         self._context = context
         self._maximum_output_items = maximum_output_items
         self._reviews = reviews
+        self._memory_answers = memory_answers
 
     async def append_message(
         self,
@@ -284,8 +294,10 @@ class Conversation:
         actor: UserId,
         workspace_file: str | None = None,
         review: ReviewAnswer | None = None,
+        memory: KeepMemoryAnswer | None = None,
     ) -> ThreadEntry:
-        """`review` answers a `review_change_set` step, with module B's decision rules."""
+        """`review` answers a `review_change_set` step, with module B's decision rules;
+        `memory` a `keep_memory` step, through the memories service (ADR-0031 D5)."""
         context = self._context
         key = f"{HUMAN_INPUT_KEY_PREFIX}{client_key}"
         if review is not None:
@@ -335,18 +347,12 @@ class Conversation:
                 details={"field": "workspace_file"},
             )
         check_response(request.payload, comment=comment, choice=choice, result=result)
-        if request.payload.response.get("kind") == PROPOSE_CHANGE_RESPONSE:
-            thread = loaded.thread
-            result = await proposed_change_set(
-                context.content, thread.thread_id, thread.project_id, actor, result
-            )
-        elif result is not None:
-            result = await check_human_output(
-                context.content, result, maximum_items=self._maximum_output_items
-            )
         for text in (comment, choice):
             if text is not None:
                 context.screening.reject_secrets(text, field="answer")
+        result, ends_workflow = await self._answer_result(
+            loaded, request.payload, result=result, choice=choice, memory=memory, actor=actor
+        )
         appended = await context.log.append(
             loaded.thread,
             EntryDraft(
@@ -357,6 +363,7 @@ class Conversation:
                     comment=comment,
                     choice=choice,
                     result=result,
+                    ends_workflow=ends_workflow,
                 ),
                 idempotency_key=key,
                 search_text=comment,
@@ -365,6 +372,45 @@ class Conversation:
         )
         await context.runner.advance(thread_id)
         return appended.entry
+
+    async def _answer_result(  # noqa: PLR0913 - keyword-only parts of one answer
+        self,
+        loaded: LoadedThread,
+        request: HumanStepRequestedPayload,
+        *,
+        result: StructuredOutput | None,
+        choice: str | None,
+        memory: KeepMemoryAnswer | None,
+        actor: UserId,
+    ) -> tuple[StructuredOutput | None, bool]:
+        """The answer's `result` as recorded, and whether it ends the Workflow. A memory
+        step writes through the memories service; a `propose_change` step names the
+        person's change set (ADR-0031 D2, D5)."""
+        kind = request.response.get("kind")
+        if memory is not None and kind != KEEP_MEMORY_RESPONSE:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "Only a keep memory step is answered with a memory.",
+                details={"field": "memory"},
+            )
+        context = self._context
+        thread = loaded.thread
+        if kind == KEEP_MEMORY_RESPONSE:
+            kept = await self._memory_answers.keep(loaded, request, memory, actor)
+            return kept.result, kept.ends_workflow
+        if kind == REVIEW_MEMORY_RESPONSE:
+            await self._memory_answers.review(loaded, request, choice, actor)
+            return result, False
+        if kind == PROPOSE_CHANGE_RESPONSE:
+            proposed = await proposed_change_set(
+                context.content, thread.thread_id, thread.project_id, actor, result
+            )
+            return proposed, False
+        if result is not None:
+            result = await check_human_output(
+                context.content, result, maximum_items=self._maximum_output_items
+            )
+        return result, False
 
     async def _check_mentioned_entry(
         self, reference: ThreadEntryRef, project_id: ProjectId

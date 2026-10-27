@@ -21,7 +21,7 @@ from dmw.api.mcp.tools.memories import (
     SearchMemoriesInput,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, TurnId, UserId
+from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import (
     AgentMemoryPolicy,
@@ -156,9 +156,9 @@ async def test_agent_saves_follow_the_project_policy_and_the_hosts_own(world: Wo
     del permissions.rights_of[world.host]
     await memories.set_policy(world.project_id, AgentMemoryPolicy.KEEP, world.host)
     assert (await _save(world, entry, MemoryScope.PROJECT)).state is MemoryState.ACTIVE
-    permissions.personal_policies[world.host] = AgentMemoryPolicy.CONFIRM
+    permissions.personal_policies[world.host] = "confirm"
     assert (await _save(world, entry, MemoryScope.PERSONAL)).state is MemoryState.PROPOSED
-    permissions.personal_policies[world.host] = AgentMemoryPolicy.OFF
+    permissions.personal_policies[world.host] = "off"
     with pytest.raises(DmwError) as off:
         await _save(world, entry, MemoryScope.PERSONAL)
     assert off.value.code is ErrorCode.PERMISSION_DENIED
@@ -308,13 +308,20 @@ class _Turn:
 
 
 @dataclass(frozen=True)
+class _Request:
+    step_key: str | None
+
+
+@dataclass(frozen=True)
 class _Active:
     turn: _Turn
+    request: _Request
 
 
 @dataclass(frozen=True)
 class _Thread:
     project_id: ProjectId
+    thread_id: ThreadId
 
 
 @dataclass(frozen=True)
@@ -322,13 +329,13 @@ class _Loaded:
     thread: _Thread
 
 
-def _tool_context(world: World) -> ToolContext:
-    """Only what the memory tools read: the project, the turn and the host."""
+def _tool_context(world: World, thread_id: ThreadId) -> ToolContext:
+    """Only what the memory tools read: the project, the Thread, the turn and the host."""
     return ToolContext(
         content=world.content,
         threads=world.threads,
-        loaded=cast("LoadedThread", _Loaded(_Thread(world.project_id))),
-        active=cast("ActiveTurn", _Active(_Turn(TurnId.generate()))),
+        loaded=cast("LoadedThread", _Loaded(_Thread(world.project_id, thread_id))),
+        active=cast("ActiveTurn", _Active(_Turn(TurnId.generate()), _Request(step_key=None))),
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
         pins=FakePins(),
         settings=world.threads.settings.mcp_endpoint,
@@ -337,7 +344,7 @@ def _tool_context(world: World) -> ToolContext:
 
 async def test_the_mcp_tools_save_search_and_read_a_memory(world: World) -> None:
     entry = await _passage(world, await _thread(world))
-    context = _tool_context(world)
+    context = _tool_context(world, entry.thread_id)
     saved = await SaveMemory().run(
         context,
         SaveMemoryInput.model_validate(

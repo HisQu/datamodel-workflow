@@ -31,7 +31,6 @@ from dmw.kernel.ids import (
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import (
-    AgentMemoryPolicy,
     AgentRoute,
     AnsweringPolicy,
     AuthenticatedConnectorIdentity,
@@ -39,6 +38,7 @@ from dmw.threads import (
     CloseCode,
     IssuedSessionToken,
     MemoryRights,
+    PersonalMemoryPolicyName,
     ReceivedFrame,
     SocketClosed,
     TextFrame,
@@ -194,13 +194,13 @@ class FakeMemoryPermissions:
     """Module A's memory answers: every right and `keep` unless a test sets a user's."""
 
     rights_of: dict[UserId, MemoryRights] = field(default_factory=dict)
-    personal_policies: dict[UserId, AgentMemoryPolicy] = field(default_factory=dict)
+    personal_policies: dict[UserId, PersonalMemoryPolicyName] = field(default_factory=dict)
 
     async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights:  # noqa: ARG002 - one answer for every project
         return self.rights_of.get(user, ALL_MEMORY_RIGHTS)
 
-    async def personal_policy(self, user: UserId) -> AgentMemoryPolicy:
-        return self.personal_policies.get(user, AgentMemoryPolicy.KEEP)
+    async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
+        return self.personal_policies.get(user, "keep")
 
 
 class FakeParticipants:

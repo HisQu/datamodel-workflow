@@ -17,6 +17,7 @@ from dmw.threads.memories.domain.index import MEMORY_REPLY_TOOLS
 from dmw.threads.memories.domain.memory import (
     AgentMemoryPolicy,
     Memory,
+    MemoryAttachment,
     MemoryScope,
     MemorySource,
     OriginKind,
@@ -28,9 +29,8 @@ from dmw.threads.memories.services.memories import (
     Memories,
     MemoryDraft,
     MemoryReading,
-    may_change,
-    may_confirm,
 )
+from dmw.threads.memories.services.memory_rules import may_change, may_confirm
 from dmw.threads.memories.services.sources import MemorySources, ResolvedSource, SourceDraft
 
 if TYPE_CHECKING:
@@ -86,6 +86,7 @@ __all__ = [
     "CleanupReport",
     "Memories",
     "Memory",
+    "MemoryAttachment",
     "MemoryCleanup",
     "MemoryDraft",
     "MemoryEvent",
