@@ -376,6 +376,10 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             ),
         ),
     )
+    placements = ThreadPlacements(context)
+    # Before the live hub: the browser reads its placements on the entry's live update, so an
+    # early wake must be written by then (the bus awaits handlers in this order).
+    events.subscribe(ThreadEntryAppended, placements.on_entry_appended)
     events.subscribe(ThreadEntryAppended, live.on_entry_appended)
     events.subscribe(ThreadStateChanged, live.on_state_changed)
     events.subscribe(ThreadListingChanged, live.on_listing_changed)
@@ -401,8 +405,6 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         ThreadEntryAppended,
         ContentAnnotationProposals(context, grouping=batches.chunks).on_entry_appended,
     )
-    placements = ThreadPlacements(context)
-    events.subscribe(ThreadEntryAppended, placements.on_entry_appended)
     review_outcomes = ReviewOutcomes(context)
     events.subscribe(ChangeSetOutcomeRecorded, review_outcomes.on_outcome_recorded)
     events.subscribe(ThreadEntryAppended, batches.scheduler.on_entry_appended)
