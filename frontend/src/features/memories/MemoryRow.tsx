@@ -7,6 +7,7 @@ import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import { memoryActions, passagePreview } from "./memoryActions";
+import { notifyMemoriesChanged } from "./memoryEvents";
 import MemoryWording from "./steps/MemoryWording";
 
 /**
@@ -21,12 +22,14 @@ export default function MemoryRow({ projectId, memory, onChanged }: { projectId:
     submit(async () => {
       await changeMemory(projectId, memory.memoryId, action);
       onChanged();
+      notifyMemoriesChanged();
     });
   };
   const remove = () => {
     submit(async () => {
       await deleteMemory(projectId, memory.memoryId);
       onChanged();
+      notifyMemoriesChanged();
     });
   };
   const lastUsed = memory.lastUsedAt === null ? t("memories.neverUsed") : t("memories.lastUsed", { at: formatDateTime(memory.lastUsedAt, i18n.language) });

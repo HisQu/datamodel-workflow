@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { editMemory, type Memory } from "../../../api/threads/memoriesApi";
+import { notifyMemoriesChanged } from "../memoryEvents";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
@@ -42,6 +43,7 @@ export default function MemoryWording({ projectId, memory, onChanged }: { projec
       await editMemory(projectId, memory.memoryId, { title: title.trim(), note: note.trim() === "" ? null : note.trim() });
       setEditing(false);
       onChanged();
+      notifyMemoriesChanged();
     });
   };
   return (

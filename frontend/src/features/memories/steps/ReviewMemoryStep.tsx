@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { readMemory } from "../../../api/threads/memoriesApi";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
@@ -12,7 +12,7 @@ import { FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { reviewedMemoryOf } from "../../threads/entries/humanStepResponse";
 import { parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import PassageList from "../keep/PassageList";
-import { notifyMemoriesChanged } from "../memoryEvents";
+import { notifyMemoriesChanged, onMemoriesChanged } from "../memoryEvents";
 import MemoryWording from "./MemoryWording";
 
 interface ReviewMemoryStepProps {
@@ -35,6 +35,8 @@ export default function ReviewMemoryStep({ threadId, projectId, entry, payload }
   const memoryId = reviewedMemoryOf(payload);
   const load = useCallback((signal: AbortSignal) => (memoryId === null ? Promise.resolve(null) : readMemory(projectId, memoryId, signal)), [projectId, memoryId]);
   const { state, reload, refresh } = useLoad(load);
+  // An edit of this memory elsewhere (its Thread's list, the other pane) shows here before a decision.
+  useEffect(() => onMemoriesChanged(refresh), [refresh]);
   const { state: answer, submit } = useSubmission();
   if (memoryId === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("memories.step.noMemory")}</p>;
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />;
