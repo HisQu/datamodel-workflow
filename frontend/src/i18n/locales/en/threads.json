@@ -461,9 +461,9 @@
       "subject": "subject"
     },
     "earlier": {
-      "branch": "Branch from a step…",
+      "branch": "Fork from a step…",
       "continue": "Continue",
-      "hint": "Start fresh below, or continue one of these, or branch from one of its steps. A branch is a new Thread; the earlier run stays as it is.",
+      "hint": "Start fresh below, or continue one of these, or fork from one of its steps. A fork is a new Thread; the earlier run stays as it is.",
       "open": "Open",
       "title": "Earlier runs on this document",
       "workflow": "Workflow"
@@ -471,8 +471,8 @@
     "fork": {
       "atEntry": "Entry #{{entry}}, as it is",
       "beforeStep": "Before “{{step}}” (entry #{{entry}})",
-      "point": "Branch from",
-      "pointHint": "Branching before a step keeps everything before that step's newest attempt and runs the step again in the branch."
+      "point": "Fork from",
+      "pointHint": "Forking before a step keeps everything before that step's newest attempt and runs the step again in the fork."
     },
     "invalidBody": "This address doesn't say what to start. Start again from the document, the Workflow or the Threads list.",
     "invalidTitle": "Nothing to prepare",
@@ -511,7 +511,7 @@
       "author": "Make a new item",
       "batch": "Run on many documents",
       "edit": "Work on an item",
-      "fork": "Branch this Thread",
+      "fork": "Fork this Thread",
       "import": "Import documents",
       "memory": "Keep as memory",
       "run": "Start work"

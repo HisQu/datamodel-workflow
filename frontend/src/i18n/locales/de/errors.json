@@ -138,8 +138,8 @@
       "title": "Anmeldung fehlgeschlagen"
     },
     "invalid_fork_point": {
-      "message": "Eine Abzweigung kann nicht mitten in einem laufenden Zug beginnen. Zweigen Sie bei einer Nachricht oder einem fertigen Ergebnis ab.",
-      "title": "Hier kann nicht abgezweigt werden"
+      "message": "Ein Fork kann nicht mitten in einem laufenden Zug beginnen. Forken Sie bei einer Nachricht oder einem fertigen Ergebnis.",
+      "title": "Hier kann nicht geforkt werden"
     },
     "invalid_identifier": {
       "message": "Der Link oder die Eingabe enthält eine ID in einer Form, die DMW nicht verwendet. Prüfen Sie sie und versuchen Sie es erneut.",

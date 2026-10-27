@@ -20,8 +20,8 @@
     "cancelTurn": "Abbrechen",
     "cancelling": "Wird abgebrochen …",
     "cannotWrite": {
-      "closed": "Dieser Thread ist geschlossen. Zweigen Sie ihn ab, um weiterzumachen.",
-      "savedNotHost": "Dieser Thread ist gespeichert: Der Host ist offline, also kann nur er schreiben. Zweigen Sie ihn ab, um selbst weiterzumachen."
+      "closed": "Dieser Thread ist geschlossen. Forken Sie ihn, um weiterzumachen.",
+      "savedNotHost": "Dieser Thread ist gespeichert: Der Host ist offline, also kann nur er schreiben. Forken Sie ihn, um selbst weiterzumachen."
     },
     "label": "Nachricht",
     "outlook": {
@@ -85,7 +85,7 @@
     "failed": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Nichts wird von selbst wiederholt.",
     "failedAgent": "Dieser Versuch ist fehlgeschlagen; das Problem steht oben im Verlauf. Ein Aufruf, der den Anbieter erreicht haben kann, wird nie von selbst wiederholt. Prüfen Sie also den Verlauf, bevor Sie es erneut versuchen.",
     "goLiveToRun": "Schalten Sie den Thread auf Ihrem Connector live, um seine Schritte auszuführen.",
-    "hostRuns": "Nur der Host führt die Schritte dieses Threads aus. Verzweige ihn, um sie selbst auszuführen.",
+    "hostRuns": "Nur der Host führt die Schritte dieses Threads aus. Forken Sie ihn, um sie selbst auszuführen.",
     "inputs": {
       "changed": "Für diesen Lauf geändert",
       "optional": "optional",
@@ -133,14 +133,14 @@
   "entry": {
     "agent": "Agent",
     "copyReference": "Referenz {{reference}} kopieren",
-    "forkHere": "Bei Eintrag #{{number}} abzweigen",
+    "forkHere": "Bei Eintrag #{{number}} forken",
     "system": "DMW"
   },
   "events": {
-    "acceptForkOffer": "Hier abzweigen",
+    "acceptForkOffer": "Hier forken",
     "continuesWith": "Weiter mit Schritt {{step}}.",
-    "forkOffered": "Abzweigung bei #{{entry}} an {{user}} angeboten.",
-    "forkedBy": "Abgezweigt von {{user}} aus",
+    "forkOffered": "Fork bei #{{entry}} an {{user}} angeboten.",
+    "forkedBy": "Von {{user}} geforkt aus",
     "free": "Kein Workflow.",
     "fromOffer": "wie in #{{entry}} angeboten",
     "hostChanged": "Host-Rolle von {{from}} an {{to}} übergeben.",
@@ -183,37 +183,37 @@
     }
   },
   "fork": {
-    "atLatest": "Abzweigen",
+    "atLatest": "Forken",
     "atThisEntry": "Wie bei diesem Eintrag",
     "corpusVersion": "Korpusversion",
-    "corpusVersionDetail": "Mit einer anderen Version arbeitet die Abzweigung mit dem Dokument, wie es dort ist, und ihre Schritte beginnen wieder beim ersten. Der Verlauf bis hier bleibt.",
-    "defaultTitle": "{{title}} (abgezweigt bei #{{entry}})",
-    "explanation": "Die Abzweigung teilt den Verlauf bis zu diesem Eintrag. Sie hosten sie; sie ist gespeichert, bis Sie sie live schalten. Nichts läuft von selbst, und das Original bleibt unberührt.",
+    "corpusVersionDetail": "Mit einer anderen Version arbeitet der Fork mit dem Dokument, wie es dort ist, und seine Schritte beginnen wieder beim ersten. Der Verlauf bis hier bleibt.",
+    "defaultTitle": "{{title}} (Fork bei #{{entry}})",
+    "explanation": "Kopiert den Verlauf bis hier. Sie hosten die Kopie; das Original bleibt, wie es ist.",
     "loadingPoint": "Die Versionen bei diesem Eintrag werden gelesen …",
-    "onNewest": "Die Abzweigung mit der neuesten Inhaltsversion und der neuesten Version dieses Workflows ausführen",
-    "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten in der Abzweigung; dieser Thread bleibt, wie er ist. Schritte vor dem ersten geänderten behalten ihre Ergebnisse, und die Abzweigung macht dort weiter.",
+    "onNewest": "Den Fork mit der neuesten Inhaltsversion und der neuesten Version dieses Workflows ausführen",
+    "onNewestDetail": "Übernommene Änderungen an Schritten, Prompts und Labels gelten im Fork. Schritte vor dem ersten geänderten behalten ihre Ergebnisse, und der Fork macht dort weiter.",
     "preview": {
       "continues": "läuft ab hier",
       "failed": "fehlgeschlagen; Sie können ihn erneut ausführen",
       "kept": "behält sein Ergebnis",
       "later": "läuft danach",
-      "loading": "Es wird ermittelt, was die Abzweigung behält …",
+      "loading": "Es wird ermittelt, was der Fork behält …",
       "olderVersion": "Erstellt mit einer älteren Version von",
-      "title": "Was die Abzweigung behält",
+      "title": "Was der Fork behält",
       "unnamedStep": "Ein Schritt",
       "waiting": "wartet wie zuvor auf seine Antwort"
     },
-    "submit": "Abzweigen",
-    "title": "Bei Eintrag #{{entry}} abzweigen"
+    "submit": "Forken",
+    "title": "Bei Eintrag #{{entry}} forken"
   },
   "handOff": {
     "copyLink": "Link kopieren",
-    "forkOfferedBody": "Das Angebot steht im Thread; die Person kann dort mit einem Schritt abzweigen.",
-    "forkOfferedTitle": "Abzweigung angeboten",
+    "forkOfferedBody": "Das Angebot steht im Thread; die Person kann dort mit einem Schritt forken.",
+    "forkOfferedTitle": "Fork angeboten",
     "kinds": {
       "fork": {
         "description": "Die Person bekommt ab hier eine eigene Kopie, die sie hostet. Dieser Thread bleibt Ihrer.",
-        "title": "Abzweigung bei #{{entry}} anbieten"
+        "title": "Fork bei #{{entry}} anbieten"
       },
       "hostRole": {
         "description": "Die Person nimmt mit ihrem eigenen Connector an; der Agent läuft dann auf ihrem PC. Der Thread bleibt ein Thread.",
@@ -237,10 +237,10 @@
     "withdraw": "Zurückziehen"
   },
   "header": {
-    "forkOf": "Abgezweigt aus",
+    "forkOf": "Fork von",
     "forkOfEntry": "dem ursprünglichen Thread, bei #{{number}}",
-    "forks_one": "{{count}} Abzweigung:",
-    "forks_other": "{{count}} Abzweigungen:",
+    "forks_one": "{{count}} Fork:",
+    "forks_other": "{{count}} Forks:",
     "hosting": {
       "others": {
         "detached": "Gehostet von {{host}}",
@@ -406,7 +406,7 @@
     },
     "filterLabel": "Threads zeigen",
     "filters": {"all": "Alle", "mine": "Meine", "shared": "Geteilte"},
-    "fork": "Abzweigung",
+    "fork": "Fork",
     "title": "Threads",
     "unread": "Neue Einträge"
   },
@@ -472,9 +472,9 @@
       "subject": "Gegenstand"
     },
     "earlier": {
-      "branch": "Von einem Schritt verzweigen…",
+      "branch": "Von einem Schritt aus forken…",
       "continue": "Fortsetzen",
-      "hint": "Starten Sie unten neu, setzen Sie einen davon fort, oder verzweigen Sie von einem seiner Schritte. Eine Verzweigung ist ein neuer Thread; der frühere Lauf bleibt, wie er ist.",
+      "hint": "Starten Sie unten neu, setzen Sie einen davon fort, oder forken Sie ab einem seiner Schritte. Ein Fork ist ein neuer Thread; der frühere Lauf bleibt, wie er ist.",
       "open": "Öffnen",
       "title": "Frühere Läufe auf diesem Dokument",
       "workflow": "Workflow"
@@ -482,8 +482,8 @@
     "fork": {
       "atEntry": "Eintrag #{{entry}}, wie er ist",
       "beforeStep": "Vor „{{step}}“ (Eintrag #{{entry}})",
-      "point": "Verzweigen ab",
-      "pointHint": "Eine Verzweigung vor einem Schritt behält alles vor dem neuesten Versuch dieses Schritts und führt den Schritt in der Verzweigung erneut aus."
+      "point": "Forken ab",
+      "pointHint": "Ein Fork vor einem Schritt behält alles vor dem neuesten Versuch dieses Schritts und führt den Schritt im Fork erneut aus."
     },
     "invalidBody": "Diese Adresse sagt nicht, was gestartet werden soll. Starten Sie erneut vom Dokument, vom Workflow oder von der Thread-Liste aus.",
     "invalidTitle": "Nichts vorzubereiten",
@@ -522,7 +522,7 @@
       "author": "Neues Element erstellen",
       "batch": "Auf vielen Dokumenten ausführen",
       "edit": "An einem Element arbeiten",
-      "fork": "Diesen Thread verzweigen",
+      "fork": "Diesen Thread forken",
       "import": "Dokumente importieren",
       "memory": "Als Erinnerung behalten",
       "run": "Arbeit starten"
@@ -550,7 +550,7 @@
     "titleMatch": "Titel"
   },
   "status": {
-    "closed": {"explanation": "Nur lesbar. Abzweigen geht weiterhin.", "label": "Geschlossen"},
+    "closed": {"explanation": "Nur lesbar. Forken geht weiterhin.", "label": "Geschlossen"},
     "failed": {
       "explanation": "Der letzte Zug oder ein Schritt ist fehlgeschlagen. Öffnen Sie den Thread, um zu sehen, warum.",
       "label": "Fehlgeschlagen"
@@ -561,7 +561,7 @@
       "label": "Live"
     },
     "saved": {
-      "explanation": "Gerade führt kein Connector diesen Thread aus. Nur der Host kann schreiben; andere können ihn abzweigen.",
+      "explanation": "Gerade führt kein Connector diesen Thread aus. Nur der Host kann schreiben; andere können ihn forken.",
       "label": "Gespeichert"
     },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
