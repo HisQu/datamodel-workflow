@@ -129,7 +129,7 @@
     "prototype": "Prototyp",
     "render": "Erzeugen…",
     "rendered": "Erzeugt {{when}}: {{title}}",
-    "sparse": "Die Seite kann dünn ausfallen. Der Betrachter erwartet die Faktoid-Struktur von FCO, die Ergebnisse des RG sind aber in DMWs Form lokaler Entitäten erfasst (K-9); ein Adapter von dieser Form zu FCO ist ein späterer Schritt.",
+    "sparse": "Warum diese Seite dünn aussehen kann: Die RG-Ergebnisse sind in DMWs Form lokaler Entitäten (K-9) erfasst, der Betrachter liest FCO-Faktoide. Der Faktoid-Adapter ist noch nicht gebaut; eine dünne Seite heißt also nicht, dass Daten fehlen.",
     "title": "Regesten zu {{version}}"
   },
   "relationProperty": "Relation: {{name}}",

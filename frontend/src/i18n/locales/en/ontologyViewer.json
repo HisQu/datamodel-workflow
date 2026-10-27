@@ -129,7 +129,7 @@
     "prototype": "Prototype",
     "render": "Render…",
     "rendered": "Rendered {{when}}: {{title}}",
-    "sparse": "The page may be sparse. The viewer expects the factoid structure of FCO, but RG's results are recorded in DMW's local-entity form (K-9); an adapter from that form to FCO is a later step.",
+    "sparse": "Why this page may look thin: RG results use DMW's local-entity form (K-9), and the viewer reads FCO factoids. The factoid adapter is not built yet, so a thin page does not mean data is missing.",
     "title": "Regests at {{version}}"
   },
   "relationProperty": "Relation: {{name}}",
