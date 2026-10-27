@@ -31,6 +31,7 @@ from dmw.content.process.declarations.fitting import (
     default_of,
     filled,
     is_context_input,
+    lineages_of,
     picked_reference,
     takes_one_item,
     value_fits,
@@ -51,7 +52,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.content.process.datatypes.type_model import TypeModel
+    from dmw.content.process.datatypes.type_model import TypeLineage, TypeModel
     from dmw.content.process.datatypes.type_refs import GivenType
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.declarations.step_declarations import StepDeclarations
@@ -108,6 +109,8 @@ class PlannedInput:
     takes_item: bool = False
     """It takes a value and one item version: a version reference picked from the library
     fills it, and the run reads the item it names (F38, `picked_reference`)."""
+    lineages: tuple[TypeLineage, ...] = ()
+    """Each accepted type's lineage (`fitting.lineages_of`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,6 +227,7 @@ def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keywor
                 wire,
                 takes_value=takes,
                 takes_item=takes and takes_one_item(declaration, types),
+                lineages=lineages_of(declaration, types),
             )
         )
         if source is ValueSource.WIRED_PENDING and wire is not None and wire[0] not in waits_for:

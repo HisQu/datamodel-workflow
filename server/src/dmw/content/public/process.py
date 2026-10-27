@@ -35,7 +35,11 @@ from dmw.content.process.catalogue import (
     ToolResource,
 )
 from dmw.content.process.datatypes.base_types import BaseType
-from dmw.content.process.datatypes.type_model import TypeModel, core_types
+from dmw.content.process.datatypes.type_model import (
+    TypeLineage,
+    TypeModel,
+    core_types,
+)
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
 from dmw.content.process.declarations.fitting import (
     DisabledCode,
@@ -357,6 +361,7 @@ __all__ = [
     "ToolRuntime",
     "ToolStepDefinition",
     "ToolStepLimits",
+    "TypeLineage",
     "TypeModel",
     "TypeRef",
     "UploadedFile",

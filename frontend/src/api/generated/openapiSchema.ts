@@ -4743,6 +4743,11 @@ export interface components {
             destination: string;
             /** Label */
             label: string;
+            /**
+             * Lineages
+             * @description Each accepted type's lineage, in the order of `accepts`.
+             */
+            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
             /** Required */
@@ -9617,6 +9622,16 @@ export interface components {
             /** Pending */
             pending?: components["schemas"]["PendingProposalBody"][];
         };
+        /** LineageClassBody */
+        LineageClassBody: {
+            /**
+             * Extends
+             * @description Every class it extends, itself left out.
+             */
+            extends: string[];
+            /** Iri */
+            iri: string;
+        };
         /** ListedOpenTurn */
         ListedOpenTurn: {
             /** @description `None` while the turn's record is being written. */
@@ -10632,6 +10647,11 @@ export interface components {
             description: string;
             /** Label */
             label: string;
+            /**
+             * Lineages
+             * @description Each accepted type's lineage, in the order of `accepts`.
+             */
+            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
             /** Required */
@@ -10737,6 +10757,11 @@ export interface components {
             destination: string;
             /** Label */
             label: string;
+            /**
+             * Lineages
+             * @description Each accepted type's lineage, in the order of `accepts`.
+             */
+            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
             /** Required */
@@ -14944,6 +14969,21 @@ export interface components {
             /** Records */
             records: components["schemas"]["UsageRecord"][];
             total: components["schemas"]["UsageTotals"];
+        };
+        /** TypeLineageBody */
+        TypeLineageBody: {
+            /**
+             * Base
+             * @description Its most specific base type; `null` when it has none or two.
+             */
+            base: string | null;
+            /**
+             * Classes
+             * @description The type and every data type it extends in the pinned closure, more specific before less (ADR-0032 D8): what the web app picks a view by. A view of an ancestor never widens what the input accepts.
+             */
+            classes: components["schemas"]["LineageClassBody"][];
+            /** Type */
+            type: string;
         };
         /** TypeRef */
         TypeRef: {

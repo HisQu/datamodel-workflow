@@ -18,6 +18,7 @@ from dmw.content.public.process import (
     OutputDeclaration,
     PlannedInput,
     StepPlan,
+    TypeLineage,
     TypeRef,
     ValueSource,
     WorkflowInputDeclaration,
@@ -87,6 +88,34 @@ class DisabledReasonBody(Body):
         )
 
 
+class LineageClassBody(Body):
+    iri: str
+    extends: list[str] = Field(description="Every class it extends, itself left out.")
+
+
+class TypeLineageBody(Body):
+    type: str
+    base: str | None = Field(
+        description="Its most specific base type; `null` when it has none or two."
+    )
+    classes: list[LineageClassBody] = Field(
+        description="The type and every data type it extends in the pinned closure, more "
+        "specific before less (ADR-0032 D8): what the web app picks a view by. A view of "
+        "an ancestor never widens what the input accepts."
+    )
+
+    @classmethod
+    def of(cls, lineage: TypeLineage) -> Self:
+        return cls(
+            type=lineage.type,
+            base=None if lineage.base is None else lineage.base.value,
+            classes=[
+                LineageClassBody(iri=found.iri, extends=sorted(found.extends))
+                for found in lineage.classes
+            ],
+        )
+
+
 class WireBody(Body):
     step_key: str = Field(description="The flat key of the earlier step.")
     part: str = Field(description="Its output part.")
@@ -111,6 +140,10 @@ class PlannedInputBody(DeclaredInputBody):
         description="It takes a value and one item version: a version reference picked from "
         "the library fills it, and the server reads the item it names (F38)."
     )
+    lineages: list[TypeLineageBody] = Field(
+        default_factory=list,
+        description="Each accepted type's lineage, in the order of `accepts`.",
+    )
 
     @classmethod
     def of_planned(cls, planned: PlannedInput) -> Self:
@@ -123,6 +156,7 @@ class PlannedInputBody(DeclaredInputBody):
             wired_from=None if wire is None else WireBody(step_key=wire[0], part=wire[1]),
             takes_value=planned.takes_value,
             takes_item=planned.takes_item,
+            lineages=[TypeLineageBody.of(lineage) for lineage in planned.lineages],
         )
 
 
