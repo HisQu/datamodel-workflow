@@ -1,0 +1,76 @@
+{
+  "key": "r9-knime-platform",
+  "area": "workflow-tools",
+  "title": "KNIME Analytics Platform guide",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1024"
+  ],
+  "authors": [
+    "KNIME AG"
+  ],
+  "venue": "KNIME AG official documentation / source",
+  "source_urls": [
+    "https://docs.knime.com/latest/analytics_platform_workbench_guide/index.html",
+    "https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html"
+  ],
+  "verified_urls": [
+    "https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Platform user guide explains mandatory/optional typed ports, nodes and components. Port availability differs from whether an individual data value may be null."
+  ],
+  "evidence_scope": "bounded skim: Platform user guide explains mandatory/optional typed ports, nodes and components. Port availability differs from whether an individual data value may be null.",
+  "relevance": "core",
+  "fullcitation": "KNIME AG. Undated. KNIME Analytics Platform guide. KNIME AG official documentation / source. https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html. Checked 2026-10-27.",
+  "summary": "Platform user guide explains mandatory/optional typed ports, nodes and components. Port availability differs from whether an individual data value may be null.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S11",
+      "source_entry": "**[S11] [Official documentation]** KNIME AG. *KNIME Analytics Platform workflow and component documentation*. KNIME Documentation, accessed 2026-10-27. URL: `https://docs.knime.com/`. citeturn2search0turn2search3turn2search5",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Platform user guide explains mandatory/optional typed ports, nodes and components. Port availability differs from whether an individual data value may be null.",
+      "body_scope": "bounded skim: Platform user guide explains mandatory/optional typed ports, nodes and components. Port availability differs from whether an individual data value may be null.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1024",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.knime.com/latest/analytics_platform_workbench_guide/index.html",
+          "status": 404,
+          "final_url": "https://docs.knime.com/latest/analytics_platform_workbench_guide/index.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "15944c85fb2375c617faf212f702057e6cc48525924f0229cdb1df79d0144ed9",
+          "bytes": 84075,
+          "page_title": "404 | KNIME Documentation",
+          "text_chars": 25,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html",
+          "status": 200,
+          "final_url": "https://docs.knime.com/ap/latest/analytics_platform_user_guide/index.html",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "d07916ff54f1f859f949eb4705e9a91e3e6ded2171703770975628c08dab555f",
+          "bytes": 261253,
+          "page_title": "User Guide | KNIME Documentation",
+          "text_chars": 70584,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

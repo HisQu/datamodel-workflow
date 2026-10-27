@@ -10,7 +10,12 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Final, TextIO
+from typing import TYPE_CHECKING, Final, TextIO
+
+from .process_tree import ProcessTree
+
+if TYPE_CHECKING:
+    from .phases import Phase
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 LOCAL_FOLDER: Final = Path(".local")
@@ -49,38 +54,44 @@ class GateError(Exception):
     """The gate failed, or could not run."""
 
 
-def run(
+def run(  # noqa: PLR0913 - the one way the gate runs a command
     argv: list[str],
     cwd: Path,
     env: dict[str, str] | None = None,
     *,
     quiet: bool = False,
     output: TextIO | None = None,
+    phase: Phase | None = None,
 ) -> str:
     """Run a command, echo its output as it comes (to `output`, else stdout), return it;
-    GateError on a non-zero exit."""
+    GateError on a non-zero exit. The CPU seconds of the command and all it starts count
+    for `phase`, which can stop them while they run."""
     stream = sys.stdout if output is None else output
     if not quiet:
         print(f"\n$ {' '.join(argv)}", file=stream, flush=True)
-    process = subprocess.Popen(  # noqa: S603 - argv built here, no shell
-        argv,
-        cwd=cwd,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        bufsize=0,
-    )
-    assert process.stdout is not None
+    tree = ProcessTree(argv, cwd, env)
+    if phase is not None:
+        phase.attach(tree)
+    stdout = tree.process.stdout
+    assert stdout is not None
     # Echo what arrives, not whole lines: a line of test dots can take minutes to fill.
     decoder = io.IncrementalNewlineDecoder(UTF8_DECODER(errors="replace"), translate=True)
     parts: list[str] = []
-    while chunk := os.read(process.stdout.fileno(), PIPE_CHUNK_BYTES):
-        parts.append(text := decoder.decode(chunk))
-        if not quiet:
-            print(text, end="", file=stream, flush=True)
-    parts.append(decoder.decode(b"", final=True))
-    code = process.wait()
+    try:
+        while chunk := os.read(stdout.fileno(), PIPE_CHUNK_BYTES):
+            parts.append(text := decoder.decode(chunk))
+            if not quiet:
+                print(text, end="", file=stream, flush=True)
+        parts.append(decoder.decode(b"", final=True))
+        code = tree.wait()
+    except BaseException:
+        # Interrupted: nothing it started may outlive the gate.
+        tree.stop()
+        raise
+    finally:
+        stdout.close()
+        if phase is not None:
+            phase.ended(tree)
     if code != 0:
         message = f"`{' '.join(argv)}` failed (exit {code})."
         raise GateError(message)

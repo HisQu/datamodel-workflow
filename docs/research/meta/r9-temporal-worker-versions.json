@@ -1,0 +1,63 @@
+{
+  "key": "r9-temporal-worker-versions",
+  "area": "workflow-tools",
+  "title": "Temporal worker versioning",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1046"
+  ],
+  "authors": [
+    "Temporal Technologies"
+  ],
+  "venue": "Temporal Technologies official documentation / source",
+  "source_urls": [
+    "https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning"
+  ],
+  "verified_urls": [
+    "https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Temporal explicitly distinguishes Pinned and Auto-Upgrade versioning behavior. A pinned execution stays on one Worker Deployment Version; do not claim all executions do. Replay compatibility and complete reproducibility are separate requirements."
+  ],
+  "evidence_scope": "bounded skim: Temporal explicitly distinguishes Pinned and Auto-Upgrade versioning behavior. A pinned execution stays on one Worker Deployment Version; do not claim all executions do. Replay compatibility and complete reproducibility are separate requirements.",
+  "relevance": "core",
+  "fullcitation": "Temporal Technologies. Undated. Temporal worker versioning. Temporal Technologies official documentation / source. https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning. Checked 2026-10-27.",
+  "summary": "Temporal explicitly distinguishes Pinned and Auto-Upgrade versioning behavior. A pinned execution stays on one Worker Deployment Version; do not claim all executions do. Replay compatibility and complete reproducibility are separate requirements.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S39",
+      "source_entry": "**[S39] [Official documentation]** Temporal Technologies. *Worker Versioning* and *Safely deploying changes to Workflow code*. Temporal Documentation, accessed 2026-10-27. URL: `https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning`. citeturn18search1turn18search17turn18search28",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Temporal explicitly distinguishes Pinned and Auto-Upgrade versioning behavior. A pinned execution stays on one Worker Deployment Version; do not claim all executions do. Replay compatibility and complete reproducibility are separate requirements.",
+      "body_scope": "bounded skim: Temporal explicitly distinguishes Pinned and Auto-Upgrade versioning behavior. A pinned execution stays on one Worker Deployment Version; do not claim all executions do. Replay compatibility and complete reproducibility are separate requirements.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1046",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning",
+          "status": 200,
+          "final_url": "https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "328f9e43ba030e69a9a9d3359449e478d9fcbeef2e184bae6ee9b08ee664cbae",
+          "bytes": 66455,
+          "page_title": "Worker Versioning | Temporal Documentation",
+          "text_chars": 9802,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

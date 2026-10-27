@@ -1,0 +1,97 @@
+{
+  "key": "halper2023reuse",
+  "area": "process-vocabulary",
+  "title": "Guidelines for the reuse of ontology content",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-983"
+  ],
+  "authors": [
+    "Michael Halper",
+    "Larisa N. Soldatova",
+    "Mathias Brochhausen",
+    "Fatima Sabiu Maikore",
+    "Christopher Ochs",
+    "Yehoshua Perl"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://doi.org/10.3233/AO-230275",
+    "https://digitalcommons.njit.edu/fac_pubs/2385/"
+  ],
+  "verified_urls": [
+    "https://digitalcommons.njit.edu/fac_pubs/2385/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2023,
+  "url": "https://digitalcommons.njit.edu/fac_pubs/2385/",
+  "doi": "10.3233/AO-230275",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "identity/abstract only"
+  ],
+  "evidence_scope": "identity/abstract only",
+  "relevance": "core",
+  "fullcitation": "Michael Halper; Larisa N. Soldatova; Mathias Brochhausen; Fatima Sabiu Maikore; Christopher Ochs; Yehoshua Perl. 2023. Guidelines for the reuse of ontology content. https://digitalcommons.njit.edu/fac_pubs/2385/. Checked 2026-10-27.",
+  "summary": "Institutional record/abstract confirms identity and experience-based issues of commitment, granularity and ambiguity. Full paper unavailable; individual rules not fully checked.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "halper2023reuse",
+      "title": "Guidelines for the reuse of ontology content",
+      "doi": "10.3233/AO-230275",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P5",
+      "lit_id": "LIT-983",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Halper, M.; Soldatova, L.; Brochhausen, M.; Maikore, F. S. et al. *Guidelines for the reuse of ontology content*. Applied Ontology 18(1), 5–29, 2023. DOI: 10.3233/AO-230275. [Peer-reviewed; guidelines partly based on practitioner experience]. citeturn22search5",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "identity/abstract only",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P5",
+          "claim": "Institutional record/abstract confirms identity and experience-based issues of commitment, granularity and ambiguity. Full paper unavailable; individual rules not fully checked.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.3233/AO-230275",
+          "status": 403,
+          "final_url": "https://journals.sagepub.com/doi/full/10.3233/AO-230275",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "Just a moment...",
+          "bytes": 5648
+        },
+        {
+          "url": "https://digitalcommons.njit.edu/fac_pubs/2385/",
+          "status": 200,
+          "final_url": "https://digitalcommons.njit.edu/fac_pubs/2385/",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "\"Guidelines for the reuse of ontology content\" by Michael Halper, Larisa N. Soldatova et al.",
+          "bytes": 34144
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.3233/AO-230275",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.3233/AO-230275",
+          "status": 429
+        }
+      ]
+    }
+  ]
+}

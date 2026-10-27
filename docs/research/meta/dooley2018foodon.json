@@ -1,0 +1,117 @@
+{
+  "key": "dooley2018foodon",
+  "area": "process-vocabulary",
+  "title": "FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-992"
+  ],
+  "authors": [
+    "Damion M. Dooley",
+    "Emma J. Griffiths",
+    "Gurinder S. Gosal",
+    "Pier L. Buttigieg",
+    "Robert Hoehndorf",
+    "Matthew C. Lange",
+    "Lynn M. Schriml",
+    "Fiona S. L. Brinkman",
+    "William W. L. Hsiao"
+  ],
+  "venue": "npj Science of Food",
+  "source_urls": [
+    "https://doi.org/10.1038/s41538-018-0032-6"
+  ],
+  "verified_urls": [
+    "https://doi.org/10.1038/s41538-018-0032-6"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2018,
+  "url": "https://doi.org/10.1038/s41538-018-0032-6",
+  "doi": "10.1038/s41538-018-0032-6",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Publisher article identifies the ontology and reuse context; not a controlled singular/plural naming comparison."
+  ],
+  "evidence_scope": "bounded skim: Publisher article identifies the ontology and reuse context; not a controlled singular/plural naming comparison.",
+  "relevance": "core",
+  "fullcitation": "Damion M. Dooley et al.. 2018. FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration. https://doi.org/10.1038/s41538-018-0032-6. Checked 2026-10-27.",
+  "summary": "Publisher article identifies the ontology and reuse context; not a controlled singular/plural naming comparison.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "dooley2018foodon",
+      "title": "FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration",
+      "doi": "10.1038/s41538-018-0032-6",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P14",
+      "lit_id": "LIT-992",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Dooley, D. M. et al. *FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration*. npj Science of Food 2, 23, 2018. DOI: 10.1038/s41538-018-0032-6. [Peer-reviewed]. citeturn1search11",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Publisher article identifies the ontology and reuse context; not a controlled singular/plural naming comparison.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P14",
+          "claim": "Publisher article identifies the ontology and reuse context; not a controlled singular/plural naming comparison.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1038/s41538-018-0032-6",
+          "status": 200,
+          "final_url": "https://www.nature.com/articles/s41538-018-0032-6",
+          "content_type": "text/html; charset=utf-8",
+          "title": "FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration | npj Science of Food",
+          "bytes": 400183
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1038/s41538-018-0032-6",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1038/s41538-018-0032-6",
+          "title": [
+            "FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration"
+          ],
+          "authors": [
+            "Damion M. Dooley",
+            "Emma J. Griffiths",
+            "Gurinder S. Gosal",
+            "Pier L. Buttigieg",
+            "Robert Hoehndorf",
+            "Matthew C. Lange",
+            "Lynn M. Schriml",
+            "Fiona S. L. Brinkman",
+            "William W. L. Hsiao"
+          ],
+          "venue": [
+            "npj Science of Food"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2018,
+                12,
+                18
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    }
+  ]
+}

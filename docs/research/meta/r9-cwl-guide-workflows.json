@@ -1,0 +1,63 @@
+{
+  "key": "r9-cwl-guide-workflows",
+  "area": "workflow-tools",
+  "title": "CWL User Guide: Workflows",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1016"
+  ],
+  "authors": [
+    "Common Workflow Language Project"
+  ],
+  "venue": "Common Workflow Language Project official documentation / source",
+  "source_urls": [
+    "https://www.commonwl.org/user_guide/topics/workflows.html"
+  ],
+  "verified_urls": [
+    "https://www.commonwl.org/user_guide/topics/workflows.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://www.commonwl.org/user_guide/topics/workflows.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Workflow examples connect declared steps and data; scatter runs a tool/workflow over an input list. Exact WorkflowStep and Process names are checked in the additional normative CWL source A1."
+  ],
+  "evidence_scope": "bounded skim: Workflow examples connect declared steps and data; scatter runs a tool/workflow over an input list. Exact WorkflowStep and Process names are checked in the additional normative CWL source A1.",
+  "relevance": "core",
+  "fullcitation": "Common Workflow Language Project. Undated. CWL User Guide: Workflows. Common Workflow Language Project official documentation / source. https://www.commonwl.org/user_guide/topics/workflows.html. Checked 2026-10-27.",
+  "summary": "Workflow examples connect declared steps and data; scatter runs a tool/workflow over an input list. Exact WorkflowStep and Process names are checked in the additional normative CWL source A1.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S3",
+      "source_entry": "**[S3] [Official language guide/specification]** Common Workflow Language Project. *Workflows — Common Workflow Language User Guide*. CommonWL.org, current documentation, accessed 2026-10-27. URL: `https://www.commonwl.org/user_guide/topics/workflows.html`. citeturn0search1",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Workflow examples connect declared steps and data; scatter runs a tool/workflow over an input list. Exact WorkflowStep and Process names are checked in the additional normative CWL source A1.",
+      "body_scope": "bounded skim: Workflow examples connect declared steps and data; scatter runs a tool/workflow over an input list. Exact WorkflowStep and Process names are checked in the additional normative CWL source A1.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1016",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.commonwl.org/user_guide/topics/workflows.html",
+          "status": 200,
+          "final_url": "https://www.commonwl.org/user_guide/topics/workflows.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "9a998a81bab7bdcfc89d5ae974fd10259d873683459a15ee98e7c492f59560d4",
+          "bytes": 107908,
+          "page_title": "2.10. Workflows — Common Workflow Language User Guide 0.1 documentation",
+          "text_chars": 21870,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

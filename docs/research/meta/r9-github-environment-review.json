@@ -1,0 +1,63 @@
+{
+  "key": "r9-github-environment-review",
+  "area": "workflow-tools",
+  "title": "Managing deployment environments: required reviewers",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1041"
+  ],
+  "authors": [
+    "GitHub"
+  ],
+  "venue": "GitHub official documentation / source",
+  "source_urls": [
+    "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"
+  ],
+  "verified_urls": [
+    "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Environment guide supports required reviewers and prevent-self-review settings with plan/repository restrictions. Deployment permission is not workflow-author review. The single guide does not establish every action pinning claim grouped under S34."
+  ],
+  "evidence_scope": "bounded skim: Environment guide supports required reviewers and prevent-self-review settings with plan/repository restrictions. Deployment permission is not workflow-author review. The single guide does not establish every action pinning claim grouped under S34.",
+  "relevance": "core",
+  "fullcitation": "GitHub. Undated. Managing deployment environments: required reviewers. GitHub official documentation / source. https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments. Checked 2026-10-27.",
+  "summary": "Environment guide supports required reviewers and prevent-self-review settings with plan/repository restrictions. Deployment permission is not workflow-author review. The single guide does not establish every action pinning claim grouped under S34.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S34",
+      "source_entry": "**[S34] [Official documentation]** GitHub. *Required reviewers, reviewing deployments and action version references*. GitHub Docs, accessed 2026-10-27. URL: `https://docs.github.com/actions`. citeturn10search1turn10search5turn10search6turn10search11",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Environment guide supports required reviewers and prevent-self-review settings with plan/repository restrictions. Deployment permission is not workflow-author review. The single guide does not establish every action pinning claim grouped under S34.",
+      "body_scope": "bounded skim: Environment guide supports required reviewers and prevent-self-review settings with plan/repository restrictions. Deployment permission is not workflow-author review. The single guide does not establish every action pinning claim grouped under S34.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1041",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+          "status": 200,
+          "final_url": "https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "859d4890a3fc91948ce7f9fc4e4522fdfe469ea64b5acff16dfae12ce071d858",
+          "bytes": 360035,
+          "page_title": "Managing environments for deployment - GitHub Docs",
+          "text_chars": 7875,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

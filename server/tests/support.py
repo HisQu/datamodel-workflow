@@ -23,6 +23,9 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
 
 MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
+LIBRARY_SEED_MARKER: Final = "library_seed"
+"""A test that seeds the fictional library (`server/seed/library`), the largest seed the suite
+loads: these tests share one xdist group, so at most one library database lives at a time."""
 
 
 def settings_with_local_configuration(tmp_path: Path, local_configuration: str) -> DmwSettings:

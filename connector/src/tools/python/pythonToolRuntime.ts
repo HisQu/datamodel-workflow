@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { bundledFilePath } from "../../packaged/bundledFiles.js";
 
 import type { ProcessLaunch } from "../../childProcess/processTree.js";
 import type { RunFolder } from "../runFolder.js";
@@ -13,11 +13,10 @@ import { readScriptMetadata } from "./scriptMetadata.js";
 /** The version `tool-sdk/python/dmw_tool_sdk.py` declares as `sdk_version`. */
 export const pythonToolSdkVersion = "dmw-tool-sdk/1";
 
-const sdkFolder = new URL("../../../tool-sdk/python/", import.meta.url);
 const launcherName = "dmw_tool_launcher.py";
 const pythonSupportFiles: readonly RunFolderSupportFile[] = [
-  { sourcePath: fileURLToPath(new URL("dmw_tool_sdk.py", sdkFolder)), name: "dmw_tool_sdk.py" },
-  { sourcePath: fileURLToPath(new URL(launcherName, sdkFolder)), name: launcherName },
+  { get sourcePath() { return bundledFilePath("tool-sdk/python/dmw_tool_sdk.py"); }, name: "dmw_tool_sdk.py" },
+  { get sourcePath() { return bundledFilePath("tool-sdk/python/dmw_tool_launcher.py"); }, name: launcherName },
 ];
 
 /** Python's message when an allocation fails at the limit, and the launcher's refusal. */

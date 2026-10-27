@@ -37,6 +37,28 @@ def sample_run() -> object:
     return importlib.import_module("gate_runner.runs").GateRun(SAMPLE_RUN_ID, 1)
 
 
+def phase_log() -> object:
+    phases = importlib.import_module("gate_runner.phases")
+    return phases.PhaseLog(SAMPLE_RUN_ID, "0000abc", phases.Scope.FULL)
+
+
+class QuietWatch:
+    """A container watch that starts no `docker events` and sees no death."""
+
+    def __init__(self, _docker: str, _gate_run: object) -> None:
+        self.death: str | None = None
+        self.on_death = lambda _why: None
+
+    def start(self) -> None:
+        pass
+
+    def stop(self) -> None:
+        pass
+
+    def summary(self) -> dict[str, object]:
+        return {}
+
+
 class FakeArchive:
     """What `git archive` returns: a tar stream and an exit code."""
 
@@ -227,6 +249,7 @@ def test_a_new_snapshot_replaces_the_files_and_keeps_the_installed_packages(
     (snapshot / "server" / ".venv" / "installed").write_text("env", encoding="utf-8")
     (snapshot / "frontend" / "node_modules").mkdir(parents=True)
     (snapshot / "frontend" / "node_modules" / "left-pad").write_text("pkg", encoding="utf-8")
+    (snapshot / "frontend" / "node_modules" / ".vitest-cache").mkdir()
     (snapshot / "server" / "old_module.py").write_text("stale", encoding="utf-8")
     archive = FakeArchive({"server/new_module.py": "fresh", "justfile": "check:"})
 
@@ -236,6 +259,7 @@ def test_a_new_snapshot_replaces_the_files_and_keeps_the_installed_packages(
     assert not (snapshot / "server" / "old_module.py").exists()
     assert (snapshot / "server" / ".venv" / "installed").read_text(encoding="utf-8") == "env"
     assert (snapshot / "frontend" / "node_modules" / "left-pad").is_file()
+    assert not (snapshot / "frontend" / "node_modules" / ".vitest-cache").exists()
     assert not kept.exists()
 
 
@@ -305,6 +329,7 @@ def test_readiness_and_cleanup_errors_are_both_reported(
     monkeypatch.setattr(gate, "run", lambda *_args, **_kwargs: "")
     monkeypatch.setattr(gate, "wait_until", not_ready)
     monkeypatch.setattr(gate, "remove_run", remove_run)
+    monkeypatch.setattr(gate, "ContainerWatch", QuietWatch)
     with pytest.raises(gate.GateError) as caught:
         gate.test_against_databases(
             tmp_path,
@@ -313,6 +338,7 @@ def test_readiness_and_cleanup_errors_are_both_reported(
             "mongo",
             "nrese",
             gate_run,
+            phase_log(),
             with_exchange=True,
         )
     assert "MongoDB was not ready" in str(caught.value)

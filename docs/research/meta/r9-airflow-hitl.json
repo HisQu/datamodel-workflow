@@ -1,0 +1,76 @@
+{
+  "key": "r9-airflow-hitl",
+  "area": "workflow-tools",
+  "title": "Airflow human in the loop operators",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1033"
+  ],
+  "authors": [
+    "Apache Software Foundation"
+  ],
+  "venue": "Apache Software Foundation official documentation / source",
+  "source_urls": [
+    "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/operators/hitl.html",
+    "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html"
+  ],
+  "verified_urls": [
+    "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Standard provider 1.21.0 API defines HITLOperator, ApprovalOperator, response options and assigned_users. Provider-version scope matters; this is not evidence that all Airflow 3.x installations share identical HITL behavior."
+  ],
+  "evidence_scope": "bounded skim: Standard provider 1.21.0 API defines HITLOperator, ApprovalOperator, response options and assigned_users. Provider-version scope matters; this is not evidence that all Airflow 3.x installations share identical HITL behavior.",
+  "relevance": "core",
+  "fullcitation": "Apache Software Foundation. Undated. Airflow human in the loop operators. Apache Software Foundation official documentation / source. https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html. Checked 2026-10-27.",
+  "summary": "Standard provider 1.21.0 API defines HITLOperator, ApprovalOperator, response options and assigned_users. Provider-version scope matters; this is not evidence that all Airflow 3.x installations share identical HITL behavior.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S26",
+      "source_entry": "**[S26] [Official documentation/release evidence]** Apache Software Foundation. *Human-in-the-loop task functionality*. Apache Airflow documentation/release notes, current 3.x series, accessed 2026-10-27. citeturn6search24",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Standard provider 1.21.0 API defines HITLOperator, ApprovalOperator, response options and assigned_users. Provider-version scope matters; this is not evidence that all Airflow 3.x installations share identical HITL behavior.",
+      "body_scope": "bounded skim: Standard provider 1.21.0 API defines HITLOperator, ApprovalOperator, response options and assigned_users. Provider-version scope matters; this is not evidence that all Airflow 3.x installations share identical HITL behavior.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1033",
+      "access_attempts": [
+        {
+          "requested_url": "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/operators/hitl.html",
+          "status": 200,
+          "final_url": "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/operators/hitl.html",
+          "content_type": "text/html",
+          "sha256": "156769e3e26424972475b202d9fe6e31ebcfec33b3aa69fdf7eceb7bfb9b832e",
+          "bytes": 95250,
+          "page_title": "Human in the Loop (HITL) Operators — apache-airflow-providers-standard Documentation",
+          "text_chars": 1455,
+          "readable_candidate": true,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html",
+          "status": 200,
+          "final_url": "https://airflow.apache.org/docs/apache-airflow-providers-standard/stable/_api/airflow/providers/standard/operators/hitl/index.html",
+          "content_type": "text/html",
+          "sha256": "8b5cc0d8e7d804966ee7c89c1ee0d293840869147c473078ffe65729673535f8",
+          "bytes": 150550,
+          "page_title": "airflow.providers.standard.operators.hitl — apache-airflow-providers-standard Documentation",
+          "text_chars": 8153,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

@@ -107,9 +107,9 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
     triples = _Triples(subject)
     item = iris.item(version.reference.item_id)
     content = version.content
-    triples.types(subject, DMWP.term("ItemVersion"), _version_class(content))
+    triples.types(subject, DMWP.term("ItemVersion"), version_class(content))
     triples.types(subject, *ALIGNED_CLASSES.get(content.item_kind, ()))
-    triples.types(subject, *(Iri(iri) for iri in _project_types(content)))
+    triples.types(subject, *(Iri(iri) for iri in project_types(content)))
     triples.add(subject, DMWP.term("versionOf"), item)
     triples.add(subject, SCHEMA["name"], Literal(content.name))
     description = _description(content)
@@ -140,7 +140,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
     return tuple(triples.quads)
 
 
-def _version_class(content: ProcessContent) -> Iri:
+def version_class(content: ProcessContent) -> Iri:
     match content:
         case StepContent(definition=AgentStepDefinition()):
             return DMWP.term("AgentStep")
@@ -152,7 +152,13 @@ def _version_class(content: ProcessContent) -> Iri:
             return KIND_CLASSES[content.item_kind]
 
 
-def _project_types(content: ProcessContent) -> tuple[str, ...]:
+def version_classes(content: ProcessContent) -> tuple[str, ...]:
+    """The classes an item version is, besides `dmwp:ItemVersion`: its kind's (a step's
+    kind's) and its P-18 `types` (ADR-0032 D1, D7)."""
+    return (version_class(content).value, *project_types(content))
+
+
+def project_types(content: ProcessContent) -> tuple[str, ...]:
     """The classes of the project's vocabulary the item is (processes.md P-18)."""
     match content:
         case StepContent(definition=definition):

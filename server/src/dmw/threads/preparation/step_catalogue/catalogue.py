@@ -68,6 +68,7 @@ DMW_TOOLS: Final[Mapping[str, CatalogueTool]] = MappingProxyType(
                 "search_dmw_vocabulary", submits=None, resource=ToolResource.PROCESS_ITEMS
             ),
             CatalogueTool("read_dmw_term", submits=None, resource=ToolResource.PROCESS_ITEMS),
+            CatalogueTool("read_data_type", submits=None, resource=ToolResource.PROCESS_ITEMS),
             CatalogueTool("search_threads", submits=None, resource=ToolResource.THREAD_HISTORY),
             CatalogueTool(
                 "read_thread_entries", submits=None, resource=ToolResource.THREAD_HISTORY

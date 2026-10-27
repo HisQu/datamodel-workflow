@@ -12,7 +12,7 @@ from dmw.content.services.change_sets.instance_data import (
     InstanceProblem,
 )
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
-from dmw.content.services.context import ProjectCurators
+from dmw.content.services.context import ProjectCurators, RequiredLibraries
 from dmw.content.services.corpus.corpora import CorpusOverview, CorpusService, LatestDocumentVersion
 from dmw.content.services.corpus.corpus_change_set_reads import (
     CorpusDocumentChange,
@@ -49,6 +49,11 @@ from dmw.content.services.process.process_listing import (
     StepListingEntry,
     WorkflowListing,
     WorkflowListingEntry,
+)
+from dmw.content.services.process.type_contracts import (
+    TypeContract,
+    TypeStatus,
+    TypeUse,
 )
 from dmw.content.services.project.item_usage import (
     ItemUsageReport,
@@ -153,6 +158,7 @@ __all__ = [
     "ReferenceConceptResult",
     "ReferenceSearchResult",
     "ReferenceVocabularyService",
+    "RequiredLibraries",
     "ReviewHistoryService",
     "ReviewMarkService",
     "ReviewService",
@@ -164,6 +170,9 @@ __all__ = [
     "TermAlignmentService",
     "TermSearchResult",
     "TermSummary",
+    "TypeContract",
+    "TypeStatus",
+    "TypeUse",
     "UnitsAndMarks",
     "WorkflowListing",
     "WorkflowListingEntry",

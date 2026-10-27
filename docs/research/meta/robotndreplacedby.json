@@ -1,0 +1,65 @@
+{
+  "key": "robotndreplacedby",
+  "area": "process-vocabulary",
+  "title": "Misused Replaced-by Annotation",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-951"
+  ],
+  "authors": [
+    "ROBOT / OBO"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://robot.obolibrary.org/report_queries/misused_replaced_by.html"
+  ],
+  "verified_urls": [
+    "https://robot.obolibrary.org/report_queries/misused_replaced_by.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://robot.obolibrary.org/report_queries/misused_replaced_by.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Query detects replacement annotations on non-obsolete entities; supports the report's specific validation claim, not a universal replacement policy."
+  ],
+  "evidence_scope": "bounded skim: Query detects replacement annotations on non-obsolete entities; supports the report's specific validation claim, not a universal replacement policy.",
+  "relevance": "core",
+  "fullcitation": "ROBOT / OBO. Undated. Misused Replaced-by Annotation. https://robot.obolibrary.org/report_queries/misused_replaced_by.html. Checked 2026-10-27.",
+  "summary": "Query detects replacement annotations on non-obsolete entities; supports the report's specific validation claim, not a universal replacement policy.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S11",
+      "lit_id": "LIT-951",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "ROBOT/OBO. *Misused Replaced-by Annotation*. Current report-query documentation, accessed 27 October 2026. URL: https://robot.obolibrary.org/report_queries/misused_replaced_by.html . [Tool/Policy Documentation]. citeturn24search29",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Query detects replacement annotations on non-obsolete entities; supports the report's specific validation claim, not a universal replacement policy.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S11",
+          "claim": "Query detects replacement annotations on non-obsolete entities; supports the report's specific validation claim, not a universal replacement policy.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://robot.obolibrary.org/report_queries/misused_replaced_by.html",
+          "status": 200,
+          "final_url": "https://robot.obolibrary.org/report_queries/misused_replaced_by.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Misused Replaced-by Annotation | robot",
+          "bytes": 6543
+        }
+      ]
+    }
+  ]
+}

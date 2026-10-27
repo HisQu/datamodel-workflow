@@ -32,6 +32,27 @@ _MAXIMUM_CORE_TRIPLES: Final = 5000
 _BASES: Final = frozenset(BaseType)
 
 
+@dataclass(frozen=True, slots=True)
+class LineageClass:
+    iri: str
+    extends: frozenset[str]
+    """Every class it extends, itself left out: whether one class of a lineage is more
+    specific than another is a lookup here, never a second subclass walk."""
+
+
+@dataclass(frozen=True, slots=True)
+class TypeLineage:
+    """A data type's ancestry in one pinned closure (ADR-0032 D8): what the web app's
+    presentation fallback and the type contract read take from the type model."""
+
+    type: str
+    base: BaseType | None
+    """Its most specific base; `None` when it has none or two, so no value can be held."""
+    classes: tuple[LineageClass, ...]
+    """The type and every data type it extends, more specific before less; empty for a
+    class that is no data type of the closure."""
+
+
 @dataclass(frozen=True, slots=True, eq=False)
 class TypeModel:
     """The classes of the core and of one pinned closure, each with its direct parents."""
@@ -60,6 +81,24 @@ class TypeModel:
         reached = [BaseType(base) for base in self.classes_of(iri) & _BASES]
         specific = [base for base in reached if all(self.is_a(base, other) for other in reached)]
         return specific[0] if len(specific) == 1 else None
+
+    def lineage(self, iri: str) -> TypeLineage:
+        """The class and every data type it extends, each with the classes it extends, more
+        specific before less, then by IRI; none for a class that is no data type."""
+        reached = (
+            [found for found in self.classes_of(iri) if self.is_data_type(found)]
+            if self.is_data_type(iri)
+            else []
+        )
+        ordered = sorted(reached, key=lambda found: (-len(self.classes_of(found)), found))
+        return TypeLineage(
+            type=iri,
+            base=self.base_of(iri),
+            classes=tuple(
+                LineageClass(iri=found, extends=self.classes_of(found) - {found})
+                for found in ordered
+            ),
+        )
 
     def extended(self, triples: Iterable[RdfTriple]) -> TypeModel:
         """This model with the classes the triples declare, but none of the core's."""

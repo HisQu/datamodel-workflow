@@ -1,16 +1,18 @@
 import { useCallback } from "react";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { connectorPageLink } from "../../connectors/connectorLinks";
 
 const NO_CONNECTORS: readonly ListedConnector[] = [];
 
 /**
- * The tool approval page of the Thread's connector (connector.md TA-4): only when that
- * connector is among the viewer's own (so the viewer hosts it) and online. Pure.
+ * The link to the tool approvals on the host's PC (connector.md TA-4, plan CI-4.8): only when
+ * the Thread's connector is among the viewer's own (so the viewer hosts it), online and serving
+ * its page. The DMW Connector app on that PC opens it, signed in. Pure.
  */
 export function approvalPageOf(ownConnectors: readonly ListedConnector[], connectorId: string | null): string | null {
   const connector = ownConnectors.find((candidate) => candidate.connectorId === connectorId && candidate.status.online);
-  return connector?.status.approvalPageUrl ?? null;
+  return connector === undefined || connector.status.approvalPageUrl === null ? null : connectorPageLink("approvals");
 }
 
 /**

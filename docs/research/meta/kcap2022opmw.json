@@ -1,0 +1,66 @@
+{
+  "key": "kcap2022opmw",
+  "area": "process-vocabulary",
+  "title": "OPMW-PROV project overview",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-964"
+  ],
+  "authors": [
+    "Knowledge Capture and Discovery group"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://knowledgecaptureanddiscovery.github.io/project/opmw/"
+  ],
+  "verified_urls": [
+    "https://knowledgecaptureanddiscovery.github.io/project/opmw/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2022,
+  "url": "https://knowledgecaptureanddiscovery.github.io/project/opmw/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Project page dated 2022-05-09 confirms OPM origins and subsequent PROV extension; does not document a current release cadence."
+  ],
+  "evidence_scope": "bounded skim: Project page dated 2022-05-09 confirms OPM origins and subsequent PROV extension; does not document a current release cadence.",
+  "relevance": "core",
+  "fullcitation": "Knowledge Capture and Discovery group. 2022. OPMW-PROV project overview. https://knowledgecaptureanddiscovery.github.io/project/opmw/. Checked 2026-10-27.",
+  "summary": "Project page dated 2022-05-09 confirms OPM origins and subsequent PROV extension; does not document a current release cadence.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S24",
+      "lit_id": "LIT-964",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Knowledge Capture and Discovery group. *OPMW-PROV: The Open Provenance Model for Workflows*. Project page, 9 May 2022. URL: https://knowledgecaptureanddiscovery.github.io/project/opmw/ . [Ontology Documentation]. citeturn23search9",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Project page dated 2022-05-09 confirms OPM origins and subsequent PROV extension; does not document a current release cadence.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S24",
+          "claim": "Project page dated 2022-05-09 confirms OPM origins and subsequent PROV extension; does not document a current release cadence.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://knowledgecaptureanddiscovery.github.io/project/opmw/",
+          "status": 200,
+          "final_url": "https://knowledgecaptureanddiscovery.github.io/project/opmw/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OPMW-PROV: The Open Provenance Model for Workflows | Knowledge Capture And Discovery",
+          "bytes": 14114
+        }
+      ]
+    }
+  ]
+}

@@ -4,7 +4,8 @@
   "history": "rg-derived/history",
   "items": ["items", "rg-derived/items"],
   "libraries": [
-    {"project": "DMW library", "seed": "../library"}
+    {"project": "DMW library"},
+    {"project": "RG library", "seed": "../rg-library"}
   ],
   "saved_runs": "rg-derived/saved-runs"
 }

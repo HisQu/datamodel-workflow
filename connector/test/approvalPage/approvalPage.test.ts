@@ -194,11 +194,12 @@ describe("the approval page server", () => {
 
   it("connects the PC's agents only for the owner signed in to the page (F49)", async () => {
     const calls: string[] = [];
-    const entries: AgentPageEntry[] = [{ agent_id: "claude-code", title: "Claude Agent", state: "not_logged_in", detail: "The agent asks for a login.", signing_in: false, hint: null }];
+    const entries: AgentPageEntry[] = [{ agent_id: "claude-code", title: "Claude Agent", state: "not_logged_in", detail: "The agent asks for a login.", signing_in: false, hint: null, version: "2.1.311", program_line: null, install_url: null, compatibility: "compatible", compatibility_detail: null, program_path: null, ownership: "user", adapter: null }];
     const agents: AgentControl = {
       entries: () => entries,
       signIn: (agentId) => { calls.push(`sign-in ${agentId}`); return agentId === "claude-code"; },
       setEnabled: (agentId, enabled) => { calls.push(`${agentId} ${String(enabled)}`); return true; },
+      checkAgain: () => { calls.push("check again"); },
     };
     const { page: target } = await started(agents);
     const json = { "content-type": "application/json", origin: target.origin };
@@ -215,7 +216,8 @@ describe("the approval page server", () => {
     expect((await request(target, "POST", "/api/agents/sign-in", bearer, { agent_id: "nobody" })).status).toBe(400);
     expect((await request(target, "POST", "/api/agents/enabled", bearer, { agent_id: "opencode", enabled: false })).status).toBe(200);
     expect((await request(target, "POST", "/api/agents/enabled", bearer, { agent_id: "../x", enabled: false })).status).toBe(400);
-    expect(calls).toEqual(["sign-in claude-code", "sign-in nobody", "opencode false"]);
+    expect((await request(target, "POST", "/api/agents/check", bearer, {})).status).toBe(200);
+    expect(calls).toEqual(["sign-in claude-code", "sign-in nobody", "opencode false", "check again"]);
   });
 
   it("sends a sign-in link to the owner, never to the asker, at most every few seconds", async () => {

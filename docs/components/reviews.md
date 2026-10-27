@@ -50,8 +50,12 @@ Not owned: who curates what (module A, Q-29), how checks run (module D), the Thr
 | `comment` | Markdown, up to 10000 characters; required for `request_changes`, `scrap` and `merge` (its reason) |
 | `acknowledgement` | `merge` only: what the merging curator accepted knowingly (R-3) |
 | `at` | server time |
+| `answer_key` | the key of the Thread answer that carried it, if any; a repeated answer is decided once |
 
-- Decisions are append-only. They are the reviewer records FR-VERSION-3 asks for; the
+- Decisions are append-only. Each is written first into its change set's record, in the
+  same conditional write as its transition, and copied to the decision log after under its
+  own ID; a merge decision there is the merge's durable intent, fenced like the merge
+  ([ADR-0026, option A](../adr/0026-reviews-and-server-actions-as-process-steps.md#6-option-a-accepted-by-johannes-2026-10-27)). They are the reviewer records FR-VERSION-3 asks for; the
   change-set history (D-5) keeps the state transitions with the same reason.
 - `request_changes` is the `send_back` event and `scrap` the `scrap` event of the
   change-set state machine; `merge` is `merge`. `approve` changes no state. So there is one

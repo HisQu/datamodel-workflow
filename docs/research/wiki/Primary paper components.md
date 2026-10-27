@@ -185,3 +185,32 @@ Current metadata contains **166 distinct identified primary-paper component keys
 | `yang2027trustworthy` | Toward trustworthy LLM-based scientific information extraction | [[yang2027trustworthy|LIT-939]] | doi:10.1016/j.ipm.2026.105179 |
 | `tsaneva2026restrictions` | Knowledge Engineering With Large Language Models: A Capability Assessment in Evaluating Ontology Property Restrictions | [[tsaneva2026restrictions|LIT-940]] | doi:10.1177/22104968261499449 |
 | `tsaneva2025kgvalidation` | Knowledge graph validation by integrating LLMs and human-in-the-loop | [[tsaneva2025kgvalidation|LIT-941]] | doi:10.1016/j.ipm.2025.104145 |
+
+
+## R7/R8 process vocabulary (2026-10-27)
+
+Current total: **185** distinct component keys (166 preceding + 19 identified works).
+LIT-710 already identifies the corrected Workflow Run Crate paper; no second component is added.
+This is identity accounting, not full-paper access.
+
+| Component | Scholarly work | Source record / alias | Identity evidence |
+|---|---|---|---|
+| `schober2009naming` | Survey-based naming conventions for use in OBO Foundry ontology development | [[schober2009naming|LIT-979]] | 10.1186/1471-2105-10-125 |
+| `norris2021stakeholders` | Why and how to engage expert stakeholders in ontology development: insights from social and behavioural sciences | [[norris2021stakeholders|LIT-980]] | 10.1186/s13326-021-00240-6 |
+| `wright2020ontologies` | Ontologies relevant to behaviour change interventions: a method for their development | [[wright2020ontologies|LIT-981]] | 10.12688/wellcomeopenres.15908.3 |
+| `courtot2011mireot` | MIREOT: The minimum information to reference an external ontology term | [[courtot2011mireot|LIT-982]] | 10.3233/AO-2011-0087 |
+| `halper2023reuse` | Guidelines for the reuse of ontology content | [[halper2023reuse|LIT-983]] | 10.3233/AO-230275 |
+| `ghazvinian2011orthogonal` | How orthogonal are the OBO Foundry ontologies? | [[ghazvinian2011orthogonal|LIT-984]] | 10.1186/2041-1480-2-S2-S2 |
+| `jackson2021obofoundry` | OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies | [[jackson2021obofoundry|LIT-985]] | 10.1093/database/baab069 |
+| `cox2021fairvocabulary` | Ten simple rules for making a vocabulary FAIR | [[cox2021fairvocabulary|LIT-986]] | 10.1371/journal.pcbi.1009041 |
+| `wilkinson2016fair` | The FAIR Guiding Principles for scientific data management and stewardship | [[wilkinson2016fair|LIT-987]] | 10.1038/sdata.2016.18 |
+| `garijo2017widoco` | WIDOCO: A Wizard for Documenting Ontologies | [[garijo2017widoco|LIT-988]] | 10.1007/978-3-319-68204-4_9 |
+| `khan2019cwlprov` | Sharing interoperable workflow provenance: A review of best practices and their practical application in CWLProv | [[khan2019cwlprov|LIT-989]] | 10.1093/gigascience/giz095 |
+| `kuhn2018nanopublications` | Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data | [[kuhn2018nanopublications|LIT-990]] | https://arxiv.org/abs/1809.06532 |
+| `clark2014micropublications` | Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications | [[clark2014micropublications|LIT-991]] | 10.1186/2041-1480-5-28 |
+| `dooley2018foodon` | FoodOn: a harmonized food ontology to increase global food traceability, quality control and data integration | [[dooley2018foodon|LIT-992]] | 10.1038/s41538-018-0032-6 |
+| `kamdar2015termreuse` | Investigating Term Reuse and Overlap in Biomedical Ontologies | [[kamdar2015termreuse|LIT-993]] | https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/ |
+| `carriero2020reuse` | The Landscape of Ontology Reuse Approaches | [[carriero2020reuse|LIT-994]] | https://arxiv.org/abs/2011.12599 |
+| `xu2023fairvocabulary` | Features of a FAIR vocabulary | [[xu2023fairvocabulary|LIT-995]] | 10.1186/s13326-023-00286-8 |
+| `cao2016provone` | ProvONE: extending PROV to support the DataONE scientific community | [[cao2016provone|LIT-997]] | https://provenanceweek.org/2016/p3yl/papers/paper_82.pdf |
+| `doerr2003cidoc` | The CIDOC Conceptual Reference Module: An Ontological Approach to Semantic Interoperability of Metadata | [[doerr2003cidoc|LIT-1002]] | 10.1609/aimag.v24i3.1720 |

@@ -1,0 +1,85 @@
+{
+  "key": "rocrate2026release13",
+  "area": "process-vocabulary",
+  "title": "RO-Crate Metadata Specification 1.3.0 release and changelog",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-960"
+  ],
+  "authors": [
+    "RO-Crate Community"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.researchobject.org/2026/06/23/ro-crate-1.3.html",
+    "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0",
+    "https://www.researchobject.org/ro-crate/whats-changed-in-1-3"
+  ],
+  "verified_urls": [
+    "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0",
+    "https://www.researchobject.org/ro-crate/whats-changed-in-1-3"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2026,
+  "url": "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Supplied news URL is 404. Official release tag confirms 2026-06-22 (not 23) and four Bioschemas IRI changes, including FormalParameter and ComputationalWorkflow."
+  ],
+  "evidence_scope": "bounded skim: Supplied news URL is 404. Official release tag confirms 2026-06-22 (not 23) and four Bioschemas IRI changes, including FormalParameter and ComputationalWorkflow.",
+  "relevance": "core",
+  "fullcitation": "RO-Crate Community. 2026. RO-Crate Metadata Specification 1.3.0 release and changelog. https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0; https://www.researchobject.org/ro-crate/whats-changed-in-1-3. Checked 2026-10-27.",
+  "summary": "Supplied news URL is 404. Official release tag confirms 2026-06-22 (not 23) and four Bioschemas IRI changes, including FormalParameter and ComputationalWorkflow.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S20",
+      "lit_id": "LIT-960",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "RO-Crate Community. *RO-Crate 1.3 released*. 23 June 2026. URL: https://www.researchobject.org/2026/06/23/ro-crate-1.3.html . [Release Notes]. citeturn7search4",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Supplied news URL is 404. Official release tag confirms 2026-06-22 (not 23) and four Bioschemas IRI changes, including FormalParameter and ComputationalWorkflow.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S20",
+          "claim": "Supplied news URL is 404. Official release tag confirms 2026-06-22 (not 23) and four Bioschemas IRI changes, including FormalParameter and ComputationalWorkflow.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.researchobject.org/2026/06/23/ro-crate-1.3.html",
+          "status": 404,
+          "final_url": "https://www.researchobject.org/2026/06/23/ro-crate-1.3.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Page not found · GitHub Pages",
+          "bytes": 9379
+        },
+        {
+          "url": "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0",
+          "status": 200,
+          "final_url": "https://github.com/ResearchObject/ro-crate/releases/tag/1.3.0",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Release 1.3.0 · ResearchObject/ro-crate · GitHub",
+          "bytes": 208063
+        },
+        {
+          "url": "https://www.researchobject.org/ro-crate/whats-changed-in-1-3",
+          "status": 200,
+          "final_url": "https://www.researchobject.org/ro-crate/whats-changed-in-1-3",
+          "content_type": "text/html; charset=utf-8",
+          "title": "What's changed in RO-Crate 1.3 | Research Object Crate (RO-Crate)",
+          "bytes": 15521
+        }
+      ]
+    }
+  ]
+}

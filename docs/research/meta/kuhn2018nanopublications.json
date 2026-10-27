@@ -1,0 +1,74 @@
+{
+  "key": "kuhn2018nanopublications",
+  "area": "process-vocabulary",
+  "title": "Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-990"
+  ],
+  "authors": [
+    "Tobias Kuhn et al."
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://arxiv.org/abs/1809.06532"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/1809.06532"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2018,
+  "url": "https://arxiv.org/abs/1809.06532",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "identity/abstract only"
+  ],
+  "evidence_scope": "identity/abstract only",
+  "relevance": "core",
+  "fullcitation": "Tobias Kuhn et al.. 2018. Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data. https://arxiv.org/abs/1809.06532. Checked 2026-10-27.",
+  "summary": "arXiv abstract confirms atomic information with provenance and publication metadata; cited manifestation remains a preprint, not silently a peer-reviewed version.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "kuhn2018nanopublications",
+      "title": "Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data",
+      "doi": null,
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P12",
+      "lit_id": "LIT-990",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Kuhn, T. et al. *Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data*. 2018. arXiv:1809.06532; corresponding scholarly publication. URL: https://arxiv.org/abs/1809.06532 . [Preprint / scholarly model]. citeturn25search2",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "identity/abstract only",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P12",
+          "claim": "arXiv abstract confirms atomic information with provenance and publication metadata; cited manifestation remains a preprint, not silently a peer-reviewed version.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://arxiv.org/abs/1809.06532",
+          "status": 200,
+          "final_url": "https://arxiv.org/abs/1809.06532",
+          "content_type": "text/html; charset=utf-8",
+          "title": "[1809.06532] Nanopublications: A Growing Resource of Provenance-Centric Scientific Linked Data",
+          "bytes": 44512
+        }
+      ]
+    }
+  ]
+}

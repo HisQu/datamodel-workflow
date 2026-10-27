@@ -89,3 +89,9 @@ What evidence would close the following source-specific gap for the intended DMW
 Related source identities: [[mcp2026toolrevisions|LIT-066]], [[gem397-schema-agent-client-protocol|LIT-397]].
 
 [Research index](../../../index.md) · [Implications for DMW](../../../implications-for-dmw.md) · [[00 Index]]
+
+## R9 intake attribution — 2026-10-27
+
+R9:S47 reuses LIT-395; Existing ACP v1 overview/schema define session messages, plans, tool calls and permission requests. Official v2 migration text remains draft-scoped and changes prompt response from completion to acceptance. July announcement date is not independently checked; protocol plans are not a reusable workflow ontology.
+
+Reading for this intake: bounded skim: Existing ACP v1 overview/schema define session messages, plans, tool calls and permission requests. Official v2 migration text remains draft-scoped and changes prompt response from completion to acceptance. July announcement date is not independently checked; protocol plans are not a reusable workflow ontology.. Earlier claims and reading status remain unchanged. See the [R9 audit](../../../literature/r9-workflow-tools-citation-audit-2026-10-27.md).

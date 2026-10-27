@@ -1,0 +1,75 @@
+{
+  "key": "schemanddeprecation",
+  "area": "process-vocabulary",
+  "title": "Schema.org attic and supersededBy",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-954"
+  ],
+  "authors": [
+    "Schema.org"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://schema.org/docs/attic.home.html",
+    "https://schema.org/supersededBy"
+  ],
+  "verified_urls": [
+    "https://schema.org/docs/attic.home.html",
+    "https://schema.org/supersededBy"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://schema.org/docs/attic.home.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Attic explicitly preserves old links; supersededBy describes migration direction without OWL equivalence."
+  ],
+  "evidence_scope": "bounded skim: Attic explicitly preserves old links; supersededBy describes migration direction without OWL equivalence.",
+  "relevance": "core",
+  "fullcitation": "Schema.org. Undated. Schema.org attic and supersededBy. https://schema.org/docs/attic.home.html; https://schema.org/supersededBy. Checked 2026-10-27.",
+  "summary": "Attic explicitly preserves old links; supersededBy describes migration direction without OWL equivalence.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S14",
+      "lit_id": "LIT-954",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Schema.org Community Group. *Attic; supersededBy*. Current documentation, accessed 27 October 2026. URLs: https://schema.org/docs/attic.home.html ; https://schema.org/supersededBy . [Deprecation Documentation]. citeturn24search6turn24search2",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Attic explicitly preserves old links; supersededBy describes migration direction without OWL equivalence.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S14",
+          "claim": "Attic explicitly preserves old links; supersededBy describes migration direction without OWL equivalence.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://schema.org/docs/attic.home.html",
+          "status": 200,
+          "final_url": "https://schema.org/docs/attic.home.html",
+          "content_type": "text/html",
+          "title": "Retired - Schema.org",
+          "bytes": 5311
+        },
+        {
+          "url": "https://schema.org/supersededBy",
+          "status": 200,
+          "final_url": "https://schema.org/supersededBy",
+          "content_type": "text/html",
+          "title": "supersededBy - Schema.org Property",
+          "bytes": 12108
+        }
+      ]
+    }
+  ]
+}

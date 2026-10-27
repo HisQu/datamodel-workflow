@@ -1,0 +1,63 @@
+{
+  "key": "r9-nextflow-sharing",
+  "area": "workflow-tools",
+  "title": "Nextflow sharing pipelines",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1019"
+  ],
+  "authors": [
+    "Nextflow Project"
+  ],
+  "venue": "Nextflow Project official documentation / source",
+  "source_urls": [
+    "https://www.nextflow.io/docs/latest/sharing.html"
+  ],
+  "verified_urls": [
+    "https://www.nextflow.io/docs/latest/sharing.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://www.nextflow.io/docs/latest/sharing.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Official pipeline-sharing guide supports Git-hosted reuse. A branch/tag or pipeline name alone is not an immutable content pin, and this page alone does not prove all environment dependencies are pinned."
+  ],
+  "evidence_scope": "bounded skim: Official pipeline-sharing guide supports Git-hosted reuse. A branch/tag or pipeline name alone is not an immutable content pin, and this page alone does not prove all environment dependencies are pinned.",
+  "relevance": "core",
+  "fullcitation": "Nextflow Project. Undated. Nextflow sharing pipelines. Nextflow Project official documentation / source. https://www.nextflow.io/docs/latest/sharing.html. Checked 2026-10-27.",
+  "summary": "Official pipeline-sharing guide supports Git-hosted reuse. A branch/tag or pipeline name alone is not an immutable content pin, and this page alone does not prove all environment dependencies are pinned.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S6",
+      "source_entry": "**[S6] [Official documentation]** Nextflow Project. *Sharing and reproducibility of Nextflow pipelines*. Nextflow Documentation, accessed 2026-10-27. URL: `https://www.nextflow.io/docs/latest/`. citeturn0search22",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Official pipeline-sharing guide supports Git-hosted reuse. A branch/tag or pipeline name alone is not an immutable content pin, and this page alone does not prove all environment dependencies are pinned.",
+      "body_scope": "bounded skim: Official pipeline-sharing guide supports Git-hosted reuse. A branch/tag or pipeline name alone is not an immutable content pin, and this page alone does not prove all environment dependencies are pinned.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1019",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.nextflow.io/docs/latest/sharing.html",
+          "status": 200,
+          "final_url": "https://docs.seqera.io/nextflow/sharing",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "bbdd8e7d704997400440464aa6de2cc9d70ed97cf77c893595401262c4026e3d",
+          "bytes": 85772,
+          "page_title": "Sharing pipelines | Seqera Docs",
+          "text_chars": 9969,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

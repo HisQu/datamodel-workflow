@@ -1,0 +1,86 @@
+{
+  "key": "schema2026publishing",
+  "area": "process-vocabulary",
+  "title": "Schema.org publishing, developers and release listing",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-953"
+  ],
+  "authors": [
+    "Schema.org"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://schema.org/docs/howwework.html",
+    "https://schema.org/docs/releases.html",
+    "https://schema.org/docs/developers.html"
+  ],
+  "verified_urls": [
+    "https://schema.org/docs/howwework.html",
+    "https://schema.org/docs/releases.html",
+    "https://schema.org/docs/developers.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2026,
+  "url": "https://schema.org/docs/howwework.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Release listing confirms 30.1 dated 2026-09-16. How-we-work and developer pages document release practice. This is a multi-page documentation cluster."
+  ],
+  "evidence_scope": "bounded skim: Release listing confirms 30.1 dated 2026-09-16. How-we-work and developer pages document release practice. This is a multi-page documentation cluster.",
+  "relevance": "core",
+  "fullcitation": "Schema.org. 2026. Schema.org publishing, developers and release listing. https://schema.org/docs/howwework.html; https://schema.org/docs/releases.html; https://schema.org/docs/developers.html. Checked 2026-10-27.",
+  "summary": "Release listing confirms 30.1 dated 2026-09-16. How-we-work and developer pages document release practice. This is a multi-page documentation cluster.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S13",
+      "lit_id": "LIT-953",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Schema.org Community Group. *How We Work; Release Listing; Developer Documentation*. Current documentation, including release 30.1 of 16 September 2026. URLs: https://schema.org/docs/howwework.html ; https://schema.org/docs/releases.html ; https://schema.org/docs/developers.html . [Documentation/Release History]. citeturn8search2turn8search0turn8search3",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Release listing confirms 30.1 dated 2026-09-16. How-we-work and developer pages document release practice. This is a multi-page documentation cluster.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S13",
+          "claim": "Release listing confirms 30.1 dated 2026-09-16. How-we-work and developer pages document release practice. This is a multi-page documentation cluster.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://schema.org/docs/howwework.html",
+          "status": 200,
+          "final_url": "https://schema.org/docs/howwework.html",
+          "content_type": "text/html",
+          "title": "How we work - schema.org",
+          "bytes": 39168
+        },
+        {
+          "url": "https://schema.org/docs/releases.html",
+          "status": 200,
+          "final_url": "https://schema.org/docs/releases.html",
+          "content_type": "text/html",
+          "title": "Release listing - schema.org",
+          "bytes": 303015
+        },
+        {
+          "url": "https://schema.org/docs/developers.html",
+          "status": 200,
+          "final_url": "https://schema.org/docs/developers.html",
+          "content_type": "text/html",
+          "title": "Developers - Schema.org",
+          "bytes": 12785
+        }
+      ]
+    }
+  ]
+}

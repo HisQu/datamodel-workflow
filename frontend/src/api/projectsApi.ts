@@ -44,9 +44,9 @@ export function readProject(projectId: string, signal?: AbortSignal): Promise<Pr
   });
 }
 
-/** A new project, with the installation's libraries for new projects pinned (F16). */
+/** A new project; it starts pinning the DMW library, with its starters (ADR-0037 D2). */
 export function createProject(name: string): Promise<ProjectSummary> {
-  const body = { name, pin_new_project_libraries: true } satisfies ApiSchema<"ProjectCreationBody">;
+  const body = { name, start_with_dmw_library: true } satisfies ApiSchema<"ProjectCreationBody">;
   return requestJson({
     method: "POST",
     path: "/projects",

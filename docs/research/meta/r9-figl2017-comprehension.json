@@ -1,0 +1,88 @@
+{
+  "key": "r9-figl2017-comprehension",
+  "area": "workflow-tools",
+  "title": "Comprehension of Procedural Visual Business Process Models: A Literature Review",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1054"
+  ],
+  "authors": [
+    "Kathrin Figl"
+  ],
+  "venue": "Business & Information Systems Engineering 59(1), 41-67",
+  "source_urls": [
+    "https://aisel.aisnet.org/bise/vol59/iss1/4/",
+    "https://api.crossref.org/works/10.1007/s12599-016-0460-2"
+  ],
+  "verified_urls": [
+    "https://aisel.aisnet.org/bise/vol59/iss1/4/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://aisel.aisnet.org/bise/vol59/iss1/4/",
+  "year": 2017,
+  "doi": "10.1007/s12599-016-0460-2",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Figl 2017 identity/abstract and Crossref metadata inspected; 40 objective-comprehension studies are reviewed. Full primary body remains uninspected. Abstract-level support for multiple comprehension factors is not an empirical ranking of the scoped engines."
+  ],
+  "evidence_scope": "bounded skim: Figl 2017 identity/abstract and Crossref metadata inspected; 40 objective-comprehension studies are reviewed. Full primary body remains uninspected. Abstract-level support for multiple comprehension factors is not an empirical ranking of the scoped engines.",
+  "relevance": "core",
+  "fullcitation": "Kathrin Figl. 2017. Comprehension of Procedural Visual Business Process Models: A Literature Review. Business & Information Systems Engineering 59(1), 41-67. 10.1007/s12599-016-0460-2. Checked 2026-10-27.",
+  "summary": "Figl 2017 identity/abstract and Crossref metadata inspected; 40 objective-comprehension studies are reviewed. Full primary body remains uninspected. Abstract-level support for multiple comprehension factors is not an empirical ranking of the scoped engines.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "P2",
+      "source_entry": "**[P2] [Peer-reviewed literature review]** Figl, Kathrin. *Comprehension of Procedural Visual Business Process Models: A Literature Review*. *Business & Information Systems Engineering*, 59, 41–67, 2017. DOI: `10.1007/s12599-016-0460-2`. Accessed 2026-10-27. citeturn21search0",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Figl 2017 identity/abstract and Crossref metadata inspected; 40 objective-comprehension studies are reviewed. Full primary body remains uninspected. Abstract-level support for multiple comprehension factors is not an empirical ranking of the scoped engines.",
+      "body_scope": "bounded skim: Figl 2017 identity/abstract and Crossref metadata inspected; 40 objective-comprehension studies are reviewed. Full primary body remains uninspected. Abstract-level support for multiple comprehension factors is not an empirical ranking of the scoped engines.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1054",
+      "access_attempts": [
+        {
+          "requested_url": "https://aisel.aisnet.org/bise/vol59/iss1/4/",
+          "status": 200,
+          "final_url": "https://aisel.aisnet.org/bise/vol59/iss1/4/",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "06be418ead015a32596786c340fbe66f9fd48e3464512489430f213564a664ef",
+          "bytes": 44756,
+          "page_title": "\"Comprehension of Procedural Visual Business Process Models - A Literat\" by Kathrin Figl",
+          "text_chars": 5032,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://api.crossref.org/works/10.1007/s12599-016-0460-2",
+          "status": 200,
+          "final_url": "https://api.crossref.org/works/10.1007/s12599-016-0460-2",
+          "content_type": "application/json",
+          "sha256": "20308fcf906392db90a55755aef6dbc773e9d866267098875308ff062bc7b2ea",
+          "bytes": 52373,
+          "text_chars": 52373,
+          "readable_candidate": true,
+          "body_inspected": false,
+          "metadata_inspected": true
+        }
+      ]
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "doi-10.1007/s12599-016-0460-2",
+      "title": "Comprehension of Procedural Visual Business Process Models: A Literature Review",
+      "urls": [
+        "https://aisel.aisnet.org/bise/vol59/iss1/4/"
+      ],
+      "scope": "bounded skim: Figl 2017 identity/abstract and Crossref metadata inspected; 40 objective-comprehension studies are reviewed. Full primary body remains uninspected. Abstract-level support for multiple comprehension factors is not an empirical ranking of the scoped engines."
+    }
+  ]
+}

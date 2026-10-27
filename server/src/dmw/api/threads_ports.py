@@ -161,6 +161,45 @@ class AccountsChangeSetCuration:
 
 
 @final
+class AccountsPersonStepAudience:
+    """Module A's facts for who may answer a person step, as the answer routes ask them:
+    comment rights, and curating a change set review's items (ADR-0026-D7)."""
+
+    __slots__ = ("_accounts", "_content")
+
+    def __init__(self, accounts: AccountsModule, content: ContentModule) -> None:
+        self._accounts = accounts
+        self._content = content
+
+    async def may_comment(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        found: set[UserId] = set()
+        for user_id in people:
+            principal = await self._accounts.users.active_principal(user_id)
+            if principal is not None and await self._accounts.access.can(
+                principal, Action.COMMENT, ProjectResource(project_id)
+            ):
+                found.add(user_id)
+        return frozenset(found)
+
+    async def curating(
+        self, project_id: ProjectId, people: Collection[UserId], items: Sequence[ItemLocation]
+    ) -> frozenset[UserId]:
+        found: set[UserId] = set()
+        for user_id in people:
+            principal = await self._accounts.users.active_principal(user_id)
+            if principal is None:
+                continue
+            caller = ContentCaller(
+                principal=principal, accounts=self._accounts, content=self._content
+            )
+            if await caller.coverage_of(project_id, items):
+                found.add(user_id)
+        return frozenset(found)
+
+
+@final
 class AccountsLibraryPinPermission:
     """Module A's `require_pinnable` (JD-2) for an acting user who is still active."""
 

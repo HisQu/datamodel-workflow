@@ -16,6 +16,7 @@ from dmw.content.public.process import (
     PinnedItemSelector,
     ValueKind,
     at_step,
+    listed_references,
     picked_reference,
     step_values,
 )
@@ -290,15 +291,30 @@ async def _items_read(
     read: dict[str, JsonValue] = dict(values)
     for name, value in values.items():
         declaration = declarations.get(name)
-        reference = None if declaration is None else picked_reference(declaration, value, types)
-        if reference is None:
+        if declaration is None:
             continue
-        await content.process_items.find_item(version, reference.item_id)
-        item = await content.process_items.item_value(
-            version, PinnedItemSelector(version=str(reference))
-        )
-        read[name] = item.model_dump(mode="json")
+        listed = listed_references(declaration, value, types)
+        if listed is not None and isinstance(value, list):
+            read[name] = [
+                element if reference is None else await _item_read(content, version, reference)
+                for element, reference in zip(value, listed, strict=True)
+            ]
+            continue
+        reference = picked_reference(declaration, value, types)
+        if reference is not None:
+            read[name] = await _item_read(content, version, reference)
     return read
+
+
+async def _item_read(
+    content: ContentModule, version: CollectionVersionRef, reference: VersionRef
+) -> JsonValue:
+    """The item a reference names, if the content version or a library it pins has it."""
+    await content.process_items.find_item(version, reference.item_id)
+    item = await content.process_items.item_value(
+        version, PinnedItemSelector(version=str(reference))
+    )
+    return item.model_dump(mode="json")
 
 
 def _start_values(view: PathView, plan: TurnPlan) -> Mapping[str, JsonValue]:

@@ -26,6 +26,7 @@ from dmw.api.routes.content.project_content.declaration_bodies import (
     DeclaredWorkflowInputBody,
     DisabledReasonBody,
     StepPlanBody,
+    TypeLineageBody,
 )
 from dmw.content.public.process import (
     GivenType,
@@ -168,6 +169,10 @@ class PrepareBody(Body):
 class PreparedInputBody(DeclaredWorkflowInputBody):
     value_source: ValueSource
     value: JsonValue = Field(description="The value from its source; `null` from the context.")
+    lineages: list[TypeLineageBody] = Field(
+        default_factory=list,
+        description="Each accepted type's lineage, in the order of `accepts`.",
+    )
 
     @classmethod
     def of_prepared(cls, prepared: PreparedInput) -> Self:
@@ -176,6 +181,7 @@ class PreparedInputBody(DeclaredWorkflowInputBody):
             **{**fields, "default": prepared.default},
             value_source=prepared.source,
             value=prepared.value,
+            lineages=[TypeLineageBody.of(lineage) for lineage in prepared.lineages],
         )
 
 

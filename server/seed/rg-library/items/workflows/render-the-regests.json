@@ -1,0 +1,20 @@
+{
+  "derived_from": null,
+  "description": "Render the accepted instance data with the model version's ontology as one HTML page by Daniel's pinned regest viewer; the Data model page shows the newest (a prototype).",
+  "exports": {
+    "page": {"from_step": "render", "part": "page"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a17e05-15ef-720c-a5f8-015f9240d418",
+  "name": "Render the regests",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "render",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17e05-1489-7423-9af4-b66ced44ced2@ebe6010b2a09ff32b503d11846edef953b248037"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}

@@ -1,0 +1,66 @@
+{
+  "key": "w3c2024dcat3",
+  "area": "process-vocabulary",
+  "title": "Data Catalog Vocabulary (DCAT) - Version 3",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-967"
+  ],
+  "authors": [
+    "W3C"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.w3.org/TR/vocab-dcat-3/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/vocab-dcat-3/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2024,
+  "url": "https://www.w3.org/TR/vocab-dcat-3/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Header confirms Recommendation 2024-08-22; stable namespace and change/history material support the bounded versioning comparison."
+  ],
+  "evidence_scope": "bounded skim: Header confirms Recommendation 2024-08-22; stable namespace and change/history material support the bounded versioning comparison.",
+  "relevance": "core",
+  "fullcitation": "W3C. 2024. Data Catalog Vocabulary (DCAT) - Version 3. https://www.w3.org/TR/vocab-dcat-3/. Checked 2026-10-27.",
+  "summary": "Header confirms Recommendation 2024-08-22; stable namespace and change/history material support the bounded versioning comparison.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S27",
+      "lit_id": "LIT-967",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "W3C. *Data Catalog Vocabulary (DCAT) – Version 3*. W3C Recommendation, 22 August 2024. URL: https://www.w3.org/TR/vocab-dcat-3/ . [Specification/Ontology]. citeturn10search1",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Header confirms Recommendation 2024-08-22; stable namespace and change/history material support the bounded versioning comparison.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S27",
+          "claim": "Header confirms Recommendation 2024-08-22; stable namespace and change/history material support the bounded versioning comparison.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/vocab-dcat-3/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/vocab-dcat-3/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Data Catalog Vocabulary (DCAT) - Version 3",
+          "bytes": 664822
+        }
+      ]
+    }
+  ]
+}

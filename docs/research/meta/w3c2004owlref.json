@@ -1,0 +1,66 @@
+{
+  "key": "w3c2004owlref",
+  "area": "process-vocabulary",
+  "title": "OWL Web Ontology Language Reference",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-976"
+  ],
+  "authors": [
+    "W3C"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.w3.org/TR/owl-ref/"
+  ],
+  "verified_urls": [
+    "https://www.w3.org/TR/owl-ref/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2004,
+  "url": "https://www.w3.org/TR/owl-ref/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Deprecation and equivalence sections support their separation. This 2004 reference alone does not verify all OWL 2 DL/punning consequences."
+  ],
+  "evidence_scope": "bounded skim: Deprecation and equivalence sections support their separation. This 2004 reference alone does not verify all OWL 2 DL/punning consequences.",
+  "relevance": "core",
+  "fullcitation": "W3C. 2004. OWL Web Ontology Language Reference. https://www.w3.org/TR/owl-ref/. Checked 2026-10-27.",
+  "summary": "Deprecation and equivalence sections support their separation. This 2004 reference alone does not verify all OWL 2 DL/punning consequences.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S37",
+      "lit_id": "LIT-976",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "W3C. *OWL Web Ontology Language Reference*. W3C Recommendation, 10 February 2004; complemented by OWL 2 Recommendations. URL: https://www.w3.org/TR/owl-ref/ . [Specification]. citeturn23search11",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Deprecation and equivalence sections support their separation. This 2004 reference alone does not verify all OWL 2 DL/punning consequences.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S37",
+          "claim": "Deprecation and equivalence sections support their separation. This 2004 reference alone does not verify all OWL 2 DL/punning consequences.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/owl-ref/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/owl-ref/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OWL Web Ontology Language Reference",
+          "bytes": 194629
+        }
+      ]
+    }
+  ]
+}

@@ -815,3 +815,155 @@ On how sophisticated it must be:
 On "the memory spike … needs more careful work later":
 
 > Later. Means when? We should do some sol reviews and proposals now when we encounter the problem it holds us back too much and cpu is alsospiking all the time....
+
+
+## The ontology slice: answers and the modelling step (27 Oct, evening)
+
+On Q-OS-1, where the code lives:
+
+> In the DMW with attribution to haiu and Martin
+
+On Q-OS-2, which ontology for the demo:
+
+> i think it would be beneficial to test the methodology or improve it so it becomes even better at recall than haiu, but srue we can maybe have a simialr level too. And we should make it availalbe as a tool/skill in our library with the small description of when to use it and what it does for keeping context low and having a first good search through the ontology.
+>
+> We should also build a tool to get near by terms in the property graph or something, if there not alread exists functionlitythat the modellign agent can use, and create a modellign agent step that performs significantly better than what we had in v1. Can you propose that and maybe even build it and make it availalbe in the MDW and make it in the DMWs own framework
+
+
+On Q-OS-4, contested reference items:
+
+> This will be discussed if we get a good overview over what our tool does and understand and own it, then we ll discuss these cases with the historians. So first finish that. And prepare questions and things t hat might be important on what we can do to actually ground the tooling in waht is actually needed
+
+On Q-OS-5, accepted examples as a signal:
+
+> I would say so yes, but also with the cut off deprecation way for older versions or not renewed examples like we had in v1, ask me about it if you don'Ät udnerstand what i mean
+
+
+## Step back: Sol insights and less code (27 Oct, evening)
+
+> i feel like you should take a more general approach and let sol reviewers give you insights where you can actualyl improve instead of pushign more and more on top, we need to go back to waht we learned about the process take a big inhale, exhale and look at the Lords Commands stack to remidn us that we actually want to strive for less complicated code not fixing thigns by adding more
+
+> we have our own memories and so on on Lords Command no?
+
+> Backbone for Skills and Memories
+
+
+> we retired local memories a while ago? I think yesterday evening we clarified things, you might check your chat with me then on this, so we don'T set up a bunch of more opus software devs going roguee :)
+>
+> We shoudl absolutely use more opus engineers where necessary for the coding and taste requirements that came in due to my reviews ofc. But not for this now, let me know if thigns come uo, we can't afford to enshittyfy the codebase. That's why i took the breather for when i saw the RAM and CPU waste we might accumulate, the right questions to ask for the sol reviewers were absolutely in the Lords COmmand yesterday and we even made introspection rules
+
+
+## An outside assessment of the stack and the process (27 Oct, evening)
+
+> i had an outside investigator Astra thread assess the DMW software stack and the process of buildign it, so that we can have educated perspective of where we stand.
+> Especially on the questions my college raised, why this software takes so long to get right.
+>
+> you may want to take all with a grain of salt and file its findings and elvate decisions to me, like for modularity for systems and aligning better with industry standards. But w ll not bother now for the demo
+
+The assessment itself: `../reports/DMW component architecture assessment.md` (superseding synthesis), its notes in `../research_notes/DMW component architecture assessment/`, and the earlier `../reports/DMW reuse and effort assessment.md` as background.
+
+
+On the assessment's "how you could have saved time" table (GTA for provider loops, the official MCP SDK, generated API clients and validators, INCEpTION conditionally, Protégé and ROBOT, sssom-py and ro-crate-py):
+
+> All of these seem valid points to me, and especially the split brain stuff that we wanted to avoid come up a lot, we might want to do a full pass with a lot of SOL agents for all the components to elevate what can be trimmed down and made more component agnostic and overall performant and less duplicated and better System Design perspective made for industry standard software
+
+
+## His questions on the assessment's decisions (27 Oct, evening)
+
+> Not sure what that means elaborate, i asked for ROBOT to be a tool we can use and we evaluated that earlier right? Did we assess its better to just redo the parts we need ourselves? How much did that cost us really?
+> -> and Protege File editing: For Protege i would mostly be interested in their syntax validation for reading files, but file editing is not actually something that is supported in Protege right? It only has the UI viewpoint? Or what is meant here
+> -> i would say using protege can be a thing that people can do alongside the DMW but its a different way of doing thigns and if we built things in protege we would be kinda limited to what they offer for api and such, i am unsure if integrating into protege makes a lot of sense but we should integrate with protege if possible. Which i think is currently a bit manual
+>
+> we already agreed on scrapping adding Inception it was super inefficient and had a huge RAM profile
+>
+> I would have hoped thats already there, that is needed for being v1 feature parity right? -> please check what we are missing there   (on imports, full OWL consistency, uncertainty and alternative readings)
+>
+> elaborate on that please   (on redirects and rights profiles)
+>
+> What does that mean?   (on MongoDB's licence and "all FOSS")
+>
+> Does that tie in with how we handle skills as data, and also bind well with the provider connectors etc? Can we improve our stack here? Why didn't we decide for that in the first place?!   (on the MCP SDK and GTA)
+>
+> can you elaborate too what that woudl imply, what is actionable here   (on the finite next steps)
+>
+> What would i have to say   (on "why so long")
+>
+> Yes :)   (on what isn't DMW's to decide alone)
+>
+> Ok after this list what remains in open questions then
+
+
+## Follow-ups on the open list (27 Oct, evening)
+
+> What do you think, is this practical in the world of our agentic work flows? I don't think its realistic that Protege itself is getting used much anymore to be honest, just for viewing the ontology and seeing its protege views... what is your take? Round trips are they worth it?
+>
+> The gaps need to be tho from a perspective of our new design spec too! We wanted to strip some obsolete stuff
+>
+> We have to take into account consistency across the whole ontology stack where we import external ones just like v1 right? or what do you mean mostly here, the publishing, can i do that soon? What is your take on the vocabulary questions we had, sorry i might have missed the first report
+>
+> How much is MongoDB actually crucial, is it a problem going forward, waht would it take to swap out, like what's the debt there so that i can understand transfer costs. (and if there is somethign even better for our usecases out there with less memory and perforamnce problems and better overall useability for all our usecases, maybe even nrese directly?)
+>
+> We should assess what it takes to now correct that so that we can decide when to do that   (on the MCP SDK and GTA)
+>
+> When do we do that?   (on the inventory, the ledger and the scenario)
+>
+> His argument was, that there are good process flow technologies with a good vocab out there why i didnt just reuse them?
+>
+> 1. yes start after the next batch!
+> 2. can you elaborate that vocab rework first with me please
+> 3. i am unsure what that means, does it follow v1 guidance? elaborate, try to use industry standard and references of what we already have where possible
+> 4. yes, i mean just give me a simple update button like t3 code, just liek that i asked for that maybe just look it up how that works! OR check industry standard design for these thigns
+> 5. not sure what the decision here is for me elaboriate
+> 6. also here i think i reviewed some revisions of 0032 but please elaborate exactly what you mean
+>
+> Can you check if we not already had that covered with v1, so i don'T redo thigns we had already   (on the GitHub App and the signing key)
+>
+> ok   (on keeping the old demo Threads settled)
+
+
+## Answers to the open-decisions list (27 Oct, evening)
+
+> (StepUse keeps its identifier, label "workflow step") take recommendation yes
+>
+> (example cut-off a–d) yes
+>
+> (installation self-merge) i would think we self merge on top of it in our own namespace for that project right, we don'T just add to the same namespace. How do we currently manage and support modualr ontologies, the latest work on v1. already covered that, would be good if its not lost
+>
+> (ADR-0032 accepted; "Shown as Document; only Annual report fits") Yes :)
+>
+> (roadmap order) not sure what that means? explain!
+>
+> (FR-MODEL-6: DMW forms plus agents for editing, Protégé for viewing, no round trip) yes
+>
+> (full reasoning) i hope we do thevalidation pipeline in the end through reasoning and then shacl right? What is the state there? what workflows have we built and what do we support? What woudl Robot do here for us?
+>
+> (uncertainty after the MVP, specified now) ye after the MCP and specified is fine, what would that actually be for us? I think there is many approaches for this an its hard to do directly so we will need more research on that front
+>
+> (SSSOM) What does that mean?
+>
+> (rights and identifiers) Ok how does that look?
+>
+> (ledger session tomorrow) ok
+>
+> (reuse v1's GitHub App) Uff i don'T know what v1s hisqu app is?! explai nthis
+
+
+## Constant memory and performance issues (27 Oct, evening)
+
+> If there is constant issues on memopry and performance get sol helpers to investigate and propose a recommendation how to deal with it, remember the design principles from our own introspective and always check that thigns are fixed on the right ownership and abstraction level, and question design code, do dedublicate and not reinvent the wheel every time
+
+
+## The DMW core and bundled agents (27 Oct, evening)
+
+On whether the installation merges by itself only in its own DMW project:
+
+> I am unsure what that means, i would hope that there isa release core for the DMW itself which comeswith the software release/rollout, and the PRs to that DMW are only project specific, while ofc projects can manually post PRs to us, i would leave them to it expandign their own DMW base methodology to their liking
+
+On whether Claude Code and Codex keep coming bundled with the connector:
+
+> We should give the option for choice
+
+
+On the test-database lifecycle package (one launcher, reuse instead of re-create, fleet admission, stopgaps retired on evidence; RM-3 probe first), right after the next batch:
+
+> yes go

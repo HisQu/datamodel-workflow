@@ -1,0 +1,117 @@
+{
+  "key": "schober2009naming",
+  "area": "process-vocabulary",
+  "title": "Survey-based naming conventions for use in OBO Foundry ontology development",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-979"
+  ],
+  "authors": [
+    "Daniel Schober",
+    "Barry Smith",
+    "Suzanna E Lewis",
+    "Waclaw Kusnierczyk",
+    "Jane Lomax",
+    "Chris Mungall",
+    "Chris F Taylor",
+    "Philippe Rocca-Serra",
+    "Susanna-Assunta Sansone"
+  ],
+  "venue": "BMC Bioinformatics",
+  "source_urls": [
+    "https://doi.org/10.1186/1471-2105-10-125"
+  ],
+  "verified_urls": [
+    "https://doi.org/10.1186/1471-2105-10-125"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2009,
+  "url": "https://doi.org/10.1186/1471-2105-10-125",
+  "doi": "10.1186/1471-2105-10-125",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Publisher abstract and conclusions support survey-derived naming recommendations, not controlled causal adoption effects for historians."
+  ],
+  "evidence_scope": "bounded skim: Publisher abstract and conclusions support survey-derived naming recommendations, not controlled causal adoption effects for historians.",
+  "relevance": "core",
+  "fullcitation": "Daniel Schober et al.. 2009. Survey-based naming conventions for use in OBO Foundry ontology development. https://doi.org/10.1186/1471-2105-10-125. Checked 2026-10-27.",
+  "summary": "Publisher abstract and conclusions support survey-derived naming recommendations, not controlled causal adoption effects for historians.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "schober2009naming",
+      "title": "Survey-based naming conventions for use in OBO Foundry ontology development",
+      "doi": "10.1186/1471-2105-10-125",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P1",
+      "lit_id": "LIT-979",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Schober, D.; Smith, B.; Lewis, S. E.; Kusnierczyk, W.; Lomax, J.; Mungall, C.; Taylor, C. F.; Rocca-Serra, P.; Sansone, S.-A. *Survey-based naming conventions for use in OBO Foundry ontology development*. BMC Bioinformatics 10, 125, 2009. DOI: 10.1186/1471-2105-10-125. [Peer-reviewed]. citeturn19search3",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Publisher abstract and conclusions support survey-derived naming recommendations, not controlled causal adoption effects for historians.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P1",
+          "claim": "Publisher abstract and conclusions support survey-derived naming recommendations, not controlled causal adoption effects for historians.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1186/1471-2105-10-125",
+          "status": 200,
+          "final_url": "https://link.springer.com/article/10.1186/1471-2105-10-125",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Survey-based naming conventions for use in OBO Foundry ontology development | BMC Bioinformatics | Springer Nature Link",
+          "bytes": 338642
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1186/1471-2105-10-125",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1186/1471-2105-10-125",
+          "title": [
+            "Survey-based naming conventions for use in OBO Foundry ontology development"
+          ],
+          "authors": [
+            "Daniel Schober",
+            "Barry Smith",
+            "Suzanna E Lewis",
+            "Waclaw Kusnierczyk",
+            "Jane Lomax",
+            "Chris Mungall",
+            "Chris F Taylor",
+            "Philippe Rocca-Serra",
+            "Susanna-Assunta Sansone"
+          ],
+          "venue": [
+            "BMC Bioinformatics"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2009,
+                4,
+                27
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    }
+  ]
+}

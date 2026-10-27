@@ -12,7 +12,8 @@ type BuiltInAgent = Pick<AgentConfiguration, "adapter" | "command" | "profile" |
  * none runs a DMW turn on the person's own login until they sign it in for DMW. What an agent
  * can do, its models and whether it is signed in come from the agent at run time (CN-4).
  *
- * - Claude Code and Codex come with the connector, as the pinned ACP adapters' own programs.
+ * - Claude Code and Codex run through the ACP adapters the connector carries; the agent
+ *   programs themselves are the person's own installs (O-3, `agentPrograms` below).
  * - OpenCode is the user's install, through its own ACP mode (`opencode acp`). Its login and
  *   sessions live under XDG_DATA_HOME, which the dedicated profile points at DMW's folder;
  *   the switches keep its Claude Code compatibility, external skills, project configuration
@@ -31,7 +32,6 @@ export const builtInAgents: Readonly<Record<string, BuiltInAgent>> = {
       OPENCODE_DISABLE_PROJECT_CONFIG: "1",
       OPENCODE_DISABLE_AUTOUPDATE: "1",
     },
-    install_hint: "Install OpenCode from https://opencode.ai/download, then restart the connector.",
     login_hint: "OpenCode runs its free models without an account; sign in with `opencode auth login` for more.",
   },
 };
@@ -55,4 +55,52 @@ export function withBuiltInAgents(configured: unknown): Record<string, unknown> 
     agents[agentId] = replaces ? table : { ...builtIn, ...(table as Record<string, unknown>) };
   }
   return agents;
+}
+
+/**
+ * An agent program the person installs themselves (Johannes, O-3, 27 Oct): DMW downloads no
+ * agent program. The connector finds it and reads its version; if it is missing, it shows one
+ * line with the official install page. A newer version is never blocked or flagged: what it
+ * can do is discovered at run time, and only a missing capability is reported (Johannes, 27 Oct:
+ * providers move quickly).
+ */
+export interface AgentProgram {
+  readonly name: string;
+  /** The command it installs on PATH. */
+  readonly command: string;
+  /** The adapter's variable that names the program; `null` when the command is the agent itself. */
+  readonly pathVariable: string | null;
+  readonly installUrl: string;
+}
+
+const claudeCode: AgentProgram = {
+  name: "Claude Code",
+  command: "claude",
+  pathVariable: "CLAUDE_CODE_EXECUTABLE",
+  installUrl: "https://code.claude.com/docs/en/setup",
+};
+
+const codex: AgentProgram = {
+  name: "Codex",
+  command: "codex",
+  pathVariable: "CODEX_PATH",
+  installUrl: "https://github.com/openai/codex#quickstart",
+};
+
+const openCode: AgentProgram = {
+  name: "OpenCode",
+  command: "opencode",
+  pathVariable: null,
+  installUrl: "https://opencode.ai/download",
+};
+
+/**
+ * The program behind an agent, or `null` for an agent the owner configured with a command
+ * of their own: by the carried adapter it runs, or by its command.
+ */
+export function agentProgramOf(agent: Pick<AgentConfiguration, "adapter" | "command">): AgentProgram | null {
+  if (agent.command !== undefined) return agent.command[0] === openCode.command ? openCode : null;
+  if (agent.adapter === claudeAdapter) return claudeCode;
+  if (agent.adapter === codexAdapter) return codex;
+  return null;
 }

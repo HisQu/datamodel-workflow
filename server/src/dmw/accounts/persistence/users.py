@@ -22,6 +22,7 @@ from dmw.accounts.domain.preferences import (
 )
 from dmw.accounts.domain.users import (
     INITIAL_CREDENTIAL_GENERATION,
+    AccountKind,
     AccountRole,
     AccountState,
     MessageLocale,
@@ -50,6 +51,13 @@ USER_INDEXES: Final = (
         keys=(("first_administrator", SortDirection.ASCENDING),),
         unique=True,
         partial_filter={"first_administrator": True},
+    ),
+    IndexDefinition(
+        # One installation account (ADR-0037 D1), made at most once even if starts race.
+        name="installation_unique",
+        keys=(("kind", SortDirection.ASCENDING),),
+        unique=True,
+        partial_filter={"kind": AccountKind.INSTALLATION.value},
     ),
 )
 
@@ -100,6 +108,8 @@ class _UserDocument(StoredDocument):
     preferences: _PreferencesDocument = _PreferencesDocument()
     # Added with the guided connector setup; older records have not met it.
     connector_setup_guide: _ConnectorSetupGuideDocument = _ConnectorSetupGuideDocument()
+    # Added with the installation's own account; older records are persons'.
+    kind: AccountKind = AccountKind.PERSON
 
 
 def _user_from(document: _UserDocument) -> User:
@@ -115,13 +125,21 @@ def _user_from(document: _UserDocument) -> User:
         email_verified=document.email_verified,
         invited=document.invited,
         credential_generation=document.credential_generation,
+        kind=document.kind,
     )
+
+
+def _persons() -> Document:
+    """People's accounts: not the installation's own (ADR-0037 D1). Records older than the
+    kind are persons'."""
+    return {"kind": {"$ne": AccountKind.INSTALLATION.value}}
 
 
 def _may_join_projects() -> Document:
     """Accounts that may be added to a project: active, and not an invitation's or a
-    seed's placeholder. Suggesting and adding members both ask this one filter."""
-    return {"state": AccountState.ACTIVE.value, "invited": {"$ne": True}}
+    seed's placeholder, nor the installation's. Suggesting and adding members both ask this
+    one filter."""
+    return {"state": AccountState.ACTIVE.value, "invited": {"$ne": True}, **_persons()}
 
 
 def _at_generation(generation: int) -> Document:
@@ -170,6 +188,7 @@ class UserRepository:
             email_verified=user.email_verified,
             invited=user.invited,
             credential_generation=user.credential_generation,
+            kind=user.kind,
         )
         return await self._collection.insert_one(document.to_document())
 
@@ -228,9 +247,15 @@ class UserRepository:
         )
         return [_user_from(_UserDocument.from_document(document)) for document in documents]
 
+    async def find_installation(self) -> User | None:
+        """The installation's own account, if made (ADR-0037 D1)."""
+        document = await self._collection.find_one({"kind": AccountKind.INSTALLATION.value})
+        return _user_from(_UserDocument.from_document(document)) if document is not None else None
+
     async def list_all(self) -> list[User]:
+        """People's accounts, by email; the installation's is no one to manage."""
         documents = await self._collection.find_many(
-            {}, sort=(("email", SortDirection.ASCENDING),), limit=None
+            _persons(), sort=(("email", SortDirection.ASCENDING),), limit=None
         )
         return [_user_from(_UserDocument.from_document(document)) for document in documents]
 

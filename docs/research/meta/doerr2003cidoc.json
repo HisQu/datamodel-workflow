@@ -1,0 +1,72 @@
+{
+  "key": "doerr2003cidoc",
+  "area": "process-vocabulary",
+  "title": "The CIDOC Conceptual Reference Module: An Ontological Approach to Semantic Interoperability of Metadata",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1002"
+  ],
+  "authors": [
+    "Martin Doerr"
+  ],
+  "venue": "AI Magazine 24(3), 75–92",
+  "source_urls": [
+    "https://doi.org/10.1609/aimag.v24i3.1720"
+  ],
+  "verified_urls": [
+    "https://doi.org/10.1609/aimag.v24i3.1720"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2003,
+  "url": "https://doi.org/10.1609/aimag.v24i3.1720",
+  "doi": "10.1609/aimag.v24i3.1720",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "identity/abstract only"
+  ],
+  "evidence_scope": "identity/abstract only",
+  "relevance": "core",
+  "fullcitation": "Martin Doerr. 2003. The CIDOC Conceptual Reference Module: An Ontological Approach to Semantic Interoperability of Metadata. https://doi.org/10.1609/aimag.v24i3.1720. Checked 2026-10-27.",
+  "summary": "Primary journal record repairs title/DOI. This is a 2003 core CRM article, not a CRMinf specification despite its BibTeX key; it cannot establish current CRMinf or BFO axioms.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "doerr2003cidoc",
+      "title": "The CIDOC Conceptual Reference Module: An Ontological Approach to Semantic Interoperability of Metadata",
+      "doi": "10.1609/aimag.v24i3.1720",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R7",
+      "source_id": "crminf",
+      "lit_id": "LIT-1002",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r7-workflow-ontology-comparison.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "@article{crminf,\n  author = {Doerr, Martin},\n  title = {The CIDOC CRM – An Ontological Approach to Semantic Interoperability of Metadata},\n  journal = {AI Magazine},\n  year = {2003},\n  volume = {24},\n  number = {3},\n  pages = {75–92}\n}",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "identity/abstract only",
+      "claim_rows": [
+        {
+          "claim_id": "R7:crminf",
+          "claim": "Primary journal record repairs title/DOI. This is a 2003 core CRM article, not a CRMinf specification despite its BibTeX key; it cannot establish current CRMinf or BFO axioms.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1609/aimag.v24i3.1720",
+          "method": "public web reader",
+          "result": "primary journal identity and abstract only"
+        }
+      ]
+    }
+  ]
+}

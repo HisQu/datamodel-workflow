@@ -62,3 +62,8 @@ Evidence gap: These fields can support candidate discovery, but sharing a label 
 Reading status: **skimmed**. Coverage: SKOS labels, definitions and semantic relations. No claim of full-paper study or independent replication.
 
 [Research index](../../../index.md) · [Implications for DMW](../../../implications-for-dmw.md) · [[00 Index]]
+
+
+## R7/R8 process-vocabulary intake (2026-10-27)
+
+Existing identity and reading fields above are preserved. See [the new audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) and the separate R7/R8 report attributions in metadata.

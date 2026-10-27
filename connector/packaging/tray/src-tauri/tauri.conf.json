@@ -9,6 +9,7 @@
     "active": true,
     "externalBin": ["binaries/dmw-connector"],
     "icon": ["icons/icon.png", "../../../../frontend/public/icons/dmw-icon-256.ico"],
+    "macOS": {"minimumSystemVersion": "12.0", "signingIdentity": "-"},
     "publisher": "HisQu",
     "shortDescription": "Runs DMW turns on this PC",
     "targets": ["nsis"],
@@ -26,6 +27,11 @@
       "desktop": {
         "schemes": ["dmw-connector"]
       }
+    },
+    "updater": {
+      "pubkey": "",
+      "requireSignedVersion": true,
+      "windows": {"installMode": "passive"}
     }
   },
   "productName": "DMW Connector",

@@ -1,0 +1,113 @@
+{
+  "key": "wf4ever2016wfdesc",
+  "area": "process-vocabulary",
+  "title": "The Wfdesc Ontology",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-998"
+  ],
+  "authors": [
+    "Wf4Ever project"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://w3id.org/ro/wfdesc",
+    "https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl"
+  ],
+  "verified_urls": [
+    "https://w3id.org/ro/wfdesc",
+    "https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2016,
+  "url": "https://w3id.org/ro/wfdesc",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Ontology declarations use Input and Output, not InputPort/OutputPort; ProcessImplementation is declared. Description and execution remain separate."
+  ],
+  "evidence_scope": "bounded skim: Ontology declarations use Input and Output, not InputPort/OutputPort; ProcessImplementation is declared. Description and execution remain separate.",
+  "relevance": "core",
+  "fullcitation": "Wf4Ever project. 2016. The Wfdesc Ontology. https://w3id.org/ro/wfdesc; https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl. Checked 2026-10-27.",
+  "summary": "Ontology declarations use Input and Output, not InputPort/OutputPort; ProcessImplementation is declared. Description and execution remain separate.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R7",
+      "source_id": "wfdesc",
+      "lit_id": "LIT-998",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r7-workflow-ontology-comparison.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "@misc{wfdesc,\n  author = {Soiland-Reyes et al.},\n  title = {wfdesc Ontology},\n  howpublished = {Wf4Ever},\n  year = {2016},\n  url = {https://w3id.org/ro/wfdesc},\n  accessed = {2026-10-27}\n}",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Ontology declarations use Input and Output, not InputPort/OutputPort; ProcessImplementation is declared. Description and execution remain separate.",
+      "claim_rows": [
+        {
+          "claim_id": "R7:wfdesc",
+          "claim": "Ontology declarations use Input and Output, not InputPort/OutputPort; ProcessImplementation is declared. Description and execution remain separate.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://w3id.org/ro/wfdesc",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro/wfdesc.owl",
+          "content_type": "application/rdf+xml",
+          "title": "",
+          "bytes": 13020
+        },
+        {
+          "url": "https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/wf4ever/ro/master/wfdesc.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 24317
+        }
+      ]
+    },
+    {
+      "source_id": "S14",
+      "source_entry": "**[S14] [Official vocabulary documentation]** Wf4Ever / Research Object community. *wfdesc and wfprov workflow/provenance vocabularies*. Research Object / Wf4Ever, accessed 2026-10-27. URL: `https://www.researchobject.org/`. citeturn3search2turn3search7",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Checked RDF/OWL wfdesc and wfprov artifacts distinguish Workflow/Process/Parameter/DataLink from WorkflowRun/ProcessRun/Artifact. One bibliography row resolves to two existing source identities.",
+      "body_scope": "bounded skim: Checked RDF/OWL wfdesc and wfprov artifacts distinguish Workflow/Process/Parameter/DataLink from WorkflowRun/ProcessRun/Artifact. One bibliography row resolves to two existing source identities.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-998",
+      "access_attempts": [
+        {
+          "requested_url": "https://w3id.org/ro/wfdesc",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro/wfdesc.owl",
+          "content_type": "application/rdf+xml",
+          "sha256": "839294db7b6604a5cff38a8e945bbb50bb5ef76a69b8d6d82eba61a0e7b9238c",
+          "bytes": 13020,
+          "text_chars": 13020,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://w3id.org/ro/wfprov",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro/wfprov.owl",
+          "content_type": "application/rdf+xml",
+          "sha256": "21cb863543bac5a47fd61f5f157e975c874d16ddb1e4d8d371b99047049e936e",
+          "bytes": 9264,
+          "text_chars": 9264,
+          "readable_candidate": true,
+          "body_inspected": false
+        }
+      ]
+    }
+  ]
+}

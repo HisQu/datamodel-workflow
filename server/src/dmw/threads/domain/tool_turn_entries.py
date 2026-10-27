@@ -143,6 +143,26 @@ class ToolInputFile(ThreadsModel):
     size_bytes: Annotated[int, Field(ge=0)]
 
 
+class ToolRunOutcome(ThreadsModel):
+    """What a run gave, from the connector or from a built-in tool, checked against the
+    tool's declaration. Kept on the turn's record, in the write that decides which result
+    counts, before any entry is written from it (ADR-0026, option A)."""
+
+    outcome: TurnOutcome
+    outputs: dict[str, ToolValue]
+    """Empty unless the run completed with the declared outputs."""
+    runtime: ToolRuntimeUsed | None
+    memoized: bool
+    usage: TurnUsage
+    provider_contact: ProviderContact
+    problem: RecordedProblem | None
+    connector_id: str | None
+    started_at: str | None
+    finished_at: str | None
+    reported_by: Literal["connector", "server"]
+    input_files: dict[str, ToolInputFile]
+
+
 class ToolTurnFinishedPayload(ThreadsModel):
     """The result of a tool turn, appended once (key `turn-finished:<turn id>`)."""
 

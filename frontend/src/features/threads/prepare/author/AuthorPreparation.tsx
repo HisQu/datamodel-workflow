@@ -45,11 +45,12 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   // Shipped Workflows for one job (editing, memories) start from their own actions.
   const workflows = listing.value.workflows.filter((candidate) => candidate.purpose === null);
-  // An edit by hand is a Thread of the library's "Edit an item" (ADR-0031 D2); without one
-  // (no library pinned that ships it), the form opens on its own page, as before.
+  // An edit by hand is always a Thread of the DMW library's "Edit an item" (ADR-0031 D2), which
+  // every project pins (ADR-0037 D6); a new item by hand opens its form.
   const editWorkflow = intent.kind === "edit" ? shippedWorkflowOf(listing.value.workflows, "edit_item") : null;
+  const byHandOffered = intent.kind === "edit" ? editWorkflow !== null : handPath !== null;
   const workflow = workflows.find((candidate) => candidate.reference === way) ?? null;
-  const byHand = way === BY_HAND && handPath !== null;
+  const byHand = way === BY_HAND && byHandOffered;
 
   const start = () => {
     if (byHand && intent.kind === "edit" && editWorkflow !== null) {
@@ -60,7 +61,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
       });
       return;
     }
-    if (byHand) {
+    if (byHand && handPath !== null) {
       workspace.open(handPath);
       return;
     }
@@ -93,7 +94,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
           title={t("threads.prepare.author.agent")}
           description={t("threads.prepare.author.agentHint")}
         />
-        {handPath === null ? null : (
+        {byHandOffered ? (
           <ChoiceCard
             name={`${requestKey}-way`}
             checked={way === BY_HAND}
@@ -101,7 +102,7 @@ export default function AuthorPreparation({ intent, requestKey, onStarted }: Pre
             title={t("threads.prepare.author.byHand")}
             description={t("threads.prepare.author.byHandHint")}
           />
-        )}
+        ) : null}
         {workflows.map((candidate) => (
           <ChoiceCard
             key={candidate.reference}

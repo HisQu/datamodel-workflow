@@ -103,3 +103,14 @@ Imported audit scope (not new reading):
 ## Report provenance
 
 - [2026-10-20-r1-r2/r2-sources.json row 26](../../../2026-10-20-r1-r2/r2-sources.json) · [authored audit](../../../literature/r2-learning-procedural-knowledge-audit.md); source citations ["P26"]; report citations ["R2:P26"].
+
+
+## R7/R8 process-vocabulary intake (2026-10-27)
+
+Existing identity and reading fields above are preserved. See [the new audit](../../../literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md) and the separate R7/R8 report attributions in metadata.
+
+## R9 intake attribution — 2026-10-27
+
+R9:S22 reuses LIT-708; PROV-O Recommendation defines Entity, Activity, Agent and qualified associations/roles. A definition-time pin, prospective eligibility or approval policy is not equivalent to retrospective used/wasAssociatedWith.
+
+Reading for this intake: bounded skim: PROV-O Recommendation defines Entity, Activity, Agent and qualified associations/roles. A definition-time pin, prospective eligibility or approval policy is not equivalent to retrospective used/wasAssociatedWith.. Earlier claims and reading status remain unchanged. See the [R9 audit](../../../literature/r9-workflow-tools-citation-audit-2026-10-27.md).

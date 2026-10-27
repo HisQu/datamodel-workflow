@@ -1,0 +1,63 @@
+{
+  "key": "r9-snakemake-summary",
+  "area": "workflow-tools",
+  "title": "Snakemake command-line interface: summary",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1022"
+  ],
+  "authors": [
+    "Snakemake Project"
+  ],
+  "venue": "Snakemake Project official documentation / source",
+  "source_urls": [
+    "https://snakemake.readthedocs.io/en/stable/executing/cli.html"
+  ],
+  "verified_urls": [
+    "https://snakemake.readthedocs.io/en/stable/executing/cli.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://snakemake.readthedocs.io/en/stable/executing/cli.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: CLI summary documents filename, modification time, rule version, status and plan. Summary information is not a complete interoperable provenance graph or proof of reproducibility."
+  ],
+  "evidence_scope": "bounded skim: CLI summary documents filename, modification time, rule version, status and plan. Summary information is not a complete interoperable provenance graph or proof of reproducibility.",
+  "relevance": "core",
+  "fullcitation": "Snakemake Project. Undated. Snakemake command-line interface: summary. Snakemake Project official documentation / source. https://snakemake.readthedocs.io/en/stable/executing/cli.html. Checked 2026-10-27.",
+  "summary": "CLI summary documents filename, modification time, rule version, status and plan. Summary information is not a complete interoperable provenance graph or proof of reproducibility.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S9",
+      "source_entry": "**[S9] [Official documentation]** Snakemake Project. *Provenance / summary functionality*. Snakemake Documentation, accessed 2026-10-27. URL: `https://snakemake.readthedocs.io/`. citeturn0search31",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "CLI summary documents filename, modification time, rule version, status and plan. Summary information is not a complete interoperable provenance graph or proof of reproducibility.",
+      "body_scope": "bounded skim: CLI summary documents filename, modification time, rule version, status and plan. Summary information is not a complete interoperable provenance graph or proof of reproducibility.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1022",
+      "access_attempts": [
+        {
+          "requested_url": "https://snakemake.readthedocs.io/en/stable/executing/cli.html",
+          "status": 200,
+          "final_url": "https://snakemake.readthedocs.io/en/stable/executing/cli.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "7dba5fc222744361046cfa011ad52a64866efafa9acaa9251e199a1a0d84586b",
+          "bytes": 214332,
+          "page_title": "Command line interface | Snakemake 9.27.1 documentation",
+          "text_chars": 71680,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

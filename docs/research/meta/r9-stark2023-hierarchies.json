@@ -1,0 +1,76 @@
+{
+  "key": "r9-stark2023-hierarchies",
+  "area": "workflow-tools",
+  "title": "How Novices and Experts Understand Hierarchies in Business Process Modeling",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-1057"
+  ],
+  "authors": [
+    "Jeannette Stark",
+    "Maria Neubauer",
+    "Steffen Greiffenberg"
+  ],
+  "venue": "ICIS 2023 Proceedings, paper 7",
+  "source_urls": [
+    "https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/"
+  ],
+  "verified_urls": [
+    "https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/",
+  "year": 2023,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Recovered exact plural title Hierarchies, authors Stark/Neubauer/Greiffenberg, ICIS 2023 completed paper 7. Official proceedings abstract only: expertise moderates benefits of hiding irrelevant information and familiar patterns. Methods/full body uninspected; not a general hierarchy-is-always-better result."
+  ],
+  "evidence_scope": "bounded skim: Recovered exact plural title Hierarchies, authors Stark/Neubauer/Greiffenberg, ICIS 2023 completed paper 7. Official proceedings abstract only: expertise moderates benefits of hiding irrelevant information and familiar patterns. Methods/full body uninspected; not a general hierarchy-is-always-better result.",
+  "relevance": "core",
+  "fullcitation": "Jeannette Stark; Maria Neubauer; Steffen Greiffenberg. 2023. How Novices and Experts Understand Hierarchies in Business Process Modeling. ICIS 2023 Proceedings, paper 7. https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/. Checked 2026-10-27.",
+  "summary": "Recovered exact plural title Hierarchies, authors Stark/Neubauer/Greiffenberg, ICIS 2023 completed paper 7. Official proceedings abstract only: expertise moderates benefits of hiding irrelevant information and familiar patterns. Methods/full body uninspected; not a general hierarchy-is-always-better result.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "P5",
+      "source_entry": "**[P5] [Empirical research]** *How Novices and Experts Understand Hierarchy in Business Process Modeling*. 2023. Research record reviewed 2026-10-27. citeturn20search13",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "finding": "Recovered exact plural title Hierarchies, authors Stark/Neubauer/Greiffenberg, ICIS 2023 completed paper 7. Official proceedings abstract only: expertise moderates benefits of hiding irrelevant information and familiar patterns. Methods/full body uninspected; not a general hierarchy-is-always-better result.",
+      "body_scope": "bounded skim: Recovered exact plural title Hierarchies, authors Stark/Neubauer/Greiffenberg, ICIS 2023 completed paper 7. Official proceedings abstract only: expertise moderates benefits of hiding irrelevant information and familiar patterns. Methods/full body uninspected; not a general hierarchy-is-always-better result.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1057",
+      "access_attempts": [
+        {
+          "requested_url": "https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/",
+          "status": 200,
+          "final_url": "https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "8a5f0e5bebda6e7afaff4ead5e68c733f6f2e3b32b3db369d17953b928047a03",
+          "bytes": 33886,
+          "page_title": "AIS Electronic Library (AISeL) - ICIS 2023 Proceedings: How Novices and Experts Understand Hierarchies in Business Process Modeling",
+          "text_chars": 3936,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ],
+  "primary_papers": [
+    {
+      "key": "stark2023-hierarchies-icis",
+      "title": "How Novices and Experts Understand Hierarchies in Business Process Modeling",
+      "urls": [
+        "https://aisel.aisnet.org/icis2023/itadopt/itadopt/7/"
+      ],
+      "scope": "bounded skim: Recovered exact plural title Hierarchies, authors Stark/Neubauer/Greiffenberg, ICIS 2023 completed paper 7. Official proceedings abstract only: expertise moderates benefits of hiding irrelevant information and familiar patterns. Methods/full body uninspected; not a general hierarchy-is-always-better result."
+    }
+  ]
+}

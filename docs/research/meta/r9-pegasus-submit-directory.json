@@ -1,0 +1,76 @@
+{
+  "key": "r9-pegasus-submit-directory",
+  "area": "workflow-tools",
+  "title": "Pegasus submit directory",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1028"
+  ],
+  "authors": [
+    "Pegasus Project"
+  ],
+  "venue": "Pegasus Project official documentation / source",
+  "source_urls": [
+    "https://pegasus.isi.edu/documentation/reference-guide/submit-directory.html",
+    "https://pegasus.isi.edu/documentation/user-guide/submit-directory.html"
+  ],
+  "verified_urls": [
+    "https://pegasus.isi.edu/documentation/user-guide/submit-directory.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://pegasus.isi.edu/documentation/user-guide/submit-directory.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Submit-directory guide describes Stampede runtime provenance, jobstate logs, Kickstart records and planner/version files. Operational files are not automatically a portable PROV export."
+  ],
+  "evidence_scope": "bounded skim: Submit-directory guide describes Stampede runtime provenance, jobstate logs, Kickstart records and planner/version files. Operational files are not automatically a portable PROV export.",
+  "relevance": "core",
+  "fullcitation": "Pegasus Project. Undated. Pegasus submit directory. Pegasus Project official documentation / source. https://pegasus.isi.edu/documentation/user-guide/submit-directory.html. Checked 2026-10-27.",
+  "summary": "Submit-directory guide describes Stampede runtime provenance, jobstate logs, Kickstart records and planner/version files. Operational files are not automatically a portable PROV export.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S16",
+      "source_entry": "**[S16] [Official documentation]** Pegasus Project / USC Information Sciences Institute. *Pegasus Submit Directory and runtime provenance*. Pegasus Documentation, accessed 2026-10-27. URL: `https://pegasus.isi.edu/documentation/`. citeturn1search4",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Submit-directory guide describes Stampede runtime provenance, jobstate logs, Kickstart records and planner/version files. Operational files are not automatically a portable PROV export.",
+      "body_scope": "bounded skim: Submit-directory guide describes Stampede runtime provenance, jobstate logs, Kickstart records and planner/version files. Operational files are not automatically a portable PROV export.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1028",
+      "access_attempts": [
+        {
+          "requested_url": "https://pegasus.isi.edu/documentation/reference-guide/submit-directory.html",
+          "status": 404,
+          "final_url": "https://pegasus.isi.edu/documentation/reference-guide/submit-directory.html",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "d87c04c2bccf7857afa169ec63409d52b1e5e5a5ee15ffe9eeeb1a2c9fff4fc4",
+          "bytes": 136709,
+          "page_title": "Page not found – Pegasus WMS",
+          "text_chars": 362,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://pegasus.isi.edu/documentation/user-guide/submit-directory.html",
+          "status": 200,
+          "final_url": "https://pegasus.isi.edu/documentation/user-guide/submit-directory.html",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "c4f68d0991f81ee157c40eb7ac9256fc2a570a9ded8d620a24feab94694c3196",
+          "bytes": 91598,
+          "page_title": "8. Submit Directory Details — Pegasus WMS 5.1.3 documentation",
+          "text_chars": 24768,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

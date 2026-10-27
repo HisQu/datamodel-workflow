@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.content.reviews.history import ReviewHistory
+    from dmw.content.reviews.model import ReviewDecision
     from dmw.kernel.fencing import FencingToken
     from dmw.kernel.ids import ChangeSetId, CollectionId, UserId
     from dmw.kernel.refs import GitObjectId, ThreadEntryRef
@@ -122,6 +123,15 @@ class ChangeSetRecord:
     effect_fence: FencingToken | None = None
     """The newest fencing token an effect on this change set was started under, by a
     built-in turn's claim (ADR-0026-D5); an older one is refused."""
+    pending_decisions: tuple[ReviewDecision, ...] = ()
+    """Review decisions written with this record, in its conditional write, and not yet
+    copied to the decision log (ADR-0026, option A). A merge decision here is merge intent."""
+    undelivered_outcomes: tuple[int, ...] = ()
+    """The outbox: positions in `history` of outcomes whose notices module C has not yet
+    confirmed in its Threads (ADR-0026-D4)."""
+    undelivered_answers: tuple[str, ...] = ()
+    """The outbox: answer keys of decisions whose Thread answer module C has not yet
+    confirmed."""
 
     def after(
         self, entry: ChangeSetHistoryEntry, *, merge: ChangeSetMergeFacts | None = None

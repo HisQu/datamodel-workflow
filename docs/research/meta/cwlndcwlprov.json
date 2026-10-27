@@ -1,0 +1,65 @@
+{
+  "key": "cwlndcwlprov",
+  "area": "process-vocabulary",
+  "title": "CWLProv: profile for provenance research objects of CWL workflow runs",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-961"
+  ],
+  "authors": [
+    "Common Workflow Language project"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://github.com/common-workflow-language/cwlprov"
+  ],
+  "verified_urls": [
+    "https://github.com/common-workflow-language/cwlprov"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://github.com/common-workflow-language/cwlprov",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Repository documents a provenance Research Object profile, using BagIt/RO and PROV. R7 incorrectly conflates CWLProv with RO-Crate packaging."
+  ],
+  "evidence_scope": "bounded skim: Repository documents a provenance Research Object profile, using BagIt/RO and PROV. R7 incorrectly conflates CWLProv with RO-Crate packaging.",
+  "relevance": "core",
+  "fullcitation": "Common Workflow Language project. Undated. CWLProv: profile for provenance research objects of CWL workflow runs. https://github.com/common-workflow-language/cwlprov. Checked 2026-10-27.",
+  "summary": "Repository documents a provenance Research Object profile, using BagIt/RO and PROV. R7 incorrectly conflates CWLProv with RO-Crate packaging.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S21",
+      "lit_id": "LIT-961",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Common Workflow Language project. *CWLProv*. Official repository and Research Object model documentation, accessed 27 October 2026. URL: https://github.com/common-workflow-language/cwlprov . [Profile Specification/Repository]. citeturn6search3turn6search19",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Repository documents a provenance Research Object profile, using BagIt/RO and PROV. R7 incorrectly conflates CWLProv with RO-Crate packaging.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S21",
+          "claim": "Repository documents a provenance Research Object profile, using BagIt/RO and PROV. R7 incorrectly conflates CWLProv with RO-Crate packaging.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://github.com/common-workflow-language/cwlprov",
+          "status": 200,
+          "final_url": "https://github.com/common-workflow-language/cwlprov",
+          "content_type": "text/html; charset=utf-8",
+          "title": "GitHub - common-workflow-language/cwlprov: Profile for provenance research object of a CWL workflow run · GitHub",
+          "bytes": 312041
+        }
+      ]
+    }
+  ]
+}

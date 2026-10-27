@@ -1,0 +1,63 @@
+{
+  "key": "r9-airflow-bundles",
+  "area": "workflow-tools",
+  "title": "Airflow Dag bundles",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1034"
+  ],
+  "authors": [
+    "Apache Software Foundation"
+  ],
+  "venue": "Apache Software Foundation official documentation / source",
+  "source_urls": [
+    "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html"
+  ],
+  "verified_urls": [
+    "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Airflow 3.3.2 bundle guide explains versioned bundles keeping a run's DAG code consistent. Local/unversioned bundles and disable_bundle_versioning qualify any universal pinning claim; task rerun version behavior is configurable."
+  ],
+  "evidence_scope": "bounded skim: Airflow 3.3.2 bundle guide explains versioned bundles keeping a run's DAG code consistent. Local/unversioned bundles and disable_bundle_versioning qualify any universal pinning claim; task rerun version behavior is configurable.",
+  "relevance": "core",
+  "fullcitation": "Apache Software Foundation. Undated. Airflow Dag bundles. Apache Software Foundation official documentation / source. https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html. Checked 2026-10-27.",
+  "summary": "Airflow 3.3.2 bundle guide explains versioned bundles keeping a run's DAG code consistent. Local/unversioned bundles and disable_bundle_versioning qualify any universal pinning claim; task rerun version behavior is configurable.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S27",
+      "source_entry": "**[S27] [Official documentation]** Apache Software Foundation. *Dag Bundles*. Apache Airflow 3.3.2 Documentation, accessed 2026-10-27. URL: `https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html`. citeturn16search0turn16search8",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Airflow 3.3.2 bundle guide explains versioned bundles keeping a run's DAG code consistent. Local/unversioned bundles and disable_bundle_versioning qualify any universal pinning claim; task rerun version behavior is configurable.",
+      "body_scope": "bounded skim: Airflow 3.3.2 bundle guide explains versioned bundles keeping a run's DAG code consistent. Local/unversioned bundles and disable_bundle_versioning qualify any universal pinning claim; task rerun version behavior is configurable.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1034",
+      "access_attempts": [
+        {
+          "requested_url": "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html",
+          "status": 200,
+          "final_url": "https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/dag-bundles.html",
+          "content_type": "text/html",
+          "sha256": "8c85dbc82cd62d805e6d736fa90f9bd4cfe42e8189f4d2c162ba4a726b5da288",
+          "bytes": 148413,
+          "page_title": "Dag Bundles — Airflow 3.3.2 Documentation",
+          "text_chars": 18353,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

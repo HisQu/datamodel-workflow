@@ -1,8 +1,11 @@
 {
   "articles": {
+    "agents": {"question": "Which agents can I use, and how do I install one?"},
     "executableItems": {"question": "Which items count as tools?"},
+    "githubConnection": {"question": "What does a connection do?"},
     "importCorpus": {"question": "How does an import run?"},
-    "localImport": {"question": "What must the folder look like?"}
+    "localImport": {"question": "What must the folder look like?"},
+    "privateRepository": {"question": "How do I import a private repository?"}
   },
   "breadcrumbs": "You are here",
   "close": "Close help",

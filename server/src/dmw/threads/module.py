@@ -89,6 +89,7 @@ if TYPE_CHECKING:
         LibraryPinPermission,
         MemoryPermissions,
         ParticipantDirectory,
+        PersonStepAudience,
         ReleasePermission,
         SessionTokens,
         ToolUploadTokens,
@@ -172,6 +173,7 @@ class ThreadsModule:
             ):
                 await self.results.finish_record(turn, payload.outcome, stored.number)
         await self.runner.take_over_server_turns()
+        await self.review_outcomes.sweep()
         for thread in await storage.threads.list_not_closed():
             await self.review_outcomes.reconcile(thread.thread_id)
             await self.runner.advance(thread.thread_id)
@@ -202,6 +204,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     memory_permissions: MemoryPermissions,
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
+    person_step_audience: PersonStepAudience | None = None,
     releases: KnowledgeReleases | None = None,
     release_permission: ReleasePermission | None = None,
     accepted_instance_data: AcceptedInstanceDataReads | None = None,
@@ -278,6 +281,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         uploads=tool_uploads,
         upload_tokens=upload_tokens,
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,
+        now=now,
     )
     results.connect_tool_failures(tool_results)
     builtin_tools = BuiltinToolRunner(
@@ -394,7 +398,10 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             ),
         ),
     )
-    placements = ThreadPlacements(context, events)
+    memory_answers = MemoryStepAnswers(memories.memories, storage)
+    placements = ThreadPlacements(
+        context, events, audience=person_step_audience, memory_answers=memory_answers
+    )
     # A placement write is announced on its own (ThreadPlacementChanged), so the order of
     # these two doesn't decide what a browser sees (Sol S5).
     events.subscribe(ThreadEntryAppended, placements.on_entry_appended)
@@ -411,7 +418,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         context,
         maximum_output_items=mcp.maximum_annotations_per_submission,
         reviews=change_set_reviews,
-        memory_answers=MemoryStepAnswers(memories.memories, storage),
+        memory_answers=memory_answers,
     )
     batches = build_batch_runs(
         connection,
@@ -425,7 +432,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         ThreadEntryAppended,
         ContentAnnotationProposals(context, grouping=batches.chunks).on_entry_appended,
     )
-    review_outcomes = ReviewOutcomes(context)
+    review_outcomes = ReviewOutcomes(context, change_set_reviews)
     events.subscribe(ChangeSetOutcomeRecorded, review_outcomes.on_outcome_recorded)
     events.subscribe(ThreadEntryAppended, batches.scheduler.on_entry_appended)
     return ThreadsModule(

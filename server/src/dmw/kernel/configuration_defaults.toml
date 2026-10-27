@@ -20,6 +20,9 @@ api_documentation = false
 # None by default. `just configure-local` trusts the web app's dev server (127.0.0.1);
 # compose.yaml trusts the web container's fixed address only.
 trusted_proxy_addresses = []
+# The DMW library this release ships: every start installs it into the installation's
+# project "DMW" and keeps it pinned in every project (ADR-0037).
+dmw_library_seed_directory = "seed/library"
 
 [mongo]
 # May contain credentials; it is never logged.
@@ -533,6 +536,10 @@ supported_protocol_versions = [1]
 device_authorization_lifetime_seconds = 600
 device_authorization_poll_interval_seconds = 5
 maximum_connectors_per_user = 10
+# The connector's release channel (O-5, docs/plans/connector-installer.md CI-9): a folder with
+# one sub-folder per signed release and a `current` file naming the offered version. The tray's
+# updates and the web app's download button come from it. Empty: no releases are offered.
+release_folder = ""
 
 # The MCP endpoint and its Thread-scoped tokens. See docs/components/mcp-endpoint.md.
 [threads.mcp_endpoint]

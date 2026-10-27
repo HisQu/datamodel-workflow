@@ -1,0 +1,83 @@
+{
+  "key": "wilkinson2016fair",
+  "area": "process-vocabulary",
+  "title": "The FAIR Guiding Principles for scientific data management and stewardship",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-987"
+  ],
+  "authors": [
+    "Mark D. Wilkinson et al."
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://doi.org/10.1038/sdata.2016.18"
+  ],
+  "verified_urls": [
+    "https://doi.org/10.1038/sdata.2016.18"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2016,
+  "url": "https://doi.org/10.1038/sdata.2016.18",
+  "doi": "10.1038/sdata.2016.18",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Publisher principles I2/I3 concern FAIR vocabularies and qualified references, not mandated BFO or a particular casing convention."
+  ],
+  "evidence_scope": "bounded skim: Publisher principles I2/I3 concern FAIR vocabularies and qualified references, not mandated BFO or a particular casing convention.",
+  "relevance": "core",
+  "fullcitation": "Mark D. Wilkinson et al.. 2016. The FAIR Guiding Principles for scientific data management and stewardship. https://doi.org/10.1038/sdata.2016.18. Checked 2026-10-27.",
+  "summary": "Publisher principles I2/I3 concern FAIR vocabularies and qualified references, not mandated BFO or a particular casing convention.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "wilkinson2016fair",
+      "title": "The FAIR Guiding Principles for scientific data management and stewardship",
+      "doi": "10.1038/sdata.2016.18",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P9",
+      "lit_id": "LIT-987",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Wilkinson, M. D. et al. *The FAIR Guiding Principles for scientific data management and stewardship*. Scientific Data 3, 160018, 2016. DOI: 10.1038/sdata.2016.18. [Peer-reviewed/comment]. citeturn18search0",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Publisher principles I2/I3 concern FAIR vocabularies and qualified references, not mandated BFO or a particular casing convention.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P9",
+          "claim": "Publisher principles I2/I3 concern FAIR vocabularies and qualified references, not mandated BFO or a particular casing convention.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1038/sdata.2016.18",
+          "status": 200,
+          "final_url": "https://www.nature.com/articles/sdata201618",
+          "content_type": "text/html; charset=utf-8",
+          "title": "The FAIR Guiding Principles for scientific data management and stewardship | Scientific Data",
+          "bytes": 450286
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1038/sdata.2016.18",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1038/sdata.2016.18",
+          "status": 429
+        }
+      ]
+    }
+  ]
+}

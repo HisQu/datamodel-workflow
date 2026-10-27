@@ -1,0 +1,65 @@
+{
+  "key": "r9-bpmn202",
+  "area": "workflow-tools",
+  "title": "Business Process Model and Notation 2.0.2",
+  "source_type": "specification",
+  "lit_ids": [
+    "LIT-1042"
+  ],
+  "authors": [
+    "Object Management Group"
+  ],
+  "venue": "OMG formal/2013-12-09",
+  "source_urls": [
+    "https://www.omg.org/spec/BPMN/2.0.2/PDF"
+  ],
+  "verified_urls": [
+    "https://www.omg.org/spec/BPMN/2.0.2/PDF"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://www.omg.org/spec/BPMN/2.0.2/PDF",
+  "year": 2013,
+  "version": "2.0.2",
+  "version_date": "2013-12",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Normative PDF is December 2013, formal/2013-12-09, not January 2014. UserTask, ManualTask, ServiceTask, human/resource roles, data associations, subprocesses and multi-instance semantics inspected. Its UML/XSD/MOF model is not an official BPMN OWL ontology."
+  ],
+  "evidence_scope": "bounded skim: Normative PDF is December 2013, formal/2013-12-09, not January 2014. UserTask, ManualTask, ServiceTask, human/resource roles, data associations, subprocesses and multi-instance semantics inspected. Its UML/XSD/MOF model is not an official BPMN OWL ontology.",
+  "relevance": "core",
+  "fullcitation": "Object Management Group. 2013. Business Process Model and Notation 2.0.2. OMG formal/2013-12-09. https://www.omg.org/spec/BPMN/2.0.2/PDF. Checked 2026-10-27.",
+  "summary": "Normative PDF is December 2013, formal/2013-12-09, not January 2014. UserTask, ManualTask, ServiceTask, human/resource roles, data associations, subprocesses and multi-instance semantics inspected. Its UML/XSD/MOF model is not an official BPMN OWL ontology.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S35",
+      "source_entry": "**[S35] [Normative specification]** Object Management Group. *Business Process Model and Notation (BPMN), Version 2.0.2*. OMG, January 2014 adoption/publication family. URL: `https://www.omg.org/spec/BPMN/2.0.2/PDF`. Accessed 2026-10-27. citeturn13search0turn20view0turn20view1",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "finding": "Normative PDF is December 2013, formal/2013-12-09, not January 2014. UserTask, ManualTask, ServiceTask, human/resource roles, data associations, subprocesses and multi-instance semantics inspected. Its UML/XSD/MOF model is not an official BPMN OWL ontology.",
+      "body_scope": "bounded skim: Normative PDF is December 2013, formal/2013-12-09, not January 2014. UserTask, ManualTask, ServiceTask, human/resource roles, data associations, subprocesses and multi-instance semantics inspected. Its UML/XSD/MOF model is not an official BPMN OWL ontology.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1042",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.omg.org/spec/BPMN/2.0.2/PDF",
+          "status": 200,
+          "final_url": "https://www.omg.org/spec/BPMN/2.0.2/PDF",
+          "content_type": "application/pdf",
+          "sha256": "d3d9258a70bf808c11ac52becea4ce645540a8b881117535f60a56fbf13e22f2",
+          "bytes": 7296515,
+          "text_chars": 937197,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

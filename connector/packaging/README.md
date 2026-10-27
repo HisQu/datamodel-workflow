@@ -1,21 +1,25 @@
-# Connector packaging (built provisionally, awaiting acceptance)
+# Connector packaging (ADR-0036, accepted 27 Oct 2026)
 
-The plan and the measurements are in
-[docs/plans/connector-installer.md](../../docs/plans/connector-installer.md). Nothing here holds
-connector behaviour; the connector (`src/`) stays its one owner.
+The plan is [docs/plans/connector-installer.md](../../docs/plans/connector-installer.md); releasing
+is [docs/connector-release.md](../../docs/connector-release.md). Nothing here holds connector
+behaviour: the connector (`src/`) stays its one owner, and the tray only shows and forwards.
 
-- `spike/`: the single-executable spike (CI-2).
-  - `entry.mjs` dispatches the internal subcommands the connector itself should own (CI-4.1).
-  - `build-node-sea.mjs` builds a Node 24 single executable application. Arguments: the
-    connector folder, an output folder, esbuild's module, postject. Optionally a target system's
-    `node` binary and keyring add-on, to cross-build.
-- `tray/`: the Tauri 2 tray app and its per-user installer (CI-7). Rust in v2 waits on ADR-0036.
-  - Regenerate the icons from DMW's symbol:
-    `uv run --no-project connector/packaging/tray/icons/generate_tray_icons.py --preview <png>`.
-  - Build: put the connector executable at
-    `tray/src-tauri/binaries/dmw-connector-<target triple>.exe`, then run `tauri build` in
-    `tray/` (Tauri CLI 2).
-  - Test builds take their own identity: `tauri build --config <json>` with another
-    `productName`, `identifier` and link scheme. They install silently into a scratch folder
-    (`setup.exe /S /D=<folder>`), never into a real install's path.
-  - The PoC starts the connector only with `DMW_TRAY_CONNECTOR_CONFIG` set.
+- The connector as one executable: `npm run package` in `connector/` (`scripts/package-sea.mjs`)
+  writes `dist-sea/dmw-connector[.exe]`, a Node 24 single executable application with the
+  keyring add-on, the tool SDKs and the ACP adapters inside (`src/packaged/`).
+- `tray/`: the Tauri 2 tray and its per-user installer.
+  - `just check-tray`: its tests and lints. `just test-tray-update-signing`: the release signing
+    with a throwaway key.
+  - Icons: `uv run --no-project connector/packaging/tray/icons/generate_tray_icons.py --preview <png>`
+    redraws the four state icons from DMW's logo.
+  - Build: put the connector executable at `tray/src-tauri/binaries/dmw-connector-<target triple>[.exe]`,
+    then `npx tauri build` in `tray/` (CLI pinned in `tray/package.json`). The release job does
+    this per system and signs the updates.
+  - Test builds take their own identity: `npx tauri build --config <json>` with another
+    `productName`, `identifier` and link scheme (`dmw-connector-<something>`). Such a build runs
+    the connector only with `DMW_TRAY_CONNECTOR_CONFIG` and `DMW_CONNECTOR_DATA_DIRECTORY` set,
+    never with the person's own configuration. Install it only into a scratch folder
+    (`setup.exe /S /D=<folder>`), never on someone's desktop.
+  - Settings of the tray: `tray-settings.json` in its configuration folder
+    (`update_check_interval_seconds`, default 240; `install_when_idle`, off until Johannes
+    approves it).

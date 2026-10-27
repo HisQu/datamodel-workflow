@@ -1017,6 +1017,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/releases/downloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The offered release's installers per system */
+        get: operations["downloads_api_connectors_releases_downloads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connectors/releases/files/{version}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A release file: installer, update or SHA256SUMS */
+        get: operations["release_file_api_connectors_releases_files__version___name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connectors/releases/latest.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The offered connector release's update manifest; 204 when nothing is newer */
+        get: operations["latest_manifest_api_connectors_releases_latest_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connectors/releases/versions/{version}/latest.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One release's update manifest */
+        get: operations["version_manifest_api_connectors_releases_versions__version__latest_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connectors/server-address": {
         parameters: {
             query?: never;
@@ -2438,29 +2506,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/projects/{project_id}/content/new-project-libraries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * A project without content gains the installation's libraries for new projects, as a new project does (built provisionally)
-         * @description An older project without content, such as one made before new projects pinned the
-         *     DMW library, starts the way a new project does (F16): the same pins, admitted as the
-         *     administrator's who chose them, and the same starters. Needs `propose_change`, as
-         *     opening a project's content does.
-         */
-        post: operations["gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/projects/{project_id}/content/ontology/checks": {
         parameters: {
             query?: never;
@@ -3236,6 +3281,23 @@ export interface paths {
         /** The Threads you settled or snoozed in this project; the others are active */
         get: operations["list_thread_placements_api_projects__project_id__thread_placements_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/thread-placements/pin-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put your pinned Threads in this project in a new order */
+        put: operations["order_pinned_threads_api_projects__project_id__thread_placements_pin_order_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4741,8 +4803,18 @@ export interface components {
              * @description `<flat step key>.<input>`: where a value for it goes.
              */
             destination: string;
+            /**
+             * Item Kinds
+             * @description With `takes_item`: the item kinds whose versions may fill it. A version of a project subtype is checked on the version when the step runs.
+             */
+            item_kinds?: components["schemas"]["ProjectItemKind"][];
             /** Label */
             label: string;
+            /**
+             * Lineages
+             * @description Each accepted type's lineage, in the order of `accepts`.
+             */
+            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
             /** Required */
@@ -8868,7 +8940,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "new_project_libraries";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -8901,11 +8973,6 @@ export interface components {
             member_project_limit: number | null;
             /** Members Create Projects */
             members_create_projects: boolean;
-            /**
-             * New Project Libraries
-             * @description The libraries every new project pins at its creation (built provisionally). Send them back unchanged to keep them.
-             */
-            new_project_libraries?: string[];
             new_projects: components["schemas"]["ProjectRulesBody"];
         };
         /**
@@ -9616,6 +9683,16 @@ export interface components {
             accepted_head?: string | null;
             /** Pending */
             pending?: components["schemas"]["PendingProposalBody"][];
+        };
+        /** LineageClassBody */
+        LineageClassBody: {
+            /**
+             * Extends
+             * @description Every class it extends, itself left out.
+             */
+            extends: string[];
+            /** Iri */
+            iri: string;
         };
         /** ListedOpenTurn */
         ListedOpenTurn: {
@@ -10523,6 +10600,11 @@ export interface components {
              */
             sha256: string;
         };
+        /** PinOrderBody */
+        PinOrderBody: {
+            /** Thread Ids */
+            thread_ids: string[];
+        };
         /**
          * PinnedExamples
          * @description These examples, in this order.
@@ -10584,7 +10666,7 @@ export interface components {
          * PlacementEvent
          * @enum {string}
          */
-        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "thread_asked";
+        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke";
         /**
          * PlacementState
          * @enum {string}
@@ -10630,8 +10712,18 @@ export interface components {
             default: components["schemas"]["JsonValue"];
             /** Description */
             description: string;
+            /**
+             * Item Kinds
+             * @description With `takes_item`: the item kinds whose versions may fill it. A version of a project subtype is checked on the version when the step runs.
+             */
+            item_kinds?: components["schemas"]["ProjectItemKind"][];
             /** Label */
             label: string;
+            /**
+             * Lineages
+             * @description Each accepted type's lineage, in the order of `accepts`.
+             */
+            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
             /** Required */
@@ -10737,6 +10829,11 @@ export interface components {
             destination: string;
             /** Label */
             label: string;
+            /**
+             * Lineages
+             * @description Each accepted type's lineage, in the order of `accepts`.
+             */
+            lineages?: components["schemas"]["TypeLineageBody"][];
             /** Name */
             name: string;
             /** Required */
@@ -10993,6 +11090,11 @@ export interface components {
             created_by: string;
             /** Id */
             id: string;
+            /**
+             * Installation Owned
+             * @description The installation's own project, "DMW", which holds the DMW library every project pins (ADR-0037).
+             */
+            installation_owned: boolean;
             /** Name */
             name: string;
         };
@@ -11013,11 +11115,11 @@ export interface components {
             /** Name */
             name: string;
             /**
-             * Pin New Project Libraries
-             * @description Whether the project starts with the installation's libraries for new projects pinned (built provisionally). A seed that brings its own bindings says false.
+             * Start With Dmw Library
+             * @description Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings says false: they pin the DMW library, or the server pins it into the project at its next start.
              * @default true
              */
-            pin_new_project_libraries: boolean;
+            start_with_dmw_library: boolean;
         };
         /** ProjectGroupBody */
         ProjectGroupBody: {
@@ -14003,6 +14105,18 @@ export interface components {
          *     without reading the Thread (Q-61).
          */
         ThreadListing: {
+            /**
+             * Can Settle Or Snooze
+             * @description Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
+             *     Module C's own rule, so the web app offers what the server accepts.
+             */
+            can_settle_or_snooze: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the Thread was started or forked; the Thread list's order counts it (F44).
+             */
+            created_at: string;
             /** Host */
             host: string;
             /**
@@ -14017,6 +14131,15 @@ export interface components {
              * @description The last finished turn failed, and no turn was requested since.
              */
             last_turn_failed: boolean;
+            /**
+             * Latest Person Written At
+             * @description A person's message or answer; with the turn times, the list's order (F44, T3 Code).
+             */
+            latest_person_written_at: string | null;
+            /** Latest Turn Finished At */
+            latest_turn_finished_at: string | null;
+            /** Latest Turn Requested At */
+            latest_turn_requested_at: string | null;
             /** Open Human Step Entry */
             open_human_step_entry: number | null;
             open_turn: components["schemas"]["ListedOpenTurn"] | null;
@@ -14039,6 +14162,12 @@ export interface components {
         };
         /** ThreadPlacementBody */
         ThreadPlacementBody: {
+            /** Pin Rank */
+            pin_rank: number | null;
+            /** Pinned At */
+            pinned_at: string | null;
+            /** Returned At */
+            returned_at: string | null;
             /** Settled At */
             settled_at: string | null;
             /** Snoozed At */
@@ -14944,6 +15073,21 @@ export interface components {
             /** Records */
             records: components["schemas"]["UsageRecord"][];
             total: components["schemas"]["UsageTotals"];
+        };
+        /** TypeLineageBody */
+        TypeLineageBody: {
+            /**
+             * Base
+             * @description Its most specific base type; `null` when it has none or two.
+             */
+            base: string | null;
+            /**
+             * Classes
+             * @description The type and every data type it extends in the pinned closure, more specific before less (ADR-0032 D8): what the web app picks a view by. A view of an ancestor never widens what the input accepts.
+             */
+            classes: components["schemas"]["LineageClassBody"][];
+            /** Type */
+            type: string;
         };
         /** TypeRef */
         TypeRef: {
@@ -20058,6 +20202,163 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    downloads_api_connectors_releases_downloads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    release_file_api_connectors_releases_files__version___name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    latest_manifest_api_connectors_releases_latest_json_get: {
+        parameters: {
+            query?: {
+                current?: string | null;
+                staged?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    version_manifest_api_connectors_releases_versions__version__latest_json_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -28068,108 +28369,6 @@ export interface operations {
             };
         };
     };
-    gain_new_project_libraries_api_projects__project_id__content_new_project_libraries_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectContentBody"];
-                };
-            };
-            /** @description `invalid_identifier` or `invalid_version_reference`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: corpus, version or document. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `content_version_conflict`: the corpus has a newer version; read it and retry. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `content_limit_exceeded`. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
     read_model_version_checks_api_projects__project_id__content_ontology_checks_get: {
         parameters: {
             query?: {
@@ -33199,6 +33398,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    order_pinned_threads_api_projects__project_id__thread_placements_pin_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinOrderBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

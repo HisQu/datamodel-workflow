@@ -41,7 +41,7 @@ export default function ToolApprovalNotice({ approval, onRetry, hostConnectorId 
         <p>{t("threads.toolApproval.message")}</p>
         {approvalPageUrl === null ? null : (
           <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <ButtonLink href={approvalPageUrl} target="_blank" rel="noopener" referrerPolicy="origin" variant="primary">
+            <ButtonLink href={approvalPageUrl} variant="primary">
               {t("threads.toolApproval.approveOnThisPc")}
             </ButtonLink>
             <span>{t("threads.toolApproval.pageHint")}</span>

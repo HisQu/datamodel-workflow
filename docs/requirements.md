@@ -142,7 +142,7 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-MODEL-3 | Manage competency questions inside DMW as versioned items, with optional SPARQL and example answer; import existing ones from the CQ Manager once. | must | Questions are created in a Thread or by hand, reviewed and versioned; a CQ Manager export imports. | [S10] |
 | FR-MODEL-4 | Check competency questions as SPARQL against the data model built and its data. | must | Each question with a query reports pass, fail or cannot-run, per model version. | [S10] |
 | FR-MODEL-5 | Logical checks of the ontology: consistency and unsatisfiable classes at least, through a connected tool or reasoner; full reasoning (for example with NRESE) may follow the MVP. | must | Inconsistency is reported with the axioms involved. | [S11; S26] |
-| FR-MODEL-6 | Offer Protégé's main editing functions in the frontend, backed by backend operations; later, building on what Patrick's v1 frontend (dev branch) already has. | should | Classes, properties and axioms can be created, edited and browsed in DMW. | [S24; S26] |
+| FR-MODEL-6 | People edit the model with DMW's simple forms and with agents in Threads. Protégé is for viewing only: a "Download the ontology file (with its imports)" action hands it the model, and DMW builds no round trip back from Protégé. Amended 2026-10-27 ([S29]); the download action is not built yet ([roadmap inputs §7](roadmap-inputs.md#7-knowledge-data-and-rdf)). | should | Classes, properties and axioms can be created and edited in DMW's forms or by an agent in a Thread, and browsed in DMW; the downloaded file, with its imports, opens in Protégé. | [S24; S26; S29] |
 | FR-MODEL-7 | Built-in tooling for annotation steps: annotation is a core feature of any text corpus work, run as an instantiated Workflow, with labels from a versioned label list. Annotation export formats may be offered. | must | A team annotates documents through a Workflow and the annotations are versioned. | [S24; S6; S26] |
 | FR-MODEL-8 | Keep the existing standards and data model modules in use, and check new work against them. | must | Imported standard modules take part in every check. | [S23] |
 | FR-MODEL-9 | The build-out Workflow models a set of entries an expert selects (one or more regests or vitae): it finds what the model lacks, suggests terms and consolidates the suggestions; competency questions come from a separate Workflow. Added 2026-10-21 from Johannes's statement. | must | Experts select 1–N entries as one subject; the run proposes and consolidates terms the entries support. | [2026-10-21](sources/johannes-intent-2026-10-21.md#verbatim) |
@@ -329,7 +329,8 @@ architecture (Q-16):
 **Designed in, built after the MVP:** the backward exchange and the ResearchSpace
 connection (FR-DATA-5), shared login (FR-ACCESS-2), mirroring to an external Git host
 (FR-VERSION-8), full reasoning and memory-bounded scheduling (FR-MODEL-5, NFR-10),
-large orchestrated extraction (FR-DATA-1, 2), and the Protégé functions (FR-MODEL-6).
+large orchestrated extraction (FR-DATA-1, 2), and the ontology file download for Protégé
+(FR-MODEL-6).
 
 **Later:** FactGrid (FR-DATA-6), the final view design (FR-UI-2 to 4), and model
 scores from reviewed outputs (the second part of FR-CONN-6).
@@ -366,6 +367,7 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | [S26] | [Review of the requirements draft](sources/johannes-intent-2026-10-19.md#review-of-the-requirements-draft-same-day-verbatim) |
 | [S27] | [On reusing working components](sources/johannes-intent-2026-10-20.md#on-reusing-working-components-probing-and-adr-0017-same-day-verbatim) (2026-10-20): "Molecularity is a design chose we settled on at the very start", "one source of truth, clear ownership" |
 | [S28] | [Accepting NFR-17](sources/johannes-intent-2026-10-20.md#accepting-nfr-17-and-mongodb-search-same-day-verbatim) (2026-10-20) |
+| [S29] | [Answers to the open-decisions list](sources/johannes-intent-2026-10-26.md#answers-to-the-open-decisions-list-27-oct-evening) (2026-10-27): "(FR-MODEL-6: DMW forms plus agents for editing, Protégé for viewing, no round trip) yes" |
 | ADR-0003 | [Built-in Git-based versioning](adr/0003-built-in-versioning-and-collaboration.md) |
 
 ## Change log
@@ -376,3 +378,4 @@ scores from reviewed outputs (the second part of FR-CONN-6).
 | 2026-10-19 | Review applied: FR-DATA-5, FR-ACCESS-2, FR-MODEL-5, FR-MODEL-7 and FR-VERSION-8 raised to must; conflict rules (§6.10), FR-UI-5, NFR-16 and the MVP target (§11) added; agreed | Johannes, Claude |
 | 2026-10-20 | NFR-17 (reuse of HisQu's own components, V1-NG4) added as a draft, awaiting Johannes | Claude |
 | 2026-10-20 | NFR-17 agreed ([S28]) | Johannes |
+| 2026-10-27 | FR-MODEL-6 amended: DMW's forms and agents in Threads edit the model; Protégé views a downloaded ontology file with its imports, no round trip ([S29]) | Johannes |

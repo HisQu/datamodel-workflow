@@ -1,4 +1,6 @@
+import { agentProgramLine } from "../agentPrograms/agentPrograms.js";
 import type { AgentControl, AgentPageEntry } from "../approvalPage/agentControl.js";
+import type { AgentCompatibility } from "../capabilities/agentCompatibility.js";
 import type { CapabilityReporter } from "../capabilities/capabilityReporter.js";
 import { builtInAgents, isBuiltInAgent } from "../config/agentCatalogue.js";
 import { ConfigurationWriter } from "../config/configurationWriter.js";
@@ -41,15 +43,30 @@ export class RuntimeAgentControl implements AgentControl {
     const ids = [...new Set([...Object.keys(builtInAgents), ...Object.keys(agents), ...this.configuredAgentIds()])].sort();
     return ids.map((agentId): AgentPageEntry => {
       const agent = agents[agentId];
-      if (agent === undefined) return { agent_id: agentId, title: null, state: "off", detail: null, signing_in: false, hint: null };
+      if (agent === undefined) {
+        return {
+          agent_id: agentId, title: null, state: "off", detail: null, signing_in: false, hint: null, version: null, program_line: null, install_url: null,
+          compatibility: null, compatibility_detail: null, program_path: null, ownership: null, adapter: null,
+        };
+      }
       const status = this.reporter?.agentStatus(agentId) ?? { status: "failed" as const, detail: "Still starting.", title: null };
+      const program = this.reporter?.agentProgram(agentId) ?? null;
+      const programLine = agentProgramLine(program);
       return {
         agent_id: agentId,
-        title: status.title,
+        title: status.title ?? program?.program.name ?? null,
         state: status.status,
-        detail: status.detail,
+        // The program's line says it all when the program is missing (O-3).
+        detail: programLine !== null && status.status === "not_installed" ? null : status.detail,
         signing_in: this.signingIn.has(agentId),
         hint: (status.status === "not_installed" ? agent.install_hint : agent.login_hint) ?? null,
+        version: program?.kind === "found" ? program.version : null,
+        program_line: programLine,
+        install_url: programLine === null ? null : (program?.program.installUrl ?? null),
+        ...compatibilityOf(this.reporter?.agentCompatibility(agentId) ?? null),
+        program_path: program?.kind === "found" ? (program.identity?.realPath ?? program.path) : null,
+        ownership: program?.kind === "found" ? program.ownership : null,
+        adapter: this.reporter?.agentAdapter(agentId) ?? null,
       };
     });
   }
@@ -88,6 +105,13 @@ export class RuntimeAgentControl implements AgentControl {
     }
   }
 
+  checkAgain(): void {
+    const reporter = this.reporter;
+    if (this.stopping || reporter === null) return;
+    this.input.logger.log("info", "agents_check_again");
+    void reporter.recheckAgents().catch(() => { this.input.logger.log("error", "agents_check_again_failed"); });
+  }
+
   /** Ends every login still open and waits until their processes are gone; the connector stops. */
   async stop(): Promise<void> {
     this.stopping = true;
@@ -115,4 +139,9 @@ export class RuntimeAgentControl implements AgentControl {
     this.input.logger.log("info", "agent_turned", { agent_id: agentId, on: agent !== undefined });
     void this.reporter?.recheckAgent(agentId).catch(() => { this.input.logger.log("error", "agent_recheck_failed", { agent_id: agentId }); });
   }
+}
+
+function compatibilityOf(compatibility: AgentCompatibility | null): Pick<AgentPageEntry, "compatibility" | "compatibility_detail"> {
+  if (compatibility === null) return { compatibility: null, compatibility_detail: null };
+  return { compatibility: compatibility.state, compatibility_detail: compatibility.state === "compatible" ? null : compatibility.reason };
 }

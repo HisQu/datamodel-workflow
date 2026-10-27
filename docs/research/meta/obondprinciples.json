@@ -1,0 +1,65 @@
+{
+  "key": "obondprinciples",
+  "area": "process-vocabulary",
+  "title": "OBO Foundry Principles: Summary",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-947"
+  ],
+  "authors": [
+    "OBO Foundry"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://obofoundry.org/principles/fp-000-summary.html"
+  ],
+  "verified_urls": [
+    "https://obofoundry.org/principles/fp-000-summary.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://obofoundry.org/principles/fp-000-summary.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Principles cover definitions, reuse, documentation and change notification; compliance policy does not measure adoption or imply every OBO-listed ontology has the same upper commitments."
+  ],
+  "evidence_scope": "bounded skim: Principles cover definitions, reuse, documentation and change notification; compliance policy does not measure adoption or imply every OBO-listed ontology has the same upper commitments.",
+  "relevance": "core",
+  "fullcitation": "OBO Foundry. Undated. OBO Foundry Principles: Summary. https://obofoundry.org/principles/fp-000-summary.html. Checked 2026-10-27.",
+  "summary": "Principles cover definitions, reuse, documentation and change notification; compliance policy does not measure adoption or imply every OBO-listed ontology has the same upper commitments.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S7",
+      "lit_id": "LIT-947",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "OBO Foundry. *OBO Foundry Principles – Summary*, including Textual Definitions, Relations, Documentation, Naming and Change Notification. o. D.; accessed 27 October 2026. URL: https://obofoundry.org/principles/fp-000-summary.html . [Community Standard]. citeturn21search20turn19search5",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Principles cover definitions, reuse, documentation and change notification; compliance policy does not measure adoption or imply every OBO-listed ontology has the same upper commitments.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S7",
+          "claim": "Principles cover definitions, reuse, documentation and change notification; compliance policy does not measure adoption or imply every OBO-listed ontology has the same upper commitments.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://obofoundry.org/principles/fp-000-summary.html",
+          "status": 200,
+          "final_url": "https://obofoundry.org/principles/fp-000-summary.html",
+          "content_type": "text/html; charset=utf-8",
+          "title": "OBO Foundry",
+          "bytes": 24883
+        }
+      ]
+    }
+  ]
+}

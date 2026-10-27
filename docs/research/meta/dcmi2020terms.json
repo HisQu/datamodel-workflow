@@ -1,0 +1,66 @@
+{
+  "key": "dcmi2020terms",
+  "area": "process-vocabulary",
+  "title": "DCMI Metadata Terms",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-944"
+  ],
+  "authors": [
+    "Dublin Core Metadata Initiative"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/"
+  ],
+  "verified_urls": [
+    "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2020,
+  "url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Term definitions support isVersionOf, requires and replacement relations; these are not exact-version pinning or OWL equivalence."
+  ],
+  "evidence_scope": "bounded skim: Term definitions support isVersionOf, requires and replacement relations; these are not exact-version pinning or OWL equivalence.",
+  "relevance": "core",
+  "fullcitation": "Dublin Core Metadata Initiative. 2020. DCMI Metadata Terms. https://www.dublincore.org/specifications/dublin-core/dcmi-terms/. Checked 2026-10-27.",
+  "summary": "Term definitions support isVersionOf, requires and replacement relations; these are not exact-version pinning or OWL equivalence.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S4",
+      "lit_id": "LIT-944",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Dublin Core Metadata Initiative. *DCMI Metadata Terms*. Current authoritative vocabulary documentation, 20 January 2020. URL: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/ . [Spezifikation]. citeturn11search0",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Term definitions support isVersionOf, requires and replacement relations; these are not exact-version pinning or OWL equivalence.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S4",
+          "claim": "Term definitions support isVersionOf, requires and replacement relations; these are not exact-version pinning or OWL equivalence.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/",
+          "status": 200,
+          "final_url": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "DCMI: DCMI Metadata Terms",
+          "bytes": 682788
+        }
+      ]
+    }
+  ]
+}

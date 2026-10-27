@@ -175,6 +175,99 @@
         ]
       },
       "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "R8",
+      "source_id": "S33",
+      "lit_id": "LIT-708",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "W3C Provenance Working Group. *PROV-O: The PROV Ontology* and source repository. W3C Recommendation, 30 April 2013. URLs: https://www.w3.org/TR/prov-o/ ; https://github.com/w3c/prov . [Specification/Ontology]. citeturn23search10",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Plan, Activity, Entity and Role definitions support provenance distinctions; no normative BFO/DUL classification is asserted by PROV-O.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S33",
+          "claim": "Plan, Activity, Entity and Role definitions support provenance distinctions; no normative BFO/DUL classification is asserted by PROV-O.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/prov-o/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/prov-o/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "PROV-O: The PROV Ontology",
+          "bytes": 464179
+        },
+        {
+          "url": "https://github.com/w3c/prov",
+          "status": 200,
+          "final_url": "https://github.com/w3c/prov",
+          "content_type": "text/html; charset=utf-8",
+          "title": "GitHub - w3c/prov · GitHub",
+          "bytes": 269187
+        }
+      ]
+    },
+    {
+      "report": "R7",
+      "source_id": "prov-o",
+      "lit_id": "LIT-708",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r7-workflow-ontology-comparison.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "@misc{prov-o,\n  author = {Lebo, Tim and Sahoo, Satya and McGuinness, Deborah L.},\n  title = {PROV-O: The PROV Ontology},\n  note = {W3C Recommendation},\n  howpublished = {W3C},\n  year = {2013},\n  url = {https://www.w3.org/TR/prov-o/},\n  accessed = {2026-10-27}\n}",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Plan, Activity, Entity and Role definitions support provenance distinctions; no normative BFO/DUL classification is asserted by PROV-O.",
+      "claim_rows": [
+        {
+          "claim_id": "R7:prov-o",
+          "claim": "Plan, Activity, Entity and Role definitions support provenance distinctions; no normative BFO/DUL classification is asserted by PROV-O.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/prov-o/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/prov-o/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "PROV-O: The PROV Ontology",
+          "bytes": 464179
+        }
+      ]
+    },
+    {
+      "source_id": "S22",
+      "source_entry": "**[S22] [W3C Recommendation]** Lebo, Timothy; Sahoo, Satya; McGuinness, Deborah, et al. *PROV-O: The PROV Ontology*. W3C Recommendation, 2013-04-30. URL: `https://www.w3.org/TR/prov-o/`. Namespace: `http://www.w3.org/ns/prov#`. Accessed 2026-10-27. citeturn22search0turn22search8",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "PROV-O Recommendation defines Entity, Activity, Agent and qualified associations/roles. A definition-time pin, prospective eligibility or approval policy is not equivalent to retrospective used/wasAssociatedWith.",
+      "body_scope": "bounded skim: PROV-O Recommendation defines Entity, Activity, Agent and qualified associations/roles. A definition-time pin, prospective eligibility or approval policy is not equivalent to retrospective used/wasAssociatedWith.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-708",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.w3.org/TR/prov-o/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/prov-o/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "6b96671ab84faf12ce3f041aca12c3f93a6df2ed242348810743179a68e69555",
+          "bytes": 464179,
+          "page_title": "PROV-O: The PROV Ontology",
+          "text_chars": 196034,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
     }
   ],
   "primary_papers": [],

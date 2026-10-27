@@ -57,5 +57,36 @@
   "version_evidence": "fullcitation",
   "version": "SKOS Reference",
   "version_date": "2009-08-18",
-  "version_date_kind": "W3C Recommendation publication"
+  "version_date_kind": "W3C Recommendation publication",
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S3",
+      "lit_id": "LIT-019",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "W3C, Miles, A.; Bechhofer, S. (eds.). *SKOS Simple Knowledge Organization System Reference*. W3C Recommendation, 18 August 2009. URL: https://www.w3.org/TR/skos-reference/ . [Spezifikation]. citeturn10search2",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Label and mapping sections support language-tagged labels; SKOS mapping properties describe concepts, not automatic OWL class equivalence.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S3",
+          "claim": "Label and mapping sections support language-tagged labels; SKOS mapping properties describe concepts, not automatic OWL class equivalence.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.w3.org/TR/skos-reference/",
+          "status": 200,
+          "final_url": "https://www.w3.org/TR/skos-reference/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "SKOS Simple Knowledge Organization System Reference",
+          "bytes": 227150
+        }
+      ]
+    }
+  ]
 }

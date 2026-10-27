@@ -60,6 +60,10 @@ CALLS: dict[str, tuple[dict[str, JsonValue], dict[str, JsonValue]]] = {
     "read_reference_concept": ({"iri": IRI, "vocabulary": None}, {"found": True}),
     "search_dmw_vocabulary": (SEARCH_ARGUMENTS, {"matches": 3, "cards": 2}),
     "read_dmw_term": ({"iri": "https://example.org/dmw/Step"}, {"found": True}),
+    "read_data_type": (
+        {"iri": "https://example.org/fictional#AnnualReport", "limit": 20},
+        {"found": True, "status": "usable", "filled_inputs": 2, "giving_outputs": 0},
+    ),
     "search_threads": ({"query": "harbour", "offset": 0}, {"hits": 2}),
     "read_thread_entries": ({"entry": ENTRY, "before": 1, "after": 1}, {"entries": 3}),
     "search_memories": ({"query": "harbour", "limit": 10}, {"hits": 2}),
@@ -152,7 +156,7 @@ def test_tool_without_a_line_falls_back_to_generic_line() -> None:
     assert UnlabelledSourceRead().summarize(arguments, summary) is None
 
 
-@pytest.mark.parametrize("name", ["read_reference_concept", "read_dmw_term"])
+@pytest.mark.parametrize("name", ["read_reference_concept", "read_dmw_term", "read_data_type"])
 @pytest.mark.parametrize("found", [True, False])
 def test_vocabulary_lookup_says_whether_it_found_the_term(name: str, *, found: bool) -> None:
     line = MCP_TOOLS[name].summarize({"iri": IRI}, {"found": found})

@@ -39,3 +39,10 @@ The 2026-10-20 intake adds 45 canonical records (LIT-894–LIT-938), with six ex
 ## Daniel Motz intake (2026-10-27)
 
 Later current inventory: the [Daniel Motz intake](../literature/daniel-motz-2026-10-27-intake.md) adds LIT-939–LIT-941 on 2026-10-27, for 793 LIT IDs and 789 canonical records. Its metadata uses `provenance` and a linked intake/access ledger rather than inventing a report attribution. Exact primary-source locators and dated outcomes live in `claims`. Discovery-only abstract provenance stays under `enrichment.openalex`; it does not establish primary reading. An `oa_url` can point to an inspected earlier manuscript, with `version`, `read` and `evidence_scope` explicitly distinguishing it from the published DOI identity. Temporary downloads outside the repo expire after commit; no dangling local PDF/fulltext path is recorded.
+
+
+## R7/R8 process vocabulary (2026-10-27)
+
+**865 allocated LIT IDs, highest LIT-1013; 861 canonical catalog/metadata/source-note records; 796 verified identities and 65 unresolved/provisional; 788 skimmed and 73 unread, zero read/studied; 185 distinct primary-paper component keys**. Separately recorded theses are unchanged.
+
+The intake adds 72 canonical sources and 19 scholarly components. Each new report attribution preserves the supplied entry separately from the corrected identity, bounded primary reading and claim verdict. Public HTTP routes, challenge responses and web-reader alternatives are distinguished. Reused canonical identity/support/reading fields remain unchanged. See [[Process vocabulary R7 R8]] and its linked validation record. Historical integration totals above retain their original scope.

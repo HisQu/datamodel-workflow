@@ -1,0 +1,63 @@
+{
+  "key": "r9-langgraph-interrupts",
+  "area": "workflow-tools",
+  "title": "LangGraph interrupts",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1049"
+  ],
+  "authors": [
+    "LangChain"
+  ],
+  "venue": "LangChain official documentation / source",
+  "source_urls": [
+    "https://docs.langchain.com/oss/python/langgraph/interrupts"
+  ],
+  "verified_urls": [
+    "https://docs.langchain.com/oss/python/langgraph/interrupts"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: LangGraph interrupts persist graph state and resume via an external value with checkpoint/thread identity. Nodes can restart on resume; interrupts are not an exactly-once side-effect guarantee or an ontology of human eligibility. This page does not audit every memory/subgraph claim grouped under S42."
+  ],
+  "evidence_scope": "bounded skim: LangGraph interrupts persist graph state and resume via an external value with checkpoint/thread identity. Nodes can restart on resume; interrupts are not an exactly-once side-effect guarantee or an ontology of human eligibility. This page does not audit every memory/subgraph claim grouped under S42.",
+  "relevance": "core",
+  "fullcitation": "LangChain. Undated. LangGraph interrupts. LangChain official documentation / source. https://docs.langchain.com/oss/python/langgraph/interrupts. Checked 2026-10-27.",
+  "summary": "LangGraph interrupts persist graph state and resume via an external value with checkpoint/thread identity. Nodes can restart on resume; interrupts are not an exactly-once side-effect guarantee or an ontology of human eligibility. This page does not audit every memory/subgraph claim grouped under S42.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S42",
+      "source_entry": "**[S42] [Official documentation]** LangChain. *LangGraph: Interrupts, Persistence, Subgraphs, Thinking in LangGraph*. LangChain Docs, current 2026 documentation, accessed 2026-10-27. URL: `https://docs.langchain.com/oss/python/langgraph/`. citeturn14search0turn14search8turn14search20turn14search28",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "LangGraph interrupts persist graph state and resume via an external value with checkpoint/thread identity. Nodes can restart on resume; interrupts are not an exactly-once side-effect guarantee or an ontology of human eligibility. This page does not audit every memory/subgraph claim grouped under S42.",
+      "body_scope": "bounded skim: LangGraph interrupts persist graph state and resume via an external value with checkpoint/thread identity. Nodes can restart on resume; interrupts are not an exactly-once side-effect guarantee or an ontology of human eligibility. This page does not audit every memory/subgraph claim grouped under S42.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1049",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+          "status": 200,
+          "final_url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "029eb7f96dae5567c12df591f89a5dd65ab92bc72228a0342cac4dd29ef36afe",
+          "bytes": 1306730,
+          "page_title": "Interrupts - Docs by LangChain",
+          "text_chars": 38010,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

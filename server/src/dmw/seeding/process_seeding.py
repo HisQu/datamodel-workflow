@@ -103,9 +103,11 @@ def seed_libraries(
     api: DmwApiClient, seed: ProcessSeed, *, user: SignedInUser
 ) -> tuple[SeedReport, ...]:
     """Load each library the seed pins from its own seed folder, under its project name,
-    before the seed itself (PG-5)."""
+    before the seed itself (PG-5). The DMW library is the server's to load."""
     reports: list[SeedReport] = []
     for library_seed in seed.libraries:
+        if library_seed.seed is None:
+            continue
         if seed.directory is None:
             message = f"The seed {seed.name} names libraries but no folder to find them from."
             raise SeedingFailedError(message)
@@ -115,18 +117,27 @@ def seed_libraries(
 
 
 def seed_processes(
-    api: DmwApiClient, seed: ProcessSeed, *, project_name: str, user: SignedInUser
+    api: DmwApiClient,
+    seed: ProcessSeed,
+    *,
+    project_name: str,
+    user: SignedInUser,
+    project_id: str | None = None,
 ) -> SeedReport:
-    """Seed the project named `project_name`, creating it if `user` sees none by that name.
+    """Seed the project named `project_name`, creating it if `user` sees none by that name;
+    or the project `project_id`, as the server loads the DMW library into its own project.
     `SeedingFailedError` if a step fails; what was done before stays (and is skipped on
     the next run)."""
-    project_id, project_created = _project(api, project_name)
+    project_id, project_created = (
+        (project_id, False) if project_id is not None else _project(api, project_name)
+    )
     curated_kinds_added = _make_curator(api, project_id, user, seed)
     corpus = None if seed.corpus is None else _import_corpus(api, project_id, seed.corpus)
     _declare_library(api, project_id, seed)
     pins = _project_pins(seed)
     history = tuple(replay_history(api, project_id, past, pins) for past in seed.history)
     layers = tuple(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers)
+    curated_kinds_added += _retire(api, project_id, user, seed)
     library_pins = pin_libraries(api, project_id, seed)
     if (
         corpus is not None
@@ -234,18 +245,25 @@ def _make_curator(
     where they are not yet: the merge needs an approval of every item (reviews.md R-2), and
     a demo on the starter merges live what `prepared/` holds. With a corpus, also of the
     project's corpora, whose proposed imports a curator merges (Q-30)."""
+    seeded = {kind.value for kind in seed.curated_kinds}
+    if seed.corpus is not None:
+        seeded.add(CORPUS_CURATION_KIND)
+    return _assign_missing_kinds(api, project_id, user, seeded)
+
+
+def _assign_missing_kinds(
+    api: DmwApiClient, project_id: str, user: SignedInUser, kinds: set[str]
+) -> tuple[str, ...]:
+    """Make `user` curator of each of `kinds` they do not curate yet; the kinds added."""
     curated = {
         assignment.item_kind
         for assignment in api.curator_assignments(project_id)
         if assignment.user_id == user.id and assignment.item_id is None
     }
-    seeded = {kind.value for kind in seed.curated_kinds}
-    if seed.corpus is not None:
-        seeded.add(CORPUS_CURATION_KIND)
-    kinds = sorted(seeded - curated)
-    for kind in kinds:
+    missing = sorted(kinds - curated)
+    for kind in missing:
         api.assign_curator(project_id, user.id, kind)
-    return tuple(kinds)
+    return tuple(missing)
 
 
 def _import_corpus(api: DmwApiClient, project_id: str, corpus: CorpusSeed) -> CorpusSeedReport:
@@ -337,7 +355,7 @@ def _pins_differ_only(api: DmwApiClient, reference: str, item: SeedItem) -> bool
 
 def _project_pins(seed: ProcessSeed) -> ProjectPins | None:
     """Where a project seed that pins libraries restores their recorded states (PG-5)."""
-    item = _seed_bindings(seed)
+    item = seed_bindings(seed)
     if not seed.libraries or item is None or not isinstance(item.file.content, ArtifactContent):
         return None
     return ProjectPins(
@@ -345,7 +363,7 @@ def _project_pins(seed: ProcessSeed) -> ProjectPins | None:
     )
 
 
-def _seed_bindings(seed: ProcessSeed) -> SeedItem | None:
+def seed_bindings(seed: ProcessSeed) -> SeedItem | None:
     """The seed's bindings artifact (PG-5), if it has one."""
     return next(
         (
@@ -362,7 +380,7 @@ def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> N
     """A library's bindings first, with the starters they name, as their own merged change
     set, so its history and items are checked as a library's: their floating item IDs name
     project data (PG-5)."""
-    item = _seed_bindings(seed)
+    item = seed_bindings(seed)
     if item is None or not isinstance(item.file.content, ArtifactContent):
         return
     bindings = ProjectBindings.model_validate(item.file.content.content)
@@ -382,13 +400,43 @@ def _declare_library(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> N
     )
 
 
+def _retire(
+    api: DmwApiClient, project_id: str, user: SignedInUser, seed: ProcessSeed
+) -> tuple[str, ...]:
+    """Remove the items the seed retired that the project still holds, as one merged change
+    set: a library's next version no longer has them; its earlier versions keep them. `user`
+    curates the kinds of the items removed, which `items/` may no longer hold; only a removal
+    asks for that. The kinds `user` was made curator of."""
+    edits: list[JsonValue] = []
+    removed_kinds: set[str] = set()
+    for retired in seed.retired:
+        reference = api.item_reference(project_id, retired.item_id)
+        if reference is not None:
+            edits.append(
+                {
+                    "operation": "remove",
+                    "kind": retired.kind.value,
+                    "item_id": retired.item_id,
+                    "based_on": reference.split("@", 1)[1],
+                }
+            )
+            removed_kinds.add(retired.kind.value)
+    if not edits:
+        return ()
+    curated_kinds_added = _assign_missing_kinds(api, project_id, user, removed_kinds)
+    title = change_set_title(seed.name, "retire the items it no longer ships")
+    proposed = api.propose_change_set(project_id, title, edits)
+    merge_loader_change_set(api, proposed.change_set.change_set_id, f"{title}.")
+    return curated_kinds_added
+
+
 def pin_libraries(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> tuple[str, ...]:
     """Pin each library the seed names at its latest content version in the project's
     bindings artifact, as one merged change set, a library bump on later runs (PG-5).
     `SeedingFailedError` if the seed has no bindings or a library is not loaded yet."""
     if not seed.libraries:
         return ()
-    bindings_item = _seed_bindings(seed)
+    bindings_item = seed_bindings(seed)
     if bindings_item is None:
         message = f"The seed {seed.name} names libraries but has no {BINDINGS_SCHEMA} artifact."
         raise SeedingFailedError(message)
@@ -403,7 +451,7 @@ def pin_libraries(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> tupl
     libraries = dict(ProjectBindings.model_validate(current.content).libraries)
     pins: list[str] = []
     for library_seed in seed.libraries:
-        library = api.project_named(library_seed.project)
+        library = api.library_named(library_seed.project)
         latest = api.project_content(library.id).latest_version
         libraries[library.id] = latest
         pins.append(f"{library_seed.project} at {latest}")

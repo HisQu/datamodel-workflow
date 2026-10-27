@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { randomBytes } from "node:crypto";
 
 const [connectorArgument, agentId, configurationFile] = process.argv.slice(2);
 // `createRequire` takes an absolute path only; the recipe passes `connector`.
@@ -26,7 +27,8 @@ const { silentLogger } = await import(dist("logging/logger.js"));
 const { newMessageId } = await import(dist("protocol/identifiers.js"));
 const { OsKeychainSecretStore } = await import(dist("secrets/osKeychainSecretStore.js"));
 
-const token = "dmwm_fictional-live-check-token";
+// A fresh value per run: the protocol requires the MCP prefix, and no fixed token sits in the source.
+const token = `dmwm_${randomBytes(16).toString("hex")}`;
 const toolCalls = [];
 const httpServer = http.createServer(async (request, response) => {
   if (request.headers.authorization !== `Bearer ${token}`) {

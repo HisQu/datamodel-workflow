@@ -23,7 +23,7 @@ function step(name: string, library: string | null, input: DataTypeRef, output: 
   };
 }
 
-const workflow = (reference: string, name: string): WorkflowSummary => ({ reference, name, description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputKinds: [], purpose: null });
+const workflow = (reference: string, name: string): WorkflowSummary => ({ reference, name, description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null });
 
 // Fictional: one own step, two from a pinned library, one proposed, and two Workflows.
 const ITEMS: PickerItems = {

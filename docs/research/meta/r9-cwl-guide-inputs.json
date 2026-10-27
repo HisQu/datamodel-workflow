@@ -1,0 +1,63 @@
+{
+  "key": "r9-cwl-guide-inputs",
+  "area": "workflow-tools",
+  "title": "CWL User Guide: Input parameters",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1017"
+  ],
+  "authors": [
+    "Common Workflow Language Project"
+  ],
+  "venue": "Common Workflow Language Project official documentation / source",
+  "source_urls": [
+    "https://www.commonwl.org/user_guide/topics/inputs.html"
+  ],
+  "verified_urls": [
+    "https://www.commonwl.org/user_guide/topics/inputs.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://www.commonwl.org/user_guide/topics/inputs.html",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Input guide lists primitive, array, record, File, Directory and Any types. Null/default semantics are checked with A1; list-valued data is separate from scatter multiplicity and graph cardinality."
+  ],
+  "evidence_scope": "bounded skim: Input guide lists primitive, array, record, File, Directory and Any types. Null/default semantics are checked with A1; list-valued data is separate from scatter multiplicity and graph cardinality.",
+  "relevance": "core",
+  "fullcitation": "Common Workflow Language Project. Undated. CWL User Guide: Input parameters. Common Workflow Language Project official documentation / source. https://www.commonwl.org/user_guide/topics/inputs.html. Checked 2026-10-27.",
+  "summary": "Input guide lists primitive, array, record, File, Directory and Any types. Null/default semantics are checked with A1; list-valued data is separate from scatter multiplicity and graph cardinality.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S4",
+      "source_entry": "**[S4] [Official language guide]** Common Workflow Language Project. *Input Parameters / Types — Common Workflow Language User Guide*. CommonWL.org, current documentation, accessed 2026-10-27. URL: `https://www.commonwl.org/user_guide/`. citeturn0search5turn0search33",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Input guide lists primitive, array, record, File, Directory and Any types. Null/default semantics are checked with A1; list-valued data is separate from scatter multiplicity and graph cardinality.",
+      "body_scope": "bounded skim: Input guide lists primitive, array, record, File, Directory and Any types. Null/default semantics are checked with A1; list-valued data is separate from scatter multiplicity and graph cardinality.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1017",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.commonwl.org/user_guide/topics/inputs.html",
+          "status": 200,
+          "final_url": "https://www.commonwl.org/user_guide/topics/inputs.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "2793e3ffbb775ebee619b89be1e1165240c25f0297e0704bde323def44a34331",
+          "bytes": 81087,
+          "page_title": "2.4. Inputs — Common Workflow Language User Guide 0.1 documentation",
+          "text_chars": 15316,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

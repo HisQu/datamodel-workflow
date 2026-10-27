@@ -8,8 +8,8 @@ from http import HTTPStatus
 from fastapi import APIRouter, Request
 
 from dmw.accounts import CuratorAssignmentId
+from dmw.api.dmw_library import start_new_project
 from dmw.api.problem_responses import problem_response_documentation
-from dmw.api.project_starts import start_new_project
 from dmw.api.resources import resources_of, workspace_notifier_of
 from dmw.api.routes.accounts.dependencies import (
     AUTHENTICATED_ROUTE_RESPONSES,
@@ -70,10 +70,8 @@ async def create_project(
 ) -> ProjectBody:
     project = await accounts.projects.create(principal, body.project_name())
     await workspace_notifier_of(request).project_created(project.id, principal.user_id)
-    if body.pin_new_project_libraries:
-        await start_new_project(
-            accounts, resources_of(request).content, project.id, principal.user_id
-        )
+    if body.start_with_dmw_library:
+        await start_new_project(resources_of(request), project.id, principal.user_id)
     return ProjectBody.of(project)
 
 

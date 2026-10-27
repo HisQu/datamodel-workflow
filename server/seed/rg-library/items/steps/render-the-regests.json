@@ -1,0 +1,37 @@
+{
+  "description": "Render the project's accepted instance data with the model version's terms as one HTML page, by the pinned HisQu regest viewer on the host's PC.",
+  "format": "dmw-step/2",
+  "input_slots": {},
+  "inputs": {
+    "instance_data": {
+      "selector": {"kind": "accepted_instance_data", "version": 1},
+      "source": "selector"
+    },
+    "terms": {
+      "selector": {
+        "annotation_properties": [],
+        "filter": "all",
+        "kind": "ontology_terms",
+        "modules": [],
+        "render": "term_cards",
+        "term_kinds": [
+          "class",
+          "individual",
+          "object_property",
+          "datatype_property",
+          "annotation_property"
+        ],
+        "version": 2
+      },
+      "source": "selector"
+    }
+  },
+  "item_id": "01a17e05-1489-7423-9af4-b66ced44ced2",
+  "kind": "tool",
+  "limits": null,
+  "name": "Render the regests",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "01a17e05-1359-74dd-8b90-55c3032147a8@b160d641c76dbc40d0c64c8b2232c2e4c8d7b133"
+}

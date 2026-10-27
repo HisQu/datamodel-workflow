@@ -1,0 +1,66 @@
+{
+  "key": "wf4ever2012primer",
+  "area": "process-vocabulary",
+  "title": "Wf4Ever Research Object Ontologies and Vocabularies Primer",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-965"
+  ],
+  "authors": [
+    "Wf4Ever project"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://wf4ever.github.io/ro-primer/"
+  ],
+  "verified_urls": [
+    "https://wf4ever.github.io/ro-primer/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2012,
+  "url": "https://wf4ever.github.io/ro-primer/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Primer distinguishes workflow descriptions from run provenance. Distinct from individual wfdesc and wfprov ontology artifacts."
+  ],
+  "evidence_scope": "bounded skim: Primer distinguishes workflow descriptions from run provenance. Distinct from individual wfdesc and wfprov ontology artifacts.",
+  "relevance": "core",
+  "fullcitation": "Wf4Ever project. 2012. Wf4Ever Research Object Ontologies and Vocabularies Primer. https://wf4ever.github.io/ro-primer/. Checked 2026-10-27.",
+  "summary": "Primer distinguishes workflow descriptions from run provenance. Distinct from individual wfdesc and wfprov ontology artifacts.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S25",
+      "lit_id": "LIT-965",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Wf4Ever project. *Research Object Ontologies and Vocabularies Primer*. 13 April 2012; repository subsequently maintained historically. URL: https://wf4ever.github.io/ro-primer/ . [Ontology Documentation]. citeturn23search24turn23search17",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Primer distinguishes workflow descriptions from run provenance. Distinct from individual wfdesc and wfprov ontology artifacts.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S25",
+          "claim": "Primer distinguishes workflow descriptions from run provenance. Distinct from individual wfdesc and wfprov ontology artifacts.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://wf4ever.github.io/ro-primer/",
+          "status": 200,
+          "final_url": "https://wf4ever.github.io/ro-primer/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Wf4Ever Research Object Ontologies and Vocabularies Primer",
+          "bytes": 31925
+        }
+      ]
+    }
+  ]
+}

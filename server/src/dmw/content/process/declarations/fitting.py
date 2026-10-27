@@ -26,6 +26,8 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from pydantic import ValidationError
+
 from dmw.content.process.datatypes.base_types import (
     REPRESENTATIONS,
     BaseType,
@@ -33,11 +35,14 @@ from dmw.content.process.datatypes.base_types import (
 )
 from dmw.content.process.datatypes.type_model import item_class
 from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
+from dmw.content.process.declarations.input_types import lineages_of
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import (
     takes_only_bindings,
 )
 from dmw.content.process.flattening import KEY_SEPARATOR
+from dmw.content.process.graph.item_triples import version_classes
+from dmw.content.process.steps import StepContent
 from dmw.content.process.tools import (
     BooleanParameter,
     IntegerParameter,
@@ -48,15 +53,14 @@ from dmw.content.process.tools import (
 )
 from dmw.content.process.value_kinds import ItemValue, ValueKind, value_problems
 from dmw.content.process.workflows import WorkflowContent
-from dmw.kernel.errors import DmwError
-from dmw.kernel.refs import VersionRef
+from dmw.content.project.item_kinds import ProjectItemKind
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from pydantic import JsonValue
 
-    from dmw.content.process.datatypes.type_model import TypeModel
+    from dmw.content.process.datatypes.type_model import TypeLineage, TypeModel
     from dmw.content.process.declarations.model import (
         InputDeclaration,
         OutputDeclaration,
@@ -113,6 +117,8 @@ class PreparedInput:
     """The value it takes from its source; `None` from the context or when missing."""
     default: JsonValue
     """The default that applies without a run value: the Workflow's, else the step's."""
+    lineages: tuple[TypeLineage, ...] = ()
+    """Each accepted type's lineage (`input_types.lineages_of`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,7 +238,13 @@ def readiness(  # noqa: PLR0913 - the type model by keyword
             step_defaults.get(declaration.destination),
         )
         prepared.append(
-            PreparedInput(declaration=declaration, source=source, value=value, default=default)
+            PreparedInput(
+                declaration=declaration,
+                source=source,
+                value=value,
+                default=default,
+                lineages=lineages_of(declaration, types),
+            )
         )
         if source in GIVEN_SOURCES and not value_fits(declaration, value, types):
             reasons.append(_reason(DisabledCode.INVALID_VALUE, declaration, source))
@@ -345,34 +357,6 @@ def value_fits(declaration: InputDeclaration, value: JsonValue, types: TypeModel
     )
 
 
-def picked_reference(
-    declaration: InputDeclaration, value: JsonValue, types: TypeModel
-) -> VersionRef | None:
-    """The version reference a person picked for an input of an item type, where the value
-    does not fit as given: the server reads the item it names before the step runs, and
-    refuses one it cannot find (F38). A plan counts it as given; `None` for any other
-    value."""
-    if not isinstance(value, str) or not takes_one_item(declaration, types):
-        return None
-    if value_fits(declaration, value, types):
-        return None
-    try:
-        return VersionRef.parse(value)
-    except DmwError:
-        return None
-
-
-def takes_one_item(declaration: InputDeclaration, types: TypeModel) -> bool:
-    """Whether the input takes one item version: one of its types has the item base
-    (`ItemVersion`, or a class that extends it, such as a Workflow)."""
-    return any(
-        not reference.many
-        and (base := types.base_of(reference.type)) is not None
-        and REPRESENTATIONS[base].value_kind is ValueKind.ITEM
-        for reference in declaration.accepts
-    )
-
-
 def _fits_type(
     reference: TypeRef, declaration: InputDeclaration, value: JsonValue, types: TypeModel
 ) -> bool:
@@ -406,12 +390,33 @@ def _fits_base(
 
 
 def _fits_item(reference: TypeRef, value: JsonValue, types: TypeModel) -> bool:
-    """An item value whose kind's class is the type or extends it. An input of a project
-    subtype (P-18 `types`) is filled by what is at hand (`fills`), not by a value: its
-    classes need the version read."""
+    """An item value one of whose classes is the type or extends it: its kind's class, a
+    step's kind class and its P-18 `types`. A value that names a version is the version
+    the server read (`picked_reference`), so its classes are the version's own."""
     if value_problems(ValueKind.ITEM, value):
         return False
-    return types.is_a(item_class(ItemValue.model_validate(value).kind), reference.type)
+    return any(
+        types.is_a(iri, reference.type) for iri in _item_classes(ItemValue.model_validate(value))
+    )
+
+
+def _item_classes(item: ItemValue) -> tuple[str, ...]:
+    """The classes of an item value, read from its content where its kind can carry
+    `types` and the value names the version the server read it from; its kind's class
+    alone for an item with no version yet, or content that does not read as its kind's."""
+    model = _TYPED_CONTENT.get(item.kind)
+    if model is not None and item.ref is not None:
+        try:
+            return version_classes(model.model_validate(item.content))
+        except ValidationError:
+            pass
+    return (item_class(item.kind),)
+
+
+_TYPED_CONTENT: Final[Mapping[ProjectItemKind, type[StepContent | WorkflowContent]]] = (
+    MappingProxyType({ProjectItemKind.STEP: StepContent, ProjectItemKind.WORKFLOW: WorkflowContent})
+)
+"""The item kinds whose versions may claim project classes (P-18 `types`)."""
 
 
 def scalar_parameter(declaration: InputDeclaration, base: BaseType) -> ToolParameter | None:

@@ -10,6 +10,7 @@ import {
 } from "../../http/jsonDecoding";
 import { decodeRecord, oneOf, readStrings, VALUE_KINDS, type ValueKind } from "./selectorDecoders";
 import { decodeStepDefinition, type StepDefinition } from "./stepDecoders";
+import { WORKFLOW_PURPOSES } from "../workflowsApi";
 
 /**
  * The process items the authoring forms start from (processes.md P-1): a step, a
@@ -107,6 +108,26 @@ export function decodeWorkflowContent(content: JsonObject): WorkflowContent {
     exports: decodeRecord(content["exports"], "exports", decodeBinding),
     derived_from: typeof derivedFrom === "string" ? derivedFrom : Array.isArray(derivedFrom) ? readStrings(derivedFrom, "derived from") : null,
     ...(types === undefined || types === null ? {} : { types: readStrings(types, "types") }),
+    ...keptWorkflowMembers(content),
+  };
+}
+
+/**
+ * The members the Workflow editor does not edit, kept as the server sent them so saving the
+ * Workflow again keeps them (ADR-0032 D8: an editor keeps what it does not edit): its
+ * lifecycle, its declared inputs (D3) and its purpose (ADR-0031 D3). The server checks the
+ * whole content when it is saved; here only their shape is.
+ */
+function keptWorkflowMembers(content: JsonObject): Pick<WorkflowContent, "lifecycle" | "declared_inputs" | "purpose"> {
+  const lifecycle = content["lifecycle"];
+  const declared = content["declared_inputs"];
+  const purpose = content["purpose"];
+  return {
+    ...(lifecycle === undefined || lifecycle === null ? {} : { lifecycle: readObject(lifecycle, "lifecycle") as WorkflowContent["lifecycle"] }),
+    ...(declared === undefined || declared === null
+      ? {}
+      : { declared_inputs: readArray(declared, "declared inputs", (item) => readObject(item, "declared input")) as WorkflowContent["declared_inputs"] }),
+    ...(purpose === undefined || purpose === null ? {} : { purpose: readOneOf(content, "purpose", WORKFLOW_PURPOSES) }),
   };
 }
 

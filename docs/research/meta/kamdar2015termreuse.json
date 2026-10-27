@@ -1,0 +1,81 @@
+{
+  "key": "kamdar2015termreuse",
+  "area": "process-vocabulary",
+  "title": "Investigating Term Reuse and Overlap in Biomedical Ontologies",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-993"
+  ],
+  "authors": [
+    "Maulik R. Kamdar",
+    "Tania Tudorache",
+    "Mark A. Musen"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/"
+  ],
+  "verified_urls": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2015,
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Repaired PMC author manuscript identifies CEUR Vol.1515 regular9 (2015). Methods and discussion distinguish exact IRI reuse, xrefs and lexical overlap."
+  ],
+  "evidence_scope": "bounded skim: Repaired PMC author manuscript identifies CEUR Vol.1515 regular9 (2015). Methods and discussion distinguish exact IRI reuse, xrefs and lexical overlap.",
+  "relevance": "core",
+  "fullcitation": "Maulik R. Kamdar; Tania Tudorache; Mark A. Musen. 2015. Investigating Term Reuse and Overlap in Biomedical Ontologies. https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/. Checked 2026-10-27.",
+  "summary": "Repaired PMC author manuscript identifies CEUR Vol.1515 regular9 (2015). Methods and discussion distinguish exact IRI reuse, xrefs and lexical overlap.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "kamdar2015termreuse",
+      "title": "Investigating Term Reuse and Overlap in Biomedical Ontologies",
+      "doi": null,
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P15",
+      "lit_id": "LIT-993",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Kamdar, M. R. et al. *Investigating Term Reuse and Overlap in Biomedical Ontologies*. 2015. PubMed Central. [Peer-reviewed/conference research]. citeturn21search12",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Repaired PMC author manuscript identifies CEUR Vol.1515 regular9 (2015). Methods and discussion distinguish exact IRI reuse, xrefs and lexical overlap.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P15",
+          "claim": "Repaired PMC author manuscript identifies CEUR Vol.1515 regular9 (2015). Methods and discussion distinguish exact IRI reuse, xrefs and lexical overlap.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5889951/",
+          "method": "public web reader",
+          "result": "abstract, methods and discussion, web reader"
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.3233/978-1-61499-503-5-39",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.3233/978-1-61499-503-5-39",
+          "status": 404
+        }
+      ]
+    }
+  ]
+}

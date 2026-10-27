@@ -1,0 +1,63 @@
+{
+  "key": "r9-camunda-versioning",
+  "area": "workflow-tools",
+  "title": "Versioning process definitions",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1044"
+  ],
+  "authors": [
+    "Camunda"
+  ],
+  "venue": "Camunda official documentation / source",
+  "source_urls": [
+    "https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/"
+  ],
+  "verified_urls": [
+    "https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Camunda 8.10 guide separates incrementing deployment versions and user version tags; existing instances normally retain their starting definition. This is not immutable dependency/environment pinning or a vocabulary-release policy."
+  ],
+  "evidence_scope": "bounded skim: Camunda 8.10 guide separates incrementing deployment versions and user version tags; existing instances normally retain their starting definition. This is not immutable dependency/environment pinning or a vocabulary-release policy.",
+  "relevance": "core",
+  "fullcitation": "Camunda. Undated. Versioning process definitions. Camunda official documentation / source. https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/. Checked 2026-10-27.",
+  "summary": "Camunda 8.10 guide separates incrementing deployment versions and user version tags; existing instances normally retain their starting definition. This is not immutable dependency/environment pinning or a vocabulary-release policy.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S37",
+      "source_entry": "**[S37] [Official documentation]** Camunda Services GmbH. *Versioning process definitions* and *Camunda glossary: process definition version*. Camunda 8 Docs, accessed 2026-10-27. URL: `https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/`. citeturn18search0turn18search4",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Camunda 8.10 guide separates incrementing deployment versions and user version tags; existing instances normally retain their starting definition. This is not immutable dependency/environment pinning or a vocabulary-release policy.",
+      "body_scope": "bounded skim: Camunda 8.10 guide separates incrementing deployment versions and user version tags; existing instances normally retain their starting definition. This is not immutable dependency/environment pinning or a vocabulary-release policy.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1044",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/",
+          "status": 200,
+          "final_url": "https://docs.camunda.io/docs/components/best-practices/operations/versioning-process-definitions/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "89b5f1235a12deb6f85470e9ca27482cb4b668ecd7a9bc2a0bd6c5a805c1304b",
+          "bytes": 66450,
+          "page_title": "Versioning process definitions | Camunda 8 Docs",
+          "text_chars": 11953,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

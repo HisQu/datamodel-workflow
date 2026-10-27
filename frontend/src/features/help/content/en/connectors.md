@@ -5,15 +5,20 @@ Codex subscription. Its requests go out from your PC, not from the DMW server.
 
 ## Install and pair {#pair}
 
-Install the connector once; your administrator or the setup guide helps. When it starts, it
-shows a code, and your browser opens a page with the same code. Check that the codes match,
-then press **Approve pairing**.
+On the **Connectors** page, **Set up my PC** leads you through it. Download the **DMW
+Connector** app for your system there and install it; it installs for you alone, without
+administrator rights. The app is not signed yet, so Windows or macOS warns the first time you
+open it; the page says what to choose.
+
+Then press **Connect this PC**. The app asks you to confirm this server, and your browser opens
+a page where you press **Approve pairing**.
 
 > [!WARNING/Approve only your own code]
 > Approve a pairing only if you started it yourself on your PC. Otherwise press **Deny**.
 
-You do this once per PC. On the **Connectors** page, **Set up my PC** leads you through it,
-and each agent has a card that says whether it is ready and connects it.
+You do this once per PC. Each agent then has a card on the **Connectors** page that says
+whether it is ready and connects it. Which agents you can use, and how to install one, is in
+[Install an agent on your PC](/help/agents).
 
 What a connector does:
 
@@ -26,6 +31,16 @@ What a connector does:
   that PC, never from the server.
 - You can revoke a connector at any time under **Connectors**. It can then no longer
   connect.
+
+## The app on your PC {#app}
+
+The app runs in the background. Its icon in the tray or menu bar shows the connector's state:
+green when it is ready, amber when it needs you, red after an error, grey when it is off. Its
+menu shows the state, and links to your PC's page and its tool approvals.
+
+When a new version is out, the app downloads it and tells you. It installs when you choose
+**Install** in its menu, once the current turns end; a turn is never cut off. **Check for
+updates now** looks at once.
 
 ## Your connectors {#list}
 

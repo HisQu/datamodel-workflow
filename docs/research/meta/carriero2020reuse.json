@@ -1,0 +1,80 @@
+{
+  "key": "carriero2020reuse",
+  "area": "process-vocabulary",
+  "title": "The Landscape of Ontology Reuse Approaches",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-994"
+  ],
+  "authors": [
+    "Valentina Anita Carriero",
+    "Marilena Daquino",
+    "Aldo Gangemi",
+    "Andrea Giovanni Nuzzolese",
+    "Silvio Peroni",
+    "Valentina Presutti",
+    "Francesca Tomasi"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://arxiv.org/abs/2011.12599"
+  ],
+  "verified_urls": [
+    "https://arxiv.org/abs/2011.12599"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2020,
+  "url": "https://arxiv.org/abs/2011.12599",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "identity/abstract only"
+  ],
+  "evidence_scope": "identity/abstract only",
+  "relevance": "core",
+  "fullcitation": "Valentina Anita Carriero; Marilena Daquino; Aldo Gangemi; Andrea Giovanni Nuzzolese; Silvio Peroni; Valentina Presutti; Francesca Tomasi. 2020. The Landscape of Ontology Reuse Approaches. https://arxiv.org/abs/2011.12599. Checked 2026-10-27.",
+  "summary": "arXiv abstract supports a survey of reuse strategies and lack of general decision support at publication time; not evidence of a universal optimal architecture.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "carriero2020reuse",
+      "title": "The Landscape of Ontology Reuse Approaches",
+      "doi": null,
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P16",
+      "lit_id": "LIT-994",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "*The Landscape of Ontology Reuse Approaches*. arXiv:2011.12599, 2020. URL: https://arxiv.org/abs/2011.12599 . [Preprint]. citeturn24search35",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "identity/abstract only",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P16",
+          "claim": "arXiv abstract supports a survey of reuse strategies and lack of general decision support at publication time; not evidence of a universal optimal architecture.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://arxiv.org/abs/2011.12599",
+          "status": 200,
+          "final_url": "https://arxiv.org/abs/2011.12599",
+          "content_type": "text/html; charset=utf-8",
+          "title": "[2011.12599] The Landscape of Ontology Reuse Approaches",
+          "bytes": 43221
+        }
+      ]
+    }
+  ]
+}

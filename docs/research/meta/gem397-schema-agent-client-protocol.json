@@ -128,6 +128,56 @@
           ]
         }
       ]
+    },
+    {
+      "source_id": "S47",
+      "source_entry": "**[S47] [Official protocol specification]** Agent Client Protocol project. *Agent Client Protocol v1 Overview and Schema; ACP v2 Draft announcement*. AgentClientProtocol.com, v2 draft announced 2026-07-20; accessed 2026-10-27. URLs: `https://agentclientprotocol.com/protocol/v1/overview`, `https://agentclientprotocol.com/protocol/v1/schema`. citeturn15search2turn15search3turn15search21",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Existing ACP v1 overview/schema define session messages, plans, tool calls and permission requests. Official v2 migration text remains draft-scoped and changes prompt response from completion to acceptance. July announcement date is not independently checked; protocol plans are not a reusable workflow ontology.",
+      "body_scope": "bounded skim: Existing ACP v1 overview/schema define session messages, plans, tool calls and permission requests. Official v2 migration text remains draft-scoped and changes prompt response from completion to acceptance. July announcement date is not independently checked; protocol plans are not a reusable workflow ontology.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-397",
+      "access_attempts": [
+        {
+          "requested_url": "https://agentclientprotocol.com/protocol/v1/overview",
+          "status": 200,
+          "final_url": "https://agentclientprotocol.com/protocol/v1/overview",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "1573b14bb5e24c8d1f21b47845cf24b701267586a2e0ae2832efe0bbbb8f0759",
+          "bytes": 274403,
+          "page_title": "Overview - Agent Client Protocol",
+          "text_chars": 4819,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://agentclientprotocol.com/protocol/v1/schema",
+          "status": 200,
+          "final_url": "https://agentclientprotocol.com/protocol/v1/schema",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "06c4517ccfaf24d5bd9a01d102b0cd4ea7de7b97d1c03ca9cbe255dd11bf0491",
+          "bytes": 2660587,
+          "page_title": "Schema - Agent Client Protocol",
+          "text_chars": 139993,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/protocol/v2/migration.mdx",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/agentclientprotocol/agent-client-protocol/main/docs/protocol/v2/migration.mdx",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "24bbc2da39d1b0748f1f5879e912a35da651a164b531f2069c93b4388e24bcb5",
+          "bytes": 85615,
+          "text_chars": 85579,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
     }
   ],
   "audit": {

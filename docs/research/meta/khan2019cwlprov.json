@@ -1,0 +1,132 @@
+{
+  "key": "khan2019cwlprov",
+  "area": "process-vocabulary",
+  "title": "Sharing interoperable workflow provenance: A review of best practices and their practical application in CWLProv",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-989"
+  ],
+  "authors": [
+    "Farah Zaib Khan et al."
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://doi.org/10.1093/gigascience/giz095"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2019,
+  "doi": "10.1093/gigascience/giz095",
+  "schema_version": 1,
+  "status": "unread",
+  "read": [
+    "unread: primary contents unavailable"
+  ],
+  "evidence_scope": "unread: primary contents unavailable",
+  "relevance": "core",
+  "fullcitation": "Farah Zaib Khan et al.. 2019. Sharing interoperable workflow provenance: A review of best practices and their practical application in CWLProv. https://doi.org/10.1093/gigascience/giz095. Checked 2026-10-27.",
+  "summary": "DOI resolves to a 403 challenge. Identity follows the primary project's citation; paper body not read in this intake.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "khan2019cwlprov",
+      "title": "Sharing interoperable workflow provenance: A review of best practices and their practical application in CWLProv",
+      "doi": "10.1093/gigascience/giz095",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P11",
+      "lit_id": "LIT-989",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Khan, F. Z. et al. *Sharing interoperable workflow provenance: A review of best practices and their practical application in CWLProv*. GigaScience, 2019. DOI: 10.1093/gigascience/giz095. [Peer-reviewed]. citeturn6search2",
+      "identity_state": "verified",
+      "verdict": "not verifiable",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "unread: primary contents unavailable",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P11",
+          "claim": "DOI resolves to a 403 challenge. Identity follows the primary project's citation; paper body not read in this intake.",
+          "outcome": "not verifiable"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1093/gigascience/giz095",
+          "status": 403,
+          "final_url": "https://academic.oup.com/gigascience/article/doi/10.1093/gigascience/giz095/5611001",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "Just a moment...",
+          "bytes": 5740
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1093/gigascience/giz095",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1093/gigascience/giz095",
+          "status": 429
+        }
+      ]
+    },
+    {
+      "source_id": "A2",
+      "source_entry": "Audit supplement: checked primary source; absent as a distinct R9 bibliography entry.",
+      "identity_state": "verified",
+      "verdict": "not verifiable",
+      "finding": "Existing audited Khan et al. CWLProv identity repairs R9's P1 confusion. Current publisher/DOI requests return a challenge and the PMC candidate is also a challenge. No new body reading; prior R7/R8 bounded evidence remains attributed to its original audit.",
+      "body_scope": "no new body reading; prior audit retained",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-989",
+      "access_attempts": [
+        {
+          "requested_url": "https://academic.oup.com/gigascience/article/8/11/giz095/5609721",
+          "status": 403,
+          "final_url": "https://academic.oup.com/gigascience/article/8/11/giz095/5609721",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "78631e04f6c6ae2ad2d5545bf3e2f82716a3fc07035cde356e3c1cdc67d5629b",
+          "bytes": 5640,
+          "page_title": "Just a moment...",
+          "text_chars": 58,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6843763/",
+          "status": 200,
+          "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6843763/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "cd94711a1204530eaf5a4f239384af9044f897f50be1b77fb2755cb8407a9a45",
+          "bytes": 21426,
+          "page_title": "Checking your browser - reCAPTCHA",
+          "text_chars": 165,
+          "readable_candidate": false,
+          "body_inspected": false,
+          "rejected_body": "HTTP 200 recaptcha challenge, not an article."
+        },
+        {
+          "requested_url": "https://doi.org/10.1093/gigascience/giz095",
+          "status": 403,
+          "final_url": "https://academic.oup.com/gigascience/article/doi/10.1093/gigascience/giz095/5611001",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "ce8c5058ce5ee93cf62f2425ee6b1287309a7674c9c7e39a8c33e952f2f3b476",
+          "bytes": 5719,
+          "page_title": "Just a moment...",
+          "text_chars": 58,
+          "readable_candidate": false,
+          "body_inspected": false
+        }
+      ]
+    }
+  ]
+}

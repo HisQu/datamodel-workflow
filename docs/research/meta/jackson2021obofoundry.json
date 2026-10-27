@@ -1,0 +1,146 @@
+{
+  "key": "jackson2021obofoundry",
+  "area": "process-vocabulary",
+  "title": "OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-985"
+  ],
+  "authors": [
+    "Rebecca Jackson",
+    "Nicolas Matentzoglu",
+    "James A Overton",
+    "Randi Vita",
+    "James P Balhoff",
+    "Pier Luigi Buttigieg",
+    "Seth Carbon",
+    "Melanie Courtot",
+    "Alexander D Diehl",
+    "Damion M Dooley",
+    "William D Duncan",
+    "Nomi L Harris",
+    "Melissa A Haendel",
+    "Suzanna E Lewis",
+    "Darren A Natale",
+    "David Osumi-Sutherland",
+    "Alan Ruttenberg",
+    "Lynn M Schriml",
+    "Barry Smith",
+    "Christian J Stoeckert Jr.",
+    "Nicole A Vasilevsky",
+    "Ramona L Walls",
+    "Jie Zheng",
+    "Christopher J Mungall",
+    "Bjoern Peters"
+  ],
+  "venue": "Database",
+  "source_urls": [
+    "https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158"
+  ],
+  "verified_urls": [
+    "https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2021,
+  "url": "https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158",
+  "doi": "10.1093/database/baab069",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Repaired publisher result and exact DOI identify automated principle evaluation; registry metadata and ontology axioms are distinct."
+  ],
+  "evidence_scope": "bounded skim: Repaired publisher result and exact DOI identify automated principle evaluation; registry metadata and ontology axioms are distinct.",
+  "relevance": "core",
+  "fullcitation": "Rebecca Jackson et al.. 2021. OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies. https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158. Checked 2026-10-27.",
+  "summary": "Repaired publisher result and exact DOI identify automated principle evaluation; registry metadata and ontology axioms are distinct.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "jackson2021obofoundry",
+      "title": "OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies",
+      "doi": "10.1093/database/baab069",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P7",
+      "lit_id": "LIT-985",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Jackson, R. et al. *OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies*. Database, 2021. PubMed Central. [Peer-reviewed/practitioner-community analysis]. citeturn19search8",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Repaired publisher result and exact DOI identify automated principle evaluation; registry metadata and ontology axioms are distinct.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P7",
+          "claim": "Repaired publisher result and exact DOI identify automated principle evaluation; registry metadata and ontology axioms are distinct.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://academic.oup.com/database/article/doi/10.1093/database/baab069/6410158",
+          "method": "public web reader",
+          "result": "publisher record and principle-evaluation sections"
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1093/database/baab069",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1093/database/baab069",
+          "title": [
+            "OBO Foundry in 2021: operationalizing open data principles to evaluate ontologies"
+          ],
+          "authors": [
+            "Rebecca Jackson",
+            "Nicolas Matentzoglu",
+            "James A Overton",
+            "Randi Vita",
+            "James P Balhoff",
+            "Pier Luigi Buttigieg",
+            "Seth Carbon",
+            "Melanie Courtot",
+            "Alexander D Diehl",
+            "Damion M Dooley",
+            "William D Duncan",
+            "Nomi L Harris",
+            "Melissa A Haendel",
+            "Suzanna E Lewis",
+            "Darren A Natale",
+            "David Osumi-Sutherland",
+            "Alan Ruttenberg",
+            "Lynn M Schriml",
+            "Barry Smith",
+            "Christian J Stoeckert Jr.",
+            "Nicole A Vasilevsky",
+            "Ramona L Walls",
+            "Jie Zheng",
+            "Christopher J Mungall",
+            "Bjoern Peters"
+          ],
+          "venue": [
+            "Database"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2021,
+                10,
+                1
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    }
+  ]
+}

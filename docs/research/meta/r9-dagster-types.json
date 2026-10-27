@@ -1,0 +1,63 @@
+{
+  "key": "r9-dagster-types",
+  "area": "workflow-tools",
+  "title": "Dagster types",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1037"
+  ],
+  "authors": [
+    "Dagster Labs"
+  ],
+  "venue": "Dagster Labs official documentation / source",
+  "source_urls": [
+    "https://docs.dagster.io/api/dagster/types"
+  ],
+  "verified_urls": [
+    "https://docs.dagster.io/api/dagster/types"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.dagster.io/api/dagster/types",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Dagster Types API checks runtime Python values and Nothing can create an execution dependency without passing a value. It does not by itself verify all asset, dynamic mapping or lineage claims grouped into this report source."
+  ],
+  "evidence_scope": "bounded skim: Dagster Types API checks runtime Python values and Nothing can create an execution dependency without passing a value. It does not by itself verify all asset, dynamic mapping or lineage claims grouped into this report source.",
+  "relevance": "core",
+  "fullcitation": "Dagster Labs. Undated. Dagster types. Dagster Labs official documentation / source. https://docs.dagster.io/api/dagster/types. Checked 2026-10-27.",
+  "summary": "Dagster Types API checks runtime Python values and Nothing can create an execution dependency without passing a value. It does not by itself verify all asset, dynamic mapping or lineage claims grouped into this report source.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S30",
+      "source_entry": "**[S30] [Official API/documentation]** Dagster Labs. *Types, Dynamic Mapping & Collect, and Assets*. Dagster Documentation, current 2026 documentation, accessed 2026-10-27. URL: `https://docs.dagster.io/api/dagster/types`. citeturn17search0turn17search3turn17search9",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Dagster Types API checks runtime Python values and Nothing can create an execution dependency without passing a value. It does not by itself verify all asset, dynamic mapping or lineage claims grouped into this report source.",
+      "body_scope": "bounded skim: Dagster Types API checks runtime Python values and Nothing can create an execution dependency without passing a value. It does not by itself verify all asset, dynamic mapping or lineage claims grouped into this report source.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1037",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.dagster.io/api/dagster/types",
+          "status": 200,
+          "final_url": "https://dagster.io/docs/api/dagster/types",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "194ec5c266d626c10e5cfbce5fea99315ea8bfde9b0ccdc00d06e794a3888a09",
+          "bytes": 75054,
+          "page_title": "Types API reference | Dagster Docs",
+          "text_chars": 8876,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

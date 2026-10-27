@@ -147,14 +147,24 @@ class ProjectSettingsService:
             if not await self._storage.permission_events.settings_records(project.id):
                 await self.record_new_project(project.id, actor=None)
 
-    async def executable_items_need_second_reviewer(self, project_id: ProjectId) -> bool:
-        """The four-eyes fact for module B (ST-2), from the merge rules' `executable` row.
-        The caller has checked access to the project."""
+    async def executable_items_need_second_reviewer(
+        self, project_id: ProjectId, deciding: UserId | None = None
+    ) -> bool:
+        """The four-eyes fact for module B (ST-2), from the merge rules' `executable` row,
+        counting people only. The installation, `deciding` on its own load of the library
+        DMW ships, needs no second reviewer: that release was reviewed where DMW is built
+        (ADR-0037 D1; built provisionally, awaiting acceptance). The caller has checked
+        access to the project."""
+        installation = await self._storage.users.find_installation()
         members = {
             membership.user_id
             for membership in await self._storage.memberships.list_for_project(project_id)
         }
         members |= await self._group_access.people_with_roles(project_id)
+        if installation is not None:
+            if deciding == installation.id:
+                return False
+            members.discard(installation.id)
         return executable_items_need_second_reviewer(
             await self.in_force(project_id), member_count=len(members)
         )
@@ -164,8 +174,12 @@ class ProjectSettingsService:
     ) -> None:
         """Return if the principal may pin each library into the project (JD-2): they can
         read the library, and its rule `pinning_projects` admits the project. Otherwise
-        `PERMISSION_DENIED`. The caller has checked that they may change the project."""
+        `PERMISSION_DENIED`. Every project may pin the DMW library, which every project
+        holds (ADR-0037 D2). The caller has checked that they may change the project."""
+        dmw = await self._storage.projects.find_installation_owned()
         for library in sorted(libraries, key=str):
+            if dmw is not None and library == dmw.id:
+                continue
             await self._access.require(principal, Action.READ_PROJECT, ProjectResource(library))
             if not (await self.in_force(library)).admits_pins_from(project_id):
                 raise DmwError(

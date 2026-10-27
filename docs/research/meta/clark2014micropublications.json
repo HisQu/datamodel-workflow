@@ -1,0 +1,105 @@
+{
+  "key": "clark2014micropublications",
+  "area": "process-vocabulary",
+  "title": "Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications",
+  "source_type": "paper",
+  "lit_ids": [
+    "LIT-991"
+  ],
+  "authors": [
+    "Tim Clark",
+    "Paolo N Ciccarese",
+    "Carole A Goble"
+  ],
+  "venue": "Journal of Biomedical Semantics",
+  "source_urls": [
+    "https://doi.org/10.1186/2041-1480-5-28"
+  ],
+  "verified_urls": [
+    "https://doi.org/10.1186/2041-1480-5-28"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2014,
+  "url": "https://doi.org/10.1186/2041-1480-5-28",
+  "doi": "10.1186/2041-1480-5-28",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Publisher abstract and model discussion support claim/evidence/argument distinctions; do not demonstrate adoption in historical scholarship."
+  ],
+  "evidence_scope": "bounded skim: Publisher abstract and model discussion support claim/evidence/argument distinctions; do not demonstrate adoption in historical scholarship.",
+  "relevance": "core",
+  "fullcitation": "Tim Clark; Paolo N. Ciccarese; Carole A. Goble. 2014. Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications. https://doi.org/10.1186/2041-1480-5-28. Checked 2026-10-27.",
+  "summary": "Publisher abstract and model discussion support claim/evidence/argument distinctions; do not demonstrate adoption in historical scholarship.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "primary_papers": [
+    {
+      "key": "clark2014micropublications",
+      "title": "Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications",
+      "doi": "10.1186/2041-1480-5-28",
+      "identity_verified": true
+    }
+  ],
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "P13",
+      "lit_id": "LIT-991",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Clark, T.; Ciccarese, P. N.; Goble, C. A. *Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications*. Journal of Biomedical Semantics 5, 28, 2014. DOI: 10.1186/2041-1480-5-28. [Peer-reviewed]. citeturn25search32",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Publisher abstract and model discussion support claim/evidence/argument distinctions; do not demonstrate adoption in historical scholarship.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:P13",
+          "claim": "Publisher abstract and model discussion support claim/evidence/argument distinctions; do not demonstrate adoption in historical scholarship.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://doi.org/10.1186/2041-1480-5-28",
+          "status": 200,
+          "final_url": "https://link.springer.com/article/10.1186/2041-1480-5-28",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications | Journal of Biomedical Semantics | Springer Nature Link",
+          "bytes": 761674
+        }
+      ],
+      "identity_checks": [
+        {
+          "url": "https://api.crossref.org/works/10.1186/2041-1480-5-28",
+          "scope": "bibliographic metadata only; not body reading",
+          "doi": "10.1186/2041-1480-5-28",
+          "title": [
+            "Micropublications: a semantic model for claims, evidence, arguments and annotations in biomedical communications"
+          ],
+          "authors": [
+            "Tim Clark",
+            "Paolo N Ciccarese",
+            "Carole A Goble"
+          ],
+          "venue": [
+            "Journal of Biomedical Semantics"
+          ],
+          "published": {
+            "date-parts": [
+              [
+                2014,
+                7,
+                4
+              ]
+            ]
+          },
+          "status": 200
+        }
+      ]
+    }
+  ]
+}

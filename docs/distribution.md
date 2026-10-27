@@ -90,26 +90,27 @@ with that project package or its separate source checkout. Do not put them under
 `src/` paths. A future HisQu **DMW-data** repository could hold these packages and backup
 mirrors. Johannes still has to approve creating it. This change creates no repository.
 
-## Load the library, then a project
+## Load a project
 
-The server must be running. Use the signed-in account's email; the loader asks for its
-password and writes through the HTTP API. In the source package:
+The server installs the DMW library itself, at every start, in its project "DMW"
+([ADR-0037](adr/0037-the-dmw-library-is-part-of-dmw.md)). The server must be running. Use
+the signed-in account's email; the loader asks for its password and writes through the HTTP
+API. In the source package:
 
 ```sh
-just seed-library ada.curator@example.invalid
 just load-project projects/example ada.curator@example.invalid Example
 ```
 
 The development checkout supports the same operation with the existing HTTP loader:
 
 ```sh
-just seed-library ada.curator@example.invalid
 uv run --no-sync --directory server dmw-seed-processes --project Example --email ada.curator@example.invalid --server http://127.0.0.1:5173 --seed-directory /absolute/path/to/projects/example
 ```
 
 The folder argument to `dmw-seed-processes` is relative to `server/` unless absolute.
 A project's `seed.json` can name its library dependencies; the loader loads those first,
-then the project's items and bindings. Existing `seed-mvp1`, `seed-mvp2` and
+then the project's items and bindings. It names the DMW library as `{"project": "DMW library"}`
+without a folder: the server has loaded it. Existing `seed-mvp1`, `seed-mvp2` and
 `seed-text-corpus` recipes remain optional project imports in the development checkout.
 They are not installation steps.
 

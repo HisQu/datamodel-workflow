@@ -1,0 +1,103 @@
+{
+  "key": "r9-edam",
+  "area": "workflow-tools",
+  "title": "EDAM ontology",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1031"
+  ],
+  "authors": [
+    "EDAM ontology project"
+  ],
+  "venue": "EDAM ontology project official documentation / source",
+  "source_urls": [
+    "https://edamontology.org/",
+    "https://raw.githubusercontent.com/edamontology/edamontology/main/EDAM.owl",
+    "https://github.com/edamontology/edamontology",
+    "https://edamontology.org/EDAM.owl"
+  ],
+  "verified_urls": [
+    "https://github.com/edamontology/edamontology",
+    "https://edamontology.org/EDAM.owl"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://github.com/edamontology/edamontology",
+  "version": "1.25-20260626T1230Z",
+  "license": "CC-BY-SA-4.0",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: EDAM OWL version 1.25-20260626T1230Z and repository inspected: Topic, Operation, Data and Format branches; persistent edamontology.org terms; ontology declares CC BY-SA 4.0. Domain annotation is complementary to structural typing, not control flow."
+  ],
+  "evidence_scope": "bounded skim: EDAM OWL version 1.25-20260626T1230Z and repository inspected: Topic, Operation, Data and Format branches; persistent edamontology.org terms; ontology declares CC BY-SA 4.0. Domain annotation is complementary to structural typing, not control flow.",
+  "relevance": "core",
+  "fullcitation": "EDAM ontology project. Undated. EDAM ontology. EDAM ontology project official documentation / source. https://github.com/edamontology/edamontology. Checked 2026-10-27.",
+  "summary": "EDAM OWL version 1.25-20260626T1230Z and repository inspected: Topic, Operation, Data and Format branches; persistent edamontology.org terms; ontology declares CC BY-SA 4.0. Domain annotation is complementary to structural typing, not control flow.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S21",
+      "source_entry": "**[S21] [Ontology]** EDAM Ontology Project. *EDAM — ontology of bioinformatics operations, data, formats and topics*. EDAM, current ontology, accessed 2026-10-27. URL: `https://edamontology.org/`. Persistent term namespace: `http://edamontology.org/`. citeturn4search2turn4search4",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "EDAM OWL version 1.25-20260626T1230Z and repository inspected: Topic, Operation, Data and Format branches; persistent edamontology.org terms; ontology declares CC BY-SA 4.0. Domain annotation is complementary to structural typing, not control flow.",
+      "body_scope": "bounded skim: EDAM OWL version 1.25-20260626T1230Z and repository inspected: Topic, Operation, Data and Format branches; persistent edamontology.org terms; ontology declares CC BY-SA 4.0. Domain annotation is complementary to structural typing, not control flow.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1031",
+      "access_attempts": [
+        {
+          "requested_url": "https://edamontology.org/",
+          "status": 200,
+          "final_url": "https://edamontology.org/page",
+          "content_type": "text/html; charset=UTF-8",
+          "sha256": "60a707164507ef7ce1b7942773d07775724cfd645fc7b2fa2b21ebc22dccc624",
+          "bytes": 17134,
+          "page_title": "EDAM - The ontology of data analysis and management",
+          "text_chars": 118,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://raw.githubusercontent.com/edamontology/edamontology/main/EDAM.owl",
+          "status": 404,
+          "final_url": "https://raw.githubusercontent.com/edamontology/edamontology/main/EDAM.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed",
+          "bytes": 14,
+          "text_chars": 14,
+          "readable_candidate": false,
+          "body_inspected": false
+        },
+        {
+          "requested_url": "https://github.com/edamontology/edamontology",
+          "status": 200,
+          "final_url": "https://github.com/edamontology/edamontology",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "2862f7e004011069b6f7a3207c3179016d331db0b022b0779a7b094b3497dc11",
+          "bytes": 319094,
+          "page_title": "GitHub - edamontology/edamontology: EDAM is an ontology of data analysis and data management in bio- and other sciences, and science-based applications. It comprises concepts related to analysis, modelling, optimisation, and data life cycle. Targeting usability by diverse users, EDAM's structure is relatively simple, divided into 4 sections: Topic, Operation, Data, and Format. · GitHub",
+          "text_chars": 4089,
+          "readable_candidate": true,
+          "body_inspected": true
+        },
+        {
+          "requested_url": "https://edamontology.org/EDAM.owl",
+          "status": 200,
+          "final_url": "https://edamontology.org/EDAM.owl",
+          "content_type": "application/rdf+xml; charset=utf-8",
+          "sha256": "a3ebbd7df78f845854c285389f5e788bb6a4852bb50cc6f7a991843dbc538158",
+          "bytes": 3413870,
+          "text_chars": 3413857,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

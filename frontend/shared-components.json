@@ -6,6 +6,11 @@
       "reason": "The graph's chips (on request, a step's state) are 11 px with no vertical padding, and the card geometry (workflows/model/cardGeometry.ts) sizes card headers from that. No Chip size matches (compact is 10 px, small 12 px), so Chip would change the graph's look. It renders Chip with STEP_PROGRESS_TONE once Chip has a size for graph cards or the geometry follows compact; then STEP_PROGRESS_CHIP goes."
     },
     {
+      "check": "button-look",
+      "file": "features/processAuthoring/artifacts/GlossaryTable.tsx",
+      "reason": "A file picker shown as a button: the label of a hidden file input takes the button's look, and neither AppButton nor ButtonLink renders a label. It goes with the field entry below, once the forms have a file-picker control."
+    },
+    {
       "check": "field",
       "file": "features/processAuthoring/artifacts/GlossaryTable.tsx",
       "reason": "A file picker shown as a button: the label is the hidden file input's visible button, not a field label."
@@ -89,8 +94,14 @@
     },
     {
       "id": "button-look",
-      "owners": ["ui/buttons/"],
-      "selectors": ["CallExpression[callee.name='buttonClassName']"],
+      "owners": ["ui/buttons/", "ui/styles/buttonStyles.ts"],
+      "selectors": [
+        "CallExpression[callee.name='buttonClassName']",
+        "JSXAttribute[name.name='className'] Literal[value=/(^| )app-button(-(primary|secondary|danger|danger-solid|ghost|xs|sm|md))?( |$)/]",
+        "JSXAttribute[name.name='className'] TemplateElement[value.raw=/(^| )app-button(-(primary|secondary|danger|danger-solid|ghost|xs|sm|md))?( |$)/]",
+        "VariableDeclarator[id.name=/(CLASS|ClassName)$/] Literal[value=/(^| )app-button(-(primary|secondary|danger|danger-solid|ghost|xs|sm|md))?( |$)/]",
+        "VariableDeclarator[id.name=/(CLASS|ClassName)$/] TemplateElement[value.raw=/(^| )app-button(-(primary|secondary|danger|danger-solid|ghost|xs|sm|md))?( |$)/]"
+      ],
       "use": "AppButton for an action, ButtonLink (src/ui/buttons/) for a call to action that goes to another page or a download (F48: a link goes somewhere, a button does something)"
     },
     {

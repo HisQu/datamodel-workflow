@@ -1,0 +1,92 @@
+{
+  "key": "cwl12spec",
+  "area": "process-vocabulary",
+  "title": "Common Workflow Language Standards v1.2.1",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-962"
+  ],
+  "authors": [
+    "Common Workflow Language project"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.commonwl.org/v1.2/"
+  ],
+  "verified_urls": [
+    "https://www.commonwl.org/v1.2/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://www.commonwl.org/v1.2/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Specification index confirms v1.2.1 and explicit language-version documents. This is not itself an RDF upper ontology."
+  ],
+  "evidence_scope": "bounded skim: Specification index confirms v1.2.1 and explicit language-version documents. This is not itself an RDF upper ontology.",
+  "relevance": "core",
+  "fullcitation": "Common Workflow Language project. Undated. Common Workflow Language Standards v1.2.1. https://www.commonwl.org/v1.2/. Checked 2026-10-27.",
+  "summary": "Specification index confirms v1.2.1 and explicit language-version documents. This is not itself an RDF upper ontology.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S22",
+      "lit_id": "LIT-962",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Common Workflow Language project. *Common Workflow Language v1.2 / v1.2.1 Specification and Changelog*. v1.2, 2020 and subsequent patch documentation. URL: https://www.commonwl.org/v1.2/ . [Specification]. citeturn6search5turn6search11turn6search17",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Specification index confirms v1.2.1 and explicit language-version documents. This is not itself an RDF upper ontology.",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S22",
+          "claim": "Specification index confirms v1.2.1 and explicit language-version documents. This is not itself an RDF upper ontology.",
+          "outcome": "supported"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.commonwl.org/v1.2/",
+          "status": 200,
+          "final_url": "https://www.commonwl.org/v1.2/",
+          "content_type": "text/html; charset=utf-8",
+          "title": "Common Workflow Language Standards, v1.2.1",
+          "bytes": 6491
+        }
+      ]
+    },
+    {
+      "source_id": "A1",
+      "source_entry": "Audit supplement: checked primary source; absent as a distinct R9 bibliography entry.",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Normative CWL 1.2.1 Workflow specification checks WorkflowStep, Process, ports, unions/null, array types, defaults, scatter, conditionals and subworkflow requirements. Existing source, no duplicate guide/spec identity created.",
+      "body_scope": "bounded skim: Normative CWL 1.2.1 Workflow specification checks WorkflowStep, Process, ports, unions/null, array types, defaults, scatter, conditionals and subworkflow requirements. Existing source, no duplicate guide/spec identity created.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-962",
+      "access_attempts": [
+        {
+          "requested_url": "https://www.commonwl.org/v1.2/Workflow.html",
+          "status": 200,
+          "final_url": "https://www.commonwl.org/v1.2/Workflow.html",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "0ab95077277dbf6ccca98a2fecce296e0d4373ddb4c802ebbeef5090f4088336",
+          "bytes": 285993,
+          "page_title": "Common Workflow Language (CWL) Workflow Description, v1.2.1",
+          "text_chars": 149378,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "key": "r9-dagster-openlineage",
+  "area": "workflow-tools",
+  "title": "Dagster and OpenLineage integration",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1038"
+  ],
+  "authors": [
+    "Dagster Labs"
+  ],
+  "venue": "Dagster Labs official documentation / source",
+  "source_urls": [
+    "https://docs.dagster.io/integrations/libraries/openlineage"
+  ],
+  "verified_urls": [
+    "https://docs.dagster.io/integrations/libraries/openlineage"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.dagster.io/integrations/libraries/openlineage",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Dagster's integration page labels dagster-openlineage community-maintained and describes asset-centric events. An optional integration is not native universal PROV support."
+  ],
+  "evidence_scope": "bounded skim: Dagster's integration page labels dagster-openlineage community-maintained and describes asset-centric events. An optional integration is not native universal PROV support.",
+  "relevance": "core",
+  "fullcitation": "Dagster Labs. Undated. Dagster and OpenLineage integration. Dagster Labs official documentation / source. https://docs.dagster.io/integrations/libraries/openlineage. Checked 2026-10-27.",
+  "summary": "Dagster's integration page labels dagster-openlineage community-maintained and describes asset-centric events. An optional integration is not native universal PROV support.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S31",
+      "source_entry": "**[S31] [Official integration catalogue]** Dagster Labs. *Dagster & OpenLineage — community-supported integration*. Dagster Documentation, accessed 2026-10-27. URL: `https://docs.dagster.io/`. citeturn17search7",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Dagster's integration page labels dagster-openlineage community-maintained and describes asset-centric events. An optional integration is not native universal PROV support.",
+      "body_scope": "bounded skim: Dagster's integration page labels dagster-openlineage community-maintained and describes asset-centric events. An optional integration is not native universal PROV support.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1038",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.dagster.io/integrations/libraries/openlineage",
+          "status": 200,
+          "final_url": "https://dagster.io/docs/integrations/libraries/openlineage",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "fc924bd9df0f635cda38395d4cf9e127549f2440d0d45785efcf28bc8598e955",
+          "bytes": 78812,
+          "page_title": "Dagster & OpenLineage | Dagster Docs",
+          "text_chars": 5021,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

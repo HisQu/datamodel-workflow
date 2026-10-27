@@ -1,0 +1,63 @@
+{
+  "key": "r9-camunda-user-tasks",
+  "area": "workflow-tools",
+  "title": "Camunda user tasks",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1043"
+  ],
+  "authors": [
+    "Camunda"
+  ],
+  "venue": "Camunda official documentation / source",
+  "source_urls": [
+    "https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/"
+  ],
+  "verified_urls": [
+    "https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Camunda 8.10 user-task page distinguishes assignee/candidate users/groups from access control. Tasklist V2 does not use candidate fields as visibility/assignment authorization; use authorization rules. UserTask is human work assisted by software, not a Person."
+  ],
+  "evidence_scope": "bounded skim: Camunda 8.10 user-task page distinguishes assignee/candidate users/groups from access control. Tasklist V2 does not use candidate fields as visibility/assignment authorization; use authorization rules. UserTask is human work assisted by software, not a Person.",
+  "relevance": "core",
+  "fullcitation": "Camunda. Undated. Camunda user tasks. Camunda official documentation / source. https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/. Checked 2026-10-27.",
+  "summary": "Camunda 8.10 user-task page distinguishes assignee/candidate users/groups from access control. Tasklist V2 does not use candidate fields as visibility/assignment authorization; use authorization rules. UserTask is human work assisted by software, not a Person.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S36",
+      "source_entry": "**[S36] [Official documentation]** Camunda Services GmbH. *User Tasks, lifecycle listeners and authorization*. Camunda 8 Docs, current documentation, accessed 2026-10-27. URL: `https://docs.camunda.io/`. citeturn11search1turn11search10turn11search20",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "finding": "Camunda 8.10 user-task page distinguishes assignee/candidate users/groups from access control. Tasklist V2 does not use candidate fields as visibility/assignment authorization; use authorization rules. UserTask is human work assisted by software, not a Person.",
+      "body_scope": "bounded skim: Camunda 8.10 user-task page distinguishes assignee/candidate users/groups from access control. Tasklist V2 does not use candidate fields as visibility/assignment authorization; use authorization rules. UserTask is human work assisted by software, not a Person.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1043",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/",
+          "status": 200,
+          "final_url": "https://docs.camunda.io/docs/components/modeler/bpmn/user-tasks/",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "aec78aa4cfa52e663b732dc21f9beb9af39efa8c681c75a9451f411b83cb2fab",
+          "bytes": 122207,
+          "page_title": "User tasks | Camunda 8 Docs",
+          "text_chars": 16889,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

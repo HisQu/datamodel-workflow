@@ -490,12 +490,11 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   is refused (`invalid_value`).
 - **Installation** (`installation_settings_changed`): `members_create_projects`,
   `member_project_limit` (none: no limit), `creator_curates`, and `new_projects`, the rules
-  a new project starts with; and `new_project_libraries`, the libraries every new project
-  pins at its creation (F16, built provisionally 2026-10-27, awaiting acceptance). Whoever
-  changes that list admits the pins: the record keeps them as
-  `new_project_libraries_admitted_by`, and a new project's pins are admitted with
-  `require_pinnable` as theirs, so its creator need not read the library (JD-2). Module B
-  writes them (process-governance.md, "As built, new projects pin libraries"). The
+  a new project starts with. The DMW library every project pins is no setting: the
+  installation owns it (ADR-0037; "As built: the installation's account and its project"
+  below). `new_project_libraries`, the provisional F16 list it replaces, is retired: records
+  from then keep it and `new_project_libraries_admitted_by`, read and ignored, and a record's
+  `changed` no longer names it. The
   configuration file (`[accounts.member_permissions]`,
   `[accounts.project_defaults]`) only seeds the **first record, at the first start**;
   afterwards it is not read. Action `manage_installation`, administrators only.
@@ -627,6 +626,30 @@ decisions. It reuses `accounts.login_throttling`'s address allowance, doubling b
 window and bounded storage, in a separate instance from login. Untrusted forwarded
 headers cannot choose the address. A throttled request fails before pairing database work.
 
+
+## As built: the installation's account and its project (ADR-0037, 2026-10-27)
+
+Accepted by Johannes on 27 Oct (ADR-0037 D1 and D5).
+
+- **The installation's account** (`AccountKind.INSTALLATION`, `services/installation.py`) is
+  made at its first start: named "DMW", an administrator, active, with the address
+  `installation@dmw.invalid` and no password. One exists at most (unique index on `kind`).
+  It shows in no user list and no member suggestion; nobody approves, rejects, disables or
+  enables it, and no one removes it from its project or changes its role there
+  (`permission_denied`, `reason: installation`). It signs in only in the server's process
+  (`open_session`, method `installation`, bearer), for the DMW library's load, and the
+  session ends when the load does.
+- **The DMW project** is the one project marked `installation_owned` (unique index;
+  `ProjectBody.installation_owned`). The installation administers it. An installation from
+  before ADR-0037 adopts the project that holds the library seed's bindings artifact: it
+  marks it, names it "DMW" and adds the installation as a project administrator; who created
+  it, its members and its history stay. Otherwise the installation creates it.
+- **Four eyes** (`executable_items_need_second_reviewer`, built provisionally, awaiting
+  acceptance): the installation's account is no member when the executable merge rule counts
+  people, and it merges its own load of the library without a second reviewer.
+- **Pinning it** (`require_pinnable`): every project may pin the DMW project's library,
+  whatever the caller can read and whatever its `pinning_projects` says (D2). Module A tells
+  module B which library no project may unpin (`RequiredLibraries`, content.md).
 
 ## As built: installation account approval (M-7, 2026-10-20)
 

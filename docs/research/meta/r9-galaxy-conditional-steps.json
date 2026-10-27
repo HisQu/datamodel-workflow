@@ -1,0 +1,64 @@
+{
+  "key": "r9-galaxy-conditional-steps",
+  "area": "workflow-tools",
+  "title": "Galaxy 23.0 release: conditional workflow steps",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1015"
+  ],
+  "authors": [
+    "Galaxy Project"
+  ],
+  "venue": "Galaxy Project official documentation / source",
+  "source_urls": [
+    "https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html"
+  ],
+  "verified_urls": [
+    "https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html",
+  "year": 2023,
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Galaxy 23.0 release note explicitly makes skipped-step outputs optional and only connectable to optional inputs. A Boolean gate is not a general human-task model."
+  ],
+  "evidence_scope": "bounded skim: Galaxy 23.0 release note explicitly makes skipped-step outputs optional and only connectable to optional inputs. A Boolean gate is not a general human-task model.",
+  "relevance": "core",
+  "fullcitation": "Galaxy Project. 2023. Galaxy 23.0 release: conditional workflow steps. Galaxy Project official documentation / source. https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html. Checked 2026-10-27.",
+  "summary": "Galaxy 23.0 release note explicitly makes skipped-step outputs optional and only connectable to optional inputs. A Boolean gate is not a general human-task model.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S2",
+      "source_entry": "**[S2] [Official release documentation]** Galaxy Project. *Galaxy release documentation: conditional workflow step skipping and optional outputs*. Galaxy Project, 2023-era feature documentation, accessed 2026-10-27. citeturn0search16",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "Galaxy 23.0 release note explicitly makes skipped-step outputs optional and only connectable to optional inputs. A Boolean gate is not a general human-task model.",
+      "body_scope": "bounded skim: Galaxy 23.0 release note explicitly makes skipped-step outputs optional and only connectable to optional inputs. A Boolean gate is not a general human-task model.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1015",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html",
+          "status": 200,
+          "final_url": "https://docs.galaxyproject.org/en/release_23.0/releases/23.0_announce_user.html",
+          "content_type": "text/html",
+          "sha256": "48613d9c462ea2e3ebb1802f7fdb6e2aaee4079603fcd8c67268b09c1a295d9b",
+          "bytes": 40548,
+          "page_title": "2023 Galaxy Release (v 23.0) — Galaxy Project 23.0.7.dev0 documentation",
+          "text_chars": 7263,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

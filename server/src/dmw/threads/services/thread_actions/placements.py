@@ -1,46 +1,107 @@
-"""Settling and snoozing Threads in one person's list (F44), as T3 Code does.
+"""Settling, snoozing and pinning Threads in one person's list (F44), as T3 Code does.
 
 A placement is the person's own: the routes check that they may read the Thread's project,
-and nothing here touches the Thread or its log. The log wakes snoozes early: a person step
-asked for, or a turn that failed, after the snooze began (T3 Code's rule). Each write is
-announced afterwards (`ThreadPlacementChanged`), so the people's open lists read it again
-over the live socket, whatever else arrived meanwhile.
+and nothing here touches the Thread or its log. Only a Thread that neither works nor waits for
+a person's input can be settled or snoozed; that is decided under the Thread's lock, the one
+work is requested under, from the folded log. The log wakes a snooze early (Johannes, 27 Oct):
+work that starts after the snooze began wakes everyone's snooze of the Thread; a person step
+asked for wakes only the snoozes of the people who may answer it. Each write is announced
+afterwards (`ThreadPlacementChanged`), so the people's open lists read it again over the live
+socket, whatever else arrived meanwhile.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, final
+import logging
+from enum import StrEnum
+from typing import TYPE_CHECKING, Final, final
 
-from dmw.threads.domain.entries import EntryKind
-from dmw.threads.domain.placements import placed
-from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
-from dmw.threads.domain.turn_entries import TurnFinishedPayload
+from dmw.kernel.errors import DmwError
+from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
+from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.placements import (
+    NEEDS_AN_IDLE_THREAD,
+    activity_of,
+    listed_placements,
+    pin_order_entries,
+    placed,
+    require_idle_for,
+)
 from dmw.threads.events import ThreadPlacementChanged
-from dmw.threads.protocol.turns import TurnOutcome
+from dmw.threads.services.thread_actions.memory_answers import (
+    REVIEW_MEMORY_RESPONSE,
+    MemoryAnswering,
+)
+from dmw.threads.services.thread_log.guards import may_write
+from dmw.threads.services.turns.review_subjects import (
+    REVIEW_CHANGE_SET_RESPONSE,
+    reviewed_change_set,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from datetime import datetime
 
+    from dmw.content.public.project import ItemLocation
     from dmw.kernel.events import EventBus
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
-    from dmw.threads.domain.placements import PlacementEvent, ThreadPlacement
+    from dmw.threads.domain.path_types import PathView
+    from dmw.threads.domain.placements import ListedPlacement, PlacementEvent, ThreadPlacement
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.persistence.threads import ThreadRecord
+    from dmw.threads.ports import PersonStepAudience
     from dmw.threads.services.dependencies import ServiceContext
+
+_logger: Final = logging.getLogger(__name__)
+
+
+class SnoozeWake(StrEnum):
+    """Whose snoozes an entry wakes."""
+
+    EVERYONE = "everyone"
+    """Work started: a turn was requested, by a message, an automatic step or the host's
+    connector coming back to a due step."""
+    ASKED = "asked"
+    """A person step was asked for: the people who may answer it."""
+
+
+def snooze_wake_of(entry: ThreadEntry) -> SnoozeWake | None:
+    """Which snoozes `entry` wakes, if any. A turn's end wakes none: its start already did."""
+    match entry.kind:
+        case EntryKind.TURN_REQUESTED | EntryKind.TOOL_TURN_REQUESTED:
+            return SnoozeWake.EVERYONE
+        case EntryKind.HUMAN_STEP_REQUESTED:
+            return SnoozeWake.ASKED
+        case _:
+            return None
 
 
 @final
 class ThreadPlacements:
-    __slots__ = ("_context", "_events")
+    __slots__ = ("_audience", "_context", "_events", "_memory_answers")
 
-    def __init__(self, context: ServiceContext, events: EventBus) -> None:
+    def __init__(
+        self,
+        context: ServiceContext,
+        events: EventBus,
+        *,
+        audience: PersonStepAudience | None = None,
+        memory_answers: MemoryAnswering | None = None,
+    ) -> None:
         self._context = context
         self._events = events
+        self._audience = audience
+        self._memory_answers = memory_answers
 
-    async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ThreadPlacement]:
-        """The person's settled and snoozed Threads in the project; the others are active."""
-        return await self._context.storage.placements.of_project(user_id, project_id)
+    async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ListedPlacement]:
+        """The person's placed Threads in the project, their pins with their places; the
+        others are active and unpinned."""
+        storage = self._context.storage
+        return listed_placements(
+            await storage.placements.of_project(user_id, project_id),
+            await storage.pin_orders.find(user_id, project_id),
+        )
 
     async def place(
         self,
@@ -50,39 +111,119 @@ class ThreadPlacements:
         *,
         snoozed_until: datetime | None,
     ) -> ThreadPlacement:
+        runner = self._context.runner
         repository = self._context.storage.placements
-        current = await repository.find(user_id, thread.thread_id)
-        placement = placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
-        await repository.save(user_id, thread.project_id, placement)
+        # Under the lock turns are requested under, from the folded log (Sol S4): no turn can
+        # start between the check and the write, and a turn requested after it wakes the snooze.
+        async with runner.locks.held(thread.thread_id):
+            if event in NEEDS_AN_IDLE_THREAD:
+                loaded = await runner.load(thread.thread_id)
+                require_idle_for(event, activity_of(loaded.view))
+            current = await repository.find(user_id, thread.thread_id)
+            placement = placed(current, event, now=self._context.now(), snoozed_until=snoozed_until)
+            await repository.save(user_id, thread.project_id, placement)
         await self._events.publish(
-            ThreadPlacementChanged(
-                thread_id=thread.thread_id, project_id=thread.project_id, user_ids=(user_id,)
-            )
+            ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
         return placement
 
+    async def order_pins(
+        self, user_id: UserId, project_id: ProjectId, order: Sequence[ThreadId]
+    ) -> None:
+        """The person's new pin order, as one write of its own (Sol, 27 Oct): it writes no
+        placement, and of two orders sent at once one wins entirely. Each entry names the pin
+        it orders, as read now; a pin removed or replaced meanwhile doesn't take the place."""
+        storage = self._context.storage
+        entries = pin_order_entries(order, await storage.placements.of_project(user_id, project_id))
+        await storage.pin_orders.save(user_id, project_id, entries)
+        await self._events.publish(
+            ThreadPlacementChanged(project_id=project_id, user_ids=(user_id,))
+        )
+
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
-        """An entry that asks for input or reports a failure wakes the Thread's snoozes."""
+        """Work starting, or a person step asked for, wakes snoozes begun before the entry."""
         if event.imported_example:
             return
         stored = await self._context.storage.entries.find(event.thread_id, event.number)
-        if stored is None or not wakes_snoozes(stored.entry()):
+        if stored is None:
             return
-        woken = await self._context.storage.placements.wake_snoozed(event.thread_id, stored.at)
+        entry = stored.entry()
+        repository = self._context.storage.placements
+        only: frozenset[UserId] | None = None
+        match snooze_wake_of(entry):
+            case None:
+                return
+            case SnoozeWake.EVERYONE:
+                only = None
+            case SnoozeWake.ASKED:
+                snoozing = await repository.snoozing(event.thread_id, stored.at)
+                if not snoozing:
+                    return
+                loaded = await self._context.runner.load(event.thread_id)
+                only = await self._asked(event.project_id, loaded.view, entry, snoozing)
+                if not only:
+                    return
+        woken = await repository.wake_snoozed(event.thread_id, stored.at, only=only)
         if woken:
             await self._events.publish(
-                ThreadPlacementChanged(
-                    thread_id=event.thread_id, project_id=event.project_id, user_ids=tuple(woken)
-                )
+                ThreadPlacementChanged(project_id=event.project_id, user_ids=tuple(woken))
             )
 
+    async def _asked(
+        self, project_id: ProjectId, view: PathView, entry: ThreadEntry, snoozing: Sequence[UserId]
+    ) -> frozenset[UserId]:
+        """Who among `snoozing` may answer the person step `entry` asks for, by the rules its
+        answer is checked by (Sol S1): nobody in a closed Thread; for a change set review, its
+        curators; for a memory review, whoever may confirm or discard it, also while saved;
+        otherwise the Thread's writers (only its host while saved) who may comment. Without
+        module A's answers connected (some tests build module C alone), the Thread's rule
+        alone decides."""
+        request = entry.payload
+        if view.state is ThreadState.CLOSED or not isinstance(request, HumanStepRequestedPayload):
+            return frozenset()
+        kind = request.response.get("kind")
+        if kind == REVIEW_CHANGE_SET_RESPONSE:
+            return await self._curators(project_id, request, snoozing)
+        if kind == REVIEW_MEMORY_RESPONSE:
+            return await self._memory_reviewers(project_id, request, snoozing)
+        return await self._writers_who_comment(project_id, view, snoozing)
 
-def wakes_snoozes(entry: ThreadEntry) -> bool:
-    """A person step asked for, or a turn that failed; finished work keeps a Thread snoozed."""
-    payload = entry.payload
-    if entry.kind is EntryKind.HUMAN_STEP_REQUESTED:
-        return True
-    return (
-        isinstance(payload, TurnFinishedPayload | ToolTurnFinishedPayload)
-        and payload.outcome is TurnOutcome.FAILED
-    )
+    async def _curators(
+        self, project_id: ProjectId, request: HumanStepRequestedPayload, people: Sequence[UserId]
+    ) -> frozenset[UserId]:
+        items = await self._reviewed_items(project_id, request)
+        if self._audience is None:
+            return frozenset(people)
+        return await self._audience.curating(project_id, people, items)
+
+    async def _memory_reviewers(
+        self, project_id: ProjectId, request: HumanStepRequestedPayload, people: Sequence[UserId]
+    ) -> frozenset[UserId]:
+        if self._memory_answers is None:
+            return frozenset(people)
+        return await self._memory_answers.reviewers_among(project_id, request, people)
+
+    async def _writers_who_comment(
+        self, project_id: ProjectId, view: PathView, people: Sequence[UserId]
+    ) -> frozenset[UserId]:
+        writers = [person for person in people if may_write(view, person)]
+        if not writers or self._audience is None:
+            return frozenset(writers)
+        return await self._audience.may_comment(project_id, writers)
+
+    async def _reviewed_items(
+        self, project_id: ProjectId, request: HumanStepRequestedPayload
+    ) -> Sequence[ItemLocation]:
+        """The items the change set under review touches; none if it names no project one."""
+        reviewed = request.reviewed_input()
+        content = self._context.content
+        try:
+            change_set_id = await reviewed_change_set(
+                content, project_id, reviewed.value if reviewed is not None else None
+            )
+        except DmwError:
+            # The review shows no project change set (its own step reports that); nobody
+            # curates anything in it, so nobody is asked.
+            _logger.info("A review step names no project change set; no snooze wakes for it")
+            return ()
+        return await content.project_change_sets.touched_items(change_set_id)

@@ -155,8 +155,8 @@ The namespace follows Q-77. Shapes items name `dmwp:` terms, so a per-installati
 namespace would make library shapes non-portable between installations; this strengthens
 Q-77's option (b).
 
-**As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D6's terms;
-2026-10-27, awaiting acceptance).** A step or Workflow version `wfdesc:hasInput` and
+**As built ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D6's terms;
+accepted 2026-10-27, evening).** A step or Workflow version `wfdesc:hasInput` and
 `wfdesc:hasOutput` its declared or derived inputs and outputs. Each is a `dmwp:Port`
 (also a `schema:FormalParameter`) typed `wfdesc:Input` or `wfdesc:Output`, with a
 `dmwp:dataType` for each data type it accepts or may give (a class under `dmwp:Data`,
@@ -801,32 +801,53 @@ brings (R-2); a library marker in the web app's Workflow picker and item pages; 
 proposals (GW-8); `role_unbound` as an error code of its own. Pins from a project's own items
 into a library were added on 2026-10-26 (the "Definition checks" row above).
 
-## As built: new projects pin libraries (F16, 2026-10-27)
+## As built: the DMW library is part of DMW (ADR-0037, 2026-10-27)
 
-Built provisionally, awaiting acceptance: the default decides what a new project runs.
+Accepted by Johannes on 27 Oct. This replaces the provisional F16 build, in which an
+administrator loaded the library (`just seed-library`) and listed it in the installation
+setting `new_project_libraries`.
 
-- **Module A** holds the list (accounts.md ST-1, `new_project_libraries`) and admits the
-  pins as the administrator who chose them. `just seed-library` adds the DMW library
-  (`dmw-seed-processes --pin-into-new-projects`). A project made by a seed says
-  `pin_new_project_libraries: false`: the seed brings its own bindings.
-- **Module B** (`services/process/project_starts.py`) writes the new project's first
-  content as one commit on `main`, on the creator's behalf, as its workspace is made: the
-  bindings pinning each library at its latest version, and a copy of each **starter** the
-  library names. It is not a change set, since nothing exists yet to review; the edits are
-  planned, checked and pin-admitted as a change set's are. If it fails, the project
-  stands without content, as before. An older project without content gains the same
-  later (`POST /projects/{id}/content/new-project-libraries`, `propose_change`, the import
-  dialog's "Add the DMW library"); one with content changes its pins by change set.
-- **Starters** (`dmw-bindings/1`, optional `starters: {role: item}`, a library's only): for
-  a role its items read, the library's own artifact a new project starts from. The copy is
-  the project's own item, `derived_from` the library item version, bound to the role, and
-  changes by change set like any item. PS-4 and this section's "a library binds no roles"
-  hold: a starter is no binding. A project that pins a library later binds its own items.
-  The DMW library offers "Segmentation rules" for `segmentation_rules`, which "Ingest text
-  documents" reads (`server/seed/library/README.md`).
-- Tests: `tests/api/test_new_project_libraries.py` (a member who cannot read the library
-  creates a project that pins it, with the starter copied and bound; a seeded project
-  starts empty).
+- **It installs itself.** Module A has an installation account (kind `installation`, named
+  "DMW", no password) and marks one project as the installation's own, "DMW"
+  (accounts.md, "As built: the installation's account and its project"). At every start,
+  the server loads the library seed this release ships (`server.dmw_library_seed_directory`,
+  `server/seed/library`) into that project. The existing loader (`dmw.seeding`) does this,
+  as the installation, through the API in process (`dmw.api.in_process`), so every check,
+  change set and merge applies. The composition root hands the seed to the application;
+  only `dmw.entry_point` imports seeding. The load runs in the background; a failure is
+  logged and tried again at the next start.
+- **Every project has it.** A new project starts pinning it, with a copy of each starter
+  (`services/process/project_starts.py`, `start`), once this start's load has finished
+  (`PublishedDmwLibrary`); one made while it loads gets it in the reconciliation after it. After each load, every project without
+  the pin gets it: an empty one starts the same way; one with items gets one commit on `main`
+  by the installation that adds the pin to its bindings (`pin`). Module B's edit planning
+  refuses an edit that drops it (`required_libraries`, `DEFINITION_INVALID`, rule
+  `required_library`; content.md). Every project may pin it, whatever `pinning_projects`
+  says (JD-2). A seed's project starts empty (`start_with_dmw_library: false`), because the
+  seed brings its own bindings; seeds name the library as `"DMW library"` without a folder.
+- **Updates are reviewed.** A project that pins an older version gets a change set from the
+  installation, "Update the DMW library", which replaces the pin (`pin_edit`). It is keyed by
+  version, so a restart opens none twice. Curators review and merge it as any other.
+- **Only the basics.** "Update the source" and "Render the regests", with their steps and
+  tools, moved to the RG library (`server/seed/rg-library`) with new item IDs. The DMW
+  library seed's `retired` list removes the old ones in one merged change set; older
+  versions keep them. `tests/seed/test_library_seed.py` keeps "Edit an item", "Keep a
+  memory", "Review memories" and "Ingest text documents" in every shipped version.
+- **Starters** (`dmw-bindings/1`, optional `starters: {role: item}`, a library's only): for a
+  role its items read, the library's own artifact a new project starts from. The copy is the
+  project's own item, `derived_from` the library item version, bound to the role, and
+  changes by change set like any item. A starter is no binding. The DMW library offers
+  "Segmentation rules" for `segmentation_rules`, which "Ingest text documents" reads.
+- **Removed:** `just seed-library`, `dmw-seed-processes --pin-into-new-projects`, the
+  installation setting `new_project_libraries` (older records keep it, read and ignored), the
+  route `POST /projects/{id}/content/new-project-libraries`, the creation flag
+  `pin_new_project_libraries` and the import dialog's "Add the DMW library".
+- **An existing installation** adopts the project that holds the library seed's bindings
+  artifact, by its item ID: it records it as the DMW project, adds the installation as a
+  project administrator and renames it "DMW". Commits, change sets and members stay.
+- Tests: `tests/api/test_dmw_library.py` (a fresh start installs it and a member's new
+  project pins it; no edit unpins it; an older installation adopts its library, pins it into
+  a project with items and offers the newer version once), `tests/seed/test_library_seed.py`.
 
 ## Carry-over
 

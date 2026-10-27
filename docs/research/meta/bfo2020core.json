@@ -1,0 +1,66 @@
+{
+  "key": "bfo2020core",
+  "area": "process-vocabulary",
+  "title": "BFO 2020 core OWL artifact",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1010"
+  ],
+  "authors": [
+    "BFO development team"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl"
+  ],
+  "verified_urls": [
+    "https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2020,
+  "url": "https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Core artifact inspected for continuant/occurrent and role distinctions. No DMW-to-BFO mapping or generic PROV-to-BFO equivalence is thereby established."
+  ],
+  "evidence_scope": "bounded skim: Core artifact inspected for continuant/occurrent and role distinctions. No DMW-to-BFO mapping or generic PROV-to-BFO equivalence is thereby established.",
+  "relevance": "core",
+  "fullcitation": "BFO development team. 2020. BFO 2020 core OWL artifact. https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl. Checked 2026-10-27.",
+  "summary": "Core artifact inspected for continuant/occurrent and role distinctions. No DMW-to-BFO mapping or generic PROV-to-BFO equivalence is thereby established.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "Audit supplement",
+      "source_id": "A6",
+      "lit_id": "LIT-1010",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/README.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Core artifact inspected for continuant/occurrent and role distinctions. No DMW-to-BFO mapping or generic PROV-to-BFO equivalence is thereby established.",
+      "claim_rows": [
+        {
+          "claim_id": "Audit supplement:A6",
+          "claim": "Core artifact inspected for continuant/occurrent and role distinctions. No DMW-to-BFO mapping or generic PROV-to-BFO equivalence is thereby established.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/BFO-ontology/BFO-2020/master/21838-2/owl/bfo-core.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 98418
+        }
+      ]
+    }
+  ]
+}

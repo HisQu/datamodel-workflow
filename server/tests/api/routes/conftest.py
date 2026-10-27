@@ -1,4 +1,6 @@
-"""The capture world's seeded library, built once per session; see `tests/stored_state.py`."""
+"""The capture world's seeded library, built once per session; see `tests/stored_state.py`.
+Its consumers carry the `library_seed` marker, which puts them on one xdist worker
+(`tests/conftest.py`): the library is seeded once."""
 
 from __future__ import annotations
 
@@ -15,14 +17,6 @@ from tests.content.mongo_support import drop_test_database
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.stored_state import StoredState
 from tests.support import clear_dmw_environment, unused_local_port
-
-
-@pytest.hookimpl(tryfirst=True)
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Under pytest-xdist, the tests on the seeded library share one worker: it is seeded once."""
-    for item in items:
-        if "seeded_library" in getattr(item, "fixturenames", ()):
-            item.add_marker(pytest.mark.xdist_group("seeded_library"))
 
 
 @pytest.fixture(scope="session")

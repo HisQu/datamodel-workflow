@@ -33,7 +33,7 @@ from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
 from dmw.content.services.change_sets.instance_data import InstanceDataService
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
-from dmw.content.services.context import ContentContext
+from dmw.content.services.context import NO_REQUIRED_LIBRARIES, ContentContext
 from dmw.content.services.corpus.corpora import CorpusService
 from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
 from dmw.content.services.corpus.corpus_search import CorpusSearchService
@@ -47,6 +47,7 @@ from dmw.content.services.process.process_items import ProcessItemService
 from dmw.content.services.process.process_lifecycles import ProcessLifecycleService
 from dmw.content.services.process.project_libraries import ProjectLibraryService
 from dmw.content.services.process.project_starts import ProjectStartService
+from dmw.content.services.process.type_contracts import TypeContractService
 from dmw.content.services.project.item_usage import ItemUsageService
 from dmw.content.services.project.ontology import OntologyService
 from dmw.content.services.project.project_content import ProjectContentService
@@ -77,7 +78,7 @@ if TYPE_CHECKING:
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
-    from dmw.content.services.context import ProjectCurators
+    from dmw.content.services.context import ProjectCurators, RequiredLibraries
     from dmw.content.versioning.ports import VersionStoreProvider
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.checks import CheckEngine
@@ -107,6 +108,8 @@ class ContentModule:
     process_items: ProcessItemService
     process_contracts: ProcessContractService
     """What steps and Workflows take and give, and which fit (ADR-0032 D7)."""
+    type_contracts: TypeContractService
+    """One data type as a pinned closure has it (ADR-0032 D9)."""
     process_discovery: ProcessDiscoveryService
     process_graphs: ProcessGraphService
     process_lifecycles: ProcessLifecycleService
@@ -168,13 +171,15 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     project_curators: ProjectCurators,
     events: EventBus | None = None,
     upstream_credentials: UpstreamCredentials | None = None,
+    required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES,
 ) -> ContentModule:
     """The module over pygit2 repositories, MongoDB records and the configured search,
     checking change sets with `check_engine` (module D's) and definitions against
     `step_catalogue` (module C's), both injected so B imports neither. `iri_base` is
     `data.identifiers.iri_base`, the base of the IRIs the process graph writes, and
     `project_curators` (module A's) the curators it names; `upstream_credentials` (A's
-    external connections) lets mirrors fetch private repositories. Does no I/O."""
+    external connections) lets mirrors fetch private repositories, and `required_libraries`
+    (A's) names the DMW library no project may unpin. Does no I/O."""
     logs = RefEventLogs(durable=settings.synchronise_writes_to_disk)
     provider = Pygit2VersionStoreProvider(
         root_directory=settings.repositories_root_directory,
@@ -196,6 +201,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
         now=_utc_now,
         events=events,
         upstream_credentials=upstream_credentials,
+        required_libraries=required_libraries,
     )
 
 
@@ -244,6 +250,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     ref_event_logs: RefEventLogs | None = None,
     events: EventBus | None = None,
     upstream_credentials: UpstreamCredentials | None = None,
+    required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES,
 ) -> ContentModule:
     """The module over any adapters, for tests and other compositions. `ref_event_logs`
     are the ones the provider's stores write to; without them the host rebuilds events
@@ -301,6 +308,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_curators=project_curators,
         now=now,
         events=events,
+        required_libraries=required_libraries,
     )
     change_sets = ChangeSetService(context)
     project_content = ProjectContentService(context)
@@ -353,6 +361,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)
     source_connections = SourceConnectionService(hosting, seed_baseline=seed_sources.baseline)
     corpus_change_sets.on_source_imported(source_connections.imported_into)
+    process_contracts = ProcessContractService(context, project_libraries)
     return ContentModule(
         review_history=ReviewHistoryService(context, project_change_sets),
         version_labels=version_labels,
@@ -366,7 +375,8 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_content=project_content,
         project_change_sets=project_change_sets,
         process_items=process_items,
-        process_contracts=ProcessContractService(context, project_libraries),
+        process_contracts=process_contracts,
+        type_contracts=TypeContractService(context, process_contracts),
         process_discovery=ProcessDiscoveryService(context),
         process_graphs=ProcessGraphService(context),
         process_lifecycles=ProcessLifecycleService(context, project_content, process_items),

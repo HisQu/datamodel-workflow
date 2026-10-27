@@ -1,0 +1,62 @@
+{
+  "key": "schemandusage",
+  "area": "process-vocabulary",
+  "title": "Schema.org usage statistics: unresolved cited page",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-975"
+  ],
+  "authors": [
+    "Schema.org"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://schema.org/docs/usage.html"
+  ],
+  "verified_urls": [],
+  "checked_date": "2026-10-27",
+  "identity_verified": false,
+  "schema_version": 1,
+  "status": "unread",
+  "read": [
+    "unread: primary contents unavailable"
+  ],
+  "evidence_scope": "unread: primary contents unavailable",
+  "relevance": "core",
+  "fullcitation": "Schema.org. Undated. Schema.org usage statistics: unresolved cited page. https://schema.org/docs/usage.html. Checked 2026-10-27.",
+  "summary": "Supplied /docs/usage.html and /docs/usage return 404; August-2026 empirical usage dataset and quantitative adoption claims remain unverified.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R8",
+      "source_id": "S36",
+      "lit_id": "LIT-975",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r8-vocabulary-adoption.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Schema.org Community Group. *Schema.org Usage Statistics*. Google public-web aggregate data, August 2026. URL: https://schema.org/docs/usage.html . [Empirical web-use dataset/documentation]. citeturn8search9",
+      "identity_state": "unresolved",
+      "verdict": "not verifiable",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "unread: primary contents unavailable",
+      "claim_rows": [
+        {
+          "claim_id": "R8:S36",
+          "claim": "Supplied /docs/usage.html and /docs/usage return 404; August-2026 empirical usage dataset and quantitative adoption claims remain unverified.",
+          "outcome": "not verifiable"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://schema.org/docs/usage.html",
+          "status": 404,
+          "final_url": "https://schema.org/docs/usage.html",
+          "content_type": "text/html; charset=UTF-8",
+          "title": "404 Not Found",
+          "bytes": 292
+        }
+      ]
+    }
+  ]
+}

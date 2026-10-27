@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { listWorkflows, type WorkflowListing } from "../../../../api/content/workflowsApi";
+import { coreTypeName, listWorkflows, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useProjects } from "../../../../projects/projectContext";
 import { useLoad } from "../../../../shared/loading/useLoad";
@@ -18,8 +18,8 @@ import type { PreparationViewProps } from "../preparationView";
 import { startRun } from "../startCommands";
 import type { ReleaseIntent } from "../threadIntent";
 
-/** What a Workflow exports when it makes a release (`release` value, ADR-0026 slice 3b). */
-const RELEASE_OUTPUT_KIND = "release";
+/** The core data type a Workflow exports when it makes a release (ADR-0026 slice 3b, ADR-0032). */
+const RELEASE_TYPE = "Release";
 
 /** A project without content has no Workflows yet. */
 const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
@@ -48,7 +48,7 @@ export default function ReleasePreparation({ intent, requestKey, onStarted }: Pr
     );
   }
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
-  const releasing = (listing.value?.workflows ?? []).filter((workflow) => workflow.outputKinds.includes(RELEASE_OUTPUT_KIND));
+  const releasing = (listing.value?.workflows ?? []).filter((workflow) => workflow.outputTypes.some((type) => coreTypeName(type) === RELEASE_TYPE));
   if (listing.value === null || releasing.length === 0) {
     return (
       <StatusMessage tone="info" title={t("threads.prepare.release.noWorkflowTitle")}>

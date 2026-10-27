@@ -35,6 +35,11 @@ from dmw.threads.capabilities.resolution import (
     RouteCapabilities,
 )
 from dmw.threads.connector_hub.connection import ConnectorConnection
+from dmw.threads.connector_hub.release_channel import (
+    ReleaseChannel,
+    is_release_version,
+    nothing_newer,
+)
 from dmw.threads.connector_hub.transport import (
     BinaryFrame,
     CloseCode,
@@ -300,6 +305,7 @@ __all__ = [
     "RecordedThread",
     "RecordingProvenance",
     "ReleaseAnswer",
+    "ReleaseChannel",
     "RequirementBasis",
     "RequirementEvaluation",
     "RequirementOutcome",
@@ -375,8 +381,10 @@ __all__ = [
     "build_threads_module",
     "fill_call_line",
     "found_call_line",
+    "is_release_version",
     "may_change",
     "may_confirm",
+    "nothing_newer",
     "write_connector_protocol_schemas",
     "write_thread_live_schemas",
 ]

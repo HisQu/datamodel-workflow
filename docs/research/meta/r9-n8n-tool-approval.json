@@ -1,0 +1,63 @@
+{
+  "key": "r9-n8n-tool-approval",
+  "area": "workflow-tools",
+  "title": "Human in the loop for AI tool calls",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1048"
+  ],
+  "authors": [
+    "n8n GmbH"
+  ],
+  "venue": "n8n GmbH official documentation / source",
+  "source_urls": [
+    "https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/"
+  ],
+  "verified_urls": [
+    "https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: n8n tool review pauses before a selected AI tool call; approve executes it and deny cancels the action. This checks action authorization, not validation of the resulting data or all claims about workflow history/project roles."
+  ],
+  "evidence_scope": "bounded skim: n8n tool review pauses before a selected AI tool call; approve executes it and deny cancels the action. This checks action authorization, not validation of the resulting data or all claims about workflow history/project roles.",
+  "relevance": "core",
+  "fullcitation": "n8n GmbH. Undated. Human in the loop for AI tool calls. n8n GmbH official documentation / source. https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/. Checked 2026-10-27.",
+  "summary": "n8n tool review pauses before a selected AI tool call; approve executes it and deny cancels the action. This checks action authorization, not validation of the resulting data or all claims about workflow history/project roles.",
+  "claims": [],
+  "dmw": "Proposals only: IMP-202–IMP-209 and the R7/R8/R9 vocabulary mapping.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "source_id": "S41",
+      "source_entry": "**[S41] [Official documentation/API]** n8n GmbH. *Human-in-the-loop for tools; approvals; workflow history and project roles*. n8n Documentation, updated 2026-10-12/current, accessed 2026-10-27. URL: `https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools/`. citeturn18search33turn18search30turn18search10turn18search11",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "n8n tool review pauses before a selected AI tool call; approve executes it and deny cancels the action. This checks action authorization, not validation of the resulting data or all claims about workflow history/project roles.",
+      "body_scope": "bounded skim: n8n tool review pauses before a selected AI tool call; approve executes it and deny cancels the action. This checks action authorization, not validation of the resulting data or all claims about workflow history/project roles.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1048",
+      "access_attempts": [
+        {
+          "requested_url": "https://docs.n8n.io/advanced-ai/human-in-the-loop-tools/",
+          "status": 200,
+          "final_url": "https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools",
+          "content_type": "text/html; charset=utf-8",
+          "sha256": "199623404f6ef0af75c700318169cefc9080d4b75da093c8c9a82406059821cd",
+          "bytes": 677087,
+          "page_title": "Human-in-the-loop for tools | Build | n8n Docs",
+          "text_chars": 6239,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

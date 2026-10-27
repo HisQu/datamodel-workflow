@@ -1,0 +1,92 @@
+{
+  "key": "provone2015ontology",
+  "area": "process-vocabulary",
+  "title": "DataONE PROV Extension for Scientific Workflow Provenance",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1005"
+  ],
+  "authors": [
+    "DataONE / ProvONE"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://purl.dataone.org/provone/2015/01/15/ontology"
+  ],
+  "verified_urls": [
+    "https://purl.dataone.org/provone/2015/01/15/ontology"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "year": 2015,
+  "url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Public RDF/XML declares Program, Workflow, Port, Execution and their PROV relations; directly contradicts R7's unavailable-specification claim."
+  ],
+  "evidence_scope": "bounded skim: Public RDF/XML declares Program, Workflow, Port, Execution and their PROV relations; directly contradicts R7's unavailable-specification claim.",
+  "relevance": "core",
+  "fullcitation": "DataONE / ProvONE. 2015. DataONE PROV Extension for Scientific Workflow Provenance. https://purl.dataone.org/provone/2015/01/15/ontology. Checked 2026-10-27.",
+  "summary": "Public RDF/XML declares Program, Workflow, Port, Execution and their PROV relations; directly contradicts R7's unavailable-specification claim.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "Audit supplement",
+      "source_id": "A1",
+      "lit_id": "LIT-1005",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/README.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "Audit-added primary-source check; absent from report bibliography.",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Public RDF/XML declares Program, Workflow, Port, Execution and their PROV relations; directly contradicts R7's unavailable-specification claim.",
+      "claim_rows": [
+        {
+          "claim_id": "Audit supplement:A1",
+          "claim": "Public RDF/XML declares Program, Workflow, Port, Execution and their PROV relations; directly contradicts R7's unavailable-specification claim.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+          "status": 200,
+          "final_url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 20302
+        }
+      ]
+    },
+    {
+      "source_id": "S23",
+      "source_entry": "**[S23] [Ontology]** DataONE Provenance Working Group. *ProvONE: A PROV Extension Data Model for Scientific Workflow Provenance*. DataONE / official ontology repository, accessed 2026-10-27. citeturn3search14turn3search3",
+      "identity_state": "verified",
+      "verdict": "supported",
+      "finding": "DataONE ontology defines Program, Port, Channel and Execution on top of PROV. Namespace and ontology comments inspected; it explicitly disclaims standards-organization sponsorship. No rich human-task/authorization policy follows.",
+      "body_scope": "bounded skim: DataONE ontology defines Program, Port, Channel and Execution on top of PROV. Namespace and ontology comments inspected; it explicitly disclaims standards-organization sponsorship. No rich human-task/authorization policy follows.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-1005",
+      "access_attempts": [
+        {
+          "requested_url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+          "status": 200,
+          "final_url": "https://purl.dataone.org/provone/2015/01/15/ontology",
+          "content_type": "text/plain; charset=utf-8",
+          "sha256": "5c4e9750c36a6fe13e90cff1e93554bd522748d530f53e292922374b71637248",
+          "bytes": 20302,
+          "text_chars": 20302,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
+    }
+  ]
+}

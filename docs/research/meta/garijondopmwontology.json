@@ -1,0 +1,66 @@
+{
+  "key": "garijondopmwontology",
+  "area": "process-vocabulary",
+  "title": "The OPMW Ontology",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-996"
+  ],
+  "authors": [
+    "Daniel Garijo",
+    "Yolanda Gil"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "https://www.opmw.org/model/OPMW/"
+  ],
+  "verified_urls": [
+    "https://www.opmw.org/model/OPMW/"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "https://www.opmw.org/model/OPMW/",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Ontology artifact supports template/process/artifact and execution distinctions. R7 has non-existent wfdesc:Step and inconsistent hasVersion/versionNumber names; verify each term rather than copying its table."
+  ],
+  "evidence_scope": "bounded skim: Ontology artifact supports template/process/artifact and execution distinctions. R7 has non-existent wfdesc:Step and inconsistent hasVersion/versionNumber names; verify each term rather than copying its table.",
+  "relevance": "core",
+  "fullcitation": "Daniel Garijo; Yolanda Gil. Undated. The OPMW Ontology. https://www.opmw.org/model/OPMW/. Checked 2026-10-27.",
+  "summary": "Ontology artifact supports template/process/artifact and execution distinctions. R7 has non-existent wfdesc:Step and inconsistent hasVersion/versionNumber names; verify each term rather than copying its table.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R7",
+      "source_id": "opmw",
+      "lit_id": "LIT-996",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r7-workflow-ontology-comparison.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "@misc{opmw,\n  author = {Daniel Garijo and Yolanda Gil},\n  title = {Open Provenance Model for Workflows (OPMW) Ontology},\n  howpublished = {OPMW},\n  year = {2014},\n  url = {https://www.opmw.org/model/OPMW/},\n  accessed = {2026-10-27}\n}",
+      "identity_state": "verified",
+      "verdict": "qualified",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Ontology artifact supports template/process/artifact and execution distinctions. R7 has non-existent wfdesc:Step and inconsistent hasVersion/versionNumber names; verify each term rather than copying its table.",
+      "claim_rows": [
+        {
+          "claim_id": "R7:opmw",
+          "claim": "Ontology artifact supports template/process/artifact and execution distinctions. R7 has non-existent wfdesc:Step and inconsistent hasVersion/versionNumber names; verify each term rather than copying its table.",
+          "outcome": "qualified"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://www.opmw.org/model/OPMW/",
+          "status": 200,
+          "final_url": "https://www.opmw.org/model/OPMW/",
+          "content_type": "text/html",
+          "title": "",
+          "bytes": 95855
+        }
+      ]
+    }
+  ]
+}

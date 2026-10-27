@@ -1,0 +1,75 @@
+{
+  "key": "obindontology",
+  "area": "process-vocabulary",
+  "title": "Ontology for Biomedical Investigations: current artifact",
+  "source_type": "documentation",
+  "lit_ids": [
+    "LIT-1001"
+  ],
+  "authors": [
+    "OBI Consortium"
+  ],
+  "venue": "See full citation and source audit",
+  "source_urls": [
+    "http://purl.obolibrary.org/obo/obi.owl",
+    "https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl"
+  ],
+  "verified_urls": [
+    "http://purl.obolibrary.org/obo/obi.owl",
+    "https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl"
+  ],
+  "checked_date": "2026-10-27",
+  "identity_verified": true,
+  "url": "http://purl.obolibrary.org/obo/obi.owl",
+  "schema_version": 1,
+  "status": "skimmed",
+  "read": [
+    "bounded skim: Current OBI source declares OBI_0000066 investigation and obsolete planned process OBI_0000011; IAO_0000030 is information content entity, not IAO_0000100. Current hierarchy uses COB in places: pin releases before asserting BFO commitments."
+  ],
+  "evidence_scope": "bounded skim: Current OBI source declares OBI_0000066 investigation and obsolete planned process OBI_0000011; IAO_0000030 is information content entity, not IAO_0000100. Current hierarchy uses COB in places: pin releases before asserting BFO commitments.",
+  "relevance": "core",
+  "fullcitation": "OBI Consortium. Undated. Ontology for Biomedical Investigations: current artifact. http://purl.obolibrary.org/obo/obi.owl; https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl. Checked 2026-10-27.",
+  "summary": "Current OBI source declares OBI_0000066 investigation and obsolete planned process OBI_0000011; IAO_0000030 is information content entity, not IAO_0000100. Current hierarchy uses COB in places: pin releases before asserting BFO commitments.",
+  "claims": [],
+  "dmw": "Proposal only; see dmw-process-vocabulary-mapping-2026-10-27.md and IMP-194–IMP-201.",
+  "enrichment": {},
+  "report_attributions": [
+    {
+      "report": "R7",
+      "source_id": "obi-IAO",
+      "lit_id": "LIT-1001",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r7-workflow-ontology-comparison.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "@misc{obi-IAO,\n  author = {Bandrowski, Anita and et al.},\n  title = {Ontology for Biomedical Investigations (OBI)},\n  howpublished = {OBO Foundry},\n  year = {2026},\n  url = {http://purl.obolibrary.org/obo/obi.owl},\n  accessed = {2026-10-27}\n}",
+      "identity_state": "corrected",
+      "verdict": "contradicted",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Current OBI source declares OBI_0000066 investigation and obsolete planned process OBI_0000011; IAO_0000030 is information content entity, not IAO_0000100. Current hierarchy uses COB in places: pin releases before asserting BFO commitments.",
+      "claim_rows": [
+        {
+          "claim_id": "R7:obi-IAO",
+          "claim": "Current OBI source declares OBI_0000066 investigation and obsolete planned process OBI_0000011; IAO_0000030 is information content entity, not IAO_0000100. Current hierarchy uses COB in places: pin releases before asserting BFO commitments.",
+          "outcome": "contradicted"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "http://purl.obolibrary.org/obo/obi.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/obi-ontology/obi/v2026-07-27/obi.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 9980280
+        },
+        {
+          "url": "https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl",
+          "status": 200,
+          "final_url": "https://raw.githubusercontent.com/obi-ontology/obi/master/obi.owl",
+          "content_type": "text/plain; charset=utf-8",
+          "title": "",
+          "bytes": 9980280
+        }
+      ]
+    }
+  ]
+}

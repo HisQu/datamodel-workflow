@@ -32,7 +32,6 @@ from dmw.api.routes.accounts.dependencies import (
 from dmw.api.routes.accounts.permission_history import PersonBody, display_names, person_body
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
-from dmw.content.public.process import MAXIMUM_LIBRARIES
 from dmw.kernel.config import ChangeKind, SelfMerge
 from dmw.kernel.ids import ProjectId, UserId
 
@@ -138,12 +137,6 @@ class InstallationSettingsValuesBody(RequestBody):
     member_project_limit: PositiveInt | None = Field(description="None: no limit.")
     creator_curates: bool
     new_projects: ProjectRulesBody
-    new_project_libraries: list[str] = Field(
-        default_factory=list,
-        max_length=MAXIMUM_LIBRARIES,
-        description="The libraries every new project pins at its creation (built provisionally). "
-        "Send them back unchanged to keep them.",
-    )
 
     @classmethod
     def of(cls, settings: InstallationSettings) -> Self:
@@ -152,9 +145,6 @@ class InstallationSettingsValuesBody(RequestBody):
             member_project_limit=settings.member_project_limit,
             creator_curates=settings.creator_curates,
             new_projects=ProjectRulesBody.of(settings.new_projects),
-            new_project_libraries=sorted(
-                str(library) for library in settings.new_project_libraries
-            ),
         )
 
     def domain(self) -> InstallationSettings:
@@ -163,9 +153,6 @@ class InstallationSettingsValuesBody(RequestBody):
             member_project_limit=self.member_project_limit,
             creator_curates=self.creator_curates,
             new_projects=self.new_projects.domain(),
-            new_project_libraries=frozenset(
-                ProjectId.parse(library) for library in self.new_project_libraries
-            ),
         )
 
 

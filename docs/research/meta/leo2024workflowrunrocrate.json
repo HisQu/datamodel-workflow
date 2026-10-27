@@ -196,6 +196,62 @@
         "inspected_version": "arXiv:2312.07852v2"
       },
       "integration_scope": "Imported audit attribution only; no fresh retrieval, reading or claim verification."
+    },
+    {
+      "report": "R7",
+      "source_id": "nilsson2024",
+      "lit_id": "LIT-710",
+      "report_path": "2026-10-27-r7-r8-process-vocabulary/r7-workflow-ontology-comparison.md",
+      "audit_path": "literature/r7-r8-process-vocabulary-citation-audit-2026-10-27.md",
+      "source_entry": "@article{nilsson2024,\n  author = {Nilsson, Peter and et al.},\n  title = {Recording provenance of workflow runs with RO-Crate},\n  journal = {PeerJ CS},\n  year = {2024},\n  volume = {10},\n  pages = {eXXXX},\n  doi = {10.7717/peerj-cs.XXX},\n  note = {arXiv:2312.07852},\n  accessed = {2026-10-27}\n}",
+      "identity_state": "corrected",
+      "verdict": "contradicted",
+      "checked_date": "2026-10-27",
+      "evidence_scope": "bounded skim: Corrected to Leo et al., PLOS ONE 19(9):e0309210, DOI 10.1371/journal.pone.0309210; reported PeerJ venue, Nilsson authorship and XXX DOI/pages are erroneous. Reuses LIT-710.",
+      "claim_rows": [
+        {
+          "claim_id": "R7:nilsson2024",
+          "claim": "Corrected to Leo et al., PLOS ONE 19(9):e0309210, DOI 10.1371/journal.pone.0309210; reported PeerJ venue, Nilsson authorship and XXX DOI/pages are erroneous. Reuses LIT-710.",
+          "outcome": "contradicted"
+        }
+      ],
+      "access_attempts": [
+        {
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+          "status": 200,
+          "final_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+          "content_type": "text/html;charset=UTF-8",
+          "title": "Recording provenance of workflow runs with RO-Crate | PLOS One",
+          "bytes": 366912
+        }
+      ]
+    },
+    {
+      "source_id": "P1",
+      "source_entry": "**[P1] [Peer-reviewed/provenance research]** Leo, Simone, et al. *Recording provenance of workflow runs with RO-Crate*. 2024 publication/preprint record; arXiv:2312.07852. URL: `https://arxiv.org/abs/2312.07852`. Accessed 2026-10-27. The work describes Workflow Run RO-Crate, alignment with W3C PROV and implementations in multiple workflow systems. citeturn19search18turn19search3",
+      "identity_state": "corrected",
+      "verdict": "qualified",
+      "finding": "Correct journal identity is Leo et al., PLOS ONE 19(9), e0309210, 2024, DOI 10.1371/journal.pone.0309210; arXiv is another route. Profiles and PROV comparison inspected. It is not the CWLProv study claimed in the CWL table cell: use A2/LIT-989 for that identity.",
+      "body_scope": "bounded skim: Correct journal identity is Leo et al., PLOS ONE 19(9), e0309210, 2024, DOI 10.1371/journal.pone.0309210; arXiv is another route. Profiles and PROV comparison inspected. It is not the CWLProv study claimed in the CWL table cell: use A2/LIT-989 for that identity.",
+      "checked_date": "2026-10-27",
+      "report": "R9",
+      "report_path": "2026-10-27-r9-workflow-tools/workflowtools-comparison.md",
+      "audit_path": "literature/r9-workflow-tools-citation-audit-2026-10-27.md",
+      "lit_id": "LIT-710",
+      "access_attempts": [
+        {
+          "requested_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+          "status": 200,
+          "final_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0309210",
+          "content_type": "text/html;charset=UTF-8",
+          "sha256": "3e3261d5e63c74a7940812ad21fd8426bbc2b3ac29a2c2654a1c6fdc4b776830",
+          "bytes": 366912,
+          "page_title": "Recording provenance of workflow runs with RO-Crate | PLOS One",
+          "text_chars": 118767,
+          "readable_candidate": true,
+          "body_inspected": true
+        }
+      ]
     }
   ],
   "primary_papers": [

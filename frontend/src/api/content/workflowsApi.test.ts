@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JsonContractError } from "../http/jsonDecoding";
-import { decodeStepListing } from "./workflowsApi";
+import { coreTypeName, decodeStepListing, decodeWorkflowListing } from "./workflowsApi";
 
 // A fictional body in the shape of `GET /projects/{project_id}/content/steps`.
 const P = "https://w3id.org/hisqu/dmw/process#";
@@ -68,5 +68,29 @@ describe("decodeStepListing", () => {
 
   it("refuses a step kind outside the contract", () => {
     expect(() => decodeStepListing({ ...LISTING, steps: [{ ...LISTING.steps[1], step_kind: "robot" }] })).toThrow(JsonContractError);
+  });
+});
+
+describe("decodeWorkflowListing", () => {
+  it("reads each Workflow's exports as data types, in the shape the server sends (ADR-0032)", () => {
+    // Spec: WorkflowListingEntryBody.outputs is a list of {name, produces: [TypeRef]}; a decoder that
+    // read the earlier `kind` broke every Workflow screen at 760e0102.
+    const listing = decodeWorkflowListing({
+      version: "c0ffee1",
+      workflows: [
+        {
+          reference: "0192f0e2-aaaa-7000-8000-00000000000c@b10b0003",
+          name: "Release the dataset",
+          description: "",
+          step_count: 2,
+          reads_source_version: false,
+          runs_in_project: true,
+          inputs: [],
+          outputs: [{ name: "release", produces: [{ type: `${P}Release` }] }, { name: "page", produces: [{ type: `${P}HtmlPage`, many: true }] }],
+          purpose: null,
+        },
+      ],
+    });
+    expect(listing.workflows[0]?.outputTypes.map(coreTypeName)).toEqual(["Release", "HtmlPage"]);
   });
 });
