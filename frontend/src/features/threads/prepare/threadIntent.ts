@@ -86,7 +86,13 @@ export interface MemoryIntent extends IntentBase {
   readonly passages: readonly EntryPassageRef[];
 }
 
-export type ThreadIntent = RunIntent | AuthorIntent | EditIntent | ImportIntent | BatchIntent | ForkIntent | MemoryIntent;
+/** Release the project's accepted results, through the library Workflow that makes a release
+ * (ADR-0026 slice 3b, Johannes 27 Oct): the view finds it by what it exports. */
+export interface ReleaseIntent extends IntentBase {
+  readonly kind: "release";
+}
+
+export type ThreadIntent = RunIntent | AuthorIntent | EditIntent | ImportIntent | BatchIntent | ForkIntent | MemoryIntent | ReleaseIntent;
 
 export type ThreadIntentKind = ThreadIntent["kind"];
 

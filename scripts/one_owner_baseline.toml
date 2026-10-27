@@ -19,12 +19,6 @@ reason = "SB-21, Run on many documents. Keeps its dialog until the orchestrator 
 
 [[sites]]
 rule = "work-start-modal"
-path = "frontend/src/features/knowledgeData/releases/ReleaseDialog.tsx"
-count = 1
-reason = "ADR-0026 D6: a release starts a Thread. P3."
-
-[[sites]]
-rule = "work-start-modal"
 path = "frontend/src/features/memories/keep/KeepMemoryDialog.tsx"
 count = 1
 reason = "SB-18, Keep as memory. P3."

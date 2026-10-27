@@ -5,4 +5,4 @@
 export { editIntent, type ItemAtVersion } from "./author/authorChoices";
 export { useHerePath } from "./useHerePath";
 export { useThreadPreparation } from "./useThreadPreparation";
-export type { AuthorIntent, EditIntent, ForkIntent, ImportIntent, MemoryIntent, RunIntent, ThreadIntent, ThreadPreparation, ThreadSubject } from "./threadIntent";
+export type { AuthorIntent, EditIntent, ForkIntent, ImportIntent, MemoryIntent, ReleaseIntent, RunIntent, ThreadIntent, ThreadPreparation, ThreadSubject } from "./threadIntent";

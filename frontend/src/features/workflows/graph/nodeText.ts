@@ -194,6 +194,8 @@ export function humanResponseFact(response: HumanStepDefinition["response"], t: 
       return t("workflows.node.facts.proposeChange");
     case "review_change_set":
       return t("workflows.node.facts.reviewChangeSet");
+    case "release_part":
+      return t("workflows.node.facts.releasePart", { part: t(`workflows.node.releaseParts.${response.part}`) });
   }
 }
 

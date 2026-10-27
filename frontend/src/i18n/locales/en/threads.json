@@ -479,6 +479,14 @@
     "label": "Prepare",
     "notYetBody": "This kind of work still starts from its own page. It moves into the Thread view soon.",
     "notYetTitle": "Not prepared here yet",
+    "release": {
+      "intro": "Releasing runs as a Workflow in a Thread: you choose what to release, describe it and where it goes, review it, and DMW then checks and makes the release.",
+      "noWorkflowBody": "None of this project's Workflows makes a release. Its library version may predate the release Workflow; a library update brings it.",
+      "noWorkflowTitle": "No release Workflow",
+      "notPermittedBody": "Only people whose role may make releases start one. A project administrator sets this in the project's settings.",
+      "notPermittedTitle": "You may not make releases here",
+      "threadTitle": "Release the knowledge data"
+    },
     "run": {
       "contentVersion": "Content version",
       "contentVersionHint": "The version of the Workflows, prompts and data model the Thread runs on. The newest is the default.",
@@ -514,6 +522,7 @@
       "fork": "Branch this Thread",
       "import": "Import documents",
       "memory": "Keep as memory",
+      "release": "Release the knowledge data",
       "run": "Start work"
     }
   },
@@ -643,6 +652,8 @@
       "instance_data": "Instance data",
       "item": "Item",
       "item_refs": "Item references",
+      "release": "Release",
+      "release_request": "Release request",
       "source_version": "Source version",
       "term_cards": "Term cards",
       "text": "Text",

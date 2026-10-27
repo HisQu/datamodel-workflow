@@ -407,6 +407,7 @@
       "proposeChange": "Bearbeiten und als Änderungssatz speichern",
       "questions_one": "{{count}} Frage",
       "questions_other": "{{count}} Fragen",
+      "releasePart": "Füllt die Veröffentlichung aus: {{part}}",
       "review": "Korrigieren und bestätigen, Kommentar optional",
       "reviewChangeSet": "Kuratierende entscheiden über den Änderungssatz",
       "reviewWithComment": "Korrigieren und bestätigen, mit Kommentar",
@@ -461,6 +462,11 @@
       "used": "ein späterer Schritt nutzt sie"
     },
     "projectTool": "Projektwerkzeug",
+    "releaseParts": {
+      "metadata": "Titel, Lizenz und Beschreibung",
+      "what": "was hineinkommt",
+      "where": "wohin sie geht"
+    },
     "results": {
       "annotations": "Annotationen",
       "change_set": "Änderungssatz",

@@ -25,7 +25,7 @@ export interface PreparationAddress {
   readonly requestKey: string;
 }
 
-const INTENT_KINDS = ["run", "author", "edit", "import", "batch", "fork", "memory"] as const satisfies readonly ThreadIntentKind[];
+const INTENT_KINDS = ["run", "author", "edit", "import", "batch", "fork", "memory", "release"] as const satisfies readonly ThreadIntentKind[];
 
 export function preparationPath(address: PreparationAddress): AppPath {
   return appPaths.threadPreparation(JSON.stringify(address.intent), address.requestKey);
@@ -64,6 +64,8 @@ function readIntent(value: unknown): ThreadIntent {
       return { ...base, kind, threadId: readString(intent, "threadId"), atEntry: readInteger(intent, "atEntry") };
     case "memory":
       return { ...base, kind, threadId: readString(intent, "threadId"), passages: readArray(intent["passages"], "passages", readPassage) };
+    case "release":
+      return { ...base, kind };
   }
 }
 

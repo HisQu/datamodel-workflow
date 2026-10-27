@@ -25,10 +25,10 @@ vi.mock("../corpus/corpusSelectionContext", () => ({
 vi.mock("../../../api/content/workflowsApi", () => ({
   gainNewProjectLibraries: vi.fn(() => Promise.resolve("content@v")),
   listWorkflows: vi.fn(() => Promise.resolve({ version: "content@v", workflows: [
-    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true },
+    { reference: "annotate@pinned", name: "Annotate a document", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputKinds: [] },
     // Listed first, as an older library converter is; the project's bindings don't name it.
-    { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false },
-    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true },
+    { reference: "converter-update@pinned", name: "Update the source", description: "", stepCount: 1, readsSourceVersion: true, runsInProject: false, outputKinds: [] },
+    { reference: "ingest@pinned", name: "Ingest text documents", description: "", stepCount: 2, readsSourceVersion: true, runsInProject: true, outputKinds: [] },
   ] })),
 }));
 vi.mock("../../workflows/data/processCatalogue", () => ({
