@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,7 +37,8 @@ let root: Root;
 
 let shownPath = "";
 function PathProbe() {
-  shownPath = useLocation().pathname;
+  const { pathname } = useLocation();
+  useEffect(() => { shownPath = pathname; }, [pathname]);
   return null;
 }
 
