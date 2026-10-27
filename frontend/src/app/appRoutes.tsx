@@ -17,6 +17,7 @@ import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage
 import OntologyPage from "../features/ontology/OntologyPage";
 import AccountsPage from "../features/administration/AccountsPage";
 import AdministrationLayout from "../features/administration/AdministrationLayout";
+import GroupsPage from "../features/administration/GroupsPage";
 import InstallationSettingsPage from "../features/administration/InstallationSettingsPage";
 import ProfileLayout from "../features/profile/ProfileLayout";
 import MemoriesPage from "../features/memories/MemoriesPage";
@@ -118,6 +119,7 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
+                  { path: ROUTE_PATTERNS.administrationGroups, element: <GroupsPage />, handle: helpHandle("administration") },
                   { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },
                 ],
               },
