@@ -31,6 +31,7 @@ from dmw.accounts.domain.invitations import (
 from dmw.accounts.domain.permissions import Action, InstallationResource, ProjectResource
 from dmw.accounts.domain.projects import Membership
 from dmw.accounts.domain.users import AccountRole, AccountState, User
+from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.services.shared_lookups import (
     ResourceKindName,
     already_exists,
@@ -40,7 +41,6 @@ from dmw.accounts.services.shared_lookups import (
 )
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
@@ -135,8 +135,7 @@ class InvitationService:
             finished_at=None,
             accepted_user_id=None,
         )
-        outcome = await self._storage.invitations.insert(invitation, token.digest())
-        if outcome is InsertOutcome.DUPLICATE_KEY:
+        if not await self._storage.invitations.insert(invitation, token.digest()):
             raise already_exists(
                 ResourceKindName.INVITATION,
                 "A pending invitation for this email exists. Revoke it to invite again.",
@@ -222,7 +221,7 @@ class InvitationService:
             outcome = await self._storage.users.insert(
                 user, password_hash, first_administrator=False
             )
-            if outcome is InsertOutcome.DUPLICATE_KEY:
+            if outcome is not AccountInsert.INSERTED:
                 raise already_exists(ResourceKindName.ACCOUNT, "An account with this email exists.")
         await self._registration.account_registered(user)
         if invitation.membership is None:

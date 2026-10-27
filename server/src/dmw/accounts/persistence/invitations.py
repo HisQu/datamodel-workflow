@@ -15,12 +15,12 @@ from dmw.accounts.domain.projects import ProjectRole
 from dmw.accounts.domain.users import AccountRole
 from dmw.accounts.domain.values import EmailAddress
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.kernel.persistence.documents import IndexDefinition, SortDirection
+from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.credentials import TokenDigest
-    from dmw.kernel.persistence.documents import Document, DocumentCollection, InsertOutcome
+    from dmw.kernel.persistence.documents import Document, DocumentCollection
 
 INVITATIONS_COLLECTION_NAME: Final = "accounts_invitations"
 
@@ -88,8 +88,8 @@ class InvitationRepository:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def insert(self, invitation: Invitation, token_digest: TokenDigest) -> InsertOutcome:
-        """`DUPLICATE_KEY` if a stored-pending invitation for the email exists."""
+    async def insert(self, invitation: Invitation, token_digest: TokenDigest) -> bool:
+        """True if written; false if a stored-pending invitation for the email exists."""
         membership = invitation.membership
         document = _InvitationDocument(
             id=invitation.id.value,
@@ -109,7 +109,7 @@ class InvitationRepository:
                 else None
             ),
         )
-        return await self._collection.insert_one(document.to_document())
+        return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
     async def find_by_token_digest(self, token_digest: TokenDigest) -> Invitation | None:
         document = await self._collection.find_one({"token_digest": token_digest.hexadecimal})

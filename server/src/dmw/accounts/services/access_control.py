@@ -27,12 +27,12 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import CuratorAssignmentId
     from dmw.accounts.domain.permissions import Principal, Resource
+    from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.persistence.ports.projects import (
         CuratorAssignmentRecords,
         MembershipRecords,
         ProjectRecords,
     )
-    from dmw.accounts.persistence.users import UserRepository
     from dmw.accounts.services.group_access import GroupAccess
     from dmw.accounts.services.installation_settings import InstalledSettings
     from dmw.accounts.services.rules_in_force import RulesInForce
@@ -61,7 +61,7 @@ class AccessControl:
         groups: GroupAccess,
         *,
         projects: ProjectRecords,
-        users: UserRepository,
+        users: UserRecords,
     ) -> None:
         self._projects = projects
         self._users = users

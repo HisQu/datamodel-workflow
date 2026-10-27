@@ -41,7 +41,7 @@ if TYPE_CHECKING:
         StoredConnection,
     )
     from dmw.accounts.external_connections.service import ProviderSlot
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.services.access_control import AccessControl
     from dmw.kernel.ids import ProjectId
 
@@ -65,7 +65,7 @@ class RepositoryLeases:
         records: ExternalConnectionRecords,
         credentials: ConnectionCredentials | None,
         access: AccessControl,
-        users: UserRepository,
+        users: UserRecords,
     ) -> None:
         self._slots = slots
         self._records = records
