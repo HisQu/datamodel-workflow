@@ -4,20 +4,24 @@
 //! what the person asks for.
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tauri::async_runtime::Receiver;
 use tauri::{AppHandle, Manager};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
+use crate::agent_offer;
 use crate::status::{parse_line, ConnectorLine};
 use crate::tray_state::{TrayEvent, TrayState};
 
 /// The product's identity; any other is a test build (plan CI-7.1).
 pub const PRODUCT_IDENTIFIER: &str = "de.hisqu.dmw.connector";
 const GRACEFUL_STOP: Duration = Duration::from_secs(10);
+/// The offer asks the registry for each download's size, itself within 15 s.
+const OFFER_DEADLINE: Duration = Duration::from_secs(30);
 
 pub struct Connector {
     child: Mutex<Option<CommandChild>>,
@@ -210,12 +214,62 @@ fn on_reply(app: &AppHandle, request: &str, outcome: &str) {
     crate::tray::notify(app, "DMW Connector", message);
 }
 
-/// After the person confirmed: stops the connector, runs its `pair <origin>` (which opens the
-/// approval page in the browser and records the server itself), then starts it again.
+/// After the person confirmed: asks about each bundled agent program the connector offers to
+/// download with it (`agent_offer`), stops the connector, runs its `pair <origin>` with the
+/// answers (which opens the approval page in the browser and records the server and the
+/// answers itself), then starts it again, which downloads the programs chosen.
 pub fn pair(app: &AppHandle, server_origin: String) {
     apply(app, TrayEvent::PairingStarted { server: server_origin.clone() });
+    let app = app.clone();
+    // The questions wait for the person: off the main thread.
+    std::thread::spawn(move || {
+        let programs = agent_offer::pair_arguments(&read_offer(&app), |question| ask_download(&app, question));
+        pair_with(&app, server_origin, programs);
+    });
+}
+
+/// The connector's offer, or none when it gives none in time.
+fn read_offer(app: &AppHandle) -> Vec<agent_offer::OfferedAgent> {
+    let Ok((mut events, child)) = spawn(app, vec!["agents".into(), "offer".into()]) else {
+        return vec![];
+    };
+    let child = Arc::new(Mutex::new(Some(child)));
+    let at_deadline = Arc::clone(&child);
+    std::thread::spawn(move || {
+        std::thread::sleep(OFFER_DEADLINE);
+        if let Some(child) = at_deadline.lock().unwrap().take() {
+            let _ = child.kill();
+        }
+    });
+    let mut output = String::new();
+    while let Some(event) = events.blocking_recv() {
+        match event {
+            CommandEvent::Stdout(line) => {
+                output.push_str(&String::from_utf8_lossy(&line));
+                output.push('\n');
+            }
+            CommandEvent::Terminated(_) => break,
+            _ => {}
+        }
+    }
+    child.lock().unwrap().take();
+    agent_offer::parse_offer(&output)
+}
+
+/// One question of the offer; whether the person chose Download, which is the first button.
+fn ask_download(app: &AppHandle, question: &str) -> bool {
+    app.dialog()
+        .message(question)
+        .title("Connect this PC to DMW")
+        .buttons(MessageDialogButtons::OkCancelCustom("Download".into(), "Don't download".into()))
+        .blocking_show()
+}
+
+fn pair_with(app: &AppHandle, server_origin: String, programs: Vec<String>) {
     stop_then(app, move |app| {
-        let (mut events, child) = match spawn(app, vec!["pair".into(), server_origin.clone()]) {
+        let mut arguments = vec!["pair".to_string(), server_origin.clone()];
+        arguments.extend(programs);
+        let (mut events, child) = match spawn(app, arguments) {
             Ok(spawned) => spawned,
             Err(reason) => {
                 crate::tray::notify(app, "This PC was not connected", &reason);
