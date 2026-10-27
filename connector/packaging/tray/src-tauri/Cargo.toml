@@ -5,8 +5,8 @@ description = "DMW connector: tray icon and launcher around the single-executabl
 edition = "2021"
 publish = false
 
-# Built provisionally, awaiting acceptance (docs/plans/connector-installer.md CI-9): Rust in v2
-# needs an ADR. The tray is a thin shell; every connector behaviour stays in the connector.
+# ADR-0036 (accepted by Johannes, 2026-10-27): a thin Tauri 2 tray. Every connector behaviour
+# stays in the connector (connector/src); the tray shows what it reports and forwards requests.
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -16,11 +16,20 @@ tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-shell = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-deep-link = "2"
+tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
-url = "2"
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
 # tauri::generate_context! expands plugin configuration into serde_json values.
 serde_json = "1"
+url = "2"
+
+[dev-dependencies]
+# The updater's own signature check, for the release-signing test (updates.rs).
+minisign-verify = "0.3"
+base64 = "0.22"
 
 [profile.release]
 opt-level = "s"

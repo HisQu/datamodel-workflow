@@ -1,0 +1,11 @@
+{
+  "name": "dmw-connector-tray",
+  "private": true,
+  "description": "Build tools of the DMW Connector tray and installer (ADR-0036).",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.4"
+  }
+}

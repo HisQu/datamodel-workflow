@@ -1,0 +1,152 @@
+//! What the tray knows about connector updates, as one state machine (provider-updates report
+//! §3, §5 item 4), and when it checks next. Pure: `updates.rs` does the network and installing.
+//!
+//! Flow: a check finds a newer signed release, it downloads in the background (staged), the
+//! person chooses "Install", and it installs once no turn runs. Installing at idle without the
+//! person's click stays off until Johannes approves that policy (`install_when_idle`).
+
+use std::time::Duration;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum UpdateState {
+    /// No check yet, or this build has no update key.
+    Idle,
+    Checking,
+    UpToDate,
+    Downloading { version: String },
+    /// Downloaded and verified; waits for the person.
+    Staged { version: String },
+    /// The person chose Install while a turn ran: it installs when none runs.
+    WaitingForIdle { version: String },
+    Installing { version: String },
+    /// The last check or download failed; the next one comes after a backoff.
+    Failed { reason: String },
+}
+
+pub enum UpdateEvent {
+    CheckStarted,
+    NothingNewer,
+    Found { version: String },
+    Downloaded { version: String },
+    Failed { reason: String },
+    InstallChosen { turns_running: u32 },
+    /// The connector reported its turns; an install waiting for idle may start.
+    TurnsRunning(u32),
+}
+
+impl UpdateState {
+    pub fn next(&self, event: UpdateEvent) -> UpdateState {
+        use UpdateState::*;
+        match (self, event) {
+            // A staged or chosen update stays while later checks run: they only ask for newer ones.
+            (Staged { .. } | WaitingForIdle { .. } | Installing { .. }, UpdateEvent::CheckStarted | UpdateEvent::NothingNewer) => self.clone(),
+            (Installing { .. }, _) => self.clone(),
+            (_, UpdateEvent::CheckStarted) => Checking,
+            (_, UpdateEvent::NothingNewer) => UpToDate,
+            (_, UpdateEvent::Found { version }) => Downloading { version },
+            (_, UpdateEvent::Downloaded { version }) => Staged { version },
+            (Staged { .. } | WaitingForIdle { .. }, UpdateEvent::Failed { .. }) => self.clone(),
+            (_, UpdateEvent::Failed { reason }) => Failed { reason },
+            (Staged { version } | WaitingForIdle { version }, UpdateEvent::InstallChosen { turns_running }) => {
+                if turns_running == 0 { Installing { version: version.clone() } } else { WaitingForIdle { version: version.clone() } }
+            }
+            (WaitingForIdle { version }, UpdateEvent::TurnsRunning(0)) => Installing { version: version.clone() },
+            (state, UpdateEvent::InstallChosen { .. } | UpdateEvent::TurnsRunning(_)) => state.clone(),
+        }
+    }
+
+    /// The version already downloaded, which a check need not offer again.
+    pub fn staged_version(&self) -> Option<&str> {
+        match self {
+            UpdateState::Staged { version } | UpdateState::WaitingForIdle { version } | UpdateState::Installing { version } => Some(version),
+            _ => None,
+        }
+    }
+
+    /// The menu's line about updates.
+    pub fn words(&self) -> String {
+        match self {
+            UpdateState::Idle => "Updates: not checked yet".into(),
+            UpdateState::Checking => "Updates: checking…".into(),
+            UpdateState::UpToDate => "Updates: up to date".into(),
+            UpdateState::Downloading { version } => format!("Updates: downloading {version}…"),
+            UpdateState::Staged { version } => format!("Install update {version} and restart"),
+            UpdateState::WaitingForIdle { version } => format!("Update {version} installs when the current turn ends"),
+            UpdateState::Installing { version } => format!("Installing {version}…"),
+            UpdateState::Failed { .. } => "Updates: the last check failed; trying again later".into(),
+        }
+    }
+}
+
+/// Johannes's preference via the research: as T3 Code does, check after startup, then every
+/// four minutes while online.
+pub const FIRST_CHECK_AFTER: Duration = Duration::from_secs(15);
+pub const DEFAULT_CHECK_INTERVAL: Duration = Duration::from_secs(4 * 60);
+const LONGEST_BACKOFF: Duration = Duration::from_secs(60 * 60);
+
+/// The wait before the next check: the interval, doubled after each failure in a row up to an
+/// hour, then spread by up to a quarter either way (`jitter` in -1.0..=1.0) so many PCs don't
+/// ask the server in the same second.
+pub fn next_check_after(interval: Duration, failures_in_a_row: u32, jitter: f64) -> Duration {
+    let backed_off = interval.saturating_mul(2u32.saturating_pow(failures_in_a_row.min(16))).min(LONGEST_BACKOFF.max(interval));
+    let spread = backed_off.as_secs_f64() * 0.25 * jitter.clamp(-1.0, 1.0);
+    Duration::from_secs_f64((backed_off.as_secs_f64() + spread).max(1.0))
+}
+
+/// The recovery route (report §4 "Recover at the right boundary"): after an update, if the
+/// connector of this version has not run once and failed `FAILURES_BEFORE_RECOVERY` times in a
+/// row, the tray offers the last version that ran, as a signed release from the same channel.
+pub const FAILURES_BEFORE_RECOVERY: u32 = 3;
+
+pub fn recovery_version(current_version: &str, last_working_version: Option<&str>, failures_in_a_row: u32) -> Option<String> {
+    match last_working_version {
+        Some(working) if working != current_version && failures_in_a_row >= FAILURES_BEFORE_RECOVERY => Some(working.to_string()),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_found_release_is_staged_and_installs_only_when_chosen_and_idle() {
+        let staged = UpdateState::Idle
+            .next(UpdateEvent::CheckStarted)
+            .next(UpdateEvent::Found { version: "0.2.0".into() })
+            .next(UpdateEvent::Downloaded { version: "0.2.0".into() });
+        assert_eq!(staged, UpdateState::Staged { version: "0.2.0".into() });
+        // Later checks and turns leave it staged: nothing installs without the person.
+        assert_eq!(staged.next(UpdateEvent::CheckStarted).next(UpdateEvent::NothingNewer).next(UpdateEvent::TurnsRunning(0)), staged);
+        let waiting = staged.next(UpdateEvent::InstallChosen { turns_running: 2 });
+        assert_eq!(waiting, UpdateState::WaitingForIdle { version: "0.2.0".into() });
+        assert_eq!(waiting.next(UpdateEvent::TurnsRunning(1)), waiting);
+        assert_eq!(waiting.next(UpdateEvent::TurnsRunning(0)), UpdateState::Installing { version: "0.2.0".into() });
+        assert_eq!(staged.next(UpdateEvent::InstallChosen { turns_running: 0 }), UpdateState::Installing { version: "0.2.0".into() });
+    }
+
+    #[test]
+    fn a_failed_check_keeps_a_staged_update_and_otherwise_says_it_failed() {
+        let staged = UpdateState::Staged { version: "0.2.0".into() };
+        assert_eq!(staged.next(UpdateEvent::Failed { reason: "offline".into() }), staged);
+        assert!(matches!(UpdateState::Checking.next(UpdateEvent::Failed { reason: "offline".into() }), UpdateState::Failed { .. }));
+        assert_eq!(UpdateState::Idle.next(UpdateEvent::InstallChosen { turns_running: 0 }), UpdateState::Idle);
+    }
+
+    #[test]
+    fn checks_every_four_minutes_with_jitter_and_back_off_to_an_hour() {
+        assert_eq!(next_check_after(DEFAULT_CHECK_INTERVAL, 0, 0.0), Duration::from_secs(240));
+        assert_eq!(next_check_after(DEFAULT_CHECK_INTERVAL, 0, 1.0), Duration::from_secs(300));
+        assert_eq!(next_check_after(DEFAULT_CHECK_INTERVAL, 0, -1.0), Duration::from_secs(180));
+        assert_eq!(next_check_after(DEFAULT_CHECK_INTERVAL, 2, 0.0), Duration::from_secs(960));
+        assert_eq!(next_check_after(DEFAULT_CHECK_INTERVAL, 30, 0.0), Duration::from_secs(3600));
+    }
+
+    #[test]
+    fn offers_the_last_working_version_only_after_an_update_keeps_failing() {
+        assert_eq!(recovery_version("0.2.0", Some("0.1.0"), 3), Some("0.1.0".into()));
+        assert_eq!(recovery_version("0.2.0", Some("0.1.0"), 2), None);
+        assert_eq!(recovery_version("0.2.0", Some("0.2.0"), 5), None);
+        assert_eq!(recovery_version("0.2.0", None, 5), None);
+    }
+}
