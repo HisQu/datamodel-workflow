@@ -53,8 +53,8 @@
       "process": "Prozess: Prompts, Schritte, Workflows"
     },
     "curation": {
-      "dialogTitle": "Was {{name}} kuratiert",
       "edit": "Kuratierung…",
+      "editorTitle": "Was {{name}} kuratiert",
       "everyKind": "Jede Art von Element",
       "hint": "Wer kuratiert, nimmt Änderungen an jedem Element der hier gewählten Arten an.",
       "kinds": "Arten von Elementen",

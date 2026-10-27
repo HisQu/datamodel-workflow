@@ -77,12 +77,6 @@ path = "frontend/src/features/workflows/edit/WorkflowEditor.tsx"
 count = 1
 reason = "SB-12, the step form in a modal. P4."
 
-[[sites]]
-rule = "work-start-modal"
-path = "frontend/src/projects/settings/members/CurationDialog.tsx"
-count = 1
-reason = "A settings form, not work, but it blocks the app ('get rid of as many popups as possible'); inline in the members table. P9."
-
 # thread-start: a Thread, fork or batch started outside threads.prepare (WA-11).
 
 [[sites]]

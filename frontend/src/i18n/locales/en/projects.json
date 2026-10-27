@@ -53,8 +53,8 @@
       "process": "Process: prompts, steps, Workflows"
     },
     "curation": {
-      "dialogTitle": "What {{name}} curates",
       "edit": "Curation…",
+      "editorTitle": "What {{name}} curates",
       "everyKind": "Every kind of item",
       "hint": "A curator approves changes to every item of the kinds chosen here.",
       "kinds": "Kinds of item",
