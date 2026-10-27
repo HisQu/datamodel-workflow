@@ -2,16 +2,16 @@
 source text, and the matcher that finds them (content D-19). Pure.
 
 Method adapted from haiu's lexical selectors (HisQu AI Utilities, by Martin Kuric, MIT
-licence; `legacy/pipelines/haiu`, carry-over CO-13): curated domain forms such as
-the Repertorium Germanicum's `stringInRG` abbreviations pin a term exactly; forms of one or
-two letters (register sigla such as `V` or `L`) match only case-sensitively between
-non-letters. Unlike haiu, spans stay in the original text's code points, and every match
-keeps its form and all terms that share it.
+licence; `legacy/pipelines/haiu`, carry-over CO-13): curated domain forms such as a
+project's abbreviations pin a term exactly; forms of one or two letters (register sigla
+such as `V` or `L`) match only case-sensitively between non-letters. Unlike haiu, spans
+stay in the original text's code points, and every match keeps its form and all terms that
+share it.
 
 Forms come from labels (`rdfs:label`, `skos:prefLabel`, `skos:altLabel`) and from the
-project's trigger properties (its `term_properties` role `trigger`), such as the RG's
-abbreviated `stringInRG` and written-out `stringInRGX`. Every form is matched in the
-original text and in its expanded reading.
+project's trigger properties (its `term_properties` role `trigger`), such as a project's
+abbreviated and written-out trigger forms. Every form is matched in the original text and
+in its expanded reading.
 """
 
 from __future__ import annotations
