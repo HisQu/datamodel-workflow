@@ -7,11 +7,16 @@ resolves them. Synchronous, for worker threads.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from dmw.content.process.declarations.step_declarations import (
     StepDeclarations,
     step_declarations,
+)
+from dmw.content.process.declarations.workflow_declarations import (
+    WorkflowDeclarations,
+    workflow_declarations,
 )
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
@@ -26,10 +31,10 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Mapping
 
     from dmw.content.process.definition_files import ProcessContent
-    from dmw.content.process.flattening import DefinitionReader
+    from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface
     from dmw.content.services.context import ContentContext
@@ -64,6 +69,10 @@ class WorkflowListingEntry:
     name: str
     description: str
     step_count: int
+    declarations: WorkflowDeclarations
+    """Its exposed inputs and its exports (ADR-0032 D3)."""
+    step_declarations: Mapping[str, StepDeclarations]
+    """Each flat step's inputs and outputs, by flat key: where the step defaults are."""
     library: ProjectId | None = None
     """The library project the Workflow comes from; `None` for the project's own (PG-5)."""
     reads_source_version: bool = False
@@ -129,19 +138,45 @@ def workflow_entries(
             ):
                 continue
             entries.append(
-                WorkflowListingEntry(
-                    reference=reference,
-                    name=workflow.name,
-                    description=workflow.description,
-                    step_count=len(workflow.steps),
+                workflow_entry(
+                    context,
+                    searched,
+                    reference,
+                    workflow,
                     library=module.library,
-                    reads_source_version=_reads_source_version(context, searched, reference),
                     runs_in_project=(
                         module.library is None or str(reference.item_id) in scope.named_workflows
                     ),
                 )
             )
     return entries
+
+
+def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was listed
+    context: ContentContext,
+    searched: SearchedModules,
+    reference: VersionRef,
+    workflow: WorkflowContent,
+    *,
+    library: ProjectId | None,
+    runs_in_project: bool,
+) -> WorkflowListingEntry:
+    """One Workflow version with its declarations, flattened as a run at the version
+    flattens it."""
+    plan = _flattened(context, searched, reference)
+    steps = {} if plan is None else _flat_step_declarations(context, searched, plan)
+    return WorkflowListingEntry(
+        reference=reference,
+        name=workflow.name,
+        description=workflow.description,
+        step_count=len(workflow.steps),
+        declarations=workflow_declarations(workflow, plan, steps),
+        step_declarations=MappingProxyType(steps),
+        library=library,
+        reads_source_version=plan is not None
+        and any(reads_source_version(step.definition) for step in plan.steps),
+        runs_in_project=runs_in_project,
+    )
 
 
 def step_entries(
@@ -158,41 +193,46 @@ def step_entries(
             definition = step.definition
             if not _matches(needle, definition.name, definition.description):
                 continue
-            tool = (
-                _tool_or_none(context, definition, read)
-                if isinstance(definition, ToolStepDefinition)
-                else None
-            )
             entries.append(
                 StepListingEntry(
                     reference=reference,
                     name=definition.name,
                     description=definition.description,
                     definition=definition,
-                    declarations=step_declarations(definition, tool),
+                    declarations=_declarations_of(context, definition, read),
                     library=module.library,
                 )
             )
     return entries
 
 
-def _tool_or_none(
-    context: ContentContext, definition: ToolStepDefinition, read: DefinitionReader
-) -> ToolInterface | None:
-    """The step's tool; `None` if it does not resolve or its library cannot be searched."""
+def _declarations_of(
+    context: ContentContext, definition: StepDefinition, read: DefinitionReader
+) -> StepDeclarations:
+    """The step's declarations, its tool resolved as a run resolves it; a tool that does
+    not resolve, or whose library cannot be searched, leaves its parameters unknown."""
+    tool: ToolInterface | None = None
+    if isinstance(definition, ToolStepDefinition):
+        try:
+            tool = tool_interface(definition, read, context.step_catalogue)
+        except DmwError:
+            tool = None
+    return step_declarations(definition, tool)
+
+
+def _flat_step_declarations(
+    context: ContentContext, searched: SearchedModules, plan: FlatWorkflow
+) -> dict[str, StepDeclarations]:
+    read = definition_reader(searched, context.item_files)
+    return {step.key: _declarations_of(context, step.definition, read) for step in plan.steps}
+
+
+def _flattened(
+    context: ContentContext, searched: SearchedModules, reference: VersionRef
+) -> FlatWorkflow | None:
+    """The Workflow's flattened steps, sub-workflows included; `None` if its pins do not
+    resolve."""
     try:
-        return tool_interface(definition, read, context.step_catalogue)
+        return flatten_in(searched, reference, context.item_files)
     except DmwError:
         return None
-
-
-def _reads_source_version(
-    context: ContentContext, searched: SearchedModules, reference: VersionRef
-) -> bool:
-    """Whether a step of the flattened Workflow, sub-workflows included, reads the bound
-    source version; `False` for a Workflow whose pins do not resolve."""
-    try:
-        plan = flatten_in(searched, reference, context.item_files)
-    except DmwError:
-        return False
-    return any(reads_source_version(step.definition) for step in plan.steps)

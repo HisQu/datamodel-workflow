@@ -109,7 +109,7 @@ def test_an_old_agent_step_takes_its_subject_and_slots_derived_on_read() -> None
         (SubjectDataKind.DOCUMENT, SubjectDataKind.SEGMENT),
         True,
     )
-    assert input_target(step.definition, subject.name) is InputTarget.BINDING
+    assert input_target(step.definition, subject) is InputTarget.BINDING
     assert [(output.name, output.kind) for output in declarations.outputs] == [
         ("answer", ValueKind.TEXT),
         ("result", ValueKind.ANNOTATIONS),
@@ -121,7 +121,7 @@ def test_a_human_step_takes_its_slots_and_gives_what_it_reviews() -> None:
 
     (slot,) = declarations.inputs
     assert (slot.name, slot.kinds, slot.required) == ("annotations", (ValueKind.ANNOTATIONS,), True)
-    assert input_target(REVIEW_STEP.definition, "annotations") is InputTarget.SLOT
+    assert input_target(REVIEW_STEP.definition, slot) is InputTarget.SLOT
     assert {output.name: output.kind for output in declarations.outputs} == {
         "comment": ValueKind.TEXT,
         "result": ValueKind.ANNOTATIONS,
@@ -142,7 +142,7 @@ def test_tool_parameters_are_scalar_inputs_with_their_defaults_apart_from_slots(
     )
     assert (inputs["depth"].default, inputs["depth"].required) == (None, True)
     assert (inputs["mode"].default, inputs["mode"].choices) == ("quick", ("quick", "full"))
-    assert input_target(step.definition, "limit") is InputTarget.PARAMETER
+    assert input_target(step.definition, inputs["depth"]) is InputTarget.PARAMETER
     assert [(output.name, output.kind) for output in declarations.outputs] == [
         ("report", ValueKind.CHECK_REPORT)
     ]

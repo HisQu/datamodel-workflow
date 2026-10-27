@@ -34,6 +34,15 @@ from dmw.content.process.catalogue import (
     StepCatalogueListing,
     ToolResource,
 )
+from dmw.content.process.declarations.fitting import (
+    AvailableKind,
+    DisabledCode,
+    DisabledReason,
+    PreparedInput,
+    ValueSource,
+    WantedOutput,
+    value_fits,
+)
 from dmw.content.process.declarations.model import (
     InputDeclaration,
     OutputDeclaration,
@@ -197,6 +206,7 @@ __all__ = [
     "ArtifactContent",
     "ArtifactMediaType",
     "AtLeastRequirement",
+    "AvailableKind",
     "BatchParameters",
     "BatchPlanContent",
     "BatchSource",
@@ -219,6 +229,8 @@ __all__ = [
     "CorpusProposalTarget",
     "DataKind",
     "DefinitionProblem",
+    "DisabledCode",
+    "DisabledReason",
     "DiscoverableItem",
     "DmwVocabularySummary",
     "EarlierResultsSelector",
@@ -256,6 +268,7 @@ __all__ = [
     "PinnedExamples",
     "PinnedItemSelector",
     "Placeholder",
+    "PreparedInput",
     "ProcessContent",
     "ProcessUsage",
     "ProjectBindings",
@@ -314,7 +327,9 @@ __all__ = [
     "ToolStepDefinition",
     "ToolStepLimits",
     "ValueKind",
+    "ValueSource",
     "ValueUpload",
+    "WantedOutput",
     "WorkflowContent",
     "WorkflowInputDeclaration",
     "WorkflowRole",
@@ -330,5 +345,6 @@ __all__ = [
     "read_dmw_term",
     "search_dmw_vocabularies",
     "step_declarations",
+    "value_fits",
     "value_problems",
 ]

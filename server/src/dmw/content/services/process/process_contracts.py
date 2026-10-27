@@ -3,29 +3,93 @@ D3, D7; built provisionally, awaiting acceptance).
 
 The one owner of the listings a picker shows (F36) and of the answer to "what fits".
 Every listing reads the project's content version and the library versions it pins, as a
-run at that version reads them (PG-5).
+run at that version reads them (PG-5). The rules of what fits are in
+`process/declarations/fitting.py`; this service applies them to what a project can use:
+
+- `compatible_processes(available kinds, wanted output)`: the steps and Workflows the kinds
+  at hand can feed and that give the wanted output (F33, F36, F37).
+- `prepare(intent)`: the eligible Workflows, each with its inputs, their values and value
+  sources (D4, without presets), its readiness, the reasons Run is disabled, and its start
+  form as JSON Schema (F28, F31). A Workflow the intent names is prepared even when it is
+  not eligible, so its reasons say why.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.process.declarations.fitting import (
+    Readiness,
+    readiness,
+    step_fits,
+    unresolved,
+    workflow_eligible,
+)
+from dmw.content.process.declarations.form_schema import form_schema
+from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
+from dmw.content.process.workflows import WorkflowContent
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.process_listing import (
     ListedModule,
     ListingScope,
     StepListing,
+    StepListingEntry,
     WorkflowListing,
+    WorkflowListingEntry,
     step_entries,
     workflow_entries,
+    workflow_entry,
 )
 from dmw.content.services.process.project_libraries import searched_modules
+from dmw.content.services.process.run_versions import definition_reader
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from pydantic import JsonValue
+
+    from dmw.content.process.declarations.fitting import AvailableKind, WantedOutput
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import ProjectLibraryService
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class CompatibleProcesses:
+    version: CollectionVersionRef
+    steps: tuple[StepListingEntry, ...]
+    workflows: tuple[WorkflowListingEntry, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class PrepareIntent:
+    """What a start, an import or an authoring entry point has at hand (D7)."""
+
+    version: CollectionVersionRef
+    available: tuple[AvailableKind, ...]
+    """What it starts from: a document, a segment of a type, a corpus, a value."""
+    wanted_output: WantedOutput | None
+    """What it wants made: a corpus import, an item of a kind; `None`: anything."""
+    workflow: VersionRef | None
+    """The Workflow picked first; `None` prepares every eligible one."""
+    values: Mapping[str, JsonValue]
+    """This run's values, by exposed input name."""
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedWorkflow:
+    entry: WorkflowListingEntry
+    readiness: Readiness
+    form_schema: dict[str, JsonValue]
+
+
+@dataclass(frozen=True, slots=True)
+class Preparation:
+    version: CollectionVersionRef
+    workflows: tuple[PreparedWorkflow, ...]
 
 
 @final
@@ -66,6 +130,70 @@ class ProcessContractService:
 
         return await in_worker_thread(read_listing)
 
+    async def compatible_processes(
+        self,
+        version: CollectionVersionRef,
+        available: tuple[AvailableKind, ...],
+        wanted_output: WantedOutput | None,
+    ) -> CompatibleProcesses:
+        """The steps whose required inputs the kinds at hand fill and the Workflows that
+        can start from them, each giving the wanted output if one is named."""
+        steps = await self.list_steps(version, text_filter=None)
+        workflows = await self.list_workflows(version, text_filter=None)
+        return CompatibleProcesses(
+            version=version,
+            steps=tuple(
+                entry
+                for entry in steps.steps
+                if step_fits(
+                    entry.declarations.inputs, entry.declarations.outputs, available, wanted_output
+                )
+            ),
+            workflows=tuple(
+                entry for entry in workflows.workflows if _eligible(entry, available, wanted_output)
+            ),
+        )
+
+    async def prepare(self, intent: PrepareIntent) -> Preparation:
+        """The eligible Workflows, or the one the intent names, ready to start or with
+        the reasons they are not."""
+        if intent.workflow is None:
+            compatible = await self.compatible_processes(
+                intent.version, intent.available, intent.wanted_output
+            )
+            entries = compatible.workflows
+        else:
+            entries = (await self._workflow_entry(intent.version, intent.workflow),)
+        return Preparation(
+            version=intent.version,
+            workflows=tuple(_prepared(entry, intent) for entry in entries),
+        )
+
+    async def _workflow_entry(
+        self, version: CollectionVersionRef, reference: VersionRef
+    ) -> WorkflowListingEntry:
+        """A Workflow version as the project reads it at `version`: one it lists, or one
+        its pins reach, such as a Thread's bound version."""
+        listing = await self.list_workflows(version, text_filter=None)
+        listed = next((entry for entry in listing.workflows if entry.reference == reference), None)
+        if listed is not None:
+            return listed
+
+        def read_entry() -> WorkflowListingEntry:
+            searched = searched_modules(self._context, version)
+            workflow = definition_reader(searched, self._context.item_files)(reference)
+            if not isinstance(workflow, WorkflowContent):
+                raise DmwError(
+                    ErrorCode.RESOURCE_NOT_FOUND,
+                    "No Workflow version this project can use matches this reference.",
+                    details={"resource_kind": "workflow", "reference": str(reference)},
+                )
+            return workflow_entry(
+                self._context, searched, reference, workflow, library=None, runs_in_project=True
+            )
+
+        return await in_worker_thread(read_entry)
+
     async def _scope(self, version: CollectionVersionRef) -> ListingScope:
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
         libraries = await self._libraries.library_versions(version)
@@ -84,3 +212,29 @@ class ProcessContractService:
 
 def _needle(text_filter: str | None) -> str:
     return text_filter.casefold().strip() if text_filter else ""
+
+
+def _eligible(
+    entry: WorkflowListingEntry,
+    available: tuple[AvailableKind, ...],
+    wanted_output: WantedOutput | None,
+) -> bool:
+    declarations = entry.declarations
+    return declarations.resolved and workflow_eligible(
+        declarations.inputs, declarations.outputs, available, wanted_output
+    )
+
+
+def _prepared(entry: WorkflowListingEntry, intent: PrepareIntent) -> PreparedWorkflow:
+    step_defaults: dict[str, JsonValue] = {
+        f"{key}{DESTINATION_SEPARATOR}{declaration.name}": declaration.default
+        for key, declarations in entry.step_declarations.items()
+        for declaration in declarations.inputs
+        if declaration.default is not None
+    }
+    prepared = readiness(entry.declarations.inputs, intent.available, intent.values, step_defaults)
+    if not entry.declarations.resolved:
+        prepared = Readiness(inputs=prepared.inputs, reasons=(unresolved(), *prepared.reasons))
+    return PreparedWorkflow(
+        entry=entry, readiness=prepared, form_schema=form_schema(prepared.inputs)
+    )
