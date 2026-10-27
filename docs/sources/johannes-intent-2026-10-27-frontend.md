@@ -881,3 +881,9 @@ On the More menu:
 > - Go offline, Agent answers every message and Close. Why would i have those?
 >
 > Also is the status stuff for threads in the workflow vocabulary?
+
+## Fix the Port in the vocabulary; sources of truth referenced, not hardcoded (V1 to V5)
+
+On "So the corrected answer to question 1 is the opposite of my recommendation: every input and output definition is a formal parameter (bioschemas:FormalParameter, under P-Plan's Variable), and the filling stays separate. Where the name "Port" comes from: … For historians, "input" and "output" are clearest.":
+
+> Can you fix that in the udnerlying vocab and make sure the rest of the code still works, i would like that we have not too much split brain and the sources of truth themselves are used more as references rather than hardcoded all over the DMWs codebase

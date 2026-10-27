@@ -1874,3 +1874,38 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
   - **Interpretation:** "consequent" means any item kind that can be an input may carry a project
     subclass, not only artifacts, as P-18 allows for Workflows and steps.
 
+## Vocabulary rework, `dmw-process` (V1 to V6), 27 and 28 Oct
+
+His words: [sources/johannes-intent-2026-10-27-frontend.md](sources/johannes-intent-2026-10-27-frontend.md), sections "The vocabulary rework: review the whole file against the
+standards" to "Fix the Port in the vocabulary". Research: `docs/research/literature/dmw-process-vocabulary-mapping-2026-10-27.md`
+and the R7/R8/R9 syntheses beside it.
+
+- **V1 · Port becomes Parameter (decided, 28 Oct).** Every input and output definition of a step or
+  Workflow is a formal parameter: rename `dmwp:Port` to `dmwp:Parameter`, label "input or output",
+  under `p-plan:Variable` and `bioschemas:FormalParameter` (the term resolved through the pinned
+  RO-Crate 1.3 context, replacing the non-existent `schema:FormalParameter`). How a parameter is
+  filled (a `Binding`, or a link from an earlier step's output) stays separate and is not a
+  parameter. The companion's first recommendation (only declared Workflow inputs) was wrong: a step's
+  `{guideline}` slot is an input definition whatever fills it.
+- **V2 · Data, types and values (agreed, 27 Oct).** Keep apart: what kind of thing (an entity class,
+  open and ontology-defined per ADR-0032's revision); how a value is written (plain text, numbers and
+  yes/no as XML Schema datatypes, not own classes); one or several (on the parameter); running once
+  per value (the run's business). The duplicate short-name field (`valueKind`) goes.
+- **V3 · Role (agreed, 28 Oct).** Keep `dmwp:Role` under `prov:Role`, label "project data role":
+  the role in which a step execution uses a project item, recorded as a PROV qualified usage. Not a
+  permission such as curator; no link to DUL's Role.
+- **V4 · Labels (agreed, 28 Oct).** `Step` "step definition", `StepUse` "workflow step" (decided
+  27 Oct, IRI kept), `runs` "uses step definition", `ModelRoute` "model execution route". Open: also
+  renaming `runs` to `usesStep` (recommended; asked on 28 Oct).
+- **V5 · Sources of truth referenced, not hardcoded (decided, 28 Oct).** The vocabulary file is the
+  single source; code refers to it instead of repeating it. Found: the server loads the file once
+  and checks every term name (`DMWP.term`, `content/process/graph/vocabulary.py`), but the graph
+  writer repeats the external superclasses beside the local class
+  (`item_triples.py:226`, `:283`, `item_classes.py:62`, `declaration_triples.py:102`), so the
+  alignment lives in the file and in Python; the web app keeps its own copy of the namespace
+  (`frontend/src/api/content/workflowsApi.ts:144`).
+- **V6 · Runs are exported with standards (explained, 28 Oct; his confirmation of the picture
+  pending).** A Thread is one overall activity following a plan (`prov:hadPlan`), made of many
+  activities: step executions (`p-plan:correspondsToStep`), attempts, agent turns, tool calls,
+  answers, each part of the Thread (wfprov or ProvONE). Status in an export: schema.org action status.
+
