@@ -14,6 +14,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.project import fitted_name
+from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import ThreadEntryRef
@@ -143,6 +144,7 @@ class ChunkProposals:
                 actor=batch.created_by,
                 origin=ChangeSetOrigin(thread_entries=origin),
                 client_key=proposal_key("annotation-chunk", f"{batch.batch_id}#{chunk.number}"),
+                admit_pins=NO_LIBRARY_PINS,
             )
         except DmwError as error:
             problem = StoredProblem(code=error.code.identifier, detail=error.message, step_key=None)

@@ -45,7 +45,7 @@ from tests.content.mongo_support import (
 )
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
-from tests.support import at, each, unused_local_port
+from tests.support import admit_any_pins, at, each, unused_local_port
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -454,6 +454,7 @@ def test_model_term_changed_since_publication_records_bs_refusal(world: CaptureW
                 ),
             ),
             actor=UserId.parse(world.historians[1].user_id),
+            admit_pins=admit_any_pins,
         )
         await content.change_sets.merge_change_set(
             change.record.change_set_id,

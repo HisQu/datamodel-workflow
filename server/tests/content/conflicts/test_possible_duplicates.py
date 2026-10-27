@@ -16,6 +16,7 @@ from dmw.content.public.reviews import ConflictLevel, FindingKind
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.content.process.test_process_item_formats import TOOL_FILE
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -80,6 +81,7 @@ async def test_actual_digests_prompts_tools_and_stored_review_findings(
         title="Reusable library",
         actor=actor,
         edits=[CreateItem(prompt), CreateItem(tool)],
+        admit_pins=admit_any_pins,
     )
     await content.change_sets.merge_change_set(
         base.record.change_set_id, reviewed_head=base.diff.head, actor=actor, reason="Library."
@@ -98,6 +100,7 @@ async def test_actual_digests_prompts_tools_and_stored_review_findings(
             ),
             CreateItem(PromptContent(kind="prompt", name="Export graph", text="Export triples.")),
         ],
+        admit_pins=admit_any_pins,
     )
     run = await content_records.conflict_checks.latest_for(
         view.record.change_set_id, view.diff.head

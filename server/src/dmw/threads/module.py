@@ -78,6 +78,7 @@ if TYPE_CHECKING:
     from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
     from dmw.threads.ports import (
         ConnectorIdentity,
+        LibraryPinPermission,
         MemoryCleanupPermission,
         ParticipantDirectory,
         SessionTokens,
@@ -168,6 +169,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     now: Callable[[], datetime],
     server_version: str,
     memory_cleanup_permission: MemoryCleanupPermission | None = None,
+    library_pin_permission: LibraryPinPermission | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
     hub_settings = settings.connector_hub
@@ -237,7 +239,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         log=log,
         content=content,
         results=results,
-        proposals=ToolProposals(content, tool_uploads),
+        proposals=ToolProposals(content, tool_uploads, library_pin_permission),
         uploads=tool_uploads,
         upload_tokens=upload_tokens,
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,

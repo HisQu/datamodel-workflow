@@ -29,7 +29,6 @@ from dmw.content import ContentModule
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.project import ItemLocation
 from dmw.content.public.services import PinAdmission
-from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
@@ -87,25 +86,17 @@ class ContentCaller:
 
     async def require_readable_item(self, reference: VersionRef) -> None:
         """Return if the caller may read this item version: they read its project, or a
-        project whose `main` pins it as part of a library version, directly or through
-        another library (JD-2: what is pinned into a project is visible to its members).
-        Otherwise `PERMISSION_DENIED`, as for its project."""
-        project_content = self.content.project_content
-        record = await project_content.collection_of_item(reference.item_id)
+        project that may name it, through a library version its `main` pins (JD-2: what is
+        pinned into a project is visible to its members). Otherwise `PERMISSION_DENIED`, as
+        for its project."""
+        record = await self.content.project_content.collection_of_item(reference.item_id)
         resource = ProjectResource(record.project_id)
         if await self.accounts.access.can(self.principal, Action.READ_PROJECT, resource):
             return
-        try:
-            kind = (await project_content.open_item(reference)).kind
-        except DmwError as error:
-            # Refused below like any other: whether the version exists is not disclosed.
-            if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
-                raise
-        else:
-            libraries = self.content.project_libraries
-            for project in await self.accounts.projects.list_visible(self.principal):
-                if await libraries.pins_item(project.id, reference, kind):
-                    return
+        libraries = self.content.project_libraries
+        for project in await self.accounts.projects.list_visible(self.principal):
+            if await libraries.may_reference(project.id, reference):
+                return
         await self.accounts.access.require(self.principal, Action.READ_PROJECT, resource)
 
     def pin_admission(self, project_id: ProjectId) -> PinAdmission:

@@ -30,7 +30,7 @@ from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
 from tests.content.process.test_project_libraries import bindings_artifact, fictional_library
-from tests.support import FakePins, at
+from tests.support import FakePins, admit_any_pins, at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 
@@ -239,6 +239,7 @@ async def test_only_a_change_set_this_thread_opened_is_resubmitted(world: World)
             CreateItem(OntologyModuleContent(kind="ontology_module", name="Ours", turtle=PLACES))
         ],
         actor=world.host,
+        admit_pins=admit_any_pins,
     )
     change_set_id = str(elsewhere.record.change_set_id)
 

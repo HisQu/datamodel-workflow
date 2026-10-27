@@ -5,7 +5,7 @@ from dmw.content.services.change_sets.collection_versions import (
     CollectionVersionService,
     ItemChange,
 )
-from dmw.content.services.change_sets.edit_planning import PinAdmission
+from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS, PinAdmission
 from dmw.content.services.change_sets.instance_data import (
     CheckedInstanceData,
     InstanceDataService,
@@ -84,6 +84,7 @@ from dmw.content.services.reviews.review_presence import PresenceView
 from dmw.content.services.reviews.reviews import CoverageOf, ReviewService
 
 __all__ = [
+    "NO_LIBRARY_PINS",
     "BoundVocabularies",
     "BoundVocabularySummary",
     "CandidateListing",

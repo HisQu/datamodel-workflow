@@ -14,6 +14,7 @@ from dmw.content.public.process import (
     WorkflowContent,
 )
 from dmw.content.public.project import CreateItem, ProjectItemKind
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -266,6 +267,7 @@ async def propose_annotation_workflow(
         title="Add the annotation Workflow",
         edits=[CreateItem(ANNOTATION_PROMPT), CreateItem(PROPOSAL_PROMPT), CreateItem(LABELS)],
         actor=actor,
+        admit_pins=admit_any_pins,
     )
     label_list_item = new_reference(view, ProjectItemKind.LABEL_LIST, LABELS.name).split("@")[0]
     view = await service.commit_item_edits(
@@ -284,6 +286,7 @@ async def propose_annotation_workflow(
             ),
         ],
         actor=actor,
+        admit_pins=admit_any_pins,
     )
     return await service.commit_item_edits(
         view.record.change_set_id,
@@ -298,4 +301,5 @@ async def propose_annotation_workflow(
             )
         ],
         actor=actor,
+        admit_pins=admit_any_pins,
     )

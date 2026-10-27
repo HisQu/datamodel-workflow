@@ -13,6 +13,7 @@ from dmw.kernel.checks import InferenceMode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -60,6 +61,7 @@ async def _model(content_module: ContentModule) -> CollectionVersionRef:
             ),
         ],
         actor=UserId.generate(),
+        admit_pins=admit_any_pins,
     )
     return CollectionVersionRef(collection_id=view.record.collection_id, commit=view.diff.head)
 

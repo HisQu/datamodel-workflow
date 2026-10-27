@@ -10,8 +10,8 @@ role changes only through a reviewed change set of the project.
 - `searched_modules(context, version)`: where references made at a content version
   resolve, for runs and definition checks alike: the version, then that closure.
 - `resolve_role(version, role)`: the item a role names, as a floating selector would.
-- `may_read(project_id, collection_id)`: whether a project's references may name items of
-  a collection: its own, or a library its `main` pins (security review M-3, extended).
+- `may_reference(project_id, reference)`: whether a project's references may name an exact
+  version: its own, or what the library versions its `main` pins hold (M-3, JD-2).
 """
 
 from __future__ import annotations
@@ -33,17 +33,22 @@ from dmw.content.process.bindings import (
 )
 from dmw.content.project.bindings_edits import bindings_changes
 from dmw.content.project.item_kinds import ITEM_KIND_LAYOUTS, ProjectItemKind, item_paths
+from dmw.content.project.project_repository import read_item_version
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.process_repository import is_reviewed
+from dmw.content.services.process.process_repository import (
+    MAXIMUM_REVIEWED_HISTORY,
+    is_reviewed,
+)
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, SegmentRef, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Sequence
 
     from pydantic import JsonValue
 
+    from dmw.content.domain.collections import CollectionRecord
     from dmw.content.project.edit_operations import ItemEdit
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
@@ -338,43 +343,52 @@ class ProjectLibraryService:
         own = await self._own_content(project_id)
         return () if own is None else await self.library_versions(own)
 
-    async def pins_item(
-        self, project_id: ProjectId, reference: VersionRef, kind: ProjectItemKind
+    async def may_reference(
+        self, project_id: ProjectId, reference: VersionRef | SegmentRef | CollectionVersionRef
     ) -> bool:
-        """Whether the item version is in a library version the project's `main` pins,
-        directly or through a library: in its tree or the first-parent history before it,
-        merged there by the library's curators (P-5). What is pinned into a project is
-        visible to its members (JD-2); a library's drafts and later versions are not."""
-        await self._context.records.ensure_ready()
-        collection_id = await self._context.records.item_locations.collection_of(reference.item_id)
-        pinned = next(
-            (
-                library.version
-                for library in await self.latest_library_versions(project_id)
-                if library.version.collection_id == collection_id
-            ),
-            None,
-        )
-        if pinned is None:
-            return False
-        store = self._context.open_store(pinned.collection_id)
-        return await in_worker_thread(lambda: is_reviewed(store, pinned.commit, kind, reference))
-
-    async def may_read(self, project_id: ProjectId, collection_id: CollectionId) -> bool:
-        """Whether the project's references may name items of this collection: one of its
-        own, or the content of a library its `main` depends on (M-3, PG-5)."""
-        await self._context.records.ensure_ready()
-        record = await self._context.records.collections.find(collection_id)
+        """Whether the project's references may name this exact version (security review
+        M-3, JD-2): anything of its own collections, or what a library version its `main`
+        pins holds, directly or through a library. Of a library that is an item version in
+        the pinned commit's tree or the first-parent history before it, merged there by
+        the library's curators (P-5's `is_reviewed`), or a commit on that history. The
+        library's drafts and its versions after the pin are not the project's."""
+        record = await self._collection_of(reference)
         if record is None:
             return False
         if record.project_id == project_id:
             return True
-        if record.kind is not CollectionKind.PROJECT_CONTENT:
+        if record.kind is not CollectionKind.PROJECT_CONTENT or isinstance(reference, SegmentRef):
             return False
-        return any(
-            library.version.collection_id == collection_id
-            for library in await self.latest_library_versions(project_id)
+        pinned = next(
+            (
+                library.version
+                for library in await self.latest_library_versions(project_id)
+                if library.version.collection_id == record.collection_id
+            ),
+            None,
         )
+        return pinned is not None and await in_worker_thread(
+            lambda: _pinned_version_holds(self._context, pinned, reference)
+        )
+
+    async def _collection_of(
+        self, reference: VersionRef | SegmentRef | CollectionVersionRef
+    ) -> CollectionRecord | None:
+        await self._context.records.ensure_ready()
+        match reference:
+            case CollectionVersionRef():
+                collection_id: CollectionId | None = reference.collection_id
+            case SegmentRef():
+                collection_id = await self._context.records.item_locations.collection_of(
+                    reference.document.item_id
+                )
+            case VersionRef():
+                collection_id = await self._context.records.item_locations.collection_of(
+                    reference.item_id
+                )
+        if collection_id is None:
+            return None
+        return await self._context.records.collections.find(collection_id)
 
     async def require_valid_pins(
         self, collection_id: CollectionId, edits: Sequence[ItemEdit]
@@ -432,3 +446,18 @@ class ProjectLibraryService:
             )
         )
         return None if head is None else CollectionVersionRef(collection_id, head)
+
+
+def _pinned_version_holds(
+    context: ContentContext,
+    pinned: CollectionVersionRef,
+    reference: VersionRef | CollectionVersionRef,
+) -> bool:
+    """Whether the pinned library version holds the reference: a commit on its first-parent
+    history, or an item version in its tree or that history (P-5's `is_reviewed`)."""
+    store = context.open_store(pinned.collection_id)
+    if isinstance(reference, CollectionVersionRef):
+        history = store.first_parent_history(pinned.commit, MAXIMUM_REVIEWED_HISTORY)
+        return any(commit.commit == reference.commit for commit in history)
+    item = read_item_version(store, reference, context.item_files)
+    return item is not None and is_reviewed(store, pinned.commit, item.kind, reference)

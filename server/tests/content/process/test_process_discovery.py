@@ -13,6 +13,7 @@ from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.content.fictional_definitions import new_reference, propose_annotation_workflow
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -93,6 +94,7 @@ async def test_search_and_usages_share_a_versioned_index(content_module: Content
             )
         ],
         actor=actor,
+        admit_pins=admit_any_pins,
     )
     newer = CollectionVersionRef(view.record.collection_id, changed.diff.head)
     assert await discovery.index_at(newer) is not first_index
@@ -111,6 +113,7 @@ async def test_search_limits_are_validated(content_module: ContentModule) -> Non
         title="Fictional prompt",
         actor=UserId.generate(),
         edits=[CreateItem(PromptContent(kind="prompt", name="One", text="One"))],
+        admit_pins=admit_any_pins,
     )
     version = CollectionVersionRef(view.record.collection_id, view.diff.head)
     with pytest.raises(DmwError):
@@ -143,6 +146,7 @@ async def test_tool_step_outputs_come_from_the_existing_catalogue(
         title="A reusable check step",
         actor=UserId.generate(),
         edits=[CreateItem(step)],
+        admit_pins=admit_any_pins,
     )
     version = CollectionVersionRef(view.record.collection_id, view.diff.head)
     (hit,) = await content_module.process_discovery.find(version, "check_report")

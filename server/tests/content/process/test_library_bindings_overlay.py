@@ -23,6 +23,7 @@ from tests.content.process.test_project_libraries import (
     merged,
     pinning_project,
 )
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -54,7 +55,11 @@ async def _workflow(content: ContentModule, flow: str) -> WorkflowContent:
 async def _refused(content: ContentModule, project: ProjectId, edits: list[ItemEdit]) -> DmwError:
     with pytest.raises(DmwError) as raised:
         await content.project_change_sets.propose_change_set(
-            project_id=project, title="Fictional change", edits=edits, actor=AUTHOR
+            project_id=project,
+            title="Fictional change",
+            edits=edits,
+            actor=AUTHOR,
+            admit_pins=admit_any_pins,
         )
     assert raised.value.code is ErrorCode.DEFINITION_INVALID
     return raised.value

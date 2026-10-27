@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from dmw.content.project.bindings_edits import pins_written
+from dmw.content.project.bindings_edits import bindings_changes, pins_written
 from dmw.content.project.item_edits import ItemEditContext, plan_item_edits
 from dmw.content.project.project_repository import ontology_module_files
 from dmw.content.services.context import in_worker_thread
@@ -27,7 +27,18 @@ if TYPE_CHECKING:
 
 type PinAdmission = Callable[[frozenset[ProjectId]], Awaitable[None]]
 """Module A's admission of the libraries a commit pins anew or at another version (JD-2):
-returns, or raises `PERMISSION_DENIED`. Module B checks no permissions; the caller gives it."""
+returns, or raises `PERMISSION_DENIED`. Module B checks no permissions; every writer gives
+one, so none writes a pin unadmitted."""
+
+
+async def NO_LIBRARY_PINS(libraries: frozenset[ProjectId]) -> None:  # noqa: N802 - a constant
+    """The admission of a writer whose edits never pin a library (annotations, RDF patches,
+    questions, saved Workflows): refuses any pin they would write."""
+    raise DmwError(
+        ErrorCode.PERMISSION_DENIED,
+        "This kind of change does not pin libraries; propose the bindings as a change set.",
+        details={"libraries": ", ".join(sorted(str(library) for library in libraries))},
+    )
 
 
 async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
@@ -37,13 +48,13 @@ async def plan_project_edits(  # noqa: PLR0913 - one plan and its admission
     at_commit: GitObjectId,
     edits: Sequence[ItemEdit],
     *,
-    admit_pins: PinAdmission | None = None,
+    admit_pins: PinAdmission,
 ) -> PlannedItemEdits:
     """The edits as tree changes on `at_commit`; raises if any edit is invalid, or
     creates an item whose ID another project holds. Pins first: definitions may use them.
     `admit_pins` is asked about the pins the edits write anew compared with `at_commit`,
     the commit they are written on, so a pin kept at its version is not asked again."""
-    if admit_pins is not None:
+    if bindings_changes(edits):
         stored = await libraries.bindings(CollectionVersionRef(collection_id, at_commit))
         written = pins_written(None if stored is None else stored.bindings, edits)
         if written:

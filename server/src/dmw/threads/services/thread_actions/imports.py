@@ -289,11 +289,11 @@ class ThreadImports:
             )
 
     async def _resolves_as_item(self, project_id: ProjectId, reference: VersionRef) -> bool:
-        """An item version of the project's content or of a library it pins (PG-5), or a
-        document version of its corpora."""
+        """An item version of the project's content or of a library version it pins (PG-5,
+        JD-2), or a document version of its corpora."""
         content = self._context.content
         try:
-            collection = await content.project_content.collection_of_item(reference.item_id)
+            await content.project_content.collection_of_item(reference.item_id)
         except DmwError as error:
             if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
                 raise
@@ -301,7 +301,7 @@ class ThreadImports:
             await content.corpora.open_document(reference)
             return corpus.project_id == project_id
         await content.project_content.open_item(reference)
-        return await content.project_libraries.may_read(project_id, collection.collection_id)
+        return await content.project_libraries.may_reference(project_id, reference)
 
     async def _insert(
         self,

@@ -17,6 +17,7 @@ from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from tests.content.process.test_process_item_formats import TOOL_FILE
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -32,6 +33,7 @@ async def _tool_change_set(content: ContentModule) -> tuple[ChangeSetView, ItemL
         title="A fictional tool",
         edits=[CreateItem(parse_tool(TOOL_FILE.encode()).content)],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     tool = next(item for item in view.diff.items if item.kind is ProjectItemKind.TOOL)
     return view, ItemLocation(kind=ProjectItemKind.TOOL, item_id=tool.item_id)
@@ -149,6 +151,7 @@ async def test_skill_review_depends_on_bundled_files(
         title="Fictional skill",
         edits=[CreateItem(artifact, item_id=artifact_id), CreateItem(skill)],
         actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     item = next(item for item in view.diff.items if item.kind is ProjectItemKind.SKILL)
     location = ItemLocation(kind=item.kind, item_id=item.item_id)

@@ -60,6 +60,12 @@ class FakePins:
             raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not pin this library here.")
 
 
+async def admit_any_pins(libraries: frozenset[ProjectId]) -> None:
+    """The pin admission of test setup, which writes fictional content as a trusted seed
+    does: every pin is admitted. Tests of the rule itself use module A's or `FakePins`."""
+    del libraries
+
+
 class JsonLogCapture:
     """The JSON lines DMW would write, formatted when emitted (as in production)."""
 

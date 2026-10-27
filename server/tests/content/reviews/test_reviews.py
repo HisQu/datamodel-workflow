@@ -20,6 +20,7 @@ from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from tests.content.conflicts.test_conflict_check import CORE, MONK_QUERY, _core, _merged_base
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -58,6 +59,7 @@ async def _renaming_change_set(
             ),
         ],
         actor=PROPOSER,
+        admit_pins=admit_any_pins,
     )
     return (
         view,
@@ -186,6 +188,7 @@ async def test_a_new_commit_makes_earlier_approvals_outdated(
             )
         ],
         actor=PROPOSER,
+        admit_pins=admit_any_pins,
     )
     review = await reviews.review_view(change_set, caller_covered=frozenset())
 
@@ -224,6 +227,7 @@ async def test_a_logically_inconsistent_model_is_never_merged_even_with_an_ackno
         title="A monk who is a monastery",
         edits=[ReplaceItem(item_id=core, content=inconsistent)],
         actor=PROPOSER,
+        admit_pins=admit_any_pins,
     )
     module = ItemLocation(kind=ProjectItemKind.ONTOLOGY_MODULE, item_id=core)
     reviewed = await reviews.review_view(view.record.change_set_id, caller_covered=frozenset())
@@ -286,6 +290,7 @@ async def test_a_commit_after_the_head_check_is_never_scrapped_or_sent_back(
             ],
             actor=PROPOSER,
             run_checks=False,
+            admit_pins=admit_any_pins,
         )
         newer_heads.append(newer.diff.head)
         return await original(self, *args, **kwargs)

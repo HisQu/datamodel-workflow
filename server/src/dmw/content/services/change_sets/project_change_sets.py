@@ -113,7 +113,7 @@ class ProjectChangeSetService:
         description: str = "",
         origin: ChangeSetOrigin | None = None,
         client_key: str | None = None,
-        admit_pins: PinAdmission | None = None,
+        admit_pins: PinAdmission,
     ) -> ChangeSetView:
         """Open a change set on the latest model version with `edits`, and check it.
 
@@ -164,7 +164,7 @@ class ProjectChangeSetService:
         record: ChangeSetRecord,
         edits: Sequence[ItemEdit],
         actor: UserId,
-        admit_pins: PinAdmission | None,
+        admit_pins: PinAdmission,
     ) -> ChangeSetView:
         view = await self.change_set_view(record.change_set_id)
         if view.record.proposal_ready:
@@ -198,7 +198,7 @@ class ProjectChangeSetService:
         actor: UserId,
         run_checks: bool = True,
         client_key: str | None = None,
-        admit_pins: PinAdmission | None = None,
+        admit_pins: PinAdmission,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
         nothing make no commit and no new check run. Without `run_checks` the caller runs
@@ -432,7 +432,7 @@ class ProjectChangeSetService:
         collection_id: CollectionId,
         at_commit: GitObjectId,
         edits: Sequence[ItemEdit],
-        admit_pins: PinAdmission | None = None,
+        admit_pins: PinAdmission,
     ) -> PlannedItemEdits:
         return await plan_project_edits(
             self._context, self._libraries, collection_id, at_commit, edits, admit_pins=admit_pins
