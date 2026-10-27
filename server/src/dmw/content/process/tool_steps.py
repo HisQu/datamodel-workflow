@@ -31,6 +31,7 @@ from pydantic import (
 )
 
 from dmw.content.corpus.import_input import ImportMode
+from dmw.content.process.declarations.model import DeclaredInputs, DeclaredOutputs
 from dmw.content.process.definition_values import (
     DefinitionModel,
     DefinitionText,
@@ -166,6 +167,10 @@ class ToolStepDefinition(DefinitionModel):
     """`None` is active (process-governance.md PG-6)."""
     types: ProjectTypes = None
     """Classes of the project's vocabulary this step is (processes.md P-18)."""
+    declared_inputs: DeclaredInputs = None
+    """What the step takes (ADR-0032 D2); `None` derives it on read."""
+    declared_outputs: DeclaredOutputs = None
+    """What the step gives (ADR-0032 D2); `None` derives it on read."""
 
     @model_validator(mode="after")
     def _inputs_read_declared_slots(self) -> Self:

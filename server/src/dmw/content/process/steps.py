@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import Field, JsonValue, StringConstraints, model_validator
 
+from dmw.content.process.declarations.model import DeclaredInputs, DeclaredOutputs
 from dmw.content.process.definition_values import (
     DefinitionModel,
     DefinitionText,
@@ -183,6 +184,10 @@ class AgentStepDefinition(DefinitionModel):
     """`None` is active (process-governance.md PG-6)."""
     types: ProjectTypes = None
     """Classes of the project's vocabulary this step is (processes.md P-18)."""
+    declared_inputs: DeclaredInputs = None
+    """What the step takes (ADR-0032 D2); `None` derives it on read."""
+    declared_outputs: DeclaredOutputs = None
+    """What the step gives (ADR-0032 D2); `None` derives it on read."""
 
     @model_validator(mode="after")
     def _sources_outputs_and_capabilities_agree(self) -> Self:
@@ -299,6 +304,10 @@ class HumanStepDefinition(DefinitionModel):
     """`None` is active (process-governance.md PG-6)."""
     types: ProjectTypes = None
     """Classes of the project's vocabulary this step is (processes.md P-18)."""
+    declared_inputs: DeclaredInputs = None
+    """What the step takes (ADR-0032 D2); `None` derives it on read."""
+    declared_outputs: DeclaredOutputs = None
+    """What the step gives (ADR-0032 D2); `None` derives it on read."""
 
     @model_validator(mode="after")
     def _reviewed_input_is_declared(self) -> Self:

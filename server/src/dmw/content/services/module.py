@@ -32,6 +32,7 @@ from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetServic
 from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportService
 from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
+from dmw.content.services.process.process_contracts import ProcessContractService
 from dmw.content.services.process.process_discovery import ProcessDiscoveryService
 from dmw.content.services.process.process_graphs import ProcessGraphService
 from dmw.content.services.process.process_items import ProcessItemService
@@ -88,6 +89,8 @@ class ContentModule:
     project_content: ProjectContentService
     project_change_sets: ProjectChangeSetService
     process_items: ProcessItemService
+    process_contracts: ProcessContractService
+    """What steps and Workflows take and give, and which fit (ADR-0032 D7)."""
     process_discovery: ProcessDiscoveryService
     process_graphs: ProcessGraphService
     process_lifecycles: ProcessLifecycleService
@@ -298,6 +301,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         project_content=project_content,
         project_change_sets=project_change_sets,
         process_items=process_items,
+        process_contracts=ProcessContractService(context, project_libraries),
         process_discovery=ProcessDiscoveryService(context),
         process_graphs=ProcessGraphService(context),
         process_lifecycles=ProcessLifecycleService(context, project_content, process_items),
