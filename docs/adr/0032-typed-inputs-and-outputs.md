@@ -1,7 +1,6 @@
 # ADR-0032: Steps and Workflows declare typed inputs and outputs in the process vocabulary
 
-- Status: Proposed (drafted 2026-10-27, night, for Johannes's acceptance in the morning).
-  Built provisionally tonight as far as the MVP rows need ([plan](../plans/frontend-f19-f40.md)).
+- Status: Proposed, to be revised (Johannes, 2026-10-27, morning): the fixed set of kinds is too strict. Data types are open and defined in DMW's own ontology and vocabulary; anything a step produces or takes can be a type, with single or multiple cardinality; Workflows and steps are items, so data types too; [his words](../sources/johannes-intent-2026-10-26.md#accepting-the-adrs-the-safety-questions-memories-and-libgit2-27-oct-morning).
 - Date: 2026-10-27
 - Decider: Johannes
 - Requirements: FR-WF-1, FR-WF-2, FR-WF-5, FR-WF-6, FR-THREAD-5 ([requirements](../requirements.md)).

@@ -28,12 +28,12 @@ three panes are [curation-ui.md CU-1](curation-ui.md#cu-1--one-page-three-panes-
   and `]` toggle them, beside the other review keys (CU-8). The focus pane takes the room.
 - No other page has a side column today. The Thread page's "beside" pane (`?beside=`) is a
   resizable split of its own and stays as it is. *Superseded by
-  [WA-10](#wa-10--the-workspace-owner-places-every-page) (proposed, F34): the beside pane goes,
+  [WA-10](#wa-10--the-workspace-owner-places-every-page) (accepted 2026-10-27, F34): the beside pane goes,
   and the split view does its job.*
 
 ## WA-2 · Split view: a second page beside the first
 
-*Superseded by [WA-10](#wa-10--the-workspace-owner-places-every-page) (proposed 2026-10-27, F34):
+*Superseded by [WA-10](#wa-10--the-workspace-owner-places-every-page) (accepted 2026-10-27, F34):
 one owner, one top bar, and no second section bar in the side pane.*
 
 ```
@@ -257,7 +257,7 @@ Status: decided by Johannes on 26 Oct (F10's split)
 
 ## WA-9 · One Importieren button on Dokumente (F4)
 
-*Its dialog is superseded by [WA-12](#wa-12--import-runs-as-a-prepared-thread) (proposed
+*Its dialog is superseded by [WA-12](#wa-12--import-runs-as-a-prepared-thread) (accepted
 2026-10-27, F34): import runs as a prepared Thread.*
 
 Decided by Johannes on 26 Oct 2026 ([F4](../decisions-frontend.md#f4--the-setup-card-on-quellen-import-local-or-cloud-workspace-elsewhere),
@@ -289,9 +289,9 @@ The server side is [content.md D-18](content.md#d-18--one-way-in-for-documents-t
 - **Field help** is WA-6's: `HelpArticleLink` names the `localImport` article, written in
   the guide's `import.html#folder-layout`, and shows it with the shared `FieldHelpLink`.
 
-## Proposed (F34): one workspace owner, WA-10 to WA-13
+## Accepted (F34): one workspace owner, WA-10 to WA-13
 
-Status: proposed 2026-10-27, night. Johannes accepted the contract in his words (F34): "Yes we
+Status: accepted by Johannes, 2026-10-27, morning ("Yes and the redundant navigations are removed so we can use that top navigation and the new/edit workflows"); proposed 2026-10-27, night. Johannes accepted the contract in his words (F34): "Yes we
 have that common fucntionality, its easier to maintain and overall more robust"; and "nothing
 starts in a modal it all starts in the thread view"
 ([his words](../sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40),

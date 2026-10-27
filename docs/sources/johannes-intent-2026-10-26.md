@@ -611,3 +611,43 @@ texts):
 > proxy that recursively
 > A memory is what exactly now, what is our implementation that then gives us a good idea how to answer here
 > Elaborate on the libgit2 bug as well
+
+## Accepting the ADRs, the safety questions, memories and libgit2 (27 Oct, morning)
+
+> > ADR-0031
+>
+> accepted
+>
+> > 0032
+>
+> Fixed set of kinds is a bit strict, i would argue that we can define new datatypes and anything that is a product
+> can be a type or anything that can be an input can be a type and types can be singles or multiples of cardinality, i
+> would like this encoded in the DMWs own ontology and vocabulary
+> Workflows or steps are also types of items they are data too and be defined in the ontology
+> Does that make sense? We need to be consequent on that
+>
+> > 0033
+>
+> Yes please
+>
+> > 0034
+>
+> Yes
+>
+> > WA10 to WA13
+>
+> Yes and the redundant navigations are removed so we can use that top navigation and the new/edit workflows
+>
+> > Safetyquestions
+>
+> Yes please do those and make it right :)
+>
+> > Memories
+>
+> Yes its own small thread and we can give permissions for it in user settings and memory edits are possible through
+> accessing them from the respective thread or workflow views
+>
+> > Libgit2
+>
+> Yes go ahead fix those places and raise an issue mark it not with coauthorship but raised with AI, if it not already
+> exists

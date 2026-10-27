@@ -1,7 +1,6 @@
 # ADR-0031: Work happens in Threads: direct edits, reviews, memories and new items run as Workflows
 
-- Status: Proposed (drafted 2026-10-27, night, for Johannes's acceptance in the morning).
-  Parts are built provisionally tonight, as far as the MVP rows need ([plan](../plans/frontend-f19-f40.md)).
+- Status: Accepted by Johannes, 2026-10-27, morning ("accepted"); [his words](../sources/johannes-intent-2026-10-26.md#accepting-the-adrs-the-safety-questions-memories-and-libgit2-27-oct-morning). Memories (D5) refined: each memory is kept in its own small Thread, permissions are set in user settings, and memories are edited from the Thread or Workflow view that uses them.
 - Date: 2026-10-27
 - Decider: Johannes
 - Requirements: FR-WF-4, FR-WF-5, FR-THREAD-1, FR-VERSION-3, FR-UI-2 ([requirements](../requirements.md)).

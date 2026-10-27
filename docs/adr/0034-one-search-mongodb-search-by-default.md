@@ -1,8 +1,6 @@
 # ADR-0034: One corpus search: MongoDB Search by default, SQLite FTS5 as light mode
 
-- Status: Proposed (drafted 2026-10-27, night, by the P6 builder). Johannes decided the
-  engine himself (F31); this record states it for his acceptance of the wording.
-  Built tonight as far as the MVP rows need ([plan](../plans/frontend-f19-f40.md), P6).
+- Status: Accepted by Johannes, 2026-10-27, morning ("Yes"); [his words](../sources/johannes-intent-2026-10-26.md#accepting-the-adrs-the-safety-questions-memories-and-libgit2-27-oct-morning).
 - Date: 2026-10-27
 - Decider: Johannes
 - Requirements: NFR-10 (memory), FR-CORPUS-4 ([requirements](../requirements.md)).

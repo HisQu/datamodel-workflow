@@ -1,7 +1,6 @@
 # ADR-0033: Versions people can read: semantic version labels, and update or derive
 
-- Status: Proposed (drafted 2026-10-27, night, for Johannes's acceptance in the morning).
-  Built provisionally tonight as far as the MVP rows need ([plan](../plans/frontend-f19-f40.md)).
+- Status: Accepted by Johannes, 2026-10-27, morning ("Yes please"); [his words](../sources/johannes-intent-2026-10-26.md#accepting-the-adrs-the-safety-questions-memories-and-libgit2-27-oct-morning).
 - Date: 2026-10-27
 - Decider: Johannes
 - Requirements: FR-VERSION-1, FR-VERSION-3, FR-WF-2, FR-WF-7, FR-THREAD-5, FR-CORPUS-3
