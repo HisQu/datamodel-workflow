@@ -633,8 +633,10 @@ active pane carries a clear outline, and in the bar its section is fully highlig
 the other pane's section is lightly highlighted, with a small left or right marker. Clicking
 inside a pane makes it active. No extra "pick a pane" click is needed.
 
-**Added (27 Oct).** The active pane itself stands out more than the other one, not only its
-section in the bar: a stronger outline, and the inactive pane slightly toned down.
+**Added (27 Oct).** In the section bar, the active pane's section stands out clearly more
+than the other pane's; a light highlight or an outline alone is not enough. Proposal: the
+active pane's section is the filled, selected button with an accent line under it; the other
+pane's section only has a thin outline and its left or right marker, no fill.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-active-pane-stands-out-f22)
 
 **Passed on.** No.
