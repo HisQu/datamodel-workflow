@@ -51,7 +51,7 @@ Step 4 is usually one small script, written in a scratch folder, that imports th
 4. Be honest about each risk. Give it a real chance of happening and a real cost if it does. Keep the risks you confirmed. List the ones you checked and cleared separately. Cite a real `file:line`, a search that finds nothing is still an answer, and never make up a caller or an API.
 5. Prove the one fact. Write a script or test in a scratch folder that runs the real code, run it, and paste what happened.
 <!-- DMW adaptation: pstack's `arena` skill is not vendored; parallel reviewers start through the harness's orchestration tool. -->
-6. For a big or wide change, ask more than one model the same question through your harness's orchestration tool, each read-only, and merge the answers. Different models catch different real bugs.
+6. For a big or wide change, ask more than one model the same question through your harness's orchestration tool, each read-only, and merge the answers. Different models catch different real bugs. This is an investigation, not a review round: it adds no reviewer to the change's own review loop, which keeps its one reviewer.
 
 ## What to hand back
 
