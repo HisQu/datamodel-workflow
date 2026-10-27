@@ -11,7 +11,7 @@ import {
   type JsonObject,
 } from "../http/jsonDecoding";
 import { readStringList } from "./contentDecoders";
-import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
+import { CHECK_STATUSES, ITEM_KINDS, readCheckResults, type CheckResult, type CheckStatus, type ItemKind } from "./reviewDecoders";
 
 /**
  * The project ontology at one model version (FR-MODEL-1, `docs/components/content.md`
@@ -116,7 +116,7 @@ export interface TermDetails {
   readonly usage: readonly TermUsage[];
 }
 
-const ontologyPath = (projectId: string, read: "terms" | "search" | "term"): `/${string}` =>
+const ontologyPath = (projectId: string, read: "terms" | "search" | "term" | "checks"): `/${string}` =>
   `/projects/${encodeURIComponent(projectId)}/content/ontology/${read}`;
 
 /** Every term of the model version; with `moduleId`, of that ontology module only. */
@@ -239,4 +239,33 @@ function readUsage(value: unknown): TermUsage {
     reference: readString(usage, "reference"),
     via: readNullableString(usage, "via"),
   };
+}
+
+/** The model's checks of one model version (FR-MODEL-4): shapes, competency questions and
+ * consistency, as a change set's base is checked. */
+export interface ModelVersionChecks {
+  /** `<collection id>@<commit>`. */
+  readonly version: string;
+  readonly status: CheckStatus;
+  readonly engine: string;
+  readonly results: readonly CheckResult[];
+}
+
+/** The checks of the model version; `commit` `null` checks the latest. The server keeps the
+ * report of the few most recent versions, so a second look does not run them again. */
+export function readModelVersionChecks(projectId: string, commit: string | null, signal?: AbortSignal): Promise<ModelVersionChecks> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(ontologyPath(projectId, "checks"), { version: commit }),
+    signal,
+    decodeResponse: (body) => {
+      const report = readObject(body, "model version checks");
+      return {
+        version: readString(report, "version"),
+        status: readOneOf(report, "status", CHECK_STATUSES),
+        engine: readString(report, "engine"),
+        results: readCheckResults(report["results"]),
+      };
+    },
+  });
 }

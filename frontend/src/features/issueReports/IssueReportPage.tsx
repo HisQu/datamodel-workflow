@@ -4,6 +4,7 @@ import { reportIssue } from "../../api/issueReportsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { ISSUE_REPORT_REFERENCE_PARAMETER } from "../../shared/routing/appPaths";
 import { useSubmission } from "../../shared/state/useSubmission";
+import { useUnsavedDraft } from "../processAuthoring/draft/useUnsavedDraft";
 import { usePaneQuery } from "../../shell/workspace";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
@@ -30,12 +31,17 @@ function IssueReportForm({ reference }: { reference: string | null }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState(() => (reference === null ? "" : t("issueReports.bodyWithReference", { reference })));
   const { state, submit } = useSubmission();
+  // A page, not a modal: leaving it with a half-written report asks first, through the one draft guard.
+  const { markSaved } = useUnsavedDraft({ title, body });
   const pending = state.status === "submitting";
   const sent = state.status === "succeeded";
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    submit(() => reportIssue({ title: title.trim(), body: body.trim() }));
+    submit(async () => {
+      await reportIssue({ title: title.trim(), body: body.trim() });
+      markSaved();
+    });
   };
 
   return (

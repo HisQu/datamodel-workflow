@@ -1,18 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import { notifyReleasesChanged } from "./releaseChanges";
 import ReleaseDialog from "./ReleaseDialog";
 
-/** "Release…" at the top right of the Ontology page (K-12, F2), for members who may
- * propose changes. */
-export default function ReleaseButton() {
+/** "Release…" (K-12, F2): at the top right of the Data model page, and in a project's
+ * settings under Export (F11), for members who may propose changes. */
+export default function ReleaseButton({ projectId, canRelease }: { projectId: string; canRelease: boolean }) {
   const { t } = useTranslation();
-  const projects = useProjects();
   const [open, setOpen] = useState(false);
-  const projectId = projects.selectedProjectId;
-  if (projectId === null || !chosenProjectPermits(projects, "make_release")) return null;
+  if (!canRelease) return null;
   return (
     <>
       <AppButton variant="primary" size="sm" onClick={() => { setOpen(true); }}>

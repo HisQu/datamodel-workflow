@@ -72,6 +72,11 @@
       "title": "Vorgaben",
       "yes": "Ja"
     },
+    "export": {
+      "hint": "Laden Sie herunter, was dieses Projekt veröffentlicht. Veröffentlichungen entstehen hier oder auf der Seite Datenmodell.",
+      "latestRelease": "Neueste Veröffentlichung",
+      "title": "Exportieren"
+    },
     "groups": {
       "add": "Aufnehmen",
       "andMore_one": "und {{count}} weitere Person",
@@ -118,6 +123,10 @@
     "otherKind": "eine andere Art von Element",
     "planned": {
       "notYet": "Noch nicht verfügbar",
+      "wholeProject": {
+        "reason": "Dafür braucht es den Sicherungspunkt des Projekts, den DMW noch nicht anlegen kann. Bis dahin ist die neueste Veröffentlichung der Download.",
+        "title": "Das ganze Projekt herunterladen"
+      },
       "writeBack": {
         "reason": "Dafür muss sich DMW mit externen Git-Hosts verbinden, was es noch nicht kann. Bis dahin aus.",
         "title": "Korrekturen in das ursprüngliche Repository zurückschreiben"

@@ -10,8 +10,8 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { onReleasesChanged } from "./releaseChanges";
 import ResearchSpaceState from "./ResearchSpaceState";
 
-/** The project's releases in the Ontology sidebar (K-12), newest first, with their state in
- * ResearchSpace. */
+/** The project's releases on the Data model page's Releases tab (K-12), newest first, with
+ * their state in ResearchSpace. */
 export default function ReleaseList({ projectId }: { projectId: string }) {
   const { t, i18n } = useTranslation();
   const load = useCallback((signal: AbortSignal) => listReleases(projectId, signal), [projectId]);
@@ -22,10 +22,10 @@ export default function ReleaseList({ projectId }: { projectId: string }) {
     return <LoadStatus state={releases.state} loadingLabel={t("common.loading")} onRetry={releases.reload} compact />;
   }
   if (releases.state.value.length === 0) {
-    return <EmptyState size="small" className="px-4 py-3">{t("data.release.none")}</EmptyState>;
+    return <EmptyState size="small">{t("data.release.none")}</EmptyState>;
   }
   return (
-    <ul className="space-y-1 px-2 py-2">
+    <ul className="space-y-1">
       {releases.state.value.map((release) => (
         <li key={`${release.datasetId}/${String(release.version.number)}`}>
           <NavLink

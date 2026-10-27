@@ -7,11 +7,15 @@ export function useUnsavedDraft(value: unknown, priority = 0) {
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
   const dirty = snapshot !== savedSnapshot;
   const saveHandle = useRef<DraftSaveHandle | null>(null);
-  const connectSaver = useCallback((handle: DraftSaveHandle | null) => { saveHandle.current = handle; }, []);
+  const [saveable, setSaveable] = useState(false);
+  const connectSaver = useCallback((handle: DraftSaveHandle | null) => {
+    saveHandle.current = handle;
+    setSaveable(handle !== null);
+  }, []);
   const id = useId();
   const { register, requestClose } = useContext(DraftGuardContext);
   const save = useCallback(() => saveHandle.current?.save() ?? Promise.resolve(false), []);
-  useEffect(() => register(id, { dirty, save, priority }), [register, id, dirty, save, priority]);
+  useEffect(() => register(id, { dirty, saveable, save, priority }), [register, id, dirty, saveable, save, priority]);
   return {
     dirty,
     connectSaver,

@@ -2308,6 +2308,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/content/ontology/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The model's checks of a model version: shapes, competency questions and consistency, as a change set's base is checked */
+        get: operations["read_model_version_checks_api_projects__project_id__content_ontology_checks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/content/ontology/search": {
         parameters: {
             query?: never;
@@ -5106,6 +5123,30 @@ export interface components {
             /** Results */
             results: components["schemas"]["CheckResult"][];
         };
+        /**
+         * CheckReportBody
+         * @description The model's checks of one model version.
+         */
+        CheckReportBody: {
+            /** Asserted Triple Count */
+            asserted_triple_count: number;
+            /** Engine */
+            engine: string;
+            /** Inferred Triple Count */
+            inferred_triple_count: number | null;
+            /**
+             * Results
+             * @description The model's checks.
+             */
+            results: components["schemas"]["CheckResultBody"][];
+            /** @description fail if any check failed, else cannot_run if any could not run, else pass. */
+            status: components["schemas"]["CheckStatus"];
+            /**
+             * Version
+             * @description The model version checked: <collection id>@<commit>.
+             */
+            version: string;
+        };
         /** CheckResult */
         CheckResult: {
             cannot_run_reason: components["schemas"]["CannotRunReason"] | null;
@@ -5151,7 +5192,10 @@ export interface components {
             /** Summary */
             summary: string;
         };
-        /** CheckRunBody */
+        /**
+         * CheckRunBody
+         * @description A change set head's stored check run; its status covers the process checks too.
+         */
         CheckRunBody: {
             /** Asserted Triple Count */
             asserted_triple_count: number;
@@ -5173,7 +5217,7 @@ export interface components {
              * @description The model's checks.
              */
             results: components["schemas"]["CheckResultBody"][];
-            /** @description fail if any check of the model or the process failed, else cannot_run if any could not run, else pass. */
+            /** @description fail if any check failed, else cannot_run if any could not run, else pass. */
             status: components["schemas"]["CheckStatus"];
             /**
              * Version
@@ -25916,6 +25960,90 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_model_version_checks_api_projects__project_id__content_ontology_checks_get: {
+        parameters: {
+            query?: {
+                /** @description Commit ID of the model version; the latest if none. */
+                version?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckReportBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

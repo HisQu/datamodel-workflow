@@ -1,4 +1,11 @@
 {
+  "checks": {
+    "engine": "Geprüft mit {{engine}}",
+    "intro": "Die Shapes, Kompetenzfragen und Konsistenzprüfungen des ganzen Modells, so ausgeführt wie in einem Review. Eine neue Modellversion wird geprüft, wenn sie hier zum ersten Mal geöffnet wird.",
+    "overall": "Insgesamt: {{status}}",
+    "running": "Die Prüfungen laufen…",
+    "title": "Prüfungen von „{{version}}“"
+  },
   "children": "Untergeordnet",
   "chooseVersion": "Version wählen …",
   "collapseEntity": "{{name}} zuklappen",
@@ -13,7 +20,7 @@
     "annotationProperties": "OWL-Annotationseigenschaften: Hinweise und Bezeichnungen",
     "classes": "OWL-Klassen: Arten von Dingen",
     "dataProperties": "OWL-Dateneigenschaften: Werte von Dingen",
-    "individuals": "OWL-Individuen: Dinge und Beispiele",
+    "individuals": "OWL-Individuen, die das Modell selbst festlegt, etwa feste Werte",
     "objectProperties": "OWL-Objekteigenschaften: Beziehungen zwischen Dingen",
     "relations": "Wie die Klassen zusammenhängen"
   },
@@ -21,7 +28,7 @@
     "annotationProperties": "Annotationen",
     "classes": "Klassen",
     "dataProperties": "Werte",
-    "individuals": "Individuen",
+    "individuals": "Individuen im Modell",
     "objectProperties": "Beziehungen",
     "relations": "Relationsübersicht"
   },
@@ -139,6 +146,13 @@
     "searching": "Suche läuft …"
   },
   "structured": "Strukturiert",
+  "tabs": {
+    "checks": "Prüfungen",
+    "instances": "Instanzen",
+    "label": "Teile des Datenmodells",
+    "model": "Modell",
+    "releases": "Veröffentlichungen"
+  },
   "termKinds": {
     "annotation_property": "Hinweis (Annotation Property)",
     "class": "Klasse",
@@ -147,12 +161,12 @@
     "object_property": "Beziehung (Object Property)"
   },
   "termTurtle": "Turtle dieses Begriffs",
-  "title": "Ontologie",
+  "title": "Datenmodell",
   "usage": {
     "none": "In dieser Version verwenden keine Shapes, Fragen, Beispiele, Schritte oder anderen Module diesen Begriff.",
     "title": "Wo er verwendet wird",
     "via": "über"
   },
-  "version": "Ontologie-Version",
+  "version": "Modellversion",
   "versions": "Versionen"
 }

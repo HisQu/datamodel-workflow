@@ -18,6 +18,8 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
   const { t } = useTranslation();
   const editors = useRef(new Map<string, DirtyEditor>());
   const [dirty, setDirty] = useState(false);
+  // The dirty editors that can save: "Save as draft" is offered only for them.
+  const [saveableDirty, setSaveableDirty] = useState<ReadonlySet<string>>(new Set());
   const [pending, setPending] = useState<PendingClose | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -25,11 +27,15 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
   // The other pane opening, closing or moving is no reason to ask (WA-10).
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !bypass.current && !isLayoutOnlyChange(currentLocation, nextLocation));
   const register = useCallback((id: string, editor: DirtyEditor) => {
+    const refresh = () => {
+      setDirty([...editors.current.values()].some((entry) => entry.dirty));
+      setSaveableDirty(new Set([...editors.current].filter(([, entry]) => entry.dirty && entry.saveable).map(([key]) => key)));
+    };
     editors.current.set(id, editor);
-    setDirty([...editors.current.values()].some((entry) => entry.dirty));
+    refresh();
     return () => {
       editors.current.delete(id);
-      setDirty([...editors.current.values()].some((entry) => entry.dirty));
+      refresh();
     };
   }, []);
   const requestClose = useCallback((close: () => void, id?: string) => {
@@ -93,6 +99,9 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
     try { active.close(); } finally { bypass.current = false; }
   };
 
+  // "Save as draft" only where an editor in question can save; a report can be kept or dropped.
+  const canSave = active !== null && ("id" in active && active.id !== undefined ? saveableDirty.has(active.id) : saveableDirty.size > 0);
+
   return (
     <DraftGuardContext.Provider value={context}>
       <fieldset disabled={saving} className="contents">{children}</fieldset>
@@ -101,7 +110,7 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
           footer={<div className="flex justify-end gap-2">
             <AppButton variant="secondary" size="sm" disabled={saving} onClick={keep}>{t("authoring.unsaved.keep")}</AppButton>
             <AppButton variant="danger" size="sm" disabled={saving} onClick={discard}>{t("authoring.unsaved.drop")}</AppButton>
-            <AppButton variant="primary" size="sm" disabled={saving} onClick={() => { void save(); }}>{t("authoring.unsaved.save")}</AppButton>
+            {canSave ? <AppButton variant="primary" size="sm" disabled={saving} onClick={() => { void save(); }}>{t("authoring.unsaved.save")}</AppButton> : null}
           </div>}
         >
           <p className="text-sm">{t("authoring.unsaved.body")}</p>
