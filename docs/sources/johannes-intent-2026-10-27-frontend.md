@@ -761,3 +761,27 @@ On "A Workflow is a plan. A Thread's run is an event, prov:Activity, with what w
 On "A reusable definition versus its place in a workflow (P-Plan, CWL). A step definition is reused, and a "workflow step" places it at one position in one Workflow. We already separate them (Step versus StepUse); the labels just need to say so.":
 
 > And steps, do they count also Tool steps, or just human or agent steps, what is a step exactly in our case, is that not an activity?
+
+On the Port counterexample ("Nobody supplies it from outside; it's internal wiring."), quoting
+"isn't something anyone passes in from outside":
+
+> Is that not a formalparameter where it is filled from a document/text string that could be composed anyhow, like the guideliens could have be triggered then a step that produces them? Or how does tht work?
+> And aren't those also Input and Output definitions for that step, or am i wrong here, how does that work for us
+> And where did the name Port come from, i am unsure that Port is somethign i would associate with this
+
+On correction 2 (data, types and values; "This is the biggest of the four."):
+
+> And i fully agree on that part
+
+On correction 3 ("Role": keep the link to PROV's Role, label "project data role", wording only):
+
+> Agree if t he activity is correct here
+
+On correction 4 (labels: Step "step definition", StepUse "workflow step", runs "uses step
+definition", ModelRoute "model execution route"):
+
+> i am unsure if we shoudn'T also rename the labels/items?
+>
+> What is the best move, i agree on that here though at least
+>
+> And what about the rest of vocab? Does it cover what we have? What is the exact way we employ it right now, does it help enforce the design?
