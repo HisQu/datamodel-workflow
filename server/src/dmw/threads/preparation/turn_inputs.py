@@ -5,15 +5,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 from dmw.content.public.process import (
     AnnotationsOutput,
     ChangeSetOutput,
+    DisabledCode,
     InstanceDataOutput,
     LiteralText,
     ValueKind,
-    step_declarations,
+    at_step,
     step_values,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -28,6 +29,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
 )
 from dmw.threads.preparation.rendering import structured_output_text
+from dmw.threads.preparation.wiring_facts import wiring_facts
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -35,7 +37,12 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import AgentStepDefinition, PromptTemplate
+    from dmw.content.public.process import (
+        AgentStepDefinition,
+        InputDeclaration,
+        PromptTemplate,
+        StepDefinition,
+    )
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import StructuredOutput, TurnSkill
@@ -196,28 +203,41 @@ def entry_text(entry: ThreadEntry) -> str:
             )
 
 
-async def fitted_values(
+async def fitted_values(  # noqa: PLR0913 - the step, then the run by keyword
     content: ContentModule,
-    step: AgentStepDefinition,
+    step: StepDefinition,
+    inputs: tuple[InputDeclaration, ...],
     plan: TurnPlan,
+    *,
     view: PathView,
     outline: WorkflowOutline | None,
 ) -> Mapping[str, JsonValue]:
-    """The values module B resolves for the step run's slots: this run's value, else the
-    Workflow's default, else the step's (ADR-0032 D4, D7). Refuses values that do not fit
-    the step's declared inputs, as field problems of `input_values`."""
+    """The values module B resolves for the step run's slots and tool parameters: this
+    run's value, else the start's, else, unless a picked entry or a wire fills it, the
+    Workflow's default, else the step's (ADR-0032 D4, D7). A wired slot whose step ran and
+    gave nothing takes its default; one whose step has not run waits for it (Johannes,
+    27 Oct, point 8). Refuses values that do not fit the step's declared inputs, as field
+    problems of `input_values`."""
     outline_step = (
         outline.step(plan.step_key) if outline is not None and plan.step_key is not None else None
     )
-    wired = frozenset(outline_step.input_bindings) if outline_step is not None else frozenset()
+    wires = outline_step.input_bindings if outline_step is not None else {}
     fitted = step_values(
         step,
-        step_declarations(step, None).inputs,
-        plan.input_values,
-        filled_otherwise=wired | frozenset(plan.input_entries),
+        inputs,
+        {**_start_values(view, plan), **plan.input_values},
         workflow_defaults=await _workflow_defaults(content, view, plan),
+        wires=wires,
+        facts=wiring_facts(view),
+        entries=frozenset(plan.input_entries),
     )
-    problems = fitted.problems
+    # A wired slot nothing fills is the wiring's problem, not this run's values: reading the
+    # slot reports it as an input with no output yet (`missing_input`).
+    problems = tuple(
+        problem
+        for problem in fitted.problems
+        if not (problem.code is DisabledCode.MISSING_INPUT and problem.input in wires)
+    )
     if problems:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
@@ -238,6 +258,14 @@ async def fitted_values(
     return fitted.values
 
 
+def _start_values(view: PathView, plan: TurnPlan) -> Mapping[str, JsonValue]:
+    """The start's values for this step of the Thread's Workflow; none for a step version
+    run ad hoc."""
+    if plan.step is not None or plan.step_key is None:
+        return MappingProxyType({})
+    return at_step(view.start_values, plan.step_key)
+
+
 async def _workflow_defaults(
     content: ContentModule, view: PathView, plan: TurnPlan
 ) -> Mapping[str, JsonValue]:
@@ -253,12 +281,11 @@ async def _workflow_defaults(
     )
 
 
-def input_values_not_taken(step_kind: Literal["human", "tool"]) -> DmwError:
-    """A run that cannot take input values: a human step, whose inputs come from earlier
-    steps, or a tool step, which does not take them yet."""
+def input_values_not_taken() -> DmwError:
+    """A human step's run takes no input values: its inputs come from earlier steps."""
     return DmwError(
         ErrorCode.INVALID_VALUE,
-        f"A {step_kind} step's run takes no input values.",
+        "A human step's run takes no input values.",
         details={"field": "input_values", "rule": "not_taken_by_this_step"},
     )
 

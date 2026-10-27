@@ -171,6 +171,7 @@ class _Fold:
             bindings=payload.bindings,
             workflow=payload.workflow,
             workflow_active=payload.workflow is not None,
+            start_values=MappingProxyType(dict(payload.input_values)),
         )
         self.progress.reset(payload.workflow)
         self.progress.start(own=own)
@@ -206,6 +207,8 @@ class _Fold:
         header.bindings = payload.bindings
         header.workflow = payload.workflow
         header.workflow_active = payload.workflow is not None
+        if not same_workflow:
+            header.start_values = MappingProxyType({})
         if payload.retained_steps is not None:
             # The recorded continuation; the fork's completion is its own (T-10).
             header.open_human_step = None
@@ -429,6 +432,7 @@ class _Fold:
             case WorkflowEventKind.STARTED:
                 header.workflow = payload.workflow
                 header.workflow_active = True
+                header.start_values = MappingProxyType({})
                 self.progress.reset(payload.workflow)
                 self.progress.start(own=own)
             case _:
@@ -478,6 +482,7 @@ class _Fold:
             bindings=header.bindings,
             workflow=header.workflow,
             workflow_active=header.workflow_active,
+            start_values=header.start_values,
             workflow_completed=self.progress.completed,
             open_turn=header.open_turn,
             open_human_step=header.open_human_step,

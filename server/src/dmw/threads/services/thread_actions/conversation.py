@@ -173,7 +173,7 @@ class Conversation:
             human_step_key = _human_step_key(loaded, turn_kind, step_key, step)
             if human_step_key is not None:
                 if input_values:
-                    raise input_values_not_taken(step_kind="human")
+                    raise input_values_not_taken()
                 # A human step has no turn: running it again asks the participants again
                 # (threads.md T-7, `done -> in_progress: rerun`).
                 return await self._request_human_step(loaded, human_step_key, key, actor)

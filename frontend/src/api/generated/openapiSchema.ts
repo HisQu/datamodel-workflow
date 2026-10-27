@@ -3140,6 +3140,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/threads/start-preparation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a start on these bindings with these values gives the Workflow and each of its steps: the start form, each step's plan and what the start asks for; writes nothing */
+        post: operations["prepare_start_api_projects__project_id__threads_start_preparation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/version-labels": {
         parameters: {
             query?: never;
@@ -3763,6 +3780,23 @@ export interface paths {
         head?: never;
         /** Replace settings and bindings, conditional on the last entry seen (host only) */
         patch: operations["change_settings_api_threads__thread_id__settings_patch"];
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/step-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Each step of the Thread's Workflow with what has run, and a run's values for one step if given: where each input's value comes from, which steps it waits for, and what it asks for on their behalf; writes nothing */
+        post: operations["read_step_plans_api_threads__thread_id__step_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/threads/{thread_id}/turns": {
@@ -4478,6 +4512,55 @@ export interface components {
          * @enum {string}
          */
         ArtifactMediaType: "text/markdown" | "application/json";
+        /** AskedInputBody */
+        AskedInputBody: {
+            /** @description The step's default; `null` if it has none. */
+            default: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            /**
+             * Destination
+             * @description `<flat step key>.<input>`: where a value for it goes.
+             */
+            destination: string;
+            /**
+             * Item Kind
+             * @description With `item`: the item kind it takes; `null`: any.
+             */
+            item_kind?: string | null;
+            /**
+             * Kinds
+             * @description One or more: it takes a value of any of them.
+             */
+            kinds: components["schemas"]["DataKind"][];
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Segment Type
+             * @description With `segment`: the segment type it takes; `null`: any.
+             */
+            segment_type?: string | null;
+            /**
+             * Step Key
+             * @description The step the value goes to.
+             */
+            step_key: string;
+            /**
+             * Takes Value
+             * @description A run's value can fill it: a tool parameter or a slot a placeholder or tool input reads. A binding takes the Thread's.
+             */
+            takes_value: boolean;
+            /** @description The value from its source; `null` from the context, a wire, or missing. */
+            value: components["schemas"]["JsonValue"];
+            /** @description `wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
+            value_source: components["schemas"]["ValueSource"];
+            /** @description The earlier step and part it is wired to; `null` if it is not. */
+            wired_from: components["schemas"]["WireBody"] | null;
+        };
         /** AtLeastOneSolutionExpectedResult */
         AtLeastOneSolutionExpectedResult: {
             /**
@@ -6768,6 +6851,8 @@ export interface components {
             input: string | null;
             /** Kinds */
             kinds: components["schemas"]["DataKind"][];
+            /** @description For `invalid_value`: where the value came from. */
+            source?: components["schemas"]["ValueSource"] | null;
         };
         /** DiscussionBody */
         DiscussionBody: {
@@ -10172,6 +10257,45 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /** PlannedInputBody */
+        PlannedInputBody: {
+            /** @description The step's default; `null` if it has none. */
+            default: components["schemas"]["JsonValue"];
+            /** Description */
+            description: string;
+            /**
+             * Item Kind
+             * @description With `item`: the item kind it takes; `null`: any.
+             */
+            item_kind?: string | null;
+            /**
+             * Kinds
+             * @description One or more: it takes a value of any of them.
+             */
+            kinds: components["schemas"]["DataKind"][];
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Segment Type
+             * @description With `segment`: the segment type it takes; `null`: any.
+             */
+            segment_type?: string | null;
+            /**
+             * Takes Value
+             * @description A run's value can fill it: a tool parameter or a slot a placeholder or tool input reads. A binding takes the Thread's.
+             */
+            takes_value: boolean;
+            /** @description The value from its source; `null` from the context, a wire, or missing. */
+            value: components["schemas"]["JsonValue"];
+            /** @description `wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing. */
+            value_source: components["schemas"]["ValueSource"];
+            /** @description The earlier step and part it is wired to; `null` if it is not. */
+            wired_from: components["schemas"]["WireBody"] | null;
+        };
         /**
          * Platform
          * @description Operating system and architecture, as Node names them (`win32`, `x64`).
@@ -10220,7 +10344,7 @@ export interface components {
             available?: components["schemas"]["AvailableKind"][];
             /**
              * Values
-             * @description This run's values, by exposed input name.
+             * @description This run's values, by exposed input name, or by destination (`<flat step key>.<input>`) for a step input the start asks for (`asked`).
              */
             values?: {
                 [key: string]: components["schemas"]["JsonValue"];
@@ -10276,6 +10400,11 @@ export interface components {
         };
         /** PreparedWorkflowBody */
         PreparedWorkflowBody: {
+            /**
+             * Asked
+             * @description The step inputs no exposed input fills that the start asks for, by destination: a required one nothing fills, or one given a value.
+             */
+            asked: components["schemas"]["AskedInputBody"][];
             /** Description */
             description: string;
             /** Disabled Reasons */
@@ -10297,6 +10426,11 @@ export interface components {
             ready: boolean;
             /** Reference */
             reference: string;
+            /**
+             * Steps
+             * @description Each step's plan before anything ran: which step fills which input, what it waits for, and what it asks for on their behalf.
+             */
+            steps: components["schemas"]["StepPlanBody"][];
         };
         /** PresenceBody */
         PresenceBody: {
@@ -12630,11 +12764,31 @@ export interface components {
             /** Trim Whitespace */
             trim_whitespace: boolean;
         };
+        /** StartPreparationBody */
+        StartPreparationBody: {
+            bindings: components["schemas"]["ThreadBindings"];
+            /**
+             * Input Values
+             * @description Values as a start would give them: by exposed input name, or by destination for a step input the start asks for.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Workflow */
+            workflow: string;
+        };
         /** StartThreadBody */
         StartThreadBody: {
             bindings: components["schemas"]["ThreadBindings"];
             /** Client Request Id */
             client_request_id: string;
+            /**
+             * Input Values
+             * @description Values for the Workflow's inputs, by exposed input name, or by destination (`<flat step key>.<input>`) for a step input the start asks for (ADR-0032 D7). Each step takes its own when it runs. Checked as `prepare` checks them; a missing one is not refused.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             settings: components["schemas"]["ThreadSettings"] | null;
             /** Title */
             title: string;
@@ -12781,6 +12935,52 @@ export interface components {
             part: string;
             /** Turn Id */
             turn_id: string;
+        };
+        /** StepPlanBody */
+        StepPlanBody: {
+            /**
+             * Asked
+             * @description The required inputs nothing fills of the steps it waits for, recursively: asked here, each passed to the step that takes it.
+             */
+            asked: components["schemas"]["AskedInputBody"][];
+            /** Inputs */
+            inputs: components["schemas"]["PlannedInputBody"][];
+            /** Name */
+            name: string;
+            /**
+             * Ready
+             * @description It can run now: it waits for no step and lacks nothing.
+             */
+            ready: boolean;
+            /**
+             * Reasons
+             * @description Why it cannot run, apart from waiting.
+             */
+            reasons: components["schemas"]["DisabledReasonBody"][];
+            /** Step Key */
+            step_key: string;
+            /**
+             * Step Kind
+             * @enum {string}
+             */
+            step_kind: "agent" | "human" | "tool";
+            /**
+             * Waits For
+             * @description The earlier steps that fill its pending inputs when they run, in order.
+             */
+            waits_for: string[];
+        };
+        /** StepPlansBody */
+        StepPlansBody: {
+            /**
+             * Input Values
+             * @description A run's values for `step_key`'s inputs, by name, as the step run would send them: the plans say what they would fill.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Step Key */
+            step_key?: string | null;
         };
         /**
          * StepProgressState
@@ -13459,6 +13659,16 @@ export interface components {
             bindings: components["schemas"]["ThreadBindings"];
             /** Host */
             host: string;
+            /**
+             * Input Values
+             * @description The values the start gave the Workflow's step inputs, by destination
+             *     (`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,
+             *     point 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes
+             *     its own as this run's values; left out when there are none.
+             */
+            input_values?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -14519,7 +14729,7 @@ export interface components {
          * ValueSource
          * @enum {string}
          */
-        ValueSource: "run_value" | "context" | "workflow_default" | "step_default" | "missing";
+        ValueSource: "run_value" | "wired_output" | "context" | "workflow_default" | "step_default" | "wired_pending" | "missing";
         VariableName: string;
         /**
          * VersionBump
@@ -14618,6 +14828,19 @@ export interface components {
         WantedOutput: {
             item_kind?: components["schemas"]["ProjectItemKind"] | null;
             kind: components["schemas"]["DataKind"];
+        };
+        /** WireBody */
+        WireBody: {
+            /**
+             * Part
+             * @description Its output part.
+             */
+            part: string;
+            /**
+             * Step Key
+             * @description The flat key of the earlier step.
+             */
+            step_key: string;
         };
         /** WorkflowActionBody */
         WorkflowActionBody: {
@@ -32036,6 +32259,81 @@ export interface operations {
             };
         };
     };
+    prepare_start_api_projects__project_id__threads_start_preparation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPreparationBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreparedWorkflowBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_version_labels_api_projects__project_id__version_labels_get: {
         parameters: {
             query?: {
@@ -35533,6 +35831,81 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_step_plans_api_threads__thread_id__step_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepPlansBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepPlanBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

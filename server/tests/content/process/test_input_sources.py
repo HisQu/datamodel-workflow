@@ -1,0 +1,251 @@
+"""Where each step input's value comes from (ADR-0032 D4, D7; Johannes, 27 Oct, point 8;
+built provisionally, awaiting acceptance): a default fills a wired input whose step gave
+nothing; an input a step that has not run will fill says so, and the step waits for it;
+the inputs that step lacks are asked at the step that waits, through the chain, and a
+cycle ends. Tool parameters take this run's values. Fictional content only."""
+
+from __future__ import annotations
+
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final, cast
+
+from dmw.content.process.declarations.fitting import DisabledCode, ValueSource
+from dmw.content.process.declarations.input_sources import (
+    NOTHING_RAN,
+    WiringFacts,
+    step_plans,
+    step_values,
+)
+from dmw.content.process.declarations.model import InputDeclaration, WorkflowInputDeclaration
+from dmw.content.process.declarations.step_declarations import step_declarations
+from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
+from dmw.content.process.flattening import FlatStep, FlatWorkflow
+from dmw.content.process.tools import parse_tool
+from dmw.content.process.value_kinds import ValueKind
+from dmw.content.process.workflows import StepStart, WorkflowRole
+from dmw.content.services.process.process_contracts import PrepareIntent, _prepared
+from dmw.content.services.process.process_listing import WorkflowListingEntry
+from dmw.kernel.ids import ItemId
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from tests.content.fictional_definitions import proposal_step
+from tests.content.process.test_process_item_formats import TOOL_FILE
+from tests.threads.process_support import tool_step
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from dmw.content.process.declarations.input_sources import StepPlan
+    from dmw.content.process.steps import AgentStepDefinition
+
+PROMPT: Final = f"{ItemId.generate()}@{'b' * 40}"
+FEEDBACK: Final = InputDeclaration(
+    name="feedback", kinds=(ValueKind.TEXT,), required=True, label="Feedback", description=""
+)
+NOTES: Final = InputDeclaration(
+    name="annotations",
+    kinds=(ValueKind.TEXT,),
+    required=True,
+    label="Notes",
+    description="Notes nothing wires: the person gives them.",
+)
+
+
+def _step(*inputs: InputDeclaration) -> AgentStepDefinition:
+    definition = cast("AgentStepDefinition", proposal_step(PROMPT).definition)
+    return definition.model_copy(update={"declared_inputs": inputs})
+
+
+def _flat(*steps: tuple[str, AgentStepDefinition, dict[str, tuple[str, str]]]) -> FlatWorkflow:
+    reference = VersionRef.parse(f"{ItemId.generate()}@{'c' * 40}")
+    return FlatWorkflow(
+        workflow=reference,
+        steps=tuple(
+            FlatStep(
+                key=key,
+                step=reference,
+                definition=definition,
+                role=WorkflowRole.MAIN,
+                start=StepStart.ON_REQUEST,
+                input_bindings=MappingProxyType(wires),
+                enclosing=(),
+            )
+            for key, definition, wires in steps
+        ),
+        exports=MappingProxyType({}),
+        sub_workflows=MappingProxyType({}),
+    )
+
+
+def _plans(
+    flat: FlatWorkflow,
+    facts: WiringFacts = NOTHING_RAN,
+    defaults: dict[str, JsonValue] | None = None,
+) -> dict[str, StepPlan]:
+    declarations = {step.key: step_declarations(step.definition, None) for step in flat.steps}
+    plans = step_plans(flat, declarations, defaults or {}, facts)
+    return {plan.key: plan for plan in plans}
+
+
+def _source(plan: StepPlan, name: str) -> tuple[ValueSource, JsonValue]:
+    (item,) = [item for item in plan.inputs if item.declaration.name == name]
+    return item.source, item.value
+
+
+# "outline" needs notes from the person; "draft" is filled by "outline"; "polish" by "draft".
+CHAIN: Final = _flat(
+    ("outline", _step(NOTES), {}),
+    ("draft", _step(FEEDBACK), {"feedback": ("outline", "result")}),
+    ("polish", _step(FEEDBACK), {"feedback": ("draft", "result")}),
+)
+
+
+def test_an_input_a_later_step_fills_says_so_and_the_step_waits_for_it() -> None:
+    plans = _plans(CHAIN)
+
+    assert _source(plans["draft"], "feedback") == (ValueSource.WIRED_PENDING, None)
+    assert plans["draft"].inputs[0].wired_from == ("outline", "result")
+    assert plans["draft"].waits_for == ("outline",)
+    assert plans["draft"].reasons == ()
+    assert not plans["draft"].ready
+    assert plans["outline"].waits_for == ()
+    assert [(reason.code, reason.input) for reason in plans["outline"].reasons] == [
+        (DisabledCode.MISSING_INPUT, "annotations")
+    ]
+
+
+def test_what_the_steps_waited_for_lack_is_asked_through_the_chain() -> None:
+    plans = _plans(CHAIN)
+
+    for waiting in ("draft", "polish"):
+        assert [item.destination for item in plans[waiting].asked] == ["outline.annotations"]
+    assert plans["outline"].asked == ()
+
+    given = _plans(CHAIN, WiringFacts(values={"outline.annotations": "Three fictional notes"}))
+    assert _source(given["outline"], "annotations") == (
+        ValueSource.RUN_VALUE,
+        "Three fictional notes",
+    )
+    assert given["outline"].ready
+    assert given["polish"].asked == ()
+
+
+def test_a_wired_output_fills_the_input_and_the_next_step_is_ready() -> None:
+    facts = WiringFacts(produced=frozenset({("outline", "result")}), settled=frozenset({"outline"}))
+    plans = _plans(CHAIN, facts)
+
+    assert _source(plans["draft"], "feedback") == (ValueSource.WIRED_OUTPUT, None)
+    assert plans["draft"].ready
+    assert plans["polish"].waits_for == ("draft",)
+
+
+def test_a_default_fills_a_wired_input_whose_step_gave_nothing() -> None:
+    gave_nothing = WiringFacts(settled=frozenset({"outline"}))
+    defaults: dict[str, JsonValue] = {"draft.feedback": "Keep it short."}
+
+    pending = _plans(CHAIN, NOTHING_RAN, defaults)["draft"]
+    assert _source(pending, "feedback") == (ValueSource.WIRED_PENDING, None)
+    assert pending.inputs[0].default == "Keep it short."
+
+    filled = _plans(CHAIN, gave_nothing, defaults)["draft"]
+    assert _source(filled, "feedback") == (ValueSource.WORKFLOW_DEFAULT, "Keep it short.")
+    assert filled.inputs[0].wired_from == ("outline", "result")
+    assert filled.ready
+
+    unfilled = _plans(CHAIN, gave_nothing)["draft"]
+    assert [reason.code for reason in unfilled.reasons] == [DisabledCode.MISSING_INPUT]
+
+
+def test_a_cycle_of_waiting_steps_ends() -> None:
+    # Flattening refuses a wire to a later step; the plan still ends if it gets one.
+    flat = _flat(
+        ("first", _step(FEEDBACK, NOTES), {"feedback": ("second", "result")}),
+        ("second", _step(FEEDBACK), {"feedback": ("first", "result")}),
+    )
+    plans = _plans(flat)
+
+    assert plans["second"].waits_for == ("first",)
+    assert [item.destination for item in plans["second"].asked] == ["first.annotations"]
+    assert plans["first"].asked == ()
+
+
+def test_a_tool_steps_parameters_take_this_runs_values() -> None:
+    tool = parse_tool(TOOL_FILE.encode()).content
+    step = tool_step(f"{ItemId.generate()}@{'d' * 40}").definition
+    inputs = step_declarations(step, tool.interface()).inputs
+
+    def fitted(values: dict[str, JsonValue]) -> tuple[object, object, object]:
+        result = step_values(step, inputs, values, workflow_defaults={})
+        problems = [(problem.code, problem.input) for problem in result.problems]
+        return dict(result.values), dict(result.sources), problems
+
+    assert fitted({}) == (
+        {"case_sensitive": False},
+        {"case_sensitive": ValueSource.STEP_DEFAULT},
+        [],
+    )
+    assert fitted({"case_sensitive": True}) == (
+        {"case_sensitive": True},
+        {"case_sensitive": ValueSource.RUN_VALUE},
+        [],
+    )
+    assert fitted({"case_sensitive": "yes"})[2] == [(DisabledCode.INVALID_VALUE, "case_sensitive")]
+
+
+def test_a_run_waits_for_a_wired_step_that_has_not_run_and_then_takes_the_default() -> None:
+    draft = CHAIN.steps[1].definition
+    inputs = step_declarations(draft, None).inputs
+
+    def fitted(facts: WiringFacts) -> tuple[object, object]:
+        result = step_values(
+            draft,
+            inputs,
+            {},
+            workflow_defaults={"feedback": "Keep it short."},
+            wires=CHAIN.steps[1].input_bindings,
+            facts=facts,
+        )
+        return dict(result.values), [problem.code for problem in result.problems]
+
+    assert fitted(NOTHING_RAN) == ({}, [])
+    assert fitted(WiringFacts(settled=frozenset({"outline"}))) == (
+        {"feedback": "Keep it short."},
+        [],
+    )
+    produced = WiringFacts(
+        produced=frozenset({("outline", "result")}), settled=frozenset({"outline"})
+    )
+    assert fitted(produced) == ({}, [])
+
+
+def test_a_start_value_by_an_exposed_inputs_destination_is_checked_as_that_input() -> None:
+
+    notes = WorkflowInputDeclaration(**NOTES.model_dump(), destination="outline.annotations")
+    entry = WorkflowListingEntry(
+        reference=CHAIN.workflow,
+        name="Summarise an interview",
+        description="",
+        step_count=3,
+        declarations=WorkflowDeclarations(
+            inputs=(notes,), outputs=(), inputs_derived=False, resolved=True
+        ),
+        step_declarations={
+            step.key: step_declarations(step.definition, None) for step in CHAIN.steps
+        },
+        flat=CHAIN,
+        workflow_defaults={},
+    )
+
+    def reasons(values: dict[str, JsonValue]) -> list[tuple[DisabledCode, str | None]]:
+        intent = PrepareIntent(
+            version=CollectionVersionRef.parse(f"{ItemId.generate()}@{'e' * 40}"),
+            available=(),
+            wanted_output=None,
+            workflow=CHAIN.workflow,
+            values=values,
+        )
+        prepared = _prepared(entry, intent)
+        return [(reason.code, reason.input) for reason in prepared.readiness.reasons]
+
+    assert reasons({"outline.annotations": 42}) == [(DisabledCode.INVALID_VALUE, "annotations")]
+    assert reasons({"outline.annotations": "Three fictional notes"}) == []
+    assert reasons({"annotations": "Three fictional notes"}) == []

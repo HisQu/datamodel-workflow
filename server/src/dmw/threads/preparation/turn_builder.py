@@ -22,6 +22,7 @@ from dmw.content.public.process import (
     InputSource,
     SelectorSource,
     SessionMode,
+    step_declarations,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
@@ -274,7 +275,14 @@ class TurnBuilder:
     ) -> _TurnBody:
         step_reference = self._step_reference(outline, plan)
         step = await self._agent_step(step_reference)
-        values = await fitted_values(self._content, step, plan, view, outline)
+        values = await fitted_values(
+            self._content,
+            step,
+            step_declarations(step, None).inputs,
+            plan,
+            view=view,
+            outline=outline,
+        )
         plan = replace(plan, input_values=values)
         prompt_reference = VersionRef.parse(step.prompt)
         template = (await self._content.process_items.open_prompt(prompt_reference)).template()

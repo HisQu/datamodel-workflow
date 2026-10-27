@@ -64,6 +64,14 @@ export type SourceVersion = string | null;
  */
 export type Subject = string | null;
 export type Host = string;
+/**
+ * This interface was referenced by `InputValues1`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ *
+ * This interface was referenced by `Parameters`'s JSON-Schema definition
+ * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
+ */
+export type JsonValue = unknown;
 export type Kind3 = "thread_started";
 export type ProjectId = string;
 /**
@@ -324,14 +332,6 @@ export type InputPurpose =
 export type Text1 = string;
 export type Input1 = InputBlock[];
 export type InputDigest = string;
-/**
- * This interface was referenced by `InputValues`'s JSON-Schema definition
- * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
- *
- * This interface was referenced by `Parameters`'s JSON-Schema definition
- * via the `patternProperty` "^[a-z][a-z0-9_]{0,62}$".
- */
-export type JsonValue = unknown;
 export type Kind11 = "turn_requested";
 export type MaximumToolRounds = number;
 export type TimeoutSeconds = number;
@@ -912,6 +912,7 @@ export interface SystemAuthor {
 export interface ThreadStartedPayload {
   bindings: ThreadBindings;
   host: Host;
+  input_values?: InputValues;
   kind: Kind3;
   project_id: ProjectId;
   settings: ThreadSettings;
@@ -928,6 +929,15 @@ export interface ThreadBindings {
   selection?: Selection;
   source_version?: SourceVersion;
   subject: Subject;
+}
+/**
+ * The values the start gave the Workflow's step inputs, by destination
+ * (`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,
+ * point 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes
+ * its own as this run's values; left out when there are none.
+ */
+export interface InputValues {
+  [k: string]: JsonValue;
 }
 /**
  * The host's settings of one Thread.
@@ -1085,7 +1095,7 @@ export interface TurnRequestedPayload {
   expected_output: ExpectedOutput;
   input: Input1;
   input_digest: InputDigest;
-  input_values?: InputValues;
+  input_values?: InputValues1;
   kind: Kind11;
   limits: TurnLimits;
   next_route?: NextRoute;
@@ -1158,7 +1168,7 @@ export interface InputBlock {
  * turn; each is rendered into the prompt block, so `input_digest` covers it. Absent when
  * there are none, so earlier turns keep their bytes.
  */
-export interface InputValues {
+export interface InputValues1 {
   [k: string]: JsonValue;
 }
 export interface TurnLimits {

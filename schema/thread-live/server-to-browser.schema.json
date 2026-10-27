@@ -1839,6 +1839,13 @@
       "properties": {
         "bindings": {"$ref": "#/$defs/ThreadBindings"},
         "host": {"title": "Host", "type": "string"},
+        "input_values": {
+          "additionalProperties": {"$ref": "#/$defs/JsonValue"},
+          "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
+          "maxProperties": 60,
+          "title": "Input Values",
+          "type": "object"
+        },
         "kind": {"const": "thread_started", "title": "Kind", "type": "string"},
         "project_id": {"title": "Project Id", "type": "string"},
         "settings": {"$ref": "#/$defs/ThreadSettings"},

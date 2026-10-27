@@ -12,6 +12,8 @@ from dmw.content.public.process import OutputPartName
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from pydantic import JsonValue
+
     from dmw.content.public.process import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
@@ -134,6 +136,8 @@ class PathView:
     bindings: ThreadBindings
     workflow: str | None
     workflow_active: bool
+    start_values: Mapping[str, JsonValue]
+    """The start's values for the Workflow's step inputs, by destination (ADR-0032 D7)."""
     workflow_completed: bool
     open_turn: OpenTurn | None
     open_human_step: OpenHumanStep | None

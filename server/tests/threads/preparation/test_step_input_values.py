@@ -50,7 +50,7 @@ def _problems(
     values: dict[str, JsonValue], filled: frozenset[str] = frozenset({"annotations"})
 ) -> list[tuple[DisabledCode, str | None]]:
     inputs = step_declarations(PROPOSE, None).inputs
-    fitted = step_values(PROPOSE, inputs, values, filled_otherwise=filled, workflow_defaults={})
+    fitted = step_values(PROPOSE, inputs, values, entries=filled, workflow_defaults={})
     return [(problem.code, problem.input) for problem in fitted.problems]
 
 
@@ -66,7 +66,7 @@ def test_values_are_checked_against_the_declared_inputs() -> None:
         annotate,
         inputs,
         {"subject": "a document"},
-        filled_otherwise=frozenset(),
+        entries=frozenset(),
         workflow_defaults={},
     ).problems
     assert (problem.code, problem.input) == (DisabledCode.NOT_A_VALUE_INPUT, "subject")
@@ -122,7 +122,7 @@ def test_a_slot_without_a_value_takes_the_workflows_default_then_the_steps() -> 
             step,
             inputs,
             values,
-            filled_otherwise=frozenset({"annotations"}),
+            entries=frozenset({"annotations"}),
             workflow_defaults=defaults,
         )
         assert result.problems == ()
@@ -153,7 +153,7 @@ def test_a_default_that_does_not_fit_is_refused_naming_its_source() -> None:
             step,
             inputs,
             values,
-            filled_otherwise=frozenset({"annotations"}),
+            entries=frozenset({"annotations"}),
             workflow_defaults=defaults,
         ).problems
         assert (problem.code, problem.input, problem.source) == (
@@ -257,7 +257,7 @@ def test_prepare_and_a_run_give_a_twice_nested_childs_default_alike() -> None:
         step.definition,
         steps[key].inputs,
         {},
-        filled_otherwise=frozenset({"annotations"}),
+        entries=frozenset({"annotations"}),
         workflow_defaults=workflow_defaults_at(flat, key, read),
     )
     assert prepared.ready
