@@ -21,6 +21,8 @@ export interface RunStart {
   readonly contentVersion: string | null;
   readonly corpusVersion: string | null;
   readonly entries: readonly ThreadSubject[];
+  /** Values for the Workflow's inputs, by exposed name or destination (ADR-0032 D7, built provisionally). */
+  readonly inputValues?: Readonly<Record<string, unknown>>;
   readonly requestKey: string;
 }
 
@@ -35,6 +37,7 @@ export async function startRun(start: RunStart): Promise<ThreadOverview> {
       ...entryBindings(start.entries),
     },
     clientRequestId: start.requestKey,
+    inputValues: start.inputValues,
   });
   notifyThreadListChanged();
   return thread;

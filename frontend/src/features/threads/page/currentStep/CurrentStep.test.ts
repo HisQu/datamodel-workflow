@@ -35,7 +35,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(focus: Partial<StepFocusView>): Promise<void> {
-  const view: StepFocusView = { current: null, upcoming: [], total: 3, steps: new Map(), waitingRequest: null, ...focus };
+  const view: StepFocusView = { current: null, upcoming: [], total: 3, steps: new Map(), plans: new Map(), waitingRequest: null, ...focus };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(CurrentStep, { focus: view, progress: { extract: "failed" }, runner })));
     await Promise.resolve();

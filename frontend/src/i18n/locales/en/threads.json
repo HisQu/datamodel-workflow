@@ -89,7 +89,6 @@
     },
     "kinds": {"agent": "Agent step", "human": "Person step", "tool": "Tool step"},
     "label": "Current step",
-    "needs": "Run waits for: {{inputs}}.",
     "newStep": "New step…",
     "position": "Step {{position}} of {{total}} · {{workflow}}",
     "recoveryStep": "Use a recovery step…",
@@ -97,15 +96,6 @@
     "runAgainFromHere": "Run again from here",
     "running": "Running now. Its output appears above as it comes; Cancel is by the message box.",
     "skip": "Skip",
-    "sources": {
-      "document": "This document",
-      "missing": "Missing",
-      "noResult": "No result: “{{step}}” was skipped",
-      "notSet": "Not set",
-      "project": "From the project",
-      "result": "Result of “{{step}}” ({{part}})",
-      "stepSetting": "Step setting"
-    },
     "states": {
       "failed": "Failed",
       "needsInput": "Needs input",
@@ -431,6 +421,40 @@
   },
   "page": {"loading": "Loading Thread…"},
   "people": {"unknown": "Someone (…{{id}})", "you": "You"},
+  "plan": {
+    "askedFor": "Asked here for “{{step}}”",
+    "elseDefault": "If it gives nothing: {{value}}",
+    "gaveNothing": "“{{step}}” gave nothing, so the default applies",
+    "list": "{{first}} and {{last}}",
+    "needs": "Needs: {{inputs}}",
+    "producer": {
+      "needs": "“{{step}}” needs input first",
+      "ready": "“{{step}}” can run now",
+      "waits": "“{{step}}” waits for {{steps}}"
+    },
+    "ready": "Can run now",
+    "reasons": {
+      "does_not_resolve": "The Workflow’s steps do not resolve",
+      "invalid_value": "“{{input}}” does not fit ({{kinds}})",
+      "missing_context": "Needs {{kinds}} from the Thread",
+      "missing_input": "Needs “{{input}}”",
+      "not_a_value_input": "“{{input}}” takes no value",
+      "unknown_input": "“{{input}}” is no input of the Workflow"
+    },
+    "sources": {
+      "context": "From the Thread",
+      "missing": "Needed",
+      "run_value": "This run’s value",
+      "step_default": "Step default",
+      "wired_output": "From “{{step}}”",
+      "wired_pending": "Filled by “{{step}}” when it runs",
+      "workflow_default": "Workflow default"
+    },
+    "steps": "Steps",
+    "stepsHint": "Where each step’s inputs come from. What one step fills for a later one is wired behind the scenes.",
+    "waitsFor": "Waits for {{steps}}",
+    "wiring": "The wiring passes the value on when the step runs."
+  },
   "prepare": {
     "author": {
       "about": "About the {{kind}}",
@@ -496,6 +520,7 @@
       "noCorpus": "No corpus is chosen in Documents.",
       "noWorkflows": "This content version has no Workflows.",
       "openWorkflow": "Open",
+      "preparing": "Checking what the Workflow’s steps need…",
       "start": "Start",
       "steps_one": "{{count}} step",
       "steps_other": "{{count}} steps",
