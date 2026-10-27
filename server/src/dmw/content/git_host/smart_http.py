@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.git_host.cgi_backend import BackendRequest, run_http_backend
-from dmw.content.git_host.host import INTAKE_NAMESPACE
+from dmw.content.git_host.intake import INTAKE_NAMESPACE
 from dmw.content.git_host.model import PushVerdict, RefUpdateRequest, TransferRecord
 from dmw.content.git_host.pkt_line import (
     PushCommand,

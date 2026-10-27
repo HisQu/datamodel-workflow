@@ -15,6 +15,8 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind, CollectionRecord
+from dmw.content.git_host import intake
+from dmw.content.git_host.intake import HEADS
 from dmw.content.git_host.mirror import (
     MIRROR_TRACKING_PREFIX,
     HostState,
@@ -58,10 +60,6 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
 
-INTAKE_NAMESPACE: Final = "q"
-"""Pushes land under `refs/namespaces/q/` and are moved by the host, never by Git."""
-INTAKE_PREFIX: Final = f"refs/namespaces/{INTAKE_NAMESPACE}/"
-_HEADS: Final = "refs/heads/"
 _HOSTED_KINDS: Final = frozenset({CollectionKind.SOURCE, CollectionKind.WORKSPACE})
 MAXIMUM_NAME_LENGTH: Final = 200
 _MAXIMUM_TRANSFER_RECORDS: Final = 2000
@@ -248,7 +246,7 @@ class GitRepositoryHost:
 
         def read() -> dict[str, GitObjectId]:
             store = self._provider.open(repository_id)
-            return {str(name): head for name, head in store.list_references(_HEADS).items()}
+            return {str(name): head for name, head in store.list_references(HEADS).items()}
 
         return await asyncio.to_thread(read)
 
@@ -422,58 +420,18 @@ class GitRepositoryHost:
     def unstorable_references(
         self, repository_id: CollectionId, published: Mapping[ReferenceName, ReferenceName]
     ) -> dict[str, str]:
-        """The pushed refs (mapped to where they would be published) the store cannot hold,
-        under the intake namespace or where published, with the reason. Asked before Git
-        receives, because Git writes refs the store may refuse. Blocking."""
-        store = self._provider.open(repository_id)
-        return {
-            str(pushed): "The server cannot store a branch under this name."
-            for pushed, target in published.items()
-            if not (
-                store.can_hold_reference(_intake_reference(pushed))
-                and store.can_hold_reference(target)
-            )
-        }
+        return intake.unstorable_references(self._provider.open(repository_id), published)
 
     def received_updates(
         self, repository_id: CollectionId, pushed: Sequence[RefUpdateRequest]
     ) -> list[RefUpdateRequest]:
-        """The pushed ref moves Git applied in the intake namespace. Only what the client
-        asked for: a ref missing from the intake is never read as a deletion. Blocking."""
-        store = self._provider.open(repository_id)
-        return [
-            request
-            for request in pushed
-            if store.read_reference(_intake_reference(request.ref)) == request.new
-        ]
+        return intake.received_updates(self._provider.open(repository_id), pushed)
 
     def reset_intake(self, repository_id: CollectionId) -> None:
-        """Empty the intake namespace, then copy the accepted branches into it, so Git
-        advertises them and a client can send a thin pack. Blocking."""
-        store = self._provider.open(repository_id)
-        self._clear_intake(store)
-        store_updates = [
-            ReferenceUpdate(_intake_reference(name), None, head)
-            for name, head in store.list_references(_HEADS).items()
-        ]
-        if store_updates:
-            store.update_references(store_updates)
+        intake.reset_intake(self._provider.open(repository_id))
 
     def clear_intake(self, repository_id: CollectionId) -> None:
-        self._clear_intake(self._provider.open(repository_id))
-
-    @staticmethod
-    def _clear_intake(store: VersionStore) -> None:
-        leftovers = [
-            ReferenceUpdate(name, head, None)
-            for name, head in store.list_references(INTAKE_PREFIX).items()
-        ]
-        if leftovers:
-            store.update_references(leftovers)
-
-
-def _intake_reference(name: ReferenceName) -> ReferenceName:
-    return ReferenceName(f"{INTAKE_PREFIX}{name}")
+        intake.clear_intake(self._provider.open(repository_id))
 
 
 def _branch_reference_or_invalid(branch: str) -> ReferenceName:
