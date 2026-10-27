@@ -49,6 +49,9 @@ class BaseType(StrEnum):
     DERIVED_DATA = f"{_P}DerivedData"
     WORKSPACE_FILE = f"{_P}WorkspaceFile"
     CORPUS_IMPORT = f"{_P}CorpusImport"
+    RELEASE_REQUEST = f"{_P}ReleaseRequest"
+    RELEASE = f"{_P}Release"
+    HTML_PAGE = f"{_P}HtmlPage"
     SOURCE_VERSION = f"{_P}SourceVersion"
     CHANGE_SET = f"{_P}ChangeSet"
     ITEM_VERSION = f"{_P}ItemVersion"
@@ -93,6 +96,9 @@ REPRESENTATIONS: Final[Mapping[BaseType, Representation]] = MappingProxyType(
         BaseType.DERIVED_DATA: Representation(value_kind=ValueKind.DERIVED),
         BaseType.WORKSPACE_FILE: Representation(value_kind=ValueKind.WORKSPACE_FILE),
         BaseType.CORPUS_IMPORT: Representation(value_kind=ValueKind.CORPUS_IMPORT),
+        BaseType.RELEASE_REQUEST: Representation(value_kind=ValueKind.RELEASE_REQUEST),
+        BaseType.RELEASE: Representation(value_kind=ValueKind.RELEASE),
+        BaseType.HTML_PAGE: Representation(value_kind=ValueKind.HTML_PAGE),
         BaseType.SOURCE_VERSION: Representation(binding=True),
         BaseType.CHANGE_SET: Representation(holds=True),
         BaseType.ITEM_VERSION: Representation(value_kind=ValueKind.ITEM),
@@ -130,6 +136,9 @@ _STORED_TYPES: Final[Mapping[ValueKind, StoredType]] = MappingProxyType(
         ValueKind.DERIVED: StoredType(BaseType.DERIVED_DATA),
         ValueKind.WORKSPACE_FILE: StoredType(BaseType.WORKSPACE_FILE),
         ValueKind.CORPUS_IMPORT: StoredType(BaseType.CORPUS_IMPORT),
+        ValueKind.RELEASE_REQUEST: StoredType(BaseType.RELEASE_REQUEST),
+        ValueKind.RELEASE: StoredType(BaseType.RELEASE),
+        ValueKind.HTML_PAGE: StoredType(BaseType.HTML_PAGE),
         ValueKind.SOURCE_VERSION: StoredType(BaseType.SOURCE_VERSION),
     }
 )

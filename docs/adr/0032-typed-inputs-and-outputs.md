@@ -83,9 +83,10 @@ Option A.
   - The bases, from what the runtime already holds: `Text` (with `Choice`), `Number` (with
     `Integer`), `Boolean`, `Annotation`, `ExtractionResult`, `TextUnit`, `RankedReference`
     (search results), `TermCard`, `CheckReport`, `DerivedData`, `WorkspaceFile`, `CorpusImport`
-    (imports), `SourceVersion`, `ChangeSet`, `ItemVersion`, and the Thread bindings
-    `CorpusEntry` (with `Document` and `Segment`), `Corpus` and `ModelRoute`. `Memory` (ADR-0031
-    D5) and `Release` are reserved until the steps that propose them are built.
+    (imports), `SourceVersion`, `ChangeSet`, `ItemVersion`, `ReleaseRequest`, `Release` and
+    `HtmlPage` (the release Workflow and the regest viewer, ADR-0026 slice 3b, F11), and the
+    Thread bindings `CorpusEntry` (with `Document` and `Segment`), `Corpus` and `ModelRoute`.
+    `Memory` (ADR-0031 D5) is reserved until the steps that propose it are built.
   - **Workflows and steps are data.** `dmwp:ItemVersion` is a `dmwp:Data`, and each item kind
     (Workflow, step, prompt …) is a subclass of it. P-18's `types` are subclasses of those. So an
     input of type `ex:ReviewWorkflow` takes a Workflow version whose `types` reach

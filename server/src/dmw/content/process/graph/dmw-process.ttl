@@ -183,9 +183,15 @@ dmwp:Memory a owl:Class ;
     rdfs:subClassOf dmwp:Data ;
     dmwp:reservedFor "ADR-0031 D5" ;
     rdfs:comment "A project or personal memory, proposed by the Keep a memory Workflow." .
-dmwp:Release a owl:Class ;
-    rdfs:subClassOf dmwp:Data ;
-    dmwp:reservedFor "knowledge-data releases" .
+dmwp:ReleaseRequest a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "release request"@en , "Veröffentlichungsanfrage"@de ;
+    rdfs:comment "What a knowledge-data release is made of, filled step by step (ADR-0026)." .
+dmwp:Release a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "release"@en , "Veröffentlichung"@de ;
+    rdfs:comment "A dataset version a release step made (ADR-0026)." .
+dmwp:HtmlPage a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "HTML page"@en , "HTML-Seite"@de ;
+    rdfs:comment "A static page a tool rendered; shown only in a sandboxed frame." .
 
 # ---------------------------------------------------------------- modules
 
