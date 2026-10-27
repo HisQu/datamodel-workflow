@@ -25,7 +25,7 @@
       "answersNow": "The agent will answer.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
       "needsRoute": "The host has not chosen an agent yet.",
-      "notAddressed": "Only people read this.",
+      "notAddressed": "The agent doesn’t read this. Write {{mention}} to ask it.",
       "waitsForHost": "The agent answers once the host's connector is online."
     },
     "placeholder": "Write a message. {{mention}} asks the agent; @ suggests people, documents, tools and memories; / suggests skills and prompts.",
@@ -110,7 +110,7 @@
       "fewer": "Show fewer",
       "label": "Upcoming steps",
       "next": "Next:",
-      "starts": {"automatic": "starts automatically", "on_request": "waits for Run"},
+      "starts": {"automatic": "starts automatically", "on_request": "starts when you run it"},
       "then": "Then:"
     }
   },
@@ -432,23 +432,25 @@
       "ready": "“{{step}}” can run now",
       "waits": "“{{step}}” waits for {{steps}}"
     },
+    "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
     "ready": "Can run now",
     "reasons": {
       "does_not_resolve": "The Workflow’s steps do not resolve",
       "invalid_value": "“{{input}}” does not fit ({{kinds}})",
-      "missing_context": "Needs {{kinds}} from the Thread",
-      "missing_input": "Needs “{{input}}”",
+      "missing_context": "This Thread still needs {{kinds}}",
+      "missing_input": "“{{input}}” still needs a value",
       "not_a_value_input": "“{{input}}” takes no value",
       "unknown_input": "“{{input}}” is no input of the Workflow"
     },
     "sources": {
-      "context": "From the Thread",
-      "missing": "Needed",
-      "run_value": "This run’s value",
-      "step_default": "Step default",
-      "wired_output": "From “{{step}}”",
+      "context": "From this Thread",
+      "missing": "Enter a value",
+      "missingFromThread": "Not set for this Thread",
+      "run_value": "Entered for this run",
+      "step_default": "The step’s default",
+      "wired_output": "Result of “{{step}}”",
       "wired_pending": "Filled by “{{step}}” when it runs",
-      "workflow_default": "Workflow default"
+      "workflow_default": "The Workflow’s default"
     },
     "steps": "Steps",
     "stepsHint": "Where each step’s inputs come from. What one step fills for a later one is wired behind the scenes.",

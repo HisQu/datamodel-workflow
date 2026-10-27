@@ -14684,6 +14684,14 @@
             "type": "array"
           },
           "name": {"title": "Name", "type": "string"},
+          "prompt": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "An agent step's prewritten prompt, where it was read: a step's plan in a Thread, or `prepare` for the Workflow it names.",
+            "title": "Prompt"
+          },
           "ready": {
             "description": "It can run now: it waits for no step and lacks nothing.",
             "title": "Ready",

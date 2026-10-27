@@ -158,6 +158,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
             // parameters (ADR-0032 D7, built provisionally, awaiting acceptance); a person step's come from earlier steps.
             <>
               <PlannedInputsList
+                prompt={plan.prompt}
                 inputs={plan.inputs}
                 stepName={(key) => stepName(key)}
                 values={mayRun && plan.stepKind !== "human" ? runValues : null}

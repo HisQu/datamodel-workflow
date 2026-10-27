@@ -44,7 +44,7 @@ export interface PlannedInput {
   readonly kinds: readonly string[];
   readonly required: boolean;
   readonly source: ValueSource;
-  /** The value from its source; `null` from the context, a wire, or when missing. */
+  /** The value from its source, a wired step's output as a preview; `null` from the context, a pending wire, or when missing. */
   readonly value: unknown;
   /** The default that applies when nothing more specific fills it. */
   readonly default: unknown;
@@ -79,6 +79,8 @@ export interface StepPlan {
   readonly inputs: readonly PlannedInput[];
   /** What the steps it waits for lack, through the chain: asked here. */
   readonly asked: readonly AskedInput[];
+  /** An agent step's prewritten prompt, where the server read it (F56). */
+  readonly prompt: string | null;
 }
 
 /** The Workflow prepared for one start: its exposed inputs, its steps' plans and what the start asks for. */
@@ -118,6 +120,7 @@ export function readStepPlan(value: unknown): StepPlan {
     reasons: readArray(object["reasons"], "reasons", readReason),
     inputs: readArray(object["inputs"], "planned inputs", (item) => readPlannedInput(readObject(item, "planned input"))),
     asked: readArray(object["asked"], "asked inputs", readAskedInput),
+    prompt: object["prompt"] === undefined ? null : readNullableString(object, "prompt"),
   };
 }
 

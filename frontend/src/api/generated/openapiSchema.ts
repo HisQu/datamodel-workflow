@@ -12948,6 +12948,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Prompt
+             * @description An agent step's prewritten prompt, where it was read: a step's plan in a Thread, or `prepare` for the Workflow it names.
+             */
+            prompt?: string | null;
+            /**
              * Ready
              * @description It can run now: it waits for no step and lacks nothing.
              */

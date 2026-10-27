@@ -162,6 +162,11 @@ class StepPlanBody(Body):
         description="The required inputs nothing fills of the steps it waits for, "
         "recursively: asked here, each passed to the step that takes it."
     )
+    prompt: str | None = Field(
+        default=None,
+        description="An agent step's prewritten prompt, where it was read: a step's plan "
+        "in a Thread, or `prepare` for the Workflow it names.",
+    )
 
     @classmethod
     def of(cls, plan: StepPlan) -> Self:
@@ -174,4 +179,5 @@ class StepPlanBody(Body):
             reasons=[DisabledReasonBody.of(reason) for reason in plan.reasons],
             inputs=[PlannedInputBody.of_planned(item) for item in plan.inputs],
             asked=[AskedInputBody.of_asked(item) for item in plan.asked],
+            prompt=plan.prompt,
         )

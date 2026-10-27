@@ -20,7 +20,7 @@ run at that version reads them (PG-5). The rules of what fits are in
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, final
 
@@ -44,6 +44,7 @@ from dmw.content.process.declarations.input_sources import (
     StepPlan,
     WiringFacts,
     step_plans,
+    with_prompts,
 )
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.flattening import flatten_workflow
@@ -189,10 +190,11 @@ class ProcessContractService:
             entries = compatible.workflows
         else:
             entries = (await self._workflow_entry(intent.version, intent.workflow),)
-        return Preparation(
-            version=intent.version,
-            workflows=tuple(_prepared(entry, intent) for entry in entries),
-        )
+        prepared = tuple(_prepared(entry, intent) for entry in entries)
+        if intent.workflow is not None:
+            # The Workflow picked first is shown step by step, its prompts prefilled (F56).
+            prepared = await in_worker_thread(lambda: self._with_prompts(intent.version, prepared))
+        return Preparation(version=intent.version, workflows=prepared)
 
     async def workflow_defaults(
         self, version: CollectionVersionRef, workflow: VersionRef, step_key: str
@@ -277,14 +279,26 @@ class ProcessContractService:
             read = definition_reader(searched, self._context.item_files)
             depth = self._context.item_files.definition_limits.maximum_workflow_depth
             flat = flatten_workflow(workflow, read, maximum_depth=depth)
-            return step_plans(
+            plans = step_plans(
                 flat,
                 flat_step_declarations(self._context, searched, flat),
                 workflow_defaults_by_destination(flat, read),
                 facts,
             )
+            return with_prompts(plans, flat, read)
 
         return await in_worker_thread(plan)
+
+    def _with_prompts(
+        self, version: CollectionVersionRef, prepared: tuple[PreparedWorkflow, ...]
+    ) -> tuple[PreparedWorkflow, ...]:
+        read = definition_reader(searched_modules(self._context, version), self._context.item_files)
+        return tuple(
+            replace(item, steps=with_prompts(item.steps, item.entry.flat, read))
+            if item.entry.flat is not None
+            else item
+            for item in prepared
+        )
 
     async def _workflow_entry(
         self, version: CollectionVersionRef, reference: VersionRef

@@ -28,7 +28,7 @@
       "answersNow": "Der Agent wird antworten.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
       "needsRoute": "Der Host hat noch keinen Agenten gewählt.",
-      "notAddressed": "Nur Menschen lesen das.",
+      "notAddressed": "Der Agent liest das nicht. Schreiben Sie {{mention}}, um ihn zu fragen.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
     "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ schlägt Personen, Dokumente, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
@@ -116,7 +116,10 @@
       "fewer": "Weniger zeigen",
       "label": "Kommende Schritte",
       "next": "Als Nächstes:",
-      "starts": {"automatic": "startet automatisch", "on_request": "wartet auf Ausführen"},
+      "starts": {
+        "automatic": "startet automatisch",
+        "on_request": "startet, wenn Sie ihn ausführen"
+      },
       "then": "Danach:"
     }
   },
@@ -443,23 +446,25 @@
       "ready": "„{{step}}“ kann jetzt laufen",
       "waits": "„{{step}}“ wartet auf {{steps}}"
     },
+    "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
     "ready": "Kann jetzt laufen",
     "reasons": {
       "does_not_resolve": "Die Schritte des Workflows lassen sich nicht auflösen",
       "invalid_value": "„{{input}}“ passt nicht ({{kinds}})",
-      "missing_context": "Braucht {{kinds}} aus dem Thread",
-      "missing_input": "Braucht „{{input}}“",
+      "missing_context": "Dieser Thread braucht noch {{kinds}}",
+      "missing_input": "„{{input}}“ braucht noch einen Wert",
       "not_a_value_input": "„{{input}}“ nimmt keinen Wert",
       "unknown_input": "„{{input}}“ ist keine Eingabe des Workflows"
     },
     "sources": {
-      "context": "Aus dem Thread",
-      "missing": "Fehlt",
-      "run_value": "Wert dieses Laufs",
-      "step_default": "Standard des Schritts",
-      "wired_output": "Von „{{step}}“",
+      "context": "Aus diesem Thread",
+      "missing": "Bitte einen Wert eingeben",
+      "missingFromThread": "Für diesen Thread nicht gesetzt",
+      "run_value": "Für diesen Lauf eingegeben",
+      "step_default": "Standardwert des Schritts",
+      "wired_output": "Ergebnis von „{{step}}“",
       "wired_pending": "Wird von „{{step}}“ gefüllt, wenn er läuft",
-      "workflow_default": "Standard des Workflows"
+      "workflow_default": "Standardwert des Workflows"
     },
     "steps": "Schritte",
     "stepsHint": "Woher die Eingaben jedes Schritts kommen. Was ein Schritt für einen späteren füllt, wird im Hintergrund verknüpft.",

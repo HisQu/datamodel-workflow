@@ -44,6 +44,7 @@ export default function StartPlan({ state, values, onValuesChange, disabled }: S
               <ReadinessChip plan={plan} stepName={stepName} />
             </div>
             <PlannedInputsList
+              prompt={plan.prompt}
               inputs={plan.inputs}
               stepName={stepName}
               values={disabled ? null : values}

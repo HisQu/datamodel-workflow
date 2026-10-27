@@ -7,7 +7,9 @@ export type StepNameOf = (stepKey: string) => string;
 /** Where an input's value comes from, in words (`threads.plan.sources`): what the server said, never decided here. */
 export function sourceText(input: PlannedInput, t: TFunction, stepName: StepNameOf): string {
   const step = input.wiredFrom === null ? "" : stepName(input.wiredFrom.stepKey);
-  return t(`threads.plan.sources.${input.source}`, { step });
+  // Missing: a value the person can give, or something the Thread is bound to.
+  const key = input.source === "missing" && !input.takesValue ? "missingFromThread" : input.source;
+  return t(`threads.plan.sources.${key}`, { step });
 }
 
 /** A note under the source: the default a pending wire falls back to, or that a wired step gave nothing. */

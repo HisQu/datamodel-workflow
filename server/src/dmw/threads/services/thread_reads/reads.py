@@ -139,7 +139,7 @@ class ThreadReads:
         view = (await self._context.runner.load(thread_id)).view
         if view.workflow is None:
             return ()
-        facts = wiring_facts(view)
+        facts = wiring_facts(view, previews=True)
         if step_key is not None and values:
             given = as_destinations(step_key, values)
             facts = replace(facts, values=MappingProxyType({**facts.values, **given}))

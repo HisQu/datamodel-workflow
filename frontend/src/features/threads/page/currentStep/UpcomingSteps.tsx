@@ -41,7 +41,7 @@ export default function UpcomingSteps({ upcoming, plans }: { upcoming: readonly 
                 </summary>
                 {plan === undefined ? null : (
                   <div className="app-text mt-1 space-y-1.5 pl-3">
-                    <PlannedInputsList inputs={plan.inputs} stepName={named} values={null} onChange={() => undefined} />
+                    <PlannedInputsList prompt={plan.prompt} inputs={plan.inputs} stepName={named} values={null} onChange={() => undefined} />
                     <StepReadiness plan={plan} plans={plans} stepName={named} values={null} onChange={() => undefined} />
                   </div>
                 )}

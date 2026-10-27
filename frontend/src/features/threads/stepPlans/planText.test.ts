@@ -36,9 +36,14 @@ describe("a planned input's source in words (Johannes, 27 Oct, point 8)", () => 
 
   it("says a wired step gave nothing when its default fills the input", () => {
     const filled = input({ source: "workflow_default", value: "Keep it short.", wiredFrom: { stepKey: "draft", part: "result" } });
-    expect(sourceText(filled, t, stepName)).toBe("Workflow default");
+    expect(sourceText(filled, t, stepName)).toBe("The Workflow’s default");
     expect(sourceNote(filled, t, stepName)).toBe("“Draft the text” gave nothing, so the default applies");
     expect(sourceNote(input({ source: "step_default" }), t, stepName)).toBeNull();
+  });
+
+  it("asks for a value only where one can be given; a missing binding is the Thread's", () => {
+    expect(sourceText(input({ source: "missing" }), t, stepName)).toBe("Enter a value");
+    expect(sourceText(input({ source: "missing", takesValue: false }), t, stepName)).toBe("Not set for this Thread");
   });
 
   it("joins step names", () => {

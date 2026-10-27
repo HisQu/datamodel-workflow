@@ -130,10 +130,17 @@ def test_what_the_steps_waited_for_lack_is_asked_through_the_chain() -> None:
 
 
 def test_a_wired_output_fills_the_input_and_the_next_step_is_ready() -> None:
-    facts = WiringFacts(produced=frozenset({("outline", "result")}), settled=frozenset({"outline"}))
+    facts = WiringFacts(
+        produced=frozenset({("outline", "result")}),
+        settled=frozenset({"outline"}),
+        outputs={("outline", "result"): "Three points about harbour fees."},
+    )
     plans = _plans(CHAIN, facts)
 
-    assert _source(plans["draft"], "feedback") == (ValueSource.WIRED_OUTPUT, None)
+    assert _source(plans["draft"], "feedback") == (
+        ValueSource.WIRED_OUTPUT,
+        "Three points about harbour fees.",
+    )
     assert plans["draft"].ready
     assert plans["polish"].waits_for == ("draft",)
 

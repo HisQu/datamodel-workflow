@@ -133,6 +133,7 @@ async def test_a_value_the_start_gives_a_step_reaches_it_when_it_runs(world: Wor
     (note,) = plan.inputs
     assert (note.source, note.value) == (ValueSource.RUN_VALUE, NOTE)
     assert plan.ready
+    assert plan.prompt == "Comment on this note: {note}", "the prewritten prompt is shown (F56)"
     (drafted,) = await world.threads.reads.step_plans(
         thread_id, step_key="comment", values={"note": "A changed fictional note."}
     )

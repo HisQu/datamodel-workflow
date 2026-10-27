@@ -39,7 +39,10 @@ from dmw.content.process.declarations.step_declarations import (
     input_target,
     value_inputs,
 )
+from dmw.content.process.prompts import PromptContent
+from dmw.content.process.steps import AgentStepDefinition
 from dmw.content.process.workflows import FORK_POINT_STEP
+from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -49,7 +52,7 @@ if TYPE_CHECKING:
     from dmw.content.process.declarations.fitting import AvailableKind
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.declarations.step_declarations import StepDeclarations
-    from dmw.content.process.flattening import FlatWorkflow
+    from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
 
 type StepKind = Literal["agent", "human", "tool"]
@@ -75,6 +78,9 @@ class WiringFacts:
     """The kinds at hand: what the Thread is bound to, or what a start starts from."""
     values: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
     """This run's values, by destination."""
+    outputs: Mapping[Wire, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
+    """What each produced step part gave, as far as the caller shows it (a preview); a
+    wired input that takes it is prefilled with it (F56)."""
 
 
 NOTHING_RAN: Final = WiringFacts()
@@ -85,7 +91,8 @@ class PlannedInput:
     declaration: InputDeclaration
     source: ValueSource
     value: JsonValue
-    """The value from its source; `None` from the context, a wire, or when missing."""
+    """The value from its source: a wired output's as `WiringFacts.outputs` shows it; `None`
+    from the context, a pending wire, or when missing."""
     default: JsonValue
     """The default that applies without a run value and an output: the Workflow's, else
     the step's."""
@@ -122,6 +129,9 @@ class StepPlan:
     does not fit."""
     asked: tuple[AskedInput, ...] = ()
     """The required inputs nothing fills of the steps it waits for, recursively."""
+    prompt: str | None = None
+    """An agent step's prewritten prompt, as its pinned prompt version holds it, when the
+    caller read it (F56: what has a value is shown)."""
 
     @property
     def ready(self) -> bool:
@@ -150,6 +160,20 @@ def step_plans(
             workflow_defaults=at_step(workflow_defaults, step.key),
         )
     return tuple(replace(plan, asked=_asked(plan, own)) for plan in own.values())
+
+
+def with_prompts(
+    plans: tuple[StepPlan, ...], flat: FlatWorkflow, read: DefinitionReader
+) -> tuple[StepPlan, ...]:
+    """The plans with each agent step's prewritten prompt, read from its pinned version; a
+    prompt that does not read stays `None`."""
+    prompts: dict[str, str] = {}
+    for step in flat.steps:
+        if isinstance(step.definition, AgentStepDefinition):
+            content = read(VersionRef.parse(step.definition.prompt))
+            if isinstance(content, PromptContent):
+                prompts[step.key] = content.text
+    return tuple(replace(plan, prompt=prompts.get(plan.key)) for plan in plans)
 
 
 def plan_step(  # noqa: PLR0913 - one step, then what fills its inputs by keyword
@@ -210,7 +234,7 @@ def _source(  # noqa: PLR0913 - one input and everything that may fill it
     if takes and declaration.name in values:
         return ValueSource.RUN_VALUE, values[declaration.name]
     if wire is not None and wire in facts.produced:
-        return ValueSource.WIRED_OUTPUT, None
+        return ValueSource.WIRED_OUTPUT, facts.outputs.get(wire)
     if target is InputTarget.BINDING:
         found = filled(facts.available, declaration)
         return (ValueSource.CONTEXT if found else ValueSource.MISSING), None

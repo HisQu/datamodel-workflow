@@ -1,13 +1,15 @@
 """What a Thread tells module B about its Workflow's steps (ADR-0032 D7; Johannes, 27 Oct,
 point 8; built provisionally, awaiting acceptance): what its bindings are, which step
-parts have an output, which steps settled, and the start's values. Module B decides from
+parts have an output and a preview of each (F56: what has a value is shown), which steps
+settled, and the start's values. Module B decides from
 these where each input's value comes from and what each step waits for
 (`input_sources.py`); nothing here decides that. Pure.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import (
     AvailableKind,
@@ -17,12 +19,15 @@ from dmw.content.public.process import (
 )
 from dmw.kernel.refs import SEGMENT_SEPARATOR, SegmentRef
 from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.preparation.rendering import structured_output_text
 
 if TYPE_CHECKING:
-    from dmw.threads.domain.path_types import PathView
+    from dmw.threads.domain.path_types import PartOutput, PathView
     from dmw.threads.domain.settings import ThreadBindings
 
 _SETTLED = frozenset({StepProgressState.DONE, StepProgressState.SKIPPED})
+PREVIEW_CHARACTERS: Final = 1200
+"""How much of an earlier step's output a wired input shows; the log holds all of it."""
 
 
 def available_kinds(bindings: ThreadBindings) -> tuple[AvailableKind, ...]:
@@ -48,7 +53,9 @@ def available_kinds(bindings: ThreadBindings) -> tuple[AvailableKind, ...]:
     return tuple(kinds)
 
 
-def wiring_facts(view: PathView) -> WiringFacts:
+def wiring_facts(view: PathView, *, previews: bool = False) -> WiringFacts:
+    """`previews`: with a preview of each output, for the plans a person reads; a step run
+    needs none."""
     return WiringFacts(
         produced=frozenset(view.outputs),
         settled=frozenset(
@@ -56,4 +63,16 @@ def wiring_facts(view: PathView) -> WiringFacts:
         ),
         available=available_kinds(view.bindings),
         values=view.start_values,
+        outputs=MappingProxyType(
+            {wire: _preview(output) for wire, output in view.outputs.items()} if previews else {}
+        ),
     )
+
+
+def _preview(output: PartOutput) -> str:
+    text = (
+        structured_output_text(output.structured)
+        if output.structured is not None
+        else output.text or ""
+    )
+    return text if len(text) <= PREVIEW_CHARACTERS else f"{text[:PREVIEW_CHARACTERS]}…"

@@ -308,9 +308,12 @@ steps that fill its pending inputs. The required inputs that nothing fills of th
 and of the steps they wait for, are asked at the step that waits (recursively, each step
 visited once, so a cycle ends). A start takes values by exposed name or by destination. It
 stores them in `thread_started`, and each step run takes its own as this run's values. Tool
-steps take run values for their parameters and slots. The web app renders `prepare`'s and
-the Thread's step plans (`GET /threads/{id}/step-plans`, `POST
-/projects/{id}/threads/start-preparation`) and decides none of it.
+steps take run values for their parameters and slots. A plan prefills what has a value
+(F56): a wired input shows a preview of the output its step gave, and an agent step shows
+its prewritten prompt (in a Thread's plans, and in `prepare` for the Workflow it names). The
+web app renders the start's and the Thread's step plans (`POST
+/projects/{id}/threads/start-preparation`; `POST /threads/{id}/step-plans`, which also takes
+a run's draft values, so Run follows module B's answer for them) and decides none of it.
  · NER-like annotation and OPA-like proposal are two configurations
 
 FR-WF-1's acceptance criterion. Both use the format above and no step-specific code.
