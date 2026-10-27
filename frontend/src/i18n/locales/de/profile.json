@@ -13,6 +13,14 @@
   },
   "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres Connectors und wenn ein Thread Sie fragt. Siehe",
   "preferences": {"title": "Persönliche Einstellungen"},
+  "sidebarLayout": {
+    "activePane": "Nur auf der Seite, an der Sie arbeiten",
+    "activePaneDescription": "Die Seite, in die Sie zuletzt geklickt haben, zeigt ihre Seitenleiste; die andere nutzt die ganze Breite.",
+    "eachPane": "Auf jeder Seite",
+    "eachPaneDescription": "Beide Seiten der geteilten Ansicht behalten ihre eigene Seitenleiste.",
+    "legend": "Seitenleisten in der geteilten Ansicht",
+    "saved": "In diesem Browser gespeichert, wie Sprache und Design."
+  },
   "threadView": {
     "condensed": "Kompakt",
     "condensedDescription": "Die Aufrufe jedes Turns sind in einer aufklappbaren Zeile zusammengefasst.",

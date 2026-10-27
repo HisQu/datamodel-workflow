@@ -11,6 +11,7 @@ import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import DefinitionListItem from "../../ui/layout/DefinitionListItem";
 import SignUpNotifications from "./SignUpNotifications";
+import SidebarLayoutPreferences from "./preferences/SidebarLayoutPreferences";
 import ThreadViewPreferences from "./ThreadViewPreferences";
 import WorkflowViewPreferences from "./WorkflowViewPreferences";
 import Chip from "../../ui/feedback/Chip";
@@ -34,6 +35,7 @@ export default function ProfilePage() {
       <section ref={preferencesRef} id={PROFILE_PREFERENCES_ANCHOR} aria-labelledby="profile-preferences-title" className="mt-8 scroll-mt-20 border-t pt-6">
         <h2 id="profile-preferences-title" className="app-title text-lg font-semibold">{t("profile.preferences.title")}</h2>
         <LanguageThemeControls className="mt-3" />
+        <SidebarLayoutPreferences />
         <ThreadViewPreferences />
         <WorkflowViewPreferences />
       </section>

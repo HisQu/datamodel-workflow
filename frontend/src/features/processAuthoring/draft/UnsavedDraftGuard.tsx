@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import AppButton from "../../../ui/buttons/AppButton";
+import { isLayoutOnlyChange } from "../../../shell/workspace";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { DraftGuardContext, type DirtyEditor } from "./draftGuardContext";
 
@@ -21,7 +22,8 @@ export default function UnsavedDraftGuard({ children }: { children: ReactNode })
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const bypass = useRef(false);
-  const blocker = useBlocker(() => dirty && !bypass.current);
+  // The other pane opening, closing or moving is no reason to ask (WA-10).
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !bypass.current && !isLayoutOnlyChange(currentLocation, nextLocation));
   const register = useCallback((id: string, editor: DirtyEditor) => {
     editors.current.set(id, editor);
     setDirty([...editors.current.values()].some((entry) => entry.dirty));
