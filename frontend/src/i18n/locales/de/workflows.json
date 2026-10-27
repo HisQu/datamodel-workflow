@@ -341,6 +341,7 @@
     "new": "Etwas Neues anlegen",
     "newHint": "Ein Schritt, Skill, Artefakt oder eine Labelliste öffnet sein Formular; ein Workflow, Prompt oder Werkzeug wird mit dem Agenten geschrieben. Jedes wird in einem Änderungssatz zur Prüfung vorgeschlagen."
   },
+  "inputCard": {"edit": "Bearbeiten", "version": "Version {{version}}"},
   "layout": {
     "help": {
       "horizontal": "Die Hauptlinie von links nach rechts, ihre Eingaben darüber",

@@ -10,20 +10,22 @@ import Chip from "../../../../ui/feedback/Chip";
 import type { ChipTone } from "../../../../ui/styles/chipStyles";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import WorkflowEditButtons from "../../../versions/workflowEdit/WorkflowEditButtons";
-import { editIntent, useHerePath, useThreadPreparation } from "../../prepare";
+import { editIntent, useHerePath, useThreadPreparation, type ItemAtVersion } from "../../prepare";
+import PlannedInputsList, { type GivenValues } from "../../stepPlans/PlannedInputsList";
+import { namesText, reasonText } from "../../stepPlans/planText";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
-import { withDraft, type CurrentStepState } from "./stepFocus";
+import ChangeStepMenu, { RunAgainMenu } from "./ChangeStepMenu";
 import DefaultScopeChoice from "./DefaultScopeChoice";
-import PlannedInputsList, { type GivenValues } from "../../stepPlans/PlannedInputsList";
-import StepReadiness from "../../stepPlans/StepReadiness";
+import EntryQuestion from "./EntryQuestion";
+import { withDraft, type LabelledStepState } from "./stepFocus";
+import { stepInputs } from "./stepInputs";
 import { useDraftStepPlan } from "./useDraftStepPlan";
 import type { StepFocusView } from "./useStepFocus";
 import WaitingStepView from "./WaitingStepView";
 
-const STATE_TONE: Readonly<Record<CurrentStepState, ChipTone>> = {
-  needsInput: "warning",
-  ready: "info",
+/** The tone of each state the step names in a chip (`LABELLED_STEP_STATES`). */
+const STATE_TONE: Readonly<Record<LabelledStepState, ChipTone>> = {
   waitingForYou: "warning",
   running: "info",
   failed: "danger",
@@ -44,11 +46,12 @@ interface CurrentStepProps {
 }
 
 /**
- * The step the Thread is at, in its own place above the message box (F33, R-11): its name,
- * kind, state and what it needs, with its controls here. Ready runs it; Needs input says what
- * is missing; Waiting for you holds the person step's answer; Running points at Cancel by the
- * message box; Failed offers recovery. Nothing is retried on its own: a call that may have
- * reached the provider is never repeated automatically (T-11).
+ * The step the Thread is at, in its own place above the message box (F33, R-11), as slim as
+ * its use (F56): the step, one question where an input is missing, Run, and "Change step".
+ * Module B's plan decides what is asked; what it fills folds under "Filled automatically".
+ * Waiting for you holds the person step's answer; Running shows its chip, and Cancel is by
+ * the message box; Failed offers Try again. Nothing is retried on its own: a call that may
+ * have reached the provider is never repeated automatically (T-11).
  */
 export default function CurrentStep({ focus, progress, runner }: CurrentStepProps) {
   const { t } = useTranslation();
@@ -81,32 +84,40 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const workflow = overview.workflow;
   const step = current === null ? undefined : focus.steps.get(current.stepKey);
   const summary = step?.step ?? null;
-  const plan = current === null ? undefined : (draftPlan ?? focus.plans.get(current.stepKey));
+  const basePlan = current === null ? undefined : focus.plans.get(current.stepKey);
+  const plan = draftPlan ?? basePlan;
+  const inputs = basePlan === undefined || plan === undefined ? null : stepInputs(basePlan, plan);
   const busy = runner.state.status === "submitting" || openTurn !== null;
   // A person step needs no connector: whoever may write asks its participants, also in a
   // saved Thread, as the server allows (an "Edit an item" Thread has no connector).
   const mayRun = mayWrite && (overview.state === "live" || summary?.kind === "human");
   const changedValues = Object.keys(runValues).length > 0;
+  const labelled = current === null || current.state === "ready" || current.state === "needsInput" ? null : current.state;
+  const earlier = Object.entries(progress).flatMap(([stepKey, state]) => (state === "done" ? [stepKey] : []));
 
   const run = (stepKey: string) => {
     runner.run(stepKey, stepKey === current?.stepKey ? runValues : undefined);
   };
-  const editStep = () => {
-    if (summary !== null) preparation.prepare(editIntent(overview.projectId, { itemKind: "step", name: summary.name, reference: summary.reference }, here));
+  // Every edit opens a Thread (F51, ADR-0031 D2), never the Workflow editor.
+  const editItem = (item: ItemAtVersion) => {
+    preparation.prepare(editIntent(overview.projectId, item, here));
   };
-  const swapStep = () => {
-    if (step !== undefined) workspace.open(appPaths.workflowEditStep(step.inWorkflow, step.stepKey), { placement: "beside" });
+  const editStep = () => {
+    if (summary !== null) editItem({ itemKind: "step", name: summary.name, reference: summary.reference });
+  };
+  const editPinningWorkflow = () => {
+    if (step !== undefined) editItem({ itemKind: "workflow", name: step.inWorkflowName ?? step.inWorkflow, reference: step.inWorkflow });
   };
   /**
    * F33's one question (ADR-0033 D4, P5's buttons): update the Workflow that pins the step,
-   * in its editor at this step, or derive a new Workflow from it. Either way the run goes on
-   * as a branch once the new version is there (the fork view's "newest versions").
+   * in its edit Thread, or derive a new Workflow from it. Either way the run goes on as a
+   * branch once the new version is there (the fork view's "newest versions").
    */
   const editWorkflow = (edit: WorkflowEdit) => {
     setEditing(false);
     if (step === undefined) return;
     if (edit === "update") {
-      swapStep();
+      editPinningWorkflow();
     } else {
       preparation.prepare({
         kind: "author",
@@ -118,7 +129,11 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
       });
     }
   };
-  const earlier = Object.entries(progress).filter(([, state]) => state === "done");
+  const valuesHere = mayRun && plan?.stepKind !== "human" ? runValues : null;
+  const changeValues = (values: GivenValues) => {
+    if (current !== null) setDraft({ forStep: current.stepKey, values });
+  };
+  const labelOf = (name: string) => plan?.inputs.find((input) => input.name === name)?.label ?? name;
 
   return (
     <section ref={section} aria-label={t("threads.current.label")} className="app-card space-y-3 p-3">
@@ -131,23 +146,11 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
         {overview.workflowActive && !overview.workflowCompleted ? null : (
           <Chip>{overview.workflowCompleted ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>
         )}
-        {viewerIsHost && !overview.workflowCompleted ? (
-          <AppButton variant="ghost" size="xs" disabled={busy} onClick={() => { runner.act(overview.workflowActive ? "left" : "resumed", null); }}>
-            {overview.workflowActive ? t("threads.workflow.leave") : t("threads.workflow.resume")}
-          </AppButton>
-        ) : null}
-        {earlier.length === 0 || !mayRun ? null : (
-          <details className="ml-auto">
-            <summary className="app-text-muted cursor-pointer">{t("threads.current.earlier", { count: earlier.length })}</summary>
-            <ul className="mt-1 space-y-1">
-              {earlier.map(([stepKey]) => (
-                <li key={stepKey} className="flex items-center gap-2">
-                  <span>{stepName(stepKey)}</span>
-                  <AppButton variant="ghost" size="xs" disabled={busy} onClick={() => { run(stepKey); }}>{t("threads.current.runAgainFromHere")}</AppButton>
-                </li>
-              ))}
-            </ul>
-          </details>
+        {/* With no step current, as when the Workflow is done, earlier steps can still run again. */}
+        {current !== null || !mayRun || earlier.length === 0 ? null : (
+          <span className="ml-auto">
+            <RunAgainMenu earlier={earlier} stepName={stepName} busy={busy} onRunAgainFrom={run} />
+          </span>
         )}
       </header>
       {current === null ? null : (
@@ -155,62 +158,63 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="app-title text-sm font-semibold">{current.position}. {stepName(current.stepKey)}</h3>
             {summary === null ? null : <Chip size="compact">{t(`threads.current.kinds.${summary.kind}`)}</Chip>}
-            <Chip tone={STATE_TONE[current.state]} size="compact">{t(`threads.current.states.${current.state}`)}</Chip>
+            {labelled === null ? null : <Chip tone={STATE_TONE[labelled]} size="compact">{t(`threads.current.states.${labelled}`)}</Chip>}
           </div>
           {summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>}
           {current.state === "waitingForYou" && focus.waitingRequest?.payload.kind === "human_step_requested" ? (
             <WaitingStepView entry={focus.waitingRequest} payload={focus.waitingRequest.payload} />
           ) : null}
-          {current.state === "running" ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.running")}</p> : null}
           {current.state === "failed" ? <p className="text-sm">{t(summary?.kind === "agent" ? "threads.current.failedAgent" : "threads.current.failed")}</p> : null}
-          {current.state === "running" || current.state === "waitingForYou" || plan === undefined ? null : (
+          {current.state === "running" || current.state === "waitingForYou" || plan === undefined || inputs === null ? null : (
             // Module B plans the step's inputs and takes this run's values for its slots and tool
             // parameters (ADR-0032 D7, built provisionally, awaiting acceptance); a person step's come from earlier steps.
             <>
-              <PlannedInputsList
-                prompt={plan.prompt}
-                inputs={plan.inputs}
-                stepName={(key) => stepName(key)}
-                values={mayRun && plan.stepKind !== "human" ? runValues : null}
-                pickItemsIn={overview.projectId}
-                onChange={(values) => { setDraft({ forStep: current.stepKey, values }); }}
-              />
-              <StepReadiness plan={plan} plans={focus.plans} stepName={(key) => stepName(key)} values={null} onChange={() => undefined} />
+              {inputs.entry === null ? null : (
+                <ul className="grid gap-2">
+                  <EntryQuestion input={inputs.entry} />
+                </ul>
+              )}
+              <PlannedInputsList inputs={inputs.asked} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
+              {inputs.otherReasons.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{inputs.otherReasons.map((reason) => reasonText(reason, t, labelOf)).join(". ")}.</p>}
+              {plan.waitsFor.length === 0 ? null : <p className={FORM_HELP_TEXT_CLASS}>{t("threads.plan.waitsFor", { steps: namesText(plan.waitsFor.map((key) => stepName(key)), t) })}</p>}
+              {inputs.folded.length === 0 && plan.prompt === null ? null : (
+                <details>
+                  <summary className="app-text-muted cursor-pointer text-xs">{t("threads.current.filled", { count: inputs.filledCount })}</summary>
+                  <div className="mt-2">
+                    <PlannedInputsList prompt={plan.prompt} inputs={inputs.folded} stepName={stepName} values={valuesHere} pickItemsIn={overview.projectId} onChange={changeValues} onEditItem={editItem} />
+                  </div>
+                </details>
+              )}
             </>
           )}
           {changedValues ? <DefaultScopeChoice onNewStepVersion={editStep} /> : null}
-          {(current.state === "ready" || current.state === "needsInput" || current.state === "failed") && !mayRun ? (
-            <p className={FORM_HELP_TEXT_CLASS}>{t(viewerIsHost ? "threads.current.goLiveToRun" : "threads.current.hostRuns")}</p>
-          ) : null}
           {viewerIsHost && (current.state === "ready" || current.state === "needsInput" || current.state === "failed") ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
               ) : (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput" || draftPending} onClick={() => { run(current.stepKey); }}>
-                  {t("threads.current.run", { step: stepName(current.stepKey) })}
+                  {t("threads.current.run")}
                 </AppButton>
               )}
-              <AppButton variant="secondary" size="sm" disabled={busy} onClick={() => { runner.act("skipped", current.stepKey); }}>{t("threads.current.skip")}</AppButton>
-              <AppButton variant="ghost" size="sm" aria-expanded={editing} onClick={() => { setEditing(!editing); }}>
-                {current.state === "failed" ? t("threads.current.editAndTryAgain") : t("threads.current.edit")}
-              </AppButton>
-              <AppButton variant="ghost" size="sm" onClick={swapStep}>
-                {current.state === "failed" ? t("threads.current.recoveryStep") : t("threads.current.swap")}
-              </AppButton>
-              <AppButton
-                variant="ghost"
-                size="sm"
-                onClick={() => { preparation.prepare({ kind: "author", projectId: overview.projectId, returnTo: here, itemKind: "step", draft: null, name: "" }); }}
-              >
-                {t("threads.current.newStep")}
-              </AppButton>
+              <ChangeStepMenu
+                failed={current.state === "failed"}
+                busy={busy}
+                earlier={mayRun ? earlier : []}
+                stepName={stepName}
+                onSkip={() => { runner.act("skipped", current.stepKey); }}
+                onEdit={() => { setEditing(true); }}
+                onSwap={editPinningWorkflow}
+                onNewStep={() => { preparation.prepare({ kind: "author", projectId: overview.projectId, returnTo: here, itemKind: "step", draft: null, name: "" }); }}
+                onRunAgainFrom={run}
+              />
             </div>
           ) : null}
           {editing && step !== undefined ? (
             <div className="space-y-1">
               <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.editQuestion")}</p>
               <WorkflowEditButtons projectId={overview.projectId} workflow={step.inWorkflow} workflowName={step.inWorkflowName ?? step.inWorkflow} onChoose={editWorkflow} />
+              <AppButton variant="ghost" size="xs" onClick={() => { setEditing(false); }}>{t("threads.current.cancelEdit")}</AppButton>
             </div>
           ) : null}
         </>

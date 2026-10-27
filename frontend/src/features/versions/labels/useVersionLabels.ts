@@ -10,8 +10,8 @@ import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
 const knownLabels = new Map<string, VersionLabel>();
 const cacheKey = (projectId: string, reference: string) => `${projectId} ${reference}`;
 
-/** The label of each reference, `null` where it has none. */
-async function resolveVersionLabels(projectId: string, query: LabelQuery, signal: AbortSignal): Promise<ReadonlyMap<string, VersionLabel | null>> {
+/** The label of each reference, `null` where it has none; read outside React too (a Workflow's catalogue). */
+export async function resolveVersionLabels(projectId: string, query: LabelQuery, signal: AbortSignal): Promise<ReadonlyMap<string, VersionLabel | null>> {
   const labels = new Map<string, VersionLabel | null>();
   const unknown = (references: readonly string[]) =>
     [...new Set(references)].filter((reference) => {

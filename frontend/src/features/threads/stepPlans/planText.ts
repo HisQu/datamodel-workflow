@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { typesText } from "../../workflows/graph/nodeText";
+import { typesText } from "../../workflows/inputCards/typeWords";
 import type { DisabledReason, PlannedInput } from "../../../api/content/stepPlans";
 
 /** A step's name by its flat key, for a plan's wording. */

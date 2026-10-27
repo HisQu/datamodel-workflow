@@ -48,6 +48,7 @@ function fixtureReader(reads: string[], { guideline = GUIDELINE, roles = new Map
     readBuiltInTools: () => Promise.resolve(new Map(TOOLS.filter((tool) => tool.reference === RUN_CHECKS).map((tool) => [tool.reference, tool]))),
     readSelectorValueKinds: () => Promise.resolve(new Map([["label_list@1", null]])),
     countItemsByKind: () => Promise.resolve(new Map([["competency_question", 4]])),
+    readVersions: (references) => Promise.resolve(new Map(references.filter((reference) => reference === LABEL_LIST.reference).map((reference) => [reference, "2.1.0"]))),
   };
 }
 
@@ -72,6 +73,8 @@ describe("loadProcess", () => {
     expect(catalogue.artifacts.get("role:corpus_description")).toEqual(CORPUS_DESCRIPTION);
     expect(catalogue.namedItems.get("role:label_list")).toEqual(LABEL_LIST);
     expect(reads).toContain(LABEL_LIST.reference);
+    // The input cards' readable versions, where an item has one (F61).
+    expect(catalogue.versions).toEqual(new Map([[LABEL_LIST.reference, "2.1.0"]]));
   });
 
   it("reads the tool of each tool step, built-in ones from the step catalogue, and the counts it needs", async () => {

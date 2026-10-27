@@ -10,6 +10,7 @@ import type { ProcessFlowNode } from "./flowElements";
 import { ArtifactLinksOf, CardChevron, EditButton, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "./NodeControls";
 import { FramePorts, NodePorts, ThenHandles } from "./NodePorts";
 import { stepKindOf } from "./stepKind";
+import { CardMetaLine, CardTypeLabel } from "../inputCards/CardParts";
 
 // The settings block loads with the first card opened.
 const CardDetails = lazy(() => import("./CardDetails"));
@@ -35,7 +36,7 @@ function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 |
   const kind = (
     <>
       {text.number === null ? null : <StepNumber number={text.number} />}
-      <span className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" title={text.kind}>{text.kind}</span>
+      <CardTypeLabel type={text.kind} className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" />
     </>
   );
   const chips = (
@@ -123,9 +124,7 @@ export function ProcessCard({ data }: NodeProps<ProcessFlowNode>) {
           <CardHeader data={data} lines={geometry.headerLines} />
           <CardName node={node} title={text.title} open={open} action={data.interaction.name} />
           {factLines === 0 || text.fact === null ? null : (
-            <p className="app-flow-card-fact" style={{ height: factLines * CARD.factLine, WebkitLineClamp: factLines }} title={text.fact}>
-              {text.fact}
-            </p>
+            <CardMetaLine text={text.fact} className="app-flow-card-fact" style={{ height: factLines * CARD.factLine, WebkitLineClamp: factLines }} />
           )}
           {doesLines === 0 || text.does === null ? null : (
             <p className="app-flow-card-fact app-flow-card-does" style={{ height: doesLines * CARD.factLine, WebkitLineClamp: doesLines }} title={text.does}>
@@ -153,7 +152,7 @@ export function ProcessFrame({ data, width }: NodeProps<ProcessFlowNode>) {
         {/* Kind and state above, so the title has the frame's full width (frameHeader). */}
         <span className="flex h-5 items-center gap-1.5">
           {text.number === null ? null : <StepNumber number={text.number} />}
-          <span className="app-text-muted min-w-0 flex-1 truncate text-xs">{text.kind}</span>
+          <CardTypeLabel type={text.kind} className="app-text-muted min-w-0 flex-1 truncate text-xs" />
           {node.kind === "artifact" ? <ArtifactLinksOf node={node} title={text.title} /> : null}
           {data.interaction.edit === null ? null : <EditButton item={data.interaction.edit} title={text.title} />}
           {state === null ? null : <StepStateChip state={state} />}
@@ -161,9 +160,7 @@ export function ProcessFrame({ data, width }: NodeProps<ProcessFlowNode>) {
         </span>
         <NodeTitle node={node} title={text.title} className="line-clamp-2 text-sm leading-snug" />
         {text.fact === null ? null : (
-          <span className="app-text-muted min-w-0 truncate text-xs" title={text.fact}>
-            {text.fact}
-          </span>
+          <CardMetaLine text={text.fact} className="app-text-muted min-w-0 truncate text-xs" />
         )}
       </div>
       <ThenHandles width={width ?? 0} y={THEN_Y} />

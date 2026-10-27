@@ -190,6 +190,8 @@ type ColumnChannel =
       /** The channel right of the column, and the one left of it. */
       readonly right: number;
       readonly left: number;
+      /** Leaving a step inside an open sub-workflow (F61): the feed channel of that step's own column, down which it leaves the group; else `null`. */
+      readonly beside: number | null;
       /** Where it crosses the gap above its target. */
       readonly crossing: number;
     }
@@ -220,7 +222,9 @@ function columnRoute(from: Point, to: Point, channel: ColumnChannel): Point[] {
     const leaving = channel.beside === null ? [{ x: from.x, y: channel.below }] : [{ x: channel.beside, y: from.y }, { x: channel.beside, y: channel.below }];
     return [from, ...leaving, { x: channel.channel, y: channel.below }, { x: channel.channel, y: channel.crossing }, { x: to.x, y: channel.crossing }, to];
   }
-  return [from, { x: channel.right, y: from.y }, { x: channel.right, y: channel.crossing }, { x: channel.left, y: channel.crossing }, { x: channel.left, y: to.y }, to];
+  // From inside an open sub-workflow, past its own inputs: down its column's feed channel, out under the group.
+  const right = channel.beside ?? channel.right;
+  return [from, { x: right, y: from.y }, { x: right, y: channel.crossing }, { x: channel.left, y: channel.crossing }, { x: channel.left, y: to.y }, to];
 }
 
 /**
@@ -281,10 +285,12 @@ function columnChannels(graph: WorkflowGraph, boxes: ReadonlyMap<string, NodeBox
     if (side === undefined || gapTop === undefined || targetTop === undefined) continue;
     const lane = edge.route === "skip" ? 1 + (plan.lane.get(edge.id) ?? 0) : 0;
     const entering = edge.route === "skip" ? 1 + (plan.entering.get(edge.id) ?? 0) : 0;
+    const leavesGroup = nodeAtLevel(parentOf, edge.source, level) !== edge.source;
     channels.set(edge.id, {
       kind: "pipeline",
       right: side.right + runMargin + lane * runSpacing,
       left: side.left - runMargin - entering * runSpacing,
+      beside: leavesGroup ? feedChannelOf(parentOf.get(edge.source) ?? null) : null,
       crossing: (gapTop + targetTop) / 2 + entering * runSpacing,
     });
   }

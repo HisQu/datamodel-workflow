@@ -34,16 +34,17 @@ function ports(graph: WorkflowGraph, id: string): string[] {
 }
 
 describe("workflowGraph", () => {
-  it("shows the main pipeline in order with every input collapsed by default", () => {
+  it("shows the main pipeline in order, a sub-workflow on it as a collapsed group, and every input collapsed by default (F61)", () => {
     const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
-    expect(ids(graph.nodes.filter((node) => node.band === "main"))).toEqual(["annotate", "review_annotations", "propose", "check", "assess"]);
-    expect(ids(graph.nodes.filter((node) => node.band === "input"))).toEqual(["prepare_subject", ARTIFACT_NODE, CORPUS_NODE, LABELS_NODE, QUESTIONS_NODE]);
+    expect(ids(graph.nodes.filter((node) => node.band === "main"))).toEqual(["prepare_subject", "annotate", "review_annotations", "propose", "check", "assess"]);
+    expect(ids(graph.nodes.filter((node) => node.band === "input"))).toEqual([ARTIFACT_NODE, CORPUS_NODE, LABELS_NODE, QUESTIONS_NODE]);
     expect(graph.nodes.every((node) => node.parentId === null)).toBe(true);
   });
 
   it("draws one edge per input, from a named output to the input it fills", () => {
     const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
     expect(edges(graph, "step_result")).toEqual([
+      "prepare_subject.out:expanded -> annotate.in:expanded (flow)",
       "annotate.out:result -> review_annotations.in:annotations (flow)",
       // `propose` reads `annotate`, which is not just before it: under the row.
       "annotate.out:result -> propose.in:annotations (skip)",
@@ -56,7 +57,6 @@ describe("workflowGraph", () => {
       `${LABELS_NODE}.out:out -> annotate.in:labels (feed)`,
       `${CORPUS_NODE}.out:out -> propose.in:corpus (feed)`,
       `${QUESTIONS_NODE}.out:out -> propose.in:questions (feed)`,
-      "prepare_subject.out:expanded -> annotate.in:expanded (feed)",
     ]);
   });
 
@@ -67,9 +67,11 @@ describe("workflowGraph", () => {
 
   it("names the ports of each card: inputs from above on top, from the pipeline on the left", () => {
     const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), new Set());
-    expect(ports(graph, "annotate")).toEqual(["in:guideline top", "in:corpus top", "in:labels top", "in:expanded top", "out:result right"]);
+    expect(ports(graph, "annotate")).toEqual(["in:guideline top", "in:corpus top", "in:labels top", "in:expanded left", "out:result right"]);
     expect(ports(graph, "propose")).toEqual(["in:corpus top", "in:questions top", "in:annotations left", "in:decision left", "out:result right"]);
-    expect(ports(graph, "prepare_subject")).toEqual(["out:expanded bottom"]);
+    expect(ports(graph, "prepare_subject")).toEqual(["out:expanded right"]);
+    // A collapsed sub-workflow gives what its inner step gives (F61): no "Type not declared".
+    expect(graph.nodes.find((node) => node.id === "prepare_subject")?.ports[0]?.kinds).toEqual(["text_units"]);
     expect(ports(graph, LABELS_NODE)).toEqual(["out:out bottom"]);
   });
 
@@ -88,7 +90,7 @@ describe("workflowGraph", () => {
     const inner = graph.nodes.find((node) => node.id === "prepare_subject.expand");
     expect(inner).toMatchObject({ kind: "step", parentId: "prepare_subject", depth: 1, progressKey: "prepare_subject.expand" });
     expect(ids(graph.nodes).indexOf("prepare_subject")).toBeLessThan(ids(graph.nodes).indexOf("prepare_subject.expand"));
-    expect(graph.edges.find((edge) => edge.targetPort === "in:expanded")).toMatchObject({ kind: "read", source: "prepare_subject.expand", sourcePort: "out:expanded", route: "feed" });
+    expect(graph.edges.find((edge) => edge.targetPort === "in:expanded")).toMatchObject({ kind: "step_result", source: "prepare_subject.expand", sourcePort: "out:expanded", route: "flow" });
   });
 
   it("opens an artifact source to its producing Workflow, outside the Thread's progress", () => {

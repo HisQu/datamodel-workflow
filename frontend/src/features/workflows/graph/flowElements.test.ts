@@ -50,8 +50,8 @@ describe("flowElements", () => {
     const edit = elements(graph, true);
     const card = (id: string) => edit.nodes.find((node) => node.id === id);
     expect(card("annotate")).toMatchObject({ draggable: true, connectable: true, data: { interaction: { connectable: true } } });
-    // An input step binds, but stays above the pipeline.
-    expect(card("prepare_subject")).toMatchObject({ draggable: false, connectable: true });
+    // A sub-workflow is on the main line (F61): it binds and moves along it.
+    expect(card("prepare_subject")).toMatchObject({ draggable: true, connectable: true });
     expect(card("selection:label_list:role:label_list")).toMatchObject({ draggable: false, connectable: false });
     expect(elements(graph, false).nodes.every((node) => !node.draggable && !node.connectable && !node.data.interaction.connectable)).toBe(true);
   });

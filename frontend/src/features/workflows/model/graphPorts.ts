@@ -1,6 +1,7 @@
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import { selectorVersionKey, type ProcessCatalogue, type StepSummary } from "../../../api/content/processDefinitions";
-import type { GraphEdge, GraphNode, GraphPort, PortNeed, PortSide } from "./workflowGraph";
+import { selectorVersionKey, type OutputPartReference, type ProcessCatalogue, type StepSummary, type WorkflowDefinition } from "../../../api/content/processDefinitions";
+import { sourceItemKind } from "./graphSources";
+import { isSourceNode, type GraphEdge, type GraphNode, type GraphPort, type PortNeed, type PortSide } from "./workflowGraph";
 import { stepPorts } from "./workflowPorts";
 
 /**
@@ -55,14 +56,23 @@ export function nodePorts(nodes: readonly GraphNode[], edges: readonly GraphEdge
       outOf.set(edge.source, [...(outOf.get(edge.source) ?? []), edge]);
     }
   }
+  const sources = new Map(nodes.filter(isSourceNode).map((node) => [node.id, sourceItemKind(node)]));
   const ports = new Map<string, readonly GraphPort[]>();
   for (const node of nodes) {
-    ports.set(node.id, portsOf(node, into.get(node.id) ?? [], outOf.get(node.id) ?? [], catalogue, allOutputs));
+    const read = (edge: GraphEdge | undefined) => (edge === undefined ? null : (sources.get(edge.source) ?? null));
+    ports.set(node.id, portsOf(node, into.get(node.id) ?? [], outOf.get(node.id) ?? [], catalogue, allOutputs, read));
   }
   return ports;
 }
 
-function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: readonly GraphEdge[], catalogue: ProcessCatalogue, allOutputs: boolean): GraphPort[] {
+function portsOf(
+  node: GraphNode,
+  incoming: readonly GraphEdge[],
+  outgoing: readonly GraphEdge[],
+  catalogue: ProcessCatalogue,
+  allOutputs: boolean,
+  read: (edge: GraphEdge | undefined) => GraphPort["reads"],
+): GraphPort[] {
   const isStep = node.kind === "step" || node.kind === "sub_workflow";
   const ports: GraphPort[] = [];
   const add = (port: GraphPort) => {
@@ -74,25 +84,27 @@ function portsOf(node: GraphNode, incoming: readonly GraphEdge[], outgoing: read
     const id = portHandle.input(input.name);
     const edge = incoming.find((candidate) => candidate.targetPort === id);
     if (!input.read || edge !== undefined) {
-      add({ id, direction: "input", name: input.name, side: inputSide(edge), kinds: input.kinds, need: input.need, connected: edge !== undefined, bindable: !input.read });
+      add({ id, direction: "input", name: input.name, side: inputSide(edge), kinds: input.kinds, need: input.need, connected: edge !== undefined, reads: read(edge), bindable: !input.read });
     }
   }
   for (const edge of incoming) {
     if (edge.targetPort !== null) {
-      add({ id: edge.targetPort, direction: "input", name: portOfHandle(edge.targetPort, "in") ?? edge.targetPort, side: inputSide(edge), kinds: [], need: "undeclared", connected: true, bindable: edge.sourcePort !== portHandle.output(SOURCE_OUTPUT) });
+      add({ id: edge.targetPort, direction: "input", name: portOfHandle(edge.targetPort, "in") ?? edge.targetPort, side: inputSide(edge), kinds: [], need: "undeclared", connected: true, reads: read(edge), bindable: edge.sourcePort !== portHandle.output(SOURCE_OUTPUT) });
     }
   }
   const outputSide: PortSide = node.band === "main" ? "right" : "bottom";
+  // A source gives what it holds: its tooltip says so, as its card does (F61).
+  const holds = isSourceNode(node) ? sourceItemKind(node) : null;
   for (const output of declaredOutputs(node, catalogue)) {
     const id = portHandle.output(output.name);
     const connected = outgoing.some((edge) => edge.sourcePort === id);
     if (connected || allOutputs || !SHOWN_WHEN_USED.has(output.name)) {
-      add({ id, direction: "output", name: output.name, side: outputSide, kinds: output.kinds, need: null, connected, bindable: isStep });
+      add({ id, direction: "output", name: output.name, side: outputSide, kinds: output.kinds, need: null, connected, reads: holds, bindable: isStep });
     }
   }
   for (const edge of outgoing) {
     if (edge.sourcePort !== null) {
-      add({ id: edge.sourcePort, direction: "output", name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort, side: outputSide, kinds: [], need: null, connected: true, bindable: isStep });
+      add({ id: edge.sourcePort, direction: "output", name: portOfHandle(edge.sourcePort, "out") ?? edge.sourcePort, side: outputSide, kinds: [], need: null, connected: true, reads: null, bindable: isStep });
     }
   }
   return ports;
@@ -134,14 +146,27 @@ function declaredOutputs(node: GraphNode, catalogue: ProcessCatalogue): Declared
       const isResult = ([name]: readonly [string, unknown]) => name === "result" || name === "choice";
       return [...outputs.filter(isResult), ...outputs.filter((output) => !isResult(output))].map(([name, kinds]) => ({ name, kinds, need: "optional", read: false }));
     }
-    case "sub_workflow":
-      return node.expanded || node.workflow === null ? [] : Object.keys(node.workflow.exports).map((name) => ({ name, kinds: [], need: "optional", read: false }));
+    case "sub_workflow": {
+      const inner = node.workflow;
+      return node.expanded || inner === null ? [] : Object.entries(inner.exports).map(([name, exported]) => ({ name, kinds: exportedKinds(inner, exported, catalogue), need: "optional", read: false }));
+    }
     case "artifact":
     case "selection":
     case "terms":
     case "item":
       return [{ name: SOURCE_OUTPUT, kinds: [], need: "optional", read: false }];
   }
+}
+
+/** What a collapsed sub-workflow's export gives: the part of the inner step it exports; unknown through a nested sub-workflow. */
+function exportedKinds(inner: WorkflowDefinition, exported: OutputPartReference, catalogue: ProcessCatalogue): readonly ValueKind[] {
+  const use = inner.steps.find((candidate) => candidate.key === exported.fromStep);
+  const step = use?.kind === "step" ? catalogue.steps.get(use.step) : undefined;
+  if (step === undefined) {
+    return [];
+  }
+  const tool = step.tool === null ? null : (catalogue.tools.get(step.tool) ?? null);
+  return stepPorts(step.definition, tool === null ? null : tool.outputs).outputs[exported.part] ?? [];
 }
 
 /** Top when the band above fills it; left when an earlier pipeline step does, or nothing. */

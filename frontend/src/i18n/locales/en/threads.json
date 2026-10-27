@@ -7,9 +7,9 @@
     "reopen": "Reopen"
   },
   "answering": {
-    "failed": "Not changed",
-    "label": "Agent answers",
-    "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"}
+    "everyMessage": "Agent answers every message",
+    "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"},
+    "whenAddressed": "Agent answers only messages to it"
   },
   "composer": {
     "add": "Add…",
@@ -22,13 +22,11 @@
     },
     "label": "Message",
     "outlook": {
-      "answersNow": "The agent will answer.",
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
       "needsRoute": "The host has not chosen an agent yet.",
-      "notAddressed": "The agent doesn’t read this. Write {{mention}} to ask it.",
       "waitsForHost": "The agent answers once the host's connector is online."
     },
-    "placeholder": "Write a message. {{mention}} asks the agent; @ suggests people, documents, artifacts, tools and memories; / suggests skills and prompts.",
+    "placeholder": "Write a message. @ suggests people, documents, artifacts, tools and memories; / suggests skills and prompts.",
     "queue": "Queue for the agent",
     "send": "Send",
     "suggestions": {
@@ -44,9 +42,18 @@
       },
       "label": "Suggestions",
       "someFailed": "Some suggestions could not be loaded."
+    },
+    "to": {
+      "agent": "Agent",
+      "everyMessage": "The agent answers every message in this Thread; change it under More.",
+      "label": "Message to",
+      "mentioned": "The message names {{mention}}, so it goes to the agent.",
+      "people": "People"
     }
   },
   "current": {
+    "cancelEdit": "Cancel",
+    "change": "Change step",
     "defaults": {
       "apply": {"attempt": "Keep for this attempt", "workflow": "Propose a new step version…"},
       "legend": "Keep these values for",
@@ -72,15 +79,17 @@
         }
       }
     },
-    "earlier_one": "{{count}} earlier step",
-    "earlier_other": "{{count}} earlier steps",
     "edit": "Edit this step…",
     "editAndTryAgain": "Edit and try again…",
     "editQuestion": "Saving a changed step makes a new Workflow version. Update this Workflow, or save a new one derived from it?",
+    "entry": {
+      "hostChooses": "The host chooses the entry.",
+      "noCorpus": "This Thread has no corpus to choose an entry from.",
+      "question": "Which entry?"
+    },
     "failed": "This attempt failed; its problem is in the log above. Nothing is tried again on its own.",
     "failedAgent": "This attempt failed; its problem is in the log above. A call that may have reached the provider is never repeated on its own, so check the log before you try again.",
-    "goLiveToRun": "Put the Thread live on your connector to run its steps.",
-    "hostRuns": "Only the host runs this Thread's steps. Fork it to run them yourself.",
+    "filled": "Filled automatically ({{count}})",
     "inputs": {
       "changed": "Changed for this run",
       "choose": "Choose…",
@@ -95,17 +104,11 @@
     "newStep": "New step…",
     "position": "Step {{position}} of {{total}} · {{workflow}}",
     "recoveryStep": "Use a recovery step…",
-    "run": "Run “{{step}}”",
-    "runAgainFromHere": "Run again from here",
-    "running": "Running now. Its output appears above as it comes; Cancel is by the message box.",
+    "run": "Run",
+    "runAgain": "Run again from…",
+    "runAgainFrom": "Run again from “{{step}}”",
     "skip": "Skip",
-    "states": {
-      "failed": "Failed",
-      "needsInput": "Needs input",
-      "ready": "Ready",
-      "running": "Running",
-      "waitingForYou": "Input"
-    },
+    "states": {"failed": "Failed", "running": "Running", "waitingForYou": "Input"},
     "swap": "Swap for another step…",
     "tryAgain": "Try again",
     "upcoming": {
@@ -666,14 +669,10 @@
     "summary": "Tool {{tool}}: {{outcome}}, {{milliseconds}} ms"
   },
   "toolCalls": {
-    "condensed": "Condensed",
     "count_one": "{{count}} tool call",
     "count_other": "{{count}} tool calls",
-    "detailed": "Detailed",
     "failed_one": "{{count}} failed",
     "failed_other": "{{count}} failed",
-    "hidden": "Hidden",
-    "label": "Tool calls",
     "worked_one": "Worked {{duration}} · {{count}} tool call",
     "worked_other": "Worked {{duration}} · {{count}} tool calls"
   },

@@ -1,14 +1,13 @@
 import { PaperAirplaneIcon } from "@heroicons/react/24/solid";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import { newClientKey, postMessage } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ForkIcon from "../../../ui/icons/ForkIcon";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { changeThreadSettings } from "../data/settingsChanges";
+import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeComposer, type ComposerFacts } from "./answeringState";
 import ComposerSuggestionList from "./ComposerSuggestionList";
@@ -26,21 +25,20 @@ const ADDABLE_KINDS: readonly ItemKind[] = ["artifact", "tool"];
 
 interface ComposerProps {
   /** Everything about the Thread except the draft. */
-  facts: Omit<ComposerFacts, "draftAddressesAgent">;
+  facts: Omit<ComposerFacts, "toAgent">;
   members: readonly MemberCandidate[];
-  /** The last entry number the viewer has, for conditional changes. */
-  lastEntryNumber: number;
   onFork: () => void;
 }
 
 /**
  * Write in the Thread (FR-THREAD-3): Markdown, agent (Q-64) and `@member` mentions, and entry
  * references; `@` and `/` suggest what to insert (F21, `suggestions.ts`), and Add… finds an
- * artifact or tool with the library search and inserts it at the caret (F38). It says before
- * sending whether the agent will answer, and keeps a message queued for the agent's next
- * turn while it works (T-6). Enter sends; Shift+Enter breaks.
+ * artifact or tool with the library search and inserts it at the caret (F38). One switch says
+ * whom the message is to, people or the agent (F56); a message to people costs no model
+ * call. It says when the agent won't answer at once, and keeps a message queued for the
+ * agent's next turn while it works (T-6). Enter sends; Shift+Enter breaks.
  */
-export default function Composer({ facts, members, lastEntryNumber, onFork }: ComposerProps) {
+export default function Composer({ facts, members, onFork }: ComposerProps) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
   const { agentMention, projectId } = overview;
@@ -49,8 +47,12 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
   const [caret, setCaret] = useState(0);
   const [picked, setPicked] = useState<MemberCandidate[]>([]);
   const [clientMessageId, setClientMessageId] = useState(newClientKey);
+  const [toAgentChosen, setToAgentChosen] = useState(false);
   const { state: sending, submit } = useSubmission();
-  const outlook = describeComposer({ ...facts, draftAddressesAgent: addressesAgent(text, agentMention) });
+  const namesAgent = addressesAgent(text, agentMention);
+  const everyMessage = facts.answeringPolicy === "every_message";
+  const toAgent = toAgentChosen || namesAgent || everyMessage;
+  const outlook = describeComposer({ ...facts, toAgent });
 
   const placeCaret = (next: number) => {
     requestAnimationFrame(() => {
@@ -92,10 +94,11 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
     const message = text.trim();
     if (message === "" || sending.status === "submitting") return;
     submit(async () => {
-      await postMessage(threadId, { text: message, mentions: mentionsOf(message, picked, agentMention), clientMessageId });
+      await postMessage(threadId, { text: message, mentions: mentionsOf(message, picked, agentMention, toAgentChosen), clientMessageId });
       setText("");
       setCaret(0);
       setPicked([]);
+      setToAgentChosen(false);
       setClientMessageId(newClientKey());
     });
   };
@@ -140,8 +143,20 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
       </div>
       {sending.status === "failed" ? <ErrorNotice error={sending.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
+        <span className="app-text-muted text-xs" aria-hidden="true">{t("threads.composer.to.label")}</span>
+        <SegmentedControl
+          label={t("threads.composer.to.label")}
+          size="small"
+          selected={toAgent ? "agent" : "people"}
+          onSelect={(chosen) => { setToAgentChosen(chosen === "agent"); }}
+          options={[
+            // The Thread's policy, or the message itself, may send it to the agent whatever is chosen.
+            { key: "people", label: t("threads.composer.to.people"), disabled: everyMessage || namesAgent, title: everyMessage ? t("threads.composer.to.everyMessage") : namesAgent ? t("threads.composer.to.mentioned", { mention: agentMention }) : undefined },
+            { key: "agent", label: t("threads.composer.to.agent") },
+          ]}
+        />
         <p className="app-text-muted min-w-0 flex-1 text-xs" aria-live="polite">
-          {outlook.agentOutlook === null ? null : t(`threads.composer.outlook.${outlook.agentOutlook}`, { mention: agentMention })}
+          {outlook.agentOutlook === null ? null : t(`threads.composer.outlook.${outlook.agentOutlook}`)}
         </p>
         <LibraryPicker
           projectId={projectId}
@@ -156,48 +171,11 @@ export default function Composer({ facts, members, lastEntryNumber, onFork }: Co
             placeCaret(inserted.caret);
           }}
         />
-        {facts.viewerIsHost ? <AnsweringPolicyControl lastEntryNumber={lastEntryNumber} /> : null}
         <AppButton variant="primary" size="sm" onClick={send} disabled={text.trim() === "" || sending.status === "submitting"}>
           <PaperAirplaneIcon className="h-4 w-4" aria-hidden="true" />
           {outlook.agentBusy && addressesAgent(text, agentMention) ? t("threads.composer.queue") : t("threads.composer.send")}
         </AppButton>
       </div>
     </div>
-  );
-}
-
-const POLICIES: readonly ThreadSettings["answering_policy"][] = ["addressed_or_step_due", "every_message"];
-
-/** The host's setting of when the agent answers (FR-THREAD-7). */
-function AnsweringPolicyControl({ lastEntryNumber }: { lastEntryNumber: number }) {
-  const { t } = useTranslation();
-  const { threadId, overview } = useThreadContext();
-  const { state, submit } = useSubmission();
-  const policy = overview.settings.answering_policy;
-  return (
-    <Field
-      layout="inline"
-      label={t("threads.answering.label")}
-      errors={state.status === "failed" ? <span className="app-status-text-error">{t("threads.answering.failed")}</span> : undefined}
-      className="app-text-muted gap-1 text-xs"
-    >
-      {(control) => (
-        <select
-          {...control}
-          className="app-input app-select app-input-compact w-auto py-0.5 text-xs"
-          value={policy}
-          disabled={state.status === "submitting"}
-          onChange={(event) => {
-            const chosen = POLICIES.find((candidate) => candidate === event.target.value);
-            if (chosen === undefined || chosen === policy) return;
-            submit(() => changeThreadSettings(threadId, lastEntryNumber, { ...overview.settings, answering_policy: chosen }, overview.bindings));
-          }}
-        >
-          {POLICIES.map((candidate) => (
-            <option key={candidate} value={candidate}>{t(`threads.answering.policies.${candidate}`)}</option>
-          ))}
-        </select>
-      )}
-    </Field>
   );
 }

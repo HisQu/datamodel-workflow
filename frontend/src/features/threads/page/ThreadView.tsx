@@ -134,7 +134,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
         <ThreadHeader
           status={threadDisplayStatus(facts)}
           lastEntryNumber={lastEntryNumber}
-          actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} />}
+          actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} runner={runner} />}
         />
         <div className="flex-1">
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
@@ -154,7 +154,6 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
               openTurnState: openTurn === null ? undefined : openTurn.state,
             }}
             members={members}
-            lastEntryNumber={lastEntryNumber}
             onFork={() => { forkAt(lastEntryNumber); }}
           />
           {followsWorkflow ? <UpcomingSteps upcoming={focus.upcoming} plans={focus.plans} /> : null}

@@ -21,7 +21,7 @@ import { PERMISSION_CHANGES } from "../api/permissionHistoryApi";
 import { STEP_PROGRESS_STATES, TURN_STATES } from "../api/threads/threadDecoders";
 import type { AgentOutlook } from "../features/threads/composer/answeringState";
 import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus";
-import { CURRENT_STEP_STATES } from "../features/threads/page/currentStep/stepFocus";
+import { LABELLED_STEP_STATES } from "../features/threads/page/currentStep/stepFocus";
 import { STEP_KINDS } from "../api/content/processItemsApi";
 import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay";
 import { REVIEWED_TEXT_FIELD_NAMES } from "../features/reviews/diff/textFields";
@@ -91,9 +91,7 @@ const CONNECTION_STATUSES: Record<ServerConnectionStatus, true> = {
 };
 
 const AGENT_OUTLOOKS: Record<AgentOutlook, true> = {
-  answersNow: true,
   joinsNextTurn: true,
-  notAddressed: true,
   waitsForHost: true,
   needsRoute: true,
 };
@@ -140,7 +138,7 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
     "serverVersion",
   ],
   "threads.workflow.states": STEP_PROGRESS_STATES,
-  "threads.current.states": CURRENT_STEP_STATES,
+  "threads.current.states": LABELLED_STEP_STATES,
   "threads.toolTurn.valueKinds": VALUE_KINDS,
   "threads.toolTurn.reporters": ["connector", "server"],
   "reviews.item.textFields": REVIEWED_TEXT_FIELD_NAMES,
