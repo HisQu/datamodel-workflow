@@ -13,12 +13,13 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.kernel.ids import MemoryId, ProjectId, TurnId, UserId
+from dmw.kernel.ids import MemoryId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, SortDirection, TextIndexDefinition
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.memories.domain.memory import (
     Memory,
+    MemoryAttachment,
     MemoryOrigin,
     MemoryScope,
     MemorySource,
@@ -53,6 +54,11 @@ class StoredOrigin(_Part):
     turn_id: uuid.UUID | None
 
 
+class StoredAttachment(_Part):
+    thread_id: uuid.UUID
+    step_key: str | None
+
+
 class StoredMemory(StoredDocument):
     memory_id: uuid.UUID = Field(alias="_id")
     project_id: uuid.UUID
@@ -73,6 +79,9 @@ class StoredMemory(StoredDocument):
     use_count: int
     stale_since: datetime | None
     retired_at: datetime | None
+    kept_in: uuid.UUID | None = None
+    """Absent from memories kept before keep Threads existed."""
+    attached_to: StoredAttachment | None = None
 
     @classmethod
     def of(cls, memory: Memory) -> StoredMemory:
@@ -102,6 +111,15 @@ class StoredMemory(StoredDocument):
             use_count=memory.use_count,
             stale_since=memory.stale_since,
             retired_at=memory.retired_at,
+            kept_in=memory.kept_in.value if memory.kept_in else None,
+            attached_to=(
+                StoredAttachment(
+                    thread_id=memory.attached_to.thread_id.value,
+                    step_key=memory.attached_to.step_key,
+                )
+                if memory.attached_to is not None
+                else None
+            ),
         )
 
     def memory(self) -> Memory:
@@ -134,6 +152,15 @@ class StoredMemory(StoredDocument):
             use_count=self.use_count,
             stale_since=self.stale_since,
             retired_at=self.retired_at,
+            kept_in=ThreadId(self.kept_in) if self.kept_in else None,
+            attached_to=(
+                MemoryAttachment(
+                    thread_id=ThreadId(self.attached_to.thread_id),
+                    step_key=self.attached_to.step_key,
+                )
+                if self.attached_to is not None
+                else None
+            ),
         )
 
 
@@ -174,6 +201,10 @@ class MemoryRepository:
                     keys=(("origin.turn_id", SortDirection.ASCENDING),),
                     partial_filter={"origin.kind": OriginKind.AGENT.value},
                 ),
+                IndexDefinition(
+                    name="attached_to_thread",
+                    keys=(("attached_to.thread_id", SortDirection.ASCENDING),),
+                ),
                 TextIndexDefinition(name="memory_text", fields=("title", "note")),
             ]
         )
@@ -200,12 +231,15 @@ class MemoryRepository:
         *,
         states: Sequence[MemoryState],
         scope: MemoryScope | None = None,
+        attached_to: ThreadId | None = None,
     ) -> list[Memory]:
-        """Newest change first."""
+        """Newest change first; `attached_to`, only those kept from that Thread."""
         query = visible_to(project_id, reader)
         query["state"] = {"$in": [state.value for state in states]}
         if scope is not None:
             query["scope"] = scope.value
+        if attached_to is not None:
+            query["attached_to.thread_id"] = attached_to.value
         found = await self._collection.find_many(
             query, sort=[("updated_at", SortDirection.DESCENDING)], limit=MAXIMUM_LISTED
         )
@@ -288,6 +322,23 @@ class MemoryRepository:
             changes.update({"stale_since": None, "retired_at": None})
         updated = await self._collection.find_one_and_update(
             {"_id": memory.memory_id.value, "state": memory.state.value}, {"$set": changes}
+        )
+        return _memory(updated) if updated is not None else None
+
+    async def set_kept_in(self, memory_id: MemoryId, thread_id: ThreadId) -> Memory | None:
+        """Name the memory's keep Thread, once."""
+        updated = await self._collection.find_one_and_update(
+            {"_id": memory_id.value, "kept_in": None}, {"$set": {"kept_in": thread_id.value}}
+        )
+        return _memory(updated) if updated is not None else await self.find(memory_id)
+
+    async def reword(
+        self, memory: Memory, *, title: str, note: str | None, now: datetime
+    ) -> Memory | None:
+        """New title and note, in the state the caller read; `None` if it moved meanwhile."""
+        updated = await self._collection.find_one_and_update(
+            {"_id": memory.memory_id.value, "state": memory.state.value},
+            {"$set": {"title": title, "note": note, "updated_at": now}},
         )
         return _memory(updated) if updated is not None else None
 

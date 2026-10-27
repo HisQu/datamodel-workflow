@@ -394,6 +394,9 @@ class _Fold:
             self.outputs[(key, OutputPartName.RESULT)] = result
             self.results_by_entry[entry.number] = result
         header.open_human_step = None
+        if payload.ends_workflow:
+            self.progress.completes_here(key)
+            return
         match review.decision if review is not None else None:
             case ReviewDecisionKind.REQUEST_CHANGES:
                 target = review.send_back_to if review else None

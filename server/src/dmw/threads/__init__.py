@@ -102,6 +102,7 @@ from dmw.threads.memories import (
     AgentMemoryPolicy,
     CleanupReport,
     Memory,
+    MemoryAttachment,
     MemoryDraft,
     MemoryEvent,
     MemoryReading,
@@ -127,6 +128,7 @@ from dmw.threads.ports import (
     MemoryPermissions,
     MemoryRights,
     ParticipantDirectory,
+    PersonalMemoryPolicyName,
     SessionTokens,
     ToolUploadGrant,
     ToolUploadTokens,
@@ -179,6 +181,7 @@ from dmw.threads.services.thread_actions.imports import (
     ThreadImportRequest,
     ThreadImports,
 )
+from dmw.threads.services.thread_actions.memory_answers import KeepMemoryAnswer, PassageAnswer
 from dmw.threads.services.thread_actions.offers import OpenHostOffer
 from dmw.threads.services.thread_reads.reads import (
     ConnectorStatus,
@@ -254,6 +257,7 @@ __all__ = [
     "InstanceStatement",
     "IssuedSessionToken",
     "ItemProblem",
+    "KeepMemoryAnswer",
     "KeptInputChange",
     "KeyState",
     "KnowledgeDataIntake",
@@ -262,6 +266,7 @@ __all__ = [
     "LiveErrorMessage",
     "LoadedThread",
     "Memory",
+    "MemoryAttachment",
     "MemoryDraft",
     "MemoryEvent",
     "MemoryPermissions",
@@ -277,7 +282,9 @@ __all__ = [
     "OriginKind",
     "OutcomeNoticePayload",
     "ParticipantDirectory",
+    "PassageAnswer",
     "PauseReason",
+    "PersonalMemoryPolicyName",
     "ReceivedFrame",
     "RecordedThread",
     "RecordingProvenance",

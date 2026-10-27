@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.threads import AgentMemoryPolicy, MemoryRights, MemoryScope, MemoryState
+from dmw.threads import MemoryRights, MemoryScope, MemoryState, PersonalMemoryPolicyName
 from dmw.threads.memories import MEMORY_REPLY_TOOLS
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS, ThreadsStepCatalogue
 from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
@@ -47,8 +47,8 @@ class CleanupPermission:
         self.calls += 1
         return MemoryRights(read=True, keep=True, edit=True, approve=True, administer=self.allowed)
 
-    async def personal_policy(self, user: UserId) -> AgentMemoryPolicy:  # noqa: ARG002 - the cleanup reads no personal setting
-        return AgentMemoryPolicy.KEEP
+    async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:  # noqa: ARG002 - the cleanup reads no personal setting
+        return "keep"
 
 
 def test_the_four_cleanup_operations_are_catalogue_tools_with_a_period_each() -> None:

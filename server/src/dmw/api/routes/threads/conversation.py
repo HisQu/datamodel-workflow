@@ -247,6 +247,7 @@ async def answer_human_step(thread_id: str, body: HumanInputBody, caller: Caller
         result=body.result,
         workspace_file=body.workspace_file,
         review=body.review.answer(body.comment) if body.review is not None else None,
+        memory=body.memory.answer() if body.memory is not None else None,
         client_key=body.client_request_id,
         actor=caller.principal.user_id,
     )

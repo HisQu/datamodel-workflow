@@ -47,6 +47,8 @@ class MemoryEvent(StrEnum):
     REPLACE = "replace"
     """A memory that names it in `replaces` became active."""
     RESTORE = "restore"
+    EDIT = "edit"
+    """Its title or note changes; the state stays (ADR-0031 D5, built provisionally)."""
 
 
 MEMORY_STATE_MACHINE: Final = StateMachine[MemoryState, MemoryEvent](
@@ -63,5 +65,8 @@ MEMORY_STATE_MACHINE: Final = StateMachine[MemoryState, MemoryEvent](
         Transition(MemoryState.ACTIVE, MemoryEvent.REPLACE, MemoryState.RETIRED),
         Transition(MemoryState.STALE, MemoryEvent.REPLACE, MemoryState.RETIRED),
         Transition(MemoryState.RETIRED, MemoryEvent.RESTORE, MemoryState.ACTIVE),
+        Transition(MemoryState.PROPOSED, MemoryEvent.EDIT, MemoryState.PROPOSED),
+        Transition(MemoryState.ACTIVE, MemoryEvent.EDIT, MemoryState.ACTIVE),
+        Transition(MemoryState.STALE, MemoryEvent.EDIT, MemoryState.STALE),
     ],
 )

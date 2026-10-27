@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime  # noqa: TC003 - used in a runtime dataclass annotation
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
@@ -13,7 +13,11 @@ if TYPE_CHECKING:
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
-    from dmw.threads.memories.domain.memory import AgentMemoryPolicy
+
+
+type PersonalMemoryPolicyName = Literal["keep", "confirm", "off"]
+"""A person's own setting for their agents' personal memories, by its value (memory.md
+MEM-2's agent memory policy)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -39,7 +43,7 @@ class MemoryPermissions(Protocol):
 
     async def rights(self, project_id: ProjectId, user: UserId) -> MemoryRights: ...
 
-    async def personal_policy(self, user: UserId) -> AgentMemoryPolicy:
+    async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
         """What becomes of a memory the person's agent saves in personal scope."""
         ...
 

@@ -27,6 +27,7 @@ from dmw.content.public.process import (
     ValueSource,
     WantedOutput,
     WorkflowInputDeclaration,
+    WorkflowPurpose,
 )
 from dmw.content.public.services import (
     Preparation,
@@ -158,6 +159,12 @@ class WorkflowListingEntryBody(_Body):
         description="What it takes to start: declared, or derived from its steps."
     )
     outputs: list[DeclaredOutputBody] = Field(description="Its exports.")
+    purpose: WorkflowPurpose | None = Field(
+        default=None,
+        description="The job a shipped Workflow does, so the web app finds it without its "
+        "name or ID: `edit_item`, `keep_memory` or `review_memories` (ADR-0031 D3, built "
+        "provisionally); none for every other Workflow.",
+    )
 
     @classmethod
     def of(cls, entry: WorkflowListingEntry) -> Self:
@@ -172,6 +179,7 @@ class WorkflowListingEntryBody(_Body):
                 DeclaredWorkflowInputBody.of_workflow(item) for item in entry.declarations.inputs
             ],
             outputs=[DeclaredOutputBody.of(item) for item in entry.declarations.outputs],
+            purpose=entry.purpose,
         )
 
 

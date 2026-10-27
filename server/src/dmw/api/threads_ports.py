@@ -5,16 +5,23 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.accounts import Action, ProjectResource, SecretToken, TokenScope, TokenScopeFilter
+from dmw.accounts import (
+    Action,
+    PersonalMemoryPolicy,
+    ProjectResource,
+    SecretToken,
+    TokenScope,
+    TokenScopeFilter,
+)
 from dmw.api.routes.content.dependencies import ContentCaller
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads import (
-    AgentMemoryPolicy,
     AuthenticatedConnectorIdentity,
     CuratorStanding,
     IssuedSessionToken,
     MemoryRights,
+    PersonalMemoryPolicyName,
     ToolUploadGrant,
 )
 
@@ -61,12 +68,17 @@ class AccountsMemoryPermissions:
             administer=Action.MANAGE_MEMBERS in actions,
         )
 
-    async def personal_policy(self, user: UserId) -> AgentMemoryPolicy:
+    async def personal_policy(self, user: UserId) -> PersonalMemoryPolicyName:
         principal = await self._accounts.users.active_principal(user)
         if principal is None:
-            return AgentMemoryPolicy.OFF
-        preferences = await self._accounts.preferences.read(principal)
-        return AgentMemoryPolicy(preferences.personal_memory_policy.value)
+            return "off"
+        match (await self._accounts.preferences.read(principal)).personal_memory_policy:
+            case PersonalMemoryPolicy.KEEP:
+                return "keep"
+            case PersonalMemoryPolicy.CONFIRM:
+                return "confirm"
+            case PersonalMemoryPolicy.OFF:
+                return "off"
 
 
 @final

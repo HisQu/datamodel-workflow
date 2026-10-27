@@ -17,6 +17,7 @@ from dmw.accounts import Action
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, THREAD_WRITE_RESPONSES, Caller
 from dmw.api.routes.threads.memory_bodies import (
     CleanupReportBody,
+    EditMemoryBody,
     KeepMemoryBody,
     MemoryAction,
     MemoryBody,
@@ -24,16 +25,13 @@ from dmw.api.routes.threads.memory_bodies import (
     MemoryPolicyViewBody,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import MemoryId, ProjectId
-from dmw.kernel.refs import ThreadEntryRef
+from dmw.kernel.ids import MemoryId, ProjectId, ThreadId
 from dmw.threads import (
     Memory,
-    MemoryDraft,
     MemoryReading,
     MemoryRights,
     MemoryScope,
     MemoryState,
-    SourceDraft,
     may_change,
     may_confirm,
 )
@@ -80,43 +78,53 @@ async def list_memories(
     caller: Caller,
     state: Annotated[list[MemoryState] | None, Query()] = None,
     scope: MemoryScope | None = None,
+    attached_to: Annotated[
+        str | None,
+        Query(description="Only the memories kept from this Thread, with their own Threads."),
+    ] = None,
 ) -> list[MemoryBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     rights = await _rights(caller, project)
     readings = await caller.threads.memories.memories.catalogue(
-        project, caller.principal.user_id, states=state or DEFAULT_STATES, scope=scope
+        project,
+        caller.principal.user_id,
+        states=state or DEFAULT_STATES,
+        scope=scope,
+        attached_to=ThreadId.parse(attached_to) if attached_to is not None else None,
     )
     return [_body(reading, caller, rights) for reading in readings]
 
 
 @memories_router.post(
     "/projects/{project_id}/memories",
-    summary="Keep a memory: a title, an optional note and the exact passages it rests on",
+    summary="Keep a memory outside a Thread (API clients): it gets its own small Thread",
     status_code=HTTPStatus.CREATED,
     responses=THREAD_WRITE_RESPONSES,
 )
 async def keep_memory(project_id: str, body: KeepMemoryBody, caller: Caller) -> MemoryBody:
     project = ProjectId.parse(project_id)
     memories = caller.threads.memories.memories
-    memory = await memories.keep(
-        project,
-        MemoryDraft(
-            scope=body.scope,
-            title=body.title,
-            note=body.note,
-            sources=tuple(
-                SourceDraft(
-                    entry=ThreadEntryRef.parse(source.entry),
-                    quote=source.quote,
-                    occurrence=source.occurrence,
-                )
-                for source in body.sources
-            ),
-        ),
-        caller.principal.user_id,
-    )
+    kept = await memories.keep(project, body.draft(), caller.principal.user_id)
+    memory = await caller.threads.memory_threads.ensure_keep_thread(kept)
     return _body(await memories.reading(memory), caller, await _rights(caller, project))
+
+
+@memories_router.patch(
+    "/projects/{project_id}/memories/{memory_id}",
+    summary="Edit a memory's title and note, from its Thread or a Workflow view",
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def edit_memory(
+    project_id: str, memory_id: str, body: EditMemoryBody, caller: Caller
+) -> MemoryBody:
+    project = ProjectId.parse(project_id)
+    memory = await _memory(caller, project, memory_id)
+    memories = caller.threads.memories.memories
+    edited = await memories.edit(
+        memory.memory_id, title=body.title, note=body.note, actor=caller.principal.user_id
+    )
+    return _body(await memories.reading(edited), caller, await _rights(caller, project))
 
 
 @memories_router.post(
