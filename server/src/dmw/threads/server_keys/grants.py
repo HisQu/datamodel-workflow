@@ -21,7 +21,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.state_machine import StateMachine, Transition
-from dmw.threads.protocol.turns import PayerKind
+from dmw.threads.protocol.turns import PayerKind, ProviderContact
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -226,3 +226,18 @@ def charged_tokens(
         else:
             total += input_tokens + output_tokens
     return total
+
+
+def settled_usage(
+    reported: list[tuple[int | None, int | None]],
+    *,
+    contact: ProviderContact,
+    reserved_calls: int,
+    unknown_tokens_per_call: int,
+) -> tuple[int, int]:
+    """The calls and tokens a turn is charged. A turn that may have reached the provider
+    but reports no call, because it timed out, was cancelled or lost GTA, is ambiguous
+    paid contact: each reserved call is charged as a call of unknown usage, never 0."""
+    if contact is ProviderContact.POSSIBLE and not reported:
+        reported = [(None, None)] * reserved_calls
+    return len(reported), charged_tokens(reported, unknown_tokens_per_call)

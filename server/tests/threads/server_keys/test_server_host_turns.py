@@ -39,7 +39,7 @@ from tests.content.mongo_support import (
 from tests.support import at, each
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Callable
     from pathlib import Path
 
     from pydantic import JsonValue
@@ -58,10 +58,22 @@ GUEST = str(generate_uuid7())
 class FakeGateway:
     def __init__(self) -> None:
         self.calls: list[str] = []
+        self.times_out = False
 
-    async def call(self, method: str, params: dict[str, JsonValue], **_: object) -> JsonValue:
+    async def call(
+        self,
+        method: str,
+        params: dict[str, JsonValue],
+        *,
+        on_sent: Callable[[], None] | None = None,
+        **_: object,
+    ) -> JsonValue:
         self.calls.append(method)
         del params
+        if on_sent is not None:
+            on_sent()
+        if self.times_out:
+            raise TimeoutError
         return {
             "messages": [{"role": "assistant", "content": "A fictional answer."}],
             "stop_reason": "end_turn",
@@ -302,3 +314,25 @@ async def test_a_budget_too_small_for_a_turn_stops_it_and_a_turn_is_charged_afte
     assert at(second.sent[0][1], "problem", "code") == "rate_limited"
     assert at(second.sent[0][1], "problem", "details") == {"reason": "server_budget_exhausted"}
     assert bench.gateway.calls == ["completion.tool_loop"]
+
+
+async def test_a_turn_that_times_out_once_gta_has_it_is_charged_as_unknown_never_0(
+    connection: DatabaseConnection,
+) -> None:
+    """A turn that timed out may have reached the provider, which may charge: every
+    reserved call is charged at the unknown-usage estimate, never 0 (provider-loops PL-01)."""
+    bench = await _bench(connection, TurnParties(causer=GUEST, host=HOST, thread_host_pays=False))
+    own = await bench.grant(GUEST)
+    bench.gateway.times_out = True
+
+    finished = (await bench.run()).sent[-1][1]
+
+    assert finished["outcome"] == "failed"
+    assert finished["provider_contact"] == "possible"
+    charged = await bench.grants.find(own)
+    assert charged is not None
+    assert (charged.usage.used_calls, charged.usage.used_tokens) == (
+        ROUNDS + 1,
+        (ROUNDS + 1) * 1000,
+    )
+    assert charged.usage.reserved_calls == 0

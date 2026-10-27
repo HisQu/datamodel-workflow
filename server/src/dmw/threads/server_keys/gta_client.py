@@ -157,10 +157,14 @@ class GtaGateway:
         params: dict[str, JsonValue],
         *,
         on_notification: Notification | None = None,
+        on_sent: Callable[[], None] | None = None,
         timeout_seconds: float | None = None,
     ) -> dict[str, JsonValue]:
-        """One request; starts the sidecar if needed. Raises `GtaCallError` for GTA's
-        errors and `DmwError(DEPENDENCY_UNAVAILABLE)` when GTA cannot run."""
+        """One request; starts the sidecar if needed. `on_sent` runs once the request is
+        written: from then on GTA may reach the provider. A request that times out or is
+        cancelled is cancelled in GTA too, so its loop stops spending. Raises
+        `GtaCallError` for GTA's errors and `DmwError(DEPENDENCY_UNAVAILABLE)` when GTA
+        cannot run."""
         self._in_flight += 1
         if self._idle_timer is not None:
             self._idle_timer.cancel()
@@ -176,8 +180,10 @@ class GtaGateway:
                 running.listeners[request_id] = on_notification
             try:
                 await self._write(running, {"id": request_id, "method": method, "params": params})
+                if on_sent is not None:
+                    on_sent()
                 return await asyncio.wait_for(future, timeout=timeout_seconds)
-            except asyncio.CancelledError:
+            except (asyncio.CancelledError, TimeoutError):
                 with contextlib.suppress(DmwError, OSError):
                     await self._write(
                         running,

@@ -113,6 +113,10 @@ class _Execution:
         if self.usage:
             self.provider_contact = ProviderContact.CONFIRMED
 
+    def sent(self) -> None:
+        """The request reached GTA: the provider may be reached, and may charge (T-11)."""
+        self.provider_contact = ProviderContact.POSSIBLE
+
     def fail(self, error: DmwError) -> None:
         self.outcome, self.problem = TurnOutcome.FAILED, error
 

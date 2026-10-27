@@ -27,7 +27,6 @@ from dmw.threads.protocol.turns import (
     AgentSessionMode,
     ApiKeyRoute,
     InputPurpose,
-    ProviderContact,
     StopReason,
     TurnOutcome,
     UsagePayer,
@@ -37,8 +36,8 @@ from dmw.threads.server_keys.grants import (
     Refusal,
     TurnParties,
     budget_period,
-    charged_tokens,
     payer_candidates,
+    settled_usage,
 )
 from dmw.threads.server_keys.gta_client import GtaCallError
 from dmw.threads.server_keys.records import server_key_associated_data
@@ -161,14 +160,14 @@ class ServerTurnRunner:
         except asyncio.CancelledError:
             execution.outcome = TurnOutcome.CANCELLED
         finally:
-            await self._grants.settle(
-                uuid.UUID(payer.grant_id),
+            calls, tokens = settled_usage(
+                [(usage.input_tokens, usage.output_tokens) for usage in execution.usage],
+                contact=execution.provider_contact,
                 reserved_calls=reserved,
-                calls=len(execution.usage),
-                tokens=charged_tokens(
-                    [(usage.input_tokens, usage.output_tokens) for usage in execution.usage],
-                    self._policy.unknown_usage_tokens_per_call,
-                ),
+                unknown_tokens_per_call=self._policy.unknown_usage_tokens_per_call,
+            )
+            await self._grants.settle(
+                uuid.UUID(payer.grant_id), reserved_calls=reserved, calls=calls, tokens=tokens
             )
         await channel.send(
             "turn.finished",
@@ -239,7 +238,6 @@ class ServerTurnRunner:
                 key.sealed.sealed(), server_key_associated_data(str(key.key_id))
             )
         }
-        run.provider_contact = ProviderContact.POSSIBLE
         try:
             result = await self._gateway.call(
                 "completion.tool_loop",
@@ -252,6 +250,7 @@ class ServerTurnRunner:
                     "credentials": credentials,
                 },
                 on_notification=run.on_notification,
+                on_sent=run.sent,
                 timeout_seconds=turn.limits.timeout_seconds,
             )
         except TimeoutError:
