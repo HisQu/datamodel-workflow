@@ -19,6 +19,17 @@ class MemoryCleanupPermission(Protocol):
     async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool: ...
 
 
+class LibraryPinPermission(Protocol):
+    """Module A's admission of library pins (JD-2) for the acting user, as for a person:
+    they read each library, and its list of pinning projects admits the project."""
+
+    async def require_pinnable(
+        self, project_id: ProjectId, actor: UserId, libraries: Collection[ProjectId]
+    ) -> None:
+        """Return if permitted; otherwise raise `PERMISSION_DENIED`."""
+        ...
+
+
 class ParticipantDirectory(Protocol):
     """Display names of users, for the pending-messages block and preambles (T-6), and of
     projects, for naming a library to a PC owner (connector.md TA-2)."""

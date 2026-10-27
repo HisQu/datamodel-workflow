@@ -29,6 +29,7 @@ from tests.fictional_ontologies import (
     PERSONS_QUERY,
     PREFIXES,
 )
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -85,6 +86,7 @@ async def _model(content_module: ContentModule) -> CollectionVersionRef:
             ),
         ],
         actor=ACTOR,
+        admit_pins=admit_any_pins,
     )
     return CollectionVersionRef(collection_id=view.record.collection_id, commit=view.diff.head)
 

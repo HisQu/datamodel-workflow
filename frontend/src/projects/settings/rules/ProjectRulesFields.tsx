@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { PROJECT_ROLE_CHOICES, type ProjectRole } from "../../../api/projectsApi";
+import { PROJECT_ROLE_CHOICES, type ProjectRole, type ProjectSummary } from "../../../api/projectsApi";
 import { SELF_MERGE_VALUES, type ProjectRules, type SelfMerge } from "../../../api/settingsApi";
 import Field from "../../../ui/forms/Field";
 import OptionLabel from "../../../ui/forms/OptionLabel";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { ruleName } from "../settingsTexts";
+import LibraryPinningField from "./LibraryPinningField";
 
 /** The merge rule's columns: the author's project role. Readers author nothing. */
 const AUTHOR_ROLES = [
@@ -14,6 +15,8 @@ const AUTHOR_ROLES = [
 
 interface ProjectRulesFieldsProps {
   rules: ProjectRules;
+  /** The projects a library may list as pinning it; omitted for the installation's defaults. */
+  pinningChoices?: readonly ProjectSummary[];
   /** Omitted: the rules are shown read-only. */
   onChange?: (rules: ProjectRules) => void;
 }
@@ -21,9 +24,11 @@ interface ProjectRulesFieldsProps {
 /**
  * A project's rules (accounts.md ST-1): the role new members join with, who may merge their
  * own change per kind of change and role (ADR-0028), personal skills in shared Threads
- * (J-2), and publishing releases to the installation's ResearchSpace (F5, module D applies it). The project's settings and the installation's defaults for new projects use it.
+ * (J-2), publishing releases to the installation's ResearchSpace (F5, module D applies it), and
+ * which projects may pin it as a library (JD-2). The project's settings and the installation's
+ * defaults for new projects use it.
  */
-export default function ProjectRulesFields({ rules, onChange }: ProjectRulesFieldsProps) {
+export default function ProjectRulesFields({ rules, pinningChoices, onChange }: ProjectRulesFieldsProps) {
   const { t } = useTranslation();
   const roleName = (role: ProjectRole) => t(`permissionHistory.roles.${role}`);
   const selfMergeName = (value: SelfMerge) => t(`projects.settings.selfMerge.${value}`);
@@ -101,6 +106,9 @@ export default function ProjectRulesFields({ rules, onChange }: ProjectRulesFiel
         </OptionLabel>
         <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.publishToResearchSpaceHint")}</p>
       </div>
+
+      <LibraryPinningField pinningProjects={rules.pinningProjects} choices={pinningChoices}
+        onChange={onChange === undefined ? undefined : (pinningProjects) => { onChange({ ...rules, pinningProjects }); }} />
     </div>
   );
 }

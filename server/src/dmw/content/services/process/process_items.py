@@ -46,6 +46,7 @@ from dmw.content.services.process.project_libraries import (
     searched_modules,
     searched_modules_with,
 )
+from dmw.content.services.process.run_versions import run_versions
 from dmw.content.services.process.tool_libraries import ToolLibraryVersion, tool_library_of
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -220,6 +221,21 @@ class ProcessItemService(ItemResolution):
         return await in_worker_thread(
             lambda: _flatten_in(self._context, searched_modules(self._context, version), reference)
         )
+
+    async def run_versions(
+        self, workflow: VersionRef, version: CollectionVersionRef
+    ) -> frozenset[VersionRef]:
+        """Every item version a run of the Workflow at content version `version` reads
+        through pins in reviewed definitions, resolved as a run resolves them (PG-5): what
+        a recording of that run may name besides what the project may reference itself."""
+        await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
+
+        def collect() -> frozenset[VersionRef]:
+            modules = searched_modules(self._context, version)
+            flat = _flatten_in(self._context, modules, workflow)
+            return run_versions(flat, modules, self._context.item_files)
+
+        return await in_worker_thread(collect)
 
     async def validate_definition(
         self,

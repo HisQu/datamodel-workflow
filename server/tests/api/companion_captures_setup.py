@@ -44,7 +44,7 @@ from tests.data.knowledge.companion_admissions.support import capture, replace_v
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
-from tests.support import at, unused_local_port
+from tests.support import admit_any_pins, at, unused_local_port
 from tests.threads.fictional_threads import finished_payload
 
 if TYPE_CHECKING:
@@ -421,6 +421,7 @@ async def bind_label_triggers(world: CaptureWorld) -> None:
                 binding.item_id, ArtifactContent.model_validate(body), binding.reference.version
             ),
         ),
+        admit_pins=admit_any_pins,
     )
     await content.change_sets.merge_change_set(
         change.record.change_set_id,
@@ -443,4 +444,5 @@ async def propose_unaligned_term(world: CaptureWorld, turtle: str) -> ChangeSetV
                 ProjectItemKind.ONTOLOGY_MODULE, reference.item_id, reference.version, turtle, ""
             ),
         ),
+        admit_pins=admit_any_pins,
     )

@@ -20,6 +20,7 @@ from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import WorkflowPick, WorkflowSaving
+from tests.support import admit_any_pins
 from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
@@ -82,7 +83,11 @@ class _Context:
 
 async def _pinned_review_step(content: ContentModule, project: ProjectId) -> str:
     view = await content.project_change_sets.propose_change_set(
-        project_id=project, title="A review step", edits=[CreateItem(REVIEW_STEP)], actor=AUTHOR
+        project_id=project,
+        title="A review step",
+        edits=[CreateItem(REVIEW_STEP)],
+        actor=AUTHOR,
+        admit_pins=admit_any_pins,
     )
     await content.change_sets.merge_change_set(
         view.record.change_set_id, reviewed_head=view.diff.head, actor=AUTHOR, reason="Base."

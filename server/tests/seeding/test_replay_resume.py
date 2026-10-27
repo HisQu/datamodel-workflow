@@ -23,6 +23,7 @@ from tests.seeding.in_process import (
     TestClientTransport,
     running_application,
 )
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -269,6 +270,7 @@ def test_a_commit_during_the_checks_of_a_replay_write_is_never_taken_as_its_own(
                     edits=[ReplaceItem(item_id=_ITEM.item_id, content=content)],
                     actor=view.record.opened_by,
                     run_checks=False,
+                    admit_pins=admit_any_pins,
                 )
                 someone.append(str(edited.diff.head))
             return await original(self, change_set_id)

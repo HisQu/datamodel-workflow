@@ -58,6 +58,7 @@ from dmw.threads import (
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.in_memory_records import InMemoryContentRecords
 from tests.content.support import FixedProjectCurators, version_store_provider
+from tests.support import FakeLibraryPins, admit_any_pins
 from tests.threads.fictional_threads import (
     AGENT_ID,
     ANNOTATION_PROMPT,
@@ -308,6 +309,7 @@ class World:
     tokens: FakeTokens
     upload_tokens: FakeUploadTokens
     knowledge: FakeKnowledgeIntake
+    pins: FakeLibraryPins
     project_id: ProjectId
     host: UserId
     connector_id: ConnectorId
@@ -332,6 +334,7 @@ class World:
             knowledge=self.knowledge,
             now=self.clock.now,
             server_version="0.1.0-test",
+            library_pin_permission=self.pins,
         )
 
     def settings(self) -> ThreadSettings:
@@ -392,6 +395,7 @@ async def build_world(
             title="Add the fictional annotation Workflow",
             edits=[CreateItem(ANNOTATION_PROMPT), CreateItem(LABELS)],
             actor=host,
+            admit_pins=admit_any_pins,
         )
         label_list = _new(view, ProjectItemKind.LABEL_LIST).split("@")[0]
         view = await change_sets.commit_item_edits(
@@ -405,6 +409,7 @@ async def build_world(
                 )
             ],
             actor=host,
+            admit_pins=admit_any_pins,
         )
         view = await change_sets.commit_item_edits(
             view.record.change_set_id,
@@ -413,6 +418,7 @@ async def build_world(
                 CreateItem(one_step_workflow(_new(view, ProjectItemKind.STEP), start="automatic"))
             ],
             actor=host,
+            admit_pins=admit_any_pins,
         )
         content_version = CollectionVersionRef(
             collection_id=view.record.collection_id, commit=view.diff.head
@@ -423,6 +429,7 @@ async def build_world(
         tokens = FakeTokens()
         upload_tokens = FakeUploadTokens()
         knowledge = FakeKnowledgeIntake()
+        pins = FakeLibraryPins()
         connector_id = ConnectorId.generate()
         identity.connectors[connector_id] = host
         threads = build_threads_module(
@@ -437,6 +444,7 @@ async def build_world(
             knowledge=knowledge,
             now=clock.now,
             server_version="0.1.0-test",
+            library_pin_permission=pins,
         )
         await threads.ensure_storage_ready()
         return World(
@@ -448,6 +456,7 @@ async def build_world(
             tokens=tokens,
             upload_tokens=upload_tokens,
             knowledge=knowledge,
+            pins=pins,
             project_id=project_id,
             host=host,
             connector_id=connector_id,

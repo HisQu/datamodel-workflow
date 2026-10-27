@@ -5,6 +5,7 @@ from dmw.content.services.change_sets.collection_versions import (
     CollectionVersionService,
     ItemChange,
 )
+from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS, PinAdmission
 from dmw.content.services.change_sets.instance_data import (
     CheckedInstanceData,
     InstanceDataService,
@@ -38,7 +39,6 @@ from dmw.content.services.process.process_items import (
     WorkflowListingEntry,
 )
 from dmw.content.services.process.process_lifecycles import RunScope
-from dmw.content.services.process.project_libraries import pinned_projects
 from dmw.content.services.project.item_usage import (
     ItemUsageReport,
     ItemUsageService,
@@ -84,6 +84,7 @@ from dmw.content.services.reviews.review_presence import PresenceView
 from dmw.content.services.reviews.reviews import CoverageOf, ReviewService
 
 __all__ = [
+    "NO_LIBRARY_PINS",
     "BoundVocabularies",
     "BoundVocabularySummary",
     "CandidateListing",
@@ -127,6 +128,7 @@ __all__ = [
     "OntologySlice",
     "OntologyTermDetails",
     "OntologyTermListing",
+    "PinAdmission",
     "PresenceView",
     "ProcessItemService",
     "ProjectChangeSetService",
@@ -147,6 +149,5 @@ __all__ = [
     "UnitsAndMarks",
     "WorkflowListing",
     "WorkflowListingEntry",
-    "pinned_projects",
     "review_subjects",
 ]

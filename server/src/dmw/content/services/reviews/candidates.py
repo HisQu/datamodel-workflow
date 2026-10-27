@@ -37,6 +37,7 @@ from dmw.content.project.item_contents import (
 )
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
+from dmw.content.services.change_sets.edit_planning import NO_LIBRARY_PINS
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.reviews.candidate_matching import merged_proposal, new_proposal
 from dmw.content.versioning.blob_reads import required_blob
@@ -253,6 +254,7 @@ class CandidateService:
                     edits=plan.edits,
                     actor=actor,
                     run_checks=False,
+                    admit_pins=NO_LIBRARY_PINS,
                 )
                 result_head = view.diff.head if view.diff.head != expected_head else None
             resolved = replace(
@@ -294,7 +296,11 @@ class CandidateService:
         inputs = await self._inputs(change_set_id, versions, head_model, renamed, renamed)
         plan = term_rename_edits(inputs, new_iri)
         return await self._project_change_sets.commit_item_edits(
-            change_set_id, expected_head=expected_head, edits=plan.edits, actor=actor
+            change_set_id,
+            expected_head=expected_head,
+            edits=plan.edits,
+            actor=actor,
+            admit_pins=NO_LIBRARY_PINS,
         )
 
     async def dismiss(

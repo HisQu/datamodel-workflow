@@ -31,6 +31,7 @@ from tests.fictional_ontologies import (
     PERSON_NAME_SHAPES_TURTLE,
     PERSONS_QUERY,
 )
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -74,6 +75,7 @@ async def _proposed(content_module: ContentModule) -> ChangeSetView:
             ),
         ],
         actor=PROPOSER,
+        admit_pins=admit_any_pins,
     )
 
 
@@ -119,6 +121,7 @@ async def test_reformatted_module_commits_nothing_and_runs_no_new_check(
         expected_head=view.diff.head,
         edits=[ReplaceItem(core.item_id, _module("Fictional core", CORE_TURTLE_REFORMATTED))],
         actor=PROPOSER,
+        admit_pins=admit_any_pins,
     )
 
     assert after.diff.head == view.diff.head
@@ -137,6 +140,7 @@ async def test_real_change_is_committed_checked_and_shown_precisely(
         expected_head=view.diff.head,
         edits=[ReplaceItem(core.item_id, _module("Fictional core", named))],
         actor=PROPOSER,
+        admit_pins=admit_any_pins,
     )
 
     assert after.diff.head != view.diff.head
@@ -181,6 +185,7 @@ async def test_editing_an_item_the_change_set_does_not_have_is_not_found(
             expected_head=view.diff.head,
             edits=[ReplaceItem(ItemId.generate(), _module("Ghost", CORE_TURTLE))],
             actor=PROPOSER,
+            admit_pins=admit_any_pins,
         )
 
     assert raised.value.code is ErrorCode.RESOURCE_NOT_FOUND
@@ -196,6 +201,7 @@ async def test_invalid_proposal_leaves_no_change_set_behind(
             title="Broken",
             edits=[CreateItem(_module("Broken", "ex:A ex:p ."))],
             actor=PROPOSER,
+            admit_pins=admit_any_pins,
         )
 
     assert raised.value.code is ErrorCode.RDF_SYNTAX_INVALID
@@ -214,6 +220,7 @@ async def test_an_item_id_another_project_holds_is_refused(
         title="Add the fictional core",
         edits=[CreateItem(_module("Fictional core", CORE_TURTLE), item_id=item_id)],
         actor=PROPOSER,
+        admit_pins=admit_any_pins,
     )
 
     with pytest.raises(DmwError) as raised:
@@ -222,6 +229,7 @@ async def test_an_item_id_another_project_holds_is_refused(
             title="The same item ID in another project",
             edits=[CreateItem(_module("Fictional core", CORE_TURTLE), item_id=item_id)],
             actor=PROPOSER,
+            admit_pins=admit_any_pins,
         )
 
     assert raised.value.code is ErrorCode.RESOURCE_ALREADY_EXISTS

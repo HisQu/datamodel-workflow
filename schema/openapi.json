@@ -10114,7 +10114,8 @@
           "new_member_role",
           "merge_rules",
           "personal_skills_in_shared_threads",
-          "publish_to_researchspace"
+          "publish_to_researchspace",
+          "pinning_projects"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -10135,13 +10136,25 @@
             "title": "Personal Skills In Shared Threads",
             "type": "boolean"
           },
+          "pinning_projects": {
+            "anyOf": [
+              {
+                "items": {"type": "string"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "If the project is a library, the IDs of the projects that may pin it (JD-2); None: every project, by whoever can read the library.",
+            "title": "Pinning Projects"
+          },
           "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"}
         },
         "required": [
           "new_member_role",
           "merge_rules",
           "personal_skills_in_shared_threads",
-          "publish_to_researchspace"
+          "publish_to_researchspace",
+          "pinning_projects"
         ],
         "title": "ProjectRulesBody",
         "type": "object"

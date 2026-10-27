@@ -22,6 +22,7 @@ from dmw.content.rdf.terms import n_triples_line
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.fictional_ontologies import CORE_TURTLE, FICTIONAL_NAMESPACE
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -57,6 +58,7 @@ async def _with_core_module(content_module: ContentModule) -> tuple[ChangeSetVie
             )
         ],
         actor=EDITOR,
+        admit_pins=admit_any_pins,
     )
     (item,) = view.diff.items
     assert item.new is not None
@@ -76,6 +78,7 @@ async def test_replacing_on_a_stale_version_is_a_conflict_naming_the_current_one
         expected_head=view.diff.head,
         edits=[ReplaceItem(item_id=first.item_id, content=renamed, based_on=first.version)],
         actor=EDITOR,
+        admit_pins=admit_any_pins,
     )
     (current,) = (item.new for item in view.diff.items)
 
@@ -91,6 +94,7 @@ async def test_replacing_on_a_stale_version_is_a_conflict_naming_the_current_one
                 expected_head=view.diff.head,
                 edits=[stale_edit],
                 actor=EDITOR,
+                admit_pins=admit_any_pins,
             )
         assert conflict.value.code is ErrorCode.CONTENT_VERSION_CONFLICT
         assert conflict.value.details["current_version"] == str(current)
@@ -117,6 +121,7 @@ async def test_triple_patch_adds_and_removes_exactly_its_triples(
             )
         ],
         actor=EDITOR,
+        admit_pins=admit_any_pins,
     )
 
     (item,) = patched.diff.items
@@ -168,6 +173,7 @@ async def test_patch_against_another_base_or_removing_absent_triples_writes_noth
                 expected_head=view.diff.head,
                 edits=[patch],
                 actor=EDITOR,
+                admit_pins=admit_any_pins,
             )
         assert refused.value.code is code
     unchanged = await service.change_set_view(view.record.change_set_id)

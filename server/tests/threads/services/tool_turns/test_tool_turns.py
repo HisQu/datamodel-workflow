@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.process.bindings import ModuleKind
 from dmw.kernel.ids import TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import VersionRef
@@ -26,6 +27,7 @@ from dmw.threads.protocol.tool_turns import (
     tool_input_digest,
     tool_run_digest,
 )
+from tests.content.process.test_project_libraries import bindings_artifact, fictional_library
 from tests.support import at, each
 from tests.threads.hub_support import connected
 from tests.threads.process_support import (
@@ -127,6 +129,57 @@ async def _finish(
         },
     )
     await socket.wait_for("turn.finished.ack")
+
+
+async def test_a_reviewed_tool_step_cannot_pin_a_library_module_a_refuses(world: World) -> None:
+    """A tool acts with its host's rights (JD-2): when its output would pin a library that
+    module A refuses for the host, no change set opens and the turn records the refusal."""
+    library, version, _step, _flow = await fictional_library(world.content)
+    world.pins.refused.add(library)
+    proposal = Proposal(world)
+    tool = await proposal.add(guideline_tool())
+    render = await proposal.add(
+        tool_step(
+            tool,
+            propose={
+                "output": "guideline",
+                "as": {"kind": "artifact", "item": "new", "name": "Fictional bindings"},
+                "title": "Pin the fictional library",
+            },
+        )
+    )
+    pipeline = await proposal.add(workflow([use("render", render)]))
+    loaded = await _start(world, pipeline, await proposal.merge())
+    bindings: JsonValue = {
+        "ref": None,
+        "kind": "artifact",
+        "content": bindings_artifact(
+            ModuleKind.PROJECT, libraries={str(library): str(version)}
+        ).model_dump(mode="json", by_alias=True),
+    }
+
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await socket.wait_for("turn.start")
+        await _finish(
+            socket,
+            at(socket.of_type("turn.start")[0], "payload"),
+            {"guideline": _value("item", bindings)},
+        )
+
+    finished = [
+        e.payload
+        for e in await _entries(world, loaded)
+        if isinstance(e.payload, ToolTurnFinishedPayload)
+    ]
+    listed = await world.content.project_change_sets.list_change_sets(
+        world.project_id, state=None, limit=50
+    )
+    assert world.pins.asked == [(world.project_id, world.host, frozenset({library}))]
+    assert [payload.problem.code for payload in finished if payload.problem] == [
+        "permission_denied"
+    ]
+    assert all(view.title != "Pin the fictional library" for view in listed)
 
 
 async def test_a_fake_connector_completes_a_tool_turn_and_each_output_is_recorded(

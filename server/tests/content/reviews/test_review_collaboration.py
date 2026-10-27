@@ -24,6 +24,7 @@ from dmw.content.reviews.presence import ReviewPresence
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, ProjectId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -52,7 +53,11 @@ async def _proposal(content: ContentModule) -> tuple[ProjectId, ChangeSetView]:
     """Ada merges a base; Bo proposes two new classes on it."""
     project = ProjectId.generate()
     base = await content.project_change_sets.propose_change_set(
-        project_id=project, title="Base", edits=[CreateItem(_module(CORE))], actor=ADA
+        project_id=project,
+        title="Base",
+        edits=[CreateItem(_module(CORE))],
+        actor=ADA,
+        admit_pins=admit_any_pins,
     )
     await content.change_sets.merge_change_set(
         base.record.change_set_id, reviewed_head=base.diff.head, actor=ADA, reason="Base."
@@ -62,6 +67,7 @@ async def _proposal(content: ContentModule) -> tuple[ProjectId, ChangeSetView]:
         title="Two houses",
         edits=[ReplaceItem(item_id=base.diff.items[0].item_id, content=_module(CORE + TWO))],
         actor=BO,
+        admit_pins=admit_any_pins,
     )
     return project, view
 
@@ -286,6 +292,7 @@ async def test_a_request_reaches_the_inbox_beyond_the_newest_change_sets(
         title="A newer proposal",
         edits=[ReplaceItem(item_id=module, content=_module(CORE + "ex:Cell a owl:Class .\n"))],
         actor=BO,
+        admit_pins=admit_any_pins,
     )
 
     cy = await content_module.review_inbox.inbox(

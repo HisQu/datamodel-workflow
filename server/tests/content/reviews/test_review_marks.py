@@ -24,6 +24,7 @@ from dmw.content.public.reviews import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -43,7 +44,11 @@ def _module(turtle: str) -> OntologyModuleContent:
 async def _proposal(content: ContentModule) -> tuple[ChangeSetView, ItemId]:
     project = ProjectId.generate()
     base = await content.project_change_sets.propose_change_set(
-        project_id=project, title="Base", edits=[CreateItem(_module(CORE))], actor=ADA
+        project_id=project,
+        title="Base",
+        edits=[CreateItem(_module(CORE))],
+        actor=ADA,
+        admit_pins=admit_any_pins,
     )
     await content.change_sets.merge_change_set(
         base.record.change_set_id, reviewed_head=base.diff.head, actor=ADA, reason="Base."
@@ -54,6 +59,7 @@ async def _proposal(content: ContentModule) -> tuple[ChangeSetView, ItemId]:
         title="Two houses",
         edits=[ReplaceItem(item_id=core, content=_module(CORE + TWO))],
         actor=ADA,
+        admit_pins=admit_any_pins,
     )
     return view, core
 
@@ -86,6 +92,7 @@ async def test_a_mark_carries_over_while_its_unit_stays_the_same(
         expected_head=view.diff.head,
         edits=[ReplaceItem(item_id=core, content=_module(CORE + edited))],
         actor=ADA,
+        admit_pins=admit_any_pins,
     )
 
     after = await marks.units_and_marks(change_set)

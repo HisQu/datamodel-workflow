@@ -11,6 +11,7 @@ import pytest
 from dmw.content.public.process import PromptContent
 from dmw.content.public.project import CreateItem
 from dmw.kernel.ids import ProjectId, UserId
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
@@ -30,6 +31,7 @@ async def test_retry_returns_the_original_even_after_closing(
         title="Fictional proposal",
         actor=actor,
         client_key="capture",
+        admit_pins=admit_any_pins,
     )
     edits = [CreateItem(PromptContent(kind="prompt", name="First", text="Fictional"))]
     first = await propose(edits=edits)
@@ -48,6 +50,7 @@ async def test_retry_returns_the_original_even_after_closing(
         actor=UserId.generate(),
         client_key="capture",
         edits=edits,
+        admit_pins=admit_any_pins,
     )
     other_project = await changes.propose_change_set(
         project_id=ProjectId.generate(),
@@ -55,6 +58,7 @@ async def test_retry_returns_the_original_even_after_closing(
         actor=actor,
         client_key="capture",
         edits=edits,
+        admit_pins=admit_any_pins,
     )
     assert (
         len(
@@ -79,6 +83,7 @@ async def test_concurrent_retries_open_one_change_set(content_module: ContentMod
             title="Concurrent proposal",
             client_key="capture",
             edits=[CreateItem(PromptContent(kind="prompt", name="Only once", text="Fictional"))],
+            admit_pins=admit_any_pins,
         )
         assert len(view.diff.items) == 1
         return str(view.record.change_set_id)
@@ -112,6 +117,7 @@ async def test_retry_recovers_after_record_branch_and_commit_writes(
         actor=actor,
         title="Recover",
         client_key="capture",
+        admit_pins=admit_any_pins,
     )
     edits = [CreateItem(PromptContent(kind="prompt", name="Recovered", text="Fictional"))]
     with monkeypatch.context() as patch:
@@ -156,6 +162,7 @@ async def test_a_resumed_proposal_keys_its_own_commit_not_a_later_one(
         title="Keyed",
         client_key="capture",
         edits=[CreateItem(PromptContent(kind="prompt", name="Own", text="Fictional"))],
+        admit_pins=admit_any_pins,
     )
     with monkeypatch.context() as patch:
         patch.setattr(type(changes), "run_checks", interrupted)
@@ -169,6 +176,7 @@ async def test_a_resumed_proposal_keys_its_own_commit_not_a_later_one(
         edits=[CreateItem(PromptContent(kind="prompt", name="Someone's", text="Fictional"))],
         actor=UserId.generate(),
         run_checks=False,
+        admit_pins=admit_any_pins,
     )
 
     completed = await propose()
@@ -185,7 +193,13 @@ async def test_empty_proposals_and_calls_without_a_key_keep_their_semantics(
 ) -> None:
     changes = content_module.project_change_sets
     project, actor = ProjectId.generate(), UserId.generate()
-    propose = partial(changes.propose_change_set, project_id=project, actor=actor, title="Empty")
+    propose = partial(
+        changes.propose_change_set,
+        project_id=project,
+        actor=actor,
+        title="Empty",
+        admit_pins=admit_any_pins,
+    )
     first = await propose(edits=[], client_key="empty")
     assert first.record.proposal_ready
     assert await propose(edits=[], client_key="empty") == first

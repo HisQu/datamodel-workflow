@@ -23,7 +23,7 @@ from dmw.content.services.change_sets.change_set_heads import (
     touched_items,
 )
 from dmw.content.services.change_sets.check_runs import ChangeScope, run_checks_at
-from dmw.content.services.change_sets.edit_planning import plan_project_edits
+from dmw.content.services.change_sets.edit_planning import PinAdmission, plan_project_edits
 from dmw.content.services.change_sets.proposal_retries import (
     complete_proposal,
     ensure_proposal_branch,
@@ -113,12 +113,13 @@ class ProjectChangeSetService:
         description: str = "",
         origin: ChangeSetOrigin | None = None,
         client_key: str | None = None,
+        admit_pins: PinAdmission,
     ) -> ChangeSetView:
         """Open a change set on the latest model version with `edits`, and check it.
 
         The edits are planned (so validated) before the change set opens, so invalid edits
         leave nothing behind. If `main` moved in between, they are planned again on the
-        change set's base."""
+        change set's base. `admit_pins` is asked on each base they are planned on (JD-2)."""
         collection = await self._project_content.open_project_content(project_id, actor)
         if client_key is not None:
             if not 1 <= len(client_key) <= 200:
@@ -128,9 +129,9 @@ class ProjectChangeSetService:
             )
             if existing is not None:
                 await ensure_proposal_branch(self._context, existing)
-                return await self._resume_proposal(existing, edits, actor)
+                return await self._resume_proposal(existing, edits, actor, admit_pins)
         main_head = await self._project_content.latest_version(project_id)
-        plan = await self._planned(collection.collection_id, main_head.commit, edits)
+        plan = await self._planned(collection.collection_id, main_head.commit, edits, admit_pins)
         if client_key is not None:
             record = await reserve_proposal(
                 self._context,
@@ -142,7 +143,7 @@ class ProjectChangeSetService:
                 description=description,
                 origin=origin,
             )
-            return await self._resume_proposal(record, edits, actor)
+            return await self._resume_proposal(record, edits, actor, admit_pins)
         record = await self._change_sets.open_change_set(
             collection_id=collection.collection_id,
             title=title,
@@ -151,20 +152,26 @@ class ProjectChangeSetService:
             origin=origin,
         )
         if record.base_commit != main_head.commit:
-            plan = await self._planned(collection.collection_id, record.base_commit, edits)
+            plan = await self._planned(
+                collection.collection_id, record.base_commit, edits, admit_pins
+            )
         if await self._commit_plan(record, record.base_commit, plan, actor) is not None:
             await self.run_checks(record.change_set_id)
         return await self.change_set_view(record.change_set_id)
 
     async def _resume_proposal(
-        self, record: ChangeSetRecord, edits: Sequence[ItemEdit], actor: UserId
+        self,
+        record: ChangeSetRecord,
+        edits: Sequence[ItemEdit],
+        actor: UserId,
+        admit_pins: PinAdmission,
     ) -> ChangeSetView:
         view = await self.change_set_view(record.change_set_id)
         if view.record.proposal_ready:
             return view
         own_head: GitObjectId | None = None
         if record.state is ChangeSetState.OPEN and view.diff.head == record.base_commit:
-            plan = await self._planned(record.collection_id, record.base_commit, edits)
+            plan = await self._planned(record.collection_id, record.base_commit, edits, admit_pins)
             try:
                 own_head = await self._commit_plan(record, record.base_commit, plan, actor)
                 own_head = own_head or record.base_commit
@@ -191,11 +198,13 @@ class ProjectChangeSetService:
         actor: UserId,
         run_checks: bool = True,
         client_key: str | None = None,
+        admit_pins: PinAdmission,
     ) -> ChangeSetView:
         """Commit `edits` on `expected_head` and check the new head. Edits that change
         nothing make no commit and no new check run. Without `run_checks` the caller runs
         them once it has recorded what the commit was for (a candidate resolution). The
-        record keeps a `client_key` with the head this write left."""
+        record keeps a `client_key` with the head this write left. `admit_pins` is asked
+        about the pins the edits write anew on `expected_head` (JD-2)."""
         record, _ = await self.project_change_set(change_set_id)
         current_head = await self._change_sets.change_set_head(change_set_id)
         if current_head != expected_head:
@@ -204,7 +213,7 @@ class ProjectChangeSetService:
                 "The change set has a newer head, or takes no commits; read it again.",
                 details={"change_set_id": str(change_set_id), "state": record.state.value},
             )
-        plan = await self._planned(record.collection_id, expected_head, edits)
+        plan = await self._planned(record.collection_id, expected_head, edits, admit_pins)
         head = await self._commit_plan(record, expected_head, plan, actor)
         await record_keyed_commit(self._context, record, client_key, head or expected_head)
         if head is not None and run_checks:
@@ -419,10 +428,14 @@ class ProjectChangeSetService:
         return record, collection
 
     async def _planned(
-        self, collection_id: CollectionId, at_commit: GitObjectId, edits: Sequence[ItemEdit]
+        self,
+        collection_id: CollectionId,
+        at_commit: GitObjectId,
+        edits: Sequence[ItemEdit],
+        admit_pins: PinAdmission,
     ) -> PlannedItemEdits:
         return await plan_project_edits(
-            self._context, self._libraries, collection_id, at_commit, edits
+            self._context, self._libraries, collection_id, at_commit, edits, admit_pins=admit_pins
         )
 
     async def _commit_plan(

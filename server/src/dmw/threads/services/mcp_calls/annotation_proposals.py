@@ -31,6 +31,7 @@ from dmw.content.public.process import (
     ArtifactMediaType,
 )
 from dmw.content.public.project import CreateItem, fitted_name
+from dmw.content.public.services import NO_LIBRARY_PINS
 from dmw.content.public.versioning import ChangeSetOrigin
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import UserId
@@ -160,6 +161,7 @@ class ContentAnnotationProposals:
             actor=UserId.parse(host.host),
             origin=ChangeSetOrigin(thread_entries=(origin,)),
             client_key=proposal_key("annotation-set", str(origin)),
+            admit_pins=NO_LIBRARY_PINS,
         )
 
     async def _append_problem(self, thread: ThreadRecord, number: int, error: DmwError) -> None:

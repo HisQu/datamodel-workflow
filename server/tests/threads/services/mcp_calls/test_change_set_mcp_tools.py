@@ -30,7 +30,7 @@ from dmw.kernel.ids import AgentSessionKey, ChangeSetId, TurnId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolCallRecord
 from tests.content.process.test_project_libraries import bindings_artifact, fictional_library
-from tests.support import FakeAccess, at
+from tests.support import FakePins, admit_any_pins, at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 
@@ -129,7 +129,7 @@ async def _context(world: World, kinds: tuple[str, ...] = ("ontology_module",)) 
         loaded=await world.threads.runner.load(thread_id),
         active=active,
         principal=Principal(user_id=world.host, account_role=AccountRole.MEMBER),
-        access=FakeAccess(),
+        pins=FakePins(),
         settings=world.threads.settings.mcp_endpoint,
     )
 
@@ -239,6 +239,7 @@ async def test_only_a_change_set_this_thread_opened_is_resubmitted(world: World)
             CreateItem(OntologyModuleContent(kind="ontology_module", name="Ours", turtle=PLACES))
         ],
         actor=world.host,
+        admit_pins=admit_any_pins,
     )
     change_set_id = str(elsewhere.record.change_set_id)
 
@@ -292,37 +293,36 @@ async def test_proposal_tool_passes_the_client_key_to_content(world: World) -> N
     assert refused.value.code is ErrorCode.INVALID_VALUE
 
 
-async def test_a_proposal_pins_only_libraries_the_host_may_read(world: World) -> None:
-    """Pinning a library takes reading it (Q-98, built provisionally): an agent proposing
-    or committing bindings is admitted as the HTTP routes admit its host."""
+async def test_an_agent_pins_a_library_only_as_module_a_admits(world: World) -> None:
+    """Pinning a library is module A's to admit (JD-2), for an agent as for the HTTP
+    routes: a proposal and a commit that pin it are refused when A refuses, and admitted
+    ones name the Thread's project and the library."""
     library, version, _step, _flow = await fictional_library(world.content)
-    readable = await _context(world, kinds=("artifact", "ontology_module"))
-    hidden = replace(readable, access=FakeAccess(unreadable=frozenset({library})))
+    context = await _context(world, kinds=("artifact", "ontology_module"))
+    admitting = FakePins()
+    admitted = replace(context, pins=admitting)
+    refused = replace(context, pins=FakePins(refused=frozenset({library})))
     pinned = bindings_artifact(ModuleKind.PROJECT, libraries={str(library): str(version)})
     pin = {"operation": "create", "content": pinned.model_dump(mode="json", by_alias=True)}
-    places = {"kind": "ontology_module", "name": "Places", "turtle": PLACES}
-    first = {"operation": "create", "content": places}
 
     with pytest.raises(DmwError) as proposing:
         await ProposeChangeSet().run(
-            hidden, ProposeInput.model_validate({"title": "Pin it", "edits": [pin]})
+            refused, ProposeInput.model_validate({"title": "Pin it", "edits": [pin]})
         )
-    opened = await ProposeChangeSet().run(
-        readable, ProposeInput.model_validate({"title": "Add places", "edits": [first]})
+    change_set_id = await _propose(admitted)
+    opened = await world.content.project_change_sets.change_set_view(
+        ChangeSetId.parse(change_set_id)
     )
-    output = opened.output.model_dump()
+    commit = {
+        "title": "Pin it",
+        "change_set_id": change_set_id,
+        "expected_head": str(opened.diff.head),
+        "edits": [pin],
+    }
     with pytest.raises(DmwError) as committing:
-        await ProposeChangeSet().run(
-            hidden,
-            ProposeInput.model_validate(
-                {
-                    "title": "Pin it",
-                    "change_set_id": output["change_set_id"],
-                    "expected_head": output["head"],
-                    "edits": [pin],
-                }
-            ),
-        )
+        await ProposeChangeSet().run(refused, ProposeInput.model_validate(commit))
+    await ProposeChangeSet().run(admitted, ProposeInput.model_validate(commit))
 
     assert proposing.value.code is ErrorCode.PERMISSION_DENIED
     assert committing.value.code is ErrorCode.PERMISSION_DENIED
+    assert admitting.asked[-1] == (world.project_id, frozenset({library}))

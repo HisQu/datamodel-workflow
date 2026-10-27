@@ -10,6 +10,7 @@ from dmw.content.process.tools import parse_tool
 from dmw.content.public.process import SkillContent, StepContent, WorkflowContent
 from dmw.content.public.project import CreateItem, ReplaceItem
 from tests.content.process.test_process_item_formats import TOOL_FILE, embedding_tool_file
+from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -119,6 +120,7 @@ class Proposal:
                 title="Fictional process items",
                 edits=[edit],
                 actor=self.world.host,
+                admit_pins=admit_any_pins,
             )
         else:
             self.view = await changes.commit_item_edits(
@@ -126,6 +128,7 @@ class Proposal:
                 expected_head=self.view.diff.head,
                 edits=[edit],
                 actor=self.world.host,
+                admit_pins=admit_any_pins,
             )
         (reference,) = (
             item.new
