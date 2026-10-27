@@ -526,3 +526,9 @@ repository: in its connector folder, run npm ci, npm run build and npm link. The
 dmw-connector works in a new terminal."):
 
 > These thigns are tedious for the end user, can we help them and set that up AS simple As possible. This will run on aserver, displaying the frontend in the browser of the users PC and it just needs to work
+
+On the proposal (one command from "Set up my PC" that downloads a self-contained connector,
+installs it without administrator rights, pairs it, starts it, then checks the agents and links
+their official installers):
+
+> If Codex or Claude Code aren'T installed, we might even ask / and set up installing them automatically, and with the question if the user has an account there and guide them through the set up

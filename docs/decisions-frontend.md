@@ -1361,6 +1361,14 @@ without the Node prerequisite:
 - To check before building: whether the connector's native parts (such as `@napi-rs/keyring`)
   bundle into a single executable on Windows, macOS and Linux.
 
+**Added (27 Oct, demo round).** If Codex or Claude Code is not installed, the setup asks and
+installs it automatically, asks whether the user has an account with that provider, and guides
+them through setting it up (signing up if needed, then signing in). The connector's CLI already
+has `agents login` (`docs/components/onboarding.md:35`); the installers would be the providers'
+official ones. His reply builds on the proposal above; whether that proposal counts as accepted is
+asked in the thread.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#getting-the-connector-must-be-simple-f47)
+
 **Passed on.** No.
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
