@@ -11,9 +11,16 @@ interface SuggestionListProps<T> {
   itemKey: (item: T) => string;
   renderItem: (item: T) => ReactNode;
   onChoose: (item: T) => void;
-  /** Where the list sits beside its field: above or below it. */
-  placement: "above" | "below";
+  /** Where the list sits beside its field: floating above or below it, or in place inside a panel. */
+  placement: "above" | "below" | "inPanel";
 }
+
+const FLOATING_CLASS = "app-dropdown-panel absolute left-0 z-20 max-h-48 w-64 overflow-y-auto p-1";
+const PLACEMENT_CLASS: Readonly<Record<SuggestionListProps<unknown>["placement"], string>> = {
+  above: classNames(FLOATING_CLASS, "bottom-full mb-1"),
+  below: classNames(FLOATING_CLASS, "top-full mt-1"),
+  inPanel: "max-h-72 overflow-y-auto",
+};
 
 /**
  * The suggestions for what is typed in a field (WAI-ARIA APG "Combobox", list popup). The
@@ -22,7 +29,7 @@ interface SuggestionListProps<T> {
  */
 export default function SuggestionList<T>({ id, label, items, activeIndex, itemKey, renderItem, onChoose, placement }: SuggestionListProps<T>) {
   return (
-    <ul id={id} role="listbox" aria-label={label} className={classNames("app-dropdown-panel absolute left-0 z-20 max-h-48 w-64 overflow-y-auto p-1", placement === "above" ? "bottom-full mb-1" : "top-full mt-1")}>
+    <ul id={id} role="listbox" aria-label={label} className={PLACEMENT_CLASS[placement]}>
       {items.map((item, index) => (
         <li
           key={itemKey(item)}

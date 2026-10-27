@@ -3,11 +3,14 @@ import { classNames } from "../styles/classNames";
 
 type DropdownAlign = "left" | "right";
 type DropdownWidth = "sm" | "md" | "lg" | "full";
+/** Which side of its anchor the popover opens. */
+type DropdownSide = "below" | "above";
 
 interface DropdownPopoverProps {
   open: boolean;
   align?: DropdownAlign;
   width?: DropdownWidth;
+  side?: DropdownSide;
   className?: string;
   children: React.ReactNode;
 }
@@ -23,6 +26,7 @@ export default function DropdownPopover({
   open,
   align = "right",
   width = "md",
+  side = "below",
   className,
   children,
 }: DropdownPopoverProps) {
@@ -36,6 +40,7 @@ export default function DropdownPopover({
         "app-dropdown-popover",
         align === "right" ? "app-dropdown-popover-right" : "app-dropdown-popover-left",
         WIDTH_CLASS[width],
+        side === "above" && "app-dropdown-popover-above",
         className
       )}
     >
