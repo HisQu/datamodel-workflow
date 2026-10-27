@@ -209,3 +209,21 @@ async def test_the_step_listing_covers_the_steps_of_pinned_libraries(
     names = {step.name for step in filtered.steps}
     assert "Review annotations" in names
     assert "Annotate entities" not in names
+
+
+def test_a_binding_input_takes_a_name_no_slot_has() -> None:
+    fields = annotation_step(PROMPT, LABELS).definition.model_dump(mode="json")
+    slot = {"accepts": ["text"], "required": False}
+    step = StepContent.model_validate(
+        {
+            "kind": "step",
+            "definition": {**fields, "inputs": {"subject": slot, "subject_binding": slot}},
+        }
+    )
+    binding = next(
+        item
+        for item in step_declarations(step.definition, None).inputs
+        if SubjectDataKind.DOCUMENT in item.kinds
+    )
+    assert binding.name == "subject_binding_2"
+    assert input_target(step.definition, binding) is InputTarget.BINDING
