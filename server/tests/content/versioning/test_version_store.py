@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
+import sys
 import threading
 from typing import TYPE_CHECKING
 
@@ -15,9 +18,10 @@ from dmw.content.versioning.ports import (
     ReferenceUpdate,
     RemoveFile,
     RepositoryPath,
+    UnreadableReferencesError,
     WriteFile,
 )
-from dmw.content.versioning.repository_layout import branch_reference
+from dmw.content.versioning.repository_layout import branch_reference, repository_directory
 from dmw.kernel.errors import DmwError, ErrorCode
 from tests.content.support import MAIN_BRANCH_NAME, new_collection_id, version_store_provider
 
@@ -135,3 +139,39 @@ def test_concurrent_commits_on_one_head_exactly_one_wins(tmp_path: Path) -> None
     store = provider.open(collection_id)
     assert store.read_reference(MAIN) == winner_commit
     assert _file_content(store, winner_commit, ALPHA) == f"writer {winner_number}\n".encode()
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="Only libgit2 on Windows cannot read a ref whose path passes MAX_PATH.",
+)
+def test_a_ref_listing_never_drops_a_ref_it_cannot_read(tmp_path: Path) -> None:
+    git = shutil.which("git")
+    assert git is not None, "Git for Windows writes the long ref"
+    collection_id = new_collection_id()
+    directory = repository_directory(tmp_path, collection_id)
+    store = version_store_provider(tmp_path).create(collection_id)
+
+    def run_git(*arguments: str) -> None:
+        subprocess.run(  # noqa: S603 - fixed arguments, fictional data
+            [git, "-c", "core.longpaths=true", *arguments], cwd=directory, check=True
+        )
+
+    first = _commit(store, None, WriteFile(ALPHA, b"alpha one\n"))
+    run_git("pack-refs", "--all")
+    second = _commit(store, first, WriteFile(ALPHA, b"alpha two\n"))  # loose, over the packed
+    # Past MAX_PATH under any repository root. Git writes it; libgit2 cannot read it, and
+    # its listing stops there: the loose refs after it go missing without an error, and a
+    # packed value they override shows instead.
+    long_reference = "refs/dmw/long/" + "/".join(["x" * 40] * 6)
+    run_git("update-ref", long_reference, str(first))
+    tag = ReferenceName("refs/tags/fictional")
+    store.update_references([ReferenceUpdate(tag, None, second)])
+
+    with pytest.raises(UnreadableReferencesError) as raised:
+        store.list_references("refs/dmw/")
+
+    assert raised.value.code is ErrorCode.CONTENT_STORE_FAILED
+    assert raised.value.references == (long_reference,)
+    assert store.list_references("refs/heads/") == {MAIN: second}, "the loose value, not packed"
+    assert store.list_references("refs/tags/") == {tag: second}, "complete under a prefix"

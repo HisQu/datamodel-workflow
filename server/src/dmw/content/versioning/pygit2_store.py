@@ -9,6 +9,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Final, final
 
 import pygit2
@@ -23,16 +24,20 @@ from dmw.content.versioning.ports import (
     RepositoryPath,
     StoredFile,
     TreeEntry,
+    UnreadableReferencesError,
 )
 from dmw.content.versioning.pygit2_tree_writes import PathSegments, store_blobs, write_tree
-from dmw.content.versioning.repository_layout import branch_reference, repository_directory
+from dmw.content.versioning.repository_layout import (
+    branch_reference,
+    loose_reference_names,
+    repository_directory,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping, Sequence
-    from pathlib import Path
 
     from dmw.content.versioning.ports import (
         NewCommit,
@@ -208,11 +213,29 @@ class Pygit2VersionStore:
 
     def list_references(self, prefix: str) -> dict[ReferenceName, GitObjectId]:
         with _git_errors("list references"):
-            return {
-                ReferenceName(reference.name): _object_id(reference.target)
+            targets = {
+                reference.name: reference.target
                 for reference in self._repository.references.iterator()
-                if reference.name.startswith(prefix) and isinstance(reference.target, pygit2.Oid)
+                if reference.name.startswith(prefix)
             }
+            # libgit2 stops listing loose refs at one it cannot read, without an error, and
+            # then lists the packed value of a loose ref it missed. Read each loose ref by name.
+            unreadable: list[str] = []
+            for name in loose_reference_names(Path(self._repository.path), prefix):
+                try:
+                    loose = self._repository.references.get(name)
+                except pygit2.GitError:
+                    unreadable.append(name)
+                    continue
+                if loose is not None:
+                    targets[name] = loose.target
+        if unreadable:
+            raise UnreadableReferencesError(unreadable)
+        return {
+            ReferenceName(name): _object_id(target)
+            for name, target in targets.items()
+            if isinstance(target, pygit2.Oid)
+        }
 
     def read_reference(self, name: ReferenceName) -> GitObjectId | None:
         with _git_errors("read reference"):
