@@ -13,7 +13,7 @@ it as a `problem` entry and the step stays due (NFR-5).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, final
 
@@ -44,10 +44,10 @@ from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
 from dmw.threads.preparation.turn_inputs import (
     InputContext,
     expected_output,
+    fitted_values,
     input_text,
     missing_input,
     render_template,
-    require_fitting_values,
     slot_value,
     turn_note,
 )
@@ -143,6 +143,8 @@ class _TurnBody:
     limits: TurnLimits
     requirements: tuple[CapabilityRequirement, ...]
     isolated: bool
+    input_values: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
+    """The values module B resolved for the step's slots, rendered in the prompt."""
 
 
 @final
@@ -236,7 +238,7 @@ class TurnBuilder:
             skills=body.skills,
             next_route=choice.next_route,
             agent_setup=agent_setup,
-            input_values=dict(plan.input_values),
+            input_values=dict(body.input_values),
         )
         requirements = (
             body.requirements
@@ -271,7 +273,8 @@ class TurnBuilder:
     ) -> _TurnBody:
         step_reference = self._step_reference(outline, plan)
         step = await self._agent_step(step_reference)
-        require_fitting_values(step, plan, outline)
+        values = await fitted_values(self._content, step, plan, view, outline)
+        plan = replace(plan, input_values=values)
         prompt_reference = VersionRef.parse(step.prompt)
         template = (await self._content.process_items.open_prompt(prompt_reference)).template()
         placeholders = await self._placeholders(view, outline, path, plan, step)
@@ -316,6 +319,7 @@ class TurnBuilder:
             ),
             requirements=tuple(step.requirements),
             isolated=step.session.mode is SessionMode.ISOLATED,
+            input_values=values,
         )
 
     def _reply_body(self, view: PathView) -> _TurnBody:

@@ -11,7 +11,7 @@ from dmw.content.public.process import (
     AgentStepDefinition,
     DisabledCode,
     step_declarations,
-    step_value_problems,
+    step_values,
 )
 from dmw.kernel.ids import ItemId, TurnId
 from dmw.threads.domain.turn_entries import TurnRequestedPayload
@@ -35,10 +35,8 @@ def _problems(
     values: dict[str, JsonValue], filled: frozenset[str] = frozenset({"annotations"})
 ) -> list[tuple[DisabledCode, str | None]]:
     inputs = step_declarations(PROPOSE, None).inputs
-    return [
-        (problem.code, problem.input)
-        for problem in step_value_problems(PROPOSE, inputs, values, filled)
-    ]
+    fitted = step_values(PROPOSE, inputs, values, filled_otherwise=filled, workflow_defaults={})
+    return [(problem.code, problem.input) for problem in fitted.problems]
 
 
 def test_values_are_checked_against_the_declared_inputs() -> None:
@@ -49,7 +47,13 @@ def test_values_are_checked_against_the_declared_inputs() -> None:
 
     annotate = annotation_step(PROMPT, str(ItemId.generate())).definition
     inputs = step_declarations(annotate, None).inputs
-    (problem,) = step_value_problems(annotate, inputs, {"subject": "a document"}, frozenset())
+    (problem,) = step_values(
+        annotate,
+        inputs,
+        {"subject": "a document"},
+        filled_otherwise=frozenset(),
+        workflow_defaults={},
+    ).problems
     assert (problem.code, problem.input) == (DisabledCode.NOT_A_VALUE_INPUT, "subject")
 
 
@@ -86,3 +90,31 @@ def test_values_are_frozen_with_the_turn_and_left_out_when_there_are_none() -> N
     dumped = valued.model_dump(mode="json")
     assert dumped["input_values"] == {"feedback": "Fewer classes."}
     assert TurnRequestedPayload.model_validate(dumped) == valued
+
+
+def test_a_slot_without_a_value_takes_the_workflows_default_then_the_steps() -> None:
+    declared = [
+        declaration.model_copy(update={"default": "Use this default"})
+        if declaration.name == "feedback"
+        else declaration
+        for declaration in step_declarations(PROPOSE, None).inputs
+    ]
+    step = PROPOSE.model_copy(update={"declared_inputs": tuple(declared)})
+    inputs = step_declarations(step, None).inputs
+
+    def fitted(values: dict[str, JsonValue], defaults: dict[str, JsonValue]) -> object:
+        result = step_values(
+            step,
+            inputs,
+            values,
+            filled_otherwise=frozenset({"annotations"}),
+            workflow_defaults=defaults,
+        )
+        assert result.problems == ()
+        return dict(result.values)
+
+    assert fitted({}, {}) == {"feedback": "Use this default"}
+    assert fitted({}, {"feedback": "The Workflow's"}) == {"feedback": "The Workflow's"}
+    assert fitted({"feedback": "This run's"}, {"feedback": "The Workflow's"}) == {
+        "feedback": "This run's"
+    }

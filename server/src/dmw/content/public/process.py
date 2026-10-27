@@ -39,10 +39,12 @@ from dmw.content.process.declarations.fitting import (
     DisabledCode,
     DisabledReason,
     PreparedInput,
+    StepValues,
     ValueSource,
     WantedOutput,
-    step_value_problems,
+    step_values,
     value_fits,
+    workflow_defaults_for,
 )
 from dmw.content.process.declarations.model import (
     InputDeclaration,
@@ -306,6 +308,7 @@ __all__ = [
     "StepLimits",
     "StepStart",
     "StepUse",
+    "StepValues",
     "SubWorkflowUse",
     "SubjectDataKind",
     "SubjectRendering",
@@ -346,7 +349,8 @@ __all__ = [
     "read_dmw_term",
     "search_dmw_vocabularies",
     "step_declarations",
-    "step_value_problems",
+    "step_values",
     "value_fits",
     "value_problems",
+    "workflow_defaults_for",
 ]

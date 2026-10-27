@@ -1,7 +1,7 @@
 """What fits: which steps and Workflows the kinds at hand can feed, and whether a Workflow's
 inputs have their values (ADR-0032 D3, D4, D7; built provisionally, awaiting acceptance).
 The one place these rules are written; the process service applies them (`prepare`) and
-Thread preparation checks a step run's input values with `value_fits`. Pure.
+Thread preparation checks and resolves a step run's input values with `step_values`. Pure.
 
 - **Context inputs** take only what a Thread is bound to: a subject, a corpus, a source
   version or a model route. They are filled by the kinds at hand, never typed into a form.
@@ -58,6 +58,7 @@ if TYPE_CHECKING:
         WorkflowInputDeclaration,
     )
     from dmw.content.process.steps import StepDefinition
+    from dmw.content.process.workflows import WorkflowContent
 
 CONTEXT_KINDS: Final[frozenset[DataKind]] = frozenset(
     {*SubjectDataKind, *RouteDataKind, ValueKind.SOURCE_VERSION}
@@ -247,9 +248,15 @@ def _value_of(
         return ValueSource.RUN_VALUE, values[declaration.name]
     if filled(available, declaration):
         return ValueSource.CONTEXT, None
-    if declaration.default is not None:
-        return ValueSource.WORKFLOW_DEFAULT, declaration.default
-    step_default = step_defaults.get(declaration.destination)
+    return _default_of(declaration.default, step_defaults.get(declaration.destination))
+
+
+def _default_of(
+    workflow_default: JsonValue, step_default: JsonValue
+) -> tuple[ValueSource, JsonValue]:
+    """The default that applies without a run value: the Workflow's, else the step's."""
+    if workflow_default is not None:
+        return ValueSource.WORKFLOW_DEFAULT, workflow_default
     if step_default is not None:
         return ValueSource.STEP_DEFAULT, step_default
     return ValueSource.MISSING, None
@@ -259,16 +266,30 @@ def _reason(code: DisabledCode, declaration: InputDeclaration) -> DisabledReason
     return DisabledReason(code=code, input=declaration.name, kinds=declaration.kinds)
 
 
-def step_value_problems(
+@dataclass(frozen=True, slots=True)
+class StepValues:
+    """A step run's input values, checked and resolved (D4, without presets)."""
+
+    values: Mapping[str, JsonValue]
+    """Each slot a value fills: this run's value, else the Workflow's default, else the
+    step's default; a slot an entry or the wiring fills, or with none of these, is left
+    out."""
+    problems: tuple[DisabledReason, ...]
+
+
+def step_values(
     definition: StepDefinition,
     inputs: tuple[InputDeclaration, ...],
     values: Mapping[str, JsonValue],
+    *,
     filled_otherwise: frozenset[str],
-) -> tuple[DisabledReason, ...]:
-    """Why a step run's input values do not fit the step's declared inputs: a value for
-    no input or for one no value fills, a value of the wrong kind, and a required slot
-    with no default that neither a value nor `filled_otherwise` (the slots an entry or the
-    Workflow's wiring fills) fills."""
+    workflow_defaults: Mapping[str, JsonValue],
+) -> StepValues:
+    """A step run's values against the step's declared inputs. Problems: a value for no
+    input or for one no value fills, a value of the wrong kind, and a required slot that
+    neither a value, `filled_otherwise` (the slots an entry or the Workflow's wiring
+    fills) nor a default fills. `workflow_defaults`: the Workflow's default of each of
+    this step's inputs (`workflow_defaults_for`)."""
     declared = {item.name: item for item in inputs}
     takes_values = value_inputs(definition)
     problems: list[DisabledReason] = []
@@ -280,16 +301,34 @@ def step_value_problems(
             problems.append(_reason(DisabledCode.NOT_A_VALUE_INPUT, declaration))
         elif not value_fits(declaration, value):
             problems.append(_reason(DisabledCode.INVALID_VALUE, declaration))
-    problems.extend(
-        _reason(DisabledCode.MISSING_INPUT, declaration)
-        for declaration in inputs
-        if declaration.required
-        and declaration.default is None
-        and input_target(definition, declaration) is InputTarget.SLOT
-        and declaration.name not in values
-        and declaration.name not in filled_otherwise
+    resolved: dict[str, JsonValue] = {}
+    for declaration in inputs:
+        name = declaration.name
+        if input_target(definition, declaration) is not InputTarget.SLOT:
+            continue
+        if name in values:
+            source, value = ValueSource.RUN_VALUE, values[name]
+        elif name in filled_otherwise:
+            continue
+        else:
+            source, value = _default_of(workflow_defaults.get(name), declaration.default)
+        if source is not ValueSource.MISSING and name in takes_values:
+            resolved[name] = value
+        elif source is ValueSource.MISSING and declaration.required:
+            problems.append(_reason(DisabledCode.MISSING_INPUT, declaration))
+    return StepValues(values=MappingProxyType(resolved), problems=tuple(problems))
+
+
+def workflow_defaults_for(workflow: WorkflowContent, step_key: str) -> Mapping[str, JsonValue]:
+    """The defaults the Workflow's stored inputs give the step `step_key`'s inputs, by
+    step input name."""
+    return MappingProxyType(
+        {
+            declaration.destination_input: declaration.default
+            for declaration in workflow.declared_inputs or ()
+            if declaration.destination_step == step_key and declaration.default is not None
+        }
     )
-    return tuple(problems)
 
 
 def value_fits(declaration: InputDeclaration, value: JsonValue) -> bool:
