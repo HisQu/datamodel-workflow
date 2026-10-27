@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.kernel.ids import ThreadId
+    from dmw.threads.domain.path_types import PathView
 
 
 class PlacementState(StrEnum):
@@ -86,7 +87,8 @@ PLACEMENT_STATE_MACHINE: Final = StateMachine[PlacementState, PlacementEvent](
         Transition(PlacementState.ACTIVE, PlacementEvent.PIN, PlacementState.ACTIVE),
         Transition(PlacementState.SETTLED, PlacementEvent.PIN, PlacementState.ACTIVE),
         Transition(PlacementState.SNOOZED, PlacementEvent.PIN, PlacementState.ACTIVE),
-        Transition(PlacementState.WOKE, PlacementEvent.PIN, PlacementState.ACTIVE),
+        # A woken Thread stays Woke when pinned: only opening it ends the badge (Johannes).
+        Transition(PlacementState.WOKE, PlacementEvent.PIN, PlacementState.WOKE),
         # A settled Thread has no pin (settling unpins it), so it can't be unpinned.
         Transition(PlacementState.ACTIVE, PlacementEvent.UNPIN, PlacementState.ACTIVE),
         Transition(PlacementState.SNOOZED, PlacementEvent.UNPIN, PlacementState.SNOOZED),
@@ -130,6 +132,13 @@ class ThreadActivity:
 
 NEEDS_AN_IDLE_THREAD: Final = frozenset({PlacementEvent.SETTLE, PlacementEvent.SNOOZE})
 """Un-settling, waking and pinning take a Thread back to the list, so they stay open."""
+
+
+def activity_of(view: PathView) -> ThreadActivity:
+    """What the Thread does now, from its folded log (the projection mirrors it)."""
+    return ThreadActivity(
+        working=view.open_turn is not None, asks_for_input=view.open_human_step is not None
+    )
 
 
 def can_settle_or_snooze(activity: ThreadActivity) -> bool:

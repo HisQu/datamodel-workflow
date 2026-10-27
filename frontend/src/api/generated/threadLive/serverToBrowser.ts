@@ -845,6 +845,12 @@ export type LastEntryNumber2 = number;
  * The last finished turn failed, and no turn was requested since.
  */
 export type LastTurnFailed = boolean;
+/**
+ * A person's message or answer; with the turn times, the list's order (F44, T3 Code).
+ */
+export type LatestPersonWrittenAt = string | null;
+export type LatestTurnFinishedAt = string | null;
+export type LatestTurnRequestedAt = string | null;
 export type OpenHumanStepEntry = number | null;
 export type TurnId10 = string;
 /**
@@ -1936,6 +1942,9 @@ export interface ThreadListing {
   last_entry_at: LastEntryAt;
   last_entry_number: LastEntryNumber2;
   last_turn_failed: LastTurnFailed;
+  latest_person_written_at: LatestPersonWrittenAt;
+  latest_turn_finished_at: LatestTurnFinishedAt;
+  latest_turn_requested_at: LatestTurnRequestedAt;
   open_human_step_entry: OpenHumanStepEntry;
   open_turn: ListedOpenTurn | null;
   parent: Parent1;

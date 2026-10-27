@@ -4,6 +4,7 @@ are pure; the early wake's conditional update runs on the disposable test MongoD
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, cast
@@ -13,7 +14,7 @@ import pytest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.state_machine import IllegalStateTransitionError
-from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnEvent, TurnState
+from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, ThreadState, TurnEvent, TurnState
 from dmw.threads.domain.placements import (
     PlacementEvent,
     PlacementState,
@@ -25,6 +26,7 @@ from dmw.threads.domain.placements import (
 )
 from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.persistence.storage import ThreadsStorage
+from dmw.threads.persistence.threads import activity_field
 from dmw.threads.protocol.turns import TurnOutcome
 from dmw.threads.services.thread_actions.placements import (
     SnoozeWake,
@@ -39,9 +41,11 @@ from tests.content.mongo_support import (
 from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
     from pathlib import Path
 
     from dmw.kernel.events import EventBus
+    from dmw.threads.memories.services.step_answers import MemoryStepAnswers
     from dmw.threads.persistence.threads import ThreadRecord
     from dmw.threads.ports import PersonStepAudience
     from dmw.threads.services.dependencies import ServiceContext
@@ -201,27 +205,59 @@ def test_pins_follow_t3_code() -> None:
         placed(settled, PlacementEvent.UNPIN, now=NOW, snoozed_until=None)
     from_settled = placed(settled, PlacementEvent.PIN, now=LATER, snoozed_until=None)
     assert (from_settled.state, from_settled.pinned_at) == (PlacementState.ACTIVE, LATER)
+    # Sol S2: a woken Thread stays Woke when pinned; only opening it ends the badge.
+    woke = placed(snoozed, PlacementEvent.THREAD_WOKE, now=NOW, snoozed_until=None)
+    pinned_woke = placed(woke, PlacementEvent.PIN, now=LATER, snoozed_until=None)
+    assert (pinned_woke.state, pinned_woke.woke_at) == (PlacementState.WOKE, NOW)
     require_idle_for(PlacementEvent.PIN, ThreadActivity(working=True, asks_for_input=True))
+
+
+def _runner(view: object) -> SimpleNamespace:
+    """Module C's runner as the service uses it: the Thread's lock and its folded log."""
+
+    @asynccontextmanager
+    async def held(thread_id: ThreadId) -> AsyncIterator[None]:
+        del thread_id
+        yield
+
+    async def load(thread_id: ThreadId) -> object:
+        del thread_id
+        return SimpleNamespace(view=view)
+
+    return SimpleNamespace(locks=SimpleNamespace(held=held), load=load)
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("entry_kind", "woken_only"),
-    [("request", None), ("person_step", frozenset({"bea"}))],
+    ("case", "woken_only"),
+    [
+        ("work", None),
+        ("live", frozenset({"ada", "bea"})),
+        ("saved", frozenset({"ada"})),
+        ("closed", "nothing"),
+        ("memory", frozenset({"cem"})),
+    ],
 )
 async def test_the_log_wakes_everyone_for_work_and_the_asked_for_a_person_step(
-    entry_kind: str, woken_only: frozenset[str] | None
+    case: str, woken_only: frozenset[str] | str | None
 ) -> None:
-    """With module A saying who may answer, a person step wakes only them; work wakes all."""
-    people = {"ada": UserId.generate(), "bea": UserId.generate()}
+    """Sol S1: a person step asks whoever its answer is checked against: while live, those
+    who may comment; while saved, only the host; nobody once closed; for a memory review,
+    whoever may confirm or discard it. Work wakes everyone."""
+    people = {"ada": UserId.generate(), "bea": UserId.generate(), "cem": UserId.generate()}
     log = LogBuilder()
     log.started(workflow=True)
     number = (
         log.requested(TurnId.generate(), step_key="annotate")
-        if entry_kind == "request"
+        if case == "work"
         else log.human_step("review")
     )
     entry = log.entries[number - 1]
+    if case == "memory":
+        payload = entry.payload.model_copy(update={"response": {"kind": "review_memory"}})
+        entry = entry.model_copy(update={"payload": payload})
+    state = {"saved": ThreadState.SAVED, "closed": ThreadState.CLOSED}.get(case, ThreadState.LIVE)
+    view = SimpleNamespace(state=state, host=str(people["ada"]))
     calls: list[object] = []
 
     async def find_entry(thread_id: ThreadId, found: int) -> object:
@@ -239,12 +275,14 @@ async def test_the_log_wakes_everyone_for_work_and_the_asked_for_a_person_step(
         calls.append(only)
         return list(only) if only is not None else list(people.values())
 
-    async def who_may_answer(
-        project_id: ProjectId, candidates: object, reviewed_items: object
-    ) -> frozenset[UserId]:
-        del project_id, candidates
-        assert reviewed_items is None, "an ordinary person step asks who may comment"
-        return frozenset({people["bea"]})
+    async def may_comment(project_id: ProjectId, candidates: object) -> frozenset[UserId]:
+        """Everyone but cem may comment in the project."""
+        del project_id
+        return frozenset(cast("list[UserId]", candidates)) - {people["cem"]}
+
+    async def reviewers_among(project_id: ProjectId, request: object, candidates: object) -> object:
+        del project_id, request, candidates
+        return frozenset({people["cem"]})
 
     async def publish(event: object) -> None:
         del event
@@ -254,15 +292,23 @@ async def test_the_log_wakes_everyone_for_work_and_the_asked_for_a_person_step(
         placements=SimpleNamespace(snoozing=snoozing, wake_snoozed=wake_snoozed),
     )
     service = ThreadPlacements(
-        cast("ServiceContext", SimpleNamespace(storage=storage)),
+        cast("ServiceContext", SimpleNamespace(storage=storage, runner=_runner(view))),
         cast("EventBus", SimpleNamespace(publish=publish)),
-        cast("PersonStepAudience", SimpleNamespace(who_may_answer=who_may_answer)),
+        audience=cast("PersonStepAudience", SimpleNamespace(may_comment=may_comment)),
+        memory_answers=cast("MemoryStepAnswers", SimpleNamespace(reviewers_among=reviewers_among)),
     )
     await service.on_entry_appended(
         ThreadEntryAppended(thread_id=log.thread_id, project_id=PROJECT, number=number)
     )
-    expected = None if woken_only is None else frozenset(people[name] for name in woken_only)
-    assert calls == [expected]
+    if woken_only == "nothing":
+        assert calls == []
+    else:
+        expected = (
+            None
+            if woken_only is None
+            else frozenset(people[name] for name in cast("frozenset[str]", woken_only))
+        )
+        assert calls == [expected]
 
 
 @pytest.mark.parametrize("event", [PlacementEvent.SETTLE, PlacementEvent.SNOOZE])
@@ -282,35 +328,27 @@ def test_a_working_thread_or_one_waiting_for_input_cant_be_settled_or_snoozed(
         require_idle_for(event, activity)
     assert (raised.value.code, raised.value.details["reason"]) == (ErrorCode.THREAD_BUSY, reason)
     assert not can_settle_or_snooze(activity)
-    for back in (PlacementEvent.UNSETTLE, PlacementEvent.WAKE):
+    for back in (PlacementEvent.UNSETTLE, PlacementEvent.WAKE, PlacementEvent.PIN):
         require_idle_for(back, activity)
     assert can_settle_or_snooze(IDLE)
 
 
-def _record(thread_id: ThreadId, activity: ThreadActivity) -> ThreadRecord:
-    return cast(
-        "ThreadRecord",
-        SimpleNamespace(thread_id=thread_id, project_id=PROJECT, activity=lambda: activity),
-    )
-
-
 @pytest.mark.asyncio
-async def test_the_service_reads_what_the_thread_does_now_and_refuses_before_writing() -> None:
-    """Sol S2: the route's record may be older; the service reads the Thread itself. The
-    refusal comes first: nothing is stored, and no list is told."""
+async def test_the_service_decides_from_the_folded_log_under_the_threads_lock() -> None:
+    """Sol S2 and S4: the route's record may be older; the service reads the folded log under
+    the lock work is requested under. The refusal comes first: nothing is stored, no list is
+    told; pinning a working Thread still works."""
     stored: list[object] = []
     published: list[object] = []
     thread_id = ThreadId.generate()
-    checked_on_access = _record(thread_id, IDLE)
-    working_now = _record(thread_id, ThreadActivity(working=True, asks_for_input=False))
+    checked_on_access = cast(
+        "ThreadRecord", SimpleNamespace(thread_id=thread_id, project_id=PROJECT)
+    )
+    working_now = SimpleNamespace(open_turn=object(), open_human_step=None)
 
     async def find(user_id: UserId, found_thread: ThreadId) -> object:
         del user_id
         return active_placement(found_thread)
-
-    async def find_thread(found_thread: ThreadId) -> ThreadRecord:
-        del found_thread
-        return working_now
 
     async def save(*written: object) -> None:
         stored.append(written)
@@ -318,16 +356,39 @@ async def test_the_service_reads_what_the_thread_does_now_and_refuses_before_wri
     async def publish(event: object) -> None:
         published.append(event)
 
-    storage = SimpleNamespace(
-        placements=SimpleNamespace(find=find, save=save), threads=SimpleNamespace(find=find_thread)
+    storage = SimpleNamespace(placements=SimpleNamespace(find=find, save=save))
+    context = cast(
+        "ServiceContext",
+        SimpleNamespace(storage=storage, now=lambda: NOW, runner=_runner(working_now)),
     )
-    context = cast("ServiceContext", SimpleNamespace(storage=storage, now=lambda: NOW))
     service = ThreadPlacements(context, cast("EventBus", SimpleNamespace(publish=publish)))
     for event, until in ((PlacementEvent.SNOOZE, LATER), (PlacementEvent.SETTLE, None)):
         with pytest.raises(DmwError) as raised:
             await service.place(UserId.generate(), checked_on_access, event, snoozed_until=until)
         assert raised.value.code is ErrorCode.THREAD_BUSY
     assert (stored, published) == ([], [])
+    pinned = await service.place(
+        UserId.generate(), checked_on_access, PlacementEvent.PIN, snoozed_until=None
+    )
+    assert pinned.pinned_at == NOW
+
+
+def test_an_entry_moves_the_activity_time_of_its_kind() -> None:
+    """Sol S3: T3 Code orders by runs and by what a person wrote, not by any entry."""
+    log = LogBuilder()
+    log.started(workflow=True)
+    turn = TurnId.generate()
+    request = log.requested(turn, step_key="annotate")
+    log.finished(turn, request)
+    log.message("A fictional note.")
+    log.problem("fictional")
+    assert [activity_field(entry) for entry in log.entries] == [
+        None,
+        "latest_turn_requested_at",
+        "latest_turn_finished_at",
+        "latest_person_written_at",
+        None,
+    ]
 
 
 def test_a_step_waiting_for_the_pc_owners_tool_approval_holds_no_turn_so_it_can_be_snoozed() -> (

@@ -1700,6 +1700,28 @@ export const serverToBrowserSchema: object = {
           "title": "Last Turn Failed",
           "type": "boolean"
         },
+        "latest_person_written_at": {
+          "anyOf": [
+            {"format": "date-time", "type": "string"},
+            {"type": "null"}
+          ],
+          "description": "A person's message or answer; with the turn times, the list's order (F44, T3 Code).",
+          "title": "Latest Person Written At"
+        },
+        "latest_turn_finished_at": {
+          "anyOf": [
+            {"format": "date-time", "type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Latest Turn Finished At"
+        },
+        "latest_turn_requested_at": {
+          "anyOf": [
+            {"format": "date-time", "type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Latest Turn Requested At"
+        },
         "open_human_step_entry": {
           "anyOf": [
             {"type": "integer"},
@@ -1745,6 +1767,9 @@ export const serverToBrowserSchema: object = {
         "created_at",
         "last_entry_number",
         "last_entry_at",
+        "latest_turn_requested_at",
+        "latest_turn_finished_at",
+        "latest_person_written_at",
         "open_turn",
         "open_human_step_entry",
         "last_turn_failed",

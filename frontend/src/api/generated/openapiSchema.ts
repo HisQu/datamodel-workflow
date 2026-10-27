@@ -14029,6 +14029,15 @@ export interface components {
              * @description The last finished turn failed, and no turn was requested since.
              */
             last_turn_failed: boolean;
+            /**
+             * Latest Person Written At
+             * @description A person's message or answer; with the turn times, the list's order (F44, T3 Code).
+             */
+            latest_person_written_at: string | null;
+            /** Latest Turn Finished At */
+            latest_turn_finished_at: string | null;
+            /** Latest Turn Requested At */
+            latest_turn_requested_at: string | null;
             /** Open Human Step Entry */
             open_human_step_entry: number | null;
             open_turn: components["schemas"]["ListedOpenTurn"] | null;

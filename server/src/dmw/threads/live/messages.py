@@ -157,6 +157,10 @@ class ThreadListing(LiveModel):
     """When the Thread was started or forked; the Thread list's order counts it (F44)."""
     last_entry_number: int
     last_entry_at: datetime
+    latest_turn_requested_at: datetime | None
+    latest_turn_finished_at: datetime | None
+    latest_person_written_at: datetime | None
+    """A person's message or answer; with the turn times, the list's order (F44, T3 Code)."""
     open_turn: ListedOpenTurn | None
     open_human_step_entry: int | None
     last_turn_failed: bool

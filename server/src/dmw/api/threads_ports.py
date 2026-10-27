@@ -162,8 +162,8 @@ class AccountsChangeSetCuration:
 
 @final
 class AccountsPersonStepAudience:
-    """Who may answer a person step, as the routes that record an answer decide it: comment
-    rights, or for a change set review, curating one of its items (ADR-0026-D7)."""
+    """Module A's facts for who may answer a person step, as the answer routes ask them:
+    comment rights, and curating a change set review's items (ADR-0026-D7)."""
 
     __slots__ = ("_accounts", "_content")
 
@@ -171,29 +171,32 @@ class AccountsPersonStepAudience:
         self._accounts = accounts
         self._content = content
 
-    async def who_may_answer(
-        self,
-        project_id: ProjectId,
-        people: Collection[UserId],
-        reviewed_items: Sequence[ItemLocation] | None,
+    async def may_comment(
+        self, project_id: ProjectId, people: Collection[UserId]
     ) -> frozenset[UserId]:
-        asked: set[UserId] = set()
+        found: set[UserId] = set()
+        for user_id in people:
+            principal = await self._accounts.users.active_principal(user_id)
+            if principal is not None and await self._accounts.access.can(
+                principal, Action.COMMENT, ProjectResource(project_id)
+            ):
+                found.add(user_id)
+        return frozenset(found)
+
+    async def curating(
+        self, project_id: ProjectId, people: Collection[UserId], items: Sequence[ItemLocation]
+    ) -> frozenset[UserId]:
+        found: set[UserId] = set()
         for user_id in people:
             principal = await self._accounts.users.active_principal(user_id)
             if principal is None:
                 continue
-            if reviewed_items is None:
-                may = await self._accounts.access.can(
-                    principal, Action.COMMENT, ProjectResource(project_id)
-                )
-            else:
-                caller = ContentCaller(
-                    principal=principal, accounts=self._accounts, content=self._content
-                )
-                may = bool(await caller.coverage_of(project_id, reviewed_items))
-            if may:
-                asked.add(user_id)
-        return frozenset(asked)
+            caller = ContentCaller(
+                principal=principal, accounts=self._accounts, content=self._content
+            )
+            if await caller.coverage_of(project_id, items):
+                found.add(user_id)
+        return frozenset(found)
 
 
 @final

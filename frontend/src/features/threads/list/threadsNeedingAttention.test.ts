@@ -14,6 +14,9 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   state: "live",
   host: "ada",
   createdAt: "2026-10-20T09:00:00Z",
+  latestTurnRequestedAt: null,
+  latestTurnFinishedAt: null,
+  latestPersonWrittenAt: null,
   lastEntryNumber: 3,
   lastEntryAt: "2026-10-20T12:00:00Z",
   openTurn: null,
@@ -40,9 +43,9 @@ it("groups what needs someone, Input first, in the sidebar's order", () => {
       thread("working", { openTurn: { turnId: "t", state: "running" } }),
       thread("idle"),
       thread("failed", { lastTurnFailed: true }),
-      thread("waiting", { openHumanStepEntry: 4, lastEntryAt: "2026-10-21T12:00:00Z" }),
+      thread("waiting", { openHumanStepEntry: 4, latestTurnFinishedAt: "2026-10-21T12:00:00Z" }),
       thread("saved", { state: "saved" }),
-      thread("waiting-too", { state: "saved", openHumanStepEntry: 7, lastEntryAt: "2026-10-22T12:00:00Z" }),
+      thread("waiting-too", { state: "saved", openHumanStepEntry: 7, latestTurnFinishedAt: "2026-10-22T12:00:00Z" }),
     ]),
   ).toEqual([
     ["input", ["waiting-too", "waiting"]],
@@ -56,7 +59,7 @@ it("puts pinned Threads first and leaves snoozed and settled ones out", () => {
   expect(
     groupsOf(
       [
-        thread("recent", { openHumanStepEntry: 4, lastEntryAt: "2026-10-26T12:00:00Z" }),
+        thread("recent", { openHumanStepEntry: 4, latestTurnFinishedAt: "2026-10-26T12:00:00Z" }),
         thread("pinned", { openHumanStepEntry: 5 }),
         thread("snoozed", { lastTurnFailed: true }),
         thread("settled", { lastTurnFailed: true }),

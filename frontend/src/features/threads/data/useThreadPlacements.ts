@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listThreadPlacements, placeThread, type PersonPlacementEvent, type ThreadPlacement } from "../../../api/threads/placementsApi";
 import { THREAD_LIST_LIMIT } from "../../../api/threads/threadsApi";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { writeStoredString } from "../../../shared/storage/storedString";
-import { nextWakeAt } from "../list/inboxPlacement";
+import { inboxPlace, nextWakeAt } from "../list/inboxPlacement";
 import { useLiveProject } from "../live/threadLiveContext";
 
 export interface ThreadPlacements {
@@ -78,4 +78,21 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
   );
 
   return { byThread, now, place, error };
+}
+
+/**
+ * Opening a Thread ends its Woke badge (Johannes, 27 Oct: "Woke stays until opened"), by any
+ * path: the sidebar, the Threads page, a search hit or a link (Sol S5). Once per opening.
+ */
+export function useAcknowledgeWoke(projectId: string, threadId: string): void {
+  const placements = useThreadPlacements(projectId);
+  const woke = inboxPlace(placements.byThread.get(threadId), placements.now) === "woke";
+  const { place } = placements;
+  const acknowledged = useRef<string | null>(null);
+  useEffect(() => {
+    if (woke && acknowledged.current !== threadId) {
+      acknowledged.current = threadId;
+      place(threadId, "wake");
+    }
+  }, [woke, threadId, place]);
 }

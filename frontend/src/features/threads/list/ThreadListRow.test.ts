@@ -22,7 +22,7 @@ it("shows the pinned segment subject independently of the Thread title", async (
     summary: {
       threadId: "thread", projectId: "project", title: "Review", parent: null, state: "saved", host: "host",
       lastEntryNumber: 1, lastEntryAt: "2026-10-20T12:00:00Z", openTurn: null, openHumanStepEntry: null,
-      lastTurnFailed: false, workflowStepFailed: false, canSettleOrSnooze: true, createdAt: "2026-10-01T09:00:00Z", subject: "play@old-blob#act.1/scene.2",
+      lastTurnFailed: false, workflowStepFailed: false, canSettleOrSnooze: true, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null, subject: "play@old-blob#act.1/scene.2",
     },
     hostName: "Ada", selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined,
   }))));
@@ -42,7 +42,7 @@ it("offers Settle and Snooze only when the list line says the Thread can take th
     renderToStaticMarkup(createElement(SourceDocumentContext.Provider, { value: READ_THROUGH }, createElement(MemoryRouter, null, createElement(ThreadListRow, {
       summary: {
         threadId: "thread", projectId: "project", title: "Review", parent: null, state: "live", host: "host", lastEntryNumber: 1,
-        lastEntryAt: "2026-10-20T12:00:00Z", openTurn: null, openHumanStepEntry: null, lastTurnFailed: false, workflowStepFailed: false, subject: null, canSettleOrSnooze, createdAt: "2026-10-01T09:00:00Z",
+        lastEntryAt: "2026-10-20T12:00:00Z", openTurn: null, openHumanStepEntry: null, lastTurnFailed: false, workflowStepFailed: false, subject: null, canSettleOrSnooze, createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
       },
       hostName: null, selected: false, place: "active", snoozedUntil: null, pinned: false, onPlace: () => undefined,
     }))));

@@ -89,6 +89,9 @@ def _line(thread_id: ThreadId, last_entry_number: int) -> ThreadListing:
         created_at=datetime(2026, 10, 27, 11, 0, tzinfo=UTC),
         last_entry_number=last_entry_number,
         last_entry_at=datetime(2026, 10, 27, 12, last_entry_number, tzinfo=UTC),
+        latest_turn_requested_at=None,
+        latest_turn_finished_at=None,
+        latest_person_written_at=None,
         open_turn=None,
         open_human_step_entry=None,
         last_turn_failed=False,
@@ -106,7 +109,15 @@ async def test_a_wake_written_after_a_comment_still_reaches_the_persons_list() -
     placements = Placements()
     stored = SimpleNamespace(entry=lambda: entry, at=entry.at)
     storage = SimpleNamespace(placements=placements, entries=SimpleNamespace(find=_found(stored)))
-    context = cast("ServiceContext", SimpleNamespace(storage=storage))
+    live_view = SimpleNamespace(state=ThreadState.LIVE, host=str(ADA))
+
+    async def load(thread_id: ThreadId) -> object:
+        del thread_id
+        return SimpleNamespace(view=live_view)
+
+    context = cast(
+        "ServiceContext", SimpleNamespace(storage=storage, runner=SimpleNamespace(load=load))
+    )
 
     events = EventBus()
     hub = LiveHub(

@@ -50,17 +50,23 @@ function wakeTime(thread: PlacedThread, now: number): number {
 }
 
 /**
- * T3 Code's orders (its `Sidebar.logic` and `threadSort`), with DMW's facts: a Thread's latest
- * entry stands for T3 Code's latest run or message, and there is no dragging, so pins keep
- * T3 Code's order for pins nobody moved: newest Thread first.
+ * T3 Code's orders (its `Sidebar.logic` and `threadSort`), with module C's activity times (Sol
+ * S3): Active by the latest of start, return, turn requested, turn finished and wake; Working by
+ * the later of start and what a person last wrote; pins nobody moved newest Thread first.
  */
 const ORDER: Readonly<Record<ThreadSection, (now: number) => (left: PlacedThread, right: PlacedThread) => number>> = {
   pinned: () => newestFirst((thread) => time(thread.summary.createdAt)),
   active: (now) =>
     newestFirst((thread) =>
-      Math.max(time(thread.summary.createdAt), time(thread.summary.lastEntryAt), time(thread.placement?.returnedAt), wakeTime(thread, now)),
+      Math.max(
+        time(thread.summary.createdAt),
+        time(thread.placement?.returnedAt),
+        time(thread.summary.latestTurnRequestedAt),
+        time(thread.summary.latestTurnFinishedAt),
+        wakeTime(thread, now),
+      ),
     ),
-  working: () => newestFirst((thread) => Math.max(time(thread.summary.createdAt), time(thread.summary.lastEntryAt))),
+  working: () => newestFirst((thread) => Math.max(time(thread.summary.createdAt), time(thread.summary.latestPersonWrittenAt))),
   snoozed: () => (left, right) =>
     time(left.placement?.snoozedUntil) - time(right.placement?.snoozedUntil) || left.summary.threadId.localeCompare(right.summary.threadId),
   settled: () => newestFirst((thread) => time(thread.placement?.settledAt)),

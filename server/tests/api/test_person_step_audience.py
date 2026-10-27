@@ -1,7 +1,6 @@
-"""F44 (Johannes, 27 Oct): a person step wakes only the people it asks. For an ordinary
-person step those are the active people who may comment in the project; module A answers.
-In-memory stand-ins for module A; the change set review branch asks module B's curation
-coverage, which the review route tests cover on a database."""
+"""F44 (Johannes, 27 Oct): a person step wakes only the people it asks. Module A answers two
+facts for module C: who may comment, and who curates a review's items. In-memory stand-ins
+for module A; the curating branch asks module B's coverage, which needs a database."""
 
 from __future__ import annotations
 
@@ -21,7 +20,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.asyncio
 
 
-async def test_an_ordinary_person_step_asks_the_active_people_who_may_comment() -> None:
+async def test_module_a_says_which_active_people_may_comment() -> None:
     project = ProjectId.generate()
     commenter, reader, gone = UserId.generate(), UserId.generate(), UserId.generate()
 
@@ -39,6 +38,4 @@ async def test_an_ordinary_person_step_asks_the_active_people_who_may_comment() 
     audience = AccountsPersonStepAudience(
         cast("AccountsModule", accounts), cast("ContentModule", SimpleNamespace())
     )
-    assert await audience.who_may_answer(project, [commenter, reader, gone], None) == frozenset(
-        {commenter}
-    )
+    assert await audience.may_comment(project, [commenter, reader, gone]) == frozenset({commenter})

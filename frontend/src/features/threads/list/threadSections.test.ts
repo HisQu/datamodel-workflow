@@ -12,7 +12,7 @@ const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSum
   parent: null,
   state: "live",
   host: "ada",
-  createdAt: "2026-10-01T09:00:00Z",
+  createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
   lastEntryNumber: 3,
   lastEntryAt: "2026-10-01T09:00:00Z",
   openTurn: null,
@@ -69,7 +69,7 @@ it("orders each section as T3 Code does", () => {
     sectionsOf(
       [
         thread("old-but-returned"),
-        thread("busy-yesterday", { lastEntryAt: "2026-10-26T12:00:00Z" }),
+        thread("busy-yesterday", { latestTurnRequestedAt: "2026-10-26T12:00:00Z" }),
         thread("new", { createdAt: "2026-10-25T09:00:00Z", lastEntryAt: "2026-10-25T09:00:00Z" }),
         thread("pin-old"),
         thread("pin-new", { createdAt: "2026-10-20T09:00:00Z" }),
@@ -95,4 +95,19 @@ it("orders each section as T3 Code does", () => {
     snoozed: ["wakes-soon", "wakes-late"],
     settled: ["settled-last", "settled-first"],
   });
+});
+
+// Spec: F44 with Sol S3: T3 Code counts runs and returns for Active, and what a person wrote for Working; any other entry moves nothing.
+it("orders by turns and what people wrote, not by any newer entry", () => {
+  expect(
+    sectionsOf(
+      [
+        thread("a", { latestTurnRequestedAt: "2026-10-27T10:00:00Z", lastEntryAt: "2026-10-27T12:00:00Z" }),
+        thread("b", { latestTurnRequestedAt: "2026-10-27T11:00:00Z", lastEntryAt: "2026-10-27T11:00:00Z" }),
+        thread("w1", { openTurn: { turnId: "t1", state: "running" }, latestPersonWrittenAt: "2026-10-27T09:00:00Z", latestTurnRequestedAt: "2026-10-27T11:30:00Z" }),
+        thread("w2", { openTurn: { turnId: "t2", state: "running" }, latestPersonWrittenAt: "2026-10-27T10:00:00Z" }),
+      ],
+      [],
+    ),
+  ).toMatchObject({ active: ["b", "a"], working: ["w2", "w1"] });
 });

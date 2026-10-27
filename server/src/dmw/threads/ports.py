@@ -83,17 +83,20 @@ class ChangeSetCuration(Protocol):
 
 
 class PersonStepAudience(Protocol):
-    """Module A's answer to whom a person step asks: the people who may answer it. Only their
-    snoozes wake when it is asked for (F44; Johannes, 27 Oct)."""
+    """Module A's facts for who may answer a person step (F44: only their snoozes wake).
+    Module C applies its own rules around them: the Thread's writer rule, and a memory
+    review's own owner."""
 
-    async def who_may_answer(
-        self,
-        project_id: ProjectId,
-        people: Collection[UserId],
-        reviewed_items: Sequence[ItemLocation] | None,
+    async def may_comment(
+        self, project_id: ProjectId, people: Collection[UserId]
     ) -> frozenset[UserId]:
-        """Among active `people`: for a change set review (`reviewed_items`), those who curate
-        one of its items; for any other person step, those who may comment in the project."""
+        """The active ones among `people` who may comment in the project."""
+        ...
+
+    async def curating(
+        self, project_id: ProjectId, people: Collection[UserId], items: Sequence[ItemLocation]
+    ) -> frozenset[UserId]:
+        """The active ones among `people` who curate one of `items` (a change set review's)."""
         ...
 
 

@@ -20489,7 +20489,7 @@ function validate152(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate152.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema202 = { "additionalProperties": false, "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).", "properties": { "can_settle_or_snooze": { "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.", "title": "Can Settle Or Snooze", "type": "boolean" }, "created_at": { "description": "When the Thread was started or forked; the Thread list's order counts it (F44).", "format": "date-time", "title": "Created At", "type": "string" }, "host": { "title": "Host", "type": "string" }, "last_entry_at": { "format": "date-time", "title": "Last Entry At", "type": "string" }, "last_entry_number": { "title": "Last Entry Number", "type": "integer" }, "last_turn_failed": { "description": "The last finished turn failed, and no turn was requested since.", "title": "Last Turn Failed", "type": "boolean" }, "open_human_step_entry": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "Open Human Step Entry" }, "open_turn": { "anyOf": [{ "$ref": "#/$defs/ListedOpenTurn" }, { "type": "null" }] }, "parent": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The fork point `<thread id>#<number>`, or `None` for a started Thread.", "title": "Parent" }, "project_id": { "title": "Project Id", "type": "string" }, "state": { "$ref": "#/$defs/ThreadState" }, "subject": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Subject" }, "thread_id": { "title": "Thread Id", "type": "string" }, "title": { "title": "Title", "type": "string" }, "workflow_step_failed": { "title": "Workflow Step Failed", "type": "boolean" } }, "required": ["thread_id", "project_id", "title", "parent", "state", "host", "created_at", "last_entry_number", "last_entry_at", "open_turn", "open_human_step_entry", "last_turn_failed", "workflow_step_failed", "can_settle_or_snooze"], "title": "ThreadListing", "type": "object" };
+var schema202 = { "additionalProperties": false, "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).", "properties": { "can_settle_or_snooze": { "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.", "title": "Can Settle Or Snooze", "type": "boolean" }, "created_at": { "description": "When the Thread was started or forked; the Thread list's order counts it (F44).", "format": "date-time", "title": "Created At", "type": "string" }, "host": { "title": "Host", "type": "string" }, "last_entry_at": { "format": "date-time", "title": "Last Entry At", "type": "string" }, "last_entry_number": { "title": "Last Entry Number", "type": "integer" }, "last_turn_failed": { "description": "The last finished turn failed, and no turn was requested since.", "title": "Last Turn Failed", "type": "boolean" }, "latest_person_written_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "description": "A person's message or answer; with the turn times, the list's order (F44, T3 Code).", "title": "Latest Person Written At" }, "latest_turn_finished_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Latest Turn Finished At" }, "latest_turn_requested_at": { "anyOf": [{ "format": "date-time", "type": "string" }, { "type": "null" }], "title": "Latest Turn Requested At" }, "open_human_step_entry": { "anyOf": [{ "type": "integer" }, { "type": "null" }], "title": "Open Human Step Entry" }, "open_turn": { "anyOf": [{ "$ref": "#/$defs/ListedOpenTurn" }, { "type": "null" }] }, "parent": { "anyOf": [{ "type": "string" }, { "type": "null" }], "description": "The fork point `<thread id>#<number>`, or `None` for a started Thread.", "title": "Parent" }, "project_id": { "title": "Project Id", "type": "string" }, "state": { "$ref": "#/$defs/ThreadState" }, "subject": { "anyOf": [{ "type": "string" }, { "type": "null" }], "default": null, "title": "Subject" }, "thread_id": { "title": "Thread Id", "type": "string" }, "title": { "title": "Title", "type": "string" }, "workflow_step_failed": { "title": "Workflow Step Failed", "type": "boolean" } }, "required": ["thread_id", "project_id", "title", "parent", "state", "host", "created_at", "last_entry_number", "last_entry_at", "latest_turn_requested_at", "latest_turn_finished_at", "latest_person_written_at", "open_turn", "open_human_step_entry", "last_turn_failed", "workflow_step_failed", "can_settle_or_snooze"], "title": "ThreadListing", "type": "object" };
 function validate158(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -20614,7 +20614,7 @@ function validate157(data, { instancePath = "", parentData, parentDataProperty, 
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.thread_id === void 0 && (missing0 = "thread_id") || data.project_id === void 0 && (missing0 = "project_id") || data.title === void 0 && (missing0 = "title") || data.parent === void 0 && (missing0 = "parent") || data.state === void 0 && (missing0 = "state") || data.host === void 0 && (missing0 = "host") || data.created_at === void 0 && (missing0 = "created_at") || data.last_entry_number === void 0 && (missing0 = "last_entry_number") || data.last_entry_at === void 0 && (missing0 = "last_entry_at") || data.open_turn === void 0 && (missing0 = "open_turn") || data.open_human_step_entry === void 0 && (missing0 = "open_human_step_entry") || data.last_turn_failed === void 0 && (missing0 = "last_turn_failed") || data.workflow_step_failed === void 0 && (missing0 = "workflow_step_failed") || data.can_settle_or_snooze === void 0 && (missing0 = "can_settle_or_snooze")) {
+      if (data.thread_id === void 0 && (missing0 = "thread_id") || data.project_id === void 0 && (missing0 = "project_id") || data.title === void 0 && (missing0 = "title") || data.parent === void 0 && (missing0 = "parent") || data.state === void 0 && (missing0 = "state") || data.host === void 0 && (missing0 = "host") || data.created_at === void 0 && (missing0 = "created_at") || data.last_entry_number === void 0 && (missing0 = "last_entry_number") || data.last_entry_at === void 0 && (missing0 = "last_entry_at") || data.latest_turn_requested_at === void 0 && (missing0 = "latest_turn_requested_at") || data.latest_turn_finished_at === void 0 && (missing0 = "latest_turn_finished_at") || data.latest_person_written_at === void 0 && (missing0 = "latest_person_written_at") || data.open_turn === void 0 && (missing0 = "open_turn") || data.open_human_step_entry === void 0 && (missing0 = "open_human_step_entry") || data.last_turn_failed === void 0 && (missing0 = "last_turn_failed") || data.workflow_step_failed === void 0 && (missing0 = "workflow_step_failed") || data.can_settle_or_snooze === void 0 && (missing0 = "can_settle_or_snooze")) {
         validate157.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
@@ -20714,41 +20714,55 @@ function validate157(data, { instancePath = "", parentData, parentDataProperty, 
                       var valid0 = true;
                     }
                     if (valid0) {
-                      if (data.open_human_step_entry !== void 0) {
-                        let data6 = data.open_human_step_entry;
+                      if (data.latest_person_written_at !== void 0) {
+                        let data6 = data.latest_person_written_at;
                         const _errs14 = errors;
                         const _errs15 = errors;
                         let valid1 = false;
                         const _errs16 = errors;
-                        if (!(typeof data6 == "number" && (!(data6 % 1) && !isNaN(data6)))) {
-                          const err0 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf/0/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
-                          if (vErrors === null) {
-                            vErrors = [err0];
-                          } else {
-                            vErrors.push(err0);
+                        if (errors === _errs16) {
+                          if (errors === _errs16) {
+                            if (typeof data6 === "string") {
+                              if (!formats0.validate(data6)) {
+                                const err0 = { instancePath: instancePath + "/latest_person_written_at", schemaPath: "#/properties/latest_person_written_at/anyOf/0/format", keyword: "format", params: { format: "date-time" }, message: 'must match format "date-time"' };
+                                if (vErrors === null) {
+                                  vErrors = [err0];
+                                } else {
+                                  vErrors.push(err0);
+                                }
+                                errors++;
+                              }
+                            } else {
+                              const err1 = { instancePath: instancePath + "/latest_person_written_at", schemaPath: "#/properties/latest_person_written_at/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                              if (vErrors === null) {
+                                vErrors = [err1];
+                              } else {
+                                vErrors.push(err1);
+                              }
+                              errors++;
+                            }
                           }
-                          errors++;
                         }
                         var _valid0 = _errs16 === errors;
                         valid1 = valid1 || _valid0;
                         const _errs18 = errors;
                         if (data6 !== null) {
-                          const err1 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                          const err2 = { instancePath: instancePath + "/latest_person_written_at", schemaPath: "#/properties/latest_person_written_at/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                           if (vErrors === null) {
-                            vErrors = [err1];
+                            vErrors = [err2];
                           } else {
-                            vErrors.push(err1);
+                            vErrors.push(err2);
                           }
                           errors++;
                         }
                         var _valid0 = _errs18 === errors;
                         valid1 = valid1 || _valid0;
                         if (!valid1) {
-                          const err2 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                          const err3 = { instancePath: instancePath + "/latest_person_written_at", schemaPath: "#/properties/latest_person_written_at/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                           if (vErrors === null) {
-                            vErrors = [err2];
+                            vErrors = [err3];
                           } else {
-                            vErrors.push(err2);
+                            vErrors.push(err3);
                           }
                           errors++;
                           validate157.errors = vErrors;
@@ -20768,36 +20782,55 @@ function validate157(data, { instancePath = "", parentData, parentDataProperty, 
                         var valid0 = true;
                       }
                       if (valid0) {
-                        if (data.open_turn !== void 0) {
-                          let data7 = data.open_turn;
+                        if (data.latest_turn_finished_at !== void 0) {
+                          let data7 = data.latest_turn_finished_at;
                           const _errs20 = errors;
                           const _errs21 = errors;
                           let valid2 = false;
                           const _errs22 = errors;
-                          if (!validate158(data7, { instancePath: instancePath + "/open_turn", parentData: data, parentDataProperty: "open_turn", rootData, dynamicAnchors })) {
-                            vErrors = vErrors === null ? validate158.errors : vErrors.concat(validate158.errors);
-                            errors = vErrors.length;
+                          if (errors === _errs22) {
+                            if (errors === _errs22) {
+                              if (typeof data7 === "string") {
+                                if (!formats0.validate(data7)) {
+                                  const err4 = { instancePath: instancePath + "/latest_turn_finished_at", schemaPath: "#/properties/latest_turn_finished_at/anyOf/0/format", keyword: "format", params: { format: "date-time" }, message: 'must match format "date-time"' };
+                                  if (vErrors === null) {
+                                    vErrors = [err4];
+                                  } else {
+                                    vErrors.push(err4);
+                                  }
+                                  errors++;
+                                }
+                              } else {
+                                const err5 = { instancePath: instancePath + "/latest_turn_finished_at", schemaPath: "#/properties/latest_turn_finished_at/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err5];
+                                } else {
+                                  vErrors.push(err5);
+                                }
+                                errors++;
+                              }
+                            }
                           }
                           var _valid1 = _errs22 === errors;
                           valid2 = valid2 || _valid1;
-                          const _errs23 = errors;
+                          const _errs24 = errors;
                           if (data7 !== null) {
-                            const err3 = { instancePath: instancePath + "/open_turn", schemaPath: "#/properties/open_turn/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                            const err6 = { instancePath: instancePath + "/latest_turn_finished_at", schemaPath: "#/properties/latest_turn_finished_at/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                             if (vErrors === null) {
-                              vErrors = [err3];
+                              vErrors = [err6];
                             } else {
-                              vErrors.push(err3);
+                              vErrors.push(err6);
                             }
                             errors++;
                           }
-                          var _valid1 = _errs23 === errors;
+                          var _valid1 = _errs24 === errors;
                           valid2 = valid2 || _valid1;
                           if (!valid2) {
-                            const err4 = { instancePath: instancePath + "/open_turn", schemaPath: "#/properties/open_turn/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                            const err7 = { instancePath: instancePath + "/latest_turn_finished_at", schemaPath: "#/properties/latest_turn_finished_at/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                             if (vErrors === null) {
-                              vErrors = [err4];
+                              vErrors = [err7];
                             } else {
-                              vErrors.push(err4);
+                              vErrors.push(err7);
                             }
                             errors++;
                             validate157.errors = vErrors;
@@ -20817,95 +20850,17 @@ function validate157(data, { instancePath = "", parentData, parentDataProperty, 
                           var valid0 = true;
                         }
                         if (valid0) {
-                          if (data.parent !== void 0) {
-                            let data8 = data.parent;
-                            const _errs25 = errors;
+                          if (data.latest_turn_requested_at !== void 0) {
+                            let data8 = data.latest_turn_requested_at;
                             const _errs26 = errors;
-                            let valid3 = false;
                             const _errs27 = errors;
-                            if (typeof data8 !== "string") {
-                              const err5 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                              if (vErrors === null) {
-                                vErrors = [err5];
-                              } else {
-                                vErrors.push(err5);
-                              }
-                              errors++;
-                            }
-                            var _valid2 = _errs27 === errors;
-                            valid3 = valid3 || _valid2;
-                            const _errs29 = errors;
-                            if (data8 !== null) {
-                              const err6 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                              if (vErrors === null) {
-                                vErrors = [err6];
-                              } else {
-                                vErrors.push(err6);
-                              }
-                              errors++;
-                            }
-                            var _valid2 = _errs29 === errors;
-                            valid3 = valid3 || _valid2;
-                            if (!valid3) {
-                              const err7 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                              if (vErrors === null) {
-                                vErrors = [err7];
-                              } else {
-                                vErrors.push(err7);
-                              }
-                              errors++;
-                              validate157.errors = vErrors;
-                              return false;
-                            } else {
-                              errors = _errs26;
-                              if (vErrors !== null) {
-                                if (_errs26) {
-                                  vErrors.length = _errs26;
-                                } else {
-                                  vErrors = null;
-                                }
-                              }
-                            }
-                            var valid0 = _errs25 === errors;
-                          } else {
-                            var valid0 = true;
-                          }
-                          if (valid0) {
-                            if (data.project_id !== void 0) {
-                              const _errs31 = errors;
-                              if (typeof data.project_id !== "string") {
-                                validate157.errors = [{ instancePath: instancePath + "/project_id", schemaPath: "#/properties/project_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                return false;
-                              }
-                              var valid0 = _errs31 === errors;
-                            } else {
-                              var valid0 = true;
-                            }
-                            if (valid0) {
-                              if (data.state !== void 0) {
-                                let data10 = data.state;
-                                const _errs33 = errors;
-                                if (typeof data10 !== "string") {
-                                  validate157.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                  return false;
-                                }
-                                if (!(data10 === "saved" || data10 === "live" || data10 === "closed")) {
-                                  validate157.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema186.enum }, message: "must be equal to one of the allowed values" }];
-                                  return false;
-                                }
-                                var valid0 = _errs33 === errors;
-                              } else {
-                                var valid0 = true;
-                              }
-                              if (valid0) {
-                                if (data.subject !== void 0) {
-                                  let data11 = data.subject;
-                                  const _errs36 = errors;
-                                  const _errs37 = errors;
-                                  let valid5 = false;
-                                  const _errs38 = errors;
-                                  if (typeof data11 !== "string") {
-                                    const err8 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                            let valid3 = false;
+                            const _errs28 = errors;
+                            if (errors === _errs28) {
+                              if (errors === _errs28) {
+                                if (typeof data8 === "string") {
+                                  if (!formats0.validate(data8)) {
+                                    const err8 = { instancePath: instancePath + "/latest_turn_requested_at", schemaPath: "#/properties/latest_turn_requested_at/anyOf/0/format", keyword: "format", params: { format: "date-time" }, message: 'must match format "date-time"' };
                                     if (vErrors === null) {
                                       vErrors = [err8];
                                     } else {
@@ -20913,76 +20868,328 @@ function validate157(data, { instancePath = "", parentData, parentDataProperty, 
                                     }
                                     errors++;
                                   }
-                                  var _valid3 = _errs38 === errors;
-                                  valid5 = valid5 || _valid3;
-                                  const _errs40 = errors;
-                                  if (data11 !== null) {
-                                    const err9 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                                    if (vErrors === null) {
-                                      vErrors = [err9];
+                                } else {
+                                  const err9 = { instancePath: instancePath + "/latest_turn_requested_at", schemaPath: "#/properties/latest_turn_requested_at/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                  if (vErrors === null) {
+                                    vErrors = [err9];
+                                  } else {
+                                    vErrors.push(err9);
+                                  }
+                                  errors++;
+                                }
+                              }
+                            }
+                            var _valid2 = _errs28 === errors;
+                            valid3 = valid3 || _valid2;
+                            const _errs30 = errors;
+                            if (data8 !== null) {
+                              const err10 = { instancePath: instancePath + "/latest_turn_requested_at", schemaPath: "#/properties/latest_turn_requested_at/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                              if (vErrors === null) {
+                                vErrors = [err10];
+                              } else {
+                                vErrors.push(err10);
+                              }
+                              errors++;
+                            }
+                            var _valid2 = _errs30 === errors;
+                            valid3 = valid3 || _valid2;
+                            if (!valid3) {
+                              const err11 = { instancePath: instancePath + "/latest_turn_requested_at", schemaPath: "#/properties/latest_turn_requested_at/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                              if (vErrors === null) {
+                                vErrors = [err11];
+                              } else {
+                                vErrors.push(err11);
+                              }
+                              errors++;
+                              validate157.errors = vErrors;
+                              return false;
+                            } else {
+                              errors = _errs27;
+                              if (vErrors !== null) {
+                                if (_errs27) {
+                                  vErrors.length = _errs27;
+                                } else {
+                                  vErrors = null;
+                                }
+                              }
+                            }
+                            var valid0 = _errs26 === errors;
+                          } else {
+                            var valid0 = true;
+                          }
+                          if (valid0) {
+                            if (data.open_human_step_entry !== void 0) {
+                              let data9 = data.open_human_step_entry;
+                              const _errs32 = errors;
+                              const _errs33 = errors;
+                              let valid4 = false;
+                              const _errs34 = errors;
+                              if (!(typeof data9 == "number" && (!(data9 % 1) && !isNaN(data9)))) {
+                                const err12 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf/0/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                                if (vErrors === null) {
+                                  vErrors = [err12];
+                                } else {
+                                  vErrors.push(err12);
+                                }
+                                errors++;
+                              }
+                              var _valid3 = _errs34 === errors;
+                              valid4 = valid4 || _valid3;
+                              const _errs36 = errors;
+                              if (data9 !== null) {
+                                const err13 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                if (vErrors === null) {
+                                  vErrors = [err13];
+                                } else {
+                                  vErrors.push(err13);
+                                }
+                                errors++;
+                              }
+                              var _valid3 = _errs36 === errors;
+                              valid4 = valid4 || _valid3;
+                              if (!valid4) {
+                                const err14 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                if (vErrors === null) {
+                                  vErrors = [err14];
+                                } else {
+                                  vErrors.push(err14);
+                                }
+                                errors++;
+                                validate157.errors = vErrors;
+                                return false;
+                              } else {
+                                errors = _errs33;
+                                if (vErrors !== null) {
+                                  if (_errs33) {
+                                    vErrors.length = _errs33;
+                                  } else {
+                                    vErrors = null;
+                                  }
+                                }
+                              }
+                              var valid0 = _errs32 === errors;
+                            } else {
+                              var valid0 = true;
+                            }
+                            if (valid0) {
+                              if (data.open_turn !== void 0) {
+                                let data10 = data.open_turn;
+                                const _errs38 = errors;
+                                const _errs39 = errors;
+                                let valid5 = false;
+                                const _errs40 = errors;
+                                if (!validate158(data10, { instancePath: instancePath + "/open_turn", parentData: data, parentDataProperty: "open_turn", rootData, dynamicAnchors })) {
+                                  vErrors = vErrors === null ? validate158.errors : vErrors.concat(validate158.errors);
+                                  errors = vErrors.length;
+                                }
+                                var _valid4 = _errs40 === errors;
+                                valid5 = valid5 || _valid4;
+                                const _errs41 = errors;
+                                if (data10 !== null) {
+                                  const err15 = { instancePath: instancePath + "/open_turn", schemaPath: "#/properties/open_turn/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                  if (vErrors === null) {
+                                    vErrors = [err15];
+                                  } else {
+                                    vErrors.push(err15);
+                                  }
+                                  errors++;
+                                }
+                                var _valid4 = _errs41 === errors;
+                                valid5 = valid5 || _valid4;
+                                if (!valid5) {
+                                  const err16 = { instancePath: instancePath + "/open_turn", schemaPath: "#/properties/open_turn/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                  if (vErrors === null) {
+                                    vErrors = [err16];
+                                  } else {
+                                    vErrors.push(err16);
+                                  }
+                                  errors++;
+                                  validate157.errors = vErrors;
+                                  return false;
+                                } else {
+                                  errors = _errs39;
+                                  if (vErrors !== null) {
+                                    if (_errs39) {
+                                      vErrors.length = _errs39;
                                     } else {
-                                      vErrors.push(err9);
+                                      vErrors = null;
+                                    }
+                                  }
+                                }
+                                var valid0 = _errs38 === errors;
+                              } else {
+                                var valid0 = true;
+                              }
+                              if (valid0) {
+                                if (data.parent !== void 0) {
+                                  let data11 = data.parent;
+                                  const _errs43 = errors;
+                                  const _errs44 = errors;
+                                  let valid6 = false;
+                                  const _errs45 = errors;
+                                  if (typeof data11 !== "string") {
+                                    const err17 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                    if (vErrors === null) {
+                                      vErrors = [err17];
+                                    } else {
+                                      vErrors.push(err17);
                                     }
                                     errors++;
                                   }
-                                  var _valid3 = _errs40 === errors;
-                                  valid5 = valid5 || _valid3;
-                                  if (!valid5) {
-                                    const err10 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                  var _valid5 = _errs45 === errors;
+                                  valid6 = valid6 || _valid5;
+                                  const _errs47 = errors;
+                                  if (data11 !== null) {
+                                    const err18 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                                     if (vErrors === null) {
-                                      vErrors = [err10];
+                                      vErrors = [err18];
                                     } else {
-                                      vErrors.push(err10);
+                                      vErrors.push(err18);
+                                    }
+                                    errors++;
+                                  }
+                                  var _valid5 = _errs47 === errors;
+                                  valid6 = valid6 || _valid5;
+                                  if (!valid6) {
+                                    const err19 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                    if (vErrors === null) {
+                                      vErrors = [err19];
+                                    } else {
+                                      vErrors.push(err19);
                                     }
                                     errors++;
                                     validate157.errors = vErrors;
                                     return false;
                                   } else {
-                                    errors = _errs37;
+                                    errors = _errs44;
                                     if (vErrors !== null) {
-                                      if (_errs37) {
-                                        vErrors.length = _errs37;
+                                      if (_errs44) {
+                                        vErrors.length = _errs44;
                                       } else {
                                         vErrors = null;
                                       }
                                     }
                                   }
-                                  var valid0 = _errs36 === errors;
+                                  var valid0 = _errs43 === errors;
                                 } else {
                                   var valid0 = true;
                                 }
                                 if (valid0) {
-                                  if (data.thread_id !== void 0) {
-                                    const _errs42 = errors;
-                                    if (typeof data.thread_id !== "string") {
-                                      validate157.errors = [{ instancePath: instancePath + "/thread_id", schemaPath: "#/properties/thread_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  if (data.project_id !== void 0) {
+                                    const _errs49 = errors;
+                                    if (typeof data.project_id !== "string") {
+                                      validate157.errors = [{ instancePath: instancePath + "/project_id", schemaPath: "#/properties/project_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
-                                    var valid0 = _errs42 === errors;
+                                    var valid0 = _errs49 === errors;
                                   } else {
                                     var valid0 = true;
                                   }
                                   if (valid0) {
-                                    if (data.title !== void 0) {
-                                      const _errs44 = errors;
-                                      if (typeof data.title !== "string") {
-                                        validate157.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                    if (data.state !== void 0) {
+                                      let data13 = data.state;
+                                      const _errs51 = errors;
+                                      if (typeof data13 !== "string") {
+                                        validate157.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                         return false;
                                       }
-                                      var valid0 = _errs44 === errors;
+                                      if (!(data13 === "saved" || data13 === "live" || data13 === "closed")) {
+                                        validate157.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema186.enum }, message: "must be equal to one of the allowed values" }];
+                                        return false;
+                                      }
+                                      var valid0 = _errs51 === errors;
                                     } else {
                                       var valid0 = true;
                                     }
                                     if (valid0) {
-                                      if (data.workflow_step_failed !== void 0) {
-                                        const _errs46 = errors;
-                                        if (typeof data.workflow_step_failed !== "boolean") {
-                                          validate157.errors = [{ instancePath: instancePath + "/workflow_step_failed", schemaPath: "#/properties/workflow_step_failed/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
-                                          return false;
+                                      if (data.subject !== void 0) {
+                                        let data14 = data.subject;
+                                        const _errs54 = errors;
+                                        const _errs55 = errors;
+                                        let valid8 = false;
+                                        const _errs56 = errors;
+                                        if (typeof data14 !== "string") {
+                                          const err20 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                          if (vErrors === null) {
+                                            vErrors = [err20];
+                                          } else {
+                                            vErrors.push(err20);
+                                          }
+                                          errors++;
                                         }
-                                        var valid0 = _errs46 === errors;
+                                        var _valid6 = _errs56 === errors;
+                                        valid8 = valid8 || _valid6;
+                                        const _errs58 = errors;
+                                        if (data14 !== null) {
+                                          const err21 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                          if (vErrors === null) {
+                                            vErrors = [err21];
+                                          } else {
+                                            vErrors.push(err21);
+                                          }
+                                          errors++;
+                                        }
+                                        var _valid6 = _errs58 === errors;
+                                        valid8 = valid8 || _valid6;
+                                        if (!valid8) {
+                                          const err22 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                          if (vErrors === null) {
+                                            vErrors = [err22];
+                                          } else {
+                                            vErrors.push(err22);
+                                          }
+                                          errors++;
+                                          validate157.errors = vErrors;
+                                          return false;
+                                        } else {
+                                          errors = _errs55;
+                                          if (vErrors !== null) {
+                                            if (_errs55) {
+                                              vErrors.length = _errs55;
+                                            } else {
+                                              vErrors = null;
+                                            }
+                                          }
+                                        }
+                                        var valid0 = _errs54 === errors;
                                       } else {
                                         var valid0 = true;
+                                      }
+                                      if (valid0) {
+                                        if (data.thread_id !== void 0) {
+                                          const _errs60 = errors;
+                                          if (typeof data.thread_id !== "string") {
+                                            validate157.errors = [{ instancePath: instancePath + "/thread_id", schemaPath: "#/properties/thread_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                            return false;
+                                          }
+                                          var valid0 = _errs60 === errors;
+                                        } else {
+                                          var valid0 = true;
+                                        }
+                                        if (valid0) {
+                                          if (data.title !== void 0) {
+                                            const _errs62 = errors;
+                                            if (typeof data.title !== "string") {
+                                              validate157.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              return false;
+                                            }
+                                            var valid0 = _errs62 === errors;
+                                          } else {
+                                            var valid0 = true;
+                                          }
+                                          if (valid0) {
+                                            if (data.workflow_step_failed !== void 0) {
+                                              const _errs64 = errors;
+                                              if (typeof data.workflow_step_failed !== "boolean") {
+                                                validate157.errors = [{ instancePath: instancePath + "/workflow_step_failed", schemaPath: "#/properties/workflow_step_failed/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                                return false;
+                                              }
+                                              var valid0 = _errs64 === errors;
+                                            } else {
+                                              var valid0 = true;
+                                            }
+                                          }
+                                        }
                                       }
                                     }
                                   }
@@ -23684,7 +23891,7 @@ function validate174(data, { instancePath = "", parentData, parentDataProperty, 
   if (errors === 0) {
     if (data && typeof data == "object" && !Array.isArray(data)) {
       let missing0;
-      if (data.thread_id === void 0 && (missing0 = "thread_id") || data.project_id === void 0 && (missing0 = "project_id") || data.title === void 0 && (missing0 = "title") || data.parent === void 0 && (missing0 = "parent") || data.state === void 0 && (missing0 = "state") || data.host === void 0 && (missing0 = "host") || data.created_at === void 0 && (missing0 = "created_at") || data.last_entry_number === void 0 && (missing0 = "last_entry_number") || data.last_entry_at === void 0 && (missing0 = "last_entry_at") || data.open_turn === void 0 && (missing0 = "open_turn") || data.open_human_step_entry === void 0 && (missing0 = "open_human_step_entry") || data.last_turn_failed === void 0 && (missing0 = "last_turn_failed") || data.workflow_step_failed === void 0 && (missing0 = "workflow_step_failed") || data.can_settle_or_snooze === void 0 && (missing0 = "can_settle_or_snooze")) {
+      if (data.thread_id === void 0 && (missing0 = "thread_id") || data.project_id === void 0 && (missing0 = "project_id") || data.title === void 0 && (missing0 = "title") || data.parent === void 0 && (missing0 = "parent") || data.state === void 0 && (missing0 = "state") || data.host === void 0 && (missing0 = "host") || data.created_at === void 0 && (missing0 = "created_at") || data.last_entry_number === void 0 && (missing0 = "last_entry_number") || data.last_entry_at === void 0 && (missing0 = "last_entry_at") || data.latest_turn_requested_at === void 0 && (missing0 = "latest_turn_requested_at") || data.latest_turn_finished_at === void 0 && (missing0 = "latest_turn_finished_at") || data.latest_person_written_at === void 0 && (missing0 = "latest_person_written_at") || data.open_turn === void 0 && (missing0 = "open_turn") || data.open_human_step_entry === void 0 && (missing0 = "open_human_step_entry") || data.last_turn_failed === void 0 && (missing0 = "last_turn_failed") || data.workflow_step_failed === void 0 && (missing0 = "workflow_step_failed") || data.can_settle_or_snooze === void 0 && (missing0 = "can_settle_or_snooze")) {
         validate174.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
         return false;
       } else {
@@ -23784,41 +23991,55 @@ function validate174(data, { instancePath = "", parentData, parentDataProperty, 
                       var valid0 = true;
                     }
                     if (valid0) {
-                      if (data.open_human_step_entry !== void 0) {
-                        let data6 = data.open_human_step_entry;
+                      if (data.latest_person_written_at !== void 0) {
+                        let data6 = data.latest_person_written_at;
                         const _errs14 = errors;
                         const _errs15 = errors;
                         let valid1 = false;
                         const _errs16 = errors;
-                        if (!(typeof data6 == "number" && (!(data6 % 1) && !isNaN(data6)))) {
-                          const err0 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf/0/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
-                          if (vErrors === null) {
-                            vErrors = [err0];
-                          } else {
-                            vErrors.push(err0);
+                        if (errors === _errs16) {
+                          if (errors === _errs16) {
+                            if (typeof data6 === "string") {
+                              if (!formats0.validate(data6)) {
+                                const err0 = { instancePath: instancePath + "/latest_person_written_at", schemaPath: "#/properties/latest_person_written_at/anyOf/0/format", keyword: "format", params: { format: "date-time" }, message: 'must match format "date-time"' };
+                                if (vErrors === null) {
+                                  vErrors = [err0];
+                                } else {
+                                  vErrors.push(err0);
+                                }
+                                errors++;
+                              }
+                            } else {
+                              const err1 = { instancePath: instancePath + "/latest_person_written_at", schemaPath: "#/properties/latest_person_written_at/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                              if (vErrors === null) {
+                                vErrors = [err1];
+                              } else {
+                                vErrors.push(err1);
+                              }
+                              errors++;
+                            }
                           }
-                          errors++;
                         }
                         var _valid0 = _errs16 === errors;
                         valid1 = valid1 || _valid0;
                         const _errs18 = errors;
                         if (data6 !== null) {
-                          const err1 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                          const err2 = { instancePath: instancePath + "/latest_person_written_at", schemaPath: "#/properties/latest_person_written_at/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                           if (vErrors === null) {
-                            vErrors = [err1];
+                            vErrors = [err2];
                           } else {
-                            vErrors.push(err1);
+                            vErrors.push(err2);
                           }
                           errors++;
                         }
                         var _valid0 = _errs18 === errors;
                         valid1 = valid1 || _valid0;
                         if (!valid1) {
-                          const err2 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                          const err3 = { instancePath: instancePath + "/latest_person_written_at", schemaPath: "#/properties/latest_person_written_at/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                           if (vErrors === null) {
-                            vErrors = [err2];
+                            vErrors = [err3];
                           } else {
-                            vErrors.push(err2);
+                            vErrors.push(err3);
                           }
                           errors++;
                           validate174.errors = vErrors;
@@ -23838,36 +24059,55 @@ function validate174(data, { instancePath = "", parentData, parentDataProperty, 
                         var valid0 = true;
                       }
                       if (valid0) {
-                        if (data.open_turn !== void 0) {
-                          let data7 = data.open_turn;
+                        if (data.latest_turn_finished_at !== void 0) {
+                          let data7 = data.latest_turn_finished_at;
                           const _errs20 = errors;
                           const _errs21 = errors;
                           let valid2 = false;
                           const _errs22 = errors;
-                          if (!validate158(data7, { instancePath: instancePath + "/open_turn", parentData: data, parentDataProperty: "open_turn", rootData, dynamicAnchors })) {
-                            vErrors = vErrors === null ? validate158.errors : vErrors.concat(validate158.errors);
-                            errors = vErrors.length;
+                          if (errors === _errs22) {
+                            if (errors === _errs22) {
+                              if (typeof data7 === "string") {
+                                if (!formats0.validate(data7)) {
+                                  const err4 = { instancePath: instancePath + "/latest_turn_finished_at", schemaPath: "#/properties/latest_turn_finished_at/anyOf/0/format", keyword: "format", params: { format: "date-time" }, message: 'must match format "date-time"' };
+                                  if (vErrors === null) {
+                                    vErrors = [err4];
+                                  } else {
+                                    vErrors.push(err4);
+                                  }
+                                  errors++;
+                                }
+                              } else {
+                                const err5 = { instancePath: instancePath + "/latest_turn_finished_at", schemaPath: "#/properties/latest_turn_finished_at/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                if (vErrors === null) {
+                                  vErrors = [err5];
+                                } else {
+                                  vErrors.push(err5);
+                                }
+                                errors++;
+                              }
+                            }
                           }
                           var _valid1 = _errs22 === errors;
                           valid2 = valid2 || _valid1;
-                          const _errs23 = errors;
+                          const _errs24 = errors;
                           if (data7 !== null) {
-                            const err3 = { instancePath: instancePath + "/open_turn", schemaPath: "#/properties/open_turn/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                            const err6 = { instancePath: instancePath + "/latest_turn_finished_at", schemaPath: "#/properties/latest_turn_finished_at/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                             if (vErrors === null) {
-                              vErrors = [err3];
+                              vErrors = [err6];
                             } else {
-                              vErrors.push(err3);
+                              vErrors.push(err6);
                             }
                             errors++;
                           }
-                          var _valid1 = _errs23 === errors;
+                          var _valid1 = _errs24 === errors;
                           valid2 = valid2 || _valid1;
                           if (!valid2) {
-                            const err4 = { instancePath: instancePath + "/open_turn", schemaPath: "#/properties/open_turn/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                            const err7 = { instancePath: instancePath + "/latest_turn_finished_at", schemaPath: "#/properties/latest_turn_finished_at/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
                             if (vErrors === null) {
-                              vErrors = [err4];
+                              vErrors = [err7];
                             } else {
-                              vErrors.push(err4);
+                              vErrors.push(err7);
                             }
                             errors++;
                             validate174.errors = vErrors;
@@ -23887,95 +24127,17 @@ function validate174(data, { instancePath = "", parentData, parentDataProperty, 
                           var valid0 = true;
                         }
                         if (valid0) {
-                          if (data.parent !== void 0) {
-                            let data8 = data.parent;
-                            const _errs25 = errors;
+                          if (data.latest_turn_requested_at !== void 0) {
+                            let data8 = data.latest_turn_requested_at;
                             const _errs26 = errors;
-                            let valid3 = false;
                             const _errs27 = errors;
-                            if (typeof data8 !== "string") {
-                              const err5 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                              if (vErrors === null) {
-                                vErrors = [err5];
-                              } else {
-                                vErrors.push(err5);
-                              }
-                              errors++;
-                            }
-                            var _valid2 = _errs27 === errors;
-                            valid3 = valid3 || _valid2;
-                            const _errs29 = errors;
-                            if (data8 !== null) {
-                              const err6 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                              if (vErrors === null) {
-                                vErrors = [err6];
-                              } else {
-                                vErrors.push(err6);
-                              }
-                              errors++;
-                            }
-                            var _valid2 = _errs29 === errors;
-                            valid3 = valid3 || _valid2;
-                            if (!valid3) {
-                              const err7 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-                              if (vErrors === null) {
-                                vErrors = [err7];
-                              } else {
-                                vErrors.push(err7);
-                              }
-                              errors++;
-                              validate174.errors = vErrors;
-                              return false;
-                            } else {
-                              errors = _errs26;
-                              if (vErrors !== null) {
-                                if (_errs26) {
-                                  vErrors.length = _errs26;
-                                } else {
-                                  vErrors = null;
-                                }
-                              }
-                            }
-                            var valid0 = _errs25 === errors;
-                          } else {
-                            var valid0 = true;
-                          }
-                          if (valid0) {
-                            if (data.project_id !== void 0) {
-                              const _errs31 = errors;
-                              if (typeof data.project_id !== "string") {
-                                validate174.errors = [{ instancePath: instancePath + "/project_id", schemaPath: "#/properties/project_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                return false;
-                              }
-                              var valid0 = _errs31 === errors;
-                            } else {
-                              var valid0 = true;
-                            }
-                            if (valid0) {
-                              if (data.state !== void 0) {
-                                let data10 = data.state;
-                                const _errs33 = errors;
-                                if (typeof data10 !== "string") {
-                                  validate174.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                  return false;
-                                }
-                                if (!(data10 === "saved" || data10 === "live" || data10 === "closed")) {
-                                  validate174.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema186.enum }, message: "must be equal to one of the allowed values" }];
-                                  return false;
-                                }
-                                var valid0 = _errs33 === errors;
-                              } else {
-                                var valid0 = true;
-                              }
-                              if (valid0) {
-                                if (data.subject !== void 0) {
-                                  let data11 = data.subject;
-                                  const _errs36 = errors;
-                                  const _errs37 = errors;
-                                  let valid5 = false;
-                                  const _errs38 = errors;
-                                  if (typeof data11 !== "string") {
-                                    const err8 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                            let valid3 = false;
+                            const _errs28 = errors;
+                            if (errors === _errs28) {
+                              if (errors === _errs28) {
+                                if (typeof data8 === "string") {
+                                  if (!formats0.validate(data8)) {
+                                    const err8 = { instancePath: instancePath + "/latest_turn_requested_at", schemaPath: "#/properties/latest_turn_requested_at/anyOf/0/format", keyword: "format", params: { format: "date-time" }, message: 'must match format "date-time"' };
                                     if (vErrors === null) {
                                       vErrors = [err8];
                                     } else {
@@ -23983,76 +24145,328 @@ function validate174(data, { instancePath = "", parentData, parentDataProperty, 
                                     }
                                     errors++;
                                   }
-                                  var _valid3 = _errs38 === errors;
-                                  valid5 = valid5 || _valid3;
-                                  const _errs40 = errors;
-                                  if (data11 !== null) {
-                                    const err9 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
-                                    if (vErrors === null) {
-                                      vErrors = [err9];
+                                } else {
+                                  const err9 = { instancePath: instancePath + "/latest_turn_requested_at", schemaPath: "#/properties/latest_turn_requested_at/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                  if (vErrors === null) {
+                                    vErrors = [err9];
+                                  } else {
+                                    vErrors.push(err9);
+                                  }
+                                  errors++;
+                                }
+                              }
+                            }
+                            var _valid2 = _errs28 === errors;
+                            valid3 = valid3 || _valid2;
+                            const _errs30 = errors;
+                            if (data8 !== null) {
+                              const err10 = { instancePath: instancePath + "/latest_turn_requested_at", schemaPath: "#/properties/latest_turn_requested_at/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                              if (vErrors === null) {
+                                vErrors = [err10];
+                              } else {
+                                vErrors.push(err10);
+                              }
+                              errors++;
+                            }
+                            var _valid2 = _errs30 === errors;
+                            valid3 = valid3 || _valid2;
+                            if (!valid3) {
+                              const err11 = { instancePath: instancePath + "/latest_turn_requested_at", schemaPath: "#/properties/latest_turn_requested_at/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                              if (vErrors === null) {
+                                vErrors = [err11];
+                              } else {
+                                vErrors.push(err11);
+                              }
+                              errors++;
+                              validate174.errors = vErrors;
+                              return false;
+                            } else {
+                              errors = _errs27;
+                              if (vErrors !== null) {
+                                if (_errs27) {
+                                  vErrors.length = _errs27;
+                                } else {
+                                  vErrors = null;
+                                }
+                              }
+                            }
+                            var valid0 = _errs26 === errors;
+                          } else {
+                            var valid0 = true;
+                          }
+                          if (valid0) {
+                            if (data.open_human_step_entry !== void 0) {
+                              let data9 = data.open_human_step_entry;
+                              const _errs32 = errors;
+                              const _errs33 = errors;
+                              let valid4 = false;
+                              const _errs34 = errors;
+                              if (!(typeof data9 == "number" && (!(data9 % 1) && !isNaN(data9)))) {
+                                const err12 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf/0/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                                if (vErrors === null) {
+                                  vErrors = [err12];
+                                } else {
+                                  vErrors.push(err12);
+                                }
+                                errors++;
+                              }
+                              var _valid3 = _errs34 === errors;
+                              valid4 = valid4 || _valid3;
+                              const _errs36 = errors;
+                              if (data9 !== null) {
+                                const err13 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                if (vErrors === null) {
+                                  vErrors = [err13];
+                                } else {
+                                  vErrors.push(err13);
+                                }
+                                errors++;
+                              }
+                              var _valid3 = _errs36 === errors;
+                              valid4 = valid4 || _valid3;
+                              if (!valid4) {
+                                const err14 = { instancePath: instancePath + "/open_human_step_entry", schemaPath: "#/properties/open_human_step_entry/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                if (vErrors === null) {
+                                  vErrors = [err14];
+                                } else {
+                                  vErrors.push(err14);
+                                }
+                                errors++;
+                                validate174.errors = vErrors;
+                                return false;
+                              } else {
+                                errors = _errs33;
+                                if (vErrors !== null) {
+                                  if (_errs33) {
+                                    vErrors.length = _errs33;
+                                  } else {
+                                    vErrors = null;
+                                  }
+                                }
+                              }
+                              var valid0 = _errs32 === errors;
+                            } else {
+                              var valid0 = true;
+                            }
+                            if (valid0) {
+                              if (data.open_turn !== void 0) {
+                                let data10 = data.open_turn;
+                                const _errs38 = errors;
+                                const _errs39 = errors;
+                                let valid5 = false;
+                                const _errs40 = errors;
+                                if (!validate158(data10, { instancePath: instancePath + "/open_turn", parentData: data, parentDataProperty: "open_turn", rootData, dynamicAnchors })) {
+                                  vErrors = vErrors === null ? validate158.errors : vErrors.concat(validate158.errors);
+                                  errors = vErrors.length;
+                                }
+                                var _valid4 = _errs40 === errors;
+                                valid5 = valid5 || _valid4;
+                                const _errs41 = errors;
+                                if (data10 !== null) {
+                                  const err15 = { instancePath: instancePath + "/open_turn", schemaPath: "#/properties/open_turn/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                  if (vErrors === null) {
+                                    vErrors = [err15];
+                                  } else {
+                                    vErrors.push(err15);
+                                  }
+                                  errors++;
+                                }
+                                var _valid4 = _errs41 === errors;
+                                valid5 = valid5 || _valid4;
+                                if (!valid5) {
+                                  const err16 = { instancePath: instancePath + "/open_turn", schemaPath: "#/properties/open_turn/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                  if (vErrors === null) {
+                                    vErrors = [err16];
+                                  } else {
+                                    vErrors.push(err16);
+                                  }
+                                  errors++;
+                                  validate174.errors = vErrors;
+                                  return false;
+                                } else {
+                                  errors = _errs39;
+                                  if (vErrors !== null) {
+                                    if (_errs39) {
+                                      vErrors.length = _errs39;
                                     } else {
-                                      vErrors.push(err9);
+                                      vErrors = null;
+                                    }
+                                  }
+                                }
+                                var valid0 = _errs38 === errors;
+                              } else {
+                                var valid0 = true;
+                              }
+                              if (valid0) {
+                                if (data.parent !== void 0) {
+                                  let data11 = data.parent;
+                                  const _errs43 = errors;
+                                  const _errs44 = errors;
+                                  let valid6 = false;
+                                  const _errs45 = errors;
+                                  if (typeof data11 !== "string") {
+                                    const err17 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                    if (vErrors === null) {
+                                      vErrors = [err17];
+                                    } else {
+                                      vErrors.push(err17);
                                     }
                                     errors++;
                                   }
-                                  var _valid3 = _errs40 === errors;
-                                  valid5 = valid5 || _valid3;
-                                  if (!valid5) {
-                                    const err10 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                  var _valid5 = _errs45 === errors;
+                                  valid6 = valid6 || _valid5;
+                                  const _errs47 = errors;
+                                  if (data11 !== null) {
+                                    const err18 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                                     if (vErrors === null) {
-                                      vErrors = [err10];
+                                      vErrors = [err18];
                                     } else {
-                                      vErrors.push(err10);
+                                      vErrors.push(err18);
+                                    }
+                                    errors++;
+                                  }
+                                  var _valid5 = _errs47 === errors;
+                                  valid6 = valid6 || _valid5;
+                                  if (!valid6) {
+                                    const err19 = { instancePath: instancePath + "/parent", schemaPath: "#/properties/parent/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                    if (vErrors === null) {
+                                      vErrors = [err19];
+                                    } else {
+                                      vErrors.push(err19);
                                     }
                                     errors++;
                                     validate174.errors = vErrors;
                                     return false;
                                   } else {
-                                    errors = _errs37;
+                                    errors = _errs44;
                                     if (vErrors !== null) {
-                                      if (_errs37) {
-                                        vErrors.length = _errs37;
+                                      if (_errs44) {
+                                        vErrors.length = _errs44;
                                       } else {
                                         vErrors = null;
                                       }
                                     }
                                   }
-                                  var valid0 = _errs36 === errors;
+                                  var valid0 = _errs43 === errors;
                                 } else {
                                   var valid0 = true;
                                 }
                                 if (valid0) {
-                                  if (data.thread_id !== void 0) {
-                                    const _errs42 = errors;
-                                    if (typeof data.thread_id !== "string") {
-                                      validate174.errors = [{ instancePath: instancePath + "/thread_id", schemaPath: "#/properties/thread_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  if (data.project_id !== void 0) {
+                                    const _errs49 = errors;
+                                    if (typeof data.project_id !== "string") {
+                                      validate174.errors = [{ instancePath: instancePath + "/project_id", schemaPath: "#/properties/project_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
-                                    var valid0 = _errs42 === errors;
+                                    var valid0 = _errs49 === errors;
                                   } else {
                                     var valid0 = true;
                                   }
                                   if (valid0) {
-                                    if (data.title !== void 0) {
-                                      const _errs44 = errors;
-                                      if (typeof data.title !== "string") {
-                                        validate174.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                    if (data.state !== void 0) {
+                                      let data13 = data.state;
+                                      const _errs51 = errors;
+                                      if (typeof data13 !== "string") {
+                                        validate174.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                         return false;
                                       }
-                                      var valid0 = _errs44 === errors;
+                                      if (!(data13 === "saved" || data13 === "live" || data13 === "closed")) {
+                                        validate174.errors = [{ instancePath: instancePath + "/state", schemaPath: "#/$defs/ThreadState/enum", keyword: "enum", params: { allowedValues: schema186.enum }, message: "must be equal to one of the allowed values" }];
+                                        return false;
+                                      }
+                                      var valid0 = _errs51 === errors;
                                     } else {
                                       var valid0 = true;
                                     }
                                     if (valid0) {
-                                      if (data.workflow_step_failed !== void 0) {
-                                        const _errs46 = errors;
-                                        if (typeof data.workflow_step_failed !== "boolean") {
-                                          validate174.errors = [{ instancePath: instancePath + "/workflow_step_failed", schemaPath: "#/properties/workflow_step_failed/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
-                                          return false;
+                                      if (data.subject !== void 0) {
+                                        let data14 = data.subject;
+                                        const _errs54 = errors;
+                                        const _errs55 = errors;
+                                        let valid8 = false;
+                                        const _errs56 = errors;
+                                        if (typeof data14 !== "string") {
+                                          const err20 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                          if (vErrors === null) {
+                                            vErrors = [err20];
+                                          } else {
+                                            vErrors.push(err20);
+                                          }
+                                          errors++;
                                         }
-                                        var valid0 = _errs46 === errors;
+                                        var _valid6 = _errs56 === errors;
+                                        valid8 = valid8 || _valid6;
+                                        const _errs58 = errors;
+                                        if (data14 !== null) {
+                                          const err21 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                          if (vErrors === null) {
+                                            vErrors = [err21];
+                                          } else {
+                                            vErrors.push(err21);
+                                          }
+                                          errors++;
+                                        }
+                                        var _valid6 = _errs58 === errors;
+                                        valid8 = valid8 || _valid6;
+                                        if (!valid8) {
+                                          const err22 = { instancePath: instancePath + "/subject", schemaPath: "#/properties/subject/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                                          if (vErrors === null) {
+                                            vErrors = [err22];
+                                          } else {
+                                            vErrors.push(err22);
+                                          }
+                                          errors++;
+                                          validate174.errors = vErrors;
+                                          return false;
+                                        } else {
+                                          errors = _errs55;
+                                          if (vErrors !== null) {
+                                            if (_errs55) {
+                                              vErrors.length = _errs55;
+                                            } else {
+                                              vErrors = null;
+                                            }
+                                          }
+                                        }
+                                        var valid0 = _errs54 === errors;
                                       } else {
                                         var valid0 = true;
+                                      }
+                                      if (valid0) {
+                                        if (data.thread_id !== void 0) {
+                                          const _errs60 = errors;
+                                          if (typeof data.thread_id !== "string") {
+                                            validate174.errors = [{ instancePath: instancePath + "/thread_id", schemaPath: "#/properties/thread_id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                            return false;
+                                          }
+                                          var valid0 = _errs60 === errors;
+                                        } else {
+                                          var valid0 = true;
+                                        }
+                                        if (valid0) {
+                                          if (data.title !== void 0) {
+                                            const _errs62 = errors;
+                                            if (typeof data.title !== "string") {
+                                              validate174.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              return false;
+                                            }
+                                            var valid0 = _errs62 === errors;
+                                          } else {
+                                            var valid0 = true;
+                                          }
+                                          if (valid0) {
+                                            if (data.workflow_step_failed !== void 0) {
+                                              const _errs64 = errors;
+                                              if (typeof data.workflow_step_failed !== "boolean") {
+                                                validate174.errors = [{ instancePath: instancePath + "/workflow_step_failed", schemaPath: "#/properties/workflow_step_failed/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                                return false;
+                                              }
+                                              var valid0 = _errs64 === errors;
+                                            } else {
+                                              var valid0 = true;
+                                            }
+                                          }
+                                        }
                                       }
                                     }
                                   }

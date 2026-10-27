@@ -46,6 +46,9 @@ def thread_listing(
         created_at=record.created_at,
         last_entry_number=record.last_entry_number,
         last_entry_at=record.last_entry_at,
+        latest_turn_requested_at=record.latest_turn_requested_at,
+        latest_turn_finished_at=record.latest_turn_finished_at,
+        latest_person_written_at=record.latest_person_written_at,
         open_turn=(
             ListedOpenTurn(turn_id=str(open_turn), state=turn_states.get(open_turn))
             if open_turn is not None

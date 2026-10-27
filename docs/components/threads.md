@@ -746,7 +746,8 @@ Thread, its log and the other participants' lists don't change.
   from the log; the route refuses it.
 - **Pins** (Johannes, 27 Oct: "pinnable in the sidebar like in t3 code"), as T3 Code: pinning
   un-settles a Thread and ends its snooze, settling unpins it, snoozing keeps the pin, and
-  pinning again keeps the first pin time. Pinning is open at any time. Each return to the
+  pinning again keeps the first pin time. Pinning is open at any time; a woken Thread stays
+  Woke when pinned (Sol S2). Each return to the
   active list (un-settle, wake, pin from Settled or Snoozed) sets `returned_at`, which the
   active order counts.
 - **What can be settled or snoozed** (Johannes, 27 Oct: "Working threads are not
@@ -754,8 +755,9 @@ Thread, its log and the other participants' lists don't change.
   request, and to settle a running Thread or one with a pending question). A Thread with an
   open turn (queued, sent, running or being cancelled) or a person step waiting for an answer
   can't be settled or snoozed: `thread_busy`, with `details.reason` `working` or `input` and
-  `details.event` (`require_idle_for`). The service reads the Thread itself, not the record
-  the route checked access on. Un-settling and waking stay open. Each list line carries
+  `details.event` (`require_idle_for`). The service decides under the Thread's lock, the one
+  turns are requested under, from the folded log, so no turn starts between the check and the
+  write (Sol S4). Un-settling and waking stay open. Each list line carries
   `can_settle_or_snooze`, from the same rule (`can_settle_or_snooze`), and the web app offers
   Settle and Snooze only then. Settling ends a snooze, as in T3 Code. A tool step
   waiting for the PC owner's approval holds no turn: the connector rejects a tool version not
@@ -766,11 +768,15 @@ Thread, its log and the other participants' lists don't change.
   snoozes of that Thread begun before it (`snooze_wake_of`): a turn requested (work starting,
   by a message to the agent, an automatic step, or the host's connector coming back to a due
   step) wakes everyone's; a person step requested wakes only the people who may answer it,
-  as module A says (`PersonStepAudience`: for a change set review, those who curate one of
-  its items; otherwise those who may comment in the project). A turn's end wakes nothing: its
+  by the rules its answer is checked by (Sol S1): nobody in a closed Thread; for a change set
+  review, its curators; for a memory review, whoever may confirm or discard it (the memories
+  module's `reviewers_among`), also while saved; otherwise the Thread's writers (only its
+  host while saved, `may_write`) who may comment. Module A answers the two facts it owns
+  (`PersonStepAudience`: who may comment, who curates the items). A turn's end wakes nothing: its
   start already did. A conditional update per snooze, so a settle or wake written meanwhile
   stays. Recorded, not read from the list's status, so answering the Thread doesn't undo the
-  badge; it stays until the person opens the Thread.
+  badge; it stays until the person opens the Thread, by any path (the Thread page ends it,
+  Sol S5), or settles or snoozes it again, as in T3 Code.
 - **Live notice.** Every placement write, a person's or an early wake, publishes
   `ThreadPlacementChanged` after it is stored. The live hub's project feed sends those people's
   sockets that follow the project `thread_placements_changed` (no payload beyond the project),
@@ -782,8 +788,9 @@ Thread, its log and the other participants' lists don't change.
   record that ends active, unpinned and never returned is deleted again.
 - **Routes.** `GET /projects/{p}/thread-placements` lists the caller's placed Threads;
   `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`. Both need
-  `read_project`. Each Thread list line also carries `created_at`, which the list's order
-  counts.
+  `read_project`. Each Thread list line also carries `created_at` and the times of the newest
+  turn requested, turn finished and thing a person wrote (a message or an answer), which
+  module C notes as entries are appended (`activity_field`) and the list's order counts.
 - **Woke** in the web app (`features/threads/list/inboxPlacement.ts`): a `woke` placement, or a
   snooze whose time has come (that can't be undone). The list reads the placements again on
   the live notice. Opening a woke Thread from the list wakes it, which ends the badge. Snooze
@@ -793,8 +800,9 @@ Thread, its log and the other participants' lists don't change.
   a divider), Active, then the shelves Working, Snoozed and Settled, each collapsed until opened
   and remembered in the browser; a collapsed shelf still shows the Thread that is open. A
   Thread is in the first that fits: snoozed, settled, pinned, working, else active (Woke among
-  them). Orders: Active by the latest of its start, its newest entry, its return and its wake;
-  Working by the later of its start and its newest entry; Pinned newest Thread first (T3 Code's
+  them). Orders (Sol S3): Active by the latest of its start, its return, its newest turn
+  requested or finished, and its wake; Working by the later of its start and what a person
+  last wrote; other entries move nothing. Pinned newest Thread first (T3 Code's
   order for pins nobody dragged; DMW has no dragging); Snoozed by wake time, soonest first;
   Settled by settle time, newest first. Live, Saved and Closed are statuses, not sections: they
   show as the row's badge. The Threads page's "needs you" groups (Input, Failed, Working) read

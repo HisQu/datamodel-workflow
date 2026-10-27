@@ -45,7 +45,6 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
         to={appPaths.thread(summary.threadId)}
         className={classNames("app-nav-item block space-y-0.5 px-2 py-1.5 text-sm", selected && "app-nav-item-active")}
         aria-current={selected ? "page" : undefined}
-        onClick={woke ? () => { onPlace("wake"); } : undefined}
       >
         <span className="flex items-start gap-1.5">
           <span
