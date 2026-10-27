@@ -47,14 +47,13 @@ export function inputsOfStep(step: StepInWorkflow, facts: InputFacts): readonly 
   }
   const definition = step.step.definition;
   const slots = Object.entries(slotsOf(definition)).map(([name, slot]): StepInput => {
-    const bound = step.bindings[name];
-    const producer = bound === undefined ? null : (step.producers[name] ?? null);
+    const producer = step.bindings[name] === undefined ? undefined : step.producers[name];
     const source: InputSource =
-      bound === undefined || producer === null
+      producer === undefined
         ? { kind: slot.required ? "missing" : "notSet" }
-        : facts.progressOf(producer) === "skipped"
-          ? { kind: "noResult", fromStep: producer }
-          : { kind: "result", fromStep: producer, part: bound.part };
+        : facts.progressOf(producer.fromStep) === "skipped"
+          ? { kind: "noResult", fromStep: producer.fromStep }
+          : { kind: "result", fromStep: producer.fromStep, part: producer.part };
     return { name, kinds: slot.accepts, required: slot.required, source };
   });
   const reads = step.step.selectorReads.map((read): StepInput => {

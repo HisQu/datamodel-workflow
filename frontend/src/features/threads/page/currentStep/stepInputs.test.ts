@@ -19,7 +19,7 @@ function agentStep(bindings: Readonly<Record<string, OutputPartReference>>, read
     inWorkflow: "sub-workflow@1",
     start: "automatic",
     bindings,
-    producers: Object.fromEntries(Object.entries(bindings).map(([slot, bound]) => [slot, `prepare.${bound.fromStep}`])),
+    producers: Object.fromEntries(Object.entries(bindings).map(([slot, bound]) => [slot, { fromStep: `prepare.${bound.fromStep}`, part: bound.part }])),
     step: { reference: "review@1", name: "Review claims", description: "", kind: "agent", tool: null, selectorReads: reads, proposes: null, definition },
   } as unknown as StepInWorkflow;
 }

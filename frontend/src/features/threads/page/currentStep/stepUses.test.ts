@@ -12,6 +12,9 @@ it("keys steps by progress key, with their own key in the Workflow that pins the
 });
 
 it("resolves a slot fed through a sub-workflow's export to the step inside that makes it", () => {
-  expect(steps.get("annotate")?.producers).toEqual({ expanded: "prepare_subject.expand" });
-  expect(steps.get("propose")?.producers).toEqual({ annotations: "annotate", decision: "review_annotations" });
+  expect(steps.get("annotate")?.producers).toEqual({ expanded: { fromStep: "prepare_subject.expand", part: "expanded" } });
+  expect(steps.get("propose")?.producers).toEqual({
+    annotations: { fromStep: "annotate", part: "result" },
+    decision: { fromStep: "review_annotations", part: "result" },
+  });
 });
