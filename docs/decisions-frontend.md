@@ -569,7 +569,7 @@ go. [His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-
 
 **Decided (27 Oct).** Ontology is renamed "Data model" ("Datenmodell" in German). [His words](sources/johannes-intent-2026-10-27-frontend.md#data-model-the-current-step-as-the-place-to-edit-editing-or-deriving-a-workflow-f19-f33)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F20 · Several corpora on the Documents page
 
@@ -593,7 +593,7 @@ parser tests as acceptance cases (`docs/carry-over/v1-branches.md:38`, `:66-68`)
 search exists separately, for few-shot selection and equivalence checks
 (`docs/components/vector-search.md`, `HisQu/Embedding`), not in document search.
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F21 · Inserting tools and skills in Threads and prompts (direction, under discussion)
 
@@ -636,7 +636,7 @@ memories; `/` suggests skills and prompt templates; the agent fills in a tool's 
 parameters the user wants fixed are set in a tool step, or pinned when the tool is handed to the
 agent. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F22 · Split view: one section bar on top (decided by delegation)
 
@@ -664,7 +664,7 @@ and a brighter fill; with no split, one section is filled as today. A small "L" 
 bottom left or right corner of each filled section says which pane it is.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F23 · Memories are made and reviewed by Workflows that ship with DMW
 
@@ -679,7 +679,7 @@ tools (`server/seed/library/items/workflows/clean-up-memories.json`; `docs/compo
 MEM-B5, built provisionally). Memories themselves are kept by the module
 `dmw.threads.memories` (memory.md).
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F24 · The Documents start page and the source card
 
@@ -695,7 +695,7 @@ where the source is.
   collapsed, so they don't take focus.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F25 · A way back to the Documents overview (left out for now)
 
@@ -713,7 +713,7 @@ document tools do. "Documents" goes back to the overview.
 sure there is space or that it helps the app's navigation, and will consider it later.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-breadcrumb-is-left-out-for-now-f25)
 
-**Passed on.** Nothing to build.
+**Passed on.** Yes, 27 Oct, night: nothing to build.
 
 ## F26 · No second split inside the document: use the split view
 
@@ -728,7 +728,7 @@ remove the "Open ontology beside" button altogether, since the top bar's split b
 does it, with fewer edge cases.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F27 · A focused segment: one set of buttons
 
@@ -743,7 +743,7 @@ the whole document. The existing buttons stay, and "Start a Thread with this doc
 "… with this segment" while the segment is in focus. No second start button.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F28 · Starting a Workflow: inputs decide what can start, and the form follows them
 
@@ -772,7 +772,7 @@ the first is the subject.
   user's side.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F29 · Versions people can read: semantic versions, aware of their changes
 
@@ -811,7 +811,7 @@ semantic version from 1.0.0; DMW proposes the bump from the kind of change (edit
 adding: minor; removing or changing meaning: major), and the person merging confirms or changes
 it. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F30 · Starting from a document that already has runs: fresh or resume, as a tree
 
@@ -827,7 +827,7 @@ the unchanged steps before the first changed one (`docs/components/threads.md` T
 248-262, and "As built: fork continuation and reruns", 26 Oct). A parent lists its forks.
 What's missing is the start screen that offers them per document.
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F31 · Starting work opens the Thread view, not a modal form
 
@@ -880,7 +880,7 @@ MongoDB's built-in `$text` index needs no extra process but has no fuzzy matchin
 `$search` with `mongot` on the RG corpus: build time, size, memory, latency, quality, features,
 operations. The engine is decided after it.
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F32 · The connector: onboarding, a visible state, and cloud models only with permission
 
@@ -899,7 +899,7 @@ awaiting Johannes's sign-off"); today only Profile › Connectors shows connecto
   permission is required.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F33 · The Thread view of a running Workflow: the current step first
 
@@ -996,7 +996,7 @@ curate, or when the method changes). Either way the current run continues as a b
 
 [His words](sources/johannes-intent-2026-10-27-frontend.md#update-or-derive-as-two-named-buttons-f33)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F34 · One top bar, sidebars beneath it, and no private navigation
 
@@ -1060,7 +1060,7 @@ would replace a pane of the split view. Remove as many popups that block the res
 possible.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#no-work-starts-in-a-modal-f31-f34)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F35 · v1's random, previous and next buttons
 
@@ -1074,7 +1074,7 @@ In his screenshots the sidebar was closed, so they were hidden.
 **Decided (27 Oct).** No: the buttons stay at the top of the Documents sidebar only. The sidebar is
 for navigation; the page stays focused on the regest. Consistent design. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F36 · The Library: steps, fewer categories, and one way to open a step
 
@@ -1106,7 +1106,7 @@ step-proposal Workflow, edited from within the Workflow, and added to a Workflow
 list (a dropdown, or an industry-standard design to propose). Editing or creating a step opens the
 Thread view at the first step of that Workflow's run. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F37 · Making a prompt or another item is a Thread, by agent or by hand
 
@@ -1122,7 +1122,7 @@ set:"); Start does create a Thread.
   description builds the Thread's first view.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F38 · Artifacts: search and filter by type
 
@@ -1133,7 +1133,7 @@ semantic (vector) option only if that isn't too costly, following industry pract
 filter by type. The flat list doesn't scale.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F39 · Model capabilities: fetched, kept with the models, and a connect button
 
@@ -1157,7 +1157,7 @@ asks where the model is picked and saves the answer as a reviewed project settin
 PC stay in its connector. If the information can't be retrieved, entering it there in input fields
 remains valid. [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## F40 · The Workflow graph: typed ports, required or optional, and a clear legend
 
@@ -1193,7 +1193,7 @@ direction. Crossings do not connect. Run states use labelled badges." Today's le
 only on the result sample and uses different arrowheads; the samples should be drawn by the same
 components as the canvas. The card title links to the step; Edit is visible without scrolling.
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night (F19 to F40 handoff).
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
