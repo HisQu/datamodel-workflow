@@ -49,6 +49,13 @@
       "other": "Compaction {{method}}@{{version}}."
     },
     "contextWindow": "Needs a context window of {{count}} tokens.",
+    "find": {
+      "button": "Find an artifact…",
+      "search": "Search artifacts",
+      "unused": "No step of this Workflow reads or writes it.",
+      "usedBy_one": "Used by step {{steps}}.",
+      "usedBy_other": "Used by steps {{steps}}."
+    },
     "from": "from {{step}}.{{part}}",
     "grantedWithSkills": "with skills",
     "intro": "Per step: what it reads and writes, how, and what enters an agent's context. Sizes are at the latest content version; tokens are estimates at 4 characters a token.",

@@ -2,11 +2,13 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { newItemId } from "../../../shared/references/itemIds";
 import AppButton from "../../../ui/buttons/AppButton";
-import { FORM_COMPACT_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
+import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import type { ItemKind } from "../../../api/content/reviewDecoders";
+import { LibraryPicker } from "../../search";
 import type { CommitBuilder } from "../../changeSets/changeSetChoice";
 import { useHerePath, useThreadPreparation } from "../../threads/prepare";
 import AddToChangeSet from "../draft/AddToChangeSet";
-import { itemsOfKind, listedItem, type AuthoringOptions } from "../draft/authoringOptions";
+import { listedItem, type AuthoringOptions } from "../draft/authoringOptions";
 import DefinitionPanel from "../draft/DefinitionPanel";
 import FieldProblems from "../draft/FieldProblems";
 import { itemEditAt } from "../draft/itemEdits";
@@ -87,12 +89,12 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
   );
 }
 
+const BUNDLED_KINDS: readonly ItemKind[] = ["tool", "artifact"];
+
 /** Files the skill bundles: each a reviewed tool version or an artifact, at a path the agent reads. */
 function BundledFiles({ rows, options, onChange }: { rows: readonly BundledFileRow[]; options: AuthoringOptions; onChange: (rows: readonly BundledFileRow[]) => void }) {
   const { t } = useTranslation();
   const bundled = new Set(rows.map((row) => row.item));
-  const candidates = [...itemsOfKind(options, "tool"), ...itemsOfKind(options, "artifact")].filter((item) => !bundled.has(item.reference) && !bundled.has(item.itemId));
-  const [chosen, setChosen] = useState("");
   return (
     <div className="space-y-2">
       <p className="app-help-text text-xs">{t("authoring.skill.filesHelp")}</p>
@@ -113,25 +115,17 @@ function BundledFiles({ rows, options, onChange }: { rows: readonly BundledFileR
           </li>
         ))}
       </ul>
-      {rows.length < MAXIMUM_BUNDLED_FILES && candidates.length > 0 ? (
-        <div className={CONTROL_ROW_CLASS}>
-          <select className={`${FORM_SELECT_CLASS} w-auto`} aria-label={t("authoring.skill.addFile")} value={chosen} onChange={(event) => { setChosen(event.target.value); }}>
-            <option value="">{t("authoring.skill.chooseItem")}</option>
-            {candidates.map((item) => <option key={item.reference} value={item.reference}>{t(`authoring.skill.source.${item.kind === "tool" ? "tool" : "artifact"}`)}: {item.name}</option>)}
-          </select>
-          <AppButton
-            variant="secondary"
-            size="xs"
-            disabled={chosen === ""}
-            onClick={() => {
-              const item = candidates.find((candidate) => candidate.reference === chosen);
-              if (item !== undefined) onChange([...rows, bundledFileRow(item)]);
-              setChosen("");
-            }}
-          >
-            {t("authoring.skill.addFile")}
-          </AppButton>
-        </div>
+      {rows.length < MAXIMUM_BUNDLED_FILES ? (
+        <LibraryPicker
+          projectId={options.projectId}
+          kinds={BUNDLED_KINDS}
+          buttonLabel={t("authoring.skill.addFile")}
+          searchLabel={t("authoring.skill.chooseItem")}
+          onPick={(found) => {
+            const item = listedItem(options, found.reference);
+            if (item !== undefined && !bundled.has(item.reference) && !bundled.has(item.itemId)) onChange([...rows, bundledFileRow(item)]);
+          }}
+        />
       ) : null}
     </div>
   );

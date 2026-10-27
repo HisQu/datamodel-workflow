@@ -1,8 +1,8 @@
 import { memberMentionText, type MemberCandidate } from "./mentions";
 
 /**
- * What the composer suggests while a message is written (F21; threads.md T-6, T-13): after
- * `@` the agent, members, documents, tools and memories; after `/` skills and prompt
+ * What the composer suggests while a message is written (F21, F38; threads.md T-6, T-13): after
+ * `@` the agent, members, documents, artifacts, tools and memories; after `/` skills and prompt
  * templates. A pick inserts exactly the text the server or the agent reads: the agent's
  * mention, `@<display name>`, `/<skill name>` (processes.md P-9, `reply_skills`), a memory's
  * ID as the turn's memory index lists it, and an item's `<item id>@<version>` otherwise.
@@ -21,7 +21,7 @@ export interface SuggestionQuery {
 
 /** A suggestion read from the project's content: named for the list, inserted by `reference`. */
 export interface NamedSuggestion {
-  readonly kind: "document" | "tool" | "memory" | "skill" | "prompt";
+  readonly kind: "document" | "artifact" | "tool" | "memory" | "skill" | "prompt";
   /** `<item id>@<version>`, or a memory's ID. */
   readonly reference: string;
   /** The document's key, the item's name or the memory's title; a skill's name is its `/` word. */
@@ -39,7 +39,7 @@ export interface SuggestionSources {
   /** `[threads] agent_mention`; offered after `@` when it is an `@word` itself. */
   readonly agentMention: string;
   readonly members: readonly MemberCandidate[];
-  /** Tools, memories, skills and prompts, matched here by name. */
+  /** Artifacts, tools, memories, skills and prompts, matched here by name. */
   readonly catalogue: readonly NamedSuggestion[];
   /** Documents the server already matched to the query (`listSourceDocuments`). */
   readonly documents: readonly NamedSuggestion[];
@@ -47,7 +47,7 @@ export interface SuggestionSources {
 
 /** What each trigger offers, in list order. */
 export const SUGGESTION_KINDS: Readonly<Record<SuggestionTrigger, readonly SuggestionKind[]>> = {
-  "@": ["agent", "member", "document", "tool", "memory"],
+  "@": ["agent", "member", "document", "artifact", "tool", "memory"],
   "/": ["skill", "prompt"],
 };
 
@@ -83,6 +83,7 @@ export function matchSuggestions(query: SuggestionQuery, sources: SuggestionSour
         return sources.members.filter((member) => matches(member.displayName)).map((member) => ({ kind, member }));
       case "document":
         return [...sources.documents];
+      case "artifact":
       case "tool":
       case "memory":
       case "skill":
@@ -103,6 +104,7 @@ export function suggestionText(suggestion: Suggestion): string {
     case "skill":
       return `/${suggestion.name}`;
     case "document":
+    case "artifact":
     case "tool":
     case "memory":
     case "prompt":
@@ -118,6 +120,7 @@ export function suggestionKey(suggestion: Suggestion): string {
     case "member":
       return `member:${suggestion.member.userId}`;
     case "document":
+    case "artifact":
     case "tool":
     case "memory":
     case "skill":
@@ -130,4 +133,11 @@ export function suggestionKey(suggestion: Suggestion): string {
 export function insertSuggestion(text: string, query: SuggestionQuery, caret: number, suggestion: Suggestion): { text: string; caret: number } {
   const inserted = `${suggestionText(suggestion)} `;
   return { text: text.slice(0, query.start) + inserted + text.slice(caret), caret: query.start + inserted.length };
+}
+
+/** Put `reference` at the caret as its own word, as a pick from the composer's picker does; returns the text and the caret. */
+export function insertReferenceAt(text: string, caret: number, reference: string): { text: string; caret: number } {
+  const before = text.slice(0, caret);
+  const inserted = `${before === "" || /\s$/.test(before) ? "" : " "}${reference} `;
+  return { text: before + inserted + text.slice(caret), caret: caret + inserted.length };
 }

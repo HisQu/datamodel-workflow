@@ -17,6 +17,8 @@
     }
   },
   "composer": {
+    "add": "Einfügen…",
+    "addSearch": "Artefakt oder Werkzeug zum Einfügen finden",
     "cancelTurn": "Abbrechen",
     "cancelling": "Wird abgebrochen …",
     "cannotWrite": {
@@ -37,6 +39,7 @@
     "suggestions": {
       "kinds": {
         "agent": "Agent",
+        "artifact": "Artefakt",
         "document": "Dokument",
         "member": "Mitglied",
         "memory": "Erinnerung",
@@ -88,6 +91,9 @@
     "hostRuns": "Nur der Host führt die Schritte dieses Threads aus. Verzweige ihn, um sie selbst auszuführen.",
     "inputs": {
       "changed": "Für diesen Lauf geändert",
+      "choose": "Auswählen…",
+      "chooseFor": "Element für {{name}} auswählen",
+      "chooseSearch": "Element in der Bibliothek finden",
       "optional": "optional",
       "or": " oder ",
       "required": "erforderlich",

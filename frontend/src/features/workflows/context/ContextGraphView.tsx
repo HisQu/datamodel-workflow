@@ -51,7 +51,7 @@ export default function ContextGraphView({ projectId, process, graph, states, ca
         </Suspense>
       </div>
       <LoadStatus state={state} loadingLabel={t("workflows.context.loading")} loadingClassName="app-context-panel py-10" onRetry={reload} failedClassName="app-context-panel" />
-      {state.status === "loaded" ? <ContextPanel entries={entries} /> : null}
+      {state.status === "loaded" ? <ContextPanel projectId={projectId} entries={entries} /> : null}
     </div>
   );
 }

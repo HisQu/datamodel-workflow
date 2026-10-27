@@ -14,6 +14,8 @@
     "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"}
   },
   "composer": {
+    "add": "Add…",
+    "addSearch": "Find an artifact or tool to insert",
     "cancelTurn": "Cancel",
     "cancelling": "Cancelling…",
     "cannotWrite": {
@@ -34,6 +36,7 @@
     "suggestions": {
       "kinds": {
         "agent": "agent",
+        "artifact": "artifact",
         "document": "document",
         "member": "member",
         "memory": "memory",
@@ -82,6 +85,9 @@
     "hostRuns": "Only the host runs this Thread's steps. Fork it to run them yourself.",
     "inputs": {
       "changed": "Changed for this run",
+      "choose": "Choose…",
+      "chooseFor": "Choose an item for {{name}}",
+      "chooseSearch": "Find an item in the library",
       "optional": "optional",
       "or": " or ",
       "required": "required",

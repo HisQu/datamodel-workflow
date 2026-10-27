@@ -29,7 +29,7 @@ vi.mock("../steps/ToolStepFields", () => ({ default: () => null }));
 vi.mock("../shared/MarkdownField", () => ({ default: () => null }));
 vi.mock("../artifacts/GlossaryTable", () => ({ default: () => null }));
 
-const options: AuthoringOptions = { items: [], mainVersion: null, catalogue: { status: "failed", error: { kind: "serverUnreachable" } } };
+const options: AuthoringOptions = { projectId: "project", items: [], mainVersion: null, catalogue: { status: "failed", error: { kind: "serverUnreachable" } } };
 beforeEach(() => { observed.props = null; });
 describe("authoring similarity integration", () => {
   it("passes the edited step name and description", () => {

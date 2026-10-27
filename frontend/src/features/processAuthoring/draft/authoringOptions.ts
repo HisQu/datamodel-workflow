@@ -13,6 +13,8 @@ import { useLoad, type LoadState } from "../../../shared/loading/useLoad";
  * draft already names, and says why.
  */
 export interface AuthoringOptions {
+  /** The project the items belong to, which a form's library picker searches. */
+  readonly projectId: string;
   readonly items: readonly ListedProjectItem[];
   /** The commit of `main` the items were listed at. */
   readonly mainVersion: string | null;
@@ -32,7 +34,7 @@ async function loadOptions(projectId: string, signal: AbortSignal): Promise<Auth
       },
     ),
   ]);
-  return { items: listing.items, mainVersion: listing.version, catalogue };
+  return { projectId, items: listing.items, mainVersion: listing.version, catalogue };
 }
 
 export function useAuthoringOptions(projectId: string): { readonly state: LoadState<AuthoringOptions>; readonly reload: () => void } {
