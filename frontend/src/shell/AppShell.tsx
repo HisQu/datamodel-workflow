@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation } from "react-router";
 import UnsavedDraftGuard from "../features/processAuthoring/draft/UnsavedDraftGuard";
@@ -16,6 +16,7 @@ import { useSidebarOpen } from "./sidebarLayout";
 import TopBar from "./TopBar";
 import { isSidePane } from "./workspace/frameBridge";
 import OpenInSplitQuestion from "./workspace/OpenInSplitQuestion";
+import { PaneSidebarContext } from "./workspace/paneSidebar";
 import SidePaneFrame from "./workspace/SidePaneFrame";
 import { useSidebarLayout } from "./workspace/sidebarLayoutPreference";
 import { useSidePaneBridge } from "./workspace/useSidePaneBridge";
@@ -123,6 +124,7 @@ function PaneLayout({ inSidePane, sidebarAllowed, onActivate }: PaneLayoutProps)
   const paneRef = useRef<HTMLDivElement>(null);
   // Pages outside the sections (projects, items, the profile) and sections without a sidebar have nothing for it.
   const section = sidebarSectionOfPath(location.pathname);
+  const paneSidebar = useMemo(() => ({ isOpen: sidebarOpen, open: () => { setSidebarOpen(true); } }), [sidebarOpen, setSidebarOpen]);
 
   useEffect(() => {
     const pane = paneRef.current;
@@ -141,7 +143,9 @@ function PaneLayout({ inSidePane, sidebarAllowed, onActivate }: PaneLayoutProps)
     <div ref={paneRef} className="flex h-full min-h-0">
       {section === null || !sidebarAllowed ? null : <Sidebar open={sidebarOpen} section={section} onOpenChange={setSidebarOpen} />}
       <main className="app-main min-h-0 min-w-0 flex-1 overflow-auto px-6 [container-type:inline-size]">
-        <Outlet />
+        <PaneSidebarContext.Provider value={paneSidebar}>
+          <Outlet />
+        </PaneSidebarContext.Provider>
       </main>
     </div>
   );
