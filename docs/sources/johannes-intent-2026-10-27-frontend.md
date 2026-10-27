@@ -357,3 +357,46 @@ Prompt, Reads, Gives, Agent; buttons Open the step, Edit…, Ask the agent):
 He added:
 
 > and ask the agent is again also the same thead edit view, just we have basically the choice in the thread view which of the workflows that exist for this fucntionaltiy to have a step input and a step output to use
+
+## Answers: breadcrumb, versions, search, navigation buttons, Library, capabilities, chat insertions, release permission, groups, the split-brain fix (F17 to F40)
+
+On "Back to the overview (F25): a breadcrumb at the top, "Documents › Repertorium Germanicum ›
+10100193". Recommend yes.":
+
+> What is a BReadcump what does that mean and where exactly do you palce it, do we have space there?
+
+> F29 yes
+
+On "The search engine (F31): keep SQLite full-text search, because it's native and light and
+needs no extra service … MongoDB's own text search would need its separate search service when
+self-hosted. Recommend SQLite.":
+
+> Why SQLite we have MongoDB we use their native search tools, ?! or am i missing something, didn't you check the branch on the original datamodel workflow where thout has committed like Simeon's work, you need to check up with me if you can't  find what i mean please! Or maybe i am missreading your input here on that you did see it but you evaluated it as bad?
+>
+> Or is SQLite basically cheaper and as fast, let a SOL agent bench it, i thought its cheap to do the mongo search thing. We can still make a proper tool later, i ll let Simeon own the work to continue on this once we ship the version here and are complete wit the refactor :)
+
+On "Previous, random and next (F35): … Should they also appear on the document page when the
+sidebar is closed? Recommend yes.":
+
+> No it is a navigation thing that exists on the top of the documents sidebar, it is switched to there and makes sense there not on the page itself! We can then use the page itself to be more focused on the actual regest! The sidebar for navigation. (Consistent design!)
+
+On "Library categories (F36): three instead of eight, each with search and a type filter:
+Workflows; Steps …; Resources …":
+
+> As far as i just corrected it, we probably don't need steps, they are visible within the workflows, the Resources also should be accessible from within the workflows so the overview page can go completely and we incorporate those sub things where they belong, we can have a step proposal workflow to create a step, we can edit a step already from within the workflow when having it there, and we can select steps from a dropdown for adding new steps to the workflow, or otherwise, you can come up with an industry standard design there. Where edit step and create step open the thread view for their respective first step of their respective workflow instance natively to create a steps
+
+On "Model capabilities (F39): drop the Capabilities tab. When a model's context size is unknown,
+DMW asks right where you pick the model … Recommend yes.":
+
+> Yes, and if that can't retrieve the information adding the information there with input fields is still valid
+
+On questions 8 (inserting things in chats and prompts, F21), 9 (the release permission, F17) and
+10 (groups, F18):
+
+> 8. 9. 10. yes, yes and yes and you can have multiple levels of groups per isntallation as well, or groups for certain projects
+
+On the split-brain audit's proposed fix: one owner places every page, starting any work opens the
+Thread view in a preparation state, an automated check with a shrinking baseline, and the old spec
+sections rewritten around the one owner (F34):
+
+> Yes we have that common fucntionality, its easier to maintain and overall more robust
