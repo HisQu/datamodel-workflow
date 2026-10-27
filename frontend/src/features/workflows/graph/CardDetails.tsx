@@ -13,6 +13,7 @@ import type { GraphNode } from "../model/workflowGraph";
 import { cardDetails, type DetailContext, type DetailValue } from "./detailLines";
 import { useGraphActions } from "./graphActions";
 import { ArtifactLinksOf } from "./NodeControls";
+import { nodeAddress } from "./nodeAddress";
 
 /**
  * An open card's settings (P-14; design D14): what the user can do first, so Edit… is in
@@ -96,7 +97,7 @@ function Value({ value }: { value: DetailValue }) {
 
 /**
  * Edit it through its form, or ask the agent about it (F36: opening a step and editing it
- * are one action). Opening it read-only is its title's link.
+ * are one action: its title's link goes to the same place).
  */
 function CardActions({ node, title }: { node: GraphNode; title: string }) {
   const { t } = useTranslation();
@@ -147,7 +148,7 @@ function actionsOf(node: GraphNode, title: string): CardActionTargets {
   const item = (itemKind: ItemKind, reference: string): AgentSubject => ({ kind: "item", itemKind, name: title, reference });
   switch (node.kind) {
     case "step":
-      return { edit: node.step === null ? null : appPaths.workflowEditStep(node.inWorkflow, node.stepKey), ask: item("step", node.reference) };
+      return { edit: node.step === null ? null : nodeAddress(node), ask: item("step", node.reference) };
     case "sub_workflow":
       return { edit: appPaths.workflowEdit(node.reference), ask: item("workflow", node.reference) };
     case "artifact":
