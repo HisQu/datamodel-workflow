@@ -1414,6 +1414,11 @@ open: code signing.
   Developer Program (paid yearly) for signing and notarisation; worth it once Mac users exist.
 - **Linux:** an AppImage needs no signature.
 
+**Kept on record (27 Oct).** He asked to keep the university route for signing: a code-signing
+certificate through DFN and GÉANT's certificate service, via the university's IT department, before
+real users get the installer. Also saved in the companion's project memory (`connector-code-signing`).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#keep-the-signing-route-a-tray-icon-for-the-connector-f47-f50)
+
 **Passed on.** No.
 
 ## F48 · Actions are buttons, not text links
@@ -1449,6 +1454,26 @@ it there; it says plainly where to connect Claude and how to add OpenCode.
 `connector.toml`. The PC and connector details (fingerprint, version, Revoke) become secondary,
 for example a small "This PC" line under the cards.
 **To check:** OpenCode through its own ACP mode, as a supported provider.
+
+**Passed on.** No.
+
+## F50 · The connector in the tray: always visible, in the user's control
+
+**At stake.** After pairing, the user can't tell where the connector runs. The pairing page says
+"The connector notices this on its own at its next check; you can close this page." In fact
+`dmw-connector pair` ends after "Paired" (`connector/src/cli/commands/pairCommand.ts:45-49`) and may
+ask the user to add `[[servers]]` to the configuration file; nothing runs until `dmw-connector run`
+is started in a terminal, and it stops when that terminal closes. Nothing on the PC shows its state.
+
+**Decision (27 Oct, demo round).** A tray icon or something similar, as is standard, so the user
+sees where the connector runs and stays in control.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#keep-the-signing-route-a-tray-icon-for-the-connector-f47-f50)
+**Proposal (not yet accepted),** as Tailscale, Dropbox, Docker Desktop and Ollama do it: a tray icon
+(menu bar on macOS) whose colour shows the state (connected, working, offline, needs attention),
+with a menu: the server it is connected to and the account; the agents and whether each is ready;
+"Open DMW"; "Pause" and "Resume"; "Start at sign-in" on or off; tool approvals waiting, with a
+notification; "Show logs"; "Quit". The installer of F47 puts it there; the pairing page then says
+"Look for the DMW icon next to the clock".
 
 **Passed on.** No.
 

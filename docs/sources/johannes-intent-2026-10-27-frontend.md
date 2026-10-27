@@ -573,3 +573,18 @@ On "Should the plan include buying a Windows certificate and an Apple Developer 
 yearly? Or start unsigned for the demo and sign before real users get it?":
 
 > Unsigned, but if thats a major problem, what would be the industry standard workaround?
+
+## Keep the signing route; a tray icon for the connector (F47, F50)
+
+On "Through the university. German universities can get code-signing certificates through DFN and
+GÉANT's certificate service, often at no extra cost to a project. Ask your IT department; for
+HisQu this is probably the best route.":
+
+> Yes please make sure we have that saved somewhere
+
+With a screenshot of the page "Connector paired: "Kraris-GPTler connector" is now paired with your
+account. The connector notices this on its own at its next check; you can close this page." with
+PC name, system, version, key fingerprint, and Continue setup, Show your connectors, Enter another
+code:
+
+> Also where does this conenctor run on my PC i can'T know, like can we make a tray icon or sth, something industry standard to keep the user in control
