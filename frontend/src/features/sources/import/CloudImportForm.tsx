@@ -11,6 +11,7 @@ import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../../../ui/styles/formSt
 import { requestSourceUpdate } from "../connections/sourceConnectionsApi";
 import { openTargetCorpus } from "./corpusImport";
 import CorpusTargetFields from "./CorpusTargetFields";
+import HelpArticleLink from "../../help/HelpArticleLink";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
 import { importConnection, repositoryBlocker, useRepositoryStep } from "./privateRepository";
@@ -79,7 +80,7 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <fieldset disabled={state.status === "submitting"} className="space-y-4">
-        <Field label={t("sources.import.cloud.remote")} hint={t("sources.import.cloud.remoteHint")}>
+        <Field label={t("sources.import.cloud.remote")} hint={t("sources.import.cloud.remoteHint")} actions={<HelpArticleLink article="privateRepository" />}>
           {(control) => <input {...control} required className={FORM_CONTROL_CLASS} placeholder="https://example.org/team/letters.git" value={remote} onChange={(event) => { setRemote(event.target.value); }}
             onBlur={() => { const address = remote.trim(); if (address !== "") checking.submit(async () => { await repository.check(address); }); }} />}
         </Field>

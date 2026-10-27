@@ -12,6 +12,7 @@ import ConnectorPcLine from "./ConnectorPcLine";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
+import HelpArticleLink from "../../help/HelpArticleLink";
 
 /**
  * `/profile/connectors` (F46, F49): "Set up my PC" first, the pair command as the alternative;
@@ -42,7 +43,10 @@ export default function ConnectorsPage() {
       {state.status === "loaded" ? (
         <>
           <section className="space-y-2" aria-labelledby="connector-providers">
-            <h2 id="connector-providers" className="app-title text-base font-semibold">{t("connectors.providers.title")}</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="connector-providers" className="app-title text-base font-semibold">{t("connectors.providers.title")}</h2>
+              <HelpArticleLink article="agents" />
+            </div>
             <ProviderCards connectors={state.value} />
           </section>
           <ConnectorLists connectors={state.value} onRevoked={reload} />

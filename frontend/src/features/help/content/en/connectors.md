@@ -17,7 +17,8 @@ a page where you press **Approve pairing**.
 > Approve a pairing only if you started it yourself on your PC. Otherwise press **Deny**.
 
 You do this once per PC. Each agent then has a card on the **Connectors** page that says
-whether it is ready and connects it.
+whether it is ready and connects it. Which agents you can use, and how to install one, is in
+[Install an agent on your PC](/help/agents).
 
 What a connector does:
 

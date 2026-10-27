@@ -19,7 +19,8 @@ Ihr Browser öffnet eine Seite, auf der Sie **Kopplung bestätigen** wählen.
 > Sonst wählen Sie **Ablehnen**.
 
 Das ist einmal je PC nötig. Danach hat jeder Agent auf der Seite **Connectors** eine Karte,
-die sagt, ob er bereit ist, und ihn verbindet.
+die sagt, ob er bereit ist, und ihn verbindet. Welche Agenten Sie nutzen können und
+wie Sie einen installieren, steht unter [Einen Agenten auf dem PC installieren](/help/agents).
 
 Was ein Connector tut:
 

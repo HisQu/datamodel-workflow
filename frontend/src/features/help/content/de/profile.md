@@ -35,10 +35,11 @@ der App, und **?** in der Hilfe schließt diesen Tab und bringt Sie zurück. Sch
 aus, ersetzt die Hilfe die Seite; **?** in der Hilfe bringt Sie dann zur Seite zurück, von der
 Sie kamen.
 
-## Ihre Connectors und Erinnerungen {#connectors-memories}
+## Ihre Connectors, Verbindungen und Erinnerungen {#connectors-memories}
 
 **Connectors** listet die mit Ihrem Konto gekoppelten PCs; siehe
-[Den eigenen PC verbinden](/help/connectors). **Meine Erinnerungen** listet Ihre persönlichen
+[Den eigenen PC verbinden](/help/connectors). **Verbindungen** auf der Kontoseite verknüpft Ihr
+Konto mit Diensten wie GitHub; siehe [GitHub verbinden](/help/github). **Meine Erinnerungen** listet Ihre persönlichen
 Erinnerungen im gewählten Projekt; siehe [Erinnerungen](/help/memories#manage).
 
 ## Ein Problem melden {#report}

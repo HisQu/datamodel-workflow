@@ -54,7 +54,7 @@ Documents already in the corpus stay until a curator removes them.
 
 ## From a Git repository {#cloud}
 
-Give the repository's public `https://` address, the corpus, and whether new commits are
+Give the repository's `https://` address, the corpus, and whether new commits are
 imported **automatically** or **on request**. Under **Advanced** are the branch (`main`)
 and how often DMW looks for new commits.
 
@@ -62,6 +62,7 @@ DMW keeps its own copy of the repository and only reads from the original. Each 
 runs the import Workflow in a Thread and is reviewed, as for an upload. The connected
 sources are listed on Documents, with **Update now**.
 
-> [!WARNING/Private repositories]
-> DMW can't fetch a private repository yet: it reads a repository the way anyone on the
-> internet could. Make a public copy, or import the files from your PC.
+> [!NOTE/Private repositories]
+> A private GitHub repository is read through your own GitHub connection: see
+> [Connect GitHub](/help/github#private-repository). Other hosts' private repositories can't
+> be fetched yet; import their files from your PC instead.
