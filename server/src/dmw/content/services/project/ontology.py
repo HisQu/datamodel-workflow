@@ -247,8 +247,8 @@ class OntologyService:
         self, content_version: CollectionVersionRef, turtle: str
     ) -> tuple[str, ...]:
         """The terms a Turtle text uses that the version marks `owl:deprecated` (an example
-        that uses one is not eligible any more, vector-search.md V-7). Built provisionally,
-        awaiting acceptance (Q-OS-5 d)."""
+        that uses one is not eligible any more, vector-search.md V-7). Q-OS-5 d, accepted by
+        Johannes, 2026-10-27."""
         model = await self._model(content_version, None)
         retired = {iri for iri, term in model.terms.items() if term.deprecated}
         if not retired:

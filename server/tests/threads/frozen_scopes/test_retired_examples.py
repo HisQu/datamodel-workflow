@@ -1,5 +1,5 @@
 """An example that uses a term the model has retired since is not a candidate any more
-(vector-search.md V-7; Q-OS-5 d, built provisionally)."""
+(vector-search.md V-7; Q-OS-5 d, accepted by Johannes, 2026-10-27)."""
 
 from __future__ import annotations
 
