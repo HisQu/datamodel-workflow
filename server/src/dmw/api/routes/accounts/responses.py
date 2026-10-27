@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.accounts import (
     AccountRole,
@@ -191,6 +191,10 @@ class ProjectBody(ResponseBody):
     name: str
     created_by: str
     created_at: datetime
+    installation_owned: bool = Field(
+        description='The installation\'s own project, "DMW", which holds the DMW library '
+        "every project pins (ADR-0037)."
+    )
 
     @classmethod
     def of(cls, project: Project) -> ProjectBody:
@@ -199,6 +203,7 @@ class ProjectBody(ResponseBody):
             name=str(project.name),
             created_by=str(project.created_by),
             created_at=project.created_at,
+            installation_owned=project.installation_owned,
         )
 
 

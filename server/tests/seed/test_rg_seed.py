@@ -94,8 +94,10 @@ def test_the_seed_holds_rg_data_and_bindings_and_pins_the_library() -> None:
     assert not {item.file.item_id for item in seed.items} & {
         item.file.item_id for item in library.items
     }
+    # The server installs the DMW library; the RG library holds RG's own processes (ADR-0037).
     assert [(library.project, library.seed) for library in seed.libraries] == [
-        ("DMW library", "../library")
+        ("DMW library", None),
+        ("RG library", "../rg-library"),
     ]
     bindings = [
         item.file.content

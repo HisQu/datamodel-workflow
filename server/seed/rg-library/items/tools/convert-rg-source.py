@@ -1,6 +1,6 @@
 # /// dmw-tool
 # format = "dmw-tool/1"
-# item_id = "01a15f71-83d3-7424-aef1-aba9d04678f6"
+# item_id = "01a17e05-0f00-75e0-8961-abb1bb6a944c"
 # name = "convert_rg_source"
 # description = "Convert a materialised RG source version into document records and finding counts."
 # runtime = "python"

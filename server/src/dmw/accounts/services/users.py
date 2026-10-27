@@ -6,7 +6,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.permissions import Action, InstallationResource, Principal
-from dmw.accounts.domain.users import PENDING_ACCOUNT_STATES, AccountEvent, AccountState
+from dmw.accounts.domain.users import (
+    PENDING_ACCOUNT_STATES,
+    AccountEvent,
+    AccountKind,
+    AccountState,
+)
 from dmw.accounts.email.messages import EmailTemplate
 from dmw.accounts.services.email_links import SIGN_IN_PAGE
 from dmw.accounts.services.registration import account_email
@@ -137,6 +142,13 @@ class UserAdministrationService:
         return await self._apply(principal, await existing_user(self._users, user_id), event)
 
     async def _apply(self, principal: Principal, user: User, event: AccountEvent) -> User:
+        if user.kind is AccountKind.INSTALLATION:
+            # The installation owns the DMW project and its library (ADR-0037 D1).
+            raise DmwError(
+                ErrorCode.PERMISSION_DENIED,
+                "The installation's own account is not managed here.",
+                details={"action": Action.MANAGE_ACCOUNTS.value, "reason": "installation"},
+            )
         changed = await apply_account_event(self._users, user, event)
         await self._history.account_changed(changed, user.state, actor=principal.user_id)
         return changed

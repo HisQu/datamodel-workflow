@@ -1,6 +1,6 @@
 # /// dmw-tool
 # format = "dmw-tool/1"
-# item_id = "01a17ce3-fdc6-79e5-9ae0-177063041370"
+# item_id = "01a17e05-1359-74dd-8b90-55c3032147a8"
 # name = "render_regests"
 # description = "Render the accepted instance data with the ontology's labels as one HTML page, by HisQu's regest viewer, pinned by commit and SHA-256 in a clone in the workspace."
 # runtime = "python"

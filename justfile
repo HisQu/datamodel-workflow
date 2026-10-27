@@ -124,7 +124,7 @@ seed-mvp2-prepared email project="reports" *flags:
 text-corpus-prepare:
     {{script}} scripts/text_corpus_prepare.py
 
-# Load the text-corpus starter: the DMW library first (Ingest text documents), then a project pinning it with its segmentation rules, Annotate a document and an empty corpus; asks for the password.
+# Load the text-corpus starter: a project pinning the DMW library the server installs (Ingest text documents), with its segmentation rules, Annotate a document and an empty corpus; asks for the password.
 seed-text-corpus email project="texts" *flags:
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/text-corpus {{flags}}
 
@@ -134,11 +134,7 @@ rg_per_volume := env("RG_SAMPLE_PER_VOLUME", "40")
 rg_work := local / "rg-import"
 rg_sample := "--per-volume " + rg_per_volume
 
-# Load the DMW library (generic process items, process shapes and questions) as a project of its own, which every new project then pins (an administrator's email; built provisionally); asks for the password.
-seed-library email project="DMW library" *flags:
-    uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/library --pin-into-new-projects {{flags}}
-
-# Load the RG project: the DMW library first, then RG's data and bindings pinning it, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
+# Load the RG project: the RG library first, then RG's data and bindings pinning it and the DMW library the server installs, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
 seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)
 
 # The same with all 72,070 RG entries: about 37 minutes on a Windows PC.
@@ -147,7 +143,7 @@ seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jso
 [private]
 _seed-rg email project prepare documents flags:
     {{setup}} prepare-rg-workspace
-    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/library/items/tools/convert-rg-source.py {{prepare}}
+    uv run --directory tools/rg --project ../../server python -m dmw_rg.prepare --rg-data "{{rg_data}}" --work-directory "{{rg_work}}" --include-keys-from ../../server/seed/rg/rg-derived/saved-runs --converter-item ../../server/seed/rg-library/items/tools/convert-rg-source.py {{prepare}}
     uv run --directory server dmw-seed-processes --project {{project}} --email {{email}} --server {{origin}} --seed-directory seed/rg --corpus-documents "{{rg_work / documents}}" {{flags}}
 
 # Build the first-party wheels tools pin (scripts/tool_wheels.toml) from Git, with your SSH, into the connector's find_links folder; tool installs get no SSH (security H-2).

@@ -34,6 +34,7 @@ from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import StepContent
+from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, FloatingItemSelector
 from dmw.data import build_check_engine
@@ -59,6 +60,13 @@ if TYPE_CHECKING:
 
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 LIBRARY: Final = SEEDS / "library"
+RG_LIBRARY: Final = SEEDS / "rg-library"
+BASICS: Final = {
+    "edit_item": "Edit an item",
+    "keep_memory": "Keep a memory",
+    "review_memories": "Review memories",
+}
+"""The Workflows every version of the DMW library ships, by purpose (ADR-0037 D3)."""
 SHAPES: Final = LIBRARY / "items" / "shapes" / "dmw-process-shapes.ttl"
 CONVERTER_RULES: Final = (
     SEEDS.parents[1] / "tools" / "text-corpus" / "dmw_text_corpus" / "default_rules.json"
@@ -126,6 +134,35 @@ def test_the_library_holds_generic_items_and_declares_itself_a_library() -> None
     assert seed.history, "the versions saved runs of other projects name"
 
 
+def test_every_version_carries_the_basics_and_nothing_of_one_domain() -> None:
+    # Spec: ADR-0037 D3 and D4: the shipped library always holds "Edit an item", "Keep a
+    # memory", "Review memories" and "Ingest text documents"; RG's items live in the RG
+    # library, and the DMW library's next version retires them.
+    seed = read_process_seed(LIBRARY)
+    rg_library = read_process_seed(RG_LIBRARY)
+    workflows = [
+        item.version.content
+        for item in _library_items()
+        if isinstance(item.version, ProcessItemVersion)
+        and isinstance(item.version.content, WorkflowContent)
+    ]
+    purposes = {workflow.purpose.value: workflow.name for workflow in workflows if workflow.purpose}
+    retired = {retired.item_id for retired in seed.retired}
+
+    assert purposes == BASICS
+    assert "Ingest text documents" in {workflow.name for workflow in workflows}
+    assert {str(item.file.item_id) for item in seed.items}.isdisjoint(retired)
+    assert {getattr(item.file.content, "name", None) for item in rg_library.items} >= {
+        "Update the source",
+        "Render the regests",
+        "convert_rg_source",
+        "render_regests",
+    }
+    assert [
+        binding.module for binding in _library_bindings(loaded_items(RG_LIBRARY / "items"))
+    ] == [ModuleKind.LIBRARY]
+
+
 def test_each_starter_is_a_library_artifact_for_a_role_its_steps_read() -> None:
     # Spec: F16, ADR-0021: a project created with the library pinned copies each starter and
     # binds the role to the copy, so "Ingest text documents" runs on its first click.
@@ -174,9 +211,10 @@ def test_library_items_read_project_data_only_by_role() -> None:
     assert floating == []
 
 
-def test_the_library_files_are_canonical_and_pinned_to_each_other() -> None:
+@pytest.mark.parametrize("library", [LIBRARY, RG_LIBRARY], ids=lambda path: path.name)
+def test_the_library_files_are_canonical_and_pinned_to_each_other(library: Path) -> None:
     completed = subprocess.run(  # noqa: S603 - the interpreter running the tests, a checked-in script
-        [sys.executable, str(LIBRARY / "repin.py"), "--check"],
+        [sys.executable, str(library / "repin.py"), "--check"],
         capture_output=True,
         text=True,
         check=False,
@@ -207,6 +245,7 @@ def _graph(versions: tuple[ProcessItemVersion, ...], *, pins_library: bool) -> b
 
 SEED_GRAPHS: Final = {
     "library": ((LIBRARY / "items",), False),
+    "rg-library": ((RG_LIBRARY / "items",), False),
     "processes": ((SEEDS / "processes" / "items",), True),
     "annual-reports": (
         (SEEDS / "annual-reports" / "items", SEEDS / "annual-reports" / "prepared"),

@@ -29,13 +29,14 @@ import hashlib
 import json
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from dmw.content.public.corpus import SeedSource, SegmentationConfiguration
 from dmw.content.public.project import ProjectItemKind, read_item_file
 from dmw.kernel.errors import DmwError
+from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.change_set_history import (
     ChangeSetHistory,
     is_change_set_history,
@@ -83,12 +84,33 @@ SAVED_RUN_SUFFIX: Final = ".json"
 
 class LibrarySeed(BaseModel):
     """A library a project seed pins: its project's name, and its seed folder, relative to
-    the project seed, which the loader loads first."""
+    the project seed, which the loader loads first. The DMW library (`DMW_LIBRARY_NAME`)
+    names no folder: the server loads it at its start (ADR-0037 D1)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     project: str = Field(min_length=1)
-    seed: str = Field(min_length=1)
+    seed: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def _only_the_dmw_library_is_installed(self) -> Self:
+        if (self.seed is None) is not (self.project == DMW_LIBRARY_NAME):
+            message = (
+                f"Name the seed folder of every library but {DMW_LIBRARY_NAME!r}, which the "
+                "server loads; that one names none."
+            )
+            raise ValueError(message)
+        return self
+
+
+class RetiredItem(BaseModel):
+    """An item a library's earlier versions held and this one no longer ships, such as one
+    moved to another library (ADR-0037 D4). The loader removes it if the project holds it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    kind: ProjectItemKind
+    item_id: str = Field(min_length=1)
 
 
 class SeedManifest(BaseModel):
@@ -106,6 +128,8 @@ class SeedManifest(BaseModel):
     """A folder of `dmw-change-set-history/1` files, replayed before `items/`."""
     libraries: tuple[LibrarySeed, ...] = ()
     """The libraries the project pins, loaded before this seed."""
+    retired: tuple[RetiredItem, ...] = ()
+    """Items earlier versions of the seed held, removed after its layers."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,6 +199,8 @@ class ProcessSeed:
     """The libraries the seed's bindings pin (PG-5)."""
     directory: Path | None = None
     """The seed folder, which library seed folders are relative to."""
+    retired: tuple[RetiredItem, ...] = ()
+    """Items the seed's earlier versions held and this one no longer ships."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -231,6 +257,7 @@ def read_process_seed(
         history=history,
         libraries=manifest.libraries,
         directory=directory,
+        retired=manifest.retired,
     )
 
 

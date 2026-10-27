@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ProjectBindings
 from dmw.content.public.project import read_item_file
+from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.loader_change_sets import (
     LOADER_TITLE_PREFIX,
@@ -121,7 +122,10 @@ def recorded_pins(api: DmwApiClient, project_id: str, commit: str) -> tuple[Libr
     bindings = _bindings_at(api, project_id, commit)
     if bindings is None or not bindings.libraries:
         return ()
-    names = {project.id: project.name for project in api.projects()}
+    names = {
+        project.id: DMW_LIBRARY_NAME if project.installation_owned else project.name
+        for project in api.projects()
+    }
     pins = []
     for library_id, version in sorted(bindings.libraries.items()):
         library_commit = version.split("@", 1)[1]
@@ -145,7 +149,7 @@ def pinned_versions(api: DmwApiClient, pins: tuple[LibraryPin, ...]) -> dict[str
     """Library project ID → the content version on this server each pin names."""
     versions: dict[str, str] = {}
     for pin in pins:
-        library = api.project_named(pin.library)
+        library = api.library_named(pin.library)
         latest = api.project_content(library.id).latest_version
         if pin.after is None:
             versions[library.id] = latest

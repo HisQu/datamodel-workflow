@@ -55,8 +55,8 @@
       "enterRemote": "Give the repository's address first.",
       "installApp": "Install DMW's App on the repository first.",
       "nameCorpus": "Name the corpus first.",
-      "noContentYet": "This project has no content yet, so no import Workflow. Add the DMW library to start it the way new projects start, with “Ingest text documents”.",
-      "noImportWorkflow": "This project has no import Workflow. New projects get “Ingest text documents” from the DMW library; pin the library in this project's bindings to have it here. A JSON Lines file imports without one.",
+      "noContentYet": "This project has no content yet, so no import Workflow. DMW gives every project the DMW library, with “Ingest text documents”; the server adds it at its next start.",
+      "noImportWorkflow": "This project runs no import Workflow. Every project pins the DMW library, which ships “Ingest text documents”; a project that replaced it runs its own. A JSON Lines file imports without one.",
       "workflowsFailed": "The import Workflows could not be read; see the message above.",
       "workflowsLoading": "Looking for the import Workflow…"
     },
@@ -99,7 +99,6 @@
     "corpusName": "Corpus name",
     "files": "File or folder",
     "filesHint": "A JSON Lines file, or text documents: TXT, Markdown, HTML, DOCX, PDF.",
-    "gainLibraries": "Add the DMW library",
     "importing": "Importing…",
     "intro": "From this PC, or from a Git repository that DMW follows.",
     "kind": "Where from",

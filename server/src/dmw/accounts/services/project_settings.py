@@ -164,8 +164,12 @@ class ProjectSettingsService:
     ) -> None:
         """Return if the principal may pin each library into the project (JD-2): they can
         read the library, and its rule `pinning_projects` admits the project. Otherwise
-        `PERMISSION_DENIED`. The caller has checked that they may change the project."""
+        `PERMISSION_DENIED`. Every project may pin the DMW library, which every project
+        holds (ADR-0037 D2). The caller has checked that they may change the project."""
+        dmw = await self._storage.projects.find_installation_owned()
         for library in sorted(libraries, key=str):
+            if dmw is not None and library == dmw.id:
+                continue
             await self._access.require(principal, Action.READ_PROJECT, ProjectResource(library))
             if not (await self.in_force(library)).admits_pins_from(project_id):
                 raise DmwError(

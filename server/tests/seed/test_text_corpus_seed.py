@@ -132,7 +132,7 @@ def test_the_seed_pins_the_library_and_binds_the_workflows_roles_to_its_own_item
     )
 
     assert [(library.project, library.seed) for library in seed.libraries] == [
-        ("DMW library", "../library")
+        ("DMW library", None)
     ]
     assert bindings.module is ModuleKind.PROJECT
     assert bindings.libraries == {}, "the loader pins the library"
