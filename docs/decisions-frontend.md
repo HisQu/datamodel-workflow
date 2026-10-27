@@ -988,11 +988,13 @@ existing Workflow or creates a new one must always be clear. [His words](sources
 - DMW's rule so far: reuse unchanged is a pin, a copy only on purpose with `derived_from`
   (`process-governance.md:297`).
 
-**Proposal (not yet accepted).** Editing a step in a run asks one question with two named actions:
+**Decided (27 Oct).** Editing a step in a run asks one question with two named actions:
 "Update ‹Workflow› to 1.3.0" (a new version of the same Workflow, for everyone after review; the
 default when you curate it and its purpose stays) or "Save as a new Workflow derived from
 ‹Workflow› 1.2.0" (its own name, starting at 1.0.0; the default for a library Workflow you don't
 curate, or when the method changes). Either way the current run continues as a branch.
+
+[His words](sources/johannes-intent-2026-10-27-frontend.md#update-or-derive-as-two-named-buttons-f33)
 
 **Passed on.** No.
 

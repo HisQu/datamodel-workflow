@@ -434,3 +434,11 @@ step version, which is reviewed where review is required, and the run continues 
 branch, so provenance stays exact.":
 
 > Ofc we need to make sure its recorded but we can eitehr edit an existing workflow or split off the workflow if we want an entirely new one. It needs to be clear what actually is the case here if we edit the workflow or we create a new one, what wudl fit best with the DMWs so far philosphy and what does the backbone support and be expanded to best
+
+## Update or derive, as two named buttons (F33)
+
+On "when you change a step during a run, DMW shows two named buttons instead of guessing: "Update
+Modelling mode to 1.3.0" … or "Save as a new Workflow derived from Modelling mode 1.2.0" … With
+either button, your current run continues as a branch":
+
+> yes ok that amkes sense!
