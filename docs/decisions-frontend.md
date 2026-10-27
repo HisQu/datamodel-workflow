@@ -1300,4 +1300,15 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
   - **Interpretation:** a title-and-description form is not one of the short decisions he keeps
     as modals. Because of "I would like not more pages", it appears in no section bar or
     navigation list; it is only opened from "?" and from the reference.
+- **F23, how a kept memory reaches its review step (asked by P3, ADR-0031 D5).**
+  - **Answered:** `memory` becomes one data kind in ADR-0032 D1's closed set, a reference to
+    one memory; storage stays in `dmw.threads.memories`. P4, which owns ADR-0032, takes the
+    amendment.
+  - **From his words:** inputs and outputs with data types in DMW's vocabulary (F28), "adding
+    that vocabulary for those inherently needed processes" (F23), and "anything with the same
+    input and output type would be then selectable" (F37).
+  - **Interpretation:** each memory proposal gets a small "Keep a memory" Thread, keyed by the
+    memory, whose review step waits, linked both ways with the Thread and step it came from.
+    Open for the morning: whether the keep part should instead run inside the originating Thread
+    ("attached to any step, any thread anywhere").
 
