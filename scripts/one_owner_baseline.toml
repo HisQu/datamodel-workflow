@@ -9,64 +9,6 @@ path = "tools/researchspace-config/dmw_researchspace/rewrite.py"
 count = 1
 reason = "Not a guard: rewrites ResearchSpace's Blazegraph full-text SERVICE call into a local pattern before the query reaches QLever. Another runtime and another job; stays."
 
-# pane-layout: a feature renders another app route beside its own (WA-10).
-
-[[sites]]
-rule = "pane-layout"
-path = "frontend/src/features/sources/document/DocumentAtVersion.tsx"
-count = 1
-reason = "SB-01, the document's private split with a Thread or the ontology beside it. P1."
-
-[[sites]]
-rule = "pane-layout"
-path = "frontend/src/features/threads/page/ThreadPage.tsx"
-count = 1
-reason = "SB-02, the Thread's private split with its subject document or the ontology. P1."
-
-# beside-state: the private ?beside= link protocol (WA-10).
-
-[[sites]]
-rule = "beside-state"
-path = "frontend/src/features/sources/document/DocumentAtVersion.tsx"
-count = 2
-reason = "SB-01, SB-03: reads ?beside= and stores the ontology's pane sizes under the beside scope. P1."
-
-[[sites]]
-rule = "beside-state"
-path = "frontend/src/features/threads/beside/besidePanes.ts"
-count = 2
-reason = "SB-03, the private link protocol itself. P1 translates old links in shell/workspace/legacyLinks.ts and deletes the folder."
-
-[[sites]]
-rule = "beside-state"
-path = "frontend/src/features/threads/beside/SubjectDocumentPane.tsx"
-count = 1
-reason = "SB-02, SB-03: the subject document pane inside the Thread's private split. P1."
-
-[[sites]]
-rule = "beside-state"
-path = "frontend/src/features/threads/page/ThreadActions.tsx"
-count = 1
-reason = "SB-02, the Thread's Document and Ontology toggle buttons. P1."
-
-[[sites]]
-rule = "beside-state"
-path = "frontend/src/features/threads/page/ThreadPage.tsx"
-count = 3
-reason = "SB-02: reads ?beside=, renders the subject pane and stores pane sizes under the beside scope. P1."
-
-[[sites]]
-rule = "beside-state"
-path = "frontend/src/features/threads/page/ThreadView.tsx"
-count = 1
-reason = "SB-02, passes the toggles' state through to ThreadActions. P1, with the toggles."
-
-[[sites]]
-rule = "beside-state"
-path = "frontend/src/features/threads/start/StartThreadDialog.tsx"
-count = 1
-reason = "SB-03, SB-08: opens the new Thread with ?beside=source. P2, when the dialog gives way to threads.prepare."
-
 # work-start-modal: work or a blocking form in a modal, not in the Thread view (WA-11).
 
 [[sites]]

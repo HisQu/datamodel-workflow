@@ -12,8 +12,10 @@ Five rules of the workspace check (`docs/components/web-app.md`, WA-13), over `f
 
 - `pane-layout`: only the workspace owner places a page beside another. An import of
   `ResizableSplitPane` elsewhere is a finding, except in a named local inspector.
-- `beside-state`: the private `beside` link protocol. `beside` as a string or a query key, an
-  import from a `beside/` folder, or a file in one, is a finding.
+- `beside-state`: the private `beside` link protocol. `beside` as a query key, a URL
+  parameter, or a storage key or scope, an import from a `beside/` folder, or a file in one, is
+  a finding. The word as another option's value (the workspace's `placement: "beside"`), a JSX
+  prop or a message key is not.
 - `split-address`: only the workspace owner writes `split`. `split` as a string or a query key
   elsewhere is a finding.
 - `work-start-modal`: work starts in the Thread view, not in a modal. An import of `ModalShell`
@@ -69,8 +71,31 @@ def _query_key(word: str) -> re.Pattern[str]:
     return re.compile(rf"""(["'`]){word}\1|[?&"'`]{word}=""")
 
 
+def _key_use(word: str) -> re.Pattern[str]:
+    """`word` as a query key, a URL parameter, or a storage key or scope (WA-13); nothing else."""
+    quoted = rf"""(?:"{word}"|'{word}'|`{word}`)"""
+    in_a_string = rf"""["'`][^"'`\s]*\b{word}\b[^"'`\s]*["'`]"""
+    return re.compile(
+        "|".join(
+            (
+                # A URL parameter: `?beside=source`, `&beside=`, a string starting with it.
+                rf"""[?&"'`]{word}=""",
+                # A key of a query: `query.get("beside")`, `params.set('beside', …)`.
+                rf"""\.(?:get|getAll|has|set|append|delete)\(\s*{quoted}""",
+                # A key in a query built from an object: `new URLSearchParams({ beside: … })`.
+                rf"""\bURLSearchParams\(\s*\{{[^}}]*\b{word}\s*:""",
+                # A constant that names the key or the scope: `BESIDE_QUERY_KEY = "beside"`.
+                rf"""\b\w*(?i:key|param|scope|query)\w*\s*(?::[^=]+)?=\s*{quoted}""",
+                # A storage key or scope: `storageScope="beside"`, `storageKey: "dmw.beside.width"`.
+                rf"""\bstorage(?:Scope|Key)\s*[=:]\s*\{{?[^\n]*?{in_a_string}""",
+                rf"""\b(?:local|session)Storage\.\w+\(\s*{in_a_string}""",
+            )
+        )
+    )
+
+
 _SPLIT_PANE_IMPORT: Final = _import_of("ResizableSplitPane")
-_BESIDE_KEY: Final = _query_key("beside")
+_BESIDE_KEY: Final = _key_use("beside")
 _BESIDE_FOLDER_IMPORT: Final = _import_of(r"""beside/[^"']+""")
 _SPLIT_KEY: Final = _query_key("split")
 _MODAL_IMPORT: Final = _import_of("ModalShell")

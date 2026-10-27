@@ -175,6 +175,24 @@ def test_the_beside_rule_counts_each_use_and_each_file_of_the_protocol(
     assert found["beside-state", _WEB + "features/threads/beside/besidePanes.ts"] == [1, 2]
 
 
+def test_beside_as_the_workspace_placement_passes_and_as_a_query_key_fails(
+    check: ModuleType, tmp_path: Path
+) -> None:
+    # WA-13: `beside` is a finding as a query key, a URL parameter or a storage key or scope,
+    # not as the value of WA-10's `placement` option.
+    _write(
+        tmp_path,
+        _WEB + "features/sources/document/OpenThread.tsx",
+        'workspace.open(path, { placement: "beside" });\n'
+        'export type Placement = "active" | "beside";\n'
+        "void navigate(`${path}?beside=source`);\n",
+    )
+
+    found = check.find(tmp_path)
+
+    assert found == {("beside-state", _WEB + "features/sources/document/OpenThread.tsx"): [3]}
+
+
 def test_the_baseline_only_shrinks(check: ModuleType) -> None:
     found = {("child-environment", "connector/src/a.ts"): [3, 9]}
 
