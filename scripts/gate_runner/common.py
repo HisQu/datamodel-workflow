@@ -21,6 +21,9 @@ STARTED_LABEL: Final = "dmw.gate-started"
 # `just check` without the server tests: the gate runs those once, against the databases.
 CHECK_RECIPE: Final = "check-except-server-tests"
 MEMORY_LIMIT: Final = "2g"
+MONGOD_MEMORY_LIMIT: Final = "3g"
+"""mongod's data, index and capped oplog live in its memory (tmpfs): 2g was too little once it
+ran as mongot's replica set (dmw-gate-56d1202c, OOM-killed, 27 Oct 2026)."""
 CPU_LIMIT: Final = "2"
 READY_TIMEOUT_SECONDS: Final = 240
 # Explicit opt-in exclusions: these stacks are not started by this gate.

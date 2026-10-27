@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import mongo_search
 import pinned_versions
 
 from . import fleet, gta_input
@@ -22,6 +23,7 @@ from .common import (
     EXCHANGE_TEST,
     LOCAL_FOLDER,
     MEMORY_LIMIT,
+    MONGOD_MEMORY_LIMIT,
     OPT_IN_EXCLUSIONS,
     OUTCOME_REPORT,
     ROOT,
@@ -330,7 +332,8 @@ def plan(  # noqa: PLR0913
         f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "
         f"single-node replica set, with mongot {mongot_image} as {stack.mongot} beside it on "
         f"network {stack.network} (MongoDB Search); data and index in memory "
-        f"({MEMORY_LIMIT}, {CPU_LIMIT} cpus each)"
+        f"(mongod {MONGOD_MEMORY_LIMIT} with a {mongo_search.IN_MEMORY_OPLOG[1]} MB oplog, mongot "
+        f"{MEMORY_LIMIT}; {CPU_LIMIT} cpus each)"
     )
     if with_exchange:
         steps.append(

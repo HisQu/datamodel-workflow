@@ -17,7 +17,16 @@ from typing import TYPE_CHECKING, Final
 import mongo_search
 from mongo_search import SearchStackError
 
-from .common import CPU_LIMIT, MEMORY_LIMIT, READY_TIMEOUT_SECONDS, GateError, capture, run, tool
+from .common import (
+    CPU_LIMIT,
+    MEMORY_LIMIT,
+    MONGOD_MEMORY_LIMIT,
+    READY_TIMEOUT_SECONDS,
+    GateError,
+    capture,
+    run,
+    tool,
+)
 from .runs import docker_lines, remove_run
 
 if TYPE_CHECKING:
@@ -169,13 +178,14 @@ def start_mongo(docker: str, gate_run: GateRun, image: str, snapshot: Path) -> s
             *mongo_search.mongo_network_arguments(stack),
             *mounts,
             "--memory",
-            MEMORY_LIMIT,
+            MONGOD_MEMORY_LIMIT,
             "--cpus",
             CPU_LIMIT,
             "--publish",
             f"127.0.0.1::{MONGO_PORT}",
             image,
             *mongo_search.MONGOD_COMMAND,
+            *mongo_search.IN_MEMORY_OPLOG,
         ],
         snapshot,
     )

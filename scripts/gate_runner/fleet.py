@@ -85,12 +85,14 @@ TARGETS: Final = {
     # (dmw-gate-this-pc-adc801d4-d281, 27 Oct 2026, MongoDB 9.0.4, 8 workers; 179 samples every
     # 2 s), plus this PC's 4 GB eviction floor, plus 1.9 GB margin (about a fifth of the peak) for
     # spikes between samples: 16; plus 1 GiB for mongot, which joined the default stack with the
-    # search package (P6: 0.6 GiB measured in the gate's stack, capped at 1 GiB): 17.
+    # search package (P6: 0.6 GiB measured in the gate's stack, capped at 1 GiB): 17; plus 1 GiB
+    # for mongod's own 3 GiB limit, since its in-memory oplog as mongot's replica set pushed it past
+    # 2 GiB (dmw-gate-56d1202c, OOM-killed, 27 Oct 2026; 6.8 GB peak rise until then): 18.
     "this-pc": Target(
         kind="dmw.gate-local",
         where="this PC",
         cores=8,
-        ram_gb=17,
+        ram_gb=18,
         est_min=10,
         linux=sys.platform != "win32",
     ),

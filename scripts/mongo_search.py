@@ -57,6 +57,12 @@ MONGOD_COMMAND: Final = (
 )
 """mongod as the replica-set member mongot syncs from, and the address it reaches mongot at."""
 
+IN_MEMORY_OPLOG: Final = ("--oplogSize", "512")
+"""The oplog of a mongod whose data is in memory (the gate, the verify database), in MB. On
+tmpfs the default is 5% of the file system with a 990 MB floor, all of it in the container's
+memory: in the gate, with the tests' data, it pushed mongod past its limit (OOM-killed in
+dmw-gate-56d1202c, 27 Oct 2026). 512 MB keeps a window far beyond what mongot lags behind."""
+
 MONGOT_START: Final = (
     'printf %s "$MONGOT_PASSWORD" > /run/mongot/passwordFile'
     " && chmod 400 /run/mongot/passwordFile && unset MONGOT_PASSWORD"
@@ -238,7 +244,7 @@ def start_disposable(  # noqa: PLR0913
             "--tmpfs", "/data/db", "--tmpfs", "/data/configdb",
             "--memory", memory, "--cpus", cpus,
             "--publish", "127.0.0.1::27017",
-            images["mongo"].reference, *MONGOD_COMMAND,
+            images["mongo"].reference, *MONGOD_COMMAND, *IN_MEMORY_OPLOG,
         ]
     )  # fmt: skip
     deadline = time.monotonic() + READY_TIMEOUT_SECONDS
