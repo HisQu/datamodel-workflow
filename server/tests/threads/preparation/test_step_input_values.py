@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Final, cast
 from dmw.content.public.process import (
     AgentStepDefinition,
     DisabledCode,
+    ValueSource,
     step_declarations,
     step_values,
 )
@@ -118,3 +119,31 @@ def test_a_slot_without_a_value_takes_the_workflows_default_then_the_steps() -> 
     assert fitted({"feedback": "This run's"}, {"feedback": "The Workflow's"}) == {
         "feedback": "This run's"
     }
+
+
+def test_a_default_that_does_not_fit_is_refused_naming_its_source() -> None:
+    declared = [
+        declaration.model_copy(update={"default": 3})
+        if declaration.name == "feedback"
+        else declaration
+        for declaration in step_declarations(PROPOSE, None).inputs
+    ]
+    step = PROPOSE.model_copy(update={"declared_inputs": tuple(declared)})
+    inputs = step_declarations(step, None).inputs
+    for values, defaults, source in (
+        ({}, {}, ValueSource.STEP_DEFAULT),
+        ({}, {"feedback": 3}, ValueSource.WORKFLOW_DEFAULT),
+        ({"feedback": 3}, {}, ValueSource.RUN_VALUE),
+    ):
+        (problem,) = step_values(
+            step,
+            inputs,
+            values,
+            filled_otherwise=frozenset({"annotations"}),
+            workflow_defaults=defaults,
+        ).problems
+        assert (problem.code, problem.input, problem.source) == (
+            DisabledCode.INVALID_VALUE,
+            "feedback",
+            source,
+        )

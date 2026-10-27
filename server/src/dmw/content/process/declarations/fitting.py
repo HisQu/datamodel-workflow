@@ -109,6 +109,8 @@ class DisabledReason:
     code: DisabledCode
     input: str | None
     kinds: tuple[DataKind, ...]
+    source: ValueSource | None = None
+    """For `invalid_value`: where the value that does not fit came from."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,8 +224,8 @@ def readiness(
         prepared.append(
             PreparedInput(declaration=declaration, source=source, value=value, default=default)
         )
-        if source is ValueSource.RUN_VALUE and not value_fits(declaration, value):
-            reasons.append(_reason(DisabledCode.INVALID_VALUE, declaration))
+        if source in _GIVEN_SOURCES and not value_fits(declaration, value):
+            reasons.append(_reason(DisabledCode.INVALID_VALUE, declaration, source))
         elif source is ValueSource.MISSING and declaration.required:
             code = (
                 DisabledCode.MISSING_CONTEXT
@@ -262,8 +264,16 @@ def _default_of(
     return ValueSource.MISSING, None
 
 
-def _reason(code: DisabledCode, declaration: InputDeclaration) -> DisabledReason:
-    return DisabledReason(code=code, input=declaration.name, kinds=declaration.kinds)
+def _reason(
+    code: DisabledCode, declaration: InputDeclaration, source: ValueSource | None = None
+) -> DisabledReason:
+    return DisabledReason(code=code, input=declaration.name, kinds=declaration.kinds, source=source)
+
+
+_GIVEN_SOURCES: Final = frozenset(
+    {ValueSource.RUN_VALUE, ValueSource.WORKFLOW_DEFAULT, ValueSource.STEP_DEFAULT}
+)
+"""The sources that give a value, which must fit the input's kinds."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -286,21 +296,20 @@ def step_values(
     workflow_defaults: Mapping[str, JsonValue],
 ) -> StepValues:
     """A step run's values against the step's declared inputs. Problems: a value for no
-    input or for one no value fills, a value of the wrong kind, and a required slot that
+    input or for one no value fills, a value that does not fit, whether this run's or a
+    default (`source` names which), and a required slot that
     neither a value, `filled_otherwise` (the slots an entry or the Workflow's wiring
     fills) nor a default fills. `workflow_defaults`: the Workflow's default of each of
     this step's inputs (`workflow_defaults_for`)."""
     declared = {item.name: item for item in inputs}
     takes_values = value_inputs(definition)
     problems: list[DisabledReason] = []
-    for name, value in values.items():
+    for name in values:
         declaration = declared.get(name)
         if declaration is None:
             problems.append(DisabledReason(code=DisabledCode.UNKNOWN_INPUT, input=name, kinds=()))
         elif name not in takes_values:
             problems.append(_reason(DisabledCode.NOT_A_VALUE_INPUT, declaration))
-        elif not value_fits(declaration, value):
-            problems.append(_reason(DisabledCode.INVALID_VALUE, declaration))
     resolved: dict[str, JsonValue] = {}
     for declaration in inputs:
         name = declaration.name
@@ -313,6 +322,8 @@ def step_values(
         else:
             source, value = _default_of(workflow_defaults.get(name), declaration.default)
         if source is not ValueSource.MISSING and name in takes_values:
+            if not value_fits(declaration, value):
+                problems.append(_reason(DisabledCode.INVALID_VALUE, declaration, source))
             resolved[name] = value
         elif source is ValueSource.MISSING and declaration.required:
             problems.append(_reason(DisabledCode.MISSING_INPUT, declaration))

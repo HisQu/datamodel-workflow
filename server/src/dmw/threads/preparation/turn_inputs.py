@@ -227,7 +227,11 @@ async def fitted_values(
                 "field": f"input_values.{problems[0].input}",
                 "rule": problems[0].code.value,
                 "problems": [
-                    {"field": f"input_values.{problem.input}", "rule": problem.code.value}
+                    {
+                        "field": f"input_values.{problem.input}",
+                        "rule": problem.code.value,
+                        "source": None if problem.source is None else problem.source.value,
+                    }
                     for problem in problems
                 ],
             },
