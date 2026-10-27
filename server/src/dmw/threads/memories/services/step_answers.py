@@ -22,6 +22,7 @@ from dmw.threads.domain.turn_entries import ToolValueOutput
 from dmw.threads.memories.domain.memory import MemoryAttachment, MemoryScope
 from dmw.threads.memories.domain.states import MemoryEvent, MemoryState
 from dmw.threads.memories.services.memories import MemoryDraft
+from dmw.threads.memories.services.memory_rules import denied, may_review
 from dmw.threads.memories.services.sources import SourceDraft
 from dmw.threads.services.thread_actions.memory_answers import KeptMemory
 
@@ -62,7 +63,16 @@ class MemoryStepAnswers:
                 details={"field": "memory"},
             )
         thread = loaded.thread
-        memory = await self._memories.keep(
+        # One memory per keep Thread: an answer retried after its entry failed to append
+        # finds the memory it kept the first time.
+        kept = await self._memories.kept_in_thread(thread.thread_id)
+        if kept is not None and kept.owner_user_id != actor:
+            raise DmwError(
+                ErrorCode.ILLEGAL_STATE_TRANSITION,
+                "This Thread already keeps another person's memory.",
+                details={"memory_id": str(kept.memory_id)},
+            )
+        memory = kept or await self._memories.keep(
             thread.project_id,
             MemoryDraft(
                 scope=MemoryScope(answer.scope),
@@ -114,6 +124,8 @@ class MemoryStepAnswers:
                 "The reviewed memory belongs to another project than the Thread.",
                 details={"memory_id": str(memory_id)},
             )
+        if not may_review(memory, actor, await self._memories.rights(memory.project_id, actor)):
+            raise denied(message="You may not confirm or discard this memory.")
         if memory.state is not reached:
             await self._memories.change(memory_id, event, actor)
 

@@ -299,6 +299,10 @@ class Memories:
             )
         return reworded
 
+    async def kept_in_thread(self, thread_id: ThreadId) -> Memory | None:
+        """The memory a "Keep a memory" Thread keeps: each keeps one (ADR-0031 D5)."""
+        return await self._storage.memories.find_kept_in(thread_id)
+
     async def name_keep_thread(self, memory_id: MemoryId, thread_id: ThreadId) -> Memory:
         """The memory's own small Thread, started for it (`MemoryThreads`)."""
         named = await self._storage.memories.set_kept_in(memory_id, thread_id)

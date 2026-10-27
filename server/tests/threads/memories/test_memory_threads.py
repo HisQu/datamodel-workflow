@@ -25,6 +25,7 @@ from dmw.threads import (
     TurnKind,
 )
 from dmw.threads.domain.entries import HumanStepRequestedPayload
+from dmw.threads.memories.services.step_answers import MemoryStepAnswers
 from tests.threads.memories.test_memories import QUOTE, _passage, _save, _thread
 from tests.threads.process_support import Proposal, use, workflow
 
@@ -330,3 +331,75 @@ async def test_an_agents_proposal_waits_in_a_thread_of_its_own(world: World) -> 
     with pytest.raises(DmwError) as retired:
         await memories.edit(proposal.memory_id, title="Too late", note=None, actor=world.host)
     assert retired.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+
+
+async def test_decisions_from_outside_settle_the_review_step_and_answers_stay_authorized(
+    world: World,
+) -> None:
+    """A confirm or discard from the memory routes answers the review step waiting in the
+    memory's Thread; an answer to an already decided memory still needs the right to
+    decide it."""
+    memories = world.threads.memories.memories
+    entry = await _passage(world, await _thread(world))
+    await _review_workflow(world)
+
+    discarded = await world.threads.memory_threads.ensure_keep_thread(
+        await _save(world, entry, MemoryScope.PROJECT)
+    )
+    assert discarded.kept_in is not None
+    decided = await world.threads.memory_threads.decide(
+        discarded.memory_id, MemoryEvent.DISCARD, world.host
+    )
+    assert decided.state is MemoryState.DISCARDED
+    settled = await world.threads.runner.load(discarded.kept_in)
+    assert settled.view.open_human_step is None
+    assert settled.view.workflow_completed
+
+    confirmed = await world.threads.memory_threads.ensure_keep_thread(
+        await _save(world, entry, MemoryScope.PROJECT)
+    )
+    assert confirmed.kept_in is not None
+    waiting = (await world.threads.runner.load(confirmed.kept_in)).view.open_human_step
+    assert waiting is not None
+    # Decided directly, so the step still waits: a reader may not settle it by answering.
+    await memories.change(confirmed.memory_id, MemoryEvent.CONFIRM, world.host)
+    reader = UserId.generate()
+    world.memory_permissions.rights_of[reader] = MemoryRights(
+        read=True, keep=True, edit=False, approve=False, administer=False
+    )
+    with pytest.raises(DmwError) as refused:
+        await world.threads.conversation.record_human_input(
+            confirmed.kept_in,
+            answers_entry=waiting.request_entry,
+            comment=None,
+            choice="confirm",
+            result=None,
+            client_key="reader-confirm",
+            actor=reader,
+        )
+    assert refused.value.code is ErrorCode.PERMISSION_DENIED
+
+
+async def test_a_retried_keep_answer_keeps_one_memory(world: World) -> None:
+    origin = await _thread(world)
+    entry = await _passage(world, origin)
+    pipeline, version = await _keep_workflow(world)
+    loaded = await _keep_run(world, pipeline, version)
+    request_number = await _request(world, loaded)
+    fresh = await world.threads.runner.load(loaded.thread.thread_id)
+    request = next(item for item in fresh.path if item.number == request_number)
+    assert isinstance(request.payload, HumanStepRequestedPayload)
+    answers = MemoryStepAnswers(world.threads.memories.memories, world.threads.storage)
+
+    first = await answers.keep(fresh, request.payload, _answer(entry), world.host)
+    again = await answers.keep(fresh, request.payload, _answer(entry), world.host)
+
+    assert first.result.value == again.result.value
+    kept = await world.threads.memories.memories.catalogue(
+        world.project_id,
+        world.host,
+        states=list(MemoryState),
+        scope=None,
+        attached_to=loaded.thread.thread_id,
+    )
+    assert len(kept) == 1

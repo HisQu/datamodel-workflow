@@ -450,6 +450,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             starts=starts,
             hosting=hosting,
             conversation=conversation,
+            runner=runner,
         ),
         change_set_reviews=change_set_reviews,
         review_outcomes=review_outcomes,

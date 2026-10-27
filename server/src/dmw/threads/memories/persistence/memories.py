@@ -202,6 +202,10 @@ class MemoryRepository:
                     partial_filter={"origin.kind": OriginKind.AGENT.value},
                 ),
                 IndexDefinition(
+                    name="kept_in_thread",
+                    keys=(("kept_in", SortDirection.ASCENDING),),
+                ),
+                IndexDefinition(
                     name="attached_to_thread",
                     keys=(("attached_to.thread_id", SortDirection.ASCENDING),),
                 ),
@@ -324,6 +328,11 @@ class MemoryRepository:
             {"_id": memory.memory_id.value, "state": memory.state.value}, {"$set": changes}
         )
         return _memory(updated) if updated is not None else None
+
+    async def find_kept_in(self, thread_id: ThreadId) -> Memory | None:
+        """The memory a keep Thread keeps, if it has one yet."""
+        found = await self._collection.find_one({"kept_in": thread_id.value})
+        return _memory(found) if found is not None else None
 
     async def set_kept_in(self, memory_id: MemoryId, thread_id: ThreadId) -> Memory | None:
         """Name the memory's keep Thread, once."""

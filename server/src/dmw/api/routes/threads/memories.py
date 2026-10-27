@@ -151,7 +151,13 @@ async def change_memory(
     project = ProjectId.parse(project_id)
     memory = await _memory(caller, project, memory_id)
     memories = caller.threads.memories.memories
-    changed = await memories.change(memory.memory_id, action.event, caller.principal.user_id)
+    actor = caller.principal.user_id
+    # A decision on a proposal answers its waiting review step, so its Thread settles too.
+    changed = (
+        await caller.threads.memory_threads.decide(memory.memory_id, action.event, actor)
+        if action in {MemoryAction.CONFIRM, MemoryAction.DISCARD}
+        else await memories.change(memory.memory_id, action.event, actor)
+    )
     return _body(await memories.reading(changed), caller, await _rights(caller, project))
 
 
