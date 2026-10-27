@@ -409,3 +409,11 @@ this Workflow, the segment's own start button; every "Ask the agent", "New … w
 components that create Threads; two separate answers to "which Workflow fits these inputs"":
 
 > Confusing i would say nothing starts in a modal it all starts in the thread view, the modal is gone we can replace with simple modal in case split view replacements are in order for opening the thread view. We can get rid of as many popups as possible that block the usage of the rest of the app that way ^^
+
+## The breadcrumb is left out for now (F25)
+
+On "I'd put the way back in the sidebar instead. At its top, "‹ Repertorium Germanicum" would take
+you back to the Documents overview, right above the previous, random and next buttons. Shall I
+record that?":
+
+> Not sure if we have enough space for that, and if that actualyl helps for the apps navigation workflow, i ll consider it later not accepted for now, let's leave the breadcrump out

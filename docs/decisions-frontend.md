@@ -695,7 +695,7 @@ where the source is.
 
 **Passed on.** No.
 
-## F25 · A way back to the Documents overview (open)
+## F25 · A way back to the Documents overview (left out for now)
 
 **His words (27 Oct).** After clicking a document, the left panel offers no way back to the
 overview page; perhaps the last version could be clickable. He asks for the best design.
@@ -707,7 +707,11 @@ document tools do. "Documents" goes back to the overview.
 **His question (27 Oct).** What a breadcrumb is, where exactly it goes, and whether there is space.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#answers-breadcrumb-versions-search-navigation-buttons-library-capabilities-chat-insertions-release-permission-groups-the-split-brain-fix-f17-to-f40) Still open; see the answer of 27 Oct in the thread.
 
-**Passed on.** No.
+**Decided (27 Oct): not now.** No breadcrumb, neither above the title nor in the sidebar. He is not
+sure there is space or that it helps the app's navigation, and will consider it later.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-breadcrumb-is-left-out-for-now-f25)
+
+**Passed on.** Nothing to build.
 
 ## F26 · No second split inside the document: use the split view
 
