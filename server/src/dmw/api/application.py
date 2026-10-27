@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
 from dmw.api.companion_proposals import CompanionProposals, run_companion_deliveries
 from dmw.api.companion_revocations import run_companion_revocation_retries
-from dmw.api.content_ports import AccountsProjectCurators
+from dmw.api.content_ports import AccountsProjectCurators, AccountsUpstreamCredentials
 from dmw.api.git_access import AccountsGitAccess
 from dmw.api.health import health_router
 from dmw.api.knowledge_impact import KnowledgeImpact
@@ -149,6 +149,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
             accounts = build_accounts_module(
                 connection,
                 settings.accounts,
+                vault=vault.vault,
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
                 events=events,
@@ -166,6 +167,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 iri_base=settings.data.identifiers.iri_base,
                 project_curators=AccountsProjectCurators(accounts),
                 events=events,
+                upstream_credentials=AccountsUpstreamCredentials(accounts),
             )
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))

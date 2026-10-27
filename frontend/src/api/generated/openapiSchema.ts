@@ -453,6 +453,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/users/me/external-connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your connections to outside services */
+        get: operations["list_external_connections_api_accounts_users_me_external_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/users/me/external-connections/repository-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What a Cloud import of this repository needs from you */
+        post: operations["check_repository_api_accounts_users_me_external_connections_repository_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/users/me/external-connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect: stop here at once, then withdraw it at the provider */
+        delete: operations["disconnect_api_accounts_users_me_external_connections__connection_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/users/me/external-connections/{provider}/authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start connecting: where to send the browser */
+        post: operations["begin_connect_api_accounts_users_me_external_connections__provider__authorization_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/users/me/external-connections/{provider}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish connecting with what the provider sent back */
+        post: operations["complete_connect_api_accounts_users_me_external_connections__provider__completion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/users/me/preferences": {
         parameters: {
             query?: never;
@@ -4499,6 +4584,14 @@ export interface components {
             connector_id: string;
         };
         Author: components["schemas"]["UserAuthor"] | components["schemas"]["AgentAuthor"] | components["schemas"]["SystemAuthor"];
+        /** AuthorizationBody */
+        AuthorizationBody: {
+            /**
+             * Authorization Url
+             * @description Send the browser here.
+             */
+            authorization_url: string;
+        };
         /**
          * AvailableKind
          * @description A kind at hand: what a Thread starts from, or a value an earlier step gave.
@@ -5498,6 +5591,11 @@ export interface components {
             /** Corpus Id */
             corpus_id: string;
             /**
+             * External Connection Id
+             * @description Your connection (ADR-0035) to fetch a private repository with. You consent to copying it for the project's members; null for a public repository.
+             */
+            external_connection_id?: string | null;
+            /**
              * Interval Seconds
              * @description Null: fetched only when someone asks.
              */
@@ -5506,7 +5604,7 @@ export interface components {
             policy: components["schemas"]["UpdatePolicy"];
             /**
              * Remote
-             * @description A public https:// address.
+             * @description An https:// address; a private one needs `external_connection_id`.
              */
             remote: string;
             /**
@@ -5696,6 +5794,18 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** CompletedBody */
+        CompletedBody: {
+            /** Return To */
+            return_to: string;
+        };
+        /** CompletionBody */
+        CompletionBody: {
+            /** Code */
+            code: string;
+            /** State */
+            state: string;
+        };
         /** ConflictCheckBody */
         ConflictCheckBody: {
             /**
@@ -5752,6 +5862,14 @@ export interface components {
          * @enum {string}
          */
         ConflictLevel: "conflict" | "check" | "info";
+        /** ConnectBody */
+        ConnectBody: {
+            /**
+             * Return To
+             * @description The web app path to come back to once the provider has answered.
+             */
+            return_to: string;
+        };
         /** ConnectionBody */
         ConnectionBody: {
             /** Branch */
@@ -6769,6 +6887,11 @@ export interface components {
             /** Kinds */
             kinds: components["schemas"]["DataKind"][];
         };
+        /** DisconnectedBody */
+        DisconnectedBody: {
+            /** @description Stopped here in any case; whether the provider also withdrew it. */
+            remote_revocation: components["schemas"]["RemoteRevocation"];
+        };
         /** DiscussionBody */
         DiscussionBody: {
             /**
@@ -7062,6 +7185,29 @@ export interface components {
         ExportState: "requested" | "running" | "succeeded" | "failed";
         /** @enum {string} */
         ExportTargetKind: "graph_store" | "directory";
+        /** ExternalConnectionBody */
+        ExternalConnectionBody: {
+            /**
+             * Account Login
+             * @description The provider's name for the connected account.
+             */
+            account_login: string;
+            /**
+             * Connected At
+             * Format: date-time
+             */
+            connected_at: string;
+            /** Id */
+            id: string;
+            /** @description What the provider answered to the last disconnect; null before one. */
+            remote_revocation: components["schemas"]["RemoteRevocation"] | null;
+            state: components["schemas"]["ExternalConnectionState"];
+        };
+        /**
+         * ExternalConnectionState
+         * @enum {string}
+         */
+        ExternalConnectionState: "active" | "needs_reconnect" | "revoked";
         /** ExtractionBody */
         ExtractionBody: {
             /** Assertion Digest */
@@ -7968,6 +8114,11 @@ export interface components {
             project_id: string;
             /** Repository Id */
             repository_id: string;
+            /**
+             * Upstream Private
+             * @description Fetched through a person's external connection (ADR-0035).
+             */
+            upstream_private: boolean;
             /**
              * Upstream Remote
              * @description The upstream the source mirrors; null for one that gets uploads or pushes.
@@ -9580,7 +9731,7 @@ export interface components {
             interval_seconds?: number | null;
             /**
              * Remote
-             * @description A public https:// address.
+             * @description An https:// address. A private one keeps the connection it was imported with while the address stays the same.
              */
             remote: string;
         };
@@ -10776,6 +10927,12 @@ export interface components {
          */
         ProviderContact: "none" | "possible" | "confirmed";
         /**
+         * ProviderOff
+         * @description Why a provider's connections are off; shown to people as a sentence of the web app.
+         * @enum {string}
+         */
+        ProviderOff: "not_configured" | "secret_unreadable" | "vault_off";
+        /**
          * ProviderRouteState
          * @description What GTA last saw of a route's key and account (`routes.status`, ADR-0020).
          * @enum {string}
@@ -10794,6 +10951,21 @@ export interface components {
              */
             retry_after_seconds: number | null;
             state: components["schemas"]["ProviderRouteState"];
+        };
+        /** ProviderStatusBody */
+        ProviderStatusBody: {
+            connection: components["schemas"]["ExternalConnectionBody"] | null;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Installation Url
+             * @description Where to install DMW's App on repositories; null if not needed or unknown.
+             */
+            installation_url: string | null;
+            /** @description Why connecting is not possible; null if it is. */
+            off: components["schemas"]["ProviderOff"] | null;
+            /** Provider */
+            provider: string;
         };
         /**
          * Publication
@@ -11294,6 +11466,12 @@ export interface components {
              */
             model_version?: string | null;
         };
+        /**
+         * RemoteRevocation
+         * @description What the provider said to a revocation; recorded apart from the local stop (D8).
+         * @enum {string}
+         */
+        RemoteRevocation: "revoked" | "failed" | "unsupported";
         /** RemoveItemBody */
         RemoveItemBody: {
             /**
@@ -11366,6 +11544,34 @@ export interface components {
             project_id: string;
             /** Repository Id */
             repository_id: string;
+        };
+        /** RepositoryCheckBody */
+        RepositoryCheckBody: {
+            /**
+             * Connection Id
+             * @description The connection to import with, when the outcome is `ready`.
+             */
+            connection_id: string | null;
+            /** Installation Url */
+            installation_url: string | null;
+            outcome: components["schemas"]["RepositoryCheckOutcome"];
+            /** Provider */
+            provider: string | null;
+            /**
+             * Repository
+             * @description `owner/name` on the provider.
+             */
+            repository: string | null;
+        };
+        /**
+         * RepositoryCheckOutcome
+         * @enum {string}
+         */
+        RepositoryCheckOutcome: "public" | "ready" | "connect" | "reconnect" | "not_visible" | "not_configured";
+        /** RepositoryCheckRequestBody */
+        RepositoryCheckRequestBody: {
+            /** Remote */
+            remote: string;
         };
         /** RepositoryCreationBody */
         RepositoryCreationBody: {
@@ -16895,6 +17101,310 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_external_connections_api_accounts_users_me_external_connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderStatusBody"][];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    check_repository_api_accounts_users_me_external_connections_repository_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepositoryCheckRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepositoryCheckBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    disconnect_api_accounts_users_me_external_connections__connection_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectedBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    begin_connect_api_accounts_users_me_external_connections__provider__authorization_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorizationBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    complete_connect_api_accounts_users_me_external_connections__provider__completion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompletionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletedBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

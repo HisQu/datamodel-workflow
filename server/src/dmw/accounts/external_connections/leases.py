@@ -1,0 +1,143 @@
+"""`RepositoryLeases`: access for one mirror fetch of a bound repository (ADR-0035 D5).
+
+Module B asks before each fetch and once more before it publishes what it fetched. Every
+lease checks again: the binding and the connection are active, the person who connected
+is still an active account who may manage the project's curators (SC-27: a disabled
+account or a lost membership stops background access), the remote is the bound
+repository, and the person can still see it upstream. Only then is a credential minted.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.accounts.domain.permissions import Action, Principal, ProjectResource
+from dmw.accounts.domain.users import AccountState
+from dmw.accounts.external_connections.credentials import access_refused
+from dmw.accounts.external_connections.model import (
+    BindingState,
+    ExternalConnectionState,
+    RepositoryLease,
+)
+from dmw.kernel.errors import DmwError, ErrorCode
+
+_ANY_PROVIDER: Final = "external"
+"""Named in a refusal before the connection, and so its provider, is known."""
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from dmw.accounts.external_connections.credentials import ConnectionCredentials
+    from dmw.accounts.external_connections.model import (
+        RepositoryBinding,
+        RepositoryBindingId,
+        RepositoryLocator,
+    )
+    from dmw.accounts.external_connections.provider_port import ExternalProvider
+    from dmw.accounts.external_connections.records import (
+        ExternalConnectionRecords,
+        StoredConnection,
+    )
+    from dmw.accounts.external_connections.service import ProviderSlot
+    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.services.access_control import AccessControl
+    from dmw.kernel.ids import ProjectId
+
+
+def _same_repository(left: RepositoryLocator, right: RepositoryLocator) -> bool:
+    return (left.host_url, left.owner.lower(), left.name.lower()) == (
+        right.host_url,
+        right.owner.lower(),
+        right.name.lower(),
+    )
+
+
+@final
+class RepositoryLeases:
+    __slots__ = ("_access", "_credentials", "_records", "_slots", "_users")
+
+    def __init__(
+        self,
+        *,
+        slots: Mapping[str, ProviderSlot],
+        records: ExternalConnectionRecords,
+        credentials: ConnectionCredentials | None,
+        access: AccessControl,
+        users: UserRepository,
+    ) -> None:
+        self._slots = slots
+        self._records = records
+        self._credentials = credentials
+        self._access = access
+        self._users = users
+
+    async def lease(
+        self, binding_id: RepositoryBindingId, *, project_id: ProjectId, remote: str
+    ) -> RepositoryLease:
+        """A credential for fetching `remote` into a source of `project_id`, or
+        `PERMISSION_DENIED` with a stable `rule` (never a token) saying what stopped it."""
+        binding = await self._records.binding(binding_id)
+        if (
+            binding is None
+            or binding.state is not BindingState.ACTIVE
+            or binding.project_id != project_id
+        ):
+            raise access_refused(_ANY_PROVIDER, "binding")
+        stored, provider, credentials = self._provider_of(
+            await self._records.connection(binding.connection_id)
+        )
+        if stored.connection.state is not ExternalConnectionState.ACTIVE:
+            raise access_refused(provider.kind, stored.connection.state.value)
+        await self._require_owner_still_eligible(stored, project_id, provider)
+        repository = provider.locate(remote)
+        if repository is None or not _same_repository(repository, binding.repository):
+            raise access_refused(provider.kind, "repository")
+        tokens = await credentials.fresh(stored, provider)
+        facts = await credentials.inspect(stored, provider, repository, tokens)
+        if facts is None or facts.repository_id != binding.repository_id:
+            raise access_refused(provider.kind, "upstream_access")
+        access = await provider.repository_access(repository, binding.repository_id)
+        return RepositoryLease(binding.id, stored.connection.generation, remote, access)
+
+    async def still_granted(self, lease: RepositoryLease) -> bool:
+        """Whether nothing revoked the lease's grant since it was given: checked after a
+        fetch and before its result is published."""
+        binding = await self._records.binding(lease.binding_id)
+        if binding is None or binding.state is not BindingState.ACTIVE:
+            return False
+        stored = await self._records.connection(binding.connection_id)
+        return (
+            stored is not None
+            and stored.connection.state is ExternalConnectionState.ACTIVE
+            and stored.connection.generation == lease.connection_generation
+        )
+
+    async def binding(self, binding_id: RepositoryBindingId) -> RepositoryBinding | None:
+        return await self._records.binding(binding_id)
+
+    def _provider_of(
+        self, stored: StoredConnection | None
+    ) -> tuple[StoredConnection, ExternalProvider, ConnectionCredentials]:
+        if stored is None:
+            raise access_refused(_ANY_PROVIDER, "connection")
+        slot = self._slots.get(stored.connection.provider_kind)
+        if slot is None or slot.provider is None or self._credentials is None:
+            raise DmwError(
+                ErrorCode.DEPENDENCY_UNAVAILABLE,
+                "The external connection of this source is not configured on this server.",
+                details={"provider": stored.connection.provider_kind, "reason": "not_configured"},
+            )
+        return stored, slot.provider, self._credentials
+
+    async def _require_owner_still_eligible(
+        self, stored: StoredConnection, project_id: ProjectId, provider: ExternalProvider
+    ) -> None:
+        owner = await self._users.find_by_id(stored.connection.owner_user_id)
+        if owner is None or owner.state is not AccountState.ACTIVE:
+            raise access_refused(provider.kind, "owner_inactive")
+        if not await self._access.can(
+            Principal(owner.id, owner.account_role),
+            Action.MANAGE_CURATORS,
+            ProjectResource(project_id),
+        ):
+            raise access_refused(provider.kind, "owner_not_permitted")

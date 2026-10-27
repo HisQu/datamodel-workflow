@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 from typing import Final, Literal, Self
+from urllib.parse import urlsplit
 
 from pydantic import Field, PositiveInt, SecretStr, field_validator, model_validator
 
@@ -238,6 +239,55 @@ class CompanionIdentitySettings(SettingsSection):
         return self
 
 
+_LOOPBACK_HOSTS: Final = ("127.0.0.1", "localhost", "[::1]")
+
+
+def _https_or_loopback(url: str) -> str:
+    """A provider's address: `https://`, or plain `http://` on this machine (a test's fake)."""
+    parts = urlsplit(url)
+    if parts.scheme == "https" and parts.hostname:
+        return url
+    if parts.scheme == "http" and parts.netloc.rsplit(":", 1)[0] in _LOOPBACK_HOSTS:
+        return url
+    message = "must be an https:// address (http:// only on loopback)"
+    raise ValueError(message)
+
+
+class GitHubAppSettings(SettingsSection):
+    """The installation's GitHub App (ADR-0035 D4; its appendix says how to register it).
+    The secrets are files, never values: the App's private key (PEM) and its client secret.
+    Without all four of `app_id`, `client_id`, `private_key_file` and
+    `client_secret_file`, the GitHub connection is off and says so."""
+
+    app_id: str = Field(pattern=r"^$|^[0-9]{1,20}$")
+    client_id: str = Field(pattern=r"^$|^[A-Za-z0-9._-]{1,100}$")
+    private_key_file: str
+    client_secret_file: str
+    web_url: str
+    """Where people authorize the App and where repositories live (`https://github.com`)."""
+    api_url: str
+    """GitHub's REST API (`https://api.github.com`)."""
+    request_timeout_seconds: int = Field(ge=1, le=120)
+
+    @field_validator("web_url", "api_url", mode="after")
+    @classmethod
+    def _provider_address(cls, url: str) -> str:
+        return _https_or_loopback(url.rstrip("/"))
+
+    @property
+    def configured(self) -> bool:
+        return all((self.app_id, self.client_id, self.private_key_file, self.client_secret_file))
+
+
+class ExternalConnectionSettings(SettingsSection):
+    """People's connections to outside services such as GitHub (ADR-0035). Kept apart from
+    DMW's own accounts and sessions; their tokens are sealed in the server's `[vault]`."""
+
+    connect_attempt_lifetime_seconds: int = Field(ge=60, le=3600)
+    """How long a started "Connect" may take until the provider sends the person back."""
+    github: GitHubAppSettings
+
+
 class AccountsSettings(SettingsSection):
     """Accounts and projects (module A)."""
 
@@ -258,6 +308,7 @@ class AccountsSettings(SettingsSection):
     member_permissions: MemberPermissionSettings
     project_defaults: ProjectDefaultSettings
     companion_identity: CompanionIdentitySettings
+    external_connections: ExternalConnectionSettings
 
     @field_validator("first_administrator_setup_token", mode="after")
     @classmethod

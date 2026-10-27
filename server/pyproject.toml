@@ -5,6 +5,7 @@ description = "DMW v2 server: accounts and projects, project content, Threads an
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "argon2-cffi>=25.1",
+    "authlib>=1.9.1,<2",
     "cryptography>=46",
     "fastapi>=0.146,<0.147",
     "google-re2>=1.1",
@@ -372,6 +373,18 @@ ignore_imports = [
     "dmw.accounts.adapters.ed25519_signatures -> cryptography",
     "dmw.kernel.secret_vault.vault -> cryptography",
     "dmw.threads.server_keys.device_keys -> cryptography",
+]
+
+[[tool.importlinter.contracts]]
+id = "oauth-libraries-behind-external-connections"
+name = "Authlib and joserfc are used only by external connections' OAuth mechanics and the GitHub App's JWT"
+type = "forbidden"
+source_modules = ["dmw.kernel", "dmw.accounts", "dmw.content", "dmw.threads", "dmw.data", "dmw.api", "dmw.entry_point", "dmw.seeding"]
+forbidden_modules = ["authlib", "joserfc"]
+allow_indirect_imports = true
+ignore_imports = [
+    "dmw.accounts.external_connections.oauth -> authlib",
+    "dmw.accounts.external_connections.github.app_jwt -> joserfc",
 ]
 
 [[tool.importlinter.contracts]]

@@ -174,6 +174,26 @@ issuer = ""
 revocation_retry_seconds = 60
 apps = []
 
+# People's connections to outside services (ADR-0035). They are not logins: DMW's accounts
+# and sessions stay as they are. Tokens are sealed in [vault]; without it, connections are off.
+[accounts.external_connections]
+# How long a started "Connect GitHub" may take until GitHub sends the person back.
+connect_attempt_lifetime_seconds = 600
+
+# The installation's GitHub App (ADR-0035, appendix: how to register and install it). Off
+# until app_id, client_id and both secret files are set. The secrets are files (a Docker
+# secret or a file only the server's user can read), never values in this configuration:
+# the App's private key (.pem) and its client secret. The App's callback URL is
+# <threads.connector_hub.public_origin>/connections/github/callback.
+[accounts.external_connections.github]
+app_id = ""
+client_id = ""
+private_key_file = ""
+client_secret_file = ""
+web_url = "https://github.com"
+api_url = "https://api.github.com"
+request_timeout_seconds = 20
+
 # Project content (module B). See docs/components/content.md.
 [content]
 # One bare Git repository per corpus, and per project's content, as <collection id>.git.

@@ -657,9 +657,14 @@ source and who hosts its update Threads stay built provisionally, awaiting accep
   unless the person chooses another under "Erweitert"; a local upload source is created with
   the first one and keeps it. A project without one imports JSON Lines files only, and the
   form says so.
-- **Later, not now** (F6, F8): credentials for outside Git hosts and writing corrections
-  back. The mirror stays public `https://` only; credentials would extend the mirror's
-  settings, not this operation's shape.
+- **Later, not now** (F8): writing corrections back.
+- **Private repositories** (built provisionally, awaiting ADR-0035, 2026-10-27): the Cloud
+  form checks the address with module A first. A private GitHub repository is imported
+  through the person's own GitHub connection (`external_connection_id`), with their
+  explicit consent to copying it for the project's members. The mirror keeps only A's
+  opaque binding ID (`credential_binding` in `dmw-host.json`); each fetch takes a lease
+  from A through the `UpstreamCredentials` port, and the remote never holds a credential.
+  The operation's shape is unchanged: all or none.
 
 ## Provided interface
 
@@ -1059,7 +1064,8 @@ provisionally, awaiting acceptance. Code: `server/src/dmw/content/git_host/`, ro
   host moves `refs/heads/<branch>` fast-forward only, as the service, one event with
   origin `mirror` per branch that moved. An upstream that rewrote history is refused and
   nothing moves. Public `https://` only; local paths only with `allow_local_mirrors`
-  (tests). Not built: a size cap on a mirror fetch (libgit2 has none), credentials.
+  (tests). Private repositories: see D-18 and ADR-0035. Not built: a size cap on a mirror
+  fetch (libgit2 has none).
 - **Configuration** `[content.hosting]`: `git_executable`, `maximum_push_bytes` (100 MiB),
   `maximum_command_bytes`, `request_timeout_seconds`, `allow_local_mirrors`,
   `mirror_check_interval_seconds`, `token_lifetime_hours` (168).

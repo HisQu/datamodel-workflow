@@ -73,6 +73,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
+    from dmw.content.git_host.ports import UpstreamCredentials
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
@@ -166,12 +167,14 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
     iri_base: str,
     project_curators: ProjectCurators,
     events: EventBus | None = None,
+    upstream_credentials: UpstreamCredentials | None = None,
 ) -> ContentModule:
     """The module over pygit2 repositories, MongoDB records and the configured search,
     checking change sets with `check_engine` (module D's) and definitions against
     `step_catalogue` (module C's), both injected so B imports neither. `iri_base` is
     `data.identifiers.iri_base`, the base of the IRIs the process graph writes, and
-    `project_curators` (module A's) the curators it names. Does no I/O."""
+    `project_curators` (module A's) the curators it names; `upstream_credentials` (A's
+    external connections) lets mirrors fetch private repositories. Does no I/O."""
     logs = RefEventLogs(durable=settings.synchronise_writes_to_disk)
     provider = Pygit2VersionStoreProvider(
         root_directory=settings.repositories_root_directory,
@@ -192,6 +195,7 @@ def build_content_module(  # noqa: PLR0913 - the ports are injected by keyword
         project_curators=project_curators,
         now=_utc_now,
         events=events,
+        upstream_credentials=upstream_credentials,
     )
 
 
@@ -239,6 +243,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     now: Callable[[], datetime],
     ref_event_logs: RefEventLogs | None = None,
     events: EventBus | None = None,
+    upstream_credentials: UpstreamCredentials | None = None,
 ) -> ContentModule:
     """The module over any adapters, for tests and other compositions. `ref_event_logs`
     are the ones the provider's stores write to; without them the host rebuilds events
@@ -342,6 +347,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         main_branch_name=settings.main_branch_name,
         now=now,
         allow_local_mirrors=settings.hosting.allow_local_mirrors,
+        upstream_credentials=upstream_credentials,
     )
     corpora = CorpusService(context)
     seed_sources = SeedSourceService(context, corpora, corpus_change_sets, project_content, hosting)

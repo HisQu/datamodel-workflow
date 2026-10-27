@@ -15,6 +15,8 @@ from urllib.parse import urlsplit, urlunsplit
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from pydantic import SecretStr
+
     from dmw.content.versioning.ports import ReferenceName
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -127,14 +129,17 @@ class MirrorStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class MirrorIn:
-    """A pull mirror (SC-23): fetch `refs` of a public HTTPS `remote` into the repository.
+    """A pull mirror (SC-23): fetch `branches` of an HTTPS `remote` into the repository.
 
-    `refs` maps a remote branch name to the branch it updates here. No credentials in
-    MVP 3. `interval_seconds` `None`: only when asked (the webhook path)."""
+    `interval_seconds` `None`: only when asked (the webhook path). A public remote needs no
+    credentials. A private one names `credential_binding`, module A's opaque binding of
+    this repository to the source (ADR-0035); A gives a credential for each fetch, and the
+    remote itself never holds one."""
 
     remote: str
     branches: tuple[str, ...]
     interval_seconds: int | None
+    credential_binding: str | None = None
 
     @property
     def has_credentials(self) -> bool:
@@ -151,6 +156,19 @@ class MirrorIn:
         host = parts.hostname or ""
         netloc = host if parts.port is None else f"{host}:{parts.port}"
         return urlunsplit(parts._replace(netloc=netloc))
+
+
+@dataclass(frozen=True, slots=True)
+class UpstreamLease:
+    """A credential for one fetch of `remote`, from module A (ADR-0035 D5, D6). libgit2's
+    credentials callback offers it for `remote` alone; it never enters a URL, a file, a
+    log line or a message, and `password` prints as `**********`."""
+
+    remote: str
+    username: str
+    password: SecretStr
+    grant: object
+    """A's own record of what the lease was granted under; B only hands it back."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,0 +1,94 @@
+"""HTTP to a provider: urllib in a worker thread, as DMW's other outward adapters do.
+
+Redirects are not followed, so a request's `Authorization` header never reaches another
+host. Bodies and headers never reach a log line or an error; an error names the provider.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, final, override
+
+from pydantic import BaseModel, ValidationError
+
+from dmw.kernel.errors import DmwError, ErrorCode
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from email.message import Message
+
+_MAXIMUM_RESPONSE_BYTES: Final = 1024 * 1024
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    @override
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: object,
+        code: int,
+        msg: str,
+        headers: Message,
+        newurl: str,
+    ) -> None:
+        return None
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderResponse:
+    status: int
+    body: bytes
+
+    def parsed[ModelT: BaseModel](self, model: type[ModelT], *, provider: str) -> ModelT:
+        """The body as `model`, or `DEPENDENCY_UNAVAILABLE` (never echoing the body)."""
+        try:
+            return model.model_validate_json(self.body)
+        except ValidationError as error:
+            raise provider_unavailable(provider) from error
+
+
+def provider_unavailable(provider: str) -> DmwError:
+    return DmwError(
+        ErrorCode.DEPENDENCY_UNAVAILABLE,
+        f"{provider} did not answer as expected; try again later.",
+        details={"provider": provider},
+    )
+
+
+@final
+class ProviderHttp:
+    __slots__ = ("_opener", "_provider", "_timeout_seconds")
+
+    def __init__(self, *, provider: str, timeout_seconds: int) -> None:
+        self._provider = provider
+        self._timeout_seconds = timeout_seconds
+        self._opener = urllib.request.build_opener(_NoRedirects())
+
+    async def send(
+        self,
+        method: str,
+        url: str,
+        *,
+        headers: Mapping[str, str],
+        body: bytes | None = None,
+    ) -> ProviderResponse:
+        """Any HTTP status comes back as a response; only no answer at all raises."""
+        return await asyncio.to_thread(self._send, method, url, headers, body)
+
+    def _send(
+        self, method: str, url: str, headers: Mapping[str, str], body: bytes | None
+    ) -> ProviderResponse:
+        request = urllib.request.Request(  # noqa: S310 - configured https:// (loopback http in tests)
+            url, data=body, method=method, headers=dict(headers)
+        )
+        try:
+            with self._opener.open(request, timeout=self._timeout_seconds) as response:
+                return ProviderResponse(response.status, response.read(_MAXIMUM_RESPONSE_BYTES))
+        except urllib.error.HTTPError as error:
+            with error:
+                return ProviderResponse(error.code, error.read(_MAXIMUM_RESPONSE_BYTES))
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            raise provider_unavailable(self._provider) from error

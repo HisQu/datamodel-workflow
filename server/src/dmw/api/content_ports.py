@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts import DisplayName, EmailAddress
+from dmw.accounts import DisplayName, EmailAddress, RepositoryBindingId, RepositoryLease
+from dmw.content.public.git_host import UpstreamLease
 from dmw.content.public.project import ProjectItemKind
 from dmw.content.public.reviews import HistoricalActor
 from dmw.content.public.services import HistoricalAccount
@@ -88,3 +89,31 @@ def _account(user: User | None) -> HistoricalAccount | None:
     return HistoricalAccount(
         account_id=user.id, unverified_placeholder=user.invited and not user.email_verified
     )
+
+
+@final
+class AccountsUpstreamCredentials:
+    """`UpstreamCredentials` over accounts' external connections (ADR-0035 D5): module A
+    decides and mints each lease; B only hands the lease to libgit2 and back."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def lease(self, *, project_id: ProjectId, binding: str, remote: str) -> UpstreamLease:
+        granted = await self._accounts.external_connections.leases.lease(
+            RepositoryBindingId.parse(binding), project_id=project_id, remote=remote
+        )
+        return UpstreamLease(
+            remote=granted.remote,
+            username=granted.access.username,
+            password=granted.access.password,
+            grant=granted,
+        )
+
+    async def still_granted(self, lease: UpstreamLease) -> bool:
+        grant = lease.grant
+        return isinstance(grant, RepositoryLease) and (
+            await self._accounts.external_connections.leases.still_granted(grant)
+        )

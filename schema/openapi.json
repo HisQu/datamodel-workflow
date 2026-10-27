@@ -1028,6 +1028,19 @@
           {"$ref": "#/components/schemas/SystemAuthor"}
         ]
       },
+      "AuthorizationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "authorization_url": {
+            "description": "Send the browser here.",
+            "title": "Authorization Url",
+            "type": "string"
+          }
+        },
+        "required": ["authorization_url"],
+        "title": "AuthorizationBody",
+        "type": "object"
+      },
       "AvailableKind": {
         "additionalProperties": false,
         "description": "A kind at hand: what a Thread starts from, or a value an earlier step gave.",
@@ -2819,6 +2832,14 @@
             "type": "string"
           },
           "corpus_id": {"title": "Corpus Id", "type": "string"},
+          "external_connection_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Your connection (ADR-0035) to fetch a private repository with. You consent to copying it for the project's members; null for a public repository.",
+            "title": "External Connection Id"
+          },
           "interval_seconds": {
             "anyOf": [
               {"minimum": 1, "type": "integer"},
@@ -2829,7 +2850,7 @@
           },
           "policy": {"$ref": "#/components/schemas/UpdatePolicy", "default": "automatic"},
           "remote": {
-            "description": "A public https:// address.",
+            "description": "An https:// address; a private one needs `external_connection_id`.",
             "maxLength": 2000,
             "minLength": 1,
             "title": "Remote",
@@ -3093,6 +3114,25 @@
         "title": "CompetencyQuestionsSelector",
         "type": "object"
       },
+      "CompletedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "return_to": {"title": "Return To", "type": "string"}
+        },
+        "required": ["return_to"],
+        "title": "CompletedBody",
+        "type": "object"
+      },
+      "CompletionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {"maxLength": 500, "minLength": 1, "title": "Code", "type": "string"},
+          "state": {"maxLength": 200, "minLength": 1, "title": "State", "type": "string"}
+        },
+        "required": ["state", "code"],
+        "title": "CompletionBody",
+        "type": "object"
+      },
       "ConflictCheckBody": {
         "additionalProperties": false,
         "properties": {
@@ -3208,6 +3248,21 @@
         "enum": ["conflict", "check", "info"],
         "title": "ConflictLevel",
         "type": "string"
+      },
+      "ConnectBody": {
+        "additionalProperties": false,
+        "properties": {
+          "return_to": {
+            "description": "The web app path to come back to once the provider has answered.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Return To",
+            "type": "string"
+          }
+        },
+        "required": ["return_to"],
+        "title": "ConnectBody",
+        "type": "object"
       },
       "ConnectionBody": {
         "additionalProperties": false,
@@ -4768,6 +4823,18 @@
         "title": "DisabledReasonBody",
         "type": "object"
       },
+      "DisconnectedBody": {
+        "additionalProperties": false,
+        "properties": {
+          "remote_revocation": {
+            "$ref": "#/components/schemas/RemoteRevocation",
+            "description": "Stopped here in any case; whether the provider also withdrew it."
+          }
+        },
+        "required": ["remote_revocation"],
+        "title": "DisconnectedBody",
+        "type": "object"
+      },
       "DiscussionBody": {
         "additionalProperties": false,
         "properties": {
@@ -5297,6 +5364,34 @@
       },
       "ExportTargetKind": {
         "enum": ["graph_store", "directory"],
+        "type": "string"
+      },
+      "ExternalConnectionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "account_login": {
+            "description": "The provider's name for the connected account.",
+            "title": "Account Login",
+            "type": "string"
+          },
+          "connected_at": {"format": "date-time", "title": "Connected At", "type": "string"},
+          "id": {"title": "Id", "type": "string"},
+          "remote_revocation": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RemoteRevocation"},
+              {"type": "null"}
+            ],
+            "description": "What the provider answered to the last disconnect; null before one."
+          },
+          "state": {"$ref": "#/components/schemas/ExternalConnectionState"}
+        },
+        "required": ["id", "account_login", "state", "connected_at", "remote_revocation"],
+        "title": "ExternalConnectionBody",
+        "type": "object"
+      },
+      "ExternalConnectionState": {
+        "enum": ["active", "needs_reconnect", "revoked"],
+        "title": "ExternalConnectionState",
         "type": "string"
       },
       "ExtractionBody": {
@@ -6686,6 +6781,11 @@
           "name": {"title": "Name", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
           "repository_id": {"title": "Repository Id", "type": "string"},
+          "upstream_private": {
+            "description": "Fetched through a person's external connection (ADR-0035).",
+            "title": "Upstream Private",
+            "type": "boolean"
+          },
           "upstream_remote": {
             "anyOf": [
               {"type": "string"},
@@ -6703,7 +6803,8 @@
           "created_at",
           "archived_at",
           "clone_path",
-          "upstream_remote"
+          "upstream_remote",
+          "upstream_private"
         ],
         "title": "HostedSourceBody",
         "type": "object"
@@ -9330,7 +9431,7 @@
             "title": "Interval Seconds"
           },
           "remote": {
-            "description": "A public https:// address.",
+            "description": "An https:// address. A private one keeps the connection it was imported with while the address stays the same.",
             "maxLength": 2000,
             "minLength": 1,
             "title": "Remote",
@@ -11323,6 +11424,12 @@
         "title": "ProviderContact",
         "type": "string"
       },
+      "ProviderOff": {
+        "description": "Why a provider's connections are off; shown to people as a sentence of the web app.",
+        "enum": ["not_configured", "secret_unreadable", "vault_off"],
+        "title": "ProviderOff",
+        "type": "string"
+      },
       "ProviderRouteState": {
         "description": "What GTA last saw of a route's key and account (`routes.status`, ADR-0020).",
         "enum": ["ok", "invalid_key", "insufficient_credits", "rate_limited", "unavailable"],
@@ -11349,6 +11456,37 @@
         },
         "required": ["state", "observed_at", "retry_after_seconds"],
         "title": "ProviderRouteStatus",
+        "type": "object"
+      },
+      "ProviderStatusBody": {
+        "additionalProperties": false,
+        "properties": {
+          "connection": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ExternalConnectionBody"},
+              {"type": "null"}
+            ]
+          },
+          "display_name": {"title": "Display Name", "type": "string"},
+          "installation_url": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Where to install DMW's App on repositories; null if not needed or unknown.",
+            "title": "Installation Url"
+          },
+          "off": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ProviderOff"},
+              {"type": "null"}
+            ],
+            "description": "Why connecting is not possible; null if it is."
+          },
+          "provider": {"title": "Provider", "type": "string"}
+        },
+        "required": ["provider", "display_name", "off", "connection", "installation_url"],
+        "title": "ProviderStatusBody",
         "type": "object"
       },
       "Publication": {
@@ -12027,6 +12165,12 @@
         "title": "ReleaseRequestBody",
         "type": "object"
       },
+      "RemoteRevocation": {
+        "description": "What the provider said to a revocation; recorded apart from the local stop (D8).",
+        "enum": ["revoked", "failed", "unsupported"],
+        "title": "RemoteRevocation",
+        "type": "string"
+      },
       "RemoveItemBody": {
         "additionalProperties": false,
         "properties": {
@@ -12122,6 +12266,59 @@
           "clone_path"
         ],
         "title": "RepositoryBody",
+        "type": "object"
+      },
+      "RepositoryCheckBody": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The connection to import with, when the outcome is `ready`.",
+            "title": "Connection Id"
+          },
+          "installation_url": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Installation Url"
+          },
+          "outcome": {"$ref": "#/components/schemas/RepositoryCheckOutcome"},
+          "provider": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Provider"
+          },
+          "repository": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "`owner/name` on the provider.",
+            "title": "Repository"
+          }
+        },
+        "required": ["outcome", "provider", "connection_id", "repository", "installation_url"],
+        "title": "RepositoryCheckBody",
+        "type": "object"
+      },
+      "RepositoryCheckOutcome": {
+        "enum": ["public", "ready", "connect", "reconnect", "not_visible", "not_configured"],
+        "title": "RepositoryCheckOutcome",
+        "type": "string"
+      },
+      "RepositoryCheckRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "remote": {"maxLength": 2000, "minLength": 1, "title": "Remote", "type": "string"}
+        },
+        "required": ["remote"],
+        "title": "RepositoryCheckRequestBody",
         "type": "object"
       },
       "RepositoryCreationBody": {
@@ -20159,6 +20356,310 @@
         },
         "summary": "Set your picture: PNG, JPEG or WebP, at most 2 MB",
         "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/users/me/external-connections": {
+      "get": {
+        "operationId": "list_external_connections_api_accounts_users_me_external_connections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/ProviderStatusBody"},
+                  "title": "Response List External Connections Api Accounts Users Me External Connections Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Your connections to outside services",
+        "tags": ["external connections"]
+      }
+    },
+    "/api/accounts/users/me/external-connections/repository-checks": {
+      "post": {
+        "operationId": "check_repository_api_accounts_users_me_external_connections_repository_checks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RepositoryCheckRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/RepositoryCheckBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What a Cloud import of this repository needs from you",
+        "tags": ["external connections"]
+      }
+    },
+    "/api/accounts/users/me/external-connections/{connection_id}": {
+      "delete": {
+        "operationId": "disconnect_api_accounts_users_me_external_connections__connection_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {"title": "Connection Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DisconnectedBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Disconnect: stop here at once, then withdraw it at the provider",
+        "tags": ["external connections"]
+      }
+    },
+    "/api/accounts/users/me/external-connections/{provider}/authorization": {
+      "post": {
+        "operationId": "begin_connect_api_accounts_users_me_external_connections__provider__authorization_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {"title": "Provider", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ConnectBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AuthorizationBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Start connecting: where to send the browser",
+        "tags": ["external connections"]
+      }
+    },
+    "/api/accounts/users/me/external-connections/{provider}/completion": {
+      "post": {
+        "operationId": "complete_connect_api_accounts_users_me_external_connections__provider__completion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {"title": "Provider", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/CompletionBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/CompletedBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Finish connecting with what the provider sent back",
+        "tags": ["external connections"]
       }
     },
     "/api/accounts/users/me/preferences": {

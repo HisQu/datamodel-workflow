@@ -3,7 +3,8 @@ awaiting acceptance of ADR-0022's Q-124 (a): whoever connects hosts the update T
 
 - `POST /projects/{id}/source-imports`: Cloud. The hosted source, its mirror and its
   connection to the corpus, created together; needs `manage_curators`, as each of the three
-  did on its own.
+  did on its own. A private repository names the caller's external connection; module A
+  binds the repository to the project first (ADR-0035, provisional).
 - `GET /corpora/{id}/source-imports`: the corpus's upload source and the import Workflow
   its connection pins, which every later upload runs; null before the first upload. The
   import dialog shows it (F16); needs `read_project`.
@@ -21,7 +22,7 @@ from typing import Annotated, Final, Self
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from dmw.accounts import Action
+from dmw.accounts import Action, ExternalConnectionId
 from dmw.api.request_body import bounded_import_body
 from dmw.api.routes.content.dependencies import (
     CONTENT_READ_RESPONSES,
@@ -47,7 +48,11 @@ class _Body(BaseModel):
 
 
 class CloudImportBody(_Body):
-    remote: str = Field(min_length=1, max_length=2000, description="A public https:// address.")
+    remote: str = Field(
+        min_length=1,
+        max_length=2000,
+        description="An https:// address; a private one needs `external_connection_id`.",
+    )
     corpus_id: str
     policy: UpdatePolicy = UpdatePolicy.AUTOMATIC
     branch: str = Field(default="main", min_length=1, max_length=100)
@@ -55,6 +60,11 @@ class CloudImportBody(_Body):
         default=None, ge=1, description="Null: fetched only when someone asks."
     )
     workflow: str = Field(description="The update Workflow's version, '<item id>@<blob id>'.")
+    external_connection_id: str | None = Field(
+        default=None,
+        description="Your connection (ADR-0035) to fetch a private repository with. You "
+        "consent to copying it for the project's members; null for a public repository.",
+    )
 
 
 class ImportedSourceBody(_Body):
@@ -90,18 +100,36 @@ async def import_from_cloud(
 ) -> ImportedSourceBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.MANAGE_CURATORS, project)
-    imported = await caller.content.source_imports.from_cloud(
-        project_id=project,
-        request=CloudImport(
+    external_connections = caller.accounts.external_connections.service
+    binding = (
+        None
+        if body.external_connection_id is None
+        else await external_connections.bind_repository(
+            caller.principal,
+            ExternalConnectionId.parse(body.external_connection_id),
+            project_id=project,
             remote=body.remote,
-            corpus_id=CollectionId.parse(body.corpus_id),
-            policy=body.policy,
-            branch=body.branch,
-            interval_seconds=body.interval_seconds,
-            workflow=body.workflow,
-        ),
-        actor=caller.principal.user_id,
+        )
     )
+    try:
+        imported = await caller.content.source_imports.from_cloud(
+            project_id=project,
+            request=CloudImport(
+                remote=body.remote,
+                corpus_id=CollectionId.parse(body.corpus_id),
+                policy=body.policy,
+                branch=body.branch,
+                interval_seconds=body.interval_seconds,
+                workflow=body.workflow,
+                credential_binding=None if binding is None else str(binding),
+            ),
+            actor=caller.principal.user_id,
+        )
+    except BaseException:
+        if binding is not None:
+            # All or none (D-18): no source, so no binding either.
+            await external_connections.release_binding(binding)
+        raise
     return ImportedSourceBody.of(imported)
 
 

@@ -18,16 +18,16 @@ from dmw.content.domain.collections import CollectionKind, CollectionRecord
 from dmw.content.git_host import intake
 from dmw.content.git_host.intake import HEADS
 from dmw.content.git_host.mirror import (
-    MIRROR_TRACKING_PREFIX,
     HostState,
     check_mirror_settings,
+    drop_tracking_refs,
     fetch_tracking_refs,
+    publish_tracked_branches,
     read_host_state,
     write_host_state,
 )
 from dmw.content.git_host.model import (
     MirrorFetchResult,
-    MirrorStatus,
     PushResult,
     PushVerdict,
     RefOrigin,
@@ -48,7 +48,14 @@ if TYPE_CHECKING:
     from datetime import datetime
     from pathlib import Path
 
-    from dmw.content.git_host.model import MirrorIn, Pusher, RefUpdated, TransferRecord
+    from dmw.content.git_host.model import (
+        MirrorIn,
+        Pusher,
+        RefUpdated,
+        TransferRecord,
+        UpstreamLease,
+    )
+    from dmw.content.git_host.ports import UpstreamCredentials
     from dmw.content.git_host.ref_events import RefEventLogs
     from dmw.content.git_host.uploads import UploadedFile
     from dmw.content.persistence.ports import ContentRecords
@@ -79,6 +86,7 @@ class GitRepositoryHost:
         "_records",
         "_root_directory",
         "_transfers",
+        "_upstream_credentials",
     )
 
     def __init__(  # noqa: PLR0913 - every dependency is injected by keyword
@@ -91,6 +99,7 @@ class GitRepositoryHost:
         main_branch_name: str,
         now: Callable[[], datetime],
         allow_local_mirrors: bool = False,
+        upstream_credentials: UpstreamCredentials | None = None,
     ) -> None:
         self._provider = provider
         self._records = records
@@ -99,6 +108,7 @@ class GitRepositoryHost:
         self._main_branch_name = main_branch_name
         self._now = now
         self._allow_local_mirrors = allow_local_mirrors
+        self._upstream_credentials = upstream_credentials
         self._locks: dict[CollectionId, asyncio.Lock] = {}
         self._transfers: deque[TransferRecord] = deque(maxlen=_MAXIMUM_TRANSFER_RECORDS)
 
@@ -251,6 +261,8 @@ class GitRepositoryHost:
         return await asyncio.to_thread(read)
 
     async def configure_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
+        """A private upstream's binding stays while the remote stays the same: it was
+        consented to for that repository (ADR-0035 D3)."""
         record = await self.writable(repository_id)
         if record.kind is not CollectionKind.SOURCE:
             raise DmwError(
@@ -258,6 +270,14 @@ class GitRepositoryHost:
                 "Only a source follows an upstream.",
                 details={"field": "kind", "rule": "source_only"},
             )
+        current = await self.mirror_of(repository_id)
+        if (
+            mirror is not None
+            and mirror.credential_binding is None
+            and current is not None
+            and current.remote == mirror.remote
+        ):
+            mirror = replace(mirror, credential_binding=current.credential_binding)
         await self.write_mirror(repository_id, mirror)
 
     async def write_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
@@ -299,9 +319,52 @@ class GitRepositoryHost:
             )
 
     async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult:
-        await self.writable(repository_id)
+        """Fetch, then publish. A private upstream is fetched with a lease from module A,
+        which is asked again before anything fetched is published (ADR-0035 D5)."""
+        record = await self.writable(repository_id)
+        directory = self.directory_of(repository_id)
         async with self.write_lock(repository_id):
-            return await asyncio.to_thread(self._fetch_mirror, repository_id)
+            state = await asyncio.to_thread(read_host_state, directory)
+            mirror = state.mirror_in
+            if mirror is None:
+                raise DmwError(
+                    ErrorCode.INVALID_VALUE,
+                    "This repository follows no upstream.",
+                    details={"field": "mirror_in", "rule": "configured"},
+                )
+            lease = await self._lease(record.project_id, mirror)
+            await asyncio.to_thread(
+                fetch_tracking_refs, directory, mirror.remote, mirror.branches, lease
+            )
+            if lease is not None and not await self._granted(lease):
+                await asyncio.to_thread(drop_tracking_refs, directory, mirror.branches)
+                raise DmwError(
+                    ErrorCode.PERMISSION_DENIED,
+                    "The connection of this source was withdrawn during the fetch; "
+                    "nothing was published.",
+                    details={"rule": "revoked_during_fetch"},
+                )
+            return await asyncio.to_thread(self._publish_mirror, repository_id, state, mirror)
+
+    async def _lease(self, project_id: ProjectId, mirror: MirrorIn) -> UpstreamLease | None:
+        if mirror.credential_binding is None:
+            return None
+        if self._upstream_credentials is None:
+            raise DmwError(
+                ErrorCode.DEPENDENCY_UNAVAILABLE,
+                "This source follows a private repository, and external connections are not "
+                "configured on this server.",
+                details={"reason": "not_configured"},
+            )
+        return await self._upstream_credentials.lease(
+            project_id=project_id, binding=mirror.credential_binding, remote=mirror.remote
+        )
+
+    async def _granted(self, lease: UpstreamLease) -> bool:
+        return (
+            self._upstream_credentials is not None
+            and await self._upstream_credentials.still_granted(lease)
+        )
 
     async def events_after(
         self, repository_id: CollectionId, cursor: int, limit: int
@@ -377,45 +440,17 @@ class GitRepositoryHost:
                 store.update_references(moves)
         return PushResult(tuple(outcomes))
 
-    def _fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult:
-        directory = self.directory_of(repository_id)
-        state = read_host_state(directory)
-        if state.mirror_in is None:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "This repository follows no upstream.",
-                details={"field": "mirror_in", "rule": "configured"},
-            )
-        mirror = state.mirror_in
-        fetch_tracking_refs(directory, mirror.remote, mirror.branches)
-        store = self._provider.open(repository_id)
-        tracked = store.list_references(MIRROR_TRACKING_PREFIX)
-        moves: list[ReferenceUpdate] = []
-        moved: list[tuple[str, GitObjectId | None, GitObjectId]] = []
-        for branch in mirror.branches:
-            upstream = tracked.get(ReferenceName(f"{MIRROR_TRACKING_PREFIX}{branch}"))
-            if upstream is None:
-                continue
-            target = _branch_reference_or_invalid(branch)
-            current = store.read_reference(target)
-            if current == upstream:
-                continue
-            if current is not None and store.merge_base(current, upstream) != current:
-                raise DmwError(
-                    ErrorCode.CONTENT_VERSION_CONFLICT,
-                    f"The upstream branch '{branch}' no longer continues DMW's copy; "
-                    "nothing was changed.",
-                    details={"branch": branch},
-                )
-            moves.append(ReferenceUpdate(target, current, upstream))
-            moved.append((branch, current, upstream))
-        if moves:
-            with ref_event_context(RefEventContext(actor=None, origin=RefOrigin.MIRROR)):
-                store.update_references(moves)
-        write_host_state(directory, replace(state, last_fetched_at=self._now()))
-        return MirrorFetchResult(
-            MirrorStatus.FETCHED if moved else MirrorStatus.UNCHANGED, tuple(moved)
+    def _publish_mirror(
+        self, repository_id: CollectionId, state: HostState, mirror: MirrorIn
+    ) -> MirrorFetchResult:
+        result = publish_tracked_branches(
+            self._provider.open(repository_id),
+            {branch: _branch_reference_or_invalid(branch) for branch in mirror.branches},
         )
+        write_host_state(
+            self.directory_of(repository_id), replace(state, last_fetched_at=self._now())
+        )
+        return result
 
     def unstorable_references(
         self, repository_id: CollectionId, published: Mapping[ReferenceName, ReferenceName]

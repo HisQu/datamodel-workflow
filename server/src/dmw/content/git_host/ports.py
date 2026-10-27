@@ -25,9 +25,24 @@ if TYPE_CHECKING:
         PushResult,
         RefUpdated,
         RefUpdateRequest,
+        UpstreamLease,
     )
     from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.kernel.refs import GitObjectId
+
+
+class UpstreamCredentials(Protocol):
+    """Credentials for mirrors of private repositories, from module A's external
+    connections (ADR-0035 D5). B imports nothing of A; the composition root adapts it."""
+
+    async def lease(self, *, project_id: ProjectId, binding: str, remote: str) -> UpstreamLease:
+        """A credential for fetching `remote` into a source of `project_id` now, or
+        `PERMISSION_DENIED` (`rule` says why) / `DEPENDENCY_UNAVAILABLE`."""
+        ...
+
+    async def still_granted(self, lease: UpstreamLease) -> bool:
+        """Whether nothing revoked the lease since; asked before a fetch is published."""
+        ...
 
 
 class RepositoryHost(Protocol):
@@ -63,7 +78,8 @@ class RepositoryHost(Protocol):
         ...
 
     async def configure_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
-        """Set or clear the pull mirror of a `source` repository."""
+        """Set or clear the pull mirror of a `source` repository. A private upstream's
+        credential binding stays while the remote stays the same."""
         ...
 
     async def fetch_mirror(self, repository_id: CollectionId) -> MirrorFetchResult:
