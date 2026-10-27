@@ -82,6 +82,24 @@ class ChangeSetCuration(Protocol):
         ...
 
 
+class PersonStepAudience(Protocol):
+    """Module A's facts for who may answer a person step (F44: only their snoozes wake).
+    Module C applies its own rules around them: the Thread's writer rule, and a memory
+    review's own owner."""
+
+    async def may_comment(
+        self, project_id: ProjectId, people: Collection[UserId]
+    ) -> frozenset[UserId]:
+        """The active ones among `people` who may comment in the project."""
+        ...
+
+    async def curating(
+        self, project_id: ProjectId, people: Collection[UserId], items: Sequence[ItemLocation]
+    ) -> frozenset[UserId]:
+        """The active ones among `people` who curate one of `items` (a change set review's)."""
+        ...
+
+
 class LibraryPinPermission(Protocol):
     """Module A's admission of library pins (JD-2) for the acting user, as for a person:
     they read each library, and its list of pinning projects admits the project."""

@@ -6,6 +6,7 @@ import type { OntologyEntity } from "./types";
 import { entityDisplayName } from "./types";
 import type { OntologyRelation } from "./relationTree";
 import { chipClassName } from "../../../ui/styles/chipStyles";
+import AppButton from "../../../ui/buttons/AppButton";
 
 interface OntologyRelationTreeProps {
   rootEntities: OntologyEntity[];
@@ -109,9 +110,10 @@ export default function OntologyRelationTree({
       <li key={currentPathKey}>
         <div className="flex min-h-[32px] items-center gap-1" style={{ paddingLeft: `${depth * 22}px` }}>
           {hasChildren ? (
-            <button
-              type="button"
-              className="app-button app-button-ghost app-button-xs h-6 w-6 p-0"
+            <AppButton
+              variant="ghost"
+              size="xs"
+              className="h-6 w-6 p-0"
               onClick={() => { toggle(currentPathKey); }}
               aria-label={
                 isExpanded
@@ -124,7 +126,7 @@ export default function OntologyRelationTree({
               ) : (
                 <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
               )}
-            </button>
+            </AppButton>
           ) : (
             <span className="h-6 w-6 flex-shrink-0" />
           )}
@@ -167,9 +169,10 @@ export default function OntologyRelationTree({
       <li key={currentPathKey}>
         <div className="flex min-h-[32px] items-center gap-1" style={{ paddingLeft: `${depth * 22}px` }}>
           {hasChildren ? (
-            <button
-              type="button"
-              className="app-button app-button-ghost app-button-xs h-6 w-6 p-0"
+            <AppButton
+              variant="ghost"
+              size="xs"
+              className="h-6 w-6 p-0"
               onClick={() => { toggle(currentPathKey); }}
               aria-label={
                 isExpanded
@@ -182,7 +185,7 @@ export default function OntologyRelationTree({
               ) : (
                 <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
               )}
-            </button>
+            </AppButton>
           ) : (
             <span className="h-6 w-6 flex-shrink-0" />
           )}

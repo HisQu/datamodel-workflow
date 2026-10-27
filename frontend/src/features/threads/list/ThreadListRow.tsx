@@ -22,8 +22,24 @@ interface ThreadListRowProps {
   place: InboxPlace;
   /** ISO 8601, while snoozed: when it wakes. */
   snoozedUntil: string | null;
+  /** Pinned by the viewer. */
+  pinned: boolean;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
+  /** Dragging, as in T3 Code's sidebar; absent for a row that doesn't move (a working Thread). */
+  drag?: RowDrag;
 }
+
+export interface RowDrag {
+  readonly onStart: () => void;
+  readonly onEnd: () => void;
+  /** On a pin: a Thread dropped on this row goes before it (upper half) or after it (lower half). */
+  readonly onDropOnRow?: (before: boolean) => void;
+  /** On a pin: Alt+↑ / Alt+↓ moves it one place (keyboard reordering). */
+  readonly onMove?: (direction: "up" | "down") => void;
+}
+
+/** The drag's payload type: a Thread ID, which other pages ignore. */
+export const THREAD_DRAG_TYPE = "application/x-dmw-thread";
 
 /**
  * One Thread in the sidebar: the title has the row's full width and wraps to two lines;
@@ -31,19 +47,52 @@ interface ThreadListRowProps {
  * Settle and snooze show over the row's corner on hover or focus (F44, as in T3 Code); a
  * woken Thread carries "Woke" until it is opened.
  */
-export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, onPlace }: ThreadListRowProps) {
+export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, onPlace, drag }: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
   const facts = useThreadRowFacts(summary);
   const unread = facts.unread && !selected;
   const woke = place === "woke";
 
   return (
-    <li className="group relative">
+    <li
+      className="group relative"
+      draggable={drag !== undefined}
+      onDragStart={
+        drag === undefined
+          ? undefined
+          : (event) => {
+              event.dataTransfer.setData(THREAD_DRAG_TYPE, summary.threadId);
+              event.dataTransfer.effectAllowed = "move";
+              drag.onStart();
+            }
+      }
+      onDragEnd={drag?.onEnd}
+      onDragOver={drag?.onDropOnRow === undefined ? undefined : (event) => { event.preventDefault(); }}
+      onDrop={
+        drag?.onDropOnRow === undefined
+          ? undefined
+          : (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              const box = event.currentTarget.getBoundingClientRect();
+              drag.onDropOnRow?.(event.clientY < box.top + box.height / 2);
+            }
+      }
+      onKeyDown={
+        drag?.onMove === undefined
+          ? undefined
+          : (event) => {
+              if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+              event.preventDefault();
+              drag.onMove?.(event.key === "ArrowUp" ? "up" : "down");
+            }
+      }
+    >
       <Link
         to={appPaths.thread(summary.threadId)}
         className={classNames("app-nav-item block space-y-0.5 px-2 py-1.5 text-sm", selected && "app-nav-item-active")}
         aria-current={selected ? "page" : undefined}
-        onClick={woke ? () => { onPlace("wake"); } : undefined}
+        aria-keyshortcuts={drag?.onMove === undefined ? undefined : "Alt+ArrowUp Alt+ArrowDown"}
       >
         <span className="flex items-start gap-1.5">
           <span
@@ -75,7 +124,13 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
       </Link>
       {/* Above the rows below it. */}
       <span className="app-surface absolute right-1 top-1 z-10 flex items-center gap-0.5 rounded opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-        <ThreadRowActions title={summary.title} place={place} onPlace={onPlace} />
+        <ThreadRowActions
+          title={summary.title}
+          place={place}
+          pinned={pinned}
+          canSettleOrSnooze={summary.canSettleOrSnooze}
+          onPlace={onPlace}
+        />
       </span>
     </li>
   );

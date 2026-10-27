@@ -5,6 +5,7 @@ import type { ThreadEntry } from "../../../api/threads/liveMessages";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useThreadPreparation } from "../../threads/prepare";
 import { selectedPassages, type SelectedPassages } from "./selectionPassages";
+import AppButton from "../../../ui/buttons/AppButton";
 
 /** The action's width and the gap to the selection, to keep it inside the window. */
 const ACTION_WIDTH = 180;
@@ -47,9 +48,10 @@ export default function KeepAsMemory({ projectId, threadId, entries }: { project
 
   if (selection === null) return null;
   return (
-    <button
-      type="button"
-      className="app-button app-button-primary app-button-sm fixed z-40 inline-flex items-center gap-1.5 shadow-lg"
+    <AppButton
+      variant="primary"
+      size="sm"
+      className="fixed z-40 shadow-lg"
       style={{ left: Math.max(ACTION_GAP, Math.min(selection.end.x, window.innerWidth - ACTION_WIDTH - ACTION_GAP)), top: selection.end.y + ACTION_GAP }}
       // Pressing it must not clear the selection it quotes.
       onMouseDown={(event) => { event.preventDefault(); }}
@@ -57,6 +59,6 @@ export default function KeepAsMemory({ projectId, threadId, entries }: { project
     >
       <BookmarkIcon className="h-4 w-4" aria-hidden="true" />
       {t("memories.keepAction")}
-    </button>
+    </AppButton>
   );
 }

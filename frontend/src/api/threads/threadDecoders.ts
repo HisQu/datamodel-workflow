@@ -148,6 +148,14 @@ export interface ThreadSummary {
   /** The last finished turn failed, and no turn was requested since. */
   readonly lastTurnFailed: boolean;
   readonly workflowStepFailed: boolean;
+  /** ISO 8601: when the Thread was started or forked; the list's order counts it (F44, as T3 Code). */
+  readonly createdAt: string;
+  /** ISO 8601, or `null` before the first: the newest turn requested and finished, and the newest thing a person wrote. */
+  readonly latestTurnRequestedAt: string | null;
+  readonly latestTurnFinishedAt: string | null;
+  readonly latestPersonWrittenAt: string | null;
+  /** Neither working nor waiting for a person's input: module C accepts a settle or snooze (F44). */
+  readonly canSettleOrSnooze: boolean;
 }
 
 export interface EntriesPage {
@@ -251,6 +259,11 @@ export function threadSummaryOf(listing: ThreadListing): ThreadSummary {
     openHumanStepEntry: listing.open_human_step_entry,
     lastTurnFailed: listing.last_turn_failed,
     workflowStepFailed: listing.workflow_step_failed,
+    canSettleOrSnooze: listing.can_settle_or_snooze,
+    createdAt: listing.created_at,
+    latestTurnRequestedAt: listing.latest_turn_requested_at ?? null,
+    latestTurnFinishedAt: listing.latest_turn_finished_at ?? null,
+    latestPersonWrittenAt: listing.latest_person_written_at ?? null,
   };
 }
 

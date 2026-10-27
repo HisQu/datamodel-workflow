@@ -1681,6 +1681,17 @@ export const serverToBrowserSchema: object = {
       "additionalProperties": false,
       "description": "One Thread's line in its project's list: enough for its status and unread marker\nwithout reading the Thread (Q-61).",
       "properties": {
+        "can_settle_or_snooze": {
+          "description": "Neither working nor waiting for a person's input (F44): a person may settle or snooze it.\nModule C's own rule, so the web app offers what the server accepts.",
+          "title": "Can Settle Or Snooze",
+          "type": "boolean"
+        },
+        "created_at": {
+          "description": "When the Thread was started or forked; the Thread list's order counts it (F44).",
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
         "host": {"title": "Host", "type": "string"},
         "last_entry_at": {"format": "date-time", "title": "Last Entry At", "type": "string"},
         "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
@@ -1688,6 +1699,28 @@ export const serverToBrowserSchema: object = {
           "description": "The last finished turn failed, and no turn was requested since.",
           "title": "Last Turn Failed",
           "type": "boolean"
+        },
+        "latest_person_written_at": {
+          "anyOf": [
+            {"format": "date-time", "type": "string"},
+            {"type": "null"}
+          ],
+          "description": "A person's message or answer; with the turn times, the list's order (F44, T3 Code).",
+          "title": "Latest Person Written At"
+        },
+        "latest_turn_finished_at": {
+          "anyOf": [
+            {"format": "date-time", "type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Latest Turn Finished At"
+        },
+        "latest_turn_requested_at": {
+          "anyOf": [
+            {"format": "date-time", "type": "string"},
+            {"type": "null"}
+          ],
+          "title": "Latest Turn Requested At"
         },
         "open_human_step_entry": {
           "anyOf": [
@@ -1731,12 +1764,17 @@ export const serverToBrowserSchema: object = {
         "parent",
         "state",
         "host",
+        "created_at",
         "last_entry_number",
         "last_entry_at",
+        "latest_turn_requested_at",
+        "latest_turn_finished_at",
+        "latest_person_written_at",
         "open_turn",
         "open_human_step_entry",
         "last_turn_failed",
-        "workflow_step_failed"
+        "workflow_step_failed",
+        "can_settle_or_snooze"
       ],
       "title": "ThreadListing",
       "type": "object"

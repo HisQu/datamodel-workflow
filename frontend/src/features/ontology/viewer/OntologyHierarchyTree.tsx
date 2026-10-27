@@ -10,6 +10,7 @@ import {
 } from "./types";
 import { classNames } from "../../../ui/styles/classNames";
 import { readStoredStringSet, writeStoredStringSet } from "../../../shared/storage/storedStringSet";
+import AppButton from "../../../ui/buttons/AppButton";
 
 interface OntologyHierarchyTreeProps {
   entities: OntologyEntity[];
@@ -95,9 +96,10 @@ export default function OntologyHierarchyTree({
       <li key={entity.iri}>
         <div className="flex min-h-[32px] items-center gap-1" style={{ paddingLeft: `${depth * 16}px` }}>
           {hasChildren ? (
-            <button
-              type="button"
-              className="app-button app-button-ghost app-button-xs h-6 w-6 p-0"
+            <AppButton
+              variant="ghost"
+              size="xs"
+              className="h-6 w-6 p-0"
               onClick={() => { toggle(entity.iri); }}
               aria-label={
                 isExpanded
@@ -110,7 +112,7 @@ export default function OntologyHierarchyTree({
               ) : (
                 <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
               )}
-            </button>
+            </AppButton>
           ) : (
             <span className="h-6 w-6 flex-shrink-0" />
           )}

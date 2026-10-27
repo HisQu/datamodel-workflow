@@ -1,8 +1,8 @@
-"""`threads_placements`: the Threads a person settled or snoozed in their list (F44).
+"""`threads_placements`: the Threads a person settled, snoozed or pinned in their list (F44).
 
-One record per person and Thread while it is settled or snoozed; an active Thread has
-none, so un-settling and waking delete it. Writes set the whole placement, so the last
-of two writes wins, as it would on the screen.
+One record per person and Thread once they placed it; a Thread nobody placed has none. A
+record that ends active, unpinned and never returned is deleted again. Writes set the whole
+placement, so the last of two writes wins, as it would on the screen.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field
 
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
@@ -25,6 +26,8 @@ from dmw.threads.domain.placements import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
@@ -42,15 +45,21 @@ class StoredPlacement(StoredDocument):
     snoozed_at: datetime | None
     snoozed_until: datetime | None
     woke_at: datetime | None = None
+    pinned_at: datetime | None = None
+    pin_order_key: str | None = None
+    returned_at: datetime | None = None
 
     def placement(self) -> ThreadPlacement:
         return ThreadPlacement(
             thread_id=ThreadId(self.thread_id),
             state=self.state,
+            pinned_at=self.pinned_at,
+            pin_order_key=self.pin_order_key,
             settled_at=self.settled_at,
             snoozed_at=self.snoozed_at,
             snoozed_until=self.snoozed_until,
             woke_at=self.woke_at,
+            returned_at=self.returned_at,
         )
 
 
@@ -107,7 +116,7 @@ class PlacementRepository:
         self, user_id: UserId, project_id: ProjectId, placement: ThreadPlacement
     ) -> None:
         key: Document = {"user_id": user_id.value, "thread_id": placement.thread_id.value}
-        if placement.state is PlacementState.ACTIVE:
+        if placement == active_placement(placement.thread_id):
             await self._collection.delete_one(key)
             return
         fields = {
@@ -117,6 +126,9 @@ class PlacementRepository:
             "snoozed_at": placement.snoozed_at,
             "snoozed_until": placement.snoozed_until,
             "woke_at": placement.woke_at,
+            "pinned_at": placement.pinned_at,
+            "pin_order_key": placement.pin_order_key,
+            "returned_at": placement.returned_at,
         }
         if await self._collection.update_one(key, {"$set": fields}):
             return
@@ -130,20 +142,31 @@ class PlacementRepository:
             snoozed_at=placement.snoozed_at,
             snoozed_until=placement.snoozed_until,
             woke_at=placement.woke_at,
+            pinned_at=placement.pinned_at,
+            pin_order_key=placement.pin_order_key,
+            returned_at=placement.returned_at,
         )
         if await self._collection.insert_one(stored.to_document()) is InsertOutcome.DUPLICATE_KEY:
             # Written by another request in between: this one is the later write.
             await self._collection.update_one(key, {"$set": fields})
 
-    async def wake_snoozed(self, thread_id: ThreadId, at: datetime) -> list[UserId]:
-        """Every person's snooze of the Thread that began before `at` turns `woke`, each by a
-        conditional update, so a settle or wake written meanwhile stays. Who woke."""
-        woke = PLACEMENT_STATE_MACHINE.apply(PlacementState.SNOOZED, PlacementEvent.THREAD_ASKED)
-        snoozed: Document = {
-            "thread_id": thread_id.value,
-            "state": PlacementState.SNOOZED.value,
-            "snoozed_at": {"$lt": at},
-        }
+    async def snoozing(self, thread_id: ThreadId, before: datetime) -> list[UserId]:
+        """Who has the Thread snoozed since before `before`."""
+        found = await self._collection.find_many(
+            _snoozed_before(thread_id, before), sort=(), limit=None, fields=("user_id",)
+        )
+        return [UserId(_uuid(document["user_id"])) for document in found]
+
+    async def wake_snoozed(
+        self, thread_id: ThreadId, at: datetime, *, only: Collection[UserId] | None = None
+    ) -> list[UserId]:
+        """The snoozes of the Thread begun before `at`, everyone's or `only` these people's,
+        turn `woke`, each by a conditional update, so a settle or wake written meanwhile
+        stays. Who woke."""
+        woke = PLACEMENT_STATE_MACHINE.apply(PlacementState.SNOOZED, PlacementEvent.THREAD_WOKE)
+        snoozed = _snoozed_before(thread_id, at)
+        if only is not None:
+            snoozed["user_id"] = {"$in": [user_id.value for user_id in only]}
         found = await self._collection.find_many(snoozed, sort=(), limit=None, fields=("user_id",))
         woken: list[UserId] = []
         for document in found:
@@ -153,3 +176,17 @@ class PlacementRepository:
             if updated is not None:
                 woken.append(UserId(StoredPlacement.from_document(updated).user_id))
         return woken
+
+
+def _snoozed_before(thread_id: ThreadId, before: datetime) -> Document:
+    return {
+        "thread_id": thread_id.value,
+        "state": PlacementState.SNOOZED.value,
+        "snoozed_at": {"$lt": before},
+    }
+
+
+def _uuid(value: object) -> uuid.UUID:
+    if not isinstance(value, uuid.UUID):
+        raise DmwError(ErrorCode.INTERNAL_ERROR, "A stored placement names no user.")
+    return value

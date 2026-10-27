@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from dmw.kernel.ids import TurnId
+from dmw.threads.domain.placements import can_settle_or_snooze
 from dmw.threads.live.messages import ListedOpenTurn, ThreadListing
 
 if TYPE_CHECKING:
@@ -42,8 +43,12 @@ def thread_listing(
         parent=str(record.parent) if record.parent is not None else None,
         state=record.state,
         host=str(record.host),
+        created_at=record.created_at,
         last_entry_number=record.last_entry_number,
         last_entry_at=record.last_entry_at,
+        latest_turn_requested_at=record.latest_turn_requested_at,
+        latest_turn_finished_at=record.latest_turn_finished_at,
+        latest_person_written_at=record.latest_person_written_at,
         open_turn=(
             ListedOpenTurn(turn_id=str(open_turn), state=turn_states.get(open_turn))
             if open_turn is not None
@@ -52,4 +57,5 @@ def thread_listing(
         open_human_step_entry=record.open_human_step_entry,
         last_turn_failed=record.last_turn_failed,
         workflow_step_failed=record.workflow_step_failed,
+        can_settle_or_snooze=can_settle_or_snooze(record.activity()),
     )

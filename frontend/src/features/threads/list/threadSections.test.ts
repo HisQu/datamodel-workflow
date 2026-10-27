@@ -1,0 +1,113 @@
+import { expect, it } from "vitest";
+import type { ThreadPlacement } from "../../../api/threads/placementsApi";
+import type { ThreadSummary } from "../../../api/threads/threadDecoders";
+import { THREAD_SECTIONS, threadSections } from "./threadSections";
+
+const NOW = Date.parse("2026-10-27T12:00:00Z");
+
+const thread = (threadId: string, facts: Partial<ThreadSummary> = {}): ThreadSummary => ({
+  threadId,
+  projectId: "project",
+  title: `Fictional ${threadId}`,
+  parent: null,
+  state: "live",
+  host: "ada",
+  createdAt: "2026-10-01T09:00:00Z", latestTurnRequestedAt: null, latestTurnFinishedAt: null, latestPersonWrittenAt: null,
+  lastEntryNumber: 3,
+  lastEntryAt: "2026-10-01T09:00:00Z",
+  openTurn: null,
+  openHumanStepEntry: null,
+  lastTurnFailed: false,
+  workflowStepFailed: false,
+  canSettleOrSnooze: true,
+  subject: null,
+  ...facts,
+});
+const placement = (threadId: string, facts: Partial<ThreadPlacement>): ThreadPlacement => ({
+  threadId, state: "active", pinnedAt: null, pinOrderKey: null, settledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null, returnedAt: null, ...facts,
+});
+const sectionsOf = (threads: readonly ThreadSummary[], placements: readonly ThreadPlacement[]) => {
+  const sections = threadSections(threads, new Map(placements.map((one) => [one.threadId, one])), NOW);
+  return Object.fromEntries(THREAD_SECTIONS.map((section) => [section, sections[section].map((placed) => placed.summary.threadId)]));
+};
+
+// Spec: F44 with Johannes (27 Oct): T3 Code's sidebar — Pinned, Active, Working, Snoozed, Settled; snoozed and settled outrank a pin.
+it("puts each Thread in the first section that fits, as T3 Code does", () => {
+  expect(
+    sectionsOf(
+      [
+        thread("pinned"),
+        thread("pinned-snoozed"),
+        thread("idle"),
+        thread("working", { openTurn: { turnId: "t", state: "running" } }),
+        thread("pinned-working", { openTurn: { turnId: "u", state: "running" } }),
+        thread("snoozed"),
+        thread("settled"),
+        thread("woke"),
+      ],
+      [
+        placement("pinned", { pinnedAt: "2026-10-26T09:00:00Z" }),
+        placement("pinned-snoozed", { state: "snoozed", pinnedAt: "2026-10-26T09:00:00Z", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-28T09:00:00Z" }),
+        placement("pinned-working", { pinnedAt: "2026-10-26T09:00:00Z" }),
+        placement("snoozed", { state: "snoozed", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-27T18:00:00Z" }),
+        placement("settled", { state: "settled", settledAt: "2026-10-27T10:00:00Z" }),
+        placement("woke", { state: "woke", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-28T09:00:00Z", wokeAt: "2026-10-27T11:00:00Z" }),
+      ],
+    ),
+  ).toEqual({
+    pinned: ["pinned", "pinned-working"],
+    active: ["woke", "idle"],
+    working: ["working"],
+    snoozed: ["snoozed", "pinned-snoozed"],
+    settled: ["settled"],
+  });
+});
+
+// Spec: F44, T3 Code's orders: active by latest activity, a return or a wake counting; pins newest Thread first; snoozes soonest first; settled newest settle first.
+it("orders each section as T3 Code does", () => {
+  expect(
+    sectionsOf(
+      [
+        thread("old-but-returned"),
+        thread("busy-yesterday", { latestTurnRequestedAt: "2026-10-26T12:00:00Z" }),
+        thread("new", { createdAt: "2026-10-25T09:00:00Z", lastEntryAt: "2026-10-25T09:00:00Z" }),
+        thread("pin-old"),
+        thread("pin-new", { createdAt: "2026-10-20T09:00:00Z" }),
+        thread("wakes-late"),
+        thread("wakes-soon"),
+        thread("settled-first"),
+        thread("settled-last"),
+      ],
+      [
+        placement("old-but-returned", { returnedAt: "2026-10-27T11:00:00Z" }),
+        placement("pin-old", { pinnedAt: "2026-10-27T09:00:00Z" }),
+        placement("pin-new", { pinnedAt: "2026-10-20T09:00:00Z" }),
+        placement("wakes-late", { state: "snoozed", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-29T09:00:00Z" }),
+        placement("wakes-soon", { state: "snoozed", snoozedAt: "2026-10-27T10:00:00Z", snoozedUntil: "2026-10-27T18:00:00Z" }),
+        placement("settled-first", { state: "settled", settledAt: "2026-10-20T10:00:00Z" }),
+        placement("settled-last", { state: "settled", settledAt: "2026-10-27T10:00:00Z" }),
+      ],
+    ),
+  ).toEqual({
+    pinned: ["pin-new", "pin-old"],
+    active: ["old-but-returned", "busy-yesterday", "new"],
+    working: [],
+    snoozed: ["wakes-soon", "wakes-late"],
+    settled: ["settled-last", "settled-first"],
+  });
+});
+
+// Spec: F44 with Sol S3: T3 Code counts runs and returns for Active, and what a person wrote for Working; any other entry moves nothing.
+it("orders by turns and what people wrote, not by any newer entry", () => {
+  expect(
+    sectionsOf(
+      [
+        thread("a", { latestTurnRequestedAt: "2026-10-27T10:00:00Z", lastEntryAt: "2026-10-27T12:00:00Z" }),
+        thread("b", { latestTurnRequestedAt: "2026-10-27T11:00:00Z", lastEntryAt: "2026-10-27T11:00:00Z" }),
+        thread("w1", { openTurn: { turnId: "t1", state: "running" }, latestPersonWrittenAt: "2026-10-27T09:00:00Z", latestTurnRequestedAt: "2026-10-27T11:30:00Z" }),
+        thread("w2", { openTurn: { turnId: "t2", state: "running" }, latestPersonWrittenAt: "2026-10-27T10:00:00Z" }),
+      ],
+      [],
+    ),
+  ).toMatchObject({ active: ["b", "a"], working: ["w2", "w1"] });
+});

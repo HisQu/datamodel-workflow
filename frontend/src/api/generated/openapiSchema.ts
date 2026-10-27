@@ -10607,6 +10607,8 @@ export interface components {
         /** PlaceThreadBody */
         PlaceThreadBody: {
             event: components["schemas"]["PlacementEvent"];
+            /** Pin Order Key */
+            pin_order_key?: string | null;
             /** Snoozed Until */
             snoozed_until?: string | null;
         };
@@ -10644,7 +10646,7 @@ export interface components {
          * PlacementEvent
          * @enum {string}
          */
-        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "thread_asked";
+        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke";
         /**
          * PlacementState
          * @enum {string}
@@ -14083,6 +14085,18 @@ export interface components {
          *     without reading the Thread (Q-61).
          */
         ThreadListing: {
+            /**
+             * Can Settle Or Snooze
+             * @description Neither working nor waiting for a person's input (F44): a person may settle or snooze it.
+             *     Module C's own rule, so the web app offers what the server accepts.
+             */
+            can_settle_or_snooze: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the Thread was started or forked; the Thread list's order counts it (F44).
+             */
+            created_at: string;
             /** Host */
             host: string;
             /**
@@ -14097,6 +14111,15 @@ export interface components {
              * @description The last finished turn failed, and no turn was requested since.
              */
             last_turn_failed: boolean;
+            /**
+             * Latest Person Written At
+             * @description A person's message or answer; with the turn times, the list's order (F44, T3 Code).
+             */
+            latest_person_written_at: string | null;
+            /** Latest Turn Finished At */
+            latest_turn_finished_at: string | null;
+            /** Latest Turn Requested At */
+            latest_turn_requested_at: string | null;
             /** Open Human Step Entry */
             open_human_step_entry: number | null;
             open_turn: components["schemas"]["ListedOpenTurn"] | null;
@@ -14119,6 +14142,12 @@ export interface components {
         };
         /** ThreadPlacementBody */
         ThreadPlacementBody: {
+            /** Pin Order Key */
+            pin_order_key: string | null;
+            /** Pinned At */
+            pinned_at: string | null;
+            /** Returned At */
+            returned_at: string | null;
             /** Settled At */
             settled_at: string | null;
             /** Snoozed At */

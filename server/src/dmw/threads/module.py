@@ -89,6 +89,7 @@ if TYPE_CHECKING:
         LibraryPinPermission,
         MemoryPermissions,
         ParticipantDirectory,
+        PersonStepAudience,
         ReleasePermission,
         SessionTokens,
         ToolUploadTokens,
@@ -203,6 +204,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     memory_permissions: MemoryPermissions,
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
+    person_step_audience: PersonStepAudience | None = None,
     releases: KnowledgeReleases | None = None,
     release_permission: ReleasePermission | None = None,
     accepted_instance_data: AcceptedInstanceDataReads | None = None,
@@ -396,7 +398,10 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             ),
         ),
     )
-    placements = ThreadPlacements(context, events)
+    memory_answers = MemoryStepAnswers(memories.memories, storage)
+    placements = ThreadPlacements(
+        context, events, audience=person_step_audience, memory_answers=memory_answers
+    )
     # A placement write is announced on its own (ThreadPlacementChanged), so the order of
     # these two doesn't decide what a browser sees (Sol S5).
     events.subscribe(ThreadEntryAppended, placements.on_entry_appended)
@@ -413,7 +418,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         context,
         maximum_output_items=mcp.maximum_annotations_per_submission,
         reviews=change_set_reviews,
-        memory_answers=MemoryStepAnswers(memories.memories, storage),
+        memory_answers=memory_answers,
     )
     batches = build_batch_runs(
         connection,

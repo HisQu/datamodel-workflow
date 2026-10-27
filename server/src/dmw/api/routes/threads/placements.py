@@ -27,27 +27,38 @@ class PlaceThreadBody(_Body):
     event: PlacementEvent
     snoozed_until: AwareDatetime | None = None
     """For `snooze` only: when the Thread wakes."""
+    pin_order_key: str | None = None
+    """For `pin` only, when dragged into place: where it sorts among the pins."""
 
 
 class ThreadPlacementBody(_Body):
     thread_id: str
     state: PlacementState
+    pinned_at: datetime | None
+    """While pinned: the person's Pinned section holds it (unless snoozed)."""
+    pin_order_key: str | None
+    """While pinned and dragged into place: the Pinned section sorts by it."""
     settled_at: datetime | None
     snoozed_at: datetime | None
-    """When the snooze began: input asked for or a failure after it wakes the Thread early."""
+    """When the snooze began: a person's input asked for after it wakes the Thread early."""
     snoozed_until: datetime | None
     woke_at: datetime | None
-    """When the Thread asked for input or failed, while `woke`."""
+    """When the Thread woke the snooze (work started, or a person step asked for), while `woke`."""
+    returned_at: datetime | None
+    """When the person last brought it back to the active list; the active order counts it."""
 
     @classmethod
     def of(cls, placement: ThreadPlacement) -> Self:
         return cls(
             thread_id=str(placement.thread_id),
             state=placement.state,
+            pinned_at=placement.pinned_at,
+            pin_order_key=placement.pin_order_key,
             settled_at=placement.settled_at,
             snoozed_at=placement.snoozed_at,
             snoozed_until=placement.snoozed_until,
             woke_at=placement.woke_at,
+            returned_at=placement.returned_at,
         )
 
 
@@ -79,6 +90,10 @@ async def place_thread(
             details={"field": "event"},
         )
     placement = await caller.threads.placements.place(
-        caller.principal.user_id, thread, body.event, snoozed_until=body.snoozed_until
+        caller.principal.user_id,
+        thread,
+        body.event,
+        snoozed_until=body.snoozed_until,
+        pin_order_key=body.pin_order_key,
     )
     return ThreadPlacementBody.of(placement)
