@@ -1,6 +1,20 @@
 {
   "accountRole": "Account role",
   "accountRoles": {"administrator": "Administrator", "member": "Member"},
+  "avatar": {
+    "cancel": "Cancel",
+    "change": "Change picture",
+    "choose": "Choose a picture",
+    "cropArea": "The part of your picture that shows",
+    "cropHint": "Drag the picture, or use the arrow keys, to choose the part that shows.",
+    "hint": "Shown wherever your name is. Without one, your initials stand in.",
+    "loading": "Opening the picture…",
+    "remove": "Remove picture",
+    "save": "Save picture",
+    "title": "Picture",
+    "unreadable": "This file isn't a picture your browser can open.",
+    "zoom": "Zoom"
+  },
   "displayName": "Name",
   "email": "Email",
   "logout": "Sign out",

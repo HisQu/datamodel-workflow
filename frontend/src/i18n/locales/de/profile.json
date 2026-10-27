@@ -1,6 +1,20 @@
 {
   "accountRole": "Kontorolle",
   "accountRoles": {"administrator": "Administration", "member": "Mitglied"},
+  "avatar": {
+    "cancel": "Abbrechen",
+    "change": "Bild ändern",
+    "choose": "Bild auswählen",
+    "cropArea": "Der sichtbare Teil Ihres Bildes",
+    "cropHint": "Ziehen Sie das Bild oder nutzen Sie die Pfeiltasten, um den sichtbaren Teil zu wählen.",
+    "hint": "Erscheint überall, wo Ihr Name steht. Ohne Bild stehen dort Ihre Initialen.",
+    "loading": "Bild wird geöffnet …",
+    "remove": "Bild entfernen",
+    "save": "Bild speichern",
+    "title": "Bild",
+    "unreadable": "Diese Datei ist kein Bild, das Ihr Browser öffnen kann.",
+    "zoom": "Zoom"
+  },
   "displayName": "Name",
   "email": "E-Mail",
   "logout": "Abmelden",

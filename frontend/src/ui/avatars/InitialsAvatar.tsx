@@ -1,15 +1,9 @@
-import { classNames } from "../styles/classNames";
-import { initials } from "./initials";
+import PersonAvatar, { type PersonAvatarSize } from "./PersonAvatar";
 
 /**
- * A person's avatar: the initials of their name in a circle (F14). The generated wave
- * avatar and uploaded pictures wait for Johannes's decision on reusing Zebratlas's
- * generator; this is what they will fall back to.
+ * The initials only. Use `PersonAvatar` with the person's ID, so their picture shows; this
+ * stays only until P1's `shell/AccountMenu.tsx` switches to it, then it goes.
  */
-export default function InitialsAvatar({ name, size = "md", className }: { name: string; size?: "md" | "lg"; className?: string }) {
-  return (
-    <span aria-hidden="true" className={classNames("app-avatar", size === "lg" ? "app-avatar-lg" : "app-avatar-md", className)}>
-      {initials(name)}
-    </span>
-  );
+export default function InitialsAvatar({ name, size, className }: { name: string; size?: PersonAvatarSize; className?: string }) {
+  return <PersonAvatar userId={null} name={name} size={size} className={className} />;
 }

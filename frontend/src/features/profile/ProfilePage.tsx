@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { SignedInAccount } from "../../api/accountsApi";
 import { appPaths, PROFILE_PREFERENCES_ANCHOR } from "../../shared/routing/appPaths";
-import InitialsAvatar from "../../ui/avatars/InitialsAvatar";
+import PersonAvatar from "../../ui/avatars/PersonAvatar";
 import LanguageThemeControls from "../../ui/controls/LanguageThemeControls";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useSession } from "../../session/sessionContext";
@@ -15,6 +15,7 @@ import SidebarLayoutPreferences from "./preferences/SidebarLayoutPreferences";
 import ThreadViewPreferences from "./ThreadViewPreferences";
 import WorkflowViewPreferences from "./WorkflowViewPreferences";
 import Chip from "../../ui/feedback/Chip";
+import AvatarSettings from "./avatar/AvatarSettings";
 
 /**
  * `/profile`: the account, then Personal preferences (F14, option A, PM-8): language,
@@ -53,7 +54,7 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
     <>
       <div className="mb-5 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <InitialsAvatar name={account.displayName} size="lg" />
+          <PersonAvatar userId={account.userId} name={account.displayName} size="lg" />
           <h1 className="app-title text-xl font-semibold">{t("profile.title")}</h1>
         </div>
         <AppButton
@@ -79,6 +80,9 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
         <Link to={appPaths.profileConnectors()} className="app-link underline">{t("profile.pages.connectors")}</Link>
       </p>
       <dl className="app-divide-y">
+        <DefinitionListItem term={t("profile.avatar.title")}>
+          <AvatarSettings account={account} />
+        </DefinitionListItem>
         <DefinitionListItem term={t("profile.displayName")}>{account.displayName}</DefinitionListItem>
         <DefinitionListItem term={t("profile.email")}>{account.email}</DefinitionListItem>
         <DefinitionListItem term={t("profile.accountRole")}>
