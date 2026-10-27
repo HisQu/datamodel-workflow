@@ -757,3 +757,7 @@ On the companion's claim "Our own is right, as long as it stays small. No existi
 On "A Workflow is a plan. A Thread's run is an event, prov:Activity, with what was used, who did it and when. The file rightly has no run classes. When DMW exports what a Thread actually did, it uses PROV-O directly (prov:used, prov:wasGeneratedBy, prov:wasAssociatedWith) rather than inventing its own terms.":
 
 > Is that correct? Compare the two in nature more intensly, is a Thread not a multitude of activities, or does one activity split into multiple, a Thread is an instantiated plan in my mind, i don'T really get your saying here, is a workflow really the same as a plan? is that some subclass property here or how is the conenction you make
+
+On "A reusable definition versus its place in a workflow (P-Plan, CWL). A step definition is reused, and a "workflow step" places it at one position in one Workflow. We already separate them (Step versus StepUse); the labels just need to say so.":
+
+> And steps, do they count also Tool steps, or just human or agent steps, what is a step exactly in our case, is that not an activity?
