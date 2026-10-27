@@ -17,6 +17,9 @@ from dmw.content.conflicts.item_usage import connected_item_usages
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.ontology.model_graph import ModuleGraph, model_graph
 from dmw.content.ontology.reads import matching_terms, ontology_slice
+from dmw.content.ontology.schema_graph import schema_graph
+from dmw.content.ontology.slice.render import slice_text
+from dmw.content.ontology.slice.selection import select_ontology_slice, slice_index
 from dmw.content.ontology.term_cards import TermRelations, term_card_values, term_relations
 from dmw.content.ontology.term_details import term_details
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -33,7 +36,11 @@ if TYPE_CHECKING:
 
     from dmw.content.conflicts.item_usage import ItemUsage
     from dmw.content.ontology.model_graph import ModelGraph, OntologyTerm
-    from dmw.content.ontology.reads import SliceContent
+    from dmw.content.ontology.reads import SliceContent, SliceWalk
+    from dmw.content.ontology.schema_graph import SchemaGraph
+    from dmw.content.ontology.slice.model import SelectedSlice, SliceRequest
+    from dmw.content.ontology.slice.selection import SliceIndex
+    from dmw.content.ontology.slice.surfaces import SurfaceProperties
     from dmw.content.ontology.term_details import TermDetails
     from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.services.context import ContentContext
@@ -104,13 +111,33 @@ class OntologySlice:
     content: SliceContent
 
 
+@dataclass(frozen=True, slots=True)
+class EntrySlice:
+    """The ontology slice for one entry (D-19), with the version it was read at."""
+
+    content_version: CollectionVersionRef
+    modules_read: tuple[VersionRef, ...]
+    selected: SelectedSlice
+    text: str
+    """The slice as a prompt reads it (`render.slice_text`)."""
+
+
+@dataclass(slots=True)
+class _Derived:
+    """What the slice and the walks read, built once per cached model version."""
+
+    graph: SchemaGraph
+    indexes: dict[SurfaceProperties, SliceIndex]
+
+
 @final
 class OntologyService:
-    __slots__ = ("_cache", "_cache_lock", "_context")
+    __slots__ = ("_cache", "_cache_lock", "_context", "_derived")
 
     def __init__(self, context: ContentContext) -> None:
         self._context = context
         self._cache: OrderedDict[CollectionVersionRef, ModelGraph] = OrderedDict()
+        self._derived: dict[CollectionVersionRef, _Derived] = {}
         self._cache_lock = threading.Lock()
 
     async def search_terms(
@@ -164,7 +191,9 @@ class OntologyService:
         *,
         depth: int,
         modules: Sequence[ItemId] | None,
+        walk: SliceWalk | None = None,
     ) -> OntologySlice:
+        """The terms' triples, widened by `depth` steps of the walk (D-15)."""
         if not iris or not 0 <= depth <= MAXIMUM_SLICE_DEPTH:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
@@ -172,13 +201,59 @@ class OntologyService:
                 details={"field": "iris", "rule": "range"},
             )
         model = await self._model(content_version, modules)
-        content = await in_worker_thread(lambda: ontology_slice(model, iris, depth=depth))
+
+        def read() -> SliceContent:
+            graph = None if modules is not None else self._derived_of(content_version, model).graph
+            return ontology_slice(model, iris, depth=depth, graph=graph, walk=walk)
+
+        content = await in_worker_thread(read)
         return OntologySlice(
             content_version=content_version,
             modules_read=tuple(module.reference for module in model.modules),
             depth=depth,
             content=content,
         )
+
+    async def select_slice(
+        self,
+        content_version: CollectionVersionRef,
+        request: SliceRequest,
+        properties: SurfaceProperties,
+    ) -> EntrySlice:
+        """The ontology slice for one entry's evidence (D-19). The index is built on the
+        first call for a version and its trigger properties, then reused."""
+        model = await self._model(content_version, None)
+
+        def select() -> tuple[SelectedSlice, SliceIndex]:
+            derived = self._derived_of(content_version, model)
+            with self._cache_lock:
+                index = derived.indexes.get(properties)
+            if index is None:
+                index = slice_index(model, properties, derived.graph)
+                with self._cache_lock:
+                    derived.indexes[properties] = index
+            return select_ontology_slice(index, request), index
+
+        selected, index = await in_worker_thread(select)
+        return EntrySlice(
+            content_version=content_version,
+            modules_read=tuple(module.reference for module in model.modules),
+            selected=selected,
+            text=slice_text(selected, index.names, version=str(content_version)),
+        )
+
+    def _derived_of(self, content_version: CollectionVersionRef, model: ModelGraph) -> _Derived:
+        """Synchronous: call it in a worker."""
+        with self._cache_lock:
+            derived = self._derived.get(content_version)
+        if derived is None:
+            derived = _Derived(graph=schema_graph(model), indexes={})
+            with self._cache_lock:
+                derived = self._derived.setdefault(content_version, derived)
+                for stale in set(self._derived) - set(self._cache):
+                    if stale != content_version:
+                        del self._derived[stale]
+        return derived
 
     async def term_details(
         self, content_version: CollectionVersionRef, iri: str

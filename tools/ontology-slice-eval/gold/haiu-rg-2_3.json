@@ -1,0 +1,323 @@
+{
+  "format": "dmw-slice-gold/1",
+  "source": "haiu (HisQu AI Utilities, Martin Kuric, MIT), benchmarks/testpairs/Retrieval_TestPairs-RG_Gesamtontologie-2_3.xlsx at haiu commit 8252aa70; columns Klassen_BK and Properties_BK. Entry keys and expected ontology labels only: the entry text is read from that workbook at run time and never stored here.",
+  "workbook": "Retrieval_TestPairs-RG_Gesamtontologie-2_3.xlsx",
+  "migrations": {
+    "hat Diözensanzugehörigkeit": {
+      "to": "hat Diözesanzugehörigkeit",
+      "reason": "typo in the gold cell; haiu's matcher accepted it as a fuzzy hit (score 98.18)"
+    }
+  },
+  "contested": [
+    {
+      "entry": "RG 9/145",
+      "item": "Weihe Aufschub",
+      "note": "the ontology's trigger for 'extra temp.' is Weihe Beschleunigung; the 2_4-v1160 workbook changes the gold to it (Q-OS-4, open)"
+    },
+    {
+      "entry": "RG 1/1",
+      "item": "Entsendung",
+      "note": "the annotator's comment says no activity class fits better; approximate choice"
+    },
+    {
+      "entry": "RG 1/1",
+      "item": "hat Gegenstand",
+      "note": "the annotator's comment says it does not fit fully"
+    },
+    {
+      "entry": "RG 2/1",
+      "item": "(no event)",
+      "note": "the annotator asks for a class like 'Erwähnung'; the entry has no event"
+    }
+  ],
+  "entries": [
+    {
+      "entry": "RG 1/1",
+      "subentry": 1,
+      "classes": [
+        "Person",
+        "Vorname",
+        "Familienname",
+        "Päpstliche Littera",
+        "Markgraf von Mähren",
+        "Quellenbeleg",
+        "Fundstelle",
+        "Kuriale Überlieferungseinheit",
+        "Papst",
+        "Entsendung"
+      ],
+      "properties": [
+        "hat Vorname",
+        "hat Familienname",
+        "hat Fundstelle",
+        "hat kuriale Überlieferungseinheit",
+        "ist zentrales Ereignis in",
+        "hat Entsender",
+        "hat Entsandten",
+        "hat Gegenstand",
+        "hat Amt"
+      ]
+    },
+    {
+      "entry": "RG 2/1",
+      "subentry": 1,
+      "classes": [
+        "Person",
+        "Vorname",
+        "Familienname",
+        "Mönch",
+        "Kloster",
+        "Patrozinium",
+        "Benediktiner",
+        "Ort",
+        "Diözese",
+        "Ehrenkaplan",
+        "Quellenbeleg",
+        "Fundstelle",
+        "Kuriale Überlieferungseinheit",
+        "Orden"
+      ],
+      "properties": [
+        "hat Vorname",
+        "hat Familienname",
+        "hat Ordenszugehörigkeit",
+        "hat Fundstelle",
+        "hat Amt",
+        "hat Patrozinium",
+        "hat Ort",
+        "hat Datum",
+        "hat kuriale Überlieferungseinheit",
+        "hat Diözesanzugehörigkeit",
+        "ist zentrales Ereignis in",
+        "bezieht sich auf kirchliche Institution"
+      ]
+    },
+    {
+      "entry": "RG 3/1421",
+      "subentry": 1,
+      "classes": [
+        "Person",
+        "Vorname",
+        "Familienname",
+        "Karmeliter",
+        "Amtsernennung",
+        "Päpstlicher Kaplan",
+        "Quellenbeleg",
+        "Kuriale Überlieferungseinheit"
+      ],
+      "properties": [
+        "hat Vorname",
+        "hat Familienname",
+        "hat Ordenszugehörigkeit",
+        "ist zentrales Ereignis in",
+        "bezieht sich auf Amt",
+        "hat Fundstelle",
+        "hat Datum",
+        "hat kuriale Überlieferungseinheit"
+      ]
+    },
+    {
+      "entry": "RG 4/1",
+      "subentry": 1,
+      "classes": [
+        "Person",
+        "Vorname",
+        "Familienname",
+        "Laie",
+        "Ort",
+        "Diözese",
+        "Plenarablass",
+        "Quellenbeleg",
+        "Fundstelle",
+        "Kuriale Überlieferungseinheit"
+      ],
+      "properties": [
+        "hat Vorname",
+        "hat Familienname",
+        "hat Ehepartner",
+        "ist zentrales Ereignis in",
+        "hat Fundstelle",
+        "hat Datum",
+        "hat kuriale Überlieferungseinheit",
+        "hat kirchlichen Stand",
+        "hat Diözesanzugehörigkeit",
+        "hat Ablassempfänger"
+      ]
+    },
+    {
+      "entry": "RG 5/1",
+      "subentry": 1,
+      "classes": [
+        "Person",
+        "Annatenzahlung",
+        "Vollzahlung",
+        "Geldsumme",
+        "Währung",
+        "Pfründe",
+        "Stift",
+        "Patrozinium",
+        "Ort",
+        "Stadt",
+        "Diözese",
+        "Quellenbeleg",
+        "Fundstelle",
+        "Kuriale Überlieferungseinheit",
+        "Kanoniker"
+      ],
+      "properties": [
+        "hat Namensstatus",
+        "hat Pfründenstatus",
+        "bezieht sich auf Amt",
+        "ist zentrales Ereignis in",
+        "hat Fundstelle",
+        "hat Datum",
+        "hat kuriale Überlieferungseinheit",
+        "bezieht sich auf kirchliche Institution",
+        "hat Diözensanzugehörigkeit",
+        "hat Ort",
+        "hat Währung",
+        "hat Geldsumme",
+        "hat Zahlungsmodalität"
+      ]
+    },
+    {
+      "entry": "RG 6/20",
+      "subentry": 1,
+      "classes": [
+        "Person",
+        "Vorname",
+        "Familienname",
+        "motu proprio",
+        "Expektanz",
+        "Pfründe",
+        "Ort",
+        "Königreich",
+        "Quellenbeleg",
+        "Fundstelle",
+        "Kuriale Überlieferungseinheit"
+      ],
+      "properties": [
+        "hat Vorname",
+        "hat Familienname",
+        "ist zentrales Ereignis in",
+        "hat Fundstelle",
+        "hat Datum",
+        "hat kuriale Überlieferungseinheit",
+        "bezieht sich auf Pfründe",
+        "hat Pfründenanwärter"
+      ]
+    },
+    {
+      "entry": "RG 7/1077",
+      "subentry": 1,
+      "classes": [
+        "Person",
+        "Vorname",
+        "Familienname",
+        "Papstfamiliar",
+        "Schutzbrief",
+        "Fundstelle",
+        "Quellenbeleg",
+        "Päpstliche Kurie",
+        "Kuriale Überlieferungseinheit"
+      ],
+      "properties": [
+        "hat Vorname",
+        "hat Familienname",
+        "hat Fundstelle",
+        "hat Datum",
+        "hat kuriale Überlieferungseinheit",
+        "hat Funktion",
+        "ist zentrales Ereignis in"
+      ]
+    },
+    {
+      "entry": "RG 8/172",
+      "subentry": 1,
+      "classes": [
+        "Person",
+        "Vorname",
+        "Familienname",
+        "(Korrektur-) Lesung einer Bulle",
+        "Quellenbeleg",
+        "Fundstelle",
+        "Kuriale Überlieferungseinheit"
+      ],
+      "properties": [
+        "hat Vorname",
+        "hat Familienname",
+        "hat Fundstelle",
+        "hat Datum",
+        "hat kuriale Überlieferungseinheit",
+        "ist zentrales Ereignis in",
+        "hat Bullenverleser"
+      ]
+    },
+    {
+      "entry": "RG 9/145",
+      "subentry": 1,
+      "classes": [
+        "Person",
+        "Vorname",
+        "Familienname",
+        "Kleriker",
+        "Frühmesser",
+        "Kapelle",
+        "Patrozinium",
+        "Ort",
+        "Diözese",
+        "Weihe Aufschub",
+        "sola signatura",
+        "Quellenbeleg",
+        "Fundstelle",
+        "Kuriale Überlieferungseinheit"
+      ],
+      "properties": [
+        "hat Vorname",
+        "hat Familienname",
+        "hat Fundstelle",
+        "hat Datum",
+        "hat kuriale Überlieferungseinheit",
+        "ist zentrales Ereignis in",
+        "hat kirchlichen Stand",
+        "hat Amt",
+        "hat Patrozinium",
+        "hat Ort",
+        "hat Diözesanzugehörigkeit",
+        "bezieht sich auf kirchliche Institution",
+        "hat Beteiligten"
+      ]
+    },
+    {
+      "entry": "RG 9/5650",
+      "subentry": 1,
+      "classes": [
+        "Person",
+        "Vorname",
+        "Familienname",
+        "Kleriker",
+        "Dekan",
+        "Dekanat",
+        "Ort",
+        "Diözese",
+        "Residenzpflicht",
+        "Quellenbeleg",
+        "Fundstelle",
+        "Kuriale Überlieferungseinheit"
+      ],
+      "properties": [
+        "hat Vorname",
+        "hat Familienname",
+        "hat Fundstelle",
+        "hat Datum",
+        "hat kuriale Überlieferungseinheit",
+        "ist zentrales Ereignis in",
+        "hat Amt",
+        "bezieht sich auf kirchliche Institution",
+        "hat Ort",
+        "hat Diözesanzugehörigkeit",
+        "hat Beteiligten"
+      ]
+    }
+  ]
+}

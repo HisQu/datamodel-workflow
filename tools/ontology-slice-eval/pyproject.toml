@@ -1,0 +1,69 @@
+# Settings for the ontology slice evaluator (see README.md). It runs in the server's
+# environment, because it drives the server's own slice code:
+#
+#   uv run --no-sync --project ../../server python -m dmw_slice_eval --help
+#   uv run --no-sync --project ../../server pytest
+#   uv run --no-sync --project ../../server ruff check
+#   uv run --no-sync --project ../../server mypy
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = [".", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "A", "ANN", "ARG", "B", "BLE", "C4", "DTZ", "E", "EM", "ERA", "F", "FBT", "FURB", "I",
+    "N", "PERF", "PIE", "PL", "PT", "PTH", "RET", "RSE", "RUF", "S", "SIM", "SLF", "TC", "TRY",
+    "UP", "W",
+]
+ignore = [
+    "PLR2004", # magic values in comparisons: tests compare against literal counts
+    "TRY003",  # long messages in exceptions: messages are written at the raise site
+    "PLR0913", # the harness passes what a measurement needs, by keyword where it matters
+    "PLR0917",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"] # assert is how pytest checks
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["dmw_slice_eval", "tests"]
+mypy_path = "../../server/typings:../../server"
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+disallow_any_explicit = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool", "explicit-override"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-ra", "-p", "no:cacheprovider"]
+filterwarnings = ["error"]
+
+# The evaluator measures the slice itself, so it reads the ontology and slice internals of
+# module B (an exception to the tools' public-surface rule, like the check A/B harness).
+[tool.importlinter]
+root_packages = ["dmw", "dmw_slice_eval", "tests"]
+exclude_type_checking_imports = false
+
+[[tool.importlinter.contracts]]
+id = "server-internals-private"
+name = "The tool imports only the server's public surfaces"
+type = "protected"
+protected_modules = [
+    "dmw.content.**",
+    "dmw.data.**",
+    "dmw.threads.**",
+    "dmw.accounts.**",
+    "dmw.api",
+    "dmw.entry_point",
+    "dmw.seeding",
+]
+allowed_importers = ["dmw"]
+ignore_imports = [
+    "dmw_slice_eval.** -> dmw.content.ontology.**",
+    "dmw_slice_eval.** -> dmw.content.rdf.**",
+    "dmw_slice_eval.** -> dmw.content.process.selectors",
+]

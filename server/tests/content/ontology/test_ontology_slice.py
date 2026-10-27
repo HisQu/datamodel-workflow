@@ -1,0 +1,96 @@
+"""The ontology slice for an entry (content D-19): what anchors it and what the boundary
+adds."""
+
+from __future__ import annotations
+
+from dmw.content.ontology.slice.model import (
+    AnnotationEvidence,
+    ExampleEvidence,
+    Signal,
+    SliceRequest,
+    SliceStatus,
+    SliceTerm,
+    Tier,
+)
+from dmw.content.ontology.slice.render import slice_text
+from dmw.content.ontology.slice.selection import select_ontology_slice, slice_index
+from dmw.content.ontology.slice.surfaces import SurfaceProperties, TextUnit
+from tests.content.ontology.register_fixture import EX, TRIGGER, WRITTEN, register_model
+
+PROPERTIES = SurfaceProperties(triggers=(TRIGGER,), expanded_triggers=(WRITTEN,))
+NO_BREAK_SPACE = chr(0xA0)
+ENTRY = f"Frater Iohannes monach.{NO_BREAK_SPACE}mon. s. Petri dioc. Nemo rem. plen. V 12 vel L"
+EXPANDED = "Frater Iohannes monachus monasterium s Petri diocesis Nemo remissio plena V 12 vel L"
+UNITS = (
+    TextUnit(text=ENTRY, segment="1", expanded=False),
+    TextUnit(text=EXPANDED, segment="1", expanded=True),
+)
+
+
+def _tiers(terms: tuple[SliceTerm, ...]) -> dict[str, Tier]:
+    return {e.term.iri: e.tier for e in terms}
+
+
+def test_triggers_anchor_terms_and_keep_original_spans() -> None:
+    selected = select_ontology_slice(slice_index(register_model(), PROPERTIES), SliceRequest(UNITS))
+    tiers = _tiers(selected.terms)
+    for name in ("Monk", "Monastery", "Diocese", "Indulgence", "VaticanRegister"):
+        assert tiers[f"{EX}{name}"] is Tier.ANCHOR, name
+    monk = next(e for e in selected.terms if e.term.iri == f"{EX}Monk")
+    lexical = next(r for r in monk.reasons if r.signal is Signal.LEXICAL and r.unit == 0)
+    assert lexical.start is not None
+    assert ENTRY[lexical.start : lexical.end] == "monach."
+    # A short form is case-sensitive: "V" anchors the register, "vel" names nothing.
+    assert not any("'v" in r.detail for e in selected.terms for r in e.reasons)
+    assert selected.status is SliceStatus.COMPLETE
+
+
+def test_boundary_adds_parents_types_bridges_and_own_properties() -> None:
+    index = slice_index(register_model(), PROPERTIES)
+    selected = select_ontology_slice(index, SliceRequest(UNITS))
+    tiers = _tiers(selected.terms)
+    for name in ("Cleric", "Person", "Agent", "Place", "Grant", "Register", "Source"):
+        assert tiers[f"{EX}{name}"] is Tier.STRUCTURE, name
+    for name in ("livesIn", "belongsTo", "hasDate", "hasSource", "hasRecipient"):
+        assert tiers[f"{EX}{name}"] is Tier.RELATION, name
+    text = slice_text(selected, index.names, version=None)
+    assert "## Anchors" in text
+    assert "ex:Monk" in text
+
+
+def test_annotation_quotes_specialise_inside_the_label_subtree_only() -> None:
+    request = SliceRequest(
+        units=(),
+        annotations=(
+            AnnotationEvidence(quote="abb.", label="Person", term=f"{EX}Person"),
+            AnnotationEvidence(quote="dioc.", label="Person", term=f"{EX}Person"),
+            AnnotationEvidence(quote="xyz", label="Unknown", term=None),
+        ),
+    )
+    selected = select_ontology_slice(slice_index(register_model(), PROPERTIES), request)
+    reasons = {e.term.iri: {r.signal for r in e.reasons} for e in selected.terms}
+    assert Signal.ANNOTATION_QUOTE in reasons[f"{EX}Abbot"]
+    assert Signal.ANNOTATION_QUOTE not in reasons.get(f"{EX}Diocese", set())
+    assert any("xyz" in item for item in selected.uncovered)
+
+
+def test_examples_anchor_what_half_of_them_use_and_are_recorded() -> None:
+    examples = (
+        ExampleEvidence("ex-a", frozenset({f"{EX}hasRecipient", f"{EX}Abbot"}), "v2"),
+        ExampleEvidence("ex-b", frozenset({f"{EX}hasRecipient"}), "v2"),
+    )
+    request = SliceRequest(units=(), similar_examples=examples)
+    selected = select_ontology_slice(slice_index(register_model(), PROPERTIES), request)
+    tiers = _tiers(selected.terms)
+    assert tiers[f"{EX}hasRecipient"] is Tier.ANCHOR
+    assert tiers[f"{EX}Abbot"] is Tier.ANCHOR  # one of two is half
+    assert selected.example_uses == examples
+
+
+def test_a_form_three_terms_share_names_candidates_not_anchors() -> None:
+    unit = TextUnit(text="Petrus ord. s. Ben.", segment=None, expanded=False)
+    selected = select_ontology_slice(
+        slice_index(register_model(), PROPERTIES), SliceRequest(units=(unit,))
+    )
+    assert selected.status is SliceStatus.NO_EVIDENCE
+    assert {c.iri for c in selected.candidates} == {f"{EX}Cleric", f"{EX}Monk", f"{EX}Abbot"}
