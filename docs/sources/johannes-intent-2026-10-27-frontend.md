@@ -199,3 +199,57 @@ clear outline, and its section is fully highlighted in the bar":
 He clarified:
 
 > nono i mean the tab bar, not sure if outline is enough
+
+## Edits as Threads, the split bar, Documents, the beside pane, segments, starting a Workflow (F19, F22, F24 to F28)
+
+On "Today some changes come from no Thread: editing the Ontology or a Workflow directly. In
+your model, such an edit would also open a Thread with a review step":
+
+> yes we need to have that recorded including its provenance information same as all and also be done with a process step that is set up automatically, does that make sense?
+
+On "The active pane's section: a filled button … The other pane's section: only a thin
+outline and its small "left" or "right" marker, with no fill":
+
+> Sounds good however i would still say both have filling, one has the outline and a brighter filling, if only one is selected its just one filling. The left right can be indicated by a small L or R on the bottom left/right of that filled one, so its clear which one is which pane :)
+
+With a screenshot of the Documents page in RG ("Pick a document to read it or start a Thread
+on it." and the Source connections card "RG demo"):
+
+> This view here is nice, but i can't help but wonder why the `Pick a document to read it or start a Thread on it.` does not give you action: You should be able to open the left panel if it was closed so far from that, maybe as a link to open it
+> Also its pretty useless to have Upstream at something when you don't actually know where its from. The git hashes are good to be short and all, but for the average joe they are useless and the information in the middle, the two liens on that card woudl better be on the bottom and in a collapsed state, or in some other form so it does not take focus from the important stuff
+> -> also visually i would like to have the up to date at the repo link there
+>
+> Then on the left side panel i am missing a way to get back to that page after a document has been clicked, maybe we can do that with the last version being clickable. what would be the best design here, you might have a good idea
+
+With a screenshot of document 10100193 with the ontology opened beside it inside the left
+pane, and Memories in the right pane of the split view:
+
+> Next up is a big inconsistency in the UI design, there seems to be a component disconnect or duplication going on, because clicking open ontology besides it splits the split view, when it should utilize that, the split view is exactly for that, why is that opened in the same left panel... It should replace the other panel that is next to the data or open a second panel if there wasn't yet on
+> -> maybe remove that button altogether, less edge cases, we already have a good way to open the ontology next to it with the top split view button
+
+With screenshots of clicking "Segment head", which opens a segment card with "Start a Workflow
+on this segment" above the document:
+
+> When i click the  segment head, i get in this view
+>
+> Now i am split between Start a Workflow on this segment and Start a Thread with this document with duplicates the functionality, i would rather have it just show the head and the ability to navigate back from it to the full document and keep the existing buttons, and have the start from this document change to start form the head when we have the head in focus. Does that make sense? Or is this for something else, like what was the intent behind the design, maybe it works with some features that aren't yet accessible on the raw document.
+
+With a screenshot of the "Start a Thread" dialog listing every Workflow:
+
+> Next up we are failing to actually capture the use of the vocabulary we have and the states and definitions of what inputs and outputs are. If the vocbulary of the DMW does not capture that yet we migth need to fix it. Ask me if thigns are unclear here:
+> But i would expect that when i click start Workflow form this document i get only the workflow optiosn that have a Document as an input. I am unsure if thats all here, because we see all workflows. That to me does not make sense. And especially a corpus docuemnt might only cater to specific workflows. Workflows are only viable if their inputs fit the datatypes that we already have defined for the inputs and they might even require those inputs. Workflow stpes in particular, so what i am talking of is basically the first step. Each step of a workflow would in my opinion have input and outputs clarified, what is required, what might be default if not set, and what is the datatypes for an output. And what we also need is calrity for example if a tool step or workflow step errors out, what the user can do is rerun it or use the results in some sort of error recovery step if they feel inclined to do so, or they can enhance workflow steps to not error out in the first palce and try again right? We need to think from the users perspective what makes sense
+
+With a screenshot of the open "Content version" list, every merged change set of RG:
+
+> also this seems overwhelming, i am unsure why i can even pick all that. Is this menu here an overall start Thread menu? If so maybe we should have some predefeinitions for it when started from a specified context, and make it configurable for the programmign side to be initialized with said context to only include the parts we already aim at.
+>
+> If we start a workflow from the workflow menu it might be different. However even then this list here helps nothing in deciding what to do because picking something here makes no sense. The context is void and we would in the workflow start view usually instead pick individually each input for a step. After selecting the workflow first. Maybe content version is something different though, then i would wonder why there are so many. And we would probably just distinguish them by their name, and only show variants of this specific content that actually are different from one another
+
+With a screenshot of "Modelling mode: annotate and model · 11 steps" selected:
+
+> I now selected this, after you got that feedback worked in, this submenu hopefully comes way more condensed and less overwhelming, but i am curious about your explanations too
+
+With a screenshot of the dialog's Entries section (entry 10100193, search, document, segment
+path, title):
+
+> Also the submenu here if that's the dialoged would probably be best generated based on  the workflows input requirements, i have no clue what i need to put here so now i need your help before i can start

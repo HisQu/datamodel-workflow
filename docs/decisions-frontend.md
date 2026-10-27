@@ -554,6 +554,11 @@ its entries grouped by step. This replaces the proposal of an inbox icon.
 **Open:** change sets that no Thread makes today, from editing the Ontology or a Workflow
 directly; the proposal is that such an edit also opens a Thread with a review step.
 
+**Decided (27 Oct): a direct edit also runs in a Thread.** Editing the Ontology or a Workflow
+directly is recorded with its provenance like every other change, and runs through a process
+step that is set up automatically, so every review lives in a Thread and the Reviews page can
+go. [His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
+
 **Passed on.** No.
 
 ## F20 · Several corpora on the Documents page
@@ -639,6 +644,11 @@ active pane's section is the filled, selected button with an accent line under i
 pane's section only has a thin outline and its left or right marker, no fill.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-active-pane-stands-out-f22)
 
+**Refined (27 Oct).** Both open sections are filled. The active pane's section has an outline
+and a brighter fill; with no split, one section is filled as today. A small "L" or "R" in the
+bottom left or right corner of each filled section says which pane it is.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
+
 **Passed on.** No.
 
 ## F23 · Memories are made and reviewed by Workflows that ship with DMW
@@ -653,6 +663,92 @@ DMW, use DMW's own methodology at its core. No Memories page (F19).
 tools (`server/seed/library/items/workflows/clean-up-memories.json`; `docs/components/memory.md`
 MEM-B5, built provisionally). Memories themselves are kept by the module
 `dmw.threads.memories` (memory.md).
+
+**Passed on.** No.
+
+## F24 · The Documents start page and the source card
+
+**At stake.** With no document open, the page says "Pick a document to read it or start a
+Thread on it." with nothing to click. The source card shows "Upstream at b5b325e …, imported
+b5b325e …", then policy, host and branch, then "Up to date" and **Update now**; it never shows
+where the source is.
+
+**Decision (27 Oct).**
+- The hint offers the action: a link that opens the left panel if it is closed.
+- The card shows the repository as a link, with "Up to date" beside it. Commit hashes and the
+  two technical lines (upstream and imported, policy, host, branch) move to the bottom,
+  collapsed, so they don't take focus.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
+
+**Passed on.** No.
+
+## F25 · A way back to the Documents overview (open)
+
+**His words (27 Oct).** After clicking a document, the left panel offers no way back to the
+overview page; perhaps the last version could be clickable. He asks for the best design.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
+**Proposal (not yet accepted):** a breadcrumb at the top of the panel and page, "Documents ›
+Repertorium Germanicum › 10100193", each part a link, as GitHub's file browser and most
+document tools do. "Documents" goes back to the overview.
+
+**Passed on.** No.
+
+## F26 · No second split inside the document: use the split view
+
+**At stake.** "Open ontology beside" opens the ontology inside the document's own pane
+(`features/sources/document/DocumentAtVersion.tsx:26-53`, `?beside=ontology` with its own
+`ResizableSplitPane`; a Thread can open there too, `?beside=thread`), while the app already has
+a split view in the top bar (`frontend/src/shell/splitView/`). Two components do one job.
+
+**Decision (27 Oct).** The split view is for exactly this. Opening the ontology next to a
+document uses it: it replaces the other pane, or opens one if there is none. His preference:
+remove the "Open ontology beside" button altogether, since the top bar's split button already
+does it, with fewer edge cases.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
+
+**Passed on.** No.
+
+## F27 · A focused segment: one set of buttons
+
+**At stake.** Clicking "Segment head" opens a segment card above the document
+(`features/sources/document/SegmentFocus.tsx`) with "Start a Workflow on this segment", beside
+the document's "Start a Thread with this document". The card exists so a segment reference
+opens that exact segment (FR-CORPUS-4), for example from a link in a Thread, and lets a
+Workflow start on the segment alone.
+
+**Decision (27 Oct).** With a segment in focus, the page shows that segment and a way back to
+the whole document. The existing buttons stay, and "Start a Thread with this document" becomes
+"… with this segment" while the segment is in focus. No second start button.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
+
+**Passed on.** No.
+
+## F28 · Starting a Workflow: inputs decide what can start, and the form follows them
+
+**At stake.** "Start a Thread" lists every Workflow of the project, whatever it was started
+from (`features/threads/start/StartThreadDialog.tsx`). Steps already declare what they read:
+an input slot has `accepts` (part kinds) and `required`, and the `subject_text` selector reads
+a document or a segment type (`docs/components/workflows.md` W-4, lines 122-141). The dialog
+uses none of it. The "Content version" list shows every merged change set of the project; it
+is the version of the Workflows, prompts and ontology the Thread runs on (W-5). The "Entries"
+section (search, document, segment path, Add entry) lets a Thread work on up to 200 entries;
+the first is the subject.
+
+**Decision (27 Oct).**
+- DMW's process vocabulary captures inputs and outputs. Each step states its inputs and
+  outputs: what is required, the default when not set, and each output's data type. If the
+  vocabulary doesn't capture that yet, it is fixed.
+- Starting from a document offers only Workflows whose first step takes a document (or that
+  kind of segment); a Workflow is viable only if its inputs fit the data types at hand.
+- The start dialog is initialised with its context and shows only what that context needs.
+  Started from the Workflows page, you pick the Workflow first, then each input it needs.
+- The form is generated from the Workflow's input requirements.
+- The content version list shows only versions that actually differ for this content,
+  told apart by name.
+- Errors: when a tool or Workflow step fails, the user can run it again, pass its results to a
+  recovery step, or improve the step so it doesn't fail, and try again; designed from the
+  user's side.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#edits-as-threads-the-split-bar-documents-the-beside-pane-segments-starting-a-workflow-f19-f22-f24-to-f28)
 
 **Passed on.** No.
 
