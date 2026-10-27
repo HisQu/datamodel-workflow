@@ -1,0 +1,26 @@
+{
+  "artifacts": {
+    "allTypes": "Alle Typen",
+    "field": "Artefakte durchsuchen",
+    "mainOnly": "Suche und Typfilter zeigen die Bibliothek auf main. Ihre vorgeschlagenen Artefakte stehen in der vollen Liste.",
+    "type": "Typ"
+  },
+  "corpora": {
+    "all": "Alle Korpora werden durchsucht. Entfernen Sie einen Haken, um ein Korpus auszulassen.",
+    "field": "Dokumente durchsuchen",
+    "legend": "Korpora",
+    "noneTicked": "Wählen Sie mindestens ein Korpus zum Suchen."
+  },
+  "fuzzyRefused": "Unscharfe Wörter wie wort~1 brauchen die volle Suche. Diese Installation nutzt die leichte Suche. Entfernen Sie das ~ und suchen Sie noch einmal.",
+  "noHits": "Nichts gefunden.",
+  "searching": "Suche läuft…",
+  "showMore": "Mehr zeigen",
+  "syntax": {
+    "fuzzy": "wort~1 oder wort~2 findet auch Wörter, in denen ein oder zwei Buchstaben anders sind.",
+    "fuzzyLightMode": "Unscharfe Wörter brauchen die volle Suche. Diese Installation nutzt die leichte Suche, daher gehen sie hier nicht.",
+    "or": "OR zwischen Wörtern findet eines davon: Brief OR Urkunde.",
+    "phrase": "\"…\" findet genau diese Wortfolge innerhalb eines Segments.",
+    "title": "So suchen Sie",
+    "words": "Jedes Wort muss vorkommen. Sie können AND dazwischen schreiben."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "artifacts": {
+    "allTypes": "All types",
+    "field": "Search artifacts",
+    "mainOnly": "Search and type filter show the library at main. Your proposed artifacts are in the full list.",
+    "type": "Type"
+  },
+  "corpora": {
+    "all": "All corpora are searched. Untick one to leave it out.",
+    "field": "Search the documents",
+    "legend": "Corpora",
+    "noneTicked": "Tick at least one corpus to search."
+  },
+  "fuzzyRefused": "Fuzzy words such as word~1 need the full search. This installation runs the light search. Remove the ~ and search again.",
+  "noHits": "Nothing found.",
+  "searching": "Searching…",
+  "showMore": "Show more",
+  "syntax": {
+    "fuzzy": "word~1 or word~2 also finds words with one or two letters changed.",
+    "fuzzyLightMode": "Fuzzy words need the full search. This installation runs the light search, so they don't work here.",
+    "or": "OR between words finds either of them: letter OR charter.",
+    "phrase": "\"…\" finds the exact phrase within one segment.",
+    "title": "How to search",
+    "words": "Every word must occur. You may write AND between them."
+  }
+}
