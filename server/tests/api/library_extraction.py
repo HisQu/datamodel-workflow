@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from starlette.testclient import WebSocketTestSession
 
+    from dmw.seeding import ProcessSeed
     from tests.api.threads_setup import ApiWorld
 
 LIBRARY = Path(__file__).resolve().parents[2] / "seed" / "library"
@@ -123,12 +125,20 @@ def library_thread(world: ApiWorld) -> None:
 
 
 def seed_library(world: ApiWorld) -> str:
-    """Seed the fictional library, the costly part of the world; the library's project ID."""
+    """Seed the current library, the costly part of the world; the library's project ID."""
     api = DmwApiClient(TestClientTransport(world.client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     return seed_processes(
-        api, read_process_seed(LIBRARY), project_name="Fictional library", user=user
+        api, current_library(), project_name="Fictional library", user=user
     ).project_id
+
+
+def current_library() -> ProcessSeed:
+    """The shipped library's items without the history that made them. The items pin one
+    another's current versions (`seed/library/repin.py --check`, run by
+    tests/seed/test_library_seed.py), so they are their own dependency closure. The history
+    replay is defended once, by tests/seeding/test_process_checks_gate.py."""
+    return replace(read_process_seed(LIBRARY), history=())
 
 
 def bind_library(world: ApiWorld, library_project_id: str) -> None:
