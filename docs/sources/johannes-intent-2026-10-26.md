@@ -588,3 +588,26 @@ On the six demo defects (split question, missing search field, stale status, pro
 texts):
 
 > These sound like minor issues fixable in the next half hour, can you do that?
+
+## Answers to the morning decisions (27 Oct, morning)
+
+> On the decisions:
+> 1. Can you elaborate on those for me please so i can give my two cents and decide
+> 2. The regest tab may use daniels script however we like and we will make release a thread step, i just decided. The
+> release thing is a process in the workflows that makes the most sense, and is reachable from the datamodel page, the
+> projects page and as the workflow itself from the workflows or thread pages
+> 3. Copy the idea and write a more in line version for our software and add that as its own small module/component
+> 4. We need to be able to access them where they would be used in threads and workflows, propose a design that
+> follows industry standard rules and feels intuitive and build that, we can critique or change that after
+> 5. I would like github auth connection, is that possibley and what industry standard solutions are out there we can
+> reuse for this, we ll probably need more oAuths later of other providers as well for integration. Is there a free
+> solution? Else just build that modular so it can be exchanged
+> 6. I believe yes but elaborate both for me with reasons and implications, we don't want to hold up the users
+> workflows
+> 7. No need when the software is in the final stages we ll rotate all tokens necessary
+> 8. Yes we need to default fill things where possible, but if they are undefined before the other step runs, make
+> clear if these are runable and prosuce that and fill that for visibility with the onformation that it will be filled
+> by a specific step and in the background the wiring works. In case the step its depending on needs inputs we need to
+> proxy that recursively
+> A memory is what exactly now, what is our implementation that then gives us a good idea how to answer here
+> Elaborate on the libgit2 bug as well
