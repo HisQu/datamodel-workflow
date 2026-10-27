@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 from tests.api.account_signup import verify_and_approve
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
+    accept_turn,
     connected_connector,
     message,
     receive_until,
@@ -70,9 +71,7 @@ def annotated(world: ApiWorld) -> None:
     with connected_connector(world) as connector:
         start = _started_turn(world, connector)
         token = str(at(start, "mcp", "token"))
-        connector.send_text(
-            message("turn.accepted", {"turn_id": start["turn_id"], "attempt": start["attempt"]})
-        )
+        accept_turn(connector, start)
         submitted = _tool(
             world,
             token,
