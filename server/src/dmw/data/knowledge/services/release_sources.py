@@ -17,7 +17,7 @@ from dmw.data.knowledge.graphs.release_graphs import (
     SourceDocument,
     release_context_quads,
 )
-from dmw.kernel.refs import CollectionVersionRef, VersionRef
+from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -35,7 +35,14 @@ class ReleaseSources(Protocol):
 
     async def latest_content_version(self, project_id: ProjectId) -> CollectionVersionRef:
         """The project's newest merged model version: what a new release is checked
-        against."""
+        against unless another is chosen."""
+        ...
+
+    async def merged_content_version(
+        self, project_id: ProjectId, commit: GitObjectId
+    ) -> CollectionVersionRef:
+        """A chosen model version (K-12): `commit` on the project content's `main`;
+        `resource_not_found` otherwise."""
         ...
 
     async def check_terms(

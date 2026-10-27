@@ -21,7 +21,14 @@ from dmw.content.git_host.source_connections import (
     UpdateRequest,
     UpdateRequestState,
 )
+from dmw.content.git_host.source_imports import (
+    CloudImport,
+    ImportedSource,
+    SourceImports,
+    SourceUpload,
+)
 from dmw.content.git_host.source_versions import SourceVersionReads, SourceVersionTree
+from dmw.content.git_host.uploads import UploadedFile, read_upload_archive
 from dmw.content.git_host.workspaces import (
     MountedSource,
     MountPolicy,
@@ -34,12 +41,14 @@ from dmw.content.git_host.workspaces import (
 )
 
 __all__ = [
+    "CloudImport",
     "ConnectionState",
     "ConnectionView",
     "GitHttpAnswer",
     "GitHttpRequest",
     "GitRepositoryHost",
     "GitSmartHttp",
+    "ImportedSource",
     "MirrorFetchResult",
     "MirrorIn",
     "MirrorStatus",
@@ -51,15 +60,19 @@ __all__ = [
     "RequestProgress",
     "SourceConnection",
     "SourceConnectionService",
+    "SourceImports",
     "SourceMount",
     "SourceMoved",
+    "SourceUpload",
     "SourceVersionReads",
     "SourceVersionTree",
     "UpdatePolicy",
     "UpdateRequest",
     "UpdateRequestState",
+    "UploadedFile",
     "WorkspaceService",
     "WorkspaceView",
     "device_branch",
+    "read_upload_archive",
     "user_branch",
 ]

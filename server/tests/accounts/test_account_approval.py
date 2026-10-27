@@ -105,7 +105,7 @@ async def test_sign_up_notifies_only_opted_in_active_administrators_and_records_
         await register(accounts, email("new.person"), name="New <Person>")
         review = await last_email(accounts, EmailTemplate.SIGN_UP_REVIEW)
         assert review.to == administrator.email.normalised
-        assert review.link == "https://dmw.example.invalid/profile/accounts"
+        assert review.link == "https://dmw.example.invalid/administration/accounts"
         assert "new.person@example.org" in review.text
         assert "New <Person>" in review.text
         assert "New &lt;Person&gt;" in review.html

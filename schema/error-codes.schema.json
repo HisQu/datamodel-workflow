@@ -210,6 +210,24 @@
     "request_validation_failed": {
       "const": {"status": 422, "title": "Request validation failed"}
     },
+    "researchspace_configuration_failed": {
+      "const": {"status": 422, "title": "ResearchSpace configuration failed"}
+    },
+    "researchspace_interrupted": {
+      "const": {"status": 500, "title": "ResearchSpace publication interrupted"}
+    },
+    "researchspace_not_configured": {
+      "const": {"status": 409, "title": "No ResearchSpace configured"}
+    },
+    "researchspace_not_enabled": {
+      "const": {"status": 409, "title": "Project does not publish to ResearchSpace"}
+    },
+    "researchspace_projects_conflict": {
+      "const": {"status": 409, "title": "ResearchSpace pages conflict"}
+    },
+    "researchspace_unavailable": {
+      "const": {"status": 502, "title": "ResearchSpace unavailable"}
+    },
     "resource_already_exists": {
       "const": {"status": 409, "title": "Resource already exists"}
     },
@@ -408,7 +426,13 @@
     "correction_base_stale",
     "export_target_changed",
     "export_interrupted",
-    "stored_data_invalid"
+    "stored_data_invalid",
+    "researchspace_not_configured",
+    "researchspace_not_enabled",
+    "researchspace_projects_conflict",
+    "researchspace_configuration_failed",
+    "researchspace_unavailable",
+    "researchspace_interrupted"
   ],
   "title": "ErrorCodeSpecifications",
   "type": "object"

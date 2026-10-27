@@ -12,13 +12,8 @@
     },
     {
       "check": "field",
-      "file": "projects/ProjectPicker.tsx",
-      "reason": "Top-bar select with its own compact look; moves to the choice control's compact variant (audit rank 9)."
-    },
-    {
-      "check": "field",
       "file": "ui/controls/LanguageThemeControls.tsx",
-      "reason": "Top-bar selects with their own compact look; move with ProjectPicker to the choice control's compact variant (audit rank 9)."
+      "reason": "Top-bar selects with their own compact look; move to the choice control's compact variant (audit rank 9)."
     },
     {
       "check": "field",

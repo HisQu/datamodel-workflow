@@ -1,4 +1,5 @@
-import type { UiError } from "../../errors/uiError";
+import { listContentVersions, type ContentVersion } from "../../api/content/workflowsApi";
+import { toUiError, type UiError } from "../../errors/uiError";
 import { readableChangeSetTitle } from "../changeSets/changeSetTitle";
 
 /** The first line of a commit message: its subject, without trailers such as the change set. */
@@ -22,4 +23,14 @@ export function hasNoContentYet(error: UiError): boolean {
     error.problem.code === "resource_not_found" &&
     error.problem.details["resource_kind"] === "project_content"
   );
+}
+
+/** The project's model versions, newest first; none for a project without content yet. */
+export async function listModelVersions(projectId: string, signal: AbortSignal): Promise<readonly ContentVersion[]> {
+  try {
+    return await listContentVersions(projectId, signal);
+  } catch (caught) {
+    if (hasNoContentYet(toUiError(caught))) return [];
+    throw caught;
+  }
 }

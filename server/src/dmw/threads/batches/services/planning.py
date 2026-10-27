@@ -229,7 +229,7 @@ class BatchPlanning:
         Workflow runs such an item. Once started, the batch runs as one job, so a later
         retirement lets its remaining items run (PG-6, Q-99 decided (c))."""
         await self._starts.check_workflow_lifecycle(
-            VersionRef.parse(batch.workflow), scope=RunScope.NEW_WORK
+            VersionRef.parse(batch.workflow), batch.content_version, scope=RunScope.NEW_WORK
         )
 
     async def _check(self, request: BatchRequest) -> None:
@@ -245,8 +245,11 @@ class BatchPlanning:
         await starts.check_references(
             request.project_id, request.workflow, settings=request.thread_settings
         )
-        await starts.check_workflow_lifecycle(request.workflow, scope=RunScope.NEW_WORK)
-        if await self._context.outlines.outline(str(request.workflow)) is None:
+        content_version = str(request.content_version)
+        await starts.check_workflow_lifecycle(
+            request.workflow, content_version, scope=RunScope.NEW_WORK
+        )
+        if await self._context.outlines.outline(str(request.workflow), content_version) is None:
             raise DmwError(
                 ErrorCode.INVALID_VALUE,
                 "A batch runs a Workflow.",

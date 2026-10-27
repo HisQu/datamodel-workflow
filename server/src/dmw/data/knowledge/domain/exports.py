@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum, unique
-from typing import Annotated, Final, Literal
+from typing import TYPE_CHECKING, Annotated, Final, Literal, Self
 
 from pydantic import Field, JsonValue
 
@@ -17,6 +17,9 @@ from dmw.data.knowledge.domain.values import (
 )
 from dmw.kernel.reference_texts import ProjectIdText, UserIdText
 from dmw.kernel.state_machine import StateMachine, Transition
+
+if TYPE_CHECKING:
+    from dmw.kernel.errors import DmwError
 
 
 @unique
@@ -66,6 +69,10 @@ class ExportProblem(KnowledgeModel):
     code: str
     detail: str
     details: dict[str, JsonValue]
+
+    @classmethod
+    def of(cls, error: DmwError) -> Self:
+        return cls(code=error.code.identifier, detail=error.message, details=dict(error.details))
 
 
 class ExportRecord(KnowledgeModel):

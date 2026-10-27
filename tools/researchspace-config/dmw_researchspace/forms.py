@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from rdflib import RDF, RDFS, SH, XSD, Graph, Literal, URIRef
 from rdflib.term import Node
 
-from dmw_researchspace.finder import FINDER_LINK
+from dmw_researchspace.finder import APP_BASE, finder_link
 from dmw_researchspace.labels import Labels
 from dmw_researchspace.release_scope import ReleaseScope
 
@@ -303,7 +303,13 @@ def compile_shape(graph: Graph, shape: URIRef, graph_name: str, model: Graph) ->
     )
 
 
-def form_page(shape: ClassShape, publication: str, scope: ReleaseScope, labels: Labels) -> str:
+def form_page(
+    shape: ClassShape,
+    publication: str,
+    scope: ReleaseScope,
+    labels: Labels,
+    base: str = APP_BASE,
+) -> str:
     fields = [field.definition(scope, labels) for field in shape.editable]
     controls = []
     for field in shape.editable:
@@ -315,7 +321,7 @@ def form_page(shape: ClassShape, publication: str, scope: ReleaseScope, labels: 
         for field in shape.read_only
     )
     persistence = {"type": "sparql", "targetGraphIri": publication}
-    return f"""{FINDER_LINK}
+    return f"""{finder_link(base)}
 <h1>Propose a correction</h1>
 <p>Changes are submitted to DMW for review.</p>
 <semantic-form subject='[[urlParam "subject"]]'

@@ -16,7 +16,7 @@ import { StepOutputBody } from "./TurnEntries";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: vi.fn() }));
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ openHumanStepEntry: null, mayWrite: false }) }));
+vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ openHumanStepEntry: null, supersededRequests: new Set<number>(), mayWrite: false }) }));
 
 const documentRef = "0d0c0000-0000-4000-8000-000000000001@a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
 const labelListRef = "1abe1000-0000-4000-8000-000000000002@b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3";

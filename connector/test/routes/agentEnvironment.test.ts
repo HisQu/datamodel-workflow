@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 import { parseConfiguration } from "../../src/config/loadConfiguration.js";
 import { adapterEnvironment, agentProfileDirectory } from "../../src/routes/acp/adapterLaunch.js";
-import { agentBaseEnvironment } from "../../src/routes/acp/agentEnvironment.js";
 import { required, temporaryDirectory } from "../support/fixtures.js";
 
 /** A user's shell, fictional: what an agent needs, and what it must never see. */
@@ -25,9 +24,27 @@ const connector: NodeJS.ProcessEnv = {
   NODE_OPTIONS: "--require /tmp/hook.js",
 };
 
+const agents = parseConfiguration(
+  `[agents.claude]
+adapter = "@agentclientprotocol/claude-agent-acp"
+profile = "user"
+use_personal_memory = true
+
+[agents.codex]
+adapter = "@agentclientprotocol/codex-acp"
+profile = "user"
+
+[agents.other]
+command = ["example"]
+profile = "user"
+`,
+  "test.toml",
+).agents;
+const userEnvironment = (agentId: string): NodeJS.ProcessEnv => adapterEnvironment(agentId, required(agents[agentId]), "unused", "extend", connector);
+
 describe("the environment an agent gets (security review M-6)", () => {
   it("passes the operating system, home, locale and proxies, without regard to case, and no key, token or SSH agent", () => {
-    const environment = agentBaseEnvironment("@agentclientprotocol/claude-agent-acp", "CLAUDE_CONFIG_DIR", connector);
+    const environment = userEnvironment("claude");
     expect(environment).toEqual({
       Path: "C:/Windows/system32",
       SystemRoot: "C:/Windows",
@@ -39,9 +56,9 @@ describe("the environment an agent gets (security review M-6)", () => {
   });
 
   it("passes each adapter only its own variables", () => {
-    expect(agentBaseEnvironment("@agentclientprotocol/codex-acp", "CODEX_HOME", connector)).toMatchObject({ CODEX_HOME: "/home/fictional/.codex" });
-    expect(agentBaseEnvironment("@agentclientprotocol/codex-acp", "CODEX_HOME", connector)["CLAUDE_CODE_GIT_BASH_PATH"]).toBeUndefined();
-    expect(agentBaseEnvironment(undefined, undefined, connector)["CODEX_HOME"]).toBeUndefined();
+    expect(userEnvironment("codex")).toMatchObject({ CODEX_HOME: "/home/fictional/.codex" });
+    expect(userEnvironment("codex")["CLAUDE_CODE_GIT_BASH_PATH"]).toBeUndefined();
+    expect(userEnvironment("other")["CODEX_HOME"]).toBeUndefined();
   });
 
   it("points a dedicated profile at the connector's data folder, and keeps the allow-list for the user's profile", () => {
@@ -50,10 +67,10 @@ describe("the environment an agent gets (security review M-6)", () => {
       "test.toml",
     );
     const dataDirectory = temporaryDirectory("agent-environment");
-    const dedicated = adapterEnvironment("codex", required(configuration.agents["codex"]), dataDirectory, connector);
+    const dedicated = adapterEnvironment("codex", required(configuration.agents["codex"]), dataDirectory, "extend", connector);
     expect(dedicated["CODEX_HOME"]).toBe(agentProfileDirectory(dataDirectory, "codex"));
     expect(path.isAbsolute(dedicated["CODEX_HOME"] ?? "")).toBe(true);
-    const user = adapterEnvironment("codex-user", required(configuration.agents["codex-user"]), dataDirectory, connector);
+    const user = adapterEnvironment("codex-user", required(configuration.agents["codex-user"]), dataDirectory, "extend", connector);
     expect(user["CODEX_HOME"]).toBe("/home/fictional/.codex");
     for (const environment of [dedicated, user]) expect(Object.keys(environment).filter((name) => /KEY|TOKEN|SECRET|SSH_AUTH|NODE_OPTIONS/.test(name))).toEqual([]);
   });
@@ -73,12 +90,12 @@ command = ["example"]
 profile = "user"
 `, "test.toml");
     const parent = { ...connector, AWS_REGION: "eu", claude_config_dir: "/fictional/parent", UNRELATED: "hidden" };
-    const environment = adapterEnvironment("claude", required(configuration.agents["claude"]), "unused", parent);
+    const environment = adapterEnvironment("claude", required(configuration.agents["claude"]), "unused", "extend", parent);
     expect(environment["AWS_REGION"]).toBe("eu");
     expect(environment["CLAUDE_CONFIG_DIR"]).toBe("/fictional/selected");
     expect(environment["claude_config_dir"]).toBeUndefined();
     for (const name of ["MISSING", "UNRELATED", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GITHUB_TOKEN", "SSH_AUTH_SOCK", "NODE_OPTIONS"]) expect(environment[name]).toBeUndefined();
-    expect(adapterEnvironment("other", required(configuration.agents["other"]), "unused", parent)["AWS_REGION"]).toBeUndefined();
+    expect(adapterEnvironment("other", required(configuration.agents["other"]), "unused", "extend", parent)["AWS_REGION"]).toBeUndefined();
   });
 
   it("keeps dedicated profiles isolated even when env config selects another folder", () => {
@@ -88,7 +105,7 @@ profile = "dedicated"
 env = { claude_config_dir = "/fictional/shared" }
 `, "test.toml");
     const data = temporaryDirectory("agent-config-isolation");
-    const environment = adapterEnvironment("claude", required(configuration.agents["claude"]), data, connector);
+    const environment = adapterEnvironment("claude", required(configuration.agents["claude"]), data, "extend", connector);
     expect(environment["CLAUDE_CONFIG_DIR"]).toBe(agentProfileDirectory(data, "claude"));
     expect(environment["claude_config_dir"]).toBeUndefined();
   });

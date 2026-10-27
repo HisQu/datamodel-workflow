@@ -1,19 +1,19 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, matchPath, useLocation } from "react-router";
-import { listContentVersions } from "../../../api/content/workflowsApi";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { useProjects } from "../../../projects/projectContext";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { classNames } from "../../../ui/styles/classNames";
-import { hasNoContentYet, versionName } from "../modelVersions";
+import { listModelVersions, versionName } from "../modelVersions";
 import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import ReleaseList from "../../knowledgeData/releases/ReleaseList";
 
 /** The Ontology section's sidebar and its version picker: the model versions, newest first,
- * each an exact link, the one shown marked. */
+ * each an exact link, the one shown marked; below them the project's releases (K-12). */
 export default function OntologySidebar() {
   const { t } = useTranslation();
   const projectId = useProjects().selectedProjectId;
@@ -24,6 +24,8 @@ export default function OntologySidebar() {
     <div>
       <p className="app-text-muted px-4 pt-3 text-xs font-semibold">{t("ontologyViewer.versions")}</p>
       <VersionList key={projectId} projectId={projectId} />
+      <p className="app-text-muted px-4 pt-3 text-xs font-semibold">{t("data.release.sidebarTitle")}</p>
+      <ReleaseList key={`releases-${projectId}`} projectId={projectId} />
     </div>
   );
 }
@@ -31,17 +33,17 @@ export default function OntologySidebar() {
 function VersionList({ projectId }: { projectId: string }) {
   const { t, i18n } = useTranslation();
   const location = useLocation();
-  const load = useCallback((signal: AbortSignal) => listContentVersions(projectId, signal), [projectId]);
+  const load = useCallback((signal: AbortSignal) => listModelVersions(projectId, signal), [projectId]);
   const { state, reload } = useLoad(load);
-  // A project without content yet fails with "no content": that is an empty list, not an error.
-  if (state.status === "loading" || (state.status === "failed" && !hasNoContentYet(state.error))) {
+  if (state.status !== "loaded") {
     return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loadingVersions")} onRetry={reload} compact />;
   }
-  if (state.status === "failed" || state.value.length === 0) {
+  if (state.value.length === 0) {
     return <EmptyState size="small" className="px-4 py-3">{t("ontologyViewer.noVersionBody")}</EmptyState>;
   }
-  // The page shows the latest version until one is chosen.
-  const chosen = matchPath({ path: ROUTE_PATTERNS.ontologyVersion, end: false }, location.pathname)?.params.ontologyVersion ?? state.value[0]?.commit;
+  // The page shows the latest version until one is chosen; a release page shows none.
+  const onRelease = matchPath(ROUTE_PATTERNS.release, location.pathname) !== null;
+  const chosen = onRelease ? null : matchPath({ path: ROUTE_PATTERNS.ontologyVersion, end: false }, location.pathname)?.params.ontologyVersion ?? state.value[0]?.commit;
   return (
     <ul className="space-y-1 px-2 py-2">
       {state.value.map((version, index) => {

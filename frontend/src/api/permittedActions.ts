@@ -16,10 +16,12 @@ const PERMITTED_ACTIONS = enumMembers<PermittedAction>({
   propose_change: true,
   manage_members: true,
   manage_curators: true,
+  manage_project_settings: true,
   review_change: true,
   read_repository: true,
   push_repository: true,
   manage_server_keys: true,
+  manage_installation: true,
 });
 
 /** Decode a `permitted_actions` list of a server response. */

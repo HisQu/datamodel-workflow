@@ -30,6 +30,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "node",
       include: ["src/**/*.test.ts"],
+      // Vitest's default cache sits at the workspace root Vite finds, a folder above the checkout that every checkout shares.
+      fsModuleCachePath: "node_modules/.vitest-cache",
     },
   };
 });

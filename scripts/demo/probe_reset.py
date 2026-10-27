@@ -56,45 +56,37 @@ def contaminate():
     assert_resources(stopped=False)
     ids = json.loads((DEMO / "ids.json").read_text())
     with closing(api()) as client:
-        dataset = request(
-            client,
-            "POST",
-            f"/projects/{ids['project']}/datasets",
-            {
-                "title": "Reset probe - remove completely",
-                "licence": "CC-BY-4.0",
-            },
-        )
-        identifier = dataset["dataset_id"]
+        # DMW publishes to ResearchSpace itself (knowledge-data.md K-13): the first release
+        # creates the dataset, and publishing regenerates and applies the configuration.
+        settings = f"/projects/{ids['project']}/settings"
+        rules = request(client, "GET", settings)["rules"]
+        if not rules["publish_to_researchspace"]:
+            request(
+                client,
+                "PUT",
+                settings,
+                {
+                    "rules": {**rules, "publish_to_researchspace": True},
+                    "reason": "Reset probe: publish to ResearchSpace.",
+                },
+            )
         release = request(
             client,
             "POST",
-            f"/datasets/{identifier}/versions",
+            f"/projects/{ids['project']}/releases",
             {
+                "metadata": {"title": "Reset probe - remove completely", "licence": "CC-BY-4.0"},
                 "members": [ids["changed_result"], ids["unchanged_result"]],
                 "expected_latest_version": 0,
             },
         )
-        exported = request(
-            client,
-            "POST",
-            f"/datasets/{identifier}/versions/1/exports",
-            {
-                "target_id": "researchspace-qlever",
-            },
-        )
+        identifier = release["dataset_id"]
+        published = request(client, "POST", f"/datasets/{identifier}/versions/1/researchspace")
+        if published["state"] != "published":
+            raise SystemExit(f"Publishing to ResearchSpace failed: {published['problem']}")
         PROBE.write_text(
-            json.dumps({"dataset": identifier, "release": release, "export": exported}, indent=2)
+            json.dumps({"dataset": identifier, "release": release, "published": published}, indent=2)
         )
-    subprocess.run(
-        [
-            str(ROOT / "server/.venv/Scripts/python.exe"),
-            str(ROOT / "scripts/demo/generate.py"),
-            identifier,
-            "1",
-        ],
-        check=True,
-    )
     for name in FILES:
         (DEMO / name).write_text("Data created while rehearsing must disappear after reset.\n")
     subprocess.run(

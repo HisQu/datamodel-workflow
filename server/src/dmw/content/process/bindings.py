@@ -25,15 +25,17 @@ where the repository is read (`definition_checks.py`, `services/project_librarie
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
 from pydantic import Field
 
 from dmw.content.process.definition_values import DefinitionModel, RoleName
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId
 from dmw.kernel.reference_texts import CollectionVersionRefText, ItemIdText, ProjectIdText
-from dmw.kernel.refs import CollectionVersionRef
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -72,6 +74,55 @@ class ProjectBindings(DefinitionModel):
         """The item bound to `role`; `None` if the project binds no item to it."""
         target = self.roles.get(role)
         return None if target is None else ItemId.parse(target)
+
+
+@dataclass(frozen=True, slots=True)
+class BindingsAt:
+    """A project's bindings artifact at one content version."""
+
+    reference: VersionRef
+    bindings: ProjectBindings
+
+
+@dataclass(frozen=True, slots=True)
+class UnavailableLibrary:
+    """A library version the project pins that a reference search could not read: its
+    repository is missing or fails, or the search reached its limit. A resolution
+    diagnostic, never "the item is absent" (PG-5)."""
+
+    library: ProjectId
+    version: CollectionVersionRef
+    reason: str
+
+    @property
+    def message(self) -> str:
+        return (
+            f"The library {self.library} at {self.version}, which this project pins, cannot "
+            f"be searched: {self.reason}."
+        )
+
+
+class LibraryUnavailableError(DmwError):
+    """`DEPENDENCY_UNAVAILABLE`: a pinned library could not be searched; `unavailable`
+    says which and why. Definition checks report it at the reference instead."""
+
+    def __init__(self, unavailable: UnavailableLibrary, *, cause: BaseException | None) -> None:
+        super().__init__(
+            ErrorCode.DEPENDENCY_UNAVAILABLE,
+            unavailable.message,
+            details={
+                "resource_kind": "library",
+                "library": str(unavailable.library),
+                "library_version": str(unavailable.version),
+            },
+            cause=cause,
+        )
+        self.unavailable = unavailable
+
+
+def module_of(bindings: ProjectBindings | None) -> ModuleKind:
+    """The module kind the bindings declare; a project without bindings is a project."""
+    return ModuleKind.PROJECT if bindings is None else bindings.module
 
 
 def project_bindings_of(artifact: ArtifactContent) -> ProjectBindings | None:

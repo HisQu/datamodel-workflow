@@ -41,11 +41,42 @@
     "version": "Version {{version}}"
   },
   "import": {
+    "advanced": "Advanced",
+    "asDocuments": "The files are uploaded. The update Workflow converts them in a Thread, and a curator reviews the result.",
+    "asJsonLines": "A JSON Lines file is imported directly, as a new corpus version.",
+    "button": "Import",
+    "cloud": {
+      "branch": "Branch",
+      "interval": "Look for new commits",
+      "intervals": {
+        "asked": "Only when asked",
+        "daily": "Every day",
+        "hourly": "Every hour",
+        "weekly": "Every week"
+      },
+      "policies": {"automatic": "Automatic", "on_demand": "On request"},
+      "policy": "Updates",
+      "policyHints": {
+        "automatic": "Each new commit is imported in a Thread.",
+        "on_demand": "New commits wait until someone asks for them."
+      },
+      "remote": "Repository address",
+      "remoteHint": "A public https:// address. DMW only reads from it.",
+      "submit": "Connect and import",
+      "working": "Connecting and fetching… A large repository may take several minutes."
+    },
+    "cloudNotPermitted": "Connecting a repository needs curator management in this project.",
     "corpus": "Corpus",
-    "file": "JSON Lines file",
-    "fileHint": "One document per line: {\"key\": \"…\", \"text\": \"…\", \"metadata\": {…}}. Keys must be unique; metadata is optional.",
+    "files": "File or folder",
+    "filesHint": "A JSON Lines file, or text documents: TXT, Markdown, HTML, DOCX, PDF.",
     "importing": "Importing…",
-    "intro": "Import a JSON Lines file into a corpus of this project. Each import makes one new corpus version; documents that did not change keep their versions.",
+    "intro": "From this PC, or from a Git repository that DMW follows.",
+    "kind": "Where from",
+    "kindHints": {
+      "cloud": "A Git repository that DMW follows",
+      "local": "A file or a folder from this PC"
+    },
+    "kinds": {"cloud": "Cloud", "local": "Local"},
     "mode": "Import mode",
     "modes": {
       "replace_all": "Replace all: documents missing from the file are removed",
@@ -53,15 +84,27 @@
     },
     "newCorpus": "New corpus…",
     "newCorpusName": "Name of the new corpus",
+    "noWorkflow": "This project has no Workflow that imports files, such as “Ingest text documents”. Add one first, or import a JSON Lines file.",
     "notPermitted": "Choose a project in which you may propose changes to import documents.",
     "replaceSegmentation": "Replace the segmentation of this corpus (re-segments every document)",
     "result": {
+      "connected": "“{{source}}” now updates “{{corpus}}”.",
+      "connectedTitle": "Connected",
       "counts": "Added {{added}}, changed {{modified}}, removed {{removed}}, unchanged {{unchanged}}.",
       "documentsVersion": "The corpus is now at version {{version}}.",
+      "firstFetch": {
+        "failed": "The first fetch failed; the connection is saved. Check the address and the branch.",
+        "fetched": "The first fetch arrived; its update Thread appears under Source connections.",
+        "unchanged": "The first fetch found no commits on this branch yet."
+      },
       "open": "Open the documents",
       "segmentationChanged": "This version applies the new segmentation to every document.",
       "title": "Import done",
-      "unchanged": "Nothing changed; the corpus stays at version {{version}}."
+      "unchanged": "Nothing changed; the corpus stays at version {{version}}.",
+      "uploadTitle": "Uploaded",
+      "uploadUnchanged": "“{{source}}” already holds these files; there is nothing new to import.",
+      "uploaded_one": "{{count}} file is now commit {{commit}} of “{{source}}”. Its update Thread for “{{corpus}}” appears under Source connections.",
+      "uploaded_other": "{{count}} files are now commit {{commit}} of “{{source}}”. Its update Thread for “{{corpus}}” appears under Source connections."
     },
     "segmentation": "Segmentation",
     "segmentationHint": "How documents split into segments, in the dmw-segmentation/1 format. Boundary patterns are RE2 regular expressions.",
@@ -69,9 +112,12 @@
     "submit": "Import",
     "templates": {
       "flat": "One segment per document",
+      "fromInput": "Segments from the converter",
       "headAndNumberedParts": "Head and numbered parts"
     },
-    "title": "Import documents"
+    "title": "Import documents",
+    "workflow": "Update Workflow",
+    "workflowHint": "Converts each new version of the files in a Thread."
   },
   "index": {
     "intro": "Pick a document to read it or start a Thread on it.",
@@ -111,42 +157,8 @@
     "startWorkflow": "Start a Workflow on this segment",
     "title": "Segment {{segmentPath}}"
   },
-  "setup": {
-    "chooseWorkflow": "Choose the source update workflow",
-    "connect": "Create connection",
-    "connected": "Connection created.",
-    "connectionTitle": "Connect a source to a corpus",
-    "corpus": "Corpus",
-    "createSource": "Create source",
-    "createWorkspace": "Create workspace",
-    "fetch": {"fetched": "Source fetched.", "unchanged": "Source is up to date."},
-    "fetchNow": "Fetch saved mirror",
-    "fetching": "Working… A large source may take several minutes.",
-    "hostHelp": "You will host the update Threads. The workflow pins the converter.",
-    "interval": "Fetch interval in seconds (blank: on request)",
-    "mirrorHelp": "Saving replaces the mirror's branch list with this branch. Fetch uses the saved settings; save changes first.",
-    "mirrorSaved": "Mirror settings saved. Fetch the source when ready.",
-    "mount": "Mount source",
-    "mountName": "Mount name",
-    "noCorpora": "Create or import a corpus first",
-    "noSelection": "No paths selected",
-    "noWorkspace": "This project has no workspace yet.",
-    "remote": "Public upstream URL",
-    "saveMirror": "Save mirror for this branch only",
-    "selection": "Shared workspace paths (one per line)",
-    "selectionHelp": "For example, rg_json. Applies to all connected PCs in this project. Blank keeps no source files on the PCs.",
-    "source": "Hosted source",
-    "sourceName": "Source name",
-    "sourceTitle": "Hosted source and mirror",
-    "title": "Set up sources and workspace",
-    "updateAvailable": "Source update available",
-    "workflow": "Update workflow",
-    "workspaceReady": "The project workspace is ready.",
-    "workspaceTitle": "Project workspace"
-  },
   "sidebar": {
     "chooseProject": "Choose a project to see its documents.",
-    "import": "Import documents",
     "noCorpus": "This project has no corpus yet."
   }
 }

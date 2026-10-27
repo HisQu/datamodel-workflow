@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReviewUnit } from "../../../api/content/curationApi";
-import { askForReview, declineReviewRequest, listCuratorAssignments, withdrawReviewRequest, type ReviewRequest } from "../../../api/content/reviewCollaborationApi";
+import { askForReview, declineReviewRequest, withdrawReviewRequest, type ReviewRequest } from "../../../api/content/reviewCollaborationApi";
+import { listCuratorAssignments } from "../../../api/curatorsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";

@@ -111,16 +111,39 @@ free_failures_per_client_address = 20
 initial_backoff_seconds = 15
 maximum_backoff_seconds = 900
 
-# What every member may do beyond their project roles (J-1). Administrators may do all of
-# it, without a limit.
+# What every member may do beyond their project roles (J-1), read at the first start only.
+# Administrators then change it in Administration → Installation, with a reason (ST-1).
+# Administrators may do all of it, without a limit.
 [accounts.member_permissions]
 # Create projects; the creator becomes the new project's project administrator.
 create_projects = true
 # How many projects one member may create: a number of at least 1, or "unlimited".
 project_limit = "unlimited"
 # The creator of a project, administrator or member, also curates every item kind in it,
-# so they can approve their own changes, as a repository owner merges on GitHub.
+# so each kind has a curator from the start. Whether they may merge their own changes is
+# the merge rules' job (ADR-0028-D7).
 creator_curates = true
+
+# The rules a new project starts with (accounts.md ST-1), read at the first start only, as
+# [accounts.member_permissions] is. Administrators then change both in Administration →
+# Installation, with a reason. merge_rules: whether an author's own curator coverage counts
+# for a merge, per kind of change and the author's project role (ADR-0028): "allowed",
+# "only_without_other_curator", "only_when_alone" (while the project has one member) or
+# "never". Today only the executable row is applied (four eyes on tools, reviews.md R-2).
+[accounts.project_defaults]
+new_member_role = "contributor"
+personal_skills_in_shared_threads = true
+# F5: releases may go to the installation's ResearchSpace ([data.researchspace]).
+publish_to_researchspace = false
+
+[accounts.project_defaults.merge_rules]
+editorial = { contributor = "allowed", project_administrator = "allowed" }
+process = { contributor = "only_without_other_curator", project_administrator = "only_without_other_curator" }
+data_model = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
+executable = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
+governance = { contributor = "only_when_alone", project_administrator = "only_when_alone" }
+corpus = { contributor = "allowed", project_administrator = "allowed" }
+knowledge_data = { contributor = "only_without_other_curator", project_administrator = "only_without_other_curator" }
 
 # Sign-in for companion applications such as ResearchSpace (ADR-0024). Ory Hydra is the
 # OIDC engine; DMW's accounts supply login and consent. engine_admin_url is Hydra's private
@@ -201,14 +224,6 @@ term_other_changed = "check"
 term_added = "info"
 check_regressed = "conflict"
 unused_term_changed = "info"
-
-# Who may approve what (reviews.md R-2).
-[content.reviews]
-# Tools run on members' PCs, so a curator other than the change set's authors must approve
-# a change to one (four eyes): "always", "when_shared" (when the project has more than one
-# member; a project of one may approve its own) or "never". creator_curates still covers
-# every other item kind.
-executable_items_require_second_reviewer = "when_shared"
 
 # DMW's own Git host (ADR-0022, built provisionally, awaiting acceptance): clones, fetches and
 # pushes over smart HTTP at /git/<collection id>.git, run by Git's own `git http-backend`.
@@ -555,3 +570,34 @@ request_timeout_seconds = 60
 #     bearer_token (empty: none; QLever needs its ACCESS_TOKEN and PERSIST_UPDATES).
 #   directory: directory, which receives <dataset>-v<n>.nq and .trig for `qlever index`.
 targets = []
+
+# The installation's one ResearchSpace (K-13). Projects switch publishing to it on in their
+# settings; a publication exports the release, regenerates the project's pages and makes
+# ResearchSpace use them. Empty export_target or tool_command: no ResearchSpace.
+[data.researchspace]
+# The graph_store target above whose store ResearchSpace reads.
+export_target = ""
+# The web app's origin for "Correct in DMW" links, such as http://127.0.0.1:5173.
+dmw_origin = ""
+label_predicates = ["http://www.w3.org/2000/01/rdf-schema#label"]
+ui_languages = ["en"]
+# Each project's generated pages, one folder per project.
+configuration_directory = "data/researchspace"
+# The folder compose.researchspace.yml mounts (relative to the server directory).
+installed_directory = "../.local/researchspace"
+# Runs `python -m` in the ResearchSpace configuration tool's own environment. Set per
+# installation (`just configure-local` writes this checkout's); empty: no ResearchSpace.
+tool_command = []
+timeout_seconds = 300
+# Shapes graphs for forms while releases carry none (M3-9-G2): project_id, graph, file.
+separately_supplied_shapes = []
+
+# Makes ResearchSpace reload its configuration: what `just rs-restart` does, with the server
+# running `docker compose`. For a developer PC only (server.host on loopback); an
+# installation refuses it and needs the DMW supervisor (ADR-0030).
+[data.researchspace.runtime]
+kind = "developer_compose"
+compose_file = "../compose.researchspace.yml"
+service = "researchspace"
+ready_url = "http://127.0.0.1:10217/"
+ready_timeout_seconds = 90

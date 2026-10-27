@@ -193,6 +193,10 @@ class TurnRequestedPayload(ThreadsModel):
     """What the route was matched on (CAP-3); `None` in turns before capability facts."""
     agent_setup: AgentSetupKind = AgentSetupKind.EXTEND
     """`dmw_only` when the turn must not use the host's own agent setup (AP-6)."""
+    supersedes: EntryNumber | None = Field(default=None, exclude_if=lambda value: value is None)
+    """A rerun's withdrawal of the waiting human step request after its step: that request
+    showed an older output (RF-03). One entry with the rerun, so neither takes effect
+    alone; absent for other requests."""
 
 
 class ToolCallLine(ThreadsModel):

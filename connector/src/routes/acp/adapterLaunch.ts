@@ -5,8 +5,8 @@ import path from "node:path";
 import type { AgentConfiguration } from "../../config/generated/connectorConfiguration.js";
 import type { AgentSetupKind } from "../../protocol/messages.js";
 import { resolveCommand } from "../../childProcess/commandResolution.js";
+import { childEnvironment, setEnvironmentValue } from "../../childProcess/environment.js";
 import type { ProcessLaunch } from "../../childProcess/processTree.js";
-import { agentBaseEnvironment } from "./agentEnvironment.js";
 
 export const claudeAdapter = "@agentclientprotocol/claude-agent-acp";
 export const codexAdapter = "@agentclientprotocol/codex-acp";
@@ -15,6 +15,17 @@ export const codexAdapter = "@agentclientprotocol/codex-acp";
 const knownProfileVariables: Readonly<Record<string, string>> = {
   [claudeAdapter]: "CLAUDE_CONFIG_DIR",
   [codexAdapter]: "CODEX_HOME",
+};
+
+/**
+ * Each pinned adapter's own variables: its configuration folder and where its program is.
+ * claude-agent-acp runs the Claude Agent SDK's `claude`, which keeps its login in
+ * `CLAUDE_CONFIG_DIR` (on macOS in the keychain) and needs Git Bash on Windows;
+ * codex-acp runs `codex`, which keeps its login in `CODEX_HOME`.
+ */
+const passedToAdapter: Readonly<Record<string, readonly string[]>> = {
+  [claudeAdapter]: ["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_GIT_BASH_PATH"],
+  [codexAdapter]: ["CODEX_HOME", "CODEX_PATH", "CODEX_CA_CERTIFICATE"],
 };
 
 /** Claude Code's switch for its auto memory, which reads and writes alike (agent-profiles.md AP-4). */
@@ -82,41 +93,40 @@ export function profileVariableOf(agent: AgentConfiguration): string | undefined
 }
 
 /**
- * The environment an adapter starts with: an allow-list of the connector's, never a key
- * (`agentBaseEnvironment`, security review M-6). `dmw_only` points the agent's own
- * configuration folder at the connector's data folder, so the user's MCP servers, hooks
- * and settings are not loaded (CN-3); `extend` keeps the user's folder and adds DMW's
- * layer (AP-2). Claude Code's auto memory is off in both unless the user opted in to it
- * for `extend` (AP-4); it is set after `env`, so configuration cannot turn it back on.
+ * The environment an adapter starts with: the `agent` allow-list of the connector's (never a
+ * key, security review M-6), plus the adapter's own variables, its profile variable and the
+ * configured `env_passthrough`. `dmw_only` points the agent's own configuration folder at
+ * the connector's data folder, so the user's MCP servers, hooks and settings are not loaded
+ * (CN-3); `extend` keeps the user's folder and adds DMW's layer (AP-2). Claude Code's auto
+ * memory is off in both unless the user opted in to it for `extend` (AP-4); it is set after
+ * `env`, so configuration cannot turn it back on.
  */
 export function adapterEnvironment(
   agentId: string,
   agent: AgentConfiguration,
   dataDirectory: string,
-  baseEnvironment: NodeJS.ProcessEnv = process.env,
   requestedSetup: AgentSetupKind = "extend",
+  connectorEnvironment?: NodeJS.ProcessEnv,
 ): NodeJS.ProcessEnv {
   const setup = effectiveAgentSetup(agent, requestedSetup);
   const variable = profileVariableOf(agent);
-  const environment = agentBaseEnvironment(agent.adapter, variable, baseEnvironment);
-  for (const name of agent.env_passthrough ?? []) {
-    const source = Object.keys(baseEnvironment).find((candidate) => candidate.toUpperCase() === name.toUpperCase());
-    if (source !== undefined && baseEnvironment[source] !== undefined) setEnvironmentValue(environment, name, baseEnvironment[source]);
-  }
+  const added: Record<string, string> = {};
   for (const [name, value] of Object.entries(agent.env ?? {})) {
-    if (value !== undefined) setEnvironmentValue(environment, name, value);
+    if (value !== undefined) setEnvironmentValue(added, name, value);
   }
   if (agent.adapter === claudeAdapter && !(setup === "extend" && agent.use_personal_memory === true)) {
-    setEnvironmentValue(environment, claudeAutoMemoryOffVariable, "1");
+    setEnvironmentValue(added, claudeAutoMemoryOffVariable, "1");
   }
-  if (setup === "extend") return environment;
-  if (variable === undefined) {
-    throw new AgentProfileError(`agents.${agentId}: DMW only needs profile_environment_variable`);
+  if (setup === "dmw_only") {
+    if (variable === undefined) {
+      throw new AgentProfileError(`agents.${agentId}: DMW only needs profile_environment_variable`);
+    }
+    const directory = agentProfileDirectory(dataDirectory, agentId);
+    fs.mkdirSync(directory, { recursive: true });
+    setEnvironmentValue(added, variable, directory);
   }
-  const directory = agentProfileDirectory(dataDirectory, agentId);
-  fs.mkdirSync(directory, { recursive: true });
-  setEnvironmentValue(environment, variable, directory);
-  return environment;
+  const alsoPassed = [...(passedToAdapter[agent.adapter ?? ""] ?? []), ...(variable === undefined ? [] : [variable]), ...(agent.env_passthrough ?? [])];
+  return childEnvironment({ kind: "agent", alsoPassed }, added, connectorEnvironment);
 }
 
 /** The launch of an adapter command, found on `PATH` (a `.cmd` script through `cmd.exe` on Windows). */
@@ -124,12 +134,4 @@ export function adapterLaunch(launchCommand: readonly string[], cwd: string, env
   const found = resolveCommand(launchCommand, environment);
   if (found.kind === "not_found") throw Object.assign(new Error(found.reason), { code: "ENOENT" });
   return { command: found.command, args: found.args, cwd, environment, windowsVerbatimArguments: found.windowsVerbatimArguments };
-}
-
-/** Remove case aliases too: Windows treats them as the same variable. */
-function setEnvironmentValue(environment: NodeJS.ProcessEnv, name: string, value: string): void {
-  for (const existing of Object.keys(environment)) {
-    if (existing.toUpperCase() === name.toUpperCase()) Reflect.deleteProperty(environment, existing);
-  }
-  environment[name] = value;
 }

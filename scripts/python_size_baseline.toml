@@ -5,7 +5,7 @@
 
 [[files]]
 path = "scripts/local_setup.py"
-lines = 608
+lines = 591
 reason = "The local setup command line with every subcommand; split by subcommand when next changed."
 
 [[files]]
@@ -25,7 +25,7 @@ reason = "Over the limit when the ratchet was added; split by batch phase when n
 
 [[files]]
 path = "server/src/dmw/content/versioning/pygit2_store.py"
-lines = 518
+lines = 514
 reason = "The pygit2 adapter in one file; split reading from writing when next changed."
 
 [[files]]

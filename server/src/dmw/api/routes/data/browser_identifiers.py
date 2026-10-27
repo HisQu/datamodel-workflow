@@ -35,7 +35,7 @@ async def browser_destination(resolved: ResolvedIri, request: Request) -> str | 
             path = f"/data/extractions/{key.thread_id}/{key.entry_number}"
             return path + (f"?revision={key.revision}" if key.revision else "")
         case DatasetIri(dataset_id=dataset_id, version=version):
-            return f"/data/datasets/{dataset_id}" + (f"#version-{version}" if version else "")
+            return f"/ontology/releases/{dataset_id}" + (f"#version-{version}" if version else "")
         case ItemVersionIri(reference=reference, segment=segment):
             content = application_resources(request).content
             try:

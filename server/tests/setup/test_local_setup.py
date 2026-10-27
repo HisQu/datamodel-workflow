@@ -187,6 +187,26 @@ def test_path_a_keeps_a_connection_url_with_a_login(setup: ModuleType) -> None:
     assert tomllib.loads(configuration)["mongo"]["connection_url"] == with_login
 
 
+def test_this_checkouts_researchspace_tool_is_an_installation_setting(
+    setup: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The platform ships no ResearchSpace configuration tool (knowledge-data.md K-13): the
+    checkout's tool is written into its configuration, and a checkout without it gets none."""
+    ports = setup.LocalPorts(web=5173, server=8000, mongo=27017)
+    assert setup.configure_local("native", ports) == 0
+    written = tomllib.loads(setup.SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8"))
+    command = written["data"]["researchspace"]["tool_command"]
+    assert (
+        command[command.index("--directory") + 1] == setup.RESEARCHSPACE_TOOL_DIRECTORY.as_posix()
+    )
+    assert command[-2:] == ["python", "-m"]
+
+    monkeypatch.setattr(setup, "RESEARCHSPACE_TOOL_DIRECTORY", tmp_path / "no-tool")
+    assert setup.configure_local("native", ports) == 0
+    written = tomllib.loads(setup.SERVER_CONFIGURATION_FILE.read_text(encoding="utf-8"))
+    assert "researchspace" not in written["data"]
+
+
 def test_configure_local_keeps_the_recorded_mongodb_container(setup: ModuleType) -> None:
     """`db-start` records its container in settings.env once; writing the configuration
     again must not drop it, or the next start would infer, and possibly pick, another."""

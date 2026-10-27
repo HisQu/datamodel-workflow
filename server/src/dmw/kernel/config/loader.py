@@ -5,9 +5,9 @@ from __future__ import annotations
 import os
 import tomllib
 from importlib import resources
-from typing import TYPE_CHECKING, Final, override
+from typing import TYPE_CHECKING, Final, Self, override
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ValidationError, model_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 from dmw.kernel.capability_vocabulary import CapabilityDefinition, CapabilityVocabulary
@@ -58,6 +58,20 @@ class DmwSettings(BaseSettings):
     content: ContentSettings
     threads: ThreadsSettings
     data: DataSettings
+
+    @model_validator(mode="after")
+    def _developer_runtime_only_on_a_developer_pc(self) -> Self:
+        """ADR-0030: the server may drive Docker for ResearchSpace only on a developer PC,
+        where it listens on loopback alone; an installation's server faces the network."""
+        researchspace = self.data.researchspace
+        if researchspace.configured and not self.server.loopback_only:
+            message = (
+                "data.researchspace.runtime: developer_compose runs Docker from the server and "
+                "is for a developer PC only (server.host on loopback); an installation needs "
+                "the DMW supervisor (ADR-0030)"
+            )
+            raise ValueError(message)
+        return self
 
     @classmethod
     @override

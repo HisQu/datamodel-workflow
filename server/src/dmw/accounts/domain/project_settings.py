@@ -1,0 +1,126 @@
+"""A project's rules (accounts.md ST-1): who joins with which role, who may merge their own
+change (ADR-0028), whether personal skills reach shared Threads (J-2), and whether the
+project publishes its releases to the installation's ResearchSpace (F5, knowledge-data.md
+K-13; module D applies it).
+
+Each change records the whole set of rules as it stands afterwards, with the rules it
+changed and why. The rules in force are the newest record up to a time, so the permission
+history answers what held at any time. A new project's first record copies the
+installation's defaults (ST-1); later changes to those defaults leave it alone.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import TYPE_CHECKING, Self
+
+from dmw.accounts.domain.projects import ProjectRole
+from dmw.kernel.config import ChangeKind, SelfMerge
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+    from datetime import datetime
+
+    from dmw.accounts.domain.permission_history import PermissionEvent
+    from dmw.kernel.config import ProjectDefaultSettings
+    from dmw.kernel.ids import ProjectId
+
+
+class ProjectRuleName(StrEnum):
+    NEW_MEMBER_ROLE = "new_member_role"
+    MERGE_RULES = "merge_rules"
+    PERSONAL_SKILLS_IN_SHARED_THREADS = "personal_skills_in_shared_threads"
+    PUBLISH_TO_RESEARCHSPACE = "publish_to_researchspace"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MergeRule:
+    """One kind of change: whether an author's own coverage counts, by their project role."""
+
+    contributor: SelfMerge
+    project_administrator: SelfMerge
+
+
+_STRICTNESS = (
+    SelfMerge.ALLOWED,
+    SelfMerge.ONLY_WITHOUT_OTHER_CURATOR,
+    SelfMerge.ONLY_WHEN_ALONE,
+    SelfMerge.NEVER,
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ProjectSettings:
+    """The rules of one project at one time."""
+
+    new_member_role: ProjectRole
+    """Preselected when someone is added or invited; the inviter may choose another."""
+    merge_rules: Mapping[ChangeKind, MergeRule]
+    """One rule per kind of change (ADR-0028-D3)."""
+    personal_skills_in_shared_threads: bool
+    publish_to_researchspace: bool
+    """Releases may go to the installation's ResearchSpace, with the project's own pages."""
+
+    @classmethod
+    def from_defaults(cls, defaults: ProjectDefaultSettings) -> Self:
+        return cls(
+            new_member_role=ProjectRole(defaults.new_member_role),
+            merge_rules={
+                kind: MergeRule(
+                    contributor=rule.contributor,
+                    project_administrator=rule.project_administrator,
+                )
+                for kind, rule in defaults.merge_rules.items()
+            },
+            personal_skills_in_shared_threads=defaults.personal_skills_in_shared_threads,
+            publish_to_researchspace=defaults.publish_to_researchspace,
+        )
+
+    def changed_rules(self, other: ProjectSettings) -> frozenset[ProjectRuleName]:
+        """The rules in which `other` differs from these."""
+        return frozenset(
+            name
+            for name in ProjectRuleName
+            if getattr(self, name.value) != getattr(other, name.value)
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ProjectSettingsChange:
+    """What a `project_settings_changed` event says: the rules afterwards, which of them
+    changed, and why. A project's first record names every rule and has no reason."""
+
+    settings: ProjectSettings
+    changed: frozenset[ProjectRuleName]
+    reason: str
+
+
+def project_settings_at(
+    project_id: ProjectId,
+    events: Iterable[PermissionEvent],
+    at: datetime,
+) -> ProjectSettings | None:
+    """The newest recorded rules of the project up to and including `at`, from events in
+    recorded order; None before its first record."""
+    settings = None
+    for event in events:
+        if event.project_id == project_id and event.at <= at and event.settings is not None:
+            settings = event.settings.settings
+    return settings
+
+
+def executable_items_need_second_reviewer(settings: ProjectSettings, *, member_count: int) -> bool:
+    """Whether an author's own coverage of executable items does not count (reviews.md R-2).
+
+    Until the review step classifies every change (ADR-0026 slice 2), only the `executable`
+    row is applied, and to every author alike: its stricter value of the two roles, with
+    `only_without_other_curator` read as `only_when_alone`, which needs no per-item lookup.
+    """
+    rule = settings.merge_rules[ChangeKind.EXECUTABLE]
+    strictest = max(rule.contributor, rule.project_administrator, key=_STRICTNESS.index)
+    if strictest is SelfMerge.ALLOWED:
+        return False
+    if strictest is SelfMerge.NEVER:
+        return True
+    return member_count > 1

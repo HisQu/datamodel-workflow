@@ -1,5 +1,6 @@
 """Datasets, their immutable versions, the byte-stable package of a version, and its
-export to configured targets (knowledge-data.md K-5, K-7).
+export to a configured target (knowledge-data.md K-5, K-7). Releases are made through
+`releases.py` (K-12).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -10,7 +11,6 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Response
 
 from dmw.accounts import Action
-from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
 from dmw.api.routes.data.bodies import (
     DatasetBody,
     DatasetListBody,
@@ -18,9 +18,6 @@ from dmw.api.routes.data.bodies import (
     DatasetVersionBody,
     ExportListBody,
     ExportRequestBody,
-    ExportTargetBody,
-    ExportTargetListBody,
-    VersionRequestBody,
 )
 from dmw.api.routes.data.dependencies import (
     DATA_READ_RESPONSES,
@@ -35,7 +32,6 @@ from dmw.data import (
     DatasetVersion,
     ExportRecord,
     PackageFormat,
-    ResultKey,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
@@ -56,21 +52,6 @@ async def list_datasets(project_id: str, caller: Caller) -> DatasetListBody:
     return DatasetListBody(items=[DatasetBody.of(record, [], iris) for record in records])
 
 
-@datasets_router.post(
-    "/projects/{project_id}/datasets",
-    summary="Create a dataset; its metadata goes into its next version",
-    status_code=HTTPStatus.CREATED,
-    responses=DATA_WRITE_RESPONSES,
-)
-async def create_dataset(project_id: str, body: DatasetMetadataBody, caller: Caller) -> DatasetBody:
-    project = ProjectId.parse(project_id)
-    await caller.require(Action.PROPOSE_CHANGE, project)
-    record = await caller.knowledge.datasets.create(
-        project, _metadata(body), caller.principal.user_id
-    )
-    return DatasetBody.of(record, [], caller.knowledge.iris)
-
-
 @datasets_router.get(
     "/datasets/{dataset_id}",
     summary="A dataset with its versions, newest first",
@@ -83,46 +64,13 @@ async def read_dataset(dataset_id: str, caller: Caller) -> DatasetBody:
     return DatasetBody.of(view.record, list(view.versions), caller.knowledge.iris)
 
 
-@datasets_router.patch(
-    "/datasets/{dataset_id}",
-    summary="New metadata for the dataset's next version; existing versions keep theirs",
-    responses=DATA_WRITE_RESPONSES,
-)
-async def update_dataset(dataset_id: str, body: DatasetMetadataBody, caller: Caller) -> DatasetBody:
-    identifier = DatasetId.parse(dataset_id)
-    await caller.dataset(identifier, Action.PROPOSE_CHANGE)
-    await caller.knowledge.datasets.update(identifier, _metadata(body))
-    view = await caller.knowledge.datasets.view(identifier)
-    return DatasetBody.of(view.record, list(view.versions), caller.knowledge.iris)
-
-
-@datasets_router.post(
-    "/datasets/{dataset_id}/versions",
-    summary="Freeze exactly these accepted results into the next, immutable version",
-    status_code=HTTPStatus.CREATED,
-    responses=DATA_WRITE_RESPONSES,
-)
-async def create_dataset_version(
-    dataset_id: str, body: VersionRequestBody, caller: Caller
-) -> DatasetVersionBody:
-    identifier = DatasetId.parse(dataset_id)
-    await caller.dataset(identifier, Action.PROPOSE_CHANGE)
-    version = await caller.knowledge.datasets.create_version(
-        identifier,
-        members=[ResultKey.parse(member) for member in body.members],
-        expected_latest_version=body.expected_latest_version,
-        actor=caller.principal.user_id,
-    )
-    return DatasetVersionBody.of(version, caller.knowledge.iris)
-
-
 @datasets_router.get(
     "/datasets/{dataset_id}/versions/{number}",
     summary="One dataset version: its exact members, metadata, decisions and mapping",
     responses=DATA_READ_RESPONSES,
 )
 async def read_dataset_version(dataset_id: str, number: int, caller: Caller) -> DatasetVersionBody:
-    version = await _version(dataset_id, number, caller, Action.READ_PROJECT)
+    version = await version_of(dataset_id, number, caller, Action.READ_PROJECT)
     return DatasetVersionBody.of(version, caller.knowledge.iris)
 
 
@@ -153,23 +101,9 @@ async def download_package(
     caller: Caller,
     package_format: Annotated[PackageFormat, Query(alias="format")] = PackageFormat.N_QUADS,
 ) -> Response:
-    version = await _version(dataset_id, number, caller, Action.READ_PROJECT)
+    version = await version_of(dataset_id, number, caller, Action.READ_PROJECT)
     content = await caller.knowledge.datasets.package(version, package_format)
     return package_response(version, package_format, content)
-
-
-@datasets_router.get(
-    "/knowledge-data/export-targets",
-    summary="The targets this installation can export dataset versions to",
-    responses=AUTHENTICATED_ROUTE_RESPONSES,
-)
-async def list_export_targets(caller: Caller) -> ExportTargetListBody:
-    return ExportTargetListBody(
-        items=[
-            ExportTargetBody(target_id=target.target_id, title=target.title, kind=target.kind)
-            for target in caller.knowledge.exports.targets
-        ]
-    )
 
 
 @datasets_router.post(
@@ -181,7 +115,7 @@ async def list_export_targets(caller: Caller) -> ExportTargetListBody:
 async def export_dataset_version(
     dataset_id: str, number: int, body: ExportRequestBody, caller: Caller
 ) -> ExportRecord:
-    version = await _version(dataset_id, number, caller, Action.PROPOSE_CHANGE)
+    version = await version_of(dataset_id, number, caller, Action.PROPOSE_CHANGE)
     return await caller.knowledge.exports.push(
         version, target_id=body.target_id, actor=caller.principal.user_id
     )
@@ -193,11 +127,11 @@ async def export_dataset_version(
     responses=DATA_READ_RESPONSES,
 )
 async def list_exports(dataset_id: str, number: int, caller: Caller) -> ExportListBody:
-    version = await _version(dataset_id, number, caller, Action.READ_PROJECT)
+    version = await version_of(dataset_id, number, caller, Action.READ_PROJECT)
     return ExportListBody(items=await caller.knowledge.exports.list_of(version))
 
 
-def _metadata(body: DatasetMetadataBody) -> DatasetMetadata:
+def parse_metadata(body: DatasetMetadataBody) -> DatasetMetadata:
     try:
         return body.to_metadata()
     except ValueError as error:
@@ -209,7 +143,7 @@ def _metadata(body: DatasetMetadataBody) -> DatasetMetadata:
         ) from error
 
 
-async def _version(
+async def version_of(
     dataset_id: str, number: int, caller: DataCaller, action: Action
 ) -> DatasetVersion:
     identifier = DatasetId.parse(dataset_id)

@@ -4,15 +4,21 @@ from __future__ import annotations
 
 import json
 import socket
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from dmw.accounts import Action, ProjectResource
 from dmw.kernel.config import DmwSettings, load_settings
+from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     import io
     from pathlib import Path
 
     from pydantic import JsonValue
+
+    from dmw.accounts import Principal, Resource
+    from dmw.kernel.ids import ProjectId
 
 MONGO_INTEGRATION_MARKER: Final = "mongo_integration"
 
@@ -34,6 +40,23 @@ def unused_local_port() -> int:
         probe.bind(("127.0.0.1", 0))
         port: int = probe.getsockname()[1]
     return port
+
+
+@dataclass(frozen=True, slots=True)
+class FakeAccess:
+    """Module A's permission check for tool tests: everything is permitted except reading
+    the projects in `unreadable`."""
+
+    unreadable: frozenset[ProjectId] = frozenset()
+
+    async def require(self, principal: Principal, action: Action, resource: Resource) -> None:
+        del principal
+        if (
+            action is Action.READ_PROJECT
+            and isinstance(resource, ProjectResource)
+            and resource.project_id in self.unreadable
+        ):
+            raise DmwError(ErrorCode.PERMISSION_DENIED, "You may not read project here.")
 
 
 class JsonLogCapture:

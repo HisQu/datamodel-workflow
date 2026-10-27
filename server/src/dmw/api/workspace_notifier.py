@@ -18,7 +18,6 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.accounts import Action
 from dmw.content.public.git_host import device_branch, user_branch
-from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads import MountPolicy as ProtocolMountPolicy
@@ -31,7 +30,7 @@ if TYPE_CHECKING:
     from dmw.api.git_access import AccountsGitAccess
     from dmw.content import ContentModule
     from dmw.content.public.git_host import SourceMoved, WorkspaceView
-    from dmw.kernel.ids import CollectionId, ProjectId
+    from dmw.kernel.ids import CollectionId, ProjectId, UserId
     from dmw.threads import ConnectorConnection
 
 _logger: Final = logging.getLogger(__name__)
@@ -72,18 +71,38 @@ class WorkspaceNotifier:
         self._access = access
         channel.on_connected(self.connector_connected)
 
+    async def ensure(self, project_id: ProjectId, actor: UserId) -> CollectionId:
+        """The project's workspace, created with the project (content.md D-18, SC-2); a new
+        one is announced to the connectors that may read it."""
+        workspace, created = await self._content.hosting.ensure_workspace(project_id, actor)
+        if created:
+            await self.changed(workspace.collection_id)
+        return workspace.collection_id
+
+    async def project_created(self, project_id: ProjectId, actor: UserId) -> None:
+        """`ensure` for a project just created. If it fails, the project stands and gets its
+        workspace when a member's connector connects."""
+        try:
+            await self.ensure(project_id, actor)
+        except DmwError as error:
+            _logger.warning(
+                "The new project's workspace was not created; a connector will retry",
+                extra=log_fields(error_code=error.code.identifier, project=str(project_id)),
+            )
+
     async def connector_connected(self, connection: ConnectorConnection) -> None:
-        """Send the connector every workspace of every project its user belongs to."""
+        """Send the connector the workspace of every project its user belongs to. A project
+        made before workspaces came with projects gets its workspace here."""
         principal = await self._accounts.users.active_principal(connection.user_id)
         if principal is None:
             return
         for project in await self._accounts.projects.list_visible(principal):
-            for workspace in await self._content.hosting.list_repositories(
-                project.id, CollectionKind.WORKSPACE
-            ):
-                await self._push_changed(
-                    connection, await self._content.workspaces.view(workspace.collection_id)
-                )
+            workspace, _ = await self._content.hosting.ensure_workspace(
+                project.id, principal.user_id
+            )
+            await self._push_changed(
+                connection, await self._content.workspaces.view(workspace.collection_id)
+            )
 
     async def changed(self, workspace_id: CollectionId) -> None:
         """A workspace changed (mounts, selection): tell every connector that may read it."""

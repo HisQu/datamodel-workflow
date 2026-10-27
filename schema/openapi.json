@@ -191,6 +191,8 @@
           "propose_change",
           "manage_members",
           "manage_curators",
+          "manage_project_settings",
+          "manage_installation",
           "review_change",
           "read_repository",
           "push_repository",
@@ -2021,6 +2023,20 @@
         "title": "ChangeCountsBody",
         "type": "object"
       },
+      "ChangeKind": {
+        "description": "The kinds of change module B tells apart for merging (ADR-0028-D2).",
+        "enum": [
+          "editorial",
+          "process",
+          "data_model",
+          "executable",
+          "governance",
+          "corpus",
+          "knowledge_data"
+        ],
+        "title": "ChangeKind",
+        "type": "string"
+      },
       "ChangeSetAlignmentsBody": {
         "additionalProperties": false,
         "properties": {
@@ -2594,6 +2610,43 @@
         },
         "required": ["flagged", "retired", "expired", "purged"],
         "title": "CleanupReportBody",
+        "type": "object"
+      },
+      "CloudImportBody": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "default": "main",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Branch",
+            "type": "string"
+          },
+          "corpus_id": {"title": "Corpus Id", "type": "string"},
+          "interval_seconds": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "Null: fetched only when someone asks.",
+            "title": "Interval Seconds"
+          },
+          "policy": {"$ref": "#/components/schemas/UpdatePolicy", "default": "automatic"},
+          "remote": {
+            "description": "A public https:// address.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Remote",
+            "type": "string"
+          },
+          "workflow": {
+            "description": "The update Workflow's version, '<item id>@<blob id>'.",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": ["remote", "corpus_id", "workflow"],
+        "title": "CloudImportBody",
         "type": "object"
       },
       "CollectionVersionBody": {
@@ -4866,37 +4919,9 @@
         "title": "ExportState",
         "type": "string"
       },
-      "ExportTargetBody": {
-        "additionalProperties": false,
-        "properties": {
-          "kind": {
-            "enum": ["graph_store", "directory"],
-            "title": "Kind",
-            "type": "string"
-          },
-          "target_id": {"title": "Target Id", "type": "string"},
-          "title": {"title": "Title", "type": "string"}
-        },
-        "required": ["target_id", "title", "kind"],
-        "title": "ExportTargetBody",
-        "type": "object"
-      },
       "ExportTargetKind": {
         "enum": ["graph_store", "directory"],
         "type": "string"
-      },
-      "ExportTargetListBody": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {"$ref": "#/components/schemas/ExportTargetBody"},
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": ["items"],
-        "title": "ExportTargetListBody",
-        "type": "object"
       },
       "ExtractionBody": {
         "additionalProperties": false,
@@ -5355,6 +5380,13 @@
             ],
             "title": "Continue With Step"
           },
+          "corpus_version": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Corpus Version"
+          },
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"},
           "workflow": {
             "anyOf": [
@@ -5400,7 +5432,7 @@
               {"pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$", "type": "string"},
               {"type": "null"}
             ],
-            "description": "With another Workflow version: the step key to go on with.",
+            "description": "The step that becomes due: with `retained_steps`, the first one not kept; in older\nlogs, the step to go on with on another Workflow version.",
             "title": "Continue With Step"
           },
           "correction_base": {
@@ -5409,6 +5441,13 @@
               {"type": "null"}
             ],
             "description": "Explicit review base; absent in ordinary forks and older logs."
+          },
+          "kept_input_changes": {
+            "default": [],
+            "description": "Kept steps that read an item which has another version at the fork's content\nversion, found once at the fork; absent when there are none, and in older logs.",
+            "items": {"$ref": "#/components/schemas/KeptInputChange"},
+            "title": "Kept Input Changes",
+            "type": "array"
           },
           "kind": {"const": "fork_origin", "title": "Kind", "type": "string"},
           "offer_entry": {
@@ -5421,6 +5460,17 @@
           },
           "parent": {"title": "Parent", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
+          "retained_steps": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/RetainedStep"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "The fork's continuation (`threads.fork_continuation`): the steps it keeps, in order;\nthe others start not due. Absent when the fork keeps the progress at the fork point as\nit is (same Workflow, same material, no step named), and in older logs.",
+            "title": "Retained Steps"
+          },
           "settings": {"$ref": "#/components/schemas/ThreadSettings"},
           "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"},
           "workflow": {
@@ -5444,6 +5494,115 @@
           "offer_entry"
         ],
         "title": "ForkOriginPayload",
+        "type": "object"
+      },
+      "ForkPointBody": {
+        "additionalProperties": false,
+        "description": "The Thread as it was at an entry: what a fork there inherits unless it names\nother versions (T-10, RF-04).",
+        "properties": {
+          "at_entry": {"title": "At Entry", "type": "integer"},
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "workflow": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": ["at_entry", "bindings", "workflow"],
+        "title": "ForkPointBody",
+        "type": "object"
+      },
+      "ForkPreviewBody": {
+        "additionalProperties": false,
+        "description": "What a fork would keep and run, from the same plan as the fork; nothing is\nwritten (D37).",
+        "properties": {
+          "at_entry": {"title": "At Entry", "type": "integer"},
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "continue_with_step": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Continue With Step"
+          },
+          "kept_input_changes": {
+            "items": {"$ref": "#/components/schemas/KeptInputChange"},
+            "title": "Kept Input Changes",
+            "type": "array"
+          },
+          "steps": {
+            "items": {"$ref": "#/components/schemas/ForkPreviewStepBody"},
+            "title": "Steps",
+            "type": "array"
+          },
+          "workflow": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": [
+          "at_entry",
+          "workflow",
+          "bindings",
+          "continue_with_step",
+          "steps",
+          "kept_input_changes"
+        ],
+        "title": "ForkPreviewBody",
+        "type": "object"
+      },
+      "ForkPreviewStepBody": {
+        "additionalProperties": false,
+        "properties": {
+          "kept": {"title": "Kept", "type": "boolean"},
+          "state": {"$ref": "#/components/schemas/StepProgressState"},
+          "step": {"title": "Step", "type": "string"},
+          "step_key": {"title": "Step Key", "type": "string"}
+        },
+        "required": ["step_key", "step", "state", "kept"],
+        "title": "ForkPreviewStepBody",
+        "type": "object"
+      },
+      "ForkRequestBody": {
+        "additionalProperties": false,
+        "description": "What a fork asks for; its preview takes the same (D37).",
+        "properties": {
+          "at_entry": {"title": "At Entry", "type": "integer"},
+          "bindings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ThreadBindings"},
+              {"type": "null"}
+            ]
+          },
+          "continue_with_step": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Continue With Step"
+          },
+          "corpus_version": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Corpus Version"
+          },
+          "workflow": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 3, "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": ["at_entry"],
+        "title": "ForkRequestBody",
         "type": "object"
       },
       "FrozenUnit": {
@@ -6546,6 +6705,16 @@
         "title": "ImportedReviewBody",
         "type": "object"
       },
+      "ImportedSourceBody": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {"title": "Connection Id", "type": "string"},
+          "source": {"$ref": "#/components/schemas/RepositoryBody"}
+        },
+        "required": ["source", "connection_id"],
+        "title": "ImportedSourceBody",
+        "type": "object"
+      },
       "ImportedSourceFileBody": {
         "additionalProperties": false,
         "properties": {
@@ -6751,6 +6920,73 @@
         },
         "required": ["source", "input"],
         "title": "InputSource",
+        "type": "object"
+      },
+      "InstallationSettingName": {
+        "enum": [
+          "members_create_projects",
+          "member_project_limit",
+          "creator_curates",
+          "new_projects"
+        ],
+        "title": "InstallationSettingName",
+        "type": "string"
+      },
+      "InstallationSettingsChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {"maxLength": 500, "minLength": 1, "title": "Reason", "type": "string"},
+          "settings": {"$ref": "#/components/schemas/InstallationSettingsValuesBody"}
+        },
+        "required": ["settings", "reason"],
+        "title": "InstallationSettingsChangeBody",
+        "type": "object"
+      },
+      "InstallationSettingsRecordBody": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PersonBody"},
+              {"type": "null"}
+            ],
+            "description": "None for the first start's record."
+          },
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "changed": {
+            "items": {"$ref": "#/components/schemas/InstallationSettingName"},
+            "title": "Changed",
+            "type": "array"
+          },
+          "reason": {"title": "Reason", "type": "string"},
+          "settings": {"$ref": "#/components/schemas/InstallationSettingsValuesBody"}
+        },
+        "required": ["settings", "changed", "reason", "actor", "at"],
+        "title": "InstallationSettingsRecordBody",
+        "type": "object"
+      },
+      "InstallationSettingsValuesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "creator_curates": {"title": "Creator Curates", "type": "boolean"},
+          "member_project_limit": {
+            "anyOf": [
+              {"exclusiveMinimum": 0, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "None: no limit.",
+            "title": "Member Project Limit"
+          },
+          "members_create_projects": {"title": "Members Create Projects", "type": "boolean"},
+          "new_projects": {"$ref": "#/components/schemas/ProjectRulesBody"}
+        },
+        "required": [
+          "members_create_projects",
+          "member_project_limit",
+          "creator_curates",
+          "new_projects"
+        ],
+        "title": "InstallationSettingsValuesBody",
         "type": "object"
       },
       "InstanceDataFacts": {
@@ -7601,6 +7837,36 @@
         "title": "KeepMemoryBody",
         "type": "object"
       },
+      "KeptInputChange": {
+        "additionalProperties": false,
+        "description": "A step the fork keeps read an item that has another version at the fork's content\nversion (`threads.fork_notes`): a quiet note, never a reason to run the step again.",
+        "properties": {
+          "input": {
+            "description": "The placeholder or tool input that read it.",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "title": "Input",
+            "type": "string"
+          },
+          "now": {
+            "description": "That item's version at the fork's content version.",
+            "title": "Now",
+            "type": "string"
+          },
+          "read": {
+            "description": "The item version the step read.",
+            "title": "Read",
+            "type": "string"
+          },
+          "step_key": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+            "title": "Step Key",
+            "type": "string"
+          }
+        },
+        "required": ["step_key", "input", "read", "now"],
+        "title": "KeptInputChange",
+        "type": "object"
+      },
       "KeyState": {
         "enum": ["active", "revoked"],
         "title": "KeyState",
@@ -8227,6 +8493,16 @@
         },
         "required": ["reviewed_head", "reason"],
         "title": "MergeRequestBody",
+        "type": "object"
+      },
+      "MergeRuleBody": {
+        "additionalProperties": false,
+        "properties": {
+          "contributor": {"$ref": "#/components/schemas/SelfMerge"},
+          "project_administrator": {"$ref": "#/components/schemas/SelfMerge"}
+        },
+        "required": ["contributor", "project_administrator"],
+        "title": "MergeRuleBody",
         "type": "object"
       },
       "MessageLocale": {
@@ -8870,7 +9146,8 @@
           "project_role_changed",
           "membership_revoked",
           "curation_granted",
-          "curation_revoked"
+          "curation_revoked",
+          "project_settings_changed"
         ],
         "title": "PermissionChange",
         "type": "string"
@@ -8894,6 +9171,17 @@
           },
           "at": {"format": "date-time", "title": "At", "type": "string"},
           "change": {"$ref": "#/components/schemas/PermissionChange"},
+          "changed_rules": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/ProjectRuleName"},
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "For a rule record: the rules it set or changed.",
+            "title": "Changed Rules"
+          },
           "id": {"title": "Id", "type": "string"},
           "item_id": {
             "anyOf": [
@@ -8910,6 +9198,14 @@
             ],
             "title": "Item Kind"
           },
+          "reason": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Why the rules were changed; empty for a project's first rules.",
+            "title": "Reason"
+          },
           "reconstructed": {"title": "Reconstructed", "type": "boolean"},
           "role": {
             "anyOf": [
@@ -8917,7 +9213,13 @@
               {"type": "null"}
             ]
           },
-          "user": {"$ref": "#/components/schemas/PersonBody"}
+          "user": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PersonBody"},
+              {"type": "null"}
+            ],
+            "description": "None for a rule change."
+          }
         },
         "required": [
           "id",
@@ -8929,7 +9231,9 @@
           "item_id",
           "actor",
           "at",
-          "reconstructed"
+          "reconstructed",
+          "changed_rules",
+          "reason"
         ],
         "title": "PermissionEventBody",
         "type": "object"
@@ -9407,7 +9711,13 @@
               "correction_base_stale",
               "export_target_changed",
               "export_interrupted",
-              "stored_data_invalid"
+              "stored_data_invalid",
+              "researchspace_not_configured",
+              "researchspace_not_enabled",
+              "researchspace_projects_conflict",
+              "researchspace_configuration_failed",
+              "researchspace_unavailable",
+              "researchspace_interrupted"
             ],
             "title": "Code",
             "type": "string"
@@ -9799,6 +10109,78 @@
         "title": "ProjectRole",
         "type": "string"
       },
+      "ProjectRuleName": {
+        "enum": [
+          "new_member_role",
+          "merge_rules",
+          "personal_skills_in_shared_threads",
+          "publish_to_researchspace"
+        ],
+        "title": "ProjectRuleName",
+        "type": "string"
+      },
+      "ProjectRulesBody": {
+        "additionalProperties": false,
+        "description": "A project's rules, or the rules a new project starts with.",
+        "properties": {
+          "merge_rules": {
+            "additionalProperties": {"$ref": "#/components/schemas/MergeRuleBody"},
+            "description": "One rule per kind of change (ADR-0028).",
+            "propertyNames": {"$ref": "#/components/schemas/ChangeKind"},
+            "title": "Merge Rules",
+            "type": "object"
+          },
+          "new_member_role": {"$ref": "#/components/schemas/ProjectRole"},
+          "personal_skills_in_shared_threads": {
+            "title": "Personal Skills In Shared Threads",
+            "type": "boolean"
+          },
+          "publish_to_researchspace": {"title": "Publish To Researchspace", "type": "boolean"}
+        },
+        "required": [
+          "new_member_role",
+          "merge_rules",
+          "personal_skills_in_shared_threads",
+          "publish_to_researchspace"
+        ],
+        "title": "ProjectRulesBody",
+        "type": "object"
+      },
+      "ProjectSettingsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "curatable_item_kinds": {
+            "description": "Every kind a curator assignment can name, as modules B and D register them.",
+            "items": {"type": "string"},
+            "title": "Curatable Item Kinds",
+            "type": "array"
+          },
+          "installation": {
+            "$ref": "#/components/schemas/InstallationSettingsValuesBody",
+            "description": "What the installation sets for every project, read-only here."
+          },
+          "last_changes": {
+            "additionalProperties": {"$ref": "#/components/schemas/RuleChangeBody"},
+            "propertyNames": {"$ref": "#/components/schemas/ProjectRuleName"},
+            "title": "Last Changes",
+            "type": "object"
+          },
+          "rules": {"$ref": "#/components/schemas/ProjectRulesBody"}
+        },
+        "required": ["rules", "last_changes", "installation", "curatable_item_kinds"],
+        "title": "ProjectSettingsBody",
+        "type": "object"
+      },
+      "ProjectSettingsChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {"maxLength": 500, "minLength": 1, "title": "Reason", "type": "string"},
+          "rules": {"$ref": "#/components/schemas/ProjectRulesBody"}
+        },
+        "required": ["rules", "reason"],
+        "title": "ProjectSettingsChangeBody",
+        "type": "object"
+      },
       "PromptCapabilities": {
         "properties": {
           "audio": {"title": "Audio", "type": "boolean"},
@@ -9939,6 +10321,68 @@
         "required": ["state", "observed_at", "retry_after_seconds"],
         "title": "ProviderRouteStatus",
         "type": "object"
+      },
+      "Publication": {
+        "additionalProperties": false,
+        "description": "One release put into ResearchSpace: exported, configured, applied.",
+        "properties": {
+          "configuration_digest": {
+            "anyOf": [
+              {"pattern": "^sha256:[0-9a-f]{64}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Of the composed app ResearchSpace was given.",
+            "title": "Configuration Digest"
+          },
+          "dataset_id": {"title": "Dataset Id", "type": "string"},
+          "export_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The export record of step one, once it ran.",
+            "title": "Export Id"
+          },
+          "finished_at": {
+            "anyOf": [
+              {"format": "date-time", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Finished At"
+          },
+          "problem": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ExportProblem"},
+              {"type": "null"}
+            ]
+          },
+          "project_id": {"title": "Project Id", "type": "string"},
+          "publication_id": {"title": "Publication Id", "type": "string"},
+          "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},
+          "requested_by": {"title": "Requested By", "type": "string"},
+          "state": {"$ref": "#/components/schemas/PublicationState"},
+          "version": {"minimum": 1, "title": "Version", "type": "integer"}
+        },
+        "required": [
+          "publication_id",
+          "project_id",
+          "dataset_id",
+          "version",
+          "state",
+          "requested_by",
+          "requested_at",
+          "finished_at",
+          "export_id",
+          "configuration_digest",
+          "problem"
+        ],
+        "title": "Publication",
+        "type": "object"
+      },
+      "PublicationState": {
+        "enum": ["requested", "exporting", "configuring", "applying", "published", "failed"],
+        "title": "PublicationState",
+        "type": "string"
       },
       "QuestionImportBody": {
         "additionalProperties": false,
@@ -10385,6 +10829,30 @@
         "title": "RegistrationStatusBody",
         "type": "object"
       },
+      "ReleaseBody": {
+        "additionalProperties": false,
+        "description": "One release of the project: a dataset version, with its newest publication.",
+        "properties": {
+          "dataset_id": {"title": "Dataset Id", "type": "string"},
+          "live_in_researchspace": {
+            "description": "ResearchSpace shows this release for the project now; a later publication replaced an earlier one.",
+            "title": "Live In Researchspace",
+            "type": "boolean"
+          },
+          "researchspace": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/Publication"},
+              {"type": "null"}
+            ],
+            "description": "Its newest ResearchSpace publication, or null."
+          },
+          "title": {"title": "Title", "type": "string"},
+          "version": {"$ref": "#/components/schemas/DatasetVersionSummaryBody"}
+        },
+        "required": ["dataset_id", "title", "version", "researchspace", "live_in_researchspace"],
+        "title": "ReleaseBody",
+        "type": "object"
+      },
       "ReleaseChecks": {
         "additionalProperties": false,
         "description": "The check report of a release: what ran, on which model version, and what it found.\nCompact, since a release may have thousands of members: per member only its status and\nreasons; the checkers' texts within one byte budget (`release_report_budget`).",
@@ -10462,6 +10930,50 @@
           }
         },
         "title": "ReleaseContext",
+        "type": "object"
+      },
+      "ReleaseListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Newest first.",
+            "items": {"$ref": "#/components/schemas/ReleaseBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "ReleaseListBody",
+        "type": "object"
+      },
+      "ReleaseRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_latest_version": {
+            "description": "The project's newest release number; 0 before its first release.",
+            "minimum": 0,
+            "title": "Expected Latest Version",
+            "type": "integer"
+          },
+          "members": {
+            "description": "Accepted extraction results, as `<thread>#<n>`.",
+            "items": {"type": "string"},
+            "minItems": 1,
+            "title": "Members",
+            "type": "array"
+          },
+          "metadata": {"$ref": "#/components/schemas/DatasetMetadataBody"},
+          "model_version": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "A commit on the project content's `main` to check against; null: the newest model version.",
+            "title": "Model Version"
+          }
+        },
+        "required": ["metadata", "members", "expected_latest_version"],
+        "title": "ReleaseRequestBody",
         "type": "object"
       },
       "RemoveItemBody": {
@@ -10749,6 +11261,47 @@
         "title": "RequirementOutcome",
         "type": "string"
       },
+      "ResearchSpaceProjectBody": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "The installation has a ResearchSpace.",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "live": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/Publication"},
+              {"type": "null"}
+            ],
+            "description": "The publication ResearchSpace shows for the project, while it publishes."
+          },
+          "publishes": {
+            "description": "The project's rule `publish_to_researchspace` (module A's) is on.",
+            "title": "Publishes",
+            "type": "boolean"
+          }
+        },
+        "required": ["available", "publishes", "live"],
+        "title": "ResearchSpaceProjectBody",
+        "type": "object"
+      },
+      "ResearchSpaceStatusBody": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {"title": "Available", "type": "boolean"},
+          "status": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RuntimeStatus"},
+              {"type": "null"}
+            ],
+            "description": "Null when there is no ResearchSpace."
+          }
+        },
+        "required": ["available", "status"],
+        "title": "ResearchSpaceStatusBody",
+        "type": "object"
+      },
       "ResolutionBody": {
         "additionalProperties": false,
         "properties": {
@@ -10904,6 +11457,25 @@
         ],
         "title": "RestrictionConstraint",
         "type": "string"
+      },
+      "RetainedStep": {
+        "additionalProperties": false,
+        "description": "A step a fork keeps as it was at the fork point (T-10, D6).",
+        "properties": {
+          "state": {
+            "enum": ["done", "skipped"],
+            "title": "State",
+            "type": "string"
+          },
+          "step_key": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}(\\.[a-z][a-z0-9_]{0,62}){0,7}$",
+            "title": "Step Key",
+            "type": "string"
+          }
+        },
+        "required": ["step_key", "state"],
+        "title": "RetainedStep",
+        "type": "object"
       },
       "ReviewDecisionKind": {
         "enum": ["approve", "request_changes", "scrap", "merge"],
@@ -11313,6 +11885,27 @@
         "title": "RouteOptionsBody",
         "type": "object"
       },
+      "RuleChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "actor": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PersonBody"},
+              {"type": "null"}
+            ],
+            "description": "None for a record DMW made at start-up."
+          },
+          "at": {"format": "date-time", "title": "At", "type": "string"},
+          "reason": {
+            "description": "Empty for the project's first record, from the defaults.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": ["actor", "at", "reason"],
+        "title": "RuleChangeBody",
+        "type": "object"
+      },
       "RuleSet": {
         "additionalProperties": false,
         "description": "What a reasoning check ran, as the engine names it: a pass means none of these rules\nfound anything, which is no more than the rules can show.",
@@ -11347,6 +11940,11 @@
         "required": ["name", "rules"],
         "title": "RuleSetBody",
         "type": "object"
+      },
+      "RuntimeStatus": {
+        "enum": ["running", "stopped", "unreachable"],
+        "title": "RuntimeStatus",
+        "type": "string"
       },
       "SavedStepBody": {
         "additionalProperties": false,
@@ -11854,6 +12452,12 @@
         "title": "SelectorVersionBody",
         "type": "object"
       },
+      "SelfMerge": {
+        "description": "Whether an author's own curator coverage counts for a merge (ADR-0028-D3).",
+        "enum": ["allowed", "only_without_other_curator", "only_when_alone", "never"],
+        "title": "SelfMerge",
+        "type": "string"
+      },
       "SelfRegistration": {
         "description": "Whether people may create their own account (Q-36).",
         "enum": ["off", "with_approval", "open"],
@@ -12352,6 +12956,30 @@
         },
         "required": ["source", "entry_count", "offset", "next_offset", "entries"],
         "title": "SourceTreePage",
+        "type": "object"
+      },
+      "SourceUploadBody": {
+        "additionalProperties": false,
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The new commit; null if nothing changed.",
+            "title": "Commit"
+          },
+          "connection_id": {"title": "Connection Id", "type": "string"},
+          "created_source": {
+            "description": "Whether this upload created the upload source.",
+            "title": "Created Source",
+            "type": "boolean"
+          },
+          "file_count": {"title": "File Count", "type": "integer"},
+          "source": {"$ref": "#/components/schemas/RepositoryBody"}
+        },
+        "required": ["source", "connection_id", "created_source", "commit", "file_count"],
+        "title": "SourceUploadBody",
         "type": "object"
       },
       "SourceVersionChangeBody": {
@@ -13410,6 +14038,11 @@
               {"$ref": "#/components/schemas/ImportedExample"},
               {"type": "null"}
             ]
+          },
+          "kept_input_changes": {
+            "items": {"$ref": "#/components/schemas/KeptInputChange"},
+            "title": "Kept Input Changes",
+            "type": "array"
           },
           "last_entry_number": {"title": "Last Entry Number", "type": "integer"},
           "open_human_step_entry": {
@@ -14556,6 +15189,14 @@
             "title": "Step Key",
             "type": "string"
           },
+          "supersedes": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.",
+            "title": "Supersedes"
+          },
           "turn_id": {"title": "Turn Id", "type": "string"},
           "versions_used": {"$ref": "#/components/schemas/ToolVersionsUsed"}
         },
@@ -15070,6 +15711,14 @@
               {"type": "null"}
             ],
             "title": "Step Key"
+          },
+          "supersedes": {
+            "anyOf": [
+              {"minimum": 1, "type": "integer"},
+              {"type": "null"}
+            ],
+            "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.",
+            "title": "Supersedes"
           },
           "tools": {"$ref": "#/components/schemas/TurnTools"},
           "turn_id": {"title": "Turn Id", "type": "string"},
@@ -15632,27 +16281,6 @@
         "title": "VersionBump",
         "type": "string"
       },
-      "VersionRequestBody": {
-        "additionalProperties": false,
-        "properties": {
-          "expected_latest_version": {
-            "description": "0 before the first version.",
-            "minimum": 0,
-            "title": "Expected Latest Version",
-            "type": "integer"
-          },
-          "members": {
-            "description": "Accepted extraction results, as `<thread>#<n>`.",
-            "items": {"type": "string"},
-            "minItems": 1,
-            "title": "Members",
-            "type": "array"
-          }
-        },
-        "required": ["members", "expected_latest_version"],
-        "title": "VersionRequestBody",
-        "type": "object"
-      },
       "VersionsUsed": {
         "additionalProperties": false,
         "description": "Every exact version a turn's input was built from (invariant 6, NFR-16).",
@@ -15900,10 +16528,15 @@
         "properties": {
           "description": {"title": "Description", "type": "string"},
           "name": {"title": "Name", "type": "string"},
+          "reads_source_version": {
+            "description": "A step reads the Thread's bound source version: the Workflow can update a corpus from a hosted source.",
+            "title": "Reads Source Version",
+            "type": "boolean"
+          },
           "reference": {"title": "Reference", "type": "string"},
           "step_count": {"title": "Step Count", "type": "integer"}
         },
-        "required": ["reference", "name", "description", "step_count"],
+        "required": ["reference", "name", "description", "step_count", "reads_source_version"],
         "title": "WorkflowListingEntryBody",
         "type": "object"
       },
@@ -16407,6 +17040,139 @@
         },
         "summary": "Create the first administrator with the configured setup token, once",
         "tags": ["accounts"]
+      }
+    },
+    "/api/accounts/installation-settings": {
+      "get": {
+        "operationId": "read_installation_settings_api_accounts_installation_settings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/InstallationSettingsRecordBody"},
+                  "title": "Response Read Installation Settings Api Accounts Installation Settings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The installation's settings records, oldest first; the last is in force",
+        "tags": ["projects"]
+      },
+      "put": {
+        "operationId": "change_installation_settings_api_accounts_installation_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/InstallationSettingsChangeBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/InstallationSettingsRecordBody"},
+                  "title": "Response Change Installation Settings Api Accounts Installation Settings Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: the values already in force, or no reason."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Replace the installation's settings, with a reason (administrators)",
+        "tags": ["projects"]
       }
     },
     "/api/accounts/invitations": {
@@ -23623,6 +24389,125 @@
         "tags": ["corpus change sets"]
       }
     },
+    "/api/corpora/{corpus_id}/source-imports": {
+      "post": {
+        "operationId": "upload_documents_api_corpora__corpus_id__source_imports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corpus_id",
+            "required": true,
+            "schema": {"title": "Corpus Id", "type": "string"}
+          },
+          {
+            "description": "The update Workflow, needed when this upload creates the source.",
+            "in": "query",
+            "name": "workflow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"type": "string"},
+                {"type": "null"}
+              ],
+              "description": "The update Workflow, needed when this upload creates the source.",
+              "title": "Workflow"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-tar": {
+              "schema": {"format": "binary", "type": "string"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/SourceUploadBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Upload local documents as the next commit of the corpus's upload source",
+        "tags": ["source imports"]
+      }
+    },
     "/api/corpora/{corpus_id}/versions": {
       "get": {
         "operationId": "list_versions_api_corpora__corpus_id__versions_get",
@@ -23901,214 +24786,6 @@
           }
         },
         "summary": "A dataset with its versions, newest first",
-        "tags": ["knowledge data"]
-      },
-      "patch": {
-        "operationId": "update_dataset_api_datasets__dataset_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "dataset_id",
-            "required": true,
-            "schema": {"title": "Dataset Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/DatasetMetadataBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/DatasetBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "New metadata for the dataset's next version; existing versions keep theirs",
-        "tags": ["knowledge data"]
-      }
-    },
-    "/api/datasets/{dataset_id}/versions": {
-      "post": {
-        "operationId": "create_dataset_version_api_datasets__dataset_id__versions_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "dataset_id",
-            "required": true,
-            "schema": {"title": "Dataset Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/VersionRequestBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/DatasetVersionBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Freeze exactly these accepted results into the next, immutable version",
         "tags": ["knowledge data"]
       }
     },
@@ -24484,6 +25161,109 @@
           }
         },
         "summary": "The version's package as canonical N-Quads or TriG: the same bytes every time",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/datasets/{dataset_id}/versions/{number}/researchspace": {
+      "post": {
+        "operationId": "publish_to_researchspace_api_datasets__dataset_id__versions__number__researchspace_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {"title": "Dataset Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {"title": "Number", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Publication"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`researchspace_not_configured`, `researchspace_not_enabled` (the project rule `publish_to_researchspace` is off), `researchspace_projects_conflict` (with `details.resources` and `details.projects`), `dataset_version_unchecked` or `export_target_changed`. A publication that failed on the way is returned as a record in state `failed`, not as an error."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Publish the version to ResearchSpace: export, regenerate the project's pages, and make ResearchSpace use them",
         "tags": ["knowledge data"]
       }
     },
@@ -25079,50 +25859,6 @@
         "tags": ["discussions"]
       }
     },
-    "/api/knowledge-data/export-targets": {
-      "get": {
-        "operationId": "list_export_targets_api_knowledge_data_export_targets_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ExportTargetListBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "The targets this installation can export dataset versions to",
-        "tags": ["knowledge data"]
-      }
-    },
     "/api/knowledge-data/extractions/{thread_id}/{entry}": {
       "get": {
         "operationId": "read_extraction_api_knowledge_data_extractions__thread_id___entry__get",
@@ -25322,6 +26058,50 @@
         "tags": ["knowledge data"]
       }
     },
+    "/api/knowledge-data/researchspace": {
+      "get": {
+        "operationId": "read_researchspace_status_api_knowledge_data_researchspace_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ResearchSpaceStatusBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Whether the installation has a ResearchSpace, and how it runs",
+        "tags": ["knowledge data"]
+      }
+    },
     "/api/projects": {
       "get": {
         "operationId": "list_projects_api_projects_get",
@@ -25433,7 +26213,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Create a project; its creator becomes its project administrator",
+        "summary": "Create a project with its workspace; its creator becomes its project administrator",
         "tags": ["projects"]
       }
     },
@@ -28303,109 +29083,6 @@
         },
         "summary": "The project's datasets, most recently changed first",
         "tags": ["knowledge data"]
-      },
-      "post": {
-        "operationId": "create_dataset_api_projects__project_id__datasets_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/DatasetMetadataBody"}
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/DatasetBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "Create a dataset; its metadata goes into its next version",
-        "tags": ["knowledge data"]
       }
     },
     "/api/projects/{project_id}/discussion": {
@@ -28889,6 +29566,84 @@
           }
         },
         "summary": "The project's extraction results, newest first",
+        "tags": ["knowledge data"]
+      }
+    },
+    "/api/projects/{project_id}/knowledge-data/researchspace": {
+      "get": {
+        "operationId": "read_researchspace_setting_api_projects__project_id__knowledge_data_researchspace_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ResearchSpaceProjectBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Whether the project publishes to ResearchSpace, and its live release there",
         "tags": ["knowledge data"]
       }
     },
@@ -30137,6 +30892,187 @@
         "tags": ["projects"]
       }
     },
+    "/api/projects/{project_id}/releases": {
+      "get": {
+        "operationId": "list_releases_api_projects__project_id__releases_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ReleaseListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The project's releases, newest first, each with its newest ResearchSpace publication",
+        "tags": ["knowledge data"]
+      },
+      "post": {
+        "operationId": "create_release_api_projects__project_id__releases_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ReleaseRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ReleaseBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`, `correction_base_stale`, `dataset_version_conflict` (with `details.latest_version`), `dataset_version_unchecked` (an export of a version without a passing check report), `export_target_changed` or `idempotency_key_conflict`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Release accepted results: the first release creates the project's dataset, later ones are its next versions",
+        "tags": ["knowledge data"]
+      }
+    },
     "/api/projects/{project_id}/reviews": {
       "get": {
         "operationId": "list_reviews_api_projects__project_id__reviews_get",
@@ -30319,6 +31255,256 @@
         },
         "summary": "What waits for the caller: to decide, sent back, own proposals, merged",
         "tags": ["reviews"]
+      }
+    },
+    "/api/projects/{project_id}/settings": {
+      "get": {
+        "operationId": "read_project_settings_api_projects__project_id__settings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectSettingsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no such project."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The project's rules, who changed each last, and the installation's defaults",
+        "tags": ["projects"]
+      },
+      "put": {
+        "operationId": "change_project_settings_api_projects__project_id__settings_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ProjectSettingsChangeBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectSettingsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no such project."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_value`: the values already in force, or no reason."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Replace the project's rules, with a reason",
+        "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/source-imports": {
+      "post": {
+        "operationId": "import_from_cloud_api_projects__project_id__source_imports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/CloudImportBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ImportedSourceBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Import from a cloud repository: its hosted copy, mirror and connection, together",
+        "tags": ["source imports"]
       }
     },
     "/api/projects/{project_id}/sources": {
@@ -30850,101 +32036,6 @@
           }
         },
         "summary": "The project's workspace with its mounted sources and their update state",
-        "tags": ["git host"]
-      },
-      "put": {
-        "operationId": "open_workspace_api_projects__project_id__workspace_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {"title": "Project Id", "type": "string"}
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/WorkspaceBody"}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`invalid_identifier` or `invalid_version_reference`."
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "No valid session: `authentication_required`."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`resource_not_found`: corpus, version or document."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_version_conflict`: the corpus has a newer version; read it and retry."
-          },
-          "413": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`content_limit_exceeded`."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "`request_validation_failed`, `corpus_import_invalid` or `segmentation_configuration_invalid`."
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
-              },
-              "application/problem+json": {}
-            },
-            "description": "Unexpected server error."
-          }
-        },
-        "summary": "The project's one shared cloud workspace; created on first use",
         "tags": ["git host"]
       }
     },
@@ -33252,6 +34343,158 @@
           }
         },
         "summary": "Fork at an entry offered to you, in one action",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/fork-point": {
+      "get": {
+        "operationId": "read_fork_point_api_threads__thread_id__fork_point_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "at_entry",
+            "required": true,
+            "schema": {"minimum": 1, "title": "At Entry", "type": "integer"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ForkPointBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The bindings and Workflow at an entry, which a fork there inherits",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/fork-preview": {
+      "post": {
+        "operationId": "preview_fork_api_threads__thread_id__fork_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ForkRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ForkPreviewBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What a fork would keep and run, from the fork's own plan; writes nothing",
         "tags": ["threads"]
       }
     },

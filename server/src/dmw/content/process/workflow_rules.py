@@ -1,7 +1,9 @@
 """Rules of a Workflow definition, checked with the other cross-item rules
 (`definition_rules.py`; W-12, workflows.md invariant 4): its steps and sub-workflows resolve,
 every bound slot exists and accepts the bound part's kind, every required slot is bound,
-exports name existing parts, and nesting stays within `maximum_workflow_depth`."""
+exports name existing parts, nesting stays within `maximum_workflow_depth`, and the reviews
+of an annotation result proposed to content form one chain (threads.md, As built: fork
+continuation and reruns)."""
 
 from __future__ import annotations
 
@@ -9,7 +11,15 @@ from typing import TYPE_CHECKING
 
 from dmw.content.process.definition_context import DefinitionContext, DefinitionProblem, pinned
 from dmw.content.process.flattening import flatten_workflow, step_part_kinds
-from dmw.content.process.steps import StepContent
+from dmw.content.process.steps import (
+    AgentStepDefinition,
+    AnnotationDestination,
+    AnnotationsOutput,
+    HumanStepDefinition,
+    ReviewOutputResponse,
+    StepContent,
+    StepDefinition,
+)
 from dmw.content.process.workflows import FORK_POINT_STEP, StepUse, SubWorkflowUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError
@@ -24,6 +34,7 @@ def workflow_problems(
 ) -> list[DefinitionProblem]:
     problems: list[DefinitionProblem] = []
     parts_by_key: dict[str, dict[str, frozenset[ValueKind]]] = {}
+    definitions: list[tuple[StepUse, str, StepDefinition]] = []
     for index, use in enumerate(workflow.steps):
         use_path = f"{path}.steps.{index}"
         if isinstance(use, SubWorkflowUse):
@@ -31,7 +42,11 @@ def workflow_problems(
             if parts is not None:
                 parts_by_key[use.key] = parts
             continue
-        parts = _step_use_problems(use, use_path, parts_by_key, context, problems)
+        resolved = _step_use_problems(use, use_path, parts_by_key, context, problems)
+        if resolved is None:
+            continue
+        definition, parts = resolved
+        definitions.append((use, use_path, definition))
         if parts is not None:
             parts_by_key[use.key] = parts
     for name, export in workflow.exports.items():
@@ -43,6 +58,52 @@ def workflow_problems(
                     f"Step '{export.from_step}' has no part '{export.part}'.",
                 )
             )
+    problems.extend(_review_branch_problems(definitions))
+    return problems
+
+
+def _review_branch_problems(
+    definitions: list[tuple[StepUse, str, StepDefinition]],
+) -> list[DefinitionProblem]:
+    """An agent step's annotations proposed to content are proposed by the last review of
+    the chain over its `result`: each review bound to the one before's `result`. Two
+    reviews of the same result branch the chain, and no rule says which branch proposes,
+    so the definition is refused until one is agreed (Sol review, design limit 2; built
+    provisionally, awaiting acceptance)."""
+    reviewers: dict[tuple[str, str], list[tuple[str, str]]] = {}
+    proposing: list[str] = []
+    for use, use_path, definition in definitions:
+        if (
+            isinstance(definition, AgentStepDefinition)
+            and isinstance(definition.output, AnnotationsOutput)
+            and definition.output.destination is AnnotationDestination.CONTENT_CHANGE_SET
+        ):
+            proposing.append(use.key)
+        if isinstance(definition, HumanStepDefinition) and isinstance(
+            definition.response, ReviewOutputResponse
+        ):
+            bound = use.input_bindings.get(definition.response.input)
+            if bound is not None:
+                reviewers.setdefault((bound.from_step, bound.part), []).append(
+                    (use.key, f"{use_path}.input_bindings.{definition.response.input}")
+                )
+    problems: list[DefinitionProblem] = []
+    for agent in proposing:
+        reviewed = agent
+        # A binding names an earlier step only, so the walk ends.
+        while chain := reviewers.get((reviewed, "result")):
+            if len(chain) > 1:
+                first, (second, second_path) = chain[0][0], chain[1]
+                problems.append(
+                    DefinitionProblem(
+                        second_path,
+                        f"Steps '{first}' and '{second}' both review the result of "
+                        f"'{reviewed}', whose annotations are proposed to project content. "
+                        "Its reviews must form one chain, each reviewing the one before.",
+                    )
+                )
+                break
+            reviewed = chain[0][0]
     return problems
 
 
@@ -52,7 +113,8 @@ def _step_use_problems(
     parts_by_key: dict[str, dict[str, frozenset[ValueKind]]],
     context: DefinitionContext,
     problems: list[DefinitionProblem],
-) -> dict[str, frozenset[ValueKind]] | None:
+) -> tuple[StepDefinition, dict[str, frozenset[ValueKind]] | None] | None:
+    """The step's definition and the kinds of its parts, once its pin resolves."""
     resolved = pinned(use.step, f"{use_path}.step", ProjectItemKind.STEP, context, problems)
     if resolved is None or not isinstance(resolved.definition, StepContent):
         return None
@@ -90,7 +152,7 @@ def _step_use_problems(
         if input_slot.required and slot not in use.input_bindings
     )
     parts = step_part_kinds(definition, context.read, context.catalogue)
-    return dict(parts) if parts is not None else None
+    return definition, (dict(parts) if parts is not None else None)
 
 
 def _sub_workflow_parts(

@@ -90,9 +90,8 @@ fetch = "deny"
 item_tools = "allow"
 item_tools_workspace = "read"
 
-# The same workspace for your own text documents: `just text-corpus-prepare <folder>` copies
-# them into its folder text-corpus/. Choose it under **Go live…** for "Ingest text documents"
-# (docs/demo/mvp2/own-corpus.md).
+# For "Ingest text documents": its tool reads the uploaded files staged for each run, not
+# the workspace (content.md D-18). Choose it under **Go live…** for that Workflow.
 [permission_profiles.text-corpus]
 workspace = "annual-reports"
 read = "deny"

@@ -8,13 +8,13 @@ a graph half replaced.
 
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING, Final, final
 
 import pyoxigraph
 
 from dmw.data.knowledge.store.ports import ScratchUpdateResult, SolutionTable
 from dmw.data.native_workers import NativeThreads
+from dmw.data.sparql_guard import federation_problem, update_is_refused
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.rdf import (
     XSD_STRING,
@@ -33,15 +33,6 @@ if TYPE_CHECKING:
     from dmw.data.native_workers import NativeThreadsState
 
 KNOWLEDGE_STORE_COMPONENT: Final = "knowledge-store"
-_SERVICE_PATTERN: Final = re.compile(r"\bSERVICE\b", re.IGNORECASE)
-_UPDATE_TOKENS: Final = re.compile(
-    r'''\#[^\n]*|<[^<>\s]*>|"""(?:[^"\\]|\\.|"(?!""))*"""|'''
-    r"'''(?:[^'\\]|\\.|'(?!''))*'''|"
-    r""""(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|@[A-Za-z]+(?:-[A-Za-z0-9]+)*|[?$][\w]+|"""
-    r"[\w-]*:[\w.~-]*|[A-Za-z]+",
-    re.DOTALL,
-)
-_FORBIDDEN_UPDATES: Final = frozenset({"LOAD", "SERVICE", "CLEAR", "DROP", "ADD", "MOVE", "COPY"})
 
 
 @final
@@ -86,9 +77,8 @@ class OxigraphKnowledgeStore:
     async def scratch_update(
         self, base: Sequence[Quad], graph: Iri, updates: Sequence[str]
     ) -> ScratchUpdateResult:
-        for update in updates:
-            if any(token.upper() in _FORBIDDEN_UPDATES for token in _UPDATE_TOKENS.findall(update)):
-                raise _update_unsupported()
+        if any(update_is_refused(update) for update in updates):
+            raise _update_unsupported()
         return await self._threads.run(lambda: _scratch_update(base, graph, updates))
 
     async def missing_graphs(self, graphs: Sequence[Iri]) -> frozenset[Iri]:
@@ -105,9 +95,9 @@ class OxigraphKnowledgeStore:
     async def select(
         self, query: str, *, graphs: Sequence[Iri], maximum_solutions: int
     ) -> SolutionTable:
-        if _SERVICE_PATTERN.search(query) is not None:
-            message = "Queries over knowledge data may not call other services."
-            raise _query_invalid(message)
+        problem = federation_problem(query, "The query")
+        if problem is not None:
+            raise _query_invalid(problem)
         if not graphs:
             return SolutionTable(variables=(), rows=(), truncated=False)
         names = [graph.value for graph in graphs]

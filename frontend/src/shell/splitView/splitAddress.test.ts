@@ -27,8 +27,8 @@ describe("the split view's address", () => {
     expect(splitAddress("/threads/t?split=%2Fdata", null)).toBe("/threads/t");
   });
 
-  it("opens the sources beside a page, the ontology beside the sources", () => {
-    expect(defaultSidePath("/reviews/abc")).toBe("/sources");
-    expect(defaultSidePath("/sources/d1")).toBe("/ontology");
+  it("opens the documents beside a page, the ontology beside the documents", () => {
+    expect(defaultSidePath("/reviews/abc")).toBe("/documents");
+    expect(defaultSidePath("/documents/d1")).toBe("/ontology");
   });
 });

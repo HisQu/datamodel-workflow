@@ -38,6 +38,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
 )
 from tests.data.knowledge import fictional_facts as fictional
+from tests.data.knowledge.curation_support import accepted_result, new_dataset, next_version
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.data.knowledge.passing_release_checks import with_passing_checks
 from tests.support import unused_local_port
@@ -108,15 +109,6 @@ async def knowledge(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
         drop_test_database(settings)
 
 
-async def _accepted(knowledge: KnowledgeData, output_entry: int) -> str:
-    recorded = await knowledge.extractions.record(fictional.agent_facts(output_entry=output_entry))
-    source = recorded.record.facts.source
-    await knowledge.extractions.decide(
-        source, kind=CurationDecisionKind.ACCEPT, comment="", curator=CURATOR
-    )
-    return str(source)
-
-
 async def test_recording_is_idempotent_and_the_store_answers_with_provenance(
     knowledge: KnowledgeData,
 ) -> None:
@@ -164,10 +156,11 @@ async def test_only_accepted_results_enter_a_version_and_a_version_never_changes
 ) -> None:
     project = ProjectId.parse(fictional.PROJECT)
     proposed = await knowledge.extractions.record(fictional.agent_facts(output_entry=3))
-    dataset = await knowledge.datasets.create(project, METADATA, CURATOR)
+    dataset = await new_dataset(knowledge, project, METADATA, CURATOR)
     dataset_id = DatasetId.parse(dataset.dataset_id)
     with pytest.raises(DmwError) as not_accepted:
-        await knowledge.datasets.create_version(
+        await next_version(
+            knowledge,
             dataset_id,
             members=[proposed.record.facts.source],
             expected_latest_version=0,
@@ -180,23 +173,28 @@ async def test_only_accepted_results_enter_a_version_and_a_version_never_changes
             comment=" ",
             curator=CURATOR,
         )
-    member = await _accepted(knowledge, output_entry=7)
+    member = await accepted_result(knowledge, curator=CURATOR, output_entry=7)
     with pytest.raises(DmwError) as twice:
         await knowledge.extractions.decide(
             _source(member), kind=CurationDecisionKind.REJECT, comment="Late.", curator=CURATOR
         )
 
-    first = await knowledge.datasets.create_version(
-        dataset_id, members=[_source(member)], expected_latest_version=0, actor=CURATOR
+    first = await next_version(
+        knowledge, dataset_id, members=[_source(member)], expected_latest_version=0, actor=CURATOR
     )
     package = await knowledge.datasets.package(first, PackageFormat.N_QUADS)
     await knowledge.datasets.update(dataset_id, METADATA.model_copy(update={"title": "Renamed"}))
-    second_member = await _accepted(knowledge, output_entry=13)
+    second_member = await accepted_result(knowledge, curator=CURATOR, output_entry=13)
     with pytest.raises(DmwError) as stale:
-        await knowledge.datasets.create_version(
-            dataset_id, members=[_source(second_member)], expected_latest_version=0, actor=CURATOR
+        await next_version(
+            knowledge,
+            dataset_id,
+            members=[_source(second_member)],
+            expected_latest_version=0,
+            actor=CURATOR,
         )
-    second = await knowledge.datasets.create_version(
+    second = await next_version(
+        knowledge,
         dataset_id,
         members=[_source(member), _source(second_member)],
         expected_latest_version=1,
@@ -233,9 +231,10 @@ async def test_a_version_without_a_check_report_keeps_its_bytes_but_is_not_expor
     """D4: what leaves DMW was checked as a whole. A version made before the release checks
     (or without module B, as here) has no report: it stays valid and readable, byte for
     byte, but an export is refused with nothing written."""
-    member = await _accepted(knowledge, output_entry=7)
-    dataset = await knowledge.datasets.create(ProjectId.parse(fictional.PROJECT), METADATA, CURATOR)
-    version = await knowledge.datasets.create_version(
+    member = await accepted_result(knowledge, curator=CURATOR, output_entry=7)
+    dataset = await new_dataset(knowledge, ProjectId.parse(fictional.PROJECT), METADATA, CURATOR)
+    version = await next_version(
+        knowledge,
         DatasetId.parse(dataset.dataset_id),
         members=[_source(member)],
         expected_latest_version=0,
@@ -258,10 +257,11 @@ async def test_an_export_pushes_every_graph_and_a_failure_is_recorded(
     knowledge: KnowledgeData, stand_in: GraphStoreStandIn, tmp_path: Path
 ) -> None:
     project = ProjectId.parse(fictional.PROJECT)
-    member = await _accepted(knowledge, output_entry=7)
-    dataset = await knowledge.datasets.create(project, METADATA, CURATOR)
+    member = await accepted_result(knowledge, curator=CURATOR, output_entry=7)
+    dataset = await new_dataset(knowledge, project, METADATA, CURATOR)
     version = with_passing_checks(
-        await knowledge.datasets.create_version(
+        await next_version(
+            knowledge,
             DatasetId.parse(dataset.dataset_id),
             members=[_source(member)],
             expected_latest_version=0,

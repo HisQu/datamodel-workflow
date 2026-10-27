@@ -18,10 +18,11 @@ from dmw.content.process.definition_values import (
     RoleItemSelector,
 )
 from dmw.content.process.value_kinds import ItemValue
-from dmw.content.project.item_kinds import ProjectItemKind, item_paths
+from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.project_repository import item_version_from
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.project_libraries import searched_modules
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
@@ -32,7 +33,7 @@ if TYPE_CHECKING:
     from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ItemId, ProjectId
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
 class ItemResolution:
@@ -54,22 +55,17 @@ class ItemResolution:
         if isinstance(selector, RoleItemSelector):
             item_id = await self._libraries.resolve_role(version, selector.role)
             selector = FloatingItemSelector(item=str(item_id))
-        searched = await self._searched_versions(version)
         named = selector
 
         def resolve() -> VersionRef | None:
-            for module_version in searched:
-                found = self._resolve_in(module_version, named, kind)
-                if found is not None:
-                    return found
-            return None
+            modules = searched_modules(self._context, version)
+            if isinstance(named, FloatingItemSelector):
+                return modules.stored_item((kind,), named.item_id)
+            reference = named.reference
+            found = item_version_from(modules.read_blob, reference, self._context.item_files)
+            return reference if found is not None and found.kind is kind else None
 
-        try:
-            resolved = await in_worker_thread(resolve)
-        except DmwError as error:
-            if error.code is not ErrorCode.STORED_CONTENT_INVALID:
-                raise
-            resolved = None
+        resolved = await in_worker_thread(resolve)
         if resolved is None:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,
@@ -77,37 +73,6 @@ class ItemResolution:
                 details={"resource_kind": "item", "item_kind": kind.value},
             )
         return resolved
-
-    def _resolve_in(
-        self,
-        version: CollectionVersionRef,
-        selector: FloatingItemSelector | PinnedItemSelector,
-        kind: ProjectItemKind,
-    ) -> VersionRef | None:
-        store = self._context.open_store(version.collection_id)
-        if isinstance(selector, PinnedItemSelector):
-            reference = selector.reference
-            content = store.read_blob(reference.version)
-            if content is None:
-                return None
-            item_version = self._context.item_files.item_version(reference, content)
-            return reference if item_version.kind is kind else None
-        stored = next(
-            (
-                found
-                for path in item_paths(kind, selector.item_id)
-                if (found := store.read_file(version.commit, path)) is not None
-            ),
-            None,
-        )
-        return None if stored is None else VersionRef(item_id=selector.item_id, version=stored.blob)
-
-    async def _searched_versions(
-        self, version: CollectionVersionRef
-    ) -> tuple[CollectionVersionRef, ...]:
-        """The model version, then the library versions it pins, nearest first."""
-        libraries = await self._libraries.library_versions(version)
-        return (version, *(library.version for library in libraries))
 
     async def proposal_target(self, project_id: ProjectId, selector: ItemSelector) -> ItemId:
         """The project item a tool step proposes into: the one named, or the item the
@@ -121,17 +86,9 @@ class ItemResolution:
         """The version an item of any kind has at a model version, or in a library version
         it pins; `RESOURCE_NOT_FOUND` if none holds such an item."""
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)
-        searched = await self._searched_versions(version)
 
         def resolve() -> VersionRef | None:
-            for module_version in searched:
-                store = self._context.open_store(module_version.collection_id)
-                for kind in ProjectItemKind:
-                    for path in item_paths(kind, item_id):
-                        stored = store.read_file(module_version.commit, path)
-                        if stored is not None:
-                            return VersionRef(item_id=item_id, version=stored.blob)
-            return None
+            return searched_modules(self._context, version).stored_item(ProjectItemKind, item_id)
 
         reference = await in_worker_thread(resolve)
         if reference is None:

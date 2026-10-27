@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from dmw.content.public.corpus import Segment
     from dmw.kernel.checks import CheckReport
     from dmw.kernel.ids import ProjectId
-    from dmw.kernel.refs import CollectionVersionRef, VersionRef
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 
 _LANGUAGE_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"
 _STRING = "http://www.w3.org/2001/XMLSchema#string"
@@ -36,6 +36,11 @@ class ContentReleaseSources:
 
     async def latest_content_version(self, project_id: ProjectId) -> CollectionVersionRef:
         return await self._content.project_content.latest_version(project_id)
+
+    async def merged_content_version(
+        self, project_id: ProjectId, commit: GitObjectId
+    ) -> CollectionVersionRef:
+        return await self._content.project_content.merged_version(project_id, commit)
 
     async def check_terms(
         self, content_version: CollectionVersionRef, statements: Sequence[str]

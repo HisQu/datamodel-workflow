@@ -2,7 +2,7 @@
 
 Only `sh:Violation` fails a check; warnings and infos are listed as findings of a passing
 check. Every engine reports in pySHACL's form, so findings read the same whichever ran.
-A SHACL-SPARQL query naming `SERVICE` is refused before any engine runs (`federation.py`).
+A SHACL-SPARQL query naming `SERVICE` is refused before any engine runs (`data/sparql_guard.py`).
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING, Final
 from rdflib import RDF, SH, Graph, URIRef
 
 from dmw.data.checks.check_graphs import parse_turtle_graph
-from dmw.data.checks.federation import federation_problem
 from dmw.data.checks.outcomes import CheckCannotRun, finished_result, plural
+from dmw.data.sparql_guard import federation_problem
 from dmw.kernel.checks import (
     CannotRunReason,
     CheckFinding,

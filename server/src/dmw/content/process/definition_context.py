@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
-from dmw.content.process.bindings import ModuleKind
+from dmw.content.domain.project_items import ProcessItemVersion
+from dmw.content.process.bindings import LibraryUnavailableError, ModuleKind, UnavailableLibrary
 from dmw.content.process.requirements import requirement_problems
 from dmw.content.process.vocabulary_types import no_model_classes
+from dmw.content.project.project_repository import item_version_from
 from dmw.kernel.config import shipped_capability_vocabulary
 from dmw.kernel.refs import VersionRef
 
@@ -18,9 +20,11 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.requirements import CapabilityRequirement
     from dmw.content.process.vocabulary_types import ModelClasses
+    from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.ids import ItemId
+    from dmw.kernel.refs import GitObjectId
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,8 +42,17 @@ class ResolvedItem:
     definition: ProcessContent | None
 
 
-type ItemResolver = Callable[[VersionRef], ResolvedItem | None]
-"""Finds an item version in the repository, or among the files of the commit being made."""
+UNRESOLVED_REFERENCE: Final = (
+    "No item version in this project or the libraries it pins has this reference."
+)
+
+type ItemResolver = Callable[[VersionRef], ResolvedItem | UnavailableLibrary | None]
+"""Finds an item version among the files of the commit being made, or where a run finds
+it: in the project's repository, then in the library versions it pins (PG-5). A library
+that cannot be searched is `UnavailableLibrary`, not `None` (absent)."""
+
+type BlobReader = Callable[[GitObjectId], bytes | None]
+"""Reads a blob from the repositories a reference may name; `None` if none holds it."""
 
 type ItemLookup = Callable[[ProjectItemKind, ItemId], bool]
 """Whether an item of a kind exists in the tree the definitions are checked against."""
@@ -70,7 +83,7 @@ class DefinitionContext:
 
     def read(self, reference: VersionRef) -> ProcessContent | None:
         resolved = self.resolve(reference)
-        return resolved.definition if resolved is not None else None
+        return resolved.definition if isinstance(resolved, ResolvedItem) else None
 
 
 def pinned(
@@ -82,10 +95,8 @@ def pinned(
 ) -> ResolvedItem | None:
     """The item a pinned reference names, if it is of `expected_kind`; else a problem."""
     resolved = context.resolve(VersionRef.parse(reference_text))
-    if resolved is None:
-        problems.append(
-            DefinitionProblem(path, "No item version in this repository has this reference.")
-        )
+    if resolved is None or isinstance(resolved, UnavailableLibrary):
+        problems.append(DefinitionProblem(path, unresolved_message(resolved)))
         return None
     if resolved.kind is not expected_kind:
         problems.append(
@@ -95,6 +106,30 @@ def pinned(
         )
         return None
     return resolved
+
+
+def resolve_pinned(
+    read_blob: BlobReader, codec: ItemFileCodec, reference: VersionRef
+) -> ResolvedItem | UnavailableLibrary | None:
+    """The item a pinned reference names, as runs and the definition checks both resolve
+    it; `None` if no repository holds the blob or it is no valid item file, and the
+    library if a pinned one could not be searched."""
+    try:
+        version = item_version_from(read_blob, reference, codec)
+    except LibraryUnavailableError as error:
+        return error.unavailable
+    if version is None:
+        return None
+    definition = version.content if isinstance(version, ProcessItemVersion) else None
+    return ResolvedItem(kind=version.kind, definition=definition)
+
+
+def unresolved_message(unavailable: UnavailableLibrary | None) -> str:
+    """Why a pinned reference was not checked: no such item version, or a library the
+    project pins could not be searched."""
+    if unavailable is None:
+        return UNRESOLVED_REFERENCE
+    return f"{unavailable.message} The reference could not be checked."
 
 
 def requirement_path_problems(

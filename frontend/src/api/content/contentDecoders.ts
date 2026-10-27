@@ -8,6 +8,7 @@ import {
   JsonContractError,
   readArray,
   readInteger,
+  readNullableString,
   readObject,
   readString,
   type JsonObject,
@@ -33,6 +34,28 @@ export function readCollectionVersionRef(object: JsonObject, member: string): Co
     throw new JsonContractError(`Expected "${member}" to be a collection version reference.`);
   }
   return reference;
+}
+
+/** One version of a collection: a model version or a corpus version. */
+export interface CollectionVersionSummary {
+  /** `CollectionVersionRef` `<collection id>@<commit>`. */
+  readonly reference: string;
+  readonly commit: string;
+  readonly message: string;
+  /** ISO 8601. */
+  readonly committedAt: string;
+  readonly author: string | null;
+}
+
+export function readCollectionVersionSummary(value: unknown, what: string): CollectionVersionSummary {
+  const version = readObject(value, what);
+  return {
+    reference: readString(version, "reference"),
+    commit: readString(version, "commit"),
+    message: readString(version, "message"),
+    committedAt: readString(version, "committed_at"),
+    author: readNullableString(version, "author"),
+  };
 }
 
 export function readSegmentTree(value: unknown): SegmentNode {

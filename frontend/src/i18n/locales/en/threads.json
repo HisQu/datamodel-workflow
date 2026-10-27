@@ -87,10 +87,25 @@
   },
   "fork": {
     "atLatest": "Fork",
+    "atThisEntry": "As at this entry",
+    "corpusVersion": "Corpus version",
+    "corpusVersionDetail": "On another version the fork works on the document as it is there, and its steps start again from the first one. The history up to here stays.",
     "defaultTitle": "{{title}} (fork at #{{entry}})",
     "explanation": "Copies the history up to here. You host the copy; the original stays as it is.",
+    "loadingPoint": "Reading the versions at this entry…",
     "onNewest": "Run the fork on the newest content version and the newest version of this Workflow",
-    "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork.",
+    "onNewestDetail": "Merged changes to steps, prompts and labels apply in the fork. Steps before the first changed one keep their results, and the fork goes on from there.",
+    "preview": {
+      "continues": "runs from here",
+      "failed": "failed; you can run it again",
+      "kept": "keeps its result",
+      "later": "runs after that",
+      "loading": "Working out what the fork keeps…",
+      "olderVersion": "Made with an older version of",
+      "title": "What the fork keeps",
+      "unnamedStep": "A step",
+      "waiting": "waits for its answer, as it did"
+    },
     "submit": "Fork",
     "title": "Fork at entry #{{entry}}"
   },
@@ -266,6 +281,7 @@
     "sentResult": "sent the reviewed result",
     "sentSet": "Annotations as sent",
     "submitEdited": "Submit changes",
+    "superseded": "Superseded by a newer output. The step is asked again once the earlier step has run; an answer here changes nothing.",
     "title": "Human step {{step}}",
     "workspaceFile": "Path of the file in your workspace ({{suffixes}})",
     "workspaceFileHint": "Relative to the workspace folder your connector opens to tools. The file stays on your PC; the next step reads it there and records its SHA-256."
@@ -381,7 +397,7 @@
     "newest": "Newest",
     "noContentBody": "This project is new: it has no content version and no Workflows yet. Start a free conversation now; that makes the project's first, empty content version. To get Workflows, save a Thread that works with Save as Workflow, or propose one in the Workflow library. An administrator can also load the DMW example library (just seed-library) and pin it in this project's bindings.",
     "noContentTitle": "No Workflows yet",
-    "noCorpus": "No corpus is chosen in Sources.",
+    "noCorpus": "No corpus is chosen in Documents.",
     "noWorkflows": "This content version has no Workflows.",
     "onDocument": "On {{document}}",
     "onEntries_one": "On {{count}} entry",

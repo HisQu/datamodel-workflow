@@ -1,13 +1,16 @@
 import type { ApiSchema } from "../apiSchema";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readThreadEntry, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
+import { readArray, readBoolean, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
+import { readThreadBindings, readThreadEntry, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
 import {
   decodeEntriesPage,
   decodeSearchHits,
   decodeThreadOverview,
   decodeThreadSummaries,
   decodeTurnSummary,
+  readKeptInputNotes,
   type EntriesPage,
+  type KeptInputNote,
   type ThreadOverview,
   type ThreadSearchHit,
   type ThreadSummary,
@@ -102,21 +105,94 @@ export function startThread(request: StartThreadRequest): Promise<ThreadOverview
   });
 }
 
-export interface ForkRequest {
+/** What a fork asks for; its preview asks for the same (D37). */
+export interface ForkChoice {
   readonly atEntry: number;
-  readonly title: string;
-  readonly clientRequestId: string;
   /** Other bindings and Workflow version than at the fork point; omitted: the same. */
   readonly onto?: { readonly bindings: ThreadBindings; readonly workflow: string | null };
+  /** Another version of the Thread's corpus; the server moves the subject and selection to their documents' versions there (D6). */
+  readonly corpusVersion?: string;
+}
+
+export interface ForkRequest extends ForkChoice {
+  readonly title: string;
+  readonly clientRequestId: string;
+}
+
+function forkChoiceBody(choice: ForkChoice) {
+  return {
+    at_entry: choice.atEntry,
+    ...(choice.corpusVersion === undefined ? {} : { corpus_version: choice.corpusVersion }),
+    ...(choice.onto === undefined ? {} : { bindings: { ...choice.onto.bindings, selection: choice.onto.bindings.selection ?? [], context_outputs: choice.onto.bindings.context_outputs ?? [] }, workflow: choice.onto.workflow }),
+  } satisfies ApiSchema<"ForkRequestBody">;
+}
+
+export interface ForkPreviewStep {
+  readonly stepKey: string;
+  /** The step version the fork's Workflow runs under this key, which names it. */
+  readonly step: string;
+  readonly state: ApiSchema<"StepProgressState">;
+  /** It keeps its result from the fork point. */
+  readonly kept: boolean;
+}
+
+/** What a fork would keep and run, from the fork's own plan (D37). */
+export interface ForkPreview {
+  readonly atEntry: number;
+  /** The fork's Workflow, whose definitions name its steps. */
+  readonly workflow: string | null;
+  readonly continueWithStep: string | null;
+  readonly steps: readonly ForkPreviewStep[];
+  readonly notes: readonly KeptInputNote[];
+}
+
+export function previewFork(threadId: string, choice: ForkChoice, signal?: AbortSignal): Promise<ForkPreview> {
+  return requestJson({
+    method: "POST",
+    path: threadPath(threadId, "/fork-preview"),
+    body: jsonBody(forkChoiceBody(choice)),
+    signal,
+    decodeResponse: (body) => {
+      const preview = readObject(body, "fork preview");
+      return {
+        atEntry: readInteger(preview, "at_entry"),
+        workflow: readNullableString(preview, "workflow"),
+        continueWithStep: readNullableString(preview, "continue_with_step"),
+        steps: readArray(preview["steps"], "fork preview steps", (item) => {
+          const step = readObject(item, "fork preview step");
+          return { stepKey: readString(step, "step_key"), step: readString(step, "step"), state: readString(step, "state") as ApiSchema<"StepProgressState">, kept: readBoolean(step, "kept") };
+        }),
+        notes: readKeptInputNotes(preview["kept_input_changes"]),
+      };
+    },
+  });
+}
+
+/** The Thread as it was at an entry: what a fork there inherits unless it names other versions (T-10, RF-04). */
+export interface ForkPoint {
+  readonly atEntry: number;
+  readonly bindings: ThreadBindings;
+  readonly workflow: string | null;
+}
+
+export function readForkPoint(threadId: string, atEntry: number, signal?: AbortSignal): Promise<ForkPoint> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(threadPath(threadId, "/fork-point"), { at_entry: atEntry }),
+    signal,
+    decodeResponse: (body) => {
+      const point = readObject(body, "fork point");
+      return { atEntry: readInteger(point, "at_entry"), bindings: readThreadBindings(point["bindings"]), workflow: readNullableString(point, "workflow") };
+    },
+  });
 }
 
 /** A new Thread the user hosts, saved until they attach a connector (T-10). */
 export function forkThread(threadId: string, request: ForkRequest): Promise<ThreadOverview> {
   const body = {
-    at_entry: request.atEntry,
+    ...forkChoiceBody(request),
     title: request.title,
     client_request_id: request.clientRequestId,
-    ...(request.onto === undefined ? {} : { bindings: { ...request.onto.bindings, selection: request.onto.bindings.selection ?? [], context_outputs: request.onto.bindings.context_outputs ?? [] }, workflow: request.onto.workflow }),
   } satisfies ApiSchema<"ForkBody">;
   return requestJson({ method: "POST", path: threadPath(threadId, "/fork"), body: jsonBody(body), decodeResponse: decodeThreadOverview });
 }

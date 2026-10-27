@@ -30,8 +30,10 @@ from dmw.kernel.checks import CheckKind, CheckStatus, InferenceMode
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.rdf_vocabularies import RDF_TYPE
+from dmw.kernel.refs import GitObjectId
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.data.knowledge import fictional_facts as fictional
+from tests.data.knowledge.curation_support import new_dataset, next_version
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 
 if TYPE_CHECKING:
@@ -163,7 +165,8 @@ class _World:
         return facts
 
     async def release(self, *members: ExtractionFacts) -> DatasetVersion:
-        dataset = await self.knowledge.datasets.create(
+        dataset = await new_dataset(
+            self.knowledge,
             self.project,
             DatasetMetadata(
                 title="Fictional persons", description="", licence="CC0-1.0", keywords=()
@@ -171,7 +174,8 @@ class _World:
             CURATOR,
         )
         self.datasets.append(DatasetId.parse(dataset.dataset_id))
-        return await self.knowledge.datasets.create_version(
+        return await next_version(
+            self.knowledge,
             self.datasets[-1],
             members=[member.key for member in members],
             expected_latest_version=0,
@@ -404,3 +408,48 @@ async def test_members_the_capped_listing_cannot_judge_are_not_determined_never_
     }
     assert all(not m.problems for m in checks.members if m.shapes is ShapesOutcome.NOT_DETERMINED)
     assert checks.status is CheckStatus.FAILED
+
+
+async def test_a_chosen_merged_model_version_is_what_the_release_is_checked_against(
+    content_module: ContentModule, knowledge: KnowledgeData
+) -> None:
+    """K-12: the release dialog may pick an older merged model version; a commit that is
+    not on `main` is refused before anything is checked."""
+    world = _World(content_module, knowledge)
+    older = await world.merged(MODEL)
+    document = await world.document()
+    nameless = await world.accepted(older, document, 7, *_person("ada"))
+    await world.merged(NAMES_REQUIRED)
+    dataset = await new_dataset(
+        knowledge,
+        world.project,
+        DatasetMetadata(title="Fictional persons", description="", licence="CC0-1.0", keywords=()),
+        CURATOR,
+    )
+    identifier = DatasetId.parse(dataset.dataset_id)
+    with pytest.raises(DmwError) as unknown:
+        await next_version(
+            knowledge,
+            identifier,
+            members=[nameless.key],
+            expected_latest_version=0,
+            actor=CURATOR,
+            model_version=GitObjectId.parse("1" * 40),
+        )
+    assert unknown.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert unknown.value.details["resource_kind"] == "project_content_version"
+
+    version = await next_version(
+        knowledge,
+        identifier,
+        members=[nameless.key],
+        expected_latest_version=0,
+        actor=CURATOR,
+        model_version=older.commit,
+    )
+    assert version.checks is not None
+    assert (version.checks.status, version.checks.content_version) == (
+        CheckStatus.PASSED,
+        str(older),
+    )
+    assert version.release.context.model_versions == (str(older),)

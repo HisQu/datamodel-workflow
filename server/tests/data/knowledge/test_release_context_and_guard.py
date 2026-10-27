@@ -25,6 +25,7 @@ from dmw.data import (
     PackageFormat,
     RecordedEvidence,
     RecordedStatement,
+    ResultKey,
     SourceDocument,
     SourceSegment,
     open_data_module,
@@ -42,14 +43,14 @@ from tests.content.mongo_support import (
     mongo_test_settings,
 )
 from tests.data.knowledge import fictional_facts as fictional
-from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
+from tests.data.knowledge.curation_support import accepted_result, new_dataset, next_version
 from tests.data.knowledge.passing_release_checks import PassingReleaseChecks
-from tests.support import unused_local_port
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Callable, Iterator, Sequence
+    from collections.abc import AsyncIterator, Callable, Sequence
 
     from dmw.data import DatasetVersion, KnowledgeData
+    from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -93,12 +94,6 @@ class FakeModuleB(PassingReleaseChecks):
         )
 
 
-@pytest.fixture
-def stand_in() -> Iterator[GraphStoreStandIn]:
-    with GraphStoreStandIn(unused_local_port(), token=None) as running:
-        yield running
-
-
 @pytest_asyncio.fixture
 async def knowledge(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterator[KnowledgeData]:
     mapping_file = Path(__file__).parents[3] / "seed/rg/provenance-mapping.toml"
@@ -133,15 +128,12 @@ async def knowledge(tmp_path: Path, stand_in: GraphStoreStandIn) -> AsyncIterato
 
 
 async def _version(knowledge: KnowledgeData) -> DatasetVersion:
-    recorded = await knowledge.extractions.record(fictional.agent_facts())
-    source = recorded.record.facts.source
-    await knowledge.extractions.decide(
-        source, kind=CurationDecisionKind.ACCEPT, comment="", curator=CURATOR
-    )
-    dataset = await knowledge.datasets.create(ProjectId.parse(fictional.PROJECT), METADATA, CURATOR)
-    return await knowledge.datasets.create_version(
+    source = await accepted_result(knowledge, curator=CURATOR)
+    dataset = await new_dataset(knowledge, ProjectId.parse(fictional.PROJECT), METADATA, CURATOR)
+    return await next_version(
+        knowledge,
         DatasetId.parse(dataset.dataset_id),
-        members=[source],
+        members=[ResultKey.parse(source)],
         expected_latest_version=0,
         actor=CURATOR,
     )
@@ -244,8 +236,9 @@ async def test_a_multi_document_instance_result_derives_from_and_releases_every_
         comment="",
         curator=CURATOR,
     )
-    dataset = await knowledge.datasets.create(ProjectId.parse(fictional.PROJECT), METADATA, CURATOR)
-    version = await knowledge.datasets.create_version(
+    dataset = await new_dataset(knowledge, ProjectId.parse(fictional.PROJECT), METADATA, CURATOR)
+    version = await next_version(
+        knowledge,
         DatasetId.parse(dataset.dataset_id),
         members=[facts.source],
         expected_latest_version=0,

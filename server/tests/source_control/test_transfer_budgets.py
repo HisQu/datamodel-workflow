@@ -64,7 +64,7 @@ def test_opening_costs_do_not_grow_with_the_frozen_source(tmp_path: Path) -> Non
         first = git("rev-parse", "HEAD", cwd=upstream).output.strip()
         pushed = git("push", live.remote(source, admin), "HEAD:refs/heads/main", cwd=upstream)
         assert pushed.returncode == 0, pushed.output
-        workspace = live.api.put(
+        workspace = live.api.get(
             f"/api/projects/{live.project_id}/workspace", headers=live.administrator
         ).json()["repository"]["repository_id"]
         user = live.api.get("/api/accounts/sessions/current", headers=live.administrator).json()[

@@ -42,6 +42,7 @@ from dmw.kernel.refs import SegmentRef
 from tests.content.corpus.test_corpus_segment_changes import NEW_TEXT, OLD_TEXT, PROVENANCE
 from tests.content.fictional_corpora import REGISTER_SEGMENTATION
 from tests.data.knowledge import fictional_facts as fictional
+from tests.data.knowledge.curation_support import new_dataset, next_version
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -172,12 +173,14 @@ async def test_real_impact_bulk_revisions_withdrawal_and_immutable_release(
     assert not any(key.startswith(str(absent.key)) for key in impacts)
     assert str(instance.key) + "~0" in impacts
     assert str(instance.key) + "~1" not in impacts
-    dataset = await knowledge.datasets.create(
+    dataset = await new_dataset(
+        knowledge,
         PROJECT,
         DatasetMetadata(title="Fictional release", description="", licence="CC0-1.0", keywords=()),
         ACTOR,
     )
-    version = await knowledge.datasets.create_version(
+    version = await next_version(
+        knowledge,
         DatasetId.parse(dataset.dataset_id),
         members=[changed.key, easy.key],
         expected_latest_version=0,
@@ -239,7 +242,8 @@ async def test_real_impact_bulk_revisions_withdrawal_and_immutable_release(
     )
     assert await knowledge.datasets.package(version, PackageFormat.N_QUADS) == before
     with pytest.raises(DmwError):
-        await knowledge.datasets.create_version(
+        await next_version(
+            knowledge,
             DatasetId.parse(dataset.dataset_id),
             members=[easy.key],
             expected_latest_version=1,

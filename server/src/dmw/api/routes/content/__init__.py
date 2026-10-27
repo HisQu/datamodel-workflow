@@ -16,6 +16,7 @@ from dmw.api.routes.content.content_reads import content_reads_router
 from dmw.api.routes.content.corpora import corpora_router
 from dmw.api.routes.content.git_host.connections import connections_router
 from dmw.api.routes.content.git_host.hosting import hosting_router
+from dmw.api.routes.content.git_host.source_imports import source_imports_router
 from dmw.api.routes.content.project_content.ontology import ontology_router
 from dmw.api.routes.content.project_content.process_graphs import process_graphs_router
 from dmw.api.routes.content.project_content.project_content import project_content_router
@@ -42,6 +43,7 @@ CONTENT_ROUTERS: Final = (
     workflow_saves_router,
     hosting_router,
     connections_router,
+    source_imports_router,
     impact_router,
     content_reads_router,
     ontology_router,

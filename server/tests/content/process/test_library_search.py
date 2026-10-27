@@ -1,0 +1,185 @@
+"""The search behind a reference walks the pinned libraries one at a time, nearest first
+(process-governance.md PG-5). A library that cannot be read is its own cause: a problem at
+the reference when a definition is checked, `dependency_unavailable` when a run resolves,
+never "no such item". A disposable MongoDB holds the records; fictional content only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from dmw.content.process.bindings import ModuleKind
+from dmw.content.process.definition_values import PinnedItemSelector
+from dmw.content.public.project import CreateItem, ProjectItemKind
+from dmw.content.services.process import project_libraries
+from dmw.content.versioning.pygit2_store import Pygit2VersionStoreProvider
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ProjectId
+from dmw.kernel.refs import VersionRef
+from tests.content.fictional_definitions import LABELS
+from tests.content.process.test_project_libraries import (
+    bindings_artifact,
+    fictional_library,
+    merged,
+    pinning_project,
+)
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from dmw.content import ContentModule
+    from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.ids import CollectionId
+    from dmw.kernel.refs import CollectionVersionRef
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
+
+
+def _unavailable(
+    monkeypatch: pytest.MonkeyPatch, library: CollectionVersionRef, code: ErrorCode
+) -> None:
+    """Opening the library's repository fails with `code` from now on."""
+    opened = Pygit2VersionStoreProvider.open
+
+    def open_store(provider: Pygit2VersionStoreProvider, collection: CollectionId) -> VersionStore:
+        if collection == library.collection_id:
+            raise DmwError(code, "The fictional library repository cannot be opened.")
+        return opened(provider, collection)
+
+    monkeypatch.setattr(Pygit2VersionStoreProvider, "open", open_store)
+
+
+async def _two_libraries(
+    content: ContentModule,
+) -> tuple[ProjectId, tuple[CollectionVersionRef, str], tuple[CollectionVersionRef, str]]:
+    """A project pinning two libraries; each as its version and its annotation step. The
+    first sorts first (project IDs are time-ordered), so it is searched first."""
+    first, first_version, first_step, _first_flow = await fictional_library(content)
+    second, second_version, second_step, _second_flow = await fictional_library(content)
+    assert str(first) < str(second)
+    project = ProjectId.generate()
+    pins = {str(first): str(first_version), str(second): str(second_version)}
+    await merged(
+        content,
+        project,
+        [CreateItem(LABELS), CreateItem(bindings_artifact(ModuleKind.PROJECT, libraries=pins))],
+    )
+    return project, (first_version, first_step), (second_version, second_step)
+
+
+@pytest.mark.parametrize(
+    ("code", "reason"),
+    [
+        (ErrorCode.RESOURCE_NOT_FOUND, "its repository does not exist"),
+        (ErrorCode.CONTENT_STORE_FAILED, "its repository cannot be opened"),
+    ],
+)
+async def test_an_unreadable_library_is_reported_at_the_reference(
+    mongo_content: ContentModule, monkeypatch: pytest.MonkeyPatch, code: ErrorCode, reason: str
+) -> None:
+    library, version, step, flow = await fictional_library(mongo_content)
+    project, _labels = await pinning_project(mongo_content, library, version)
+    reference = VersionRef.parse(flow)
+    workflow = await mongo_content.process_items.open_workflow(reference)
+    draft: JsonValue = workflow.model_dump(mode="json", by_alias=True)
+    latest = await mongo_content.project_content.latest_version(project)
+    _unavailable(monkeypatch, version, code)
+
+    problems = await mongo_content.process_items.validate_definition(
+        project, reference.item_id, draft
+    )
+    with pytest.raises(DmwError) as saving:
+        await merged(mongo_content, project, [CreateItem(workflow)])
+    with pytest.raises(DmwError) as running:
+        await mongo_content.process_items.resolve_item(
+            latest, PinnedItemSelector(version=step), ProjectItemKind.STEP
+        )
+    with pytest.raises(DmwError) as flattening:
+        await mongo_content.process_items.flatten_workflow(reference, latest)
+
+    assert {problem.path for problem in problems} == {
+        f"content.steps.{index}.step" for index in range(3)
+    }
+    assert all(str(library) in problem.message for problem in problems)
+    assert all(reason in problem.message for problem in problems)
+    assert saving.value.code is ErrorCode.DEFINITION_INVALID
+    assert reason in str(saving.value.details["problems"])
+    for failed in (running.value, flattening.value):
+        assert failed.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+        assert failed.details["resource_kind"] == "library"
+        assert failed.details["library"] == str(library)
+
+
+async def test_a_hit_in_the_project_opens_no_library(
+    mongo_content: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    library, version, _step, _flow = await fictional_library(mongo_content)
+    project, labels = await pinning_project(mongo_content, library, version)
+    latest = await mongo_content.project_content.latest_version(project)
+    _unavailable(monkeypatch, version, ErrorCode.CONTENT_STORE_FAILED)
+
+    resolved = await mongo_content.process_items.resolve_item(
+        latest, PinnedItemSelector(version=labels), ProjectItemKind.LABEL_LIST
+    )
+
+    assert str(resolved) == labels
+
+
+async def test_a_nearer_library_answers_before_a_later_one_is_opened(
+    mongo_content: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project, (_first_version, first_step), (second_version, second_step) = await _two_libraries(
+        mongo_content
+    )
+    latest = await mongo_content.project_content.latest_version(project)
+    _unavailable(monkeypatch, second_version, ErrorCode.CONTENT_STORE_FAILED)
+
+    found = await mongo_content.process_items.resolve_item(
+        latest, PinnedItemSelector(version=first_step), ProjectItemKind.STEP
+    )
+    with pytest.raises(DmwError) as later:
+        await mongo_content.process_items.resolve_item(
+            latest, PinnedItemSelector(version=second_step), ProjectItemKind.STEP
+        )
+
+    assert str(found) == first_step
+    assert later.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+
+
+async def test_one_search_opens_a_bounded_number_of_libraries(
+    mongo_content: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project, (_first_version, first_step), (_second_version, second_step) = await _two_libraries(
+        mongo_content
+    )
+    latest = await mongo_content.project_content.latest_version(project)
+    absent = _absent_version(first_step)
+    with pytest.raises(DmwError) as searched_all:
+        await mongo_content.process_items.resolve_item(
+            latest, PinnedItemSelector(version=absent), ProjectItemKind.STEP
+        )
+    monkeypatch.setattr(project_libraries, "MAXIMUM_LIBRARY_OPENS", 1)
+
+    within = await mongo_content.process_items.resolve_item(
+        latest, PinnedItemSelector(version=first_step), ProjectItemKind.STEP
+    )
+    with pytest.raises(DmwError) as beyond:
+        await mongo_content.process_items.resolve_item(
+            latest, PinnedItemSelector(version=second_step), ProjectItemKind.STEP
+        )
+    with pytest.raises(DmwError) as nowhere:
+        await mongo_content.process_items.resolve_item(
+            latest, PinnedItemSelector(version=absent), ProjectItemKind.STEP
+        )
+
+    assert searched_all.value.code is ErrorCode.RESOURCE_NOT_FOUND
+    assert str(within) == first_step
+    assert beyond.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+    assert "at most 1 library repositories" in beyond.value.message
+    assert nowhere.value.code is ErrorCode.DEPENDENCY_UNAVAILABLE
+
+
+def _absent_version(reference: str) -> str:
+    """The same item at a version no repository holds."""
+    return f"{VersionRef.parse(reference).item_id}@{'1' * 40}"

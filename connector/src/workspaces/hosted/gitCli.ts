@@ -1,5 +1,7 @@
 import { execFile } from "node:child_process";
 
+import { childEnvironment } from "../../childProcess/environment.js";
+
 export interface GitResult {
   readonly code: number;
   readonly stdout: string;
@@ -31,21 +33,7 @@ export class GitCli {
     args: readonly string[],
     options: { readonly token?: string; readonly allowFailure?: boolean } = {},
   ): Promise<GitResult> {
-    const credentials =
-      options.token === undefined ? undefined : Buffer.from(`connector:${options.token}`, "utf8").toString("base64");
-    const environment: NodeJS.ProcessEnv = {
-      ...process.env,
-      GIT_TERMINAL_PROMPT: "0",
-      GIT_ASKPASS: "echo",
-      GCM_INTERACTIVE: "never",
-      ...(credentials === undefined
-        ? {}
-        : {
-            GIT_CONFIG_COUNT: "1",
-            GIT_CONFIG_KEY_0: "http.extraHeader",
-            GIT_CONFIG_VALUE_0: `Authorization: Basic ${credentials}`,
-          }),
-    };
+    const environment = gitEnvironment(options.token);
     const fullArgs = [
       "-c", "credential.helper=",
       "-c", "core.longpaths=true",
@@ -71,4 +59,24 @@ export class GitCli {
     if (result.code !== 0 && options.allowFailure !== true) throw new GitFailedError(args, result);
     return result;
   }
+}
+
+/**
+ * Git's environment: the `git` allow-list of the connector's, never a prompt, and the token,
+ * if any, as an HTTP header for DMW's server alone.
+ */
+export function gitEnvironment(token: string | undefined, connectorEnvironment?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const credentials = token === undefined ? undefined : Buffer.from(`connector:${token}`, "utf8").toString("base64");
+  return childEnvironment(
+    { kind: "git" },
+    {
+      GIT_TERMINAL_PROMPT: "0",
+      GIT_ASKPASS: "echo",
+      GCM_INTERACTIVE: "never",
+      ...(credentials === undefined
+        ? {}
+        : { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraHeader", GIT_CONFIG_VALUE_0: `Authorization: Basic ${credentials}` }),
+    },
+    connectorEnvironment,
+  );
 }

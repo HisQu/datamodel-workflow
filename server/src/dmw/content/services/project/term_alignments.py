@@ -23,10 +23,10 @@ from dmw.content.process.reference_vocabularies import (
     vocabulary_turtle,
 )
 from dmw.content.process.term_properties import TermProperties
-from dmw.content.project.item_kinds import ProjectItemKind, item_paths
+from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import bindings_at, library_closure
+from dmw.content.services.process.project_libraries import bindings_at, searched_modules
 from dmw.content.services.project.ontology import read_model_graph
 from dmw.content.term_alignment.alignments import ReferenceVocabularyModel, term_alignments
 from dmw.content.term_alignment.context_graphs import (
@@ -291,19 +291,12 @@ def _artifact(
     context: ContentContext, version: CollectionVersionRef, item_id: ItemId
 ) -> tuple[VersionRef, StoredArtifact] | _Unreadable:
     """The artifact at `version`, or in a library version it pins, nearest first."""
-    searched = (version, *(library.version for library in library_closure(context, version)))
-    for module_version in searched:
-        store = context.open_store(module_version.collection_id)
-        for path in item_paths(ProjectItemKind.ARTIFACT, item_id):
-            stored = store.read_file(module_version.commit, path)
-            if stored is None:
-                continue
-            content = store.read_blob(stored.blob)
-            if content is None:
-                continue
-            try:
-                artifact = parse_artifact(content)
-            except DmwError:
-                return _Unreadable("is not a readable artifact")
-            return VersionRef(item_id=item_id, version=stored.blob), artifact
-    return _Unreadable("does not exist")
+    modules = searched_modules(context, version)
+    reference = modules.stored_item((ProjectItemKind.ARTIFACT,), item_id)
+    content = None if reference is None else modules.read_blob(reference.version)
+    if reference is None or content is None:
+        return _Unreadable("does not exist")
+    try:
+        return reference, parse_artifact(content)
+    except DmwError:
+        return _Unreadable("is not a readable artifact")

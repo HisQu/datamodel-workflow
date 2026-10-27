@@ -74,6 +74,25 @@ async def test_graph_management_is_refused_even_when_silent(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "update",
+    [
+        "\\u004cOAD <https://fictional.invalid/never-fetch>",
+        "INSERT { GRAPH <urn:marker> { <urn:s> <urn:p> ?o } } "
+        "WHERE { service <https://fictional.invalid/never-fetch> { ?s ?p ?o } }",
+        "INSERT DATA { } # x\r; LOAD <https://fictional.invalid/never-fetch>",
+    ],
+    ids=["escaped LOAD", "SERVICE in WHERE", "LOAD after a comment ended by CR"],
+)
+async def test_remote_operations_are_refused_through_the_one_guard(
+    store: OxigraphKnowledgeStore, update: str
+) -> None:
+    with pytest.raises(DmwError) as refused:
+        await store.scratch_update([], Iri("urn:marker"), (update,))
+    assert refused.value.details["reason"] == "unsupported_operation"
+
+
+@pytest.mark.asyncio
 async def test_keywords_inside_literals_iris_comments_and_prefixed_names_are_data(
     store: OxigraphKnowledgeStore,
 ) -> None:

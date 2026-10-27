@@ -18,7 +18,6 @@ from dmw.content.reviews.model import (
     ReviewSummary,
 )
 from dmw.kernel.checks import CheckKind, CheckStatus
-from dmw.kernel.config import SecondReviewerPolicy
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -69,13 +68,6 @@ def inconsistency_check_ids(check_run: CheckRun | None) -> tuple[str, ...]:
         result.check_id
         for result in check_run.report.results
         if result.kind is CheckKind.CONSISTENCY and result.status is CheckStatus.FAILED
-    )
-
-
-def requires_second_reviewer(policy: SecondReviewerPolicy, *, project_is_shared: bool) -> bool:
-    """Whether executable items need a curator other than the change set's authors (R-2)."""
-    return policy is SecondReviewerPolicy.ALWAYS or (
-        policy is SecondReviewerPolicy.WHEN_SHARED and project_is_shared
     )
 
 
