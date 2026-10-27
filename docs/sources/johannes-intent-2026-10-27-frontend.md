@@ -546,3 +546,14 @@ link.":
 With a screenshot of the link "Enter a code" under the pair command on the Connectors page:
 
 > things like this would benicer as a proper button, its often hard to have many links like next to each other
+
+## One card per provider, as in T3 Code (F49)
+
+With a screenshot of the two connector cards "Clickpath pc2" and "Clickpath pc1" (both Windows,
+x64, version 0.1.0, Online now, each with one route: Codex through Agent (ACP), ready, 8 LLMs,
+17 capability facts reported, and Revoke):
+
+> i have here two windows, but i can'T see:
+> - where to conenct my calude
+> - how to connect opencode
+> Etc. Like i would expect it more like in T3 code, simple, condensed cards if needed but just per provider one.

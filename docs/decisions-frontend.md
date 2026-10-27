@@ -1406,6 +1406,28 @@ page or document, and not several in a row.
 
 **Passed on.** No.
 
+## F49 · Connectors shown per provider, as in T3 Code
+
+**At stake.** Profile › Connectors shows one large card per paired connector (in the demo, "Clickpath
+pc1" and "Clickpath pc2", two connectors on the same PC, made for the two-PC demo), each with
+system, version, key fingerprint, presence, pairing time and a table of routes. Both list only
+Codex: the demo's `connector.toml` configures only `[agents.codex]`. Adding Claude Code means
+editing that file on the PC (`[agents.claude-code]`, `docs/components/connector.md:126-132`);
+nothing on the page offers it. The connector runs any agent that speaks ACP (Agent Client
+Protocol) and API routes for OpenAI, Anthropic, Gemini and OpenAI-compatible servers; OpenCode is
+not in DMW's docs or tests.
+
+**Decision (27 Oct, demo round).** Like T3 Code: simple, condensed cards, one per provider (Claude
+Code, Codex, OpenCode and so on). Each card shows whether that provider works and lets you connect
+it there; it says plainly where to connect Claude and how to add OpenCode.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#one-card-per-provider-as-in-t3-code-f49)
+**Follows from F47 (no console):** enabling an agent happens from this page, not by editing
+`connector.toml`. The PC and connector details (fingerprint, version, Revoke) become secondary,
+for example a small "This PC" line under the cards.
+**To check:** OpenCode through its own ACP mode, as a supported provider.
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
