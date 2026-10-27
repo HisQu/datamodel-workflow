@@ -762,3 +762,21 @@ On DMW as its own project:
 
 > 8. Is a repeat?
 > So i take the recommendations and refer to 1. Intentagreement
+
+
+## Connector updates, Mac signing, Daniel's papers (27 Oct, late afternoon)
+
+On the connector checking installed agents instead of downloading them:
+
+> I want at least as good update behaviour as t3 code tho so we can always directly update the connectors and the providers whenever it is necessary like hourly kinda, so much moves very quick and it would be stupid to just let it break, we need a good system to keep up with the providers functionality
+> -> would it make sense to have some sort of dependenc for that, that we don't maintain ourselves that can be updated like for the provider keep up funcrionality part, how does t3 code do it, whats industry standard. How can we reduce the tech debt here so we don't have liabilities in the dependency chain or a lot of maintenance work to do
+
+On O-4, Apple's certificate:
+
+> O-4 we just keep unsigned
+>
+> I don't have a commercial product for it so i don't see where the money comes from, i can go there when it becomes necessary
+
+On the vocabulary research results:
+
+> I would say you can at least ingest the papers that Daniel shared
