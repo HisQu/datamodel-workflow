@@ -1,0 +1,100 @@
+import type { ItemKind } from "../../../api/content/reviewDecoders";
+import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
+import type { AppPath } from "../../../shell/workspace";
+
+/**
+ * What work a feature asks to start (web-app.md WA-11, proposed). Published by the
+ * workspace package (P1) as the contract; the Thread preparation package (P2) owns this
+ * folder and builds `prepare`. Features supply context only: they don't choose Workflows,
+ * store first messages or create Threads.
+ *
+ * An intent is plain JSON data, because the preparation view may open in the other pane,
+ * which is another window (WA-10's frame).
+ */
+
+/** A document, or one segment of it, at an exact version: what the work is about. */
+export interface ThreadSubject {
+  readonly document: DocumentVersionRef;
+  readonly label: string;
+  readonly segmentPath?: string;
+}
+
+/** A quoted passage of a Thread entry, as memory.md MEM-1 cites it. */
+export interface EntryPassageRef {
+  readonly entryNumber: number;
+  readonly quote: string;
+  readonly occurrence: number;
+}
+
+interface IntentBase {
+  readonly projectId: string;
+  /** Where the view goes back to when the user leaves the preparation; `null` for nowhere special. */
+  readonly returnTo: AppPath | null;
+}
+
+/** Run a Workflow, or a free Thread, on documents or segments (SB-08, F27, F31). */
+export interface RunIntent extends IntentBase {
+  readonly kind: "run";
+  /** A Workflow `VersionRef` to preselect; `null` lets the view offer the ones that fit. */
+  readonly workflow: string | null;
+  /** The subject first; more entries for a document set (F31). Empty for a free Thread. */
+  readonly entries: readonly ThreadSubject[];
+}
+
+/** Make a new item, by agent or by hand (F37, SB-11, SB-12). */
+export interface AuthorIntent extends IntentBase {
+  readonly kind: "author";
+  readonly itemKind: ItemKind;
+  /** A form's unsaved draft to carry over, as JSON; `null` to start empty. */
+  readonly draft: unknown;
+  readonly name: string;
+}
+
+/** Open, edit or ask about one item at its exact version: one surface (SB-10, SB-16, ADR-0031 D2). */
+export interface EditIntent extends IntentBase {
+  readonly kind: "edit";
+  readonly itemKind: ItemKind;
+  /** The item's exact `VersionRef`. */
+  readonly item: string;
+  readonly name: string;
+}
+
+/** Import into the project's documents (WA-12, SB-15). */
+export interface ImportIntent extends IntentBase {
+  readonly kind: "import";
+  /** The corpus to import into, if the caller knows it. */
+  readonly corpusId: string | null;
+}
+
+/** Run a vetted Thread's Workflow on many documents (SB-21; its dialog stays until the orchestrator Workflow exists). */
+export interface BatchIntent extends IntentBase {
+  readonly kind: "batch";
+  readonly fromThreadId: string;
+}
+
+/** Fork a Thread at an entry (SB-22, T-10). */
+export interface ForkIntent extends IntentBase {
+  readonly kind: "fork";
+  readonly threadId: string;
+  readonly atEntry: number;
+}
+
+/** Keep passages of a Thread as a memory, through the memory Workflow (SB-18, F23). */
+export interface MemoryIntent extends IntentBase {
+  readonly kind: "memory";
+  readonly threadId: string;
+  readonly passages: readonly EntryPassageRef[];
+}
+
+export type ThreadIntent = RunIntent | AuthorIntent | EditIntent | ImportIntent | BatchIntent | ForkIntent | MemoryIntent;
+
+export type ThreadIntentKind = ThreadIntent["kind"];
+
+/**
+ * `threads.prepare(intent)`: opens the Thread view in preparation beside the context,
+ * through the workspace (WA-10). It calls no model and creates nothing on the server; only
+ * the view's Start does.
+ */
+export interface ThreadPreparation {
+  readonly prepare: (intent: ThreadIntent) => void;
+}

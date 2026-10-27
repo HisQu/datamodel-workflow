@@ -11,6 +11,8 @@ interface DialogHeaderProps {
   /** The subtitle's element ID, so a dialog can be described by it (`aria-describedby`). */
   subtitleId?: string;
   onClose: () => void;
+  /** The × button's name; "Close" by default. */
+  closeLabel?: string;
   closeDisabled?: boolean;
   actions?: React.ReactNode;
   className?: string;
@@ -22,6 +24,7 @@ export default function DialogHeader({
   subtitle,
   subtitleId,
   onClose,
+  closeLabel,
   closeDisabled = false,
   actions,
   className = "",
@@ -35,7 +38,7 @@ export default function DialogHeader({
       </div>
       <div className="ml-4 flex items-center gap-2">
         {actions}
-        <IconButton type="button" onClick={onClose} disabled={closeDisabled} label={t("common.close")}>
+        <IconButton type="button" onClick={onClose} disabled={closeDisabled} label={closeLabel ?? t("common.close")}>
           <XMarkIcon className="h-6 w-6" />
         </IconButton>
       </div>

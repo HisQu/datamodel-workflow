@@ -26,6 +26,7 @@ vi.mock("../../../api/content/workflowsApi", () => ({ openProjectContent: vi.fn(
 vi.mock("../../../shared/state/useSubmission", () => ({ useSubmission: () => ({ state: { status: "idle" }, submit: (action: () => Promise<void>) => { state.pending = action(); } }) }));
 vi.mock("../../../api/threads/threadsApi", () => ({ newClientKey: () => "request", startThread: vi.fn().mockResolvedValue({ threadId: "thread" }) }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
 vi.mock("../../../ui/buttons/AppButton", () => ({ default: ({ children, variant, onClick }: { children: ReactNode; variant: string; onClick: () => void }) => {
   if (variant === "primary") state.submitButton = onClick;
   return createElement("button", null, children);

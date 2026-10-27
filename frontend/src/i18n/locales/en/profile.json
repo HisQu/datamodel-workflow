@@ -13,6 +13,14 @@
   },
   "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your connector's permission profile, and when a Thread asks you. See",
   "preferences": {"title": "Personal preferences"},
+  "sidebarLayout": {
+    "activePane": "Only on the page you work in",
+    "activePaneDescription": "The page you last clicked in shows its sidebar; the other page uses the full width.",
+    "eachPane": "On each page",
+    "eachPaneDescription": "Both pages of the split view keep their own sidebar.",
+    "legend": "Sidebars in split view",
+    "saved": "Kept in this browser, like the language and the theme."
+  },
   "threadView": {
     "condensed": "Condensed",
     "condensedDescription": "Each turn’s calls fold into one line you can open.",

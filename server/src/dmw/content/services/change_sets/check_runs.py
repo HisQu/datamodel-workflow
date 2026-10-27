@@ -1,5 +1,6 @@
 """Run the checks of a whole model version at one commit of a change set (D-13), and store
-the report as a check run for that commit.
+the report as a check run for that commit; or check a merged model version on request, as a
+change set's base is checked, for the Data model page's Checks tab (FR-MODEL-4).
 
 The model's request holds the project's own model checks and every pinned library's, and
 the context graphs of checks.md TA-2: the bound reference vocabularies, and for a change
@@ -39,7 +40,8 @@ if TYPE_CHECKING:
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import LibraryVersion
-    from dmw.kernel.checks import CheckRequest
+    from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.checks import CheckReport, CheckRequest
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId
     from dmw.kernel.refs import GitObjectId
 
@@ -82,16 +84,10 @@ async def run_checks_at(
 
     def build_requests() -> tuple[CheckRequest, CheckRequest | None, tuple[str, ...]]:
         store = context.open_store(collection_id)
-        libraries = library_closure(context, version)
-        pins = tuple(str(library.version) for library in libraries)
-        model_request = check_request_for(
-            store,
-            commit,
-            library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
-            context_graphs=model_context_graphs(
-                context, version, None if change is None else change.base
-            ),
+        model_request, libraries = _model_request(
+            context, store, version, None if change is None else change.base
         )
+        pins = tuple(str(library.version) for library in libraries)
         if change is None or not wants_process_checks:
             return model_request, None, pins
         checks = checks_for(store, commit, CheckedGraph.PROCESS) + library_checks(
@@ -110,7 +106,7 @@ async def run_checks_at(
         return model_request, process_check_request(checks, graph, context_graph), pins
 
     model_request, process_request, pins = await in_worker_thread(build_requests)
-    scope = (str(version), str(change.base) if change is not None else "no-change", *pins)
+    scope = _model_scope(version, None if change is None else change.base, pins)
     report = await context.check_results.run(context.check_engine, model_request, scope=scope)
     process_report = (
         await context.check_results.run(
@@ -129,6 +125,48 @@ async def run_checks_at(
     )
     await context.records.check_runs.insert(run)
     return run
+
+
+async def check_model_version(
+    context: ContentContext, version: CollectionVersionRef
+) -> CheckReport:
+    """The model's checks of one model version without a change: no change context and no
+    process checks, as `run_checks_at` checks a base. It shares that run's cached report and
+    stores nothing, since a model version never changes."""
+
+    def build_request() -> tuple[CheckRequest, tuple[str, ...]]:
+        store = context.open_store(version.collection_id)
+        request, libraries = _model_request(context, store, version, None)
+        return request, tuple(str(library.version) for library in libraries)
+
+    request, pins = await in_worker_thread(build_request)
+    return await context.check_results.run(
+        context.check_engine, request, scope=_model_scope(version, None, pins)
+    )
+
+
+def _model_request(
+    context: ContentContext,
+    store: VersionStore,
+    version: CollectionVersionRef,
+    base: GitObjectId | None,
+) -> tuple[CheckRequest, Sequence[LibraryVersion]]:
+    """The model's request at `version`, with its pinned libraries' model checks and the
+    context graphs; `base` adds the terms a change set adds since it."""
+    libraries = library_closure(context, version)
+    request = check_request_for(
+        store,
+        version.commit,
+        library_checks=library_checks(context, libraries, CheckedGraph.MODEL),
+        context_graphs=model_context_graphs(context, version, base),
+    )
+    return request, libraries
+
+
+def _model_scope(
+    version: CollectionVersionRef, base: GitObjectId | None, pins: tuple[str, ...]
+) -> tuple[str, ...]:
+    return (str(version), str(base) if base is not None else "no-change", *pins)
 
 
 def library_checks(

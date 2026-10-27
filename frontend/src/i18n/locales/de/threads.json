@@ -18,14 +18,6 @@
       "every_message": "auf jede Nachricht"
     }
   },
-  "beside": {
-    "label": "Show beside the Thread",
-    "noSubject": "Dieser Thread hat kein Dokument.",
-    "ontology": "Ontology",
-    "openDocumentPage": "Dokumentseite mit diesem Thread daneben öffnen",
-    "resize": "Thread und Bereich daneben in der Größe anpassen",
-    "source": "Document"
-  },
   "composer": {
     "agentCandidate": "der Agent",
     "cancelTurn": "Abbrechen",

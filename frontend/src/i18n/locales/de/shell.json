@@ -8,12 +8,14 @@
   "closeSidebar": "Seitenleiste schließen",
   "column": {"hide": "{{column}} ausblenden", "show": "{{column}} einblenden"},
   "openSidebar": "Seitenleiste öffnen",
+  "pane": {"left": "(linke Seite)", "right": "(rechte Seite)", "showLeft": "Die linke Seite zeigen", "showRight": "Die rechte Seite zeigen", "toggle": "Welche Seite sichtbar ist"},
   "sectionsNavigation": "Bereiche",
   "sidebar": "Seitenleiste",
   "split": {
     "close": "Die Seite daneben schließen",
     "frameTitle": "Seite neben der Hauptseite",
     "open": "Eine zweite Seite neben dieser öffnen",
+    "question": {"single": "Nein, hier öffnen", "title": "In geteilter Ansicht öffnen?", "yes": "Ja"},
     "resize": "Breite der beiden Seiten ändern",
     "swap": "Die beiden Seiten tauschen",
     "toggle": "Seite daneben"

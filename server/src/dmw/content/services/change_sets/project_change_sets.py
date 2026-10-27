@@ -22,7 +22,11 @@ from dmw.content.services.change_sets.change_set_heads import (
     displayed_head_of,
     touched_items,
 )
-from dmw.content.services.change_sets.check_runs import ChangeScope, run_checks_at
+from dmw.content.services.change_sets.check_runs import (
+    ChangeScope,
+    check_model_version,
+    run_checks_at,
+)
 from dmw.content.services.change_sets.edit_planning import PinAdmission, plan_project_edits
 from dmw.content.services.change_sets.proposal_retries import (
     complete_proposal,
@@ -54,8 +58,9 @@ if TYPE_CHECKING:
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.services.reviews.candidate_matching import CandidateMatcher
     from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.checks import CheckReport
     from dmw.kernel.ids import ChangeSetId, CollectionId, ProjectId, UserId
-    from dmw.kernel.refs import GitObjectId
+    from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 
 _EDITABLE_STATES: Final = frozenset({ChangeSetState.OPEN, ChangeSetState.SENT_BACK})
 _MAXIMUM_AUTHOR_COMMITS: Final = 100_000
@@ -252,6 +257,10 @@ class ProjectChangeSetService:
         )
         await self._run_conflict_check(record, collection, head, run)
         return run
+
+    async def model_version_checks(self, version: CollectionVersionRef) -> CheckReport:
+        """The model's checks of a model version outside any change set (FR-MODEL-4)."""
+        return await check_model_version(self._context, version)
 
     async def run_conflict_check(self, change_set_id: ChangeSetId) -> ConflictCheckRun:
         """The conflict check on the change set's head, with its latest check run."""

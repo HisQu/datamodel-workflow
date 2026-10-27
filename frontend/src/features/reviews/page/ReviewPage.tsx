@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams, useSearchParams } from "react-router";
+import { useParams } from "react-router";
+import { usePaneQuery } from "../../../shell/workspace";
 import { getCandidates, getUnits, markUnit, type MarkVerdict } from "../../../api/content/curationApi";
 import { getReviewDiscussion } from "../../../api/content/discussionsApi";
 import { listReviewRequests } from "../../../api/content/reviewCollaborationApi";
@@ -45,7 +46,7 @@ const RAIL_WIDTH = "2.25rem";
 export default function ReviewPage() {
   const { t } = useTranslation();
   const { changeSetId = "" } = useParams();
-  const [search, setSearch] = useSearchParams();
+  const [search, setSearch] = usePaneQuery();
   const projects = useProjects();
   const loadReview = useCallback((signal: AbortSignal) => getReview(changeSetId, signal), [changeSetId]);
   const loadDiscussion = useCallback((signal: AbortSignal) => getReviewDiscussion(changeSetId, signal), [changeSetId]);

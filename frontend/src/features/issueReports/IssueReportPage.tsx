@@ -2,60 +2,58 @@ import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { reportIssue } from "../../api/issueReportsApi";
 import ErrorNotice from "../../errors/ErrorNotice";
+import { ISSUE_REPORT_REFERENCE_PARAMETER } from "../../shared/routing/appPaths";
 import { useSubmission } from "../../shared/state/useSubmission";
+import { useUnsavedDraft } from "../processAuthoring/draft/useUnsavedDraft";
+import { usePaneQuery } from "../../shell/workspace";
 import AppButton from "../../ui/buttons/AppButton";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import Field from "../../ui/forms/Field";
-import ModalShell from "../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS } from "../../ui/styles/formStyles";
-import type { IssueReportPrefill } from "./issueReportContext";
 
 const ISSUE_TITLE_MAX_LENGTH = 120;
 
-/** "Report a problem" to DMW's own issue list (FR-VERSION-6, F13). An error's reference
- * starts the description, so the team can find the request in its logs. */
-export default function IssueReportDialog({ prefill, onClose }: { prefill: IssueReportPrefill; onClose: () => void }) {
+/**
+ * `/report-a-problem[?reference=<request>]`: "Report a problem" to DMW's own issue list
+ * (FR-VERSION-6, F13). It opens beside the page it is about, so the error stays in view, and
+ * no navigation lists it (F13, interpretation recorded there). An error's reference starts the
+ * description, so the team can find the request in its logs.
+ */
+export default function IssueReportPage() {
+  const [query] = usePaneQuery();
+  const reference = query.get(ISSUE_REPORT_REFERENCE_PARAMETER);
+  // Another error's link starts a fresh report.
+  return <IssueReportForm key={reference ?? ""} reference={reference} />;
+}
+
+function IssueReportForm({ reference }: { reference: string | null }) {
   const { t } = useTranslation();
   const [title, setTitle] = useState("");
-  const [body, setBody] = useState(() =>
-    prefill.reference === undefined ? "" : t("issueReports.bodyWithReference", { reference: prefill.reference }),
-  );
+  const [body, setBody] = useState(() => (reference === null ? "" : t("issueReports.bodyWithReference", { reference })));
   const { state, submit } = useSubmission();
+  // A page, not a modal: leaving it with a half-written report asks first, through the one draft guard.
+  const { markSaved } = useUnsavedDraft({ title, body });
   const pending = state.status === "submitting";
   const sent = state.status === "succeeded";
-  const formId = "issue-report-form";
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    submit(() => reportIssue({ title: title.trim(), body: body.trim() }));
+    submit(async () => {
+      await reportIssue({ title: title.trim(), body: body.trim() });
+      markSaved();
+    });
   };
 
   return (
-    <ModalShell
-      title={t("issueReports.title")}
-      subtitle={t("issueReports.hint")}
-      onClose={onClose}
-      closeDisabled={pending}
-      size="xl"
-      footer={
-        <div className="flex justify-end gap-2">
-          {sent ? (
-            <AppButton variant="primary" size="sm" onClick={onClose}>{t("common.close")}</AppButton>
-          ) : (
-            <>
-              <AppButton variant="secondary" size="sm" disabled={pending} onClick={onClose}>{t("common.cancel")}</AppButton>
-              <AppButton type="submit" form={formId} variant="primary" size="sm" disabled={pending || title.trim() === "" || body.trim() === ""}>
-                {pending ? t("issueReports.sending") : t("issueReports.submit")}
-              </AppButton>
-            </>
-          )}
-        </div>
-      }
-    >
+    <section className="app-card mx-auto my-4 w-full max-w-2xl space-y-4 p-6 shadow-sm" aria-labelledby="issue-report-title">
+      <header>
+        <h2 id="issue-report-title" className="app-title text-lg font-semibold">{t("issueReports.title")}</h2>
+        <p className="app-text-muted text-sm">{t("issueReports.hint")}</p>
+      </header>
       {sent ? (
         <StatusMessage tone="success">{t("issueReports.sent")}</StatusMessage>
       ) : (
-        <form id={formId} onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit}>
           <fieldset disabled={pending} className="space-y-3">
             <Field label={t("issueReports.titleLabel")}>
               {(control) => (
@@ -85,9 +83,14 @@ export default function IssueReportDialog({ prefill, onClose }: { prefill: Issue
               )}
             </Field>
             {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+            <div className="flex justify-end">
+              <AppButton type="submit" variant="primary" size="sm" disabled={pending || title.trim() === "" || body.trim() === ""}>
+                {pending ? t("issueReports.sending") : t("issueReports.submit")}
+              </AppButton>
+            </div>
           </fieldset>
         </form>
       )}
-    </ModalShell>
+    </section>
   );
 }

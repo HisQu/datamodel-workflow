@@ -8,12 +8,14 @@
   "closeSidebar": "Close sidebar",
   "column": {"hide": "Hide {{column}}", "show": "Show {{column}}"},
   "openSidebar": "Open sidebar",
+  "pane": {"left": "(left page)", "right": "(right page)", "showLeft": "Show the left page", "showRight": "Show the right page", "toggle": "Which page shows"},
   "sectionsNavigation": "Sections",
   "sidebar": "Sidebar",
   "split": {
     "close": "Close the page beside this one",
     "frameTitle": "Page beside the main page",
     "open": "Open a second page beside this one",
+    "question": {"single": "No, open it here", "title": "Open in split view?", "yes": "Yes"},
     "resize": "Resize the two pages",
     "swap": "Swap the two pages",
     "toggle": "Page beside this one"

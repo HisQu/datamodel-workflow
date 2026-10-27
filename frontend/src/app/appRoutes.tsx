@@ -9,11 +9,14 @@ import WaitingForApprovalPage from "../features/auth/WaitingForApprovalPage";
 import VerifyEmailPage from "../features/auth/VerifyEmailPage";
 import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
-import DataIndexPage from "../features/knowledgeData/DataIndexPage";
+import InstancesTab from "../features/knowledgeData/extractions/InstancesTab";
 import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
+import ReleasesTab from "../features/knowledgeData/releases/ReleasesTab";
 import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/ResearchSpaceAdministrationPage";
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
+import ChecksTab from "../features/ontology/checks/ChecksTab";
+import ModelTab from "../features/ontology/model/ModelTab";
 import AccountsPage from "../features/administration/AccountsPage";
 import AdministrationLayout from "../features/administration/AdministrationLayout";
 import InstallationSettingsPage from "../features/administration/InstallationSettingsPage";
@@ -45,7 +48,8 @@ import AppShell from "../shell/AppShell";
 import AllProjectsPage from "../projects/list/AllProjectsPage";
 import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
 import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
-import LegacyDocumentsRedirect from "./LegacyDocumentsRedirect";
+import IssueReportPage from "../features/issueReports/IssueReportPage";
+import LegacySectionRedirect from "./LegacySectionRedirect";
 import NotFoundPage from "./NotFoundPage";
 import RequireSession from "./RequireSession";
 import RouteErrorPage from "./RouteErrorPage";
@@ -71,15 +75,29 @@ export const APP_ROUTES: RouteObject[] = [
             element: <AppShell />,
             children: [
               { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
+              { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage /> },
               { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
-              { path: ROUTE_PATTERNS.legacySources, element: <LegacyDocumentsRedirect /> },
+              { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
+              { path: ROUTE_PATTERNS.legacyOntology, element: <LegacySectionRedirect /> },
+              { path: ROUTE_PATTERNS.legacyData, element: <LegacySectionRedirect /> },
               { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage />, handle: helpHandle("documents") },
               { path: ROUTE_PATTERNS.sourcesImport, element: <SourcesIndexPage importing />, handle: helpHandle("importCorpus") },
               { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage />, handle: helpHandle("documents") },
-              { path: ROUTE_PATTERNS.ontology, element: <OntologyPage />, handle: helpHandle("ontology") },
-              { path: ROUTE_PATTERNS.ontologyVersion, element: <OntologyPage />, handle: helpHandle("ontology") },
-              { path: ROUTE_PATTERNS.ontologyTerm, element: <OntologyPage />, handle: helpHandle("ontology") },
-              { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
+              {
+                path: ROUTE_PATTERNS.ontology,
+                element: <OntologyPage />,
+                children: [
+                  { index: true, element: <ModelTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.ontologyVersion, element: <ModelTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.ontologyTerm, element: <ModelTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.instances, element: <InstancesTab />, handle: helpHandle("data") },
+                  { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
+                  { path: ROUTE_PATTERNS.ontologyChecks, element: <ChecksTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.ontologyChecksVersion, element: <ChecksTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.releases, element: <ReleasesTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
+                ],
+              },
               { path: ROUTE_PATTERNS.memories, element: <MemoriesPage />, handle: helpHandle("memories") },
               { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage />, handle: helpHandle("threads") },
               { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
@@ -98,8 +116,6 @@ export const APP_ROUTES: RouteObject[] = [
               { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
               { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: helpHandle("workflows") },
               { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: helpHandle("workflows") },
-              { path: ROUTE_PATTERNS.data, element: <DataIndexPage />, handle: helpHandle("data") },
-              { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
               {
                 element: <ProfileLayout />,
                 children: [

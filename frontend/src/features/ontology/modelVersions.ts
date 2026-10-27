@@ -34,3 +34,19 @@ export async function listModelVersions(projectId: string, signal: AbortSignal):
     throw caught;
   }
 }
+
+/** The model version an address names, resolved against the listed versions. */
+export interface ResolvedModelVersion {
+  readonly commit: string;
+  /** The listed version; `undefined` for a pinned version older than the listed page. */
+  readonly listed: ContentVersion | undefined;
+  readonly isLatest: boolean;
+}
+
+/** The chosen version, or the latest for `null`; `null` while the project has no version. */
+export function resolveModelVersion(versions: readonly ContentVersion[], chosen: string | null): ResolvedModelVersion | null {
+  const latest = versions[0]?.commit ?? null;
+  const commit = chosen ?? latest;
+  if (commit === null) return null;
+  return { commit, listed: versions.find((version) => version.commit === commit), isLatest: commit === latest };
+}
