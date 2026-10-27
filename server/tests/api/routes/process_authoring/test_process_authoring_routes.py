@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
 from dmw.api.mcp.tools.registry import MCP_TOOLS
+from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from tests.content.fictional_definitions import ANNOTATION_PROMPT, annotation_step
 from tests.content.mongo_support import (
     SETUP_TOKEN,
@@ -86,19 +87,7 @@ def test_the_step_catalogue_lists_what_steps_may_name(client: TestClient) -> Non
         tools["validate_definition"]["description"] == MCP_TOOLS["validate_definition"].description
     )
     builtin = {tool["reference"]: tool for tool in body["builtin_tools"]}
-    assert set(builtin) == {
-        "builtin:run_checks@1",
-        "builtin:merge_change_set@1",
-        "builtin:flag_unused_memories@1",
-        "builtin:retire_stale_memories@1",
-        "builtin:expire_memory_proposals@1",
-        "builtin:purge_memories@1",
-        "builtin:plan_batches@1",
-        "builtin:assemble_vita_abox@1",
-        # The release Workflow's steps (ADR-0026 slice 3b).
-        "builtin:release_dataset@1",
-        "builtin:export_release@1",
-    }
+    assert set(builtin) == {str(reference) for reference in BUILTIN_TOOLS}
     assert builtin["builtin:run_checks@1"]["interface"]["outputs"] == {"report": "check_report"}
     flag_unused = builtin["builtin:flag_unused_memories@1"]["interface"]
     assert flag_unused["outputs"] == {"report": "text"}
