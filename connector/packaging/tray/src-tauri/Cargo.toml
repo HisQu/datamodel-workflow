@@ -1,0 +1,30 @@
+[package]
+name = "dmw-connector-tray"
+version = "0.1.0"
+description = "DMW connector: tray icon and launcher around the single-executable connector"
+edition = "2021"
+publish = false
+
+# Built provisionally, awaiting acceptance (docs/plans/connector-installer.md CI-9): Rust in v2
+# needs an ADR. The tray is a thin shell; every connector behaviour stays in the connector.
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-shell = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-deep-link = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+url = "2"
+# tauri::generate_context! expands plugin configuration into serde_json values.
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

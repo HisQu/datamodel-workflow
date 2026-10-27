@@ -1,0 +1,4 @@
+# Build output and the connector executable copied in at build time.
+src-tauri/target/
+src-tauri/gen/
+src-tauri/binaries/

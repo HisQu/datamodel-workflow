@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DMW Connector",
+  "version": "0.1.0",
+  "identifier": "de.hisqu.dmw.connector",
+  "build": {
+    "frontendDist": "../page"
+  },
+  "app": {
+    "windows": [],
+    "security": { "csp": "default-src 'self'" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.png", "../../../../frontend/public/icons/dmw-icon-256.ico"],
+    "externalBin": ["binaries/dmw-connector"],
+    "publisher": "HisQu",
+    "shortDescription": "Runs DMW turns on this PC",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "languages": ["English", "German"]
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["dmw-connector"] }
+    }
+  }
+}

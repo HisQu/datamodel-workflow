@@ -822,7 +822,10 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   login program (Claude Code's `auth login`, which signs in through the browser) or a login the
   agent runs on `authenticate` (Codex's ChatGPT login). A method that takes a key is never
   chosen (CN-9). A login ends when it is done, after 10 minutes, when the agent is turned
-  off or when the connector stops; its processes end with it. Before this, the connector did not offer terminal login, so `agents login`
+  off or when the connector stops; its processes end with it. **Open (process-tree owner):** a
+  login in a terminal (`agents login`) on Linux or macOS stays in the terminal's process group
+  so it can read the keyboard, so ending it ends that program only, not helpers it started; the
+  page's background login and Windows end the whole tree. Before this, the connector did not offer terminal login, so `agents login`
   found no method for either agent (inherited defect, fixed). The connector still never logs
   in by itself: only the PC owner's click or command starts a login.
 - **The PC's own page** (TA-1's page, now "DMW on this PC") lists the agents with their
