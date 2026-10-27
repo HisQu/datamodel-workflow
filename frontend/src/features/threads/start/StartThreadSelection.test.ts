@@ -15,6 +15,8 @@ vi.mock("../../../api/content/workflowsApi", () => ({
 vi.mock("../../../api/threads/threadsApi", () => ({ newClientKey: () => "request", startThread: vi.fn().mockResolvedValue({ threadId: "thread" }) }));
 vi.mock("./EntriesSection", () => ({ default: ({ onChange }: { onChange: (entries: ThreadSubject[]) => void }) => createElement("button", { onClick: () => { onChange(["a", "b", "c"].map((id) => ({ document: { documentId: id, version: "v1" }, label: id }))); } }, "Pick three") }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+const workspaceOpen = vi.hoisted(() => vi.fn());
+vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ open: workspaceOpen }) }));
 
 it("updates the subtitle and suggested title and starts all selected entries", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -32,5 +34,7 @@ it("updates the subtitle and suggested title and starts all selected entries", a
     const start = [...document.querySelectorAll("button")].find((button) => button.textContent === "Start");
     await act(async () => { await Promise.resolve(); start?.click(); });
     expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ title: "New Thread on 3 entries", bindings: { content_version: "project@model", corpus_version: "corpus@commit", subject: "a@v1", selection: ["a@v1", "b@v1", "c@v1"] } }));
+    // On a document, the new Thread opens beside it (F31, WA-10).
+    expect(workspaceOpen).toHaveBeenCalledWith("/threads/thread", { placement: "beside" });
   } finally { await act(async () => { await Promise.resolve(); root.unmount(); }); host.remove(); }
 });
