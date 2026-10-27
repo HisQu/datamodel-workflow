@@ -373,7 +373,7 @@ class SourceConnectionService:
         return ConnectionView(connection, head, state)
 
     async def _head(self, source_id: CollectionId, branch: str) -> GitObjectId | None:
-        return (await self._host.references(source_id)).get(str(branch_reference(branch)))
+        return await self._host.branch_head(source_id, branch)
 
     async def _load(self, source_id: CollectionId) -> ConnectionsFile:
         return await asyncio.to_thread(read_connections, self._host.directory_of(source_id))

@@ -33,7 +33,7 @@ from dmw.content.git_host.pkt_line import (
     push_report,
 )
 from dmw.content.git_host.push_policy import decide_push
-from dmw.content.versioning.ports import ReferenceName
+from dmw.content.versioning.ports import ReferenceName, UnreadableReferencesError
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import GitObjectId
 from dmw.kernel.structured_logging import log_fields
@@ -195,9 +195,22 @@ class GitSmartHttp:
                 answer = await self._collected(record, request, prefix, body, settings=settings)
                 refused = await self._publish(repository_id, pusher, list(updates.values()))
             finally:
-                await asyncio.to_thread(self._host.clear_intake, repository_id)
+                await self._clear_intake_after_push(repository_id)
             # Git has said "ok" for the refs it received; the client hears what was published.
             return _report(commands, refused) if refused else answer
+
+    async def _clear_intake_after_push(self, repository_id: CollectionId) -> None:
+        """Clear the intake without hiding the push's outcome. If the store cannot list the
+        intake, what was published stands; the next push's `reset_intake` refuses."""
+        try:
+            await asyncio.to_thread(self._host.clear_intake, repository_id)
+        except UnreadableReferencesError as error:
+            _logger.warning(
+                "The push intake could not be cleared",
+                extra=log_fields(
+                    repository=str(repository_id), unreadable_references=list(error.references)
+                ),
+            )
 
     async def _publish(
         self, repository_id: CollectionId, pusher: Pusher, pushed: list[RefUpdateRequest]

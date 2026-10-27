@@ -56,7 +56,8 @@ def received_updates(
 
 def reset_intake(store: VersionStore) -> None:
     """Empty the intake namespace, then copy the accepted branches into it, so Git
-    advertises them and a client can send a thin pack."""
+    advertises them and a client can send a thin pack. Raises `UnreadableReferencesError`,
+    before Git receives anything, if the store cannot list either namespace."""
     clear_intake(store)
     copies = [
         ReferenceUpdate(intake_reference(name), None, head)
