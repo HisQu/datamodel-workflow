@@ -51,11 +51,14 @@ must keep meaning the same version.
 
 Option B, and:
 
-- **D1 · What carries a label.** Each item (Workflows and steps included) and each corpus. A
-  label maps to exactly one version reference. The hash stays the identity and can be copied
-  under Details, but it is never the main text. The project's content as a whole gets no label
-  of its own. A "content version" is shown by the labels of what it changed. (This reads "every
-  item, corpus and Workflow" literally. It is listed for confirmation in the plan.)
+- **D1 · What carries a label.** Each item (Workflows and steps included), each corpus, and the
+  project's content as a whole. A label maps to exactly one version reference. The hash stays
+  the identity and can be copied under Details, but it is never the main text. A "content
+  version" is shown by its own label and its change line, and lists name the labels of what it
+  changed. (Corrected 27 Oct, night, from his words: "We should assign initial version on first
+  project start at 1.0.0 for all things"
+  ([his words](../sources/johannes-intent-2026-10-27-frontend.md)). The draft read "every item,
+  corpus and Workflow" literally and gave the content as a whole no label.)
 - **D2 · Start at 1.0.0.** A new item or corpus starts at 1.0.0 at its first merge. Existing items
   get 1.0.0 at their current version through one labelling commit per repository: an empty
   commit with trailers only. Older versions show their date and change line, without a label.
@@ -67,9 +70,11 @@ Option B, and:
     required, or an input or output changed kind.
 
   For steps and Workflows, compatibility is judged against ADR-0032's declarations. A prompt
-  change is proposed as minor ("the method may change"), and can be lowered to patch. The
-  review shows "Draft based on 1.2.0 · proposes 1.3.0 · why"; the person merging confirms or
-  changes it, with a change line.
+  change is proposed as minor ("the method may change"), with the hint "major if it changes
+  what the step does"; the person merging can raise or lower it. (That reading is ours, not his
+  words.) The project content as a whole is proposed the largest bump of its items: an added
+  item minor, a removed one major. The review shows "Draft based on 1.2.0 · proposes 1.3.0 ·
+  why"; the person merging confirms or changes it, with a change line.
 - **D4 · Update or derive (F33).** "Update ‹W› to 1.3.0" makes a new version of the same item.
   "Save as a new Workflow derived from ‹W› 1.2.0" makes a new item at 1.0.0, whose P-18
   `derived_from` names the exact source version and whose steps stay shared pins. Update is the
@@ -96,3 +101,28 @@ Option B, and:
 - **Built provisionally, awaiting acceptance:** D3's function, the label index, D4's two buttons
   and the display, tonight. Until he accepts, labels are kept only in the derived index, and no
   trailer or labelling commit is written, so nothing permanent enters a project's history.
+
+## As built, provisionally (27 Oct, night, package P5)
+
+- **The index is derived and rebuilt on read** (module B `content/versions/label_history.py`,
+  `services/versions/version_labels.py`). It folds each collection's main-branch first-parent
+  history, oldest first: the first commit labels everything 1.0.0; each later commit bumps what
+  it changed. A merge commit already names its change set (`DMW-Change-Set`); that change set's
+  merge decision holds what the person merging confirmed, in the existing `ReleaseNote` (change
+  line, the bump of the content as a whole, and now a bump per modified item). Without one,
+  DMW's proposal stands. Dropping the index and reading again gives the same labels. Once this
+  ADR is accepted, the same fold reads the confirmations from trailers instead.
+- **One owner for the reasons.** `change_reasons` reads both versions of an item once;
+  ADR-0028-D2's `change_class` (accepted, not built before) and D3's `version_bump` both judge
+  those reasons, so the merge rules and the labels cannot disagree. Steps are judged by the
+  signature every step kind already exposes (`slots()`, output parts); ADR-0032's declarations
+  replace that one function.
+- **The merge intent** is `ReviewService.merge(…, release=ReleaseNote)`. It refuses a confirmed
+  bump for an item the reviewed head doesn't modify. The v1-style single "version label"
+  select of the merge form is superseded by the per-subject confirmation.
+- **Before an edit exists, F33's choice proposes minor** (a prompt or method change); with the
+  draft change set, its proposal. Derive is the default for a library Workflow, one the person
+  doesn't curate, or a proposed major bump; Update is offered only for the project's own
+  Workflows (a library's Workflow is updated in the library).
+- **D5's list** keeps a content version when its change labelled an item the Workflow reaches
+  through its references (the process index), an item behind a role, or the bindings.

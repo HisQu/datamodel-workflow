@@ -23,6 +23,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { notifyThreadListChanged } from "../data/threadListEvents";
+import BoundVersions from "../../versions/labels/BoundVersions";
 import { useThreadContext } from "../page/threadPageContext";
 import { recordedProblemError } from "./recordedProblems";
 import { routeLabel } from "./routeLabels";
@@ -136,20 +137,27 @@ export function ForkOfferedBody({ entry, payload }: { entry: ThreadEntry; payloa
   );
 }
 
-/** The exact versions the Thread works on (threads.md T-3), one click away. */
+/** The versions the Thread works on (threads.md T-3), by their labels; the exact references stay
+ * copyable under Details (ADR-0033 D1, F29). */
 function BindingsDetails({ bindings, workflow }: { bindings: ThreadBindings; workflow: string | null }) {
   const { t } = useTranslation();
+  const { overview, workflowName } = useThreadContext();
   return (
     <details className="mt-0.5">
       <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
-      <dl className="mt-1 space-y-1">
-        {workflow === null ? null : <DefinitionListItem term={t("threads.versions.workflow")} valueClassName="break-all font-mono">{workflow}</DefinitionListItem>}
-        <DefinitionListItem term={t("threads.versions.contentVersion")} valueClassName="break-all font-mono">{bindings.content_version}</DefinitionListItem>
-        {bindings.corpus_version === null ? null : (
-          <DefinitionListItem term={t("threads.versions.corpusVersion")} valueClassName="break-all font-mono">{bindings.corpus_version}</DefinitionListItem>
+      <div className="mt-1 space-y-1">
+        <BoundVersions
+          projectId={overview.projectId}
+          workflow={workflow === null ? null : { reference: workflow, name: workflow === overview.workflow ? workflowName : null }}
+          contentVersion={bindings.content_version}
+          corpusVersion={bindings.corpus_version}
+        />
+        {bindings.subject === null ? null : (
+          <dl>
+            <DefinitionListItem term={t("threads.versions.subject")} valueClassName="break-all font-mono">{bindings.subject}</DefinitionListItem>
+          </dl>
         )}
-        {bindings.subject === null ? null : <DefinitionListItem term={t("threads.versions.subject")} valueClassName="break-all font-mono">{bindings.subject}</DefinitionListItem>}
-      </dl>
+      </div>
     </details>
   );
 }

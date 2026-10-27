@@ -1,5 +1,6 @@
 import type { Review } from "../../../api/content/reviewDecoders";
 import type { DecisionRequestKind } from "../../../api/content/reviewsApi";
+import type { BumpChoices } from "../../versions/merge/versionConfirmation";
 import { mergeReady, type ReviewPageState } from "./reviewPageState";
 
 /** What the caller can do on a review: decide on the head (R-1), merge it (R-2), or resubmit. */
@@ -9,13 +10,11 @@ export type DecisionAction = DecisionRequestKind | "merge" | "resubmit";
 export interface DecisionInput {
   readonly comment: string;
   readonly note: string;
-  /** For a merge: a changelog line and how big the change is (v1's publish dialog). */
-  readonly releaseNote: string;
-  readonly versionBump: VersionBump | null;
+  /** For a merge: the change line the new version labels show (ADR-0033 D3). */
+  readonly changeLine: string;
+  /** For a merge: where the person changed DMW's proposed version bumps. */
+  readonly bumps: BumpChoices;
 }
-
-export type VersionBump = "major" | "minor" | "patch";
-export const VERSION_BUMPS: readonly VersionBump[] = ["major", "minor", "patch"];
 
 /** Whether the caller curates a changed item and the change set still takes decisions. */
 export function callerCanDecide(review: Review): boolean {

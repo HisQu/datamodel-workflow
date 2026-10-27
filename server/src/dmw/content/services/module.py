@@ -53,6 +53,7 @@ from dmw.content.services.reviews.review_marks import ReviewMarkService
 from dmw.content.services.reviews.review_presence import ReviewPresenceService
 from dmw.content.services.reviews.review_requests import ReviewRequestService
 from dmw.content.services.reviews.reviews import ReviewService
+from dmw.content.services.versions.version_labels import VersionLabelService
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.instance_iris import InstanceIris
@@ -104,6 +105,8 @@ class ContentModule:
     """Search and concept reads of the vocabularies bound by role (checks.md TA-1)."""
     reviews: ReviewService
     review_history: ReviewHistoryService
+    version_labels: VersionLabelService
+    """Semantic version labels and the bumps DMW proposes (ADR-0033, provisional)."""
     """Seeds' historical review evidence, apart from local decisions (ADR-0027)."""
     discussions: DiscussionService
     candidates: CandidateService
@@ -254,11 +257,13 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     discussions = DiscussionService(context)
     process_items = ProcessItemService(context, project_content, project_libraries)
     review_requests = ReviewRequestService(context, change_sets=change_sets)
+    version_labels = VersionLabelService(context, process_items)
     reviews = ReviewService(
         context,
         change_sets=change_sets,
         project_change_sets=project_change_sets,
         review_requests=review_requests,
+        version_labels=version_labels,
     )
     candidates = CandidateService(
         context, ontology=ontology, project_change_sets=project_change_sets
@@ -289,6 +294,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     corpus_change_sets.on_source_imported(source_connections.imported_into)
     return ContentModule(
         review_history=ReviewHistoryService(context, project_change_sets),
+        version_labels=version_labels,
         corpora=corpora,
         seed_sources=seed_sources,
         source_scopes=SourceScopeService(context),

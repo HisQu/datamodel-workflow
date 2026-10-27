@@ -70,7 +70,6 @@ from dmw.content.reviews.model import (
     ReviewListView,
     ReviewSummary,
     ReviewView,
-    VersionBump,
 )
 from dmw.content.reviews.presence import PRESENCE_LIFETIME, Presence
 from dmw.content.reviews.requests import ReviewRequest, ReviewRequestId, ReviewRequestState
@@ -84,6 +83,7 @@ from dmw.content.term_alignment.alignments import (
 )
 from dmw.content.term_alignment.vocabulary_index import ReferenceTermKind
 from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, ReferenceSearchPage
+from dmw.content.versions.semantic_versions import VersionBump
 
 __all__ = [
     "PRESENCE_LIFETIME",

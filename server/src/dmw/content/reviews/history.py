@@ -13,7 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from dmw.content.domain.change_sets import ChangeSetEvent, ChangeSetState
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.content.reviews.model import ReviewDecisionKind, VersionBump
+from dmw.content.reviews.model import ReviewDecisionKind
+from dmw.content.versions.semantic_versions import VersionBump
 
 if TYPE_CHECKING:
     from collections.abc import Callable

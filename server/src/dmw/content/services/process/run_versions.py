@@ -14,9 +14,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.domain.project_items import ProcessItemVersion
-from dmw.content.process.definition_references import structured_references
+from dmw.content.process.definition_references import floating_items, structured_references
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.project.project_repository import item_version_from
+from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -65,3 +66,19 @@ def run_versions(
                 found.add(pinned)
                 pending.append(pinned)
     return frozenset(found)
+
+
+def run_reads(
+    flat: FlatWorkflow, modules: SearchedModules, codec: ItemFileCodec
+) -> frozenset[ItemId]:
+    """Every item a run of the flattened Workflow reads: the items of its pinned versions,
+    and the items their floating `item` selectors name, which resolve at the run's content
+    version (W-5)."""
+    reads: set[ItemId] = set()
+    for pinned in run_versions(flat, modules, codec):
+        reads.add(pinned.item_id)
+        item = item_version_from(modules.read_blob, pinned, codec)
+        if isinstance(item, ProcessItemVersion):
+            content = item.content.model_dump(mode="json")
+            reads.update(ItemId.parse(text) for text in floating_items(content))
+    return frozenset(reads)

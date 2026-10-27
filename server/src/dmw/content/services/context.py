@@ -11,6 +11,7 @@ from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.discovery.index import ProcessIndexes
 from dmw.content.process.graph.cache import ProcessGraphCache
 from dmw.content.services.change_sets.check_result_cache import CheckResultCache
+from dmw.content.services.versions.label_indexes import VersionLabelIndexes
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -83,6 +84,8 @@ class ContentContext:
     corpus_import_indexes: CorpusImportIndexes = field(default_factory=CorpusImportIndexes)
     process_indexes: ProcessIndexes = field(default_factory=ProcessIndexes)
     process_graphs: ProcessGraphCache = field(default_factory=ProcessGraphCache)
+    version_labels: VersionLabelIndexes = field(default_factory=VersionLabelIndexes)
+    """Semantic version labels, derived (ADR-0033, built provisionally)."""
 
     async def collection(
         self, collection_id: CollectionId, kind: CollectionKind | None = None
