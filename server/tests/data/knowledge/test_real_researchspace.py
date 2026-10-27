@@ -42,7 +42,6 @@ from tests.accounts.support import (
     TEST_CURATABLE_ITEM_KINDS,
     ControlledClock,
     accounts_test_settings,
-    disposable_test_database,
     invite_and_accept,
     set_up_administrator,
 )
@@ -56,6 +55,7 @@ from tests.api.companion_live import (
     sign_in_to_researchspace,
 )
 from tests.data.knowledge.test_real_exchange import release_package
+from tests.mongo_databases import leased_database
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -318,7 +318,7 @@ async def test_real_researchspace_release_as_a_signed_in_historian(tmp_path: Pat
         assert len(receipts) >= 5
         token = (OUTPUT / "config/service-token").read_bytes().strip()
         (tmp_path / "dmw").mkdir()
-        with disposable_test_database() as database_name:
+        with leased_database() as database_name:
             settings = accounts_test_settings(
                 tmp_path / "dmw",
                 database_name=database_name,

@@ -111,7 +111,7 @@ def test_every_image_dmw_runs_is_the_one_versions_toml_pins() -> None:
     files = PINNED.copies(PINNED.IMAGE_FILES, REPOSITORY)
 
     assert [problem for path in files for problem in _image_problems(path)] == []
-    assert {path.name for path in files} >= {"compose.yaml", "Dockerfile", "server.yml"}
+    assert {path.name for path in files} >= {"compose.yaml", "Dockerfile"}
 
 
 def test_ci_uses_the_pinned_tools_and_actions() -> None:

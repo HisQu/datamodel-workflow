@@ -10,9 +10,8 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.content.mongo_support import (
-    M2_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.project.test_question_imports import FIXTURE
 from tests.content.versioning.test_change_set_routes import _assign_curator, _project_with_reader
@@ -28,14 +27,13 @@ pytestmark = pytest.mark.mongo_integration
 def client(tmp_path: Path) -> Iterator[TestClient]:
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=M2_TEST_DATABASE_PREFIX,
         extra_configuration=CREATOR_CURATES_NOTHING,
     )
     try:
         with TestClient(create_app(settings)) as test_client:
             yield test_client
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def test_import_requires_permission_proposes_then_skips_pending_and_merged_ids(

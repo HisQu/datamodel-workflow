@@ -36,9 +36,8 @@ from tests.api.routes.data.test_instance_data_routes import IRI_BASE, _ok, _stat
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import SERVER_ORIGIN, accept_turn, message, receive_until
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.data.knowledge.companion_admissions.support import capture, replace_value
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
@@ -97,14 +96,13 @@ class SeededLibrary:
                     )
                     yield build_capture_world(api, self.library_project_id)
             finally:
-                drop_test_database(settings)
+                release_test_database(settings)
 
 
 def capture_settings(directory: Path, graph_store_endpoint: str) -> DmwSettings:
     """The capture world's server: the Graph Store target, ResearchSpace and its identity."""
     return mongo_test_settings(
         directory,
-        database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration=f'''
             [threads.connector_hub]
             public_origin = "{SERVER_ORIGIN}"

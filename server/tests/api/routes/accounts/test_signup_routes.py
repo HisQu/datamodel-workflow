@@ -23,11 +23,9 @@ from tests.accounts.support import (
     SETUP_TOKEN,
     accounts_test_settings,
 )
-from tests.accounts.support import disposable_test_database as disposable_accounts_database
 from tests.content.mongo_support import (
-    SIGNUP_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
     _assert_problem,
@@ -35,6 +33,7 @@ from tests.content.versioning.test_change_set_routes import (
     _project_with_reader,
 )
 from tests.fictional_ontologies import CORE_TURTLE
+from tests.mongo_databases import leased_database
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -84,7 +83,7 @@ def _capture_accounts(monkeypatch: pytest.MonkeyPatch) -> list[AccountsModule]:
 @pytest.fixture
 def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[_App]:
     captured = _capture_accounts(monkeypatch)
-    with disposable_accounts_database(SIGNUP_TEST_DATABASE_PREFIX) as database_name:
+    with leased_database() as database_name:
         settings = accounts_test_settings(tmp_path, database_name=database_name)
         with TestClient(application.create_app(settings)) as client:
             yield _App(client, captured)
@@ -186,14 +185,13 @@ def test_a_past_approval_counts_after_its_curator_assignment_is_removed(tmp_path
     # Curators are assigned explicitly here: the review rules are the subject.
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=SIGNUP_TEST_DATABASE_PREFIX,
         extra_configuration=CREATOR_CURATES_NOTHING,
     )
     try:
         with TestClient(application.create_app(settings)) as client:
             _past_approval_counts(client)
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _past_approval_counts(client: TestClient) -> None:

@@ -20,7 +20,6 @@ from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.services.thread_actions.source_updates import WAITING_FOR_HOST
 from tests.content.mongo_support import (
-    PROCESSES_TEST_DATABASE_PREFIX,
     mongo_test_connection,
     mongo_test_settings,
 )
@@ -53,7 +52,6 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 async def world(tmp_path: Path) -> AsyncIterator[World]:
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=PROCESSES_TEST_DATABASE_PREFIX,
         extra_configuration=threads_settings_toml()
         + "\n[content.hosting]\nallow_local_mirrors = true\n",
     )

@@ -24,9 +24,8 @@ from tests.api.threads_setup import (
     receive_until,
 )
 from tests.content.mongo_support import (
-    THREADS_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.support import at
 from tests.threads.fictional_threads import finished_payload
@@ -42,7 +41,6 @@ pytestmark = pytest.mark.mongo_integration
 def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=THREADS_TEST_DATABASE_PREFIX,
         extra_configuration=(
             f'[threads]\n[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
         ),
@@ -51,7 +49,7 @@ def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
         with TestClient(create_app(settings)) as client:
             yield build_api_world(client, annotation_destination="content_change_set")
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def test_an_annotation_change_set_names_the_document_by_its_key(api_world: ApiWorld) -> None:

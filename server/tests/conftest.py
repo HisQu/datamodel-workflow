@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import io
 import logging
-import os
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.kernel.config import TEST_MONGO_URL_ENVIRONMENT_VARIABLE
 from dmw.kernel.structured_logging import JsonLogFormatter
+from tests.mongo_databases import TEST_MONGO_URL, drop_leased_databases
 from tests.support import (
     LIBRARY_SEED_MARKER,
     MONGO_INTEGRATION_MARKER,
@@ -25,9 +26,6 @@ if TYPE_CHECKING:
 
     from dmw.kernel.config import DmwSettings
 
-TEST_MONGO_URL_ENVIRONMENT_VARIABLE: Final = "DMW_TEST_MONGO_URL"
-TEST_MONGO_URL: Final = os.environ.get(TEST_MONGO_URL_ENVIRONMENT_VARIABLE)
-"""Read once at import, before `isolated_environment` clears every DMW_ variable."""
 XDIST_GROUP_MARKER: Final = "xdist_group"
 LIBRARY_SEED_GROUP: Final = "library_seed"
 
@@ -45,6 +43,11 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if item.get_closest_marker(MONGO_INTEGRATION_MARKER) is not None:
             item.add_marker(skip_without_mongo)
+
+
+def pytest_sessionfinish() -> None:
+    """Each worker drops the test databases it leased (tests/mongo_databases.py)."""
+    drop_leased_databases()
 
 
 def _join_library_seed_group(item: pytest.Item) -> None:

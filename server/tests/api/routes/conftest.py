@@ -13,7 +13,7 @@ from tests.api.companion_captures_setup import SeededLibrary, capture_settings
 from tests.api.library_extraction import seed_library
 from tests.api.routes.data.test_instance_data_routes import MODEL
 from tests.api.threads_setup import build_api_world
-from tests.content.mongo_support import drop_test_database
+from tests.content.mongo_support import release_test_database
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.stored_state import StoredState
 from tests.support import clear_dmw_environment, unused_local_port
@@ -35,5 +35,5 @@ def seeded_library(tmp_path_factory: pytest.TempPathFactory) -> SeededLibrary:
                     library_project_id = seed_library(api)
                 state = StoredState.read(settings, directory)
             finally:
-                drop_test_database(settings)
+                release_test_database(settings)
     return SeededLibrary(state, api, library_project_id)

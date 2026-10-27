@@ -14,7 +14,6 @@ from dmw.data import build_check_engine
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.mongo_support import (
-    M2_TEST_DATABASE_PREFIX,
     mongo_test_connection,
     mongo_test_settings,
 )
@@ -27,7 +26,7 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 
 async def test_racing_first_change_sets_share_one_project_content(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path, database_prefix=M2_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
         content = build_content_module(
             settings.content,

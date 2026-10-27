@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
-from tests.content.mongo_support import drop_test_database, mongo_test_settings
+from tests.content.mongo_support import mongo_test_settings, release_test_database
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -56,4 +56,4 @@ def test_pairing_requests_share_address_backoff_and_ignore_forwarded_headers(
             finally:
                 other.close()
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)

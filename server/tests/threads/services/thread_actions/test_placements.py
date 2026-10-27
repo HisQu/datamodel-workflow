@@ -33,7 +33,6 @@ from dmw.threads.services.thread_actions.placements import (
     snooze_wake_of,
 )
 from tests.content.mongo_support import (
-    THREADS_TEST_DATABASE_PREFIX,
     mongo_test_connection,
     mongo_test_settings,
 )
@@ -126,7 +125,7 @@ def test_the_thread_wakes_a_snooze_early_and_only_the_person_ends_it() -> None:
 @pytest.mark.asyncio
 async def test_the_log_wakes_every_snooze_that_began_before_it(tmp_path: Path) -> None:
     """Only snoozes begun before the entry wake; a settled placement stays settled."""
-    settings = mongo_test_settings(tmp_path, database_prefix=THREADS_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     async with mongo_test_connection(settings) as connection:
         storage = ThreadsStorage(connection)
         await storage.ensure_ready()

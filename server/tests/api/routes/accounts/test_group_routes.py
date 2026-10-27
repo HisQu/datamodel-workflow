@@ -12,9 +12,8 @@ from fastapi.testclient import TestClient
 from dmw.api import application
 from tests.api.account_signup import verify_and_approve
 from tests.content.mongo_support import (
-    SIGNUP_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.content.versioning.test_change_set_routes import (
     PASSWORD,
@@ -35,12 +34,12 @@ OUTSIDER_EMAIL = "cy.fictional@example.invalid"
 
 
 def test_a_project_gives_groups_roles(tmp_path: Path) -> None:
-    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(application.create_app(settings)) as client:
             _groups(client)
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _groups(client: TestClient) -> None:

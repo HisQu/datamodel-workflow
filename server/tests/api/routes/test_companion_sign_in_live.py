@@ -28,7 +28,6 @@ from tests.accounts.support import (
     TEST_CURATABLE_ITEM_KINDS,
     ControlledClock,
     accounts_test_settings,
-    disposable_test_database,
     invite_and_accept,
     principal_of,
     set_up_administrator,
@@ -44,6 +43,7 @@ from tests.api.companion_live import (
     id_token_claims,
     serve_dmw,
 )
+from tests.mongo_databases import leased_database
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -75,7 +75,7 @@ class Setup:
 
 @pytest_asyncio.fixture
 async def setup(tmp_path: Path) -> AsyncIterator[Setup]:
-    with disposable_test_database() as database_name:
+    with leased_database() as database_name:
         settings = accounts_test_settings(
             tmp_path, database_name=database_name, extra_configuration=COMPANION_CONFIGURATION
         )

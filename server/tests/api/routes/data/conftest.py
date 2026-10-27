@@ -14,9 +14,8 @@ from tests.accounts.support import CREATOR_CURATES_NOTHING
 from tests.api.routes.data.knowledge_world import IRI_BASE
 from tests.api.threads_setup import SERVER_ORIGIN, build_api_world
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.data.knowledge.graph_store_stand_in import GraphStoreStandIn
 from tests.support import unused_local_port
@@ -39,7 +38,6 @@ def stand_in() -> Iterator[GraphStoreStandIn]:
 def settings(tmp_path: Path, stand_in: GraphStoreStandIn) -> DmwSettings:
     return mongo_test_settings(
         tmp_path,
-        database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration=(
             "[threads]\n"
             f'[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
@@ -60,4 +58,4 @@ def api_world(settings: DmwSettings) -> Iterator[ApiWorld]:
         with TestClient(create_app(settings)) as client:
             yield build_api_world(client)
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)

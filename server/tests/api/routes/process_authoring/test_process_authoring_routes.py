@@ -13,10 +13,9 @@ from dmw.api.application import create_app
 from dmw.api.mcp.tools.registry import MCP_TOOLS
 from tests.content.fictional_definitions import ANNOTATION_PROMPT, annotation_step
 from tests.content.mongo_support import (
-    PROCESSES_TEST_DATABASE_PREFIX,
     SETUP_TOKEN,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 
 if TYPE_CHECKING:
@@ -33,12 +32,12 @@ MISSING_PROMPT_VERSION: Final = f"{MISSING_ITEM}@{'1' * 40}"
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
-    settings = mongo_test_settings(tmp_path, database_prefix=PROCESSES_TEST_DATABASE_PREFIX)
+    settings = mongo_test_settings(tmp_path)
     try:
         with TestClient(create_app(settings)) as test_client:
             yield test_client
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _project(client: TestClient) -> tuple[str, dict[str, str]]:

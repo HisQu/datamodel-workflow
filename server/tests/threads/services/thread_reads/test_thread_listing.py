@@ -14,7 +14,7 @@ from dmw.kernel.ids import ThreadId
 from dmw.threads import ThreadListing, ThreadState, TurnState
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.protocol.turns import TurnOutcome
-from tests.content.mongo_support import THREAD_GAPS_TEST_DATABASE_PREFIX, mongo_test_settings
+from tests.content.mongo_support import mongo_test_settings
 from tests.support import at
 from tests.threads.fictional_threads import finished_payload
 from tests.threads.hub_support import connected
@@ -37,7 +37,6 @@ def threads_settings(tmp_path: Path) -> DmwSettings:
     """The `world` fixture over a `test_gaps2_` database."""
     return mongo_test_settings(
         tmp_path,
-        database_prefix=THREAD_GAPS_TEST_DATABASE_PREFIX,
         extra_configuration=threads_settings_toml(),
     )
 

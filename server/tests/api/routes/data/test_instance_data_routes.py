@@ -26,9 +26,8 @@ from tests.api.threads_setup import (
     receive_until,
 )
 from tests.content.mongo_support import (
-    KNOWLEDGE_TEST_DATABASE_PREFIX,
-    drop_test_database,
     mongo_test_settings,
+    release_test_database,
 )
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES
 from tests.support import at, each
@@ -75,7 +74,6 @@ PREFIX_LINES: Final = f"@prefix ex: <{EX}> .\n@prefix owl: <http://www.w3.org/20
 def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
     settings = mongo_test_settings(
         tmp_path,
-        database_prefix=KNOWLEDGE_TEST_DATABASE_PREFIX,
         extra_configuration=(
             "[threads]\n"
             f'[threads.connector_hub]\npublic_origin = "{SERVER_ORIGIN}"\n'
@@ -86,7 +84,7 @@ def api_world(tmp_path: Path) -> Iterator[ApiWorld]:
         with TestClient(create_app(settings)) as client:
             yield build_api_world(client, model=MODEL)
     finally:
-        drop_test_database(settings)
+        release_test_database(settings)
 
 
 def _ok(response: Response, status: int = 200) -> dict[str, JsonValue]:

@@ -11,13 +11,12 @@ from dmw.accounts import build_accounts_module
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from tests.accounts.support import (
-    CONNECTOR_TEST_DATABASE_PREFIX,
     TEST_CURATABLE_ITEM_KINDS,
     ControlledClock,
     accounts_test_settings,
-    disposable_test_database,
     open_test_accounts,
 )
+from tests.mongo_databases import leased_database
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
@@ -34,7 +33,7 @@ def clock() -> ControlledClock:
 
 @pytest.fixture
 def test_database_name() -> Iterator[str]:
-    with disposable_test_database() as name:
+    with leased_database() as name:
         yield name
 
 
@@ -65,7 +64,5 @@ async def connector_accounts(
     tmp_path: Path, clock: ControlledClock
 ) -> AsyncIterator[AccountsModule]:
     """The accounts module on a `test_m3a_` database, with a server origin configured."""
-    async with open_test_accounts(
-        tmp_path, clock, database_prefix=CONNECTOR_TEST_DATABASE_PREFIX
-    ) as module:
+    async with open_test_accounts(tmp_path, clock) as module:
         yield module

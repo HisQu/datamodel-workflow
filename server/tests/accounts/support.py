@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import os
-import uuid
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Final
 from urllib.parse import parse_qs, urlsplit
-
-from pymongo import MongoClient
 
 from dmw.accounts import (
     AccountRole,
@@ -33,20 +29,16 @@ from dmw.accounts import (
 from dmw.content.public.project import CURATABLE_ITEM_KINDS
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from tests.mongo_databases import TEST_MONGO_URL, leased_database
 from tests.support import settings_with_local_configuration
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Iterator
+    from collections.abc import AsyncIterator
     from pathlib import Path
 
     from dmw.accounts import AccountsModule, EmailSender, Project, User
     from dmw.kernel.config import DmwSettings
 
-TEST_MONGO_URL: Final = os.environ.get("DMW_TEST_MONGO_URL")
-"""Read at import, before the autouse fixture clears every DMW_ variable."""
-
-TEST_DATABASE_PREFIX: Final = "test_accounts_"
-CONNECTOR_TEST_DATABASE_PREFIX: Final = "test_m3a_"
 SERVER_ORIGIN: Final = "https://dmw.example.invalid"
 SETUP_TOKEN: Final = "fictional-setup-token-0123456789abcdef"  # noqa: S105 - fictional
 PASSWORD: Final = Password("correct horse battery staple")
@@ -91,19 +83,6 @@ class ControlledClock:
         self._now += duration
 
 
-@contextmanager
-def disposable_test_database(prefix: str = TEST_DATABASE_PREFIX) -> Iterator[str]:
-    """The name of a fresh test database, dropped afterwards."""
-    name = f"{prefix}{uuid.uuid4().hex[:12]}"
-    try:
-        yield name
-    finally:
-        if TEST_MONGO_URL is not None:
-            client: MongoClient[dict[str, object]]
-            with MongoClient(TEST_MONGO_URL) as client:
-                client.drop_database(name)
-
-
 def accounts_test_settings(
     tmp_path: Path,
     *,
@@ -111,9 +90,6 @@ def accounts_test_settings(
     extra_configuration: str = "",
 ) -> DmwSettings:
     """Settings for the test MongoDB, with fast hashing and a setup token."""
-    if TEST_MONGO_URL is None:
-        message = "This helper needs DMW_TEST_MONGO_URL; mark the test mongo_integration."
-        raise RuntimeError(message)
     return settings_with_local_configuration(
         tmp_path,
         f"""
@@ -137,13 +113,12 @@ async def open_test_accounts(
     tmp_path: Path,
     clock: ControlledClock,
     *,
-    database_prefix: str = TEST_DATABASE_PREFIX,
     extra_configuration: str = "",
     email_sender: EmailSender | None = None,
 ) -> AsyncIterator[AccountsModule]:
-    """The accounts module on a fresh test database, its storage ready, dropped afterwards.
-    `extra_configuration` is TOML inside `[accounts]` (see `accounts_test_settings`)."""
-    with disposable_test_database(database_prefix) as database_name:
+    """The accounts module on a test database of its own, its storage ready, given back
+    afterwards. `extra_configuration` is TOML inside `[accounts]` (see `accounts_test_settings`)."""
+    with leased_database() as database_name:
         settings = accounts_test_settings(
             tmp_path, database_name=database_name, extra_configuration=extra_configuration
         )

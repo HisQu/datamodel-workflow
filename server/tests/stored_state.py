@@ -54,12 +54,17 @@ class StoredState:
         return cls(collections, directory)
 
     def copy_into(self, settings: DmwSettings, directory: Path) -> None:
-        """Copy the state into the empty database of `settings` and into `directory`."""
+        """Copy the state into the empty database of `settings` and into `directory`. A leased
+        database may keep empty plain collections from an earlier test (tests/mongo_databases.py);
+        their indexes must match the stored ones, or creating them fails."""
         client: MongoClient[dict[str, object]] = MongoClient(_url(settings))
         with client:
             target = client[settings.mongo.database_name]
+            existing = set(target.list_collection_names())
             for collection in self.collections:
-                target.command({"create": collection.name, **collection.options})
+                if collection.name not in existing or collection.options:
+                    target.drop_collection(collection.name)
+                    target.command({"create": collection.name, **collection.options})
                 if collection.indexes:
                     target[collection.name].create_indexes(list(collection.indexes))
                 if collection.documents:

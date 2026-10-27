@@ -232,15 +232,12 @@ check: check-except-server-tests check-server-tests
 # Every check of `just check` but the server tests; `just gate` runs those once, against its databases.
 check-except-server-tests: check-core-boundary check-agents-size check-python-size check-one-owner check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
-# DMW: helpers can't run /verify (2026-10-20); this runs its §1–2 and refuses to skip the MongoDB tests.
-# Verify before a commit (.claude/skills/verify/SKILL.md): every check against a disposable test MongoDB, then one live Claude Code and one live Codex turn.
-verify $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"): _require-test-mongo check connector-build
+# DMW: helpers can't run /verify (2026-10-20); this runs its §1–2.
+# Verify before a commit (.claude/skills/verify/SKILL.md): every check of `just check` but the server suite; the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run); then one live Claude Code and one live Codex turn. The whole server suite runs in `just gate`.
+verify tests="" $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"): check-except-server-tests connector-build
+    {{ if tests == "" { "" } else { "python scripts/mongo_search.py run --owner verify dmw-verify-" + uuid() + " uv run --directory server pytest " + (if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup " }) + tests } }}
     node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
-
-[private]
-_require-test-mongo:
-    {{ if env("DMW_TEST_MONGO_URL", "") == "" { error("Set DMW_TEST_MONGO_URL to a disposable test MongoDB (.claude/skills/verify/SKILL.md, step 1): without it pytest skips every MongoDB test.") } else { "" } }}
 
 # The gate before a push: on a clean snapshot of HEAD, just check-except-server-tests beside the whole server suite, run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
 # It runs as a fleet job (scripts/gate_runner/fleet.py; the CLI from FLEET_CLI or PATH, the job owned by FLEET_OWNER): `--on this-pc` (default, kind dmw.gate-local), `docker-host` (office-pc; the exchange test only where the NRESE image is, named as a host constraint otherwise) or `linux` (the database-free checks); it waits for the job (`--deadline MINUTES`) and prints its summary line. `just gate --local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.

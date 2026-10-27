@@ -8,33 +8,25 @@ description: "DMW v2's verify recipe: the package checks against a disposable te
 Fictional data only. No real API key, no personal data, no server database (AGENTS.md).
 
 <!-- DMW: helpers said /verify "isn't available to me" and skipped it (2026-10-20). -->
-`just verify` runs steps 1 and 2 and fails without `DMW_TEST_MONGO_URL`. A helper that
-can't run slash skills runs it.
+`just verify "<test paths>"` runs steps 1 and 2. A helper that can't run slash skills runs it.
 
 ## 1. Package checks
 
-Start a disposable MongoDB that your task owns, and point the checks at it. A database
-that merely answers on some port is not yours: never reuse one. It is the stack `just gate`
-starts: mongod as a single-node replica set with MongoDB Search's mongot beside it, the
-images `versions.toml` pins, on their own network, with data and index in memory (on a
-Docker Desktop disk every index build waits for fsync, which makes the MongoDB tests many
-times slower). Docker picks mongod's loopback port; mongot gets none. Without mongot the
-search tests skip, and a skipped `mongo_integration` test fails the gate.
-
 ```sh
-name="dmw-verify-<your task>"
-trap 'python scripts/mongo_search.py down "$name"' EXIT  # removes exactly its two containers and network
-export "$(python scripts/mongo_search.py up "$name" --owner "<your task>")"  # DMW_TEST_MONGO_URL=...
-just check
+CHECK_WORKERS=2 just verify "tests/content/search tests/test_mongo_databases.py"
 ```
 
-`up` gives mongod and mongot 1 GiB each and one CPU by default (`--memory`,
-`--mongot-memory`, `--cpus`); mongot takes up to a minute to report SERVING on a busy PC.
-On a failed start it removes what it made and says why.
+It runs every check of `just check` but the server suite, then the server tests at the given
+paths (under `server/`) against a disposable MongoDB stack of their own:
+`scripts/mongo_search.py run` starts mongod and mongot, the images `versions.toml` pins, with
+data and index in memory, runs the tests with `DMW_TEST_MONGO_URL` set, and removes both
+containers and their network on every exit. Name the tests your change can affect; without
+paths no server test runs. The whole server suite runs only in `just gate`, which starts the
+same stack for it. Never point tests at a database that merely answers on some port.
 
-`just check` runs the server (ruff, format, mypy, import contracts, pytest), the web app
+Those checks are the server's (ruff, format, mypy, import contracts), the web app's
 (`api:generate` output must be current; typecheck, lint, tests, size, build), the
-connector (`npm run check`) and the converters. Every one must pass.
+connector's (`npm run check`) and the converters'. Every one must pass.
 
 The connector's checks include:
 
