@@ -39,6 +39,9 @@ export const ROUTE_PATTERNS = {
   profileConnectors: "/profile/connectors",
   profileMemories: "/profile/memories",
   connectorPairing: "/connectors/pair",
+  /** Where an outside service such as GitHub sends the browser back after the person
+   * authorized DMW (ADR-0035); registered with the provider, so it never changes. */
+  connectionCallback: "/connections/:provider/callback",
   connectorSetup: "/get-started",
   administrationAccounts: "/administration/accounts",
   administrationServerKeys: "/administration/server-keys",

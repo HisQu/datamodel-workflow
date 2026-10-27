@@ -17,6 +17,7 @@ import MemoryPreferences from "./MemoryPreferences";
 import WorkflowViewPreferences from "./WorkflowViewPreferences";
 import Chip from "../../ui/feedback/Chip";
 import AvatarSettings from "./avatar/AvatarSettings";
+import ExternalConnections from "./connections/ExternalConnections";
 
 /**
  * `/profile`: the account, then Personal preferences (F14, option A, PM-8): language,
@@ -34,6 +35,7 @@ export default function ProfilePage() {
   return (
     <div className="app-card w-full max-w-2xl p-6 shadow-sm">
       {session.status === "signedIn" ? <AccountDetails account={session.session.account} /> : null}
+      {session.status === "signedIn" ? <ExternalConnections /> : null}
       <section ref={preferencesRef} id={PROFILE_PREFERENCES_ANCHOR} aria-labelledby="profile-preferences-title" className="mt-8 scroll-mt-20 border-t pt-6">
         <h2 id="profile-preferences-title" className="app-title text-lg font-semibold">{t("profile.preferences.title")}</h2>
         <LanguageThemeControls className="mt-3" />

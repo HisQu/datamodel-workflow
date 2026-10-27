@@ -15,8 +15,10 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+import logging
 import os
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Final, final, override
 
 from cryptography.exceptions import InvalidTag
@@ -26,8 +28,10 @@ from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    from pathlib import Path
 
+    from dmw.kernel.config import VaultSettings
+
+_logger: Final = logging.getLogger(__name__)
 KEK_BYTES: Final = 32
 NONCE_BYTES: Final = 12
 
@@ -45,7 +49,7 @@ def _unavailable(*, message: str) -> DmwError:
     return DmwError(
         ErrorCode.DEPENDENCY_UNAVAILABLE,
         message,
-        details={"setting": "threads.server_keys.key_encryption_key_file"},
+        details={"setting": "vault.key_encryption_key_file"},
     )
 
 
@@ -110,16 +114,30 @@ class KeyVault:
             ) from error
 
 
-def server_key_associated_data(key_id: str) -> str:
-    """Binds an API key's ciphertext to its server key record."""
-    return f"dmw-server-key/1|{key_id}"
-
-
-def device_key_associated_data(connector_id: str) -> str:
-    """Binds a server host's device key to its connector."""
-    return f"dmw-server-host/1|{connector_id}"
-
-
 def generate_key_encryption_key() -> str:
     """A new KEK in its file form, for operators (`base64` of 32 random bytes)."""
     return base64.b64encode(os.urandom(KEK_BYTES)).decode()
+
+
+@dataclass(frozen=True, slots=True)
+class VaultOpening:
+    """The installation's vault, or why it is off. One per server, shared by every module."""
+
+    vault: KeyVault | None
+    off_reason: str | None
+
+
+def open_vault(settings: VaultSettings) -> VaultOpening:
+    """Open the configured vault. Off, with a reason and never a key, when no KEK file is
+    set or one cannot be read: every feature that seals secrets then reports itself off."""
+    if not settings.key_encryption_key_file:
+        return VaultOpening(None, "no key-encryption key file is configured")
+    try:
+        vault = KeyVault.from_files(
+            Path(settings.key_encryption_key_file),
+            [Path(path) for path in settings.previous_key_encryption_key_files],
+        )
+    except DmwError:
+        _logger.warning("The secret vault is off: the key-encryption key file cannot be read")
+        return VaultOpening(None, "the key-encryption key file cannot be read")
+    return VaultOpening(vault, None)

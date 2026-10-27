@@ -14,6 +14,8 @@ import CorpusTargetFields from "./CorpusTargetFields";
 import GainLibrariesButton from "./GainLibrariesButton";
 import ImportSubmit, { type ImportBlocker } from "./ImportSubmit";
 import ImportWorkflowField from "./ImportWorkflowField";
+import { importConnection, repositoryBlocker, useRepositoryStep } from "./privateRepository";
+import { RepositoryStepNotice, RepositoryStepResolve } from "./PrivateRepositoryStep";
 import SourceImportSummary, { type SourceImportOutcome } from "./SourceImportSummary";
 import { useCorpusTarget, useImportWorkflow, workflowBlocker, type ImportFormProps } from "./importSetup";
 
@@ -25,8 +27,8 @@ type IntervalChoice = keyof typeof INTERVALS;
 /**
  * Cloud (web-app.md WA-9, F16): the repository, the corpus and the import Workflow; one
  * action creates the hosted source, its mirror and the connection (content.md D-18), then
- * asks the connection for the import of the fetched head, which runs the Workflow in a Thread. Only public https:// repositories can
- * be fetched yet; the address hint and a failed first fetch say so.
+ * asks the connection for the import of the fetched head, which runs the Workflow in a Thread. A private repository is read
+ * through the person's own connection to its host (ADR-0035): the form checks the address first and asks for what is missing.
  */
 export default function CloudImportForm({ projectId, corpusId, onStarted }: ImportFormProps) {
   const { t } = useTranslation();
@@ -39,6 +41,8 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
   const [fetchInterval, setFetchInterval] = useState<IntervalChoice>("daily");
   const [outcome, setOutcome] = useState<SourceImportOutcome | null>(null);
   const { state, submit } = useSubmission();
+  const repository = useRepositoryStep(remote.trim());
+  const checking = useSubmission();
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -47,10 +51,13 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
     if (target === null || workflow === null) return;
     setOutcome(null);
     submit(async () => {
+      const checked = await repository.check(remote.trim(), { fresh: true });
+      // A private repository waits until its connection, the App and the consent are there.
+      if (repositoryBlocker(checked, repository.consented) !== null) return;
       try {
         const opened = await openTargetCorpus(target);
         corpus.imported(opened.corpusId, "fromInput");
-        const source = await importFromCloud(projectId, { remote: remote.trim(), corpusId: opened.corpusId, policy, branch: branch.trim(), intervalSeconds: INTERVALS[fetchInterval], workflow });
+        const source = await importFromCloud(projectId, { remote: remote.trim(), corpusId: opened.corpusId, policy, branch: branch.trim(), intervalSeconds: INTERVALS[fetchInterval], workflow, externalConnectionId: importConnection(checked) });
         let firstFetch: "fetched" | "unchanged" | "failed";
         try {
           // Module B's update request fetches the repository and asks for the import of its head, under either policy:
@@ -68,14 +75,18 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
       }
     });
   };
-  const blocker: ImportBlocker | null = remote.trim() === "" ? "enterRemote" : workflowBlocker(update) ?? (corpus.nameMissing ? "nameCorpus" : null);
+  const blocker: ImportBlocker | null = remote.trim() === "" ? "enterRemote" : repositoryBlocker(repository.current, repository.consented) ?? workflowBlocker(update) ?? (corpus.nameMissing ? "nameCorpus" : null);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <fieldset disabled={state.status === "submitting"} className="space-y-4">
         <Field label={t("sources.import.cloud.remote")} hint={t("sources.import.cloud.remoteHint")}>
-          {(control) => <input {...control} required className={FORM_CONTROL_CLASS} placeholder="https://example.org/team/letters.git" value={remote} onChange={(event) => { setRemote(event.target.value); }} />}
+          {(control) => <input {...control} required className={FORM_CONTROL_CLASS} placeholder="https://example.org/team/letters.git" value={remote} onChange={(event) => { setRemote(event.target.value); }}
+            onBlur={() => { const address = remote.trim(); if (address !== "") checking.submit(async () => { await repository.check(address); }); }} />}
         </Field>
+        {checking.state.status === "submitting" ? <p role="status" className="app-help-text">{t("sources.import.cloud.private.checking")}</p> : null}
+        {checking.state.status === "failed" ? <ErrorNotice error={checking.state.error} /> : null}
+        <RepositoryStepNotice step={repository} />
         <CorpusTargetFields {...corpus.fields} jsonLines={false} />
         <ImportWorkflowField projectId={projectId} choice={update} />
         <FieldGroup legend={t("sources.import.cloud.policy")} className="grid gap-2 sm:grid-cols-2">
@@ -102,7 +113,7 @@ export default function CloudImportForm({ projectId, corpusId, onStarted }: Impo
       {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
       {outcome === null ? null : <SourceImportSummary projectId={projectId} outcome={outcome} onStarted={onStarted} />}
       <ImportSubmit label={t("sources.import.cloud.submit")} blocker={blocker} submitting={state.status === "submitting"}
-        resolve={blocker === "noContentYet" ? <GainLibrariesButton projectId={projectId} onGained={update.loaded.reload} /> : undefined} />
+        resolve={blocker === "noContentYet" ? <GainLibrariesButton projectId={projectId} onGained={update.loaded.reload} /> : <RepositoryStepResolve step={repository} onCheckAgain={() => { checking.submit(async () => { await repository.check(remote.trim(), { fresh: true }); }); }} />} />
     </form>
   );
 }

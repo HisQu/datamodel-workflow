@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from dmw.accounts import ItemKindName, SystemClock, build_accounts_module
 from dmw.api.companion_proposals import CompanionProposals, run_companion_deliveries
 from dmw.api.companion_revocations import run_companion_revocation_retries
-from dmw.api.content_ports import AccountsProjectCurators
+from dmw.api.content_ports import AccountsProjectCurators, AccountsUpstreamCredentials
 from dmw.api.git_access import AccountsGitAccess
 from dmw.api.health import health_router
 from dmw.api.knowledge_impact import KnowledgeImpact
@@ -60,6 +60,7 @@ from dmw.data import DATA_CURATABLE_ITEM_KINDS, open_data_module
 from dmw.kernel.errors import DmwError
 from dmw.kernel.events import EventBus
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
+from dmw.kernel.secret_vault import open_vault
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads import ServerKeys, ThreadsStepCatalogue, build_threads_module
 
@@ -146,9 +147,12 @@ def create_app(settings: DmwSettings) -> FastAPI:
             ) as data,
         ):
             events = EventBus()
+            # One vault for every module that seals secrets (dmw.kernel.secret_vault).
+            vault = open_vault(settings.vault)
             accounts = build_accounts_module(
                 connection,
                 settings.accounts,
+                vault=vault.vault,
                 connector_hub=settings.threads.connector_hub,
                 clock=clock,
                 events=events,
@@ -166,6 +170,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
                 iri_base=settings.data.identifiers.iri_base,
                 project_curators=AccountsProjectCurators(accounts),
                 events=events,
+                upstream_credentials=AccountsUpstreamCredentials(accounts),
             )
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))
@@ -207,6 +212,7 @@ def create_app(settings: DmwSettings) -> FastAPI:
             server_keys = ServerKeys(
                 connection,
                 settings.threads.server_keys,
+                vault=vault,
                 threads=threads,
                 accounts=AccountsServerHostAccounts(accounts),
                 server_version=version(DISTRIBUTION_NAME),

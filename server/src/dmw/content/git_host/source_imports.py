@@ -51,6 +51,8 @@ class CloudImport:
     branch: str
     interval_seconds: int | None
     workflow: str
+    credential_binding: str | None = None
+    """Module A's binding for a private upstream (ADR-0035); `None` for a public one."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +86,7 @@ class SourceImports:
             remote=request.remote,
             branches=(request.branch,),
             interval_seconds=request.interval_seconds,
+            credential_binding=request.credential_binding,
         )
         return await self._create(
             project_id=project_id,

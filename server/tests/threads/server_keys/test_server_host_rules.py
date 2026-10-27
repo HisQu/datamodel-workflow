@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.secret_vault import KeyVault
 from dmw.kernel.state_machine import IllegalStateTransitionError
 from dmw.threads.protocol.turns import PayerKind
 from dmw.threads.server_keys.grants import (
@@ -33,8 +34,7 @@ from dmw.threads.server_keys.grants import (
     payer_candidates,
     reservation_fits,
 )
-from dmw.threads.server_keys.vault import (
-    KeyVault,
+from dmw.threads.server_keys.records import (
     device_key_associated_data,
     server_key_associated_data,
 )

@@ -8,7 +8,6 @@ from dmw.threads.server_keys.grants import Budget, GrantEvent, GrantKind, GrantS
 from dmw.threads.server_keys.ports import ServerHostAccounts
 from dmw.threads.server_keys.records import StoredGrant, StoredServerKey
 from dmw.threads.server_keys.service import GrantTermsRequest, ServerKeys
-from dmw.threads.server_keys.vault import generate_key_encryption_key
 
 __all__ = [
     "ApiKind",
@@ -22,5 +21,4 @@ __all__ = [
     "ServerKeys",
     "StoredGrant",
     "StoredServerKey",
-    "generate_key_encryption_key",
 ]

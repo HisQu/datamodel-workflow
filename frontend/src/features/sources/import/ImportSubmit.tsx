@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import AppButton from "../../../ui/buttons/AppButton";
 
 /** Why an import can't start yet: shown beside its button, never hidden (F16). */
-export type ImportBlocker = "chooseFiles" | "enterRemote" | "nameCorpus" | "workflowsLoading" | "workflowsFailed" | "noContentYet" | "noImportWorkflow";
+export type ImportBlocker = "chooseFiles" | "enterRemote" | "nameCorpus" | "workflowsLoading" | "workflowsFailed" | "noContentYet" | "noImportWorkflow" | "connectRepository" | "installApp" | "consentPrivate";
 
 /** The form's button, with the reason it is greyed out beside it, and what resolves it where the form can. */
 export default function ImportSubmit({ label, blocker, submitting, resolve }: { label: string; blocker: ImportBlocker | null; submitting: boolean; resolve?: ReactNode }) {

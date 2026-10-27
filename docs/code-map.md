@@ -18,6 +18,8 @@ Owner: DMW server.
     - **`adapters/`** Adapters of the module's own ports: Argon2id password hashing and the system clock.
     - **`domain/`** The domain of accounts and projects: typed values, records, state machines and the permission rules. Pure: no I/O, no clock, no randomness except token issuing.
     - **`email/`** Outgoing mail of accounts: messages, texts and the background outbox.
+    - **`external_connections/`** External connections (ADR-0035, built provisionally, awaiting acceptance): a person's connections to outside services such as GitHub, behind the exchangeable `ExternalProvider` port, kept apart from DMW's own accounts and sessions; their tokens sealed by the server's vault; and the leases a mirror fetches a bound private repository with.
+      - **`github/`** The GitHub App adapter of external connections (ADR-0035 D4): the App's JWT, installation tokens for one repository each, and a person's user tokens.
     - **`persistence/`** Repositories of accounts and projects over the kernel's `DocumentCollection` port.
     - **`services/`** Use cases of accounts and projects. Each takes the acting `Principal` and checks its permission through `AccessControl` before it reads or writes anything else.
   - **`api/`** The HTTP API: the FastAPI application over the modules.
@@ -83,6 +85,7 @@ Owner: DMW server.
     - **`config/`** The one configuration of the DMW server (NFR-13, NFR-14, architecture §7).
     - **`json_forms/`** The JSON forms DMW writes (Q-133), the only code that calls `json.dumps`:
     - **`persistence/`** The persistence port: the app-record database connection, behind a small interface.
+    - **`secret_vault/`** The one secret vault of the server: secrets DMW must open again, sealed with AES-256-GCM under a key-encryption key kept outside MongoDB (ADR-0023 PR-2; ADR-0035 for external connections). Every module that stores such a secret seals it here; none keeps a copy of the construction.
   - **`seeding/`** Seeding: load a seed's processes into a project (`dmw-seed-processes`).
   - **`threads/`** Threads (module C). Spec: docs/components/threads.md. *Owner: C Threads.*
     - **`batches/`** Batch runs: one Workflow over many documents or segments, one child Thread each, on the starter's own connector (FR-WF-5, UC-8, C-3; workflows.md, As built: batch runs).
@@ -215,6 +218,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `mongodb-driver-behind-persistence-port` | forbidden | The MongoDB driver is used only behind the persistence port |
 | `argon2-behind-password-hasher-port` | forbidden | argon2-cffi is used only by the accounts password hasher adapter |
 | `cryptography-behind-signature-verifier` | forbidden | cryptography is used only by the accounts signature verifier adapter |
+| `oauth-libraries-behind-external-connections` | forbidden | Authlib and joserfc are used only by external connections' OAuth mechanics and the GitHub App's JWT |
 | `pygit2-behind-versioning-and-hosting-adapters` | forbidden | pygit2 is used only by the content versioning store and the hosting mirror |
 | `sqlite-behind-corpus-search` | forbidden | sqlite3 is used only by corpus search and frozen source manifest adapters |
 | `re2-behind-boundary-patterns` | forbidden | google-re2 is used only by the segment boundary patterns and Threads' secret screening |

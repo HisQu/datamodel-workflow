@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Final, final
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, generate_uuid7
 from dmw.kernel.persistence.documents import InsertOutcome
+from dmw.kernel.secret_vault import StoredSealed
 from dmw.threads.protocol.capabilities import ApiKind
 from dmw.threads.server_keys.device_keys import DeviceKey
 from dmw.threads.server_keys.grants import (
@@ -32,12 +33,12 @@ from dmw.threads.server_keys.gta_client import GtaCallError, GtaRoute
 from dmw.threads.server_keys.hosts import ServerKeyHosts
 from dmw.threads.server_keys.records import (
     StoredGrant,
-    StoredSealed,
     StoredServerKey,
     StoredUsage,
+    device_key_associated_data,
+    server_key_associated_data,
 )
 from dmw.threads.server_keys.report import GTA_PROVIDERS, listed_models_and_facts
-from dmw.threads.server_keys.vault import device_key_associated_data, server_key_associated_data
 
 if TYPE_CHECKING:
     import uuid

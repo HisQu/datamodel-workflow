@@ -16,6 +16,7 @@ from dmw.accounts.domain.companion_links import CompanionAppId
 from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.domain.installation_settings import InstallationSettings
 from dmw.accounts.email.outbox import EmailOutbox
+from dmw.accounts.external_connections import ExternalConnections, build_external_connections
 from dmw.accounts.persistence.storage import AccountsStorage
 from dmw.accounts.services.access_control import AccessControl
 from dmw.accounts.services.avatars import AvatarService
@@ -64,6 +65,7 @@ if TYPE_CHECKING:
     )
     from dmw.kernel.events import EventBus
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.kernel.secret_vault import KeyVault
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -116,6 +118,8 @@ class AccountsModule:
     """Which account each companion app's subject is (ADR-0024). Needs no engine."""
     companion_login: CompanionLoginService | None
     """The sign-in bridge's login and consent; None while no engine is configured."""
+    external_connections: ExternalConnections
+    """People's connections to outside services such as GitHub (ADR-0035, provisional)."""
 
 
 def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
@@ -128,6 +132,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     email_sender: EmailSender | None = None,
     oidc_engine: OidcEngine | None = None,
     curatable_item_kinds: frozenset[ItemKindName],
+    vault: KeyVault | None = None,
 ) -> AccountsModule:
     """The module over MongoDB. `connector_hub` holds the pairing and connector
     authentication settings (`[threads.connector_hub]`), which module A enforces; its
@@ -135,7 +140,8 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     `events`. `email_sender` replaces the configured adapter (tests).
     `oidc_engine` replaces the configured Hydra adapter (tests). `curatable_item_kinds` are
     the kinds module B's items have (A never interprets them); a project's creator curates
-    them where the installation's `creator_curates` is set."""
+    them where the installation's `creator_curates` is set. `vault` is the server's one
+    secret vault; without it external connections are off."""
     storage = AccountsStorage(connection)
     signatures = Ed25519SignatureVerifier()
     connector_policy = ConnectorPolicy(
@@ -334,6 +340,15 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
         connector_policy=connector_policy,
         companion_identity=companion_identity,
         companion_login=companion_login,
+        external_connections=build_external_connections(
+            settings.external_connections,
+            public_origin=connector_hub.public_origin,
+            vault=vault,
+            records=storage.external_connections,
+            access=access,
+            users=storage.users,
+            clock=clock,
+        ),
     )
 
 

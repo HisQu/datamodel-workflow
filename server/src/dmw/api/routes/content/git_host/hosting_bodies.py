@@ -55,17 +55,26 @@ class HostedSourceBody(RepositoryBody):
     upstream_remote: str | None = Field(
         description="The upstream the source mirrors; null for one that gets uploads or pushes."
     )
+    upstream_private: bool = Field(
+        description="Fetched through a person's external connection (ADR-0035)."
+    )
 
     @classmethod
     def of_source(cls, record: CollectionRecord, mirror: MirrorIn | None) -> Self:
         return cls(
             **RepositoryBody.of(record).model_dump(),
             upstream_remote=None if mirror is None else mirror.public_remote,
+            upstream_private=mirror is not None and mirror.credential_binding is not None,
         )
 
 
 class MirrorSettingsBody(_Body):
-    remote: str = Field(min_length=1, max_length=2000, description="A public https:// address.")
+    remote: str = Field(
+        min_length=1,
+        max_length=2000,
+        description="An https:// address. A private one keeps the connection it was imported "
+        "with while the address stays the same.",
+    )
     branches: list[str] = Field(min_length=1, max_length=50)
     interval_seconds: int | None = Field(
         default=None, ge=1, description="Null: only when someone asks (the webhook path)."

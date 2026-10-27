@@ -50,7 +50,10 @@
     "asJsonLines": "Eine JSON-Lines-Datei wird direkt importiert, als neue Korpusversion.",
     "blockers": {
       "chooseFiles": "Wählen Sie zuerst eine Datei oder einen Ordner.",
+      "connectRepository": "Verbinden Sie sich zuerst mit dem Dienst des Repositorys.",
+      "consentPrivate": "Bestätigen Sie zuerst, dass Sie das private Repository teilen dürfen.",
       "enterRemote": "Geben Sie zuerst die Adresse des Repositorys an.",
+      "installApp": "Installieren Sie zuerst DMWs App im Repository.",
       "nameCorpus": "Geben Sie dem Korpus zuerst einen Namen.",
       "noContentYet": "Dieses Projekt hat noch keine Inhalte und daher keinen Import-Workflow. Fügen Sie die DMW-Bibliothek hinzu, damit es so beginnt wie neue Projekte, mit „Ingest text documents“.",
       "noImportWorkflow": "Dieses Projekt hat keinen Import-Workflow. Neue Projekte bekommen „Ingest text documents“ aus der DMW-Bibliothek; hefte die Bibliothek in den Bindungen dieses Projekts an, um ihn hier zu haben. Eine JSON-Lines-Datei braucht keinen.",
@@ -73,8 +76,21 @@
         "automatic": "Jeder neue Commit wird in einem Thread importiert.",
         "on_demand": "Neue Commits warten, bis jemand sie anfordert."
       },
+      "private": {
+        "checkAgain": "Erneut prüfen",
+        "checking": "Das Repository wird geprüft …",
+        "connect": "{{repository}} ist privat oder existiert nicht. Verbinden Sie sich mit {{provider}}, damit DMW es lesen kann, und importieren Sie dann erneut.",
+        "connectAction": "Mit {{provider}} verbinden",
+        "consent": "Alle in diesem Projekt dürfen lesen, was DMW daraus kopiert, samt Verlauf. Ich darf es mit ihnen teilen.",
+        "installAction": "DMWs App installieren",
+        "not_configured": "Falls {{repository}} privat ist: {{provider}}-Verbindung nicht eingerichtet. Ein öffentliches Repository wird wie gewohnt importiert.",
+        "not_visible": "Ihre {{provider}}-Verbindung sieht {{repository}} nicht. Installieren Sie DMWs App darin oder prüfen Sie die Adresse.",
+        "ready": "{{repository}} ist privat. DMW liest es über Ihre {{provider}}-Verbindung.",
+        "reconnect": "Ihre {{provider}}-Verbindung muss neu hergestellt werden, bevor DMW {{repository}} lesen kann.",
+        "reconnectAction": "Erneut mit {{provider}} verbinden"
+      },
       "remote": "Adresse des Repositorys",
-      "remoteHint": "Eine öffentliche https://-Adresse; DMW liest nur daraus. Private Repositorys lassen sich noch nicht abrufen.",
+      "remoteHint": "Eine https://-Adresse; DMW liest nur daraus. Ein privates GitHub-Repository wird über Ihre eigene GitHub-Verbindung gelesen.",
       "submit": "Verbinden und Import ausführen",
       "working": "Verbinden und abrufen … Ein großes Repository kann einige Minuten dauern."
     },

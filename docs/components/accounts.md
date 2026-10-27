@@ -741,3 +741,56 @@ retry), `tests/api/routes/test_companion_sign_in_live.py` (opt-in, real Hydra, a
 two historians, distinct stable subjects, no email or name, code replay, wrong secret and
 redirect, anonymous redirect, disabled account), `tools/researchspace-config/tests/
 test_identity.py`.
+
+## As built: external connections (ADR-0035, 2026-10-27)
+
+Built provisionally, awaiting acceptance of [ADR-0035](../adr/0035-external-connections-and-a-github-app.md);
+who may own a continuing grant is [Q-140](../open-questions.md#q-140--who-may-own-a-continuing-grant-to-a-private-repository).
+Johannes asked for a GitHub connection, modular so it can be exchanged (27 Oct, point 5).
+Code: `accounts/external_connections/`.
+
+- **Kept apart.** An external connection is not a login, a session or a scoped token.
+  DMW's own tokens stay hashed; Hydra keeps its job for companion apps.
+- **One port, exchangeable adapters.** `ExternalProvider` (`provider_port.py`): authorize,
+  complete, refresh, revoke, inspect a repository, give repository access, release it. An
+  adapter reports what it supports. GitHub's App is the first (`github/`); the OAuth
+  mechanics are Authlib's, the App's JWT joserfc's.
+- **Records.** `accounts_external_connections`: one per person and provider instance, with
+  the upstream account's stable ID, a state machine (`active`, `needs_reconnect`,
+  `revoked`), a `revision` every write compares and a `generation` every revocation raises;
+  the user and refresh tokens sealed by the server's vault (`dmw.kernel.secret_vault`),
+  bound to their record and kind. `accounts_external_bindings`: this project's source may
+  read this repository (its stable ID) through this connection; consented by whom, when.
+  `accounts_external_connect_attempts`: a started connect, keyed by the SHA-256 of its
+  one-time `state`, with the sealed PKCE verifier and the web app path to return to.
+- **Connect.** `POST /api/accounts/users/me/external-connections/{provider}/authorization`
+  gives GitHub's page (code flow, PKCE S256, `state`). GitHub returns the browser to the web
+  app's `/connections/<provider>/callback`, because the session cookie is `SameSite=Strict`;
+  that page posts `state` and `code` to `.../completion`, once. Reconnecting with another
+  GitHub account stops what the old one bound.
+- **Use.** A Cloud import of a private repository names the person's connection
+  (`external_connection_id`); A checks `manage_curators`, that the person sees the repository
+  and that DMW's App is installed on it, and binds it before B creates the source (all or
+  none). Each mirror fetch asks A for a lease (`leases.py`): binding and connection active,
+  the connecting person still active and still allowed to manage curators in the project
+  (SC-27), the remote the bound repository, the person still able to see it upstream
+  (refreshing their token first, under a lock, compare-and-swap). Only then is an
+  installation token minted for that one repository, `contents: read`. The fetch lands in a
+  quarantine repository that borrows the source's objects; B asks A again, and A holds the
+  grant (a per-connection lock a revocation also takes, owner eligibility checked again)
+  while B admits and publishes. Otherwise the quarantine is deleted.
+- **Disconnect** (`DELETE .../{connection_id}`), one operation under the connection's lock:
+  revoked here first (bindings revoked, minted tokens released), then the grant withdrawn
+  at GitHub with the current tokens, which are deleted only then, with GitHub's answer
+  recorded and shown. Asked again after stopping half-way, it finishes.
+- **Configuration.** `[accounts.external_connections]` `connect_attempt_lifetime_seconds`;
+  `[accounts.external_connections.github]` `app_id`, `client_id`, `private_key_file`,
+  `client_secret_file`, `web_url`, `api_url`, `request_timeout_seconds`. Secrets are files,
+  read once at start. Without them, or without `[vault]` or a public origin, GitHub says
+  "GitHub connection not configured" and public imports work as before.
+- **Not built:** project-owned grants (Q-140), webhooks, an audit log beyond the binding's
+  consent record and log lines, freeing a binding when its source's remote changes or the
+  source is archived, LFS and submodules.
+- **Tests:** `tests/accounts/external_connections/` against a fake GitHub on a local port
+  (OAuth, REST and Git smart HTTP): the adapter, the libgit2 credentials callback, and the
+  whole path over HTTP with MongoDB, including where no token may appear.

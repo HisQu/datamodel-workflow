@@ -120,6 +120,22 @@ from dmw.accounts.domain.values import (
     ProjectName,
 )
 from dmw.accounts.email.messages import EmailTemplate, RenderedEmail
+from dmw.accounts.external_connections import ExternalConnections
+from dmw.accounts.external_connections.model import (
+    ExternalConnection,
+    ExternalConnectionId,
+    ExternalConnectionState,
+    ProviderOff,
+    RemoteRevocation,
+    RepositoryBindingId,
+    RepositoryLease,
+)
+from dmw.accounts.external_connections.service import (
+    ProviderStatus,
+    RepositoryCheck,
+    RepositoryCheckOutcome,
+    provider_display_name,
+)
 from dmw.accounts.persistence.permission_events import AccountPermissionEvent
 from dmw.accounts.ports import Clock, EmailSender, OidcEngine
 from dmw.accounts.services.companion_identity import (
@@ -208,6 +224,10 @@ __all__ = [
     "EmailAddress",
     "EmailSender",
     "EmailTemplate",
+    "ExternalConnection",
+    "ExternalConnectionId",
+    "ExternalConnectionState",
+    "ExternalConnections",
     "Group",
     "GroupId",
     "GroupName",
@@ -251,10 +271,17 @@ __all__ = [
     "ProjectRuleName",
     "ProjectRules",
     "ProjectSettings",
+    "ProviderOff",
+    "ProviderStatus",
     "RecordingEmailSender",
     "Registration",
     "RegistrationStatus",
+    "RemoteRevocation",
     "RenderedEmail",
+    "RepositoryBindingId",
+    "RepositoryCheck",
+    "RepositoryCheckOutcome",
+    "RepositoryLease",
     "ResolvedCompanionActor",
     "Resource",
     "RuleChange",
@@ -284,4 +311,5 @@ __all__ = [
     "connector_signing_input",
     "csrf_token_for",
     "csrf_token_matches",
+    "provider_display_name",
 ]

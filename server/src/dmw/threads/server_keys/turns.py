@@ -41,9 +41,9 @@ from dmw.threads.server_keys.grants import (
     payer_candidates,
 )
 from dmw.threads.server_keys.gta_client import GtaCallError
+from dmw.threads.server_keys.records import server_key_associated_data
 from dmw.threads.server_keys.report import GTA_PROVIDERS, route_host
 from dmw.threads.server_keys.turn_execution import TurnChannel, _Execution
-from dmw.threads.server_keys.vault import server_key_associated_data
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -51,6 +51,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from dmw.kernel.secret_vault import KeyVault
     from dmw.threads.protocol.turns import TurnStart
     from dmw.threads.server_keys.gta_client import GtaGateway
     from dmw.threads.server_keys.records import (
@@ -59,7 +60,6 @@ if TYPE_CHECKING:
         StoredGrant,
         StoredServerKey,
     )
-    from dmw.threads.server_keys.vault import KeyVault
 
 STOP_REASONS: Final = {
     "end_turn": StopReason.END_TURN,
