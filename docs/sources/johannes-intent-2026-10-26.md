@@ -846,3 +846,8 @@ On Q-OS-5, accepted examples as a signal:
 > we have our own memories and so on on Lords Command no?
 
 > Backbone for Skills and Memories
+
+
+> we retired local memories a while ago? I think yesterday evening we clarified things, you might check your chat with me then on this, so we don'T set up a bunch of more opus software devs going roguee :)
+>
+> We shoudl absolutely use more opus engineers where necessary for the coding and taste requirements that came in due to my reviews ofc. But not for this now, let me know if thigns come uo, we can't afford to enshittyfy the codebase. That's why i took the breather for when i saw the RAM and CPU waste we might accumulate, the right questions to ask for the sol reviewers were absolutely in the Lords COmmand yesterday and we even made introspection rules
