@@ -3,6 +3,7 @@ against every adapter in `STORES`. Fictional people and projects only."""
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -11,11 +12,23 @@ from typing import TYPE_CHECKING, Final
 import pytest
 import pytest_asyncio
 
-from dmw.accounts import PermissionChange, PermissionEvent, ProjectSettings
+from dmw.accounts import (
+    AccountRole,
+    AccountState,
+    PermissionChange,
+    PermissionEvent,
+    ProjectRole,
+    ProjectSettings,
+    User,
+)
 from dmw.accounts.domain.identifiers import PermissionEventId
 from dmw.accounts.domain.project_settings import ProjectSettingsChange, project_settings_at
+from dmw.accounts.domain.projects import Membership
+from dmw.accounts.domain.users import INITIAL_CREDENTIAL_GENERATION
+from dmw.accounts.domain.values import DisplayName, EmailAddress
+from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.persistence.storage import MongoAccountRecords
-from dmw.kernel.ids import ProjectId
+from dmw.kernel.ids import ProjectId, UserId
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.support import settings_with_local_configuration
 
@@ -90,3 +103,87 @@ async def test_the_rules_in_force_are_the_last_record_made_by_then_as_the_histor
         assert await records.permission_events.settings_in_force(project, at) == expected
     assert await records.permission_events.settings_in_force(project, NOON - 2 * minute) is None
     assert len(history) == 5
+
+
+def _person(email: str, *, state: AccountState = AccountState.ACTIVE) -> User:
+    return User(
+        id=UserId.generate(),
+        email=EmailAddress(email),
+        display_name=DisplayName("Fictional Person"),
+        account_role=AccountRole.MEMBER,
+        state=state,
+        created_at=NOON,
+    )
+
+
+async def test_of_two_first_administrators_written_at_once_one_is_inserted(
+    records: AccountRecords,
+) -> None:
+    first, second = _person("ada@example.invalid"), _person("ben@example.invalid")
+
+    outcomes = await asyncio.gather(
+        records.users.insert(first, None, first_administrator=True),
+        records.users.insert(second, None, first_administrator=True),
+    )
+
+    assert sorted(outcomes) == [AccountInsert.FIRST_ADMINISTRATOR_EXISTS, AccountInsert.INSERTED]
+    assert await records.users.first_administrator_exists()
+    kept = first if outcomes[0] is AccountInsert.INSERTED else second
+    assert await records.users.find_by_id(kept.id) == kept
+
+
+async def test_an_email_holds_one_account_and_says_so(records: AccountRecords) -> None:
+    """Also for a would-be first administrator while there is none: the email is the reason."""
+    first, second = _person("cleo@example.invalid"), _person("cleo@example.invalid")
+
+    outcomes = await asyncio.gather(
+        records.users.insert(first, None, first_administrator=False),
+        records.users.insert(second, None, first_administrator=False),
+    )
+    third = _person("cleo@example.invalid")
+    as_administrator = await records.users.insert(third, None, first_administrator=True)
+
+    assert sorted(outcomes) == [AccountInsert.EMAIL_TAKEN, AccountInsert.INSERTED]
+    assert as_administrator is AccountInsert.EMAIL_TAKEN
+    assert not await records.users.first_administrator_exists()
+    kept = first if outcomes[0] is AccountInsert.INSERTED else second
+    assert await records.users.find_by_email(EmailAddress("cleo@example.invalid")) == kept
+
+
+async def test_one_email_proof_moves_an_account_once(records: AccountRecords) -> None:
+    """Of two uses of one proof, at its credential generation, one moves the account; a
+    proof of another generation moves nothing."""
+    pending = _person("dora@example.invalid", state=AccountState.PENDING_VERIFICATION)
+    await records.users.insert(pending, None, first_administrator=False)
+
+    moved = await asyncio.gather(
+        *(
+            records.users.mark_email_verified(
+                pending, target=AccountState.ACTIVE, generation=INITIAL_CREDENTIAL_GENERATION
+            )
+            for _ in range(2)
+        )
+    )
+    stale = await records.users.mark_email_verified(
+        pending, target=AccountState.ACTIVE, generation=INITIAL_CREDENTIAL_GENERATION + 1
+    )
+
+    (verified,) = [user for user in moved if user is not None]
+    assert verified.state is AccountState.ACTIVE
+    assert verified.email_verified
+    assert stale is None
+    assert await records.users.find_by_id(pending.id) == verified
+
+
+async def test_a_person_is_a_member_of_a_project_once(records: AccountRecords) -> None:
+    person, project = UserId.generate(), ProjectId.generate()
+    memberships = [
+        Membership(project_id=project, user_id=person, role=role, added_by=person, added_at=NOON)
+        for role in (ProjectRole.CONTRIBUTOR, ProjectRole.PROJECT_ADMINISTRATOR)
+    ]
+
+    written = await asyncio.gather(*(records.memberships.insert(m) for m in memberships))
+
+    assert sorted(written) == [False, True]
+    kept = memberships[0] if written[0] else memberships[1]
+    assert await records.memberships.find(project, person) == kept
