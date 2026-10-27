@@ -1669,6 +1669,12 @@ items keep growing inside the project. [His words](sources/johannes-intent-2026-
 page. This moves it from F11's Regests tab on the Data model page.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
 
+**Sharpened (28 Oct).** The regest viewer is not a tab on the Data model page. It sits on the
+Documents page: a regest shows what has been added to it (annotations, extracted data) when there
+is something, the way v1 showed annotations on an entry. The "Regests (prototype)" tab goes. It was
+built from F11 and the companion's answer to the release-workflow helper (27 Oct), before F64.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-regests-tab-and-the-dmw-projects-own-data-model-f64-f73)
+
 **Passed on.** No.
 
 ## F65 · The top bar: sections that read as one, centred
@@ -1791,6 +1797,20 @@ competency questions work on the entailed closure, in the OWL 2 profile configur
 runs shapes and questions with no consistency check (`docs/components/process-governance.md`, the
 process check section). The profile that fits is part of the vocabulary review.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
+
+**Passed on.** No.
+
+## F73 · The DMW project shows its own data model
+
+**At stake.** The DMW project's Data model page says "This version has no ontology module": the
+process vocabulary `dmw-process.ttl` lives only in the server's code. ADR-0029 (accepted 26 Oct,
+not built) decided V-c: the core stays in code, and the process-model project pins it as an
+upstream module at the server's release commit and SHA-256, the way Daniel's ontologies are pinned,
+plus reviewed extension modules.
+**His question (28 Oct).** How to view the Turtle of DMW's own data model, and why it is missing in
+the DMW project. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-regests-tab-and-the-dmw-projects-own-data-model-f64-f73)
+**Proposal (not yet accepted):** build ADR-0029's V-c pin with the vocabulary rework, so the DMW
+project's Data model page shows the vocabulary (Structured and Turtle) from the one file (V5).
 
 **Passed on.** No.
 

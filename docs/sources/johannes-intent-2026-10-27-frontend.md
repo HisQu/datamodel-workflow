@@ -998,3 +998,15 @@ step, with their avatar, but without free chat. I'd recommend exactly that.":
 On "May I send them now?" (F62 to F72):
 
 > When we finished with the vocabulary review
+
+## The Regests tab, and the DMW project's own data model (F64, F73)
+
+With a screenshot of the Data model page's tabs (Model, Instances, Checks, Regests (prototype)
+circled, Releases):
+
+> WTF is that, the regests viewer sits in the documents page by showing things added to the regests if there are added thigns, just like the old annotation stuff worked for the old v1, why is this here
+
+With a screenshot of the DMW project's Data model page ("This version has no ontology module."
+twice, Structured / Turtle):
+
+> i also would like to know, how i can view the turtle file of the actual datamodel for the DMW why is it missing in the DMW project
