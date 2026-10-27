@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 
 import type { Logger } from "../logging/logger.js";
 import { StateMachine } from "../stateMachine/stateMachine.js";
-import type { BundledProgram } from "./bundledPrograms.js";
+import { bundledProgramPath, type BundledProgram } from "./bundledPrograms.js";
 
 const downloadDeadlineMilliseconds = 30 * 60 * 1000;
 const unpackDeadlineMilliseconds = 10 * 60 * 1000;
@@ -44,10 +44,15 @@ export interface DownloadOptions {
  * Downloads the bundled program's package from where the lockfile pins it, checks it against
  * the lockfile's sha512 before anything is unpacked, and unpacks it with the system's tar
  * into its own folder, which appears whole or not at all. Its parts go on every exit path.
+ * A folder whose program has gone (removed by a virus scanner, say) fails: downloading it
+ * again would only be removed again.
  */
 export async function downloadBundledProgram(bundled: BundledProgram, options: DownloadOptions): Promise<void> {
   const target = path.dirname(bundled.folder);
-  if (fs.existsSync(bundled.folder)) return;
+  if (fs.existsSync(bundled.folder)) {
+    if (bundledProgramPath(bundled) !== null) return;
+    throw new Error(`${bundled.packageName} ${bundled.version} is in ${target} without its program; remove that folder, then download again`);
+  }
   const parent = path.dirname(target);
   fs.mkdirSync(parent, { recursive: true });
   const work = fs.mkdtempSync(path.join(parent, ".download-"));
