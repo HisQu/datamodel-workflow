@@ -1569,4 +1569,18 @@ The orchestrator's plan is `.local/wt/f19-plan/docs/plans/frontend-f19-f40.md` (
     "Waiting for you" holds review rows and Threads with a person step waiting. "Keep as memory"
     opens the preparation beside the origin Thread, then its own small Thread. Memories are reached
     from the Thread and Workflow views, and "My memories" stays in the profile (option A, PM-6).
+- **F28 and point 8, required inputs a person gives (asked by the defaults-wiring helper).**
+  - **The conflict:** W-7 invariant 4 ("every required slot is bound",
+    `content/process/workflow_rules.py:149`) and the tool-step check
+    (`tool_step_checks.py:170`) refuse any Workflow with a required input that nothing fills, so the
+    recursive asking he asked for (point 8) would almost never show.
+  - **From his words:** keeping the invariant (A) contradicts F33 ("unless there are by design
+    required inputs that need to be selected by the user … more and more inputs becoming fixed
+    defaults") and point 8 ("proxy that recursively").
+  - **Interpretation:** option B, relaxed with a guard: a required input may stay unwired if it is
+    declared as one a person gives, so validation still finds no undeclared holes (F28 "clarified,
+    what is required"). The question is asked where it's needed, at the step or recursively at the
+    waiting step, not necessarily at the start of the run.
+  - **Needs his acceptance:** it amends W-7 invariant 4. Asked in the thread on 27 Oct; built
+    provisionally until then.
 
