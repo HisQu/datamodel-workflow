@@ -47,6 +47,7 @@ Owner: DMW server.
     - **`ontology/`** Reads over the model graph: ontology terms, their cards and details.
     - **`persistence/`** Project content's app records, the part kept in MongoDB rather than Git: their ports, and adapters over the kernel's `DocumentCollection` port.
     - **`process/`** Process definitions: prompts, label lists, steps and Workflows (workflows.md).
+      - **`declarations/`** Typed inputs and outputs of steps and Workflows (ADR-0032 D2, D3, D7).
       - **`discovery/`** Versioned lexical discovery and reverse references for reuse before authoring.
       - **`graph/`** The process graph: the DMW process vocabulary and the graph of a content version (process-governance.md PG-1, PG-2).
     - **`project/`** A project's content repository: item kinds and their files, item edits and diffs, RDF patches, competency question imports and the check requests of a model version (D-8 to D-13).

@@ -154,6 +154,18 @@ occurs in the subject (case-insensitive). They are the deterministic form of v1 
 per-entry guideline filter (`legacy/pipelines/NER/src/ner/scripts/prompt_creation.py`,
 `filter_and_simplify_guidelines`).
 
+**As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D1, D2;
+2026-10-27, awaiting acceptance).** Slots keep `{accepts, required}` and selectors stay how
+a step reads bound data. A step version may also store `declared_inputs`
+(`{name, kinds, required, default, label, description, segment_type?, item_kind?}`) and
+`declared_outputs` (`{name, kind}`). An old version gets them derived on read, so its bytes
+and version stay as they are. Each slot is an input with the kinds it accepts. A
+`subject_text` read is the input `subject`: a document or segment, with the segment type
+when it renders one type, and a document set when it renders the selection. The kinds are
+one closed set, `DataKind` (`content/process/value_kinds.py`): `ValueKind` plus subjects, a
+model route and tool scalars. A step run may give values for its declared inputs; a value
+fills the slot its placeholder reads (`content/process/declarations/`).
+
 ### W-5 · Definitions pin definitions; data is bound at run time
 
 - A Workflow names its steps, and a step names its prompt, by `VersionRef`, never by item
@@ -226,6 +238,12 @@ span and stores half-open code-point offsets into the document text, like segmen
 (content D-4). Turning accepted annotations into curated, versioned data is review
 (M5) and open in Q-43.
 
+**As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D2;
+2026-10-27, awaiting acceptance).** A step's parts are its declared outputs, each with one
+kind, and a proposal's `result` also lists the item kinds its change set may hold. A
+reviewed slot that accepts several kinds is declared with the first in `ValueKind`'s order.
+Wiring still checks the part's kinds, not the declaration.
+
 ### W-7 · A Workflow is a sequence now, with room for graphs
 
 `dmw-workflow/1`:
@@ -257,7 +275,19 @@ span and stores half-open code-point offsets into the document text, like segmen
 - A Workflow never locks a Thread (FR-WF-4): participants can always talk, run any step
   ad hoc, skip, rerun or leave the path ([threads.md T-7](threads.md#t-7--the-runner-is-a-pure-decision-over-the-log)).
 
-### W-8 · NER-like annotation and OPA-like proposal are two configurations
+**As built provisionally ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md) D3, D7;
+2026-10-27, awaiting acceptance).** A Workflow version may store `declared_inputs`, each
+with its `destination` (`<flat step key>.<input>`); its outputs are its exports. An old
+version's inputs are derived from its flattened steps, never from unconnected ports: each
+binding a step reads (the subject, the corpus, the source version), with the first step
+that reads it as destination, and each required slot or parameter nothing fills. Optional
+ones are not exposed. A Workflow can start from a context when the kinds at hand fill every
+required context input; started from something, it must take it (F28). The process
+service answers what fits (`compatible_processes`, `prepare`): eligible Workflows, each
+input's value and source (run value, context, Workflow default, step default), readiness,
+reason codes and a JSON Schema start form. Having every input defaulted never changes a
+step's `start`.
+ · NER-like annotation and OPA-like proposal are two configurations
 
 FR-WF-1's acceptance criterion. Both use the format above and no step-specific code.
 
