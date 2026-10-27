@@ -60,7 +60,7 @@ class HostedSourceBody(RepositoryBody):
     def of_source(cls, record: CollectionRecord, mirror: MirrorIn | None) -> Self:
         return cls(
             **RepositoryBody.of(record).model_dump(),
-            upstream_remote=None if mirror is None else mirror.remote,
+            upstream_remote=None if mirror is None else mirror.public_remote,
         )
 
 
