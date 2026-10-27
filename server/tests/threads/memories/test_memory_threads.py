@@ -11,6 +11,7 @@ import pytest
 
 from dmw.content.public.process import StepContent, WorkflowInputDeclaration, WorkflowPurpose
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads import (
     AgentMemoryPolicy,
@@ -20,6 +21,7 @@ from dmw.threads import (
     MemoryScope,
     MemoryState,
     PassageAnswer,
+    ThreadState,
     TurnKind,
 )
 from dmw.threads.domain.entries import HumanStepRequestedPayload
@@ -289,7 +291,42 @@ async def test_an_agents_proposal_waits_in_a_thread_of_its_own(world: World) -> 
     assert completed.kept_in is not None
     assert (await world.threads.runner.load(completed.kept_in)).view.workflow_completed
 
-    await memories.change(proposal.memory_id, MemoryEvent.DISCARD, world.host)
-    with pytest.raises(DmwError) as discarded:
+    # Another member answers the review in the saved Thread, if they may approve (ADR-0031
+    # D5, as curators answer change set reviews, ADR-0026 D2); the host's writer rule
+    # does not apply.
+    colleague = UserId.generate()
+    assert loaded.view.state is not ThreadState.LIVE
+    world.memory_permissions.rights_of[colleague] = MemoryRights(
+        read=True, keep=True, edit=False, approve=False, administer=False
+    )
+    with pytest.raises(DmwError) as not_approver:
+        await world.threads.conversation.record_human_input(
+            kept.kept_in,
+            answers_entry=waiting.request_entry,
+            comment=None,
+            choice="confirm",
+            result=None,
+            client_key="review-not-approver",
+            actor=colleague,
+        )
+    assert not_approver.value.code is ErrorCode.PERMISSION_DENIED
+    world.memory_permissions.rights_of[colleague] = MemoryRights(
+        read=True, keep=True, edit=False, approve=True, administer=False
+    )
+    await world.threads.conversation.record_human_input(
+        kept.kept_in,
+        answers_entry=waiting.request_entry,
+        comment=None,
+        choice="confirm",
+        result=None,
+        client_key="review-approver",
+        actor=colleague,
+    )
+    confirmed = await memories.visible(proposal.memory_id, world.host)
+    assert (confirmed.state, confirmed.confirmed_by) == (MemoryState.ACTIVE, colleague)
+    assert (await world.threads.runner.load(kept.kept_in)).view.workflow_completed
+
+    await memories.change(proposal.memory_id, MemoryEvent.RETIRE, world.host)
+    with pytest.raises(DmwError) as retired:
         await memories.edit(proposal.memory_id, title="Too late", note=None, actor=world.host)
-    assert discarded.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    assert retired.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
