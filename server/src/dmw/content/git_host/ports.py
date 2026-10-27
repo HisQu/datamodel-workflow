@@ -59,7 +59,8 @@ class RepositoryHost(Protocol):
         ...
 
     async def references(self, repository_id: CollectionId) -> dict[str, GitObjectId]:
-        """The visible branches (`refs/heads/...`) and their heads."""
+        """The visible branches (`refs/heads/...`) and their heads. All or none:
+        `UnreadableReferencesError` if the store cannot read one of them."""
         ...
 
     async def configure_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
@@ -75,5 +76,6 @@ class RepositoryHost(Protocol):
         self, repository_id: CollectionId, cursor: int, limit: int
     ) -> list[RefUpdated]:
         """`ref_updated` events after `cursor` (0 for all), oldest first. At least once,
-        ordered per ref, replayable after a restart."""
+        ordered per ref, replayable after a restart. While the store cannot read every ref,
+        the recorded events come without reconciling lost movements."""
         ...

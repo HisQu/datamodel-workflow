@@ -1,12 +1,11 @@
 """The pygit2 (libgit2) adapter of the version store port.
 
-The only module of project content that imports pygit2. Repositories are bare: DMW writes
-objects directly and never checks files out.
+With `pygit2_tree_writes`, the only modules of project content that import pygit2.
+Repositories are bare: DMW writes objects directly and never checks files out.
 """
 
 from __future__ import annotations
 
-from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -14,24 +13,25 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final, final
 
 import pygit2
-from pygit2.enums import DeltaStatus, FileMode, SortMode
+from pygit2.enums import DeltaStatus, SortMode
 
-from dmw.content.versioning.blob_pack import write_blob_packs
 from dmw.content.versioning.ports import (
     CommitObject,
     CommitSummary,
     FileChange,
     FileChangeKind,
-    PlaceBlob,
     ReferenceName,
-    RemoveFile,
     RepositoryPath,
     StoredFile,
     TreeEntry,
-    WriteFile,
-    WriteSourceFile,
+    UnreadableReferencesError,
 )
-from dmw.content.versioning.repository_layout import branch_reference, repository_directory
+from dmw.content.versioning.pygit2_tree_writes import PathSegments, store_blobs, write_tree
+from dmw.content.versioning.repository_layout import (
+    branch_reference,
+    loose_reference_names,
+    repository_directory,
+)
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
 from dmw.kernel.refs import GitObjectId
@@ -43,20 +43,15 @@ if TYPE_CHECKING:
         NewCommit,
         ReferenceObserver,
         ReferenceUpdate,
-        TreeChange,
     )
     from dmw.kernel.ids import CollectionId
 
 _REFERENCE_LOG_MESSAGE: Final = "dmw: update"
-PACKED_WRITE_MINIMUM: Final = 512
-"""From this many new files on, a commit writes its blobs as packs, not loose objects."""
 _DELTA_KINDS: Final[Mapping[DeltaStatus, FileChangeKind]] = {
     DeltaStatus.ADDED: FileChangeKind.ADDED,
     DeltaStatus.MODIFIED: FileChangeKind.MODIFIED,
     DeltaStatus.DELETED: FileChangeKind.REMOVED,
 }
-
-type _PathSegments = tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,7 +165,8 @@ class Pygit2VersionStore:
                 if new_commit.tree_base is not None
                 else None
             )
-            tree_id = self._write_tree(base_tree, self._blobs_by_path(new_commit.changes))
+            blobs = store_blobs(self._repository, new_commit.changes, durable=self._durable)
+            tree_id = write_tree(self._repository, base_tree, blobs)
             if tree_id is None:
                 tree_id = self._repository.TreeBuilder().write()
             committed_at = int(datetime.now(UTC).timestamp())
@@ -217,11 +213,29 @@ class Pygit2VersionStore:
 
     def list_references(self, prefix: str) -> dict[ReferenceName, GitObjectId]:
         with _git_errors("list references"):
-            return {
-                ReferenceName(reference.name): _object_id(reference.target)
+            targets = {
+                reference.name: reference.target
                 for reference in self._repository.references.iterator()
-                if reference.name.startswith(prefix) and isinstance(reference.target, pygit2.Oid)
+                if reference.name.startswith(prefix)
             }
+            # libgit2 stops listing loose refs at one it cannot read, without an error, and
+            # then lists the packed value of a loose ref it missed. Read each loose ref by name.
+            unreadable: list[str] = []
+            for name in loose_reference_names(Path(self._repository.path), prefix):
+                try:
+                    loose = self._repository.references.get(name)
+                except pygit2.GitError:
+                    unreadable.append(name)
+                    continue
+                if loose is not None:
+                    targets[name] = loose.target
+        if unreadable:
+            raise UnreadableReferencesError(unreadable)
+        return {
+            ReferenceName(name): _object_id(target)
+            for name, target in targets.items()
+            if isinstance(target, pygit2.Oid)
+        }
 
     def read_reference(self, name: ReferenceName) -> GitObjectId | None:
         with _git_errors("read reference"):
@@ -270,7 +284,7 @@ class Pygit2VersionStore:
     ) -> Iterator[StoredFile]:
         with _git_errors("list files"):
             tree = self._commit(commit).tree
-            prefix: _PathSegments = ()
+            prefix: PathSegments = ()
             if directory is not None:
                 try:
                     subtree = tree[directory.text]
@@ -360,52 +374,7 @@ class Pygit2VersionStore:
             )
         return stored_object
 
-    def _write_tree(
-        self,
-        base: pygit2.Tree | None,
-        changes: Mapping[_PathSegments, pygit2.Oid | None],
-    ) -> pygit2.Oid | None:
-        """Write `base` with `changes` applied; `None` if the result is empty.
-
-        Only directories that contain a change are rewritten; all others keep their trees.
-        """
-        builder = (
-            self._repository.TreeBuilder(base)
-            if base is not None
-            else self._repository.TreeBuilder()
-        )
-        nested_changes: defaultdict[str, dict[_PathSegments, pygit2.Oid | None]] = defaultdict(dict)
-        for segments, blob in changes.items():
-            name, *rest = segments
-            if rest:
-                nested_changes[name][tuple(rest)] = blob
-            elif blob is None:
-                if builder.get(name) is None:
-                    raise DmwError(
-                        ErrorCode.INTERNAL_ERROR,
-                        "A commit removes a file that does not exist.",
-                        details={"path_segment": name},
-                    )
-                builder.remove(name)
-            else:
-                builder.insert(name, blob, FileMode.BLOB)
-        for name, subtree_changes in nested_changes.items():
-            existing = base[name] if base is not None and name in base else None
-            if existing is not None and not isinstance(existing, pygit2.Tree):
-                raise DmwError(
-                    ErrorCode.INTERNAL_ERROR,
-                    "A commit writes below a path that is a file.",
-                    details={"path_segment": name},
-                )
-            subtree_id = self._write_tree(existing, subtree_changes)
-            if subtree_id is None:
-                if existing is not None:
-                    builder.remove(name)
-            else:
-                builder.insert(name, subtree_id, FileMode.TREE)
-        return builder.write() if len(builder) else None
-
-    def _walk_files(self, tree: pygit2.Tree, prefix: _PathSegments) -> Iterator[StoredFile]:
+    def _walk_files(self, tree: pygit2.Tree, prefix: PathSegments) -> Iterator[StoredFile]:
         for mode, name, oid in _raw_entries(tree):
             segments = (*prefix, name)
             if mode == b"40000":
@@ -415,7 +384,7 @@ class Pygit2VersionStore:
             elif mode in {b"100644", b"100755", b"120000"}:
                 yield StoredFile(RepositoryPath("/".join(segments)), _object_id(oid))
 
-    def _walk_entries(self, tree: pygit2.Tree, prefix: _PathSegments) -> Iterator[TreeEntry]:
+    def _walk_entries(self, tree: pygit2.Tree, prefix: PathSegments) -> Iterator[TreeEntry]:
         """Like `_walk_files`, with every mode kept and each blob's size from its header."""
         for raw_mode, name, oid in _raw_entries(tree):
             mode, segments = raw_mode.decode("ascii"), (*prefix, name)
@@ -426,32 +395,6 @@ class Pygit2VersionStore:
                 continue
             size = 0 if mode == "160000" else self._repository.odb.read_header(oid)[1]
             yield TreeEntry("/".join(segments), mode, _object_id(oid), size)
-
-    def _blobs_by_path(
-        self, changes: Sequence[TreeChange | WriteSourceFile]
-    ) -> dict[_PathSegments, pygit2.Oid | None]:
-        """Store the new blobs; map each changed path to its blob, or `None` to remove it."""
-        if len({change.path.text for change in changes}) != len(changes):
-            raise DmwError(ErrorCode.INTERNAL_ERROR, "A commit changes the same path twice.")
-        contents = [
-            change.content for change in changes if not isinstance(change, PlaceBlob | RemoveFile)
-        ]
-        packed = len(contents) >= PACKED_WRITE_MINIMUM
-        if packed:
-            write_blob_packs(Path(self._repository.path), contents, durable=self._durable)
-        blobs: dict[_PathSegments, pygit2.Oid | None] = {}
-        for change in changes:
-            segments = change.path.segments
-            match change:
-                case WriteFile(content=content) | WriteSourceFile(content=content):
-                    blobs[segments] = (
-                        pygit2.hash(content) if packed else self._repository.create_blob(content)
-                    )
-                case PlaceBlob(blob=blob):
-                    blobs[segments] = _oid(blob)
-                case RemoveFile():
-                    blobs[segments] = None
-        return blobs
 
 
 def _raw_entries(tree: pygit2.Tree) -> Iterator[tuple[bytes, str, pygit2.Oid]]:

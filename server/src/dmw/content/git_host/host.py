@@ -37,7 +37,11 @@ from dmw.content.git_host.model import (
 from dmw.content.git_host.push_policy import decide_push
 from dmw.content.git_host.ref_events import RefEventContext, ref_event_context
 from dmw.content.git_host.uploads import publish_upload
-from dmw.content.versioning.ports import ReferenceName, ReferenceUpdate
+from dmw.content.versioning.ports import (
+    ReferenceName,
+    ReferenceUpdate,
+    UnreadableReferencesError,
+)
 from dmw.content.versioning.repository_layout import branch_reference, repository_directory
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import CollectionId
@@ -250,6 +254,15 @@ class GitRepositoryHost:
 
         return await asyncio.to_thread(read)
 
+    async def branch_head(self, repository_id: CollectionId, branch: str) -> GitObjectId | None:
+        """The branch's head, read by name: a ref the store cannot read elsewhere in the
+        repository does not hide it. `None` if the branch does not exist."""
+        await self.describe(repository_id)
+        reference = branch_reference(branch)
+        return await asyncio.to_thread(
+            lambda: self._provider.open(repository_id).read_reference(reference)
+        )
+
     async def configure_mirror(self, repository_id: CollectionId, mirror: MirrorIn | None) -> None:
         record = await self.writable(repository_id)
         if record.kind is not CollectionKind.SOURCE:
@@ -311,9 +324,20 @@ class GitRepositoryHost:
         def read() -> list[RefUpdated]:
             store = self._provider.open(repository_id)
             log = self._logs.log_for(repository_id, self.directory_of(repository_id))
-            log.reconcile(
-                {str(name): head for name, head in store.list_references("refs/").items()}
-            )
+            try:
+                current = store.list_references("refs/")
+            except UnreadableReferencesError as error:
+                # Recorded events stay deliverable; reconciling waits until every ref reads,
+                # so the log never records a deletion of a ref it merely could not read.
+                _logger.warning(
+                    "Ref events not reconciled: the store cannot read every ref",
+                    extra=log_fields(
+                        repository=str(repository_id),
+                        unreadable_references=list(error.references),
+                    ),
+                )
+            else:
+                log.reconcile({str(name): head for name, head in current.items()})
             return log.read_after(cursor, limit)
 
         return await asyncio.to_thread(read)
@@ -389,11 +413,10 @@ class GitRepositoryHost:
         mirror = state.mirror_in
         fetch_tracking_refs(directory, mirror.remote, mirror.branches)
         store = self._provider.open(repository_id)
-        tracked = store.list_references(MIRROR_TRACKING_PREFIX)
         moves: list[ReferenceUpdate] = []
         moved: list[tuple[str, GitObjectId | None, GitObjectId]] = []
         for branch in mirror.branches:
-            upstream = tracked.get(ReferenceName(f"{MIRROR_TRACKING_PREFIX}{branch}"))
+            upstream = store.read_reference(ReferenceName(f"{MIRROR_TRACKING_PREFIX}{branch}"))
             if upstream is None:
                 continue
             target = _branch_reference_or_invalid(branch)

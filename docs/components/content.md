@@ -829,8 +829,12 @@ Check limits are module D's (`[data.checks]`, [checks.md](checks.md)).
   that is seconds. A key index can be added later without changing the format. Checks
   are bounded by D's limits.
 - **Failure behaviour:** unknown libgit2 errors become `content_store_failed` with the
-  cause logged; a stored file that does not parse is `stored_content_invalid`. Nothing is
-  retried silently. Writes order Git before records: a crash leaves at most an unused
+  cause logged; a stored file that does not parse is `stored_content_invalid`. A ref
+  listing is complete or fails. libgit2 stops listing loose refs at one it cannot read (on
+  Windows, a path past MAX_PATH) without an error, so the store reads each loose ref by
+  name and raises `UnreadableReferencesError` for any it cannot read; no caller takes a
+  short listing for deleted refs. The host's event feed then serves recorded events without
+  reconciling. Nothing is retried silently. Writes order Git before records: a crash leaves at most an unused
   repository or branch, or a head without a check run, never a record that points at
   nothing.
 - **Security:** boundary patterns run on RE2 in linear time (D-6); pattern length and

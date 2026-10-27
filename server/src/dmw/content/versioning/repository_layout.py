@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.versioning.ports import ReferenceName
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
     from dmw.kernel.ids import ChangeSetId, CollectionId
@@ -35,6 +36,23 @@ class ChangeSetArchiveOutcome(StrEnum):
 
 def repository_directory(root_directory: Path, collection_id: CollectionId) -> Path:
     return root_directory / f"{collection_id}{REPOSITORY_DIRECTORY_SUFFIX}"
+
+
+def loose_reference_names(git_directory: Path, prefix: str) -> Iterator[str]:
+    """The names of the refs under `prefix` stored as loose files, read from the disk. A
+    check on libgit2's listing, which on Windows skips refs it cannot read."""
+    directory = git_directory / (prefix.rpartition("/")[0] or "refs")
+    if not directory.is_dir():
+        return
+    for folder, _, files in directory.walk(on_error=_raise):
+        for file in files:
+            name = (folder / file).relative_to(git_directory).as_posix()
+            if name.startswith(prefix) and not file.endswith(".lock"):
+                yield name
+
+
+def _raise(error: OSError) -> None:
+    raise error
 
 
 def branch_reference(branch_name: str) -> ReferenceName:
