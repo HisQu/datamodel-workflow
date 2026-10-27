@@ -10,8 +10,15 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.content import build_content_module
+from dmw.content.persistence.change_sets_mongo import CHANGE_SETS_COLLECTION_NAME
 from dmw.content.persistence.mongo import MongoContentRecords
 from dmw.content.public.corpus import CorpusImportRequest, ImportMode
+from dmw.content.public.reviews import (
+    ReviewDecision,
+    ReviewDecisionId,
+    ReviewDecisionKind,
+    ThreadAnswer,
+)
 from dmw.content.public.versioning import (
     ChangeSetEvent,
     ChangeSetHistoryEntry,
@@ -23,8 +30,8 @@ from dmw.content.public.versioning import (
 )
 from dmw.data import build_check_engine
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, UserId
-from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef
+from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId, ThreadId, UserId
+from dmw.kernel.refs import GitObjectId, SegmentPath, SegmentRef, ThreadEntryRef
 from dmw.threads import ThreadsStepCatalogue
 from tests.content.fictional_corpora import REGISTER_RECORDS, REGISTER_SEGMENTATION
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
@@ -189,3 +196,75 @@ async def test_proposal_key_uniqueness_and_round_trip_over_mongodb(tmp_path: Pat
         await records.change_sets.insert(
             replace(second, change_set_id=ChangeSetId.generate(), client_key=None)
         )
+
+
+async def test_decisions_and_outbox_in_the_change_set_record_over_mongodb(
+    tmp_path: Path,
+) -> None:
+    """ADR-0026 option A: a decision and the outbox round-trip in the record, are copied and
+    cleared without a revision change, and a record stored before the fields still reads."""
+    async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
+        records = MongoContentRecords(connection)
+        await records.ensure_ready()
+        record = _change_set(CollectionId.generate())
+        answer = ThreadAnswer(
+            key="human-input:fictional",
+            request=ThreadEntryRef(thread_id=ThreadId.generate(), entry_number=4),
+        )
+        decision = ReviewDecision(
+            decision_id=ReviewDecisionId.generate(),
+            change_set_id=record.change_set_id,
+            reviewed_head=COMMIT,
+            reviewer=ACTOR,
+            kind=ReviewDecisionKind.APPROVE,
+            covered_items=frozenset(),
+            comment="Fictional approval.",
+            acknowledgement=None,
+            at=_now(),
+            thread_answer=answer,
+        )
+        holding = replace(
+            record,
+            pending_decisions=(decision,),
+            undelivered_outcomes=(0,),
+            undelivered_answers=(answer.key,),
+        )
+        await records.change_sets.insert(holding)
+        assert await records.change_sets.find(record.change_set_id) == holding
+        assert record.change_set_id in {
+            r.change_set_id for r in await records.change_sets.list_with_outbox(100)
+        }
+
+        await records.review_decisions.insert(decision)
+        await records.review_decisions.insert(decision)  # copied again: nothing changes
+        assert await records.review_decisions.list_for(record.change_set_id) == [decision]
+        assert (
+            await records.review_decisions.find_by_answer_key(record.change_set_id, answer.key)
+            == decision
+        )
+        await records.change_sets.clear_pending_decisions(
+            record.change_set_id, [decision.decision_id]
+        )
+        await records.change_sets.clear_delivered(
+            record.change_set_id, outcomes=(0,), answers=(answer.key,)
+        )
+        cleared = await records.change_sets.find(record.change_set_id)
+        assert cleared == record, "cleared, revision as it was"
+        assert record.change_set_id not in {
+            r.change_set_id for r in await records.change_sets.list_with_outbox(100)
+        }
+
+        old = _change_set(CollectionId.generate())
+        await records.change_sets.insert(old)
+        stored = connection.document_collection(CHANGE_SETS_COLLECTION_NAME)
+        await stored.update_one(
+            {"_id": old.change_set_id.value},
+            {
+                "$unset": {
+                    "pending_decisions": "",
+                    "undelivered_outcomes": "",
+                    "undelivered_answers": "",
+                }
+            },
+        )
+        assert await records.change_sets.find(old.change_set_id) == old
