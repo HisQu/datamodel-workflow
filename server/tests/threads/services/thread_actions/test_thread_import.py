@@ -20,7 +20,7 @@ from dmw.content.process.bindings import ModuleKind
 from dmw.content.public.process import HumanStepDefinition, StepContent, TextResponse, ValueKind
 from dmw.content.public.project import CreateItem, ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
+from dmw.kernel.ids import ItemId, ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads import ImportedExample, RecordedThread, RecordingProvenance, ThreadImportRequest
 from dmw.threads.domain.entries import ThreadEntry, user_author
@@ -32,6 +32,8 @@ from tests.support import admit_any_pins
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.threads import LoadedThread
     from tests.threads.support import World
 
@@ -162,12 +164,9 @@ async def test_a_recording_comes_back_entry_for_entry_as_a_marked_example(world:
     assert (await world.threads.reads.overview(recorded.thread.thread_id)).imported_example is None
 
 
-async def test_a_library_workflow_imports_with_the_versions_its_definition_pins(
-    world: World,
-) -> None:
-    """References inside reviewed definitions resolve as a run resolves them (JD-2): a
-    library Workflow that pins a step merged into the library only after the project
-    pinned it runs, and its recording imports."""
+async def _library_run(world: World, description: str = "") -> tuple[LoadedThread, str]:
+    """A finished run of a library Workflow whose step was merged into the library only
+    after this project pinned the library (so outside the pinned history), and the step."""
     content = world.content
     library = ProjectId.generate()
     draft = await content.project_change_sets.propose_change_set(
@@ -178,7 +177,7 @@ async def test_a_library_workflow_imports_with_the_versions_its_definition_pins(
         admit_pins=admit_any_pins,
     )
     step = new_reference(draft, ProjectItemKind.STEP, "Describe the change")
-    pipeline = workflow([use("describe", step)])
+    pipeline = workflow([use("describe", step)]).model_copy(update={"description": description})
     view = await merged(
         content, library, [CreateItem(bindings_artifact(ModuleKind.LIBRARY)), CreateItem(pipeline)]
     )
@@ -193,13 +192,54 @@ async def test_a_library_workflow_imports_with_the_versions_its_definition_pins(
         await content.collection_versions.require_in_project(
             world.project_id, VersionRef.parse(step)
         )
-    recorded = await _finished_thread(world, flow)
+    return await _finished_thread(world, flow), step
+
+
+def _started_with(recording: RecordedThread, **changes: JsonValue) -> RecordedThread:
+    """The recording with fields of its `thread_started` payload replaced."""
+    first, *rest = recording.entries
+    return recording.model_copy(
+        update={"entries": (first.model_copy(update={"payload": first.payload | changes}), *rest)}
+    )
+
+
+async def test_a_library_workflow_imports_with_the_versions_its_definition_pins(
+    world: World,
+) -> None:
+    """References inside reviewed definitions resolve as a run resolves them (JD-2): a
+    library Workflow that pins a step merged into the library only after the project
+    pinned it runs, and its recording imports."""
+    recorded, _step = await _library_run(world)
 
     imported = await world.threads.imports.import_recording(
         _request(world, recorded, await _recording(world, recorded))
     )
 
     assert imported.view.workflow_completed
+
+
+async def test_what_a_caller_names_or_prose_mentions_passes_the_reference_scope(
+    world: World,
+) -> None:
+    """Only a definition's structured pins that resolve count as the run's (JD-2): a
+    version a caller names, such as agent instructions, passes the scope even when the
+    Workflow pins it, and a version its prose mentions is no pin."""
+    bogus = f"{ItemId.generate()}@{'1' * 40}"
+    recorded, step = await _library_run(world, description=f"Formerly {bogus}.")
+    recording = await _recording(world, recorded)
+    settings = recording.entries[0].payload["settings"]
+    assert isinstance(settings, dict)
+    instructed = _started_with(recording, settings=settings | {"agent_instructions": step})
+    titled = _started_with(recording, title=bogus)
+
+    unresolved = []
+    for edited in (instructed, titled):
+        with pytest.raises(DmwError) as refused:
+            await world.threads.imports.import_recording(_request(world, recorded, edited))
+        assert refused.value.code is ErrorCode.INVALID_VALUE
+        unresolved.append(refused.value.details["unresolved"])
+
+    assert unresolved == [[step], [bogus]]
 
 
 async def test_a_version_the_project_lacks_is_refused_before_anything_is_written(

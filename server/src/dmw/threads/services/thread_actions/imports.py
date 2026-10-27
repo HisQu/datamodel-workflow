@@ -48,7 +48,12 @@ from dmw.threads.domain.recording_mapping import (
     version_references,
 )
 from dmw.threads.domain.recordings import ImportedExample
-from dmw.threads.domain.turn_entries import ChangeSetResult, StepOutputPayload, ToolCallPayload
+from dmw.threads.domain.turn_entries import (
+    ChangeSetResult,
+    StepOutputPayload,
+    ToolCallPayload,
+    TurnRequestedPayload,
+)
 from dmw.threads.persistence.imports import stored_import
 from dmw.threads.persistence.threads import StoredThread
 from dmw.threads.services.thread_log.log import EntryDraft
@@ -264,6 +269,7 @@ class ThreadImports:
         if request.corpus_version is not None:
             collections.add(request.corpus_version.collection_id)
         run_versions = await self._run_versions(request, entries)
+        named = _caller_named(entries)
         unresolved: list[JsonValue] = []
         for text in sorted(version_references(entries)):
             identifier, version = text.split("@")
@@ -273,7 +279,9 @@ class ThreadImports:
                     await content.collection_versions.resolve_version(
                         reference.collection_id, reference.commit
                     )
-                elif not await self._resolves(request.project_id, run_versions, text):
+                elif not await self._resolves(
+                    request.project_id, frozenset() if text in named else run_versions, text
+                ):
                     unresolved.append(text)
             except DmwError as error:
                 if error.code is not ErrorCode.RESOURCE_NOT_FOUND:
@@ -294,6 +302,9 @@ class ThreadImports:
     async def _resolves(
         self, project_id: ProjectId, run_versions: frozenset[VersionRef], text: str
     ) -> bool:
+        """A version the recorded Workflow's definitions pin, or one the project may
+        reference itself. A caller-named version gets no `run_versions`: it passes the
+        reference scope even when a definition also pins it."""
         reference = VersionRef.parse(text)
         return reference in run_versions or await self._resolves_as_item(project_id, reference)
 
@@ -451,3 +462,17 @@ def _recorded_change_set_heads(recording: RecordedThread) -> dict[str, str]:
         if isinstance(output, dict) and output.get("output_kind") == "change_set":
             heads[str(output["change_set_id"])] = str(output["head"])
     return heads
+
+
+def _caller_named(entries: tuple[ThreadEntry, ...]) -> frozenset[str]:
+    """The versions a participant named, as a live Thread checks them on start and request
+    (M-3): the Workflow, the agent instructions and each ad hoc step (a step turn without a
+    step key)."""
+    started = started_payload(entries)
+    named = {started.workflow, started.settings.agent_instructions}
+    named.update(
+        entry.payload.step
+        for entry in entries
+        if isinstance(entry.payload, TurnRequestedPayload) and entry.payload.step_key is None
+    )
+    return frozenset(text for text in named if text is not None)
