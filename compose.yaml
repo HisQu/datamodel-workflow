@@ -102,20 +102,20 @@ services:
     image: mongo@sha256:dc28ed5a9d0fc616903c3f463bb1e53b92b49f441721b91926e87d90bf957ce8
     # Runs at every `just up`, then exits: as the root user, it initiates the replica set
     # and brings DMW's and mongot's users up to mongo.env, on a new volume and an existing one
-    # alike (scripts/mongo/replica-set.js, which Path A and the gate run too).
+    # alike (scripts/mongo/replica-set.js, which Path A and the gate run too). mongo.env is a
+    # read-only file here, read inside mongosh (scripts/mongo/compose-setup.js): no password
+    # is on the command line or in the container's environment.
     entrypoint:
-      - bash
-      - -c
-      - >-
-        exec mongosh "mongodb://mongo:27017/admin?directConnection=true" --quiet
-        --username "$$MONGO_INITDB_ROOT_USERNAME" --password "$$MONGO_INITDB_ROOT_PASSWORD"
-        --file /setup/replica-set.js
-    env_file:
-      - path: .local/dmw/mongo.env
-        required: true
+      - mongosh
+      - mongodb://mongo:27017/admin?directConnection=true
+      - --quiet
+      - --file
+      - /setup/compose-setup.js
     networks:
       - dmw
     volumes:
+      - ./.local/dmw/mongo.env:/run/secrets/mongo.env:ro
+      - ./scripts/mongo/compose-setup.js:/setup/compose-setup.js:ro
       - ./scripts/mongo/replica-set.js:/setup/replica-set.js:ro
     restart: "no"
     depends_on:
