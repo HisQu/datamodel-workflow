@@ -440,3 +440,47 @@ modes, its "allow once / always allow / deny" answers and its allow and deny rul
   verifies v1's Argon2id hashes and rehashes them at first login. The documented route is v1 8.2.1, then an 8.2
   staging restore, then v2's import into 9.0. Touching real v1 data still needs Johannes's go under the
   v1-transition exception.
+
+## Decided on 26 Oct, late evening: helper models and Lords briefs
+
+His words are in `docs/sources/johannes-intent-2026-10-26.md`, section "Astra, Terra, J1–J3 and agency".
+
+- **Astra:** for ideation and creative work. On code it reviews or suggests only where the scope asks for that wider
+  perspective. Review overall is Sol 6.1's job, or the latest Sol. Astra may orchestrate a few Sol reviewers,
+  supervised by its Opus orchestrator. Passed to OWL-RS, which owns the global Lords rule.
+- **Terra:** a small role in mundane video reviews, after a trial: Sol and Terra get the same review, and we compare.
+- **J2:** option (a). The duty lines move into the Lords role files, so briefs get shorter. The orchestrator stays in
+  control, the duties keep the guidance on owner and level, introspection and raising issues, and DMW may override
+  them.
+- **J3:** no fixed word count. A Sol research looks for an established report design
+  (`.local/ux-review/report-shape/report.md`); its result goes to the Lords orchestrator through OWL-RS.
+- **J1:** option (a). Each repo rule lives once in Lords, and Lords writes the tracked `v2/AGENTS.md` view, with its
+  evidence comments, for collaborators without Lords. DMW commits what sync reports. Passed to OWL-RS.
+  Lords can't render that view yet; it comes in Lords phase 2, about a day plus a review round. Until then (b) holds:
+  `v2/AGENTS.md` stays hand-kept, beside the generated untracked rules.
+- **Lords memory:** memory gets scopes like rules (long-term and short-term, global, project and repo). This is
+  feedback for the next Lords version, through OWL-RS.
+
+## Decided on 26 Oct, near midnight: JD-1 to JD-3 (consolidation report §5)
+
+His words are in `docs/sources/johannes-intent-2026-10-26.md`, section "Docker build cache, JD-1, JD-2, JD-3 and GTA
+access". The report is `.local/ux-review/consolidation-2026-10-26/report.md`.
+
+- **Reuse, refined (AGENTS.md `reuse-components`):** large, maintained projects with their own use elsewhere stay
+  their own repos and are pinned. Small code only DMW needs moves under DMW, into its proper module, and its copies
+  go. "we don't want tech debt".
+- **JD-1 (D11), decided (27 Oct):** the processor scripts move into DMW. A pull request that removes them from
+  `HisQu/Ontology-Development` goes up only once they are fully incorporated, understood, refactored, and their
+  purpose and use for DMW are clear. The facts behind it:
+  - `HisQu/Ontology-Development` holds the RG ontology and its docs site, which have their own use, so it stays a
+    repo.
+  - Its `rg_ontology_processor` is about 1,700 lines of scripts; the guideline branch, unmerged since 25 Sep, has
+    about 2,600. Only v1 DMW uses them.
+  - The guideline and label parts move into DMW's library as Python tool items, replacing the two JavaScript copies.
+    The other scripts stay where they are.
+- **JD-2 (Q-98):** whoever can read a library may pin it. Everything pinned into a project is visible to its members;
+  a library pinned through another library follows the same rule. Allow-listing projects per library becomes a
+  configurable setting of the permission system, off by default. Johannes: "So get on that".
+- **JD-3 (D32):** option (a). Python owns the text-position rule and a golden file; the web app keeps a small
+  converter that passes the same file.
+- **Docker build cache:** pruned once with his go; 8.8 GB freed.

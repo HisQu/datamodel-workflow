@@ -443,3 +443,131 @@ On importing v1's accounts:
 On carrying passwords over or sending invitations:
 
 > Carry passwords
+
+## Tests defend the spec (late evening)
+
+On what a test review should ask:
+
+> It especially should ask if it defends the design spec that we decided on, that is the main ask, there can be many
+> tests that are just there to protect some design decision that might even be stupid, keep things in that palce not
+> being able to unify the code later, that would be sad
+
+## Astra, Terra, J1–J3 and agency (late evening)
+
+On Astra's scope:
+
+> Ok that global rule then is too strict, it can give a wider perspective selectively, the model is expensive it
+> shoudn'T be taken lightly for coding review, so basically the reules fuse to one: Astra is considered when its
+> about ideation and creative work, if that is for coding tasks review where the cope is kinda askign for exactly
+> that, only then it migth be used for review and suggestive work. But overall review is Sol 6.1 job.
+> (or Sol-latest)
+> -> Astra may also be used to orchestrate the review of up to a few Sol subagents but be limited to its
+> orchestration and giving a little bit of a higher perspective to it, while ofc supervised and guided by its main
+> opus orchestrator
+> -> Video reviews can now also be done by Terra as far as i know ;) (maybe we should asign a small role for very
+> mundane video review tasks, most of the heavy lifting is probably better done by Sol here)
+> (terra therefore only to be evaluated at first and same task given to sol and terra and output evaluated on video
+> reviews)
+
+On J1:
+
+> for J1: I am not sure if i understand the question: I intended the Lords Command to be a private repo of the
+> overall rules that repos share. But there being nmaespaces for projects, which are gitignored for their local
+> checkout and that the repo has control over meaning you for example have DMW specific rules. These don'T apply to
+> OWL-RS repo which has its own substack. And the scope of rules and memories and the ideas about having long and
+> shortterm memories on top of that etc, must be possible flexibly
+> What is the setup there? Do we have state of thee art pstack like setup?
+>
+> Maybe i missunderstand the question entirely and i would like you to clarify
+
+On J2:
+
+> J2: The autoamtion is neat yes, but you need to stay in control of that, and we need good guiadance still like
+> the ownership and abstraction level and introspection and when to raise issues ofc.
+> So yes briefs get shorter and we have some overall duties we can also redesign, and overrule with our project
+> specific stuff
+
+On J3:
+
+> J3: I don'T see why we put an arbitrary number on it, that came out of nowhere an should be raised as an issue,
+> there must be a better design there out there that already covers that that could be foudn out by a SOL subagent,
+> and then also propagated as feedback to the Orchestrator of the Lords Command through the OWL RS Agent
+
+On consolidating and agency:
+
+> And we wantto consolidate more findings before doing another task somewhere else, the hierarchical orchestration
+> exists for a reason, and that is not to micromanage and give a bit of agency to each one, so they can also freely
+> question the design and actually give good feedback on thigns that otherwise get missed
+
+## Lords memory scopes and J1
+
+Quoting the orchestrator's answer ("Gap: long-term and short-term memory. Lords has only imported a copy of our memory
+files so far. It doesn't yet manage memory with scopes the way it manages rules."):
+
+> We shoud mirror this back and give feedback on the lrods design to get that into the next v ersion
+> -> and we can go with (a)
+
+## Docker build cache, JD-1, JD-2, JD-3 and GTA access
+
+On pruning Docker's build cache once (8.9 GB):
+
+> Yes
+
+On JD-1 (D11, keep the guideline tool's repository and pin it, or move it into DMW):
+
+> Which repositories where?
+> -> i would expect that we can have a concluded design so maybe (b) but i am unsure what the repositories are we
+> don't want tech debt
+>
+> reuse them if they are small can sometimes mean incoporate them... Put them in the proper order udner the DMW
+> umbrella
+> But if they are large and have use on their own elsewhere and are already full repositories we can maybe pin them,
+> if they get maintained and we don'T have tech ebt that way
+
+On JD-2 (Q-98, who may pin a library):
+
+> Wait is DH-1 andJD-2 the same questions? (or similar in type) -> is there some kinda of consens to extract for our
+> taste?
+> You said a library is a project, that holds shared steps and workflows -> if thigns you bring into a project are
+> visible to everyone then thats fine i think
+> -> that you can pin the libraries that are under your access anyways
+> -> (b) sounds clunky, but we migth just make that configurable setting for the permission system anyways
+> So get on that ;)
+
+On JD-3 (D32, one text-position rule):
+
+> yes (a) makes sense
+
+On read access to `HisQu/GTA` for the fleet's Linux hosts:
+
+> What can i do here? Can you make that happen?
+
+## RG base ontology, Daniel's regest viewer, the upstream hook, and the processor scripts (27 Oct, after midnight)
+
+> we need to update the base ontology on the RG setup to the newest core branch thigns, and we have also a regest
+> viewer there that Daniel build, that we migth not copy over that we can pin, not sure how we incorporate it yet
+> though.
+> Maybe i ll ask Daniel if we can collaborate on the integration
+> ->it probably lives with the ontology view and output view panels kinda. We can try understand the ideas behind it
+>
+> (its kinda for the ABox review part and might actually also use some similar stuff we already have that coudl be
+> superseeded or other way around profit from our findigns and viewport and set up... let me know what you think
+> about it)
+>
+>
+> Otherwise we migth need to have the ontology hook upstream also Ontology-Developments core branch, i am unsure what
+> the best way here is, whats industry standard, what shoudl we do, make a recommendation, if you need help start a
+> sol subagent with a quick check for standards on that
+>
+> The ontology processor scripts will probably better live in the DMW and we should also gie a PR that removes them
+> from the other repo and note that that goes up once they are fully incorporated and udnerstaood and refactored and
+> made clear to what they do and why and if thats useful for us
+
+## Old Docker databases and the demo (27 Oct)
+
+On deleting the two RG campaign databases (`dmw-rg-baseline`, `dmw-rgcamp-mongo`) and v1's refactor demo, with their
+data:
+
+> Yes
+>
+> Also is the demo up?
