@@ -14,7 +14,7 @@ const sizeDeadlineMilliseconds = 15_000;
 
 export type DownloadState = "idle" | "downloading" | "failed";
 
-/** A bundled program's download: started only by the PC owner on the PC's page, again after a failure. */
+/** A bundled program's download: started for a program the PC owner chose (`downloadsByItself`) or on Download, again after a failure. */
 const downloadStates = new StateMachine<DownloadState>("bundled program download", {
   idle: ["downloading"],
   downloading: ["idle", "failed"],
@@ -99,6 +99,12 @@ function contentLength(response: Response): number | null {
   return Number.isSafeInteger(length) && length > 0 ? length : null;
 }
 
+/** The package's size as the registry announces it; `null` when it says none. Rejects when the registry can't be reached in time. */
+export async function bundledProgramSize(bundled: BundledProgram, fetchFunction: typeof fetch = fetch): Promise<number | null> {
+  const response = await fetchFunction(bundled.tarballUrl, { method: "HEAD", signal: AbortSignal.timeout(sizeDeadlineMilliseconds) });
+  return response.ok ? contentLength(response) : null;
+}
+
 /** Windows' own bsdtar, not another tar first on PATH; elsewhere the system's tar. */
 function systemTar(): string {
   return process.platform === "win32" ? path.join(process.env["SystemRoot"] ?? "C:\\Windows", "System32", "tar.exe") : "tar";
@@ -106,7 +112,8 @@ function systemTar(): string {
 
 /**
  * The bundled programs' downloads of the running connector, one per agent at a time, and
- * their sizes for the page. Nothing downloads unless the PC owner starts it (`start`).
+ * their sizes for the page. Nothing downloads but what the running connector starts for the
+ * PC owner's choice (`start`).
  */
 export class BundledProgramDownloads {
   private readonly downloads = new Map<string, { status: DownloadStatus; readonly cancel: AbortController; ended: Promise<void> }>();
@@ -123,8 +130,8 @@ export class BundledProgramDownloads {
   sizeOf(bundled: BundledProgram): number | null {
     if (!this.sizes.has(bundled.tarballUrl)) {
       this.sizes.set(bundled.tarballUrl, null);
-      void (this.options.fetch ?? fetch)(bundled.tarballUrl, { method: "HEAD", signal: AbortSignal.timeout(sizeDeadlineMilliseconds) })
-        .then((response) => { this.sizes.set(bundled.tarballUrl, response.ok ? contentLength(response) : null); })
+      void bundledProgramSize(bundled, this.options.fetch)
+        .then((size) => { this.sizes.set(bundled.tarballUrl, size); })
         .catch(() => { this.sizes.delete(bundled.tarballUrl); });
     }
     return this.sizes.get(bundled.tarballUrl) ?? null;
