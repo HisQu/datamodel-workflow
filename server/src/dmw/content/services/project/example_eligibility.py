@@ -51,10 +51,20 @@ class ExampleEligibility:
         if cut_off is None:
             return True
         index = await self._labels.index(content_version.collection_id)
-        changed = index.by_blob.get((example.reference.item_id, example.reference.version))
+        changed = last_change(index, example.reference.item_id, content_version.commit)
         if changed is None:
             return True  # not this project's example (a library's): its own project decides
-        return _position(index, changed.commit) >= _position(index, _cut_off_commit(index, cut_off))
+        return _position(index, changed) >= _position(index, _cut_off_commit(index, cut_off))
+
+
+def last_change(index: LabelIndex, item_id: ItemId, at: GitObjectId) -> GitObjectId | None:
+    """The commit of the item's last labelled change at or before `at`. Not `by_blob`, which
+    keeps a blob's first label: an item changed and changed back was last changed later."""
+    bound = _position(index, at)
+    changes = [
+        label for label in index.items.get(item_id, []) if _position(index, label.commit) <= bound
+    ]
+    return changes[-1].commit if changes else None
 
 
 def _cut_off_commit(index: LabelIndex, cut_off: ExampleCutOff) -> GitObjectId:
