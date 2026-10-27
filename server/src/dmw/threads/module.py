@@ -27,6 +27,7 @@ from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from dmw.threads.events import (
     ThreadEntryAppended,
     ThreadListingChanged,
+    ThreadPlacementChanged,
     ThreadStateChanged,
     TurnProgressed,
 )
@@ -376,10 +377,11 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             ),
         ),
     )
-    placements = ThreadPlacements(context)
-    # Before the live hub: the browser reads its placements on the entry's live update, so an
-    # early wake must be written by then (the bus awaits handlers in this order).
+    placements = ThreadPlacements(context, events)
+    # A placement write is announced on its own (ThreadPlacementChanged), so the order of
+    # these two doesn't decide what a browser sees (Sol S5).
     events.subscribe(ThreadEntryAppended, placements.on_entry_appended)
+    events.subscribe(ThreadPlacementChanged, live.on_placement_changed)
     events.subscribe(ThreadEntryAppended, live.on_entry_appended)
     events.subscribe(ThreadStateChanged, live.on_state_changed)
     events.subscribe(ThreadListingChanged, live.on_listing_changed)

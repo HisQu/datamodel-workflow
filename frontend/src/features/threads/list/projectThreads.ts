@@ -12,15 +12,26 @@ export interface ProjectThreadList {
   readonly threads: readonly ThreadSummary[] | null;
   /** `following` once the list arrived on the open socket; `subscribing` while waiting. */
   readonly delivery: "subscribing" | "following" | "failed";
+  /**
+   * Counts the times the person's own placements may have changed (F44): each
+   * `thread_placements_changed`, and each list on (re)subscribing, as a reconnect may have
+   * missed one. Whoever shows placements reads them again when it moves.
+   */
+  readonly placementsChanged: number;
 }
 
 export function subscribingProjectList(projectId: string, previous?: ProjectThreadList): ProjectThreadList {
-  return { projectId, threads: previous?.threads ?? null, delivery: "subscribing" };
+  return { projectId, threads: previous?.threads ?? null, delivery: "subscribing", placementsChanged: previous?.placementsChanged ?? 0 };
 }
 
 /** The list the server sent on (re)subscribing replaces what was held. */
 export function receivedThreadList(list: ProjectThreadList, threads: readonly ThreadSummary[]): ProjectThreadList {
-  return { ...list, threads: [...threads].sort(byRecentActivity), delivery: "following" };
+  return { ...list, threads: [...threads].sort(byRecentActivity), delivery: "following", placementsChanged: list.placementsChanged + 1 };
+}
+
+/** The server said the person's placements in the project changed. */
+export function receivedPlacementsChange(list: ProjectThreadList): ProjectThreadList {
+  return { ...list, placementsChanged: list.placementsChanged + 1 };
 }
 
 /**

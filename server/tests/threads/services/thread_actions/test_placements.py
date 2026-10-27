@@ -113,7 +113,7 @@ async def test_the_log_wakes_every_snooze_that_began_before_it(tmp_path: Path) -
             await storage.placements.save(person, project, placement)
 
         asked_at = NOW + timedelta(minutes=30)
-        assert await storage.placements.wake_snoozed(thread, asked_at) == 1
+        assert await storage.placements.wake_snoozed(thread, asked_at) == [ada]
         woke = await storage.placements.find(ada, thread)
         assert (woke.state, woke.woke_at) == (PlacementState.WOKE, asked_at)
         assert (await storage.placements.find(bea, thread)).state is PlacementState.SNOOZED

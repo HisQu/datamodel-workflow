@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Final, final
 
 from pydantic import Field
 
-from dmw.kernel.ids import ThreadId
+from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.persistence.stored_documents import StoredDocument
 from dmw.threads.domain.placements import (
@@ -25,7 +25,7 @@ from dmw.threads.domain.placements import (
 )
 
 if TYPE_CHECKING:
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
 
@@ -135,15 +135,21 @@ class PlacementRepository:
             # Written by another request in between: this one is the later write.
             await self._collection.update_one(key, {"$set": fields})
 
-    async def wake_snoozed(self, thread_id: ThreadId, at: datetime) -> int:
-        """Every person's snooze of the Thread that began before `at` turns `woke`; a
-        conditional update, so a settle or wake written meanwhile stays. How many woke."""
+    async def wake_snoozed(self, thread_id: ThreadId, at: datetime) -> list[UserId]:
+        """Every person's snooze of the Thread that began before `at` turns `woke`, each by a
+        conditional update, so a settle or wake written meanwhile stays. Who woke."""
         woke = PLACEMENT_STATE_MACHINE.apply(PlacementState.SNOOZED, PlacementEvent.THREAD_ASKED)
-        return await self._collection.update_many(
-            {
-                "thread_id": thread_id.value,
-                "state": PlacementState.SNOOZED.value,
-                "snoozed_at": {"$lt": at},
-            },
-            {"$set": {"state": woke.value, "woke_at": at}},
-        )
+        snoozed: Document = {
+            "thread_id": thread_id.value,
+            "state": PlacementState.SNOOZED.value,
+            "snoozed_at": {"$lt": at},
+        }
+        found = await self._collection.find_many(snoozed, sort=(), limit=None, fields=("user_id",))
+        woken: list[UserId] = []
+        for document in found:
+            updated = await self._collection.find_one_and_update(
+                {**snoozed, "_id": document["_id"]}, {"$set": {"state": woke.value, "woke_at": at}}
+            )
+            if updated is not None:
+                woken.append(UserId(StoredPlacement.from_document(updated).user_id))
+        return woken

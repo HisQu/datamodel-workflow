@@ -722,17 +722,23 @@ log and the other participants' lists don't change.
   comes from the log, and the route refuses it.
 - **Early wake.** On each appended entry, module C wakes every person's snooze of that Thread
   that began before it, when the entry asks for a person step or a turn failed
-  (`wakes_snoozes`); finished work keeps it snoozed. A conditional update, so a settle or wake
-  written meanwhile stays. Recorded, not read from the list's status, so answering the
-  Thread doesn't undo the badge (Sol round 1, S2).
+  (`wakes_snoozes`); finished work keeps it snoozed. A conditional update per snooze, so a
+  settle or wake written meanwhile stays. Recorded, not read from the list's status, so
+  answering the Thread doesn't undo the badge (Sol round 1, S2).
+- **Live notice.** Every placement write, a person's or an early wake, publishes
+  `ThreadPlacementChanged` after it is stored. The live hub's project feed sends those people's
+  sockets that follow the project `thread_placements_changed` (no payload beyond the project),
+  in the project's order with the list lines, and the browser reads its placements again. It
+  does so after each `thread_list` too, as a reconnect may have missed a notice. No reader
+  depends on the order of the bus's handlers (Sol round 3, S5).
 - **Storage.** `threads_placements` holds one record per person and Thread while it is settled,
   snoozed or woke, with `snoozed_at`, `snoozed_until` and `woke_at`; an active Thread has none.
 - **Routes.** `GET /projects/{p}/thread-placements` lists the caller's settled and snoozed
   Threads; `POST /threads/{t}/placement` takes `event` and, for `snooze`, `snoozed_until`. Both
   need `read_project`.
 - **Woke** in the web app (`features/threads/list/inboxPlacement.ts`): a `woke` placement, or a
-  snooze whose time has come (that can't be undone). The list reads the placements again when a
-  snoozed Thread's log moves. Opening a woke Thread from the list wakes it, which ends the
+  snooze whose time has come (that can't be undone). The list reads the placements again on
+  the live notice. Opening a woke Thread from the list wakes it, which ends the
   badge. Snoozed and settled Threads sit in their own sections under the list; Snooze asks
   until when in a dialog, and a relative choice counts from the click.
 - **Snooze choices** follow T3 Code: in 1 hour, in 3 hours, this evening at 18:00 while that is

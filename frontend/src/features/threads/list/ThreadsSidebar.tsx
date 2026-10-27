@@ -111,7 +111,7 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
   const offerMatch = useMatch(ROUTE_PATTERNS.threadHostOffer);
   const selectedThreadId = threadMatch?.params.threadId ?? offerMatch?.params.threadId ?? null;
   const { state, reload } = useProjectThreads(projectId);
-  const placements = useThreadPlacements(projectId, state.status === "loaded" ? state.value : null);
+  const placements = useThreadPlacements(projectId);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} compact />;
   const shown = state.value.filter((summary) => matchesFilter(summary, filter, currentUserId));
