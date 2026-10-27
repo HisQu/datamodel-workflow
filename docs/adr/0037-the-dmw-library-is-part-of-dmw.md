@@ -1,0 +1,155 @@
+# ADR-0037: The DMW library is part of DMW: it installs itself, every project pins it, updates are reviewed
+
+- Status: Accepted by Johannes, 2026-10-27, late afternoon (proposal approved). His words:
+  "Yes please proposal approved", and for DMW as its own project, "I take the recommendations
+  and refer to 1" ([verbatim](../sources/johannes-intent-2026-10-26.md#his-answers-to-the-eight-decisions-27-oct-late-afternoon)).
+- Date: 2026-10-27
+- Decider: Johannes
+- Requirements: FR-WF-1, FR-WF-2, FR-WF-7, FR-VERSION-1, NFR-4, NFR-16 ([requirements](../requirements.md)).
+- Amends: [ADR-0021](0021-the-process-library-is-a-governed-data-model.md) (who loads the library and who
+  owns it) and the provisional F16 build ([process-governance.md](../components/process-governance.md),
+  "As built: new projects pin libraries"). Works with [ADR-0029](0029-the-process-data-model-is-its-own-project.md)
+  (the DMW project is where its process model will live) and [ADR-0031](0031-work-happens-in-threads.md)
+  D2 (an edit is a Thread of "Edit an item").
+
+## Context
+
+Until now the DMW library was a project like any other. An administrator loaded it with
+`just seed-library <email>`. It belonged to that person's account, and
+`--pin-into-new-projects` put it on the installation's list `new_project_libraries`. A new
+project pinned what that list named, admitted as the administrator who made the list (JD-2).
+An older project without content had an "Add the DMW library" button. A project that pinned no
+library with "Edit an item" opened the bare edit form outside a Thread, which bypasses ADR-0031
+D2 (E-1).
+
+So a fresh installation ran no Workflow until someone did an admin step. The library depended
+on one person's account. Who may add the library to a project was an open question. RG's
+converter shipped to every project.
+
+## Decision
+
+### D1 · It installs itself
+
+- **The installation has an identity of its own.** It is an account of kind `installation`,
+  named "DMW". It has no password and can't sign in. It doesn't show in user lists or member
+  suggestions. Nobody can disable it. It authenticates only in process, with the
+  authentication method `installation`.
+- **At every server start,** after the modules are open, the server ensures the DMW library.
+  It finds the DMW project or makes it, then loads the library seed this release ships
+  (`server/seed/library`, setting `server.dmw_library_seed_directory`). The loader is the existing
+  seed loader (`dmw.seeding`). It runs inside the server, signed in as the installation, over
+  an in-process transport to the server's own API. Its writes therefore pass the same
+  checks, change sets and merges as any other client's. A run that finds everything in place
+  adds nothing. A release with a changed seed merges the difference: that merge publishes the
+  new version.
+- **The composition root runs it.** `dmw.entry_point` hands the job to the application. It is
+  the only module besides tests that may import `dmw.seeding` (import contract
+  `nothing-imports-seeding`). Seeding stays an API client (`seeding-is-an-api-client`).
+- **Removed:** `just seed-library`, `dmw-seed-processes --pin-into-new-projects`, and the seed
+  client's `pin_into_new_projects`.
+
+### D2 · Every project always has it
+
+- **At creation,** a new project pins the DMW library at its latest version, with a copy of each
+  starter, as before (ADR-0021, F16). The installation admits the pin.
+- **At every server start,** each project that doesn't pin the DMW library gets it
+  automatically. A project without items starts as a new one does. A project with items gets
+  one commit on `main` by the installation, which adds the pin to its bindings. That commit
+  is not reviewed, because Johannes asked for the pin to arrive automatically. From then on,
+  every change to the pin is reviewed (D3).
+- **It can't be unpinned.** Module B's edit planning is the one path every writer takes. It
+  refuses an edit that drops a required library from a project's bindings, including removing
+  the bindings artifact. Module A names the required library through a content port.
+- **A project can still replace any single Workflow** with its own. Its bindings' `workflows`
+  name what it runs, and its own Workflow can be derived from the library's.
+- **Every project may pin it.** Admission (JD-2) lets any project pin the DMW library, whatever
+  the caller can read and whatever the DMW project's `pinning_projects` rule says.
+- **Removed:** the installation setting `new_project_libraries` and its
+  `new_project_libraries_admitted_by`, the route `POST /projects/{id}/content/new-project-libraries`,
+  the creation flag `pin_new_project_libraries`, the "Add the DMW library" button, and with them
+  the open question of who may add the library.
+
+### D3 · Updates stay reviewed
+
+- **When a server start publishes a newer version,** each project that pins an older one gets
+  a change set from the installation. The change set replaces the bindings' pin with the new
+  version. This is the bump flow that already exists: a reviewed edit of the bindings
+  (process-governance.md PG-5). The project's curators review and merge it as any other.
+- **One offer per version.** The offer is keyed by version, so a restart doesn't open a second
+  change set for the same version.
+- **Every version carries the basics:** "Edit an item", "Keep a memory", "Review memories" and
+  "Ingest text documents". A seed test keeps it so.
+
+### D4 · Only the basics
+
+- **Items that serve one domain leave the DMW library.** For RG these are "Update the source",
+  with its step and the reviewed tool `convert_rg_source`, and "Render the regests", with its
+  step and the tool `render_regests` that runs Daniel's regest viewer.
+- **They move to an RG library,** the seed `server/seed/rg-library`. Item IDs are unique on a
+  server, so they move as new items there. The DMW library's next version removes the old
+  items in one reviewed change set (the seed's `retired` list). Older library versions keep
+  them, so history that pinned them still resolves.
+- **The RG seed pins both:** the RG library, which it loads, and the installation's DMW
+  library, which it doesn't load.
+
+### D5 · The DMW project
+
+- **The installation's library lives as the project "DMW",** owned by the installation. The
+  installation account is its project administrator. Module A records which project it is.
+- **Later, it is where the process vocabulary and the library are managed,** through DMW's own
+  Threads, reviews and releases (ADR-0029).
+- **Built now:** the project and its ownership.
+- **Not built:** moving the vocabulary in. A research-backed rework of the vocabulary comes
+  first.
+
+### D6 · No bypass for edits (E-1)
+
+- **"Edit" by hand always opens a Thread of "Edit an item"** (ADR-0031 D2). The transitional
+  fallback to the bare form is removed. Every project pins the library that ships "Edit an
+  item", so the fallback has no case left.
+
+## Migration of an existing installation
+
+The demo's prepared data has the library as a project that a person's account loaded and owns.
+
+1. At the first start with this release, the server looks for the project that holds the DMW
+   library seed's bindings artifact, by its fixed item ID. Item IDs are unique on a server, so
+   this finds the one project the library seed was loaded into, whatever its name or owner.
+2. **The installation adopts it.** Module A records it as the DMW project. It adds the
+   installation account as a project administrator and renames the project "DMW". The commits,
+   change sets and members stay as they are, so no history is rewritten. Earlier pins keep
+   naming its versions.
+3. **The loader then publishes this release's version.** Its first run includes the change set
+   that retires the RG items.
+4. **Projects are then reconciled (D2, D3).** Projects that already pin the library are offered
+   the new version for review. Projects without it get it.
+5. **Retired setting data stays readable.** Stored installation-settings records keep their
+   retired `new_project_libraries` fields. They are read and ignored, and the setting's name no
+   longer appears in a record's `changed` list.
+
+Only when no such project exists does the installation make a new "DMW" project.
+
+## Consequences
+
+- A fresh installation runs "Edit an item", the memory Workflows and "Ingest text documents"
+  on its first project without an admin step.
+- The first start of a fresh installation takes longer, by one library load. Later starts read
+  and compare only. The installer runs in the background, so the server serves requests from
+  the start. A project created before the first load finishes gets the library when the load
+  finishes.
+- Every project's change sets are checked against the DMW library's process shapes from now on.
+- Persons review library updates per project. Nothing changes their pins without review, except
+  the first automatic pin.
+
+## Alternatives considered
+
+- **Write the library in process without the seed loader.** This would rebuild the loader and
+  lose the library's history, which seeds and saved runs pin. Rejected (reuse-components).
+- **Run the loader as a second process against the server's port.** That needs the port, a
+  token handed across processes and a process to supervise. Rejected for the in-process
+  transport.
+- **Keep the admin list `new_project_libraries` for further libraries.** No requirement asks
+  for it. It was built only to carry the DMW library (F16). Removed; a later need can bring it
+  back.
+- **Pin into projects with items through a change set.** This would leave projects without the
+  library until someone merges, against "projects without it get it automatically".
