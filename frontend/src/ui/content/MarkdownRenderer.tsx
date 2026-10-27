@@ -13,7 +13,13 @@ interface MarkdownRendererProps {
   className?: string;
   collapsibleHeadings?: boolean;
   collapsibleDefaultOpen?: boolean;
+  /** Syntax a trusted text adds, such as the help's callouts; keep the array stable. */
+  extraRemarkPlugins?: NonNullable<MarkdownOptions["remarkPlugins"]>;
+  /** How some elements render, such as links that stay in the app; keep the object stable. */
+  components?: Components;
 }
+
+const NO_PLUGINS: NonNullable<MarkdownOptions["remarkPlugins"]> = [];
 
 type HeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
@@ -84,13 +90,15 @@ function MarkdownRenderer({
   className = "prose prose-sm w-full max-w-none break-words",
   collapsibleHeadings = false,
   collapsibleDefaultOpen = true,
+  extraRemarkPlugins = NO_PLUGINS,
+  components: extraComponents,
 }: MarkdownRendererProps) {
   const remarkPlugins = React.useMemo(
     () =>
       collapsibleHeadings
-        ? [remarkGfm, remarkSqueezeParagraphs, remarkSectionize]
-        : [remarkGfm],
-    [collapsibleHeadings]
+        ? [remarkGfm, ...extraRemarkPlugins, remarkSqueezeParagraphs, remarkSectionize]
+        : [remarkGfm, ...extraRemarkPlugins],
+    [collapsibleHeadings, extraRemarkPlugins]
   );
 
   // Raw HTML in the content is not rendered (no rehype-raw): content can be model output.
@@ -104,15 +112,16 @@ function MarkdownRenderer({
 
   const components = React.useMemo<Components | undefined>(() => {
     if (!collapsibleHeadings) {
-      return undefined;
+      return extraComponents;
     }
 
     return {
+      ...extraComponents,
       section: ({ children }) => {
         return <FoldableSection defaultOpen={collapsibleDefaultOpen}>{children}</FoldableSection>;
       },
     };
-  }, [collapsibleDefaultOpen, collapsibleHeadings]);
+  }, [collapsibleDefaultOpen, collapsibleHeadings, extraComponents]);
 
   return (
     <article className={classNames("app-markdown", className)}>

@@ -96,6 +96,11 @@ export const ROUTE_PATTERNS = {
   itemEdit: "/items/:itemReference/edit",
   /** "Report a problem" (F13): opened beside the page it is about, never listed in a navigation. */
   issueReport: "/report-a-problem",
+  /** The help center (web-app.md WA-6), open without signing in; a section is the fragment. */
+  help: "/help",
+  helpPage: "/help/:page",
+  /** The static guide's old addresses; they redirect to the help. */
+  legacyGuide: "/guide/*",
 } as const;
 
 /** Where the app opens after sign-in, and for `/` once signed in. */
@@ -161,6 +166,9 @@ export const appPaths = {
       ? ROUTE_PATTERNS.connectorPairing
       : `${ROUTE_PATTERNS.connectorPairing}?${new URLSearchParams({ [PAIRING_USER_CODE_PARAMETER]: userCode }).toString()}`,
   projects: () => ROUTE_PATTERNS.projects,
+  /** A help page, and optionally one of its sections as the fragment (WA-6). */
+  help: (page: string, section: string | null = null) =>
+    `${ROUTE_PATTERNS.help}/${encodePathSegment(page)}${section === null ? "" : `#${section}`}`,
   /** One project's settings: members, curators, rules and history (web-app.md WA-5). */
   projectSettings: (projectId: string) => `${ROUTE_PATTERNS.projects}/${encodePathSegment(projectId)}/settings`,
   sources: () => ROUTE_PATTERNS.sources,

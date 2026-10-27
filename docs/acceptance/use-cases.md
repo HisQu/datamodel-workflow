@@ -5,7 +5,7 @@ and the fixes that follow.
 
 Each use case of [requirements §5](../requirements.md#5-use-cases) with its FR rows, how it
 is verified, and what the walk found. The walk used the app, not the API, wherever a page
-exists, and followed the [guide](../../frontend/public/guide/index.html) lessons. Every
+exists, and followed the [help](../../frontend/src/features/help/content/en/start.md). Every
 broken behaviour is listed under [Findings](#findings) with steps to reproduce. Nothing
 in the app was changed for this report.
 

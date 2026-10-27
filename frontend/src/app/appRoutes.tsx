@@ -35,6 +35,7 @@ import ItemEditPage from "../features/processAuthoring/ItemEditPage";
 import NewStepPage from "../features/processAuthoring/steps/NewStepPage";
 import ProfilePage from "../features/profile/ProfilePage";
 import { helpHandle } from "../features/help/helpArticles";
+import LegacyGuideRedirect from "../features/help/LegacyGuideRedirect";
 import ServerKeysPage from "../features/serverKeys/ServerKeysPage";
 import ReviewsIndexPage from "../features/reviews/list/ReviewsIndexPage";
 import ReviewPage from "../features/reviews/page/ReviewPage";
@@ -57,6 +58,10 @@ import NotFoundPage from "./NotFoundPage";
 import RequireSession from "./RequireSession";
 import RouteErrorPage from "./RouteErrorPage";
 
+async function loadHelpCenter() {
+  return { Component: (await import("../features/help/view/HelpCenterPage")).default };
+}
+
 /** The route tree. Paths come from `ROUTE_PATTERNS` only. */
 export const APP_ROUTES: RouteObject[] = [
   {
@@ -71,6 +76,10 @@ export const APP_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.forgotPassword, element: <ForgotPasswordPage /> },
       { path: ROUTE_PATTERNS.resetPassword, element: <ResetPasswordPage /> },
       { path: ROUTE_PATTERNS.register, element: <RegisterPage /> },
+      // The help center (WA-6) is open without signing in, and loads only when opened.
+      { path: ROUTE_PATTERNS.help, lazy: loadHelpCenter },
+      { path: ROUTE_PATTERNS.helpPage, lazy: loadHelpCenter },
+      { path: ROUTE_PATTERNS.legacyGuide, element: <LegacyGuideRedirect /> },
       {
         element: <RequireSession />,
         children: [

@@ -32,4 +32,18 @@ void i18n
     },
   });
 
+if (typeof window !== "undefined") {
+  // The page says its language, so screen readers and hyphenation follow it.
+  const sayLanguage = () => { document.documentElement.lang = i18n.resolvedLanguage ?? "en"; };
+  sayLanguage();
+  i18n.on("languageChanged", sayLanguage);
+
+  // A language chosen in another tab of the app, such as the help beside it, shows here too (WA-6).
+  window.addEventListener("storage", (event) => {
+    if (event.key === LANGUAGE_STORAGE_KEY && event.newValue !== null && event.newValue !== i18n.resolvedLanguage) {
+      void i18n.changeLanguage(event.newValue);
+    }
+  });
+}
+
 export default i18n;
