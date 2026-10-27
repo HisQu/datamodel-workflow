@@ -33,6 +33,10 @@ describe("old beside links (WA-10)", () => {
     expect(subjectRoute(null)).toBeNull();
   });
 
+  it("survives a malformed Thread address", () => {
+    expect(() => translateLegacyLink(at("/threads/%E0%A4%A?beside=source#4"))).not.toThrow();
+  });
+
   it("keeps a `split` the address already has", () => {
     expect(translateLegacyLink(at("/threads/t1?beside=source&split=%2Fworkflows"))).toEqual({ kind: "pair", main: "/threads/t1", side: "/workflows" });
   });

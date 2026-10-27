@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { useProjects } from "../../projects/projectContext";
 import { useTheme } from "../../theme/themeContext";
-import { readSidePaneMessage, type MainPaneMessage } from "./frameBridge";
+import { isAppTheme } from "../../theme/themeTypes";
+import { readSidePaneMessage, type LeaveRequest, type MainPaneMessage } from "./frameBridge";
 import { useSidebarLayout } from "./sidebarLayoutPreference";
 import { useLegacyLinks } from "./useLegacyLinks";
 import { initialSplitState, nextSplitState, type SplitEvent, type SplitState } from "./splitState";
@@ -97,15 +98,33 @@ export function useWorkspaceOwner(): WorkspaceOwner {
     },
     [navigate, state.side],
   );
-  const close = useCallback(() => {
-    dispatch({ type: "closed" });
-    void navigate(splitAddress(mainPath, null));
-  }, [dispatch, navigate, mainPath]);
-  const swap = useCallback(() => {
-    if (state.side !== null) {
-      void navigate(splitAddress(state.side, mainPath));
-    }
-  }, [navigate, state.side, mainPath]);
+  const leave = useCallback(
+    (request: LeaveRequest) => {
+      if (request === "close") {
+        dispatch({ type: "closed" });
+        void navigate(splitAddress(mainPath, null));
+      } else if (state.side !== null) {
+        void navigate(splitAddress(state.side, mainPath));
+      }
+    },
+    [dispatch, navigate, mainPath, state.side],
+  );
+  // Closing or swapping removes the frame's page: its own draft guard decides first (WA-10).
+  const askFrameToLeave = useCallback(
+    (request: LeaveRequest) => {
+      if (state.frame?.running === true) {
+        post({ type: "dmw.pane.confirmLeave", request });
+      } else {
+        leave(request);
+      }
+    },
+    [state.frame?.running, post, leave],
+  );
+  const close = useCallback(() => { askFrameToLeave("close"); }, [askFrameToLeave]);
+  const swap = useCallback(() => { askFrameToLeave("swap"); }, [askFrameToLeave]);
+  const { i18n } = useTranslation();
+  const { setTheme } = useTheme();
+  const { selectProject } = useProjects();
   const activate = useCallback((pane: PaneId) => { dispatch({ type: "activated", pane }); }, [dispatch]);
 
   const open = useCallback(
@@ -147,13 +166,24 @@ export function useWorkspaceOwner(): WorkspaceOwner {
         case "dmw.pane.swap":
           swap();
           break;
+        case "dmw.pane.leaveConfirmed":
+          leave(message.request);
+          break;
+        case "dmw.pane.preferences": {
+          // The main window owns these; the frame changed one on its own page.
+          const { projectId, language, theme } = message.preferences;
+          if (projectId !== null) selectProject(projectId);
+          if (language !== i18n.language) void i18n.changeLanguage(language);
+          if (isAppTheme(theme)) setTheme(theme);
+          break;
+        }
       }
     };
     window.addEventListener("message", onMessage);
     return () => {
       window.removeEventListener("message", onMessage);
     };
-  }, [addressSide, mainPath, navigate, dispatch, activate, showInMain, close, swap]);
+  }, [addressSide, mainPath, navigate, dispatch, activate, showInMain, close, swap, leave, selectProject, i18n, setTheme]);
 
   usePaneSettingsSync(post, state);
 

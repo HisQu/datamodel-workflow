@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import { DraftGuardContext } from "../../features/processAuthoring/draft/draftGuardContext";
 import { useProjects } from "../../projects/projectContext";
 import { useTheme } from "../../theme/themeContext";
 import { isAppTheme } from "../../theme/themeTypes";
-import { readMainPaneMessage, type PaneSettings, type SidePaneMessage } from "./frameBridge";
+import { readMainPaneMessage, type PanePreferences, type PaneSettings, type SidePaneMessage } from "./frameBridge";
 import { useLegacyLinks } from "./useLegacyLinks";
 import { withoutNestedSplit } from "./workspaceAddress";
 import type { WorkspaceBinding } from "./workspaceContext";
@@ -23,15 +24,18 @@ function send(message: SidePaneMessage): void {
 /**
  * The second pane's half of the workspace (WA-10). It tells the main window where it is and
  * that it was worked in, sends its pages' workspace commands there, goes where the main
- * window sends it, and follows its project, language and theme. Only inside the frame.
+ * window sends it, and follows its project, language and theme; a change made on one of its
+ * own pages goes to the main window, which owns them. Before the main window closes or
+ * replaces it, its draft guard is asked. Only inside the frame.
  */
 export function useSidePaneBridge(): SidePaneBridge {
   const location = useLocation();
   const navigate = useNavigate();
   const { i18n } = useTranslation();
-  const { setTheme } = useTheme();
-  const { selectProject } = useProjects();
+  const { theme: currentTheme, setTheme } = useTheme();
+  const { selectedProjectId, selectProject } = useProjects();
   const [settings, setSettings] = useState<PaneSettings | null>(null);
+  const { requestClose } = useContext(DraftGuardContext);
   const path = `${location.pathname}${location.search}${location.hash}`;
 
   // An old link inside the second pane keeps its main route; its other half has no third pane to go to.
@@ -48,12 +52,20 @@ export function useSidePaneBridge(): SidePaneBridge {
       if (event.origin !== window.location.origin || event.source !== window.parent || message === null) {
         return;
       }
-      if (message.type === "dmw.pane.navigate") {
-        // Through the router, so this pane's own draft guard asks first.
-        void navigate(withoutNestedSplit(message.path));
-        return;
+      switch (message.type) {
+        case "dmw.pane.navigate":
+          // Through the router, so this pane's own draft guard asks first.
+          void navigate(withoutNestedSplit(message.path));
+          break;
+        case "dmw.pane.confirmLeave": {
+          const { request } = message;
+          requestClose(() => { send({ type: "dmw.pane.leaveConfirmed", request }); });
+          break;
+        }
+        case "dmw.pane.settings":
+          setSettings(message.settings);
+          break;
       }
-      setSettings(message.settings);
     };
     window.addEventListener("pointerdown", activated, true);
     window.addEventListener("focusin", activated, true);
@@ -63,21 +75,34 @@ export function useSidePaneBridge(): SidePaneBridge {
       window.removeEventListener("focusin", activated, true);
       window.removeEventListener("message", onMessage);
     };
-  }, [navigate]);
+  }, [navigate, requestClose]);
 
   // Follow the main window: it holds the controls.
-  const projectId = settings?.projectId ?? null;
-  const language = settings?.language ?? null;
-  const theme = settings?.theme ?? null;
+  const receivedProject = settings?.projectId ?? null;
+  const receivedLanguage = settings?.language ?? null;
+  const receivedTheme = settings?.theme ?? null;
   useEffect(() => {
-    if (projectId !== null) selectProject(projectId);
-  }, [projectId, selectProject]);
+    if (receivedProject !== null) selectProject(receivedProject);
+  }, [receivedProject, selectProject]);
   useEffect(() => {
-    if (language !== null && language !== i18n.language) void i18n.changeLanguage(language);
-  }, [language, i18n]);
+    if (receivedLanguage !== null && receivedLanguage !== i18n.language) void i18n.changeLanguage(receivedLanguage);
+  }, [receivedLanguage, i18n]);
   useEffect(() => {
-    if (theme !== null && isAppTheme(theme)) setTheme(theme);
-  }, [theme, setTheme]);
+    if (receivedTheme !== null && isAppTheme(receivedTheme)) setTheme(receivedTheme);
+  }, [receivedTheme, setTheme]);
+
+  // A change made here, not one received: it moved away from before and from what the main window sent.
+  const language = i18n.language;
+  const previous = useRef<PanePreferences>({ projectId: selectedProjectId, language, theme: currentTheme });
+  useEffect(() => {
+    const now: PanePreferences = { projectId: selectedProjectId, language, theme: currentTheme };
+    const before = previous.current;
+    previous.current = now;
+    const madeHere = (key: keyof PanePreferences) => settings !== null && now[key] !== before[key] && now[key] !== settings[key];
+    if (madeHere("projectId") || madeHere("language") || madeHere("theme")) {
+      send({ type: "dmw.pane.preferences", preferences: now });
+    }
+  }, [selectedProjectId, language, currentTheme, settings]);
 
   const open = useCallback(
     (route: AppPath, options?: OpenOptions) => {
