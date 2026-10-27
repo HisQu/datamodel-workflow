@@ -325,3 +325,32 @@ async def test_a_reviewer_who_may_not_release_makes_no_release(release_world: Re
     after = await setup.threads.runner.load(thread_id)
     assert after.view.step_progress["release"].state is StepProgressState.FAILED
     assert after.view.step_progress["publish"].state is StepProgressState.NOT_DUE
+
+
+async def test_a_review_that_alters_the_request_under_its_digest_is_refused(
+    release_world: ReleaseWorld,
+) -> None:
+    setup = release_world
+    thread_id, chosen = await _until_review(setup, publish=False)
+    loaded = await setup.threads.runner.load(thread_id)
+    request = loaded.view.open_human_step
+    assert request is not None
+    altered = ToolValueOutput(
+        output_kind="value",
+        value_kind=ValueKind.RELEASE_REQUEST,
+        value={**chosen, "publish_to_researchspace": True},
+        digest=jcs_digest(chosen),
+    )
+
+    with pytest.raises(DmwError) as refused:
+        await setup.threads.conversation.record_human_input(
+            thread_id,
+            answers_entry=request.request_entry,
+            comment=None,
+            choice=None,
+            result=altered,
+            client_key="review",
+            actor=setup.world.host,
+        )
+    assert refused.value.code is ErrorCode.OUTPUT_INVALID
+    assert setup.releases.released == []

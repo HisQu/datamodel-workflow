@@ -13,13 +13,11 @@ shapes here are only what a step may hold, never D's rules again.
 
 from __future__ import annotations
 
-from typing import Annotated, Final
+from typing import Annotated
 
 from pydantic import Field, StringConstraints
 
 from dmw.content.process.definition_values import DefinitionModel
-
-MAXIMUM_RELEASE_MEMBERS: Final = 10_000
 
 ModelVersionText = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
 """A merged commit of the project content: the model version the members are checked against."""
@@ -42,7 +40,8 @@ class ReleaseRequestValue(DefinitionModel):
     """What a release is made of; `None` for a part a later step chooses."""
 
     model_version: ModelVersionText
-    members: tuple[ResultKeyText, ...] = Field(min_length=1, max_length=MAXIMUM_RELEASE_MEMBERS)
+    members: tuple[ResultKeyText, ...] = Field(min_length=1)
+    """Module D bounds how many a release holds (`maximum_members_per_version`)."""
     expected_latest_version: Annotated[int, Field(ge=0)]
     """The project's newest release number when the members were chosen; 0 before the first.
     A release made meanwhile refuses this one, so nobody releases over it unseen."""

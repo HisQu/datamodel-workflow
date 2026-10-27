@@ -76,7 +76,13 @@ function HumanStepInputView({ input }: { input: HumanStepInput }) {
   }
   const release = readReleaseRequest(value);
   if (release !== null) {
-    return <div className="mt-1"><ReleaseRequestSummary request={release} /></div>;
+    // The summary first; the whole request (every member, the description and keywords) below it.
+    return (
+      <div className="mt-1 space-y-1">
+        <ReleaseRequestSummary request={release} />
+        <SourceView label={t("threads.humanStep.input", { slot: input.slot })} language="plaintext" value={input.text} />
+      </div>
+    );
   }
   if (value?.output_kind === "change_set") {
     const path = value.collection === "corpus" ? appPaths.importProposal(value.change_set_id) : appPaths.review(value.change_set_id);
@@ -105,7 +111,8 @@ function ReleaseStepAnswer({ entry, payload, part }: { entry: ThreadEntry; paylo
   }
   return (
     <div className="app-surface-muted rounded p-3">
-      <ReleasePartAnswer projectId={overview.projectId} threadId={threadId} answersEntry={entry.number} part={part} earlier={readReleaseRequest(reviewedInputOf(payload)?.value)} />
+      {/* Each request its own form: the next part's request may arrive with this answer. */}
+      <ReleasePartAnswer key={entry.number} projectId={overview.projectId} threadId={threadId} answersEntry={entry.number} part={part} earlier={readReleaseRequest(reviewedInputOf(payload)?.value)} />
     </div>
   );
 }
