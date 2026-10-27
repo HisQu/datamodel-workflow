@@ -1,9 +1,10 @@
-import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
+import { ChevronDownIcon, ChevronRightIcon, PencilSquareIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { classNames } from "../../../ui/styles/classNames";
+import type { ItemAtVersion } from "../../threads/prepare";
 import { STEP_PROGRESS_CHIP } from "../../threads/status/stepProgressChip";
 import { isExpandable, type GraphNode } from "../model/workflowGraph";
 import { useGraphActions } from "./graphActions";
@@ -102,8 +103,10 @@ function producerOf(node: Extract<GraphNode, { kind: "artifact" }>): string | nu
 /**
  * The chevron on a card: an input that holds steps opens in place to show them; any other
  * card opens to show its settings. Either way it says what it opens, for a screen reader.
+ * `stretched` makes the whole closed card open when clicked, so viewing is the card's
+ * standard action (F51); the card's other controls sit above it.
  */
-export function CardChevron({ node, title, open }: { node: GraphNode; title: string; open: boolean }) {
+export function CardChevron({ node, title, open, stretched = false }: { node: GraphNode; title: string; open: boolean; stretched?: boolean }) {
   const { t } = useTranslation();
   const { toggle, toggleCard } = useGraphActions();
   const frame = isExpandable(node);
@@ -115,7 +118,11 @@ export function CardChevron({ node, title, open }: { node: GraphNode; title: str
   return (
     <button
       type="button"
-      className={classNames("app-flow-chevron nodrag nopan relative z-10 shrink-0", expanded ? "app-flow-chevron-open" : "")}
+      className={classNames(
+        "app-flow-chevron nodrag nopan shrink-0",
+        stretched ? "after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:[outline:2px_solid_var(--app-focus-ring)]" : "relative z-10",
+        expanded ? "app-flow-chevron-open" : "",
+      )}
       aria-expanded={expanded}
       aria-label={label}
       title={label}
@@ -129,6 +136,32 @@ export function CardChevron({ node, title, open }: { node: GraphNode; title: str
       }}
     >
       <Icon className="size-3.5" aria-hidden="true" />
+    </button>
+  );
+}
+
+/**
+ * Edit for one card's item (F51): opens the edit Thread on it beside the graph, where the
+ * agent or the manual way makes the change (F36, ADR-0031 D2). Never a modal.
+ */
+export function EditButton({ item, title }: { item: ItemAtVersion; title: string }) {
+  const { t } = useTranslation();
+  const { edit } = useGraphActions();
+  if (edit === null) {
+    return null;
+  }
+  const label = t("workflows.details.editNamed", { name: title });
+  return (
+    <button
+      type="button"
+      className="app-flow-chevron app-flow-edit nodrag nopan relative z-10 shrink-0"
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        edit(item);
+      }}
+    >
+      <PencilSquareIcon className="size-3.5" aria-hidden="true" />
     </button>
   );
 }

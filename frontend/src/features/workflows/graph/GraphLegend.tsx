@@ -3,22 +3,21 @@ import { useTranslation } from "react-i18next";
 import { CARD } from "../model/cardGeometry";
 import type { GraphEdgeKind } from "../model/workflowGraph";
 import { EDGE_KIND_ORDER, EDGE_KINDS } from "./edgeKinds";
-import { OptionalChip } from "./NodeControls";
 import { InputTab, PortMark, PortType } from "./NodePorts";
 import { EdgeLine } from "./PortEdge";
 
 /**
- * What every mark on the graph means (P-14, D14; F40, R-10's eight samples): the three
+ * What every mark on the graph means (P-14, D14; F40, R-10), said once each (F60): the three
  * edges and the dotted line into a step that waits for Run, an input's required and
- * optional outline, the data type in words, and the hollow output no later step uses.
- * Each sample is drawn by the canvas's own components (`EdgeLine`, `PortMark`,
- * `InputTab`, `PortType`), with a port at both ends of every data line, so the legend
- * shows exactly what the canvas does. One rule beneath; each sample's meaning on request.
- * The read view and the editor show the same legend.
+ * optional outlines in one entry, a port's name and data type, and the hollow output no
+ * later step uses. Each sample is drawn by the canvas's own components (`EdgeLine`,
+ * `PortMark`, `InputTab`, `PortType`), with a port at both ends of every data line, so the
+ * legend shows exactly what the canvas does. Each sample's meaning, and the rule for
+ * crossings, on request. The read view and the editor show the same legend.
  */
 
 /** `workflows.legend.samples.<key>` and `workflows.legend.meanings.<key>`. */
-type SampleKey = "passesResult" | "readsSaved" | "then" | "waitsForRun" | "required" | "optional" | "dataType" | "unused";
+type SampleKey = "passesResult" | "readsSaved" | "then" | "waitsForRun" | "inputNeed" | "portLabel" | "unused";
 
 /** The strip a sample is drawn on (`app-flow-legend-sample`), and where its ends sit. */
 const STRIP = { width: 64, height: 22, from: 6, to: 58 } as const;
@@ -27,10 +26,9 @@ export default function GraphLegend() {
   const { t } = useTranslation();
   const samples: readonly { readonly key: SampleKey; readonly sample: ReactNode }[] = [
     ...EDGE_KIND_ORDER.map((kind) => ({ key: EDGE_KINDS[kind].sample, sample: <LineSample kind={kind} waitsForRun={false} /> })),
-    { key: "waitsForRun", sample: <><LineSample kind="then" waitsForRun={true} /><OptionalChip text={t("workflows.node.onRequest")} /></> },
-    { key: "required", sample: <PortMark mark={{ direction: "input", need: "required" }} /> },
-    { key: "optional", sample: <PortMark mark={{ direction: "input", need: "optional" }} /> },
-    { key: "dataType", sample: <PortType text={t("threads.toolTurn.valueKinds.annotations")} /> },
+    { key: "waitsForRun", sample: <LineSample kind="then" waitsForRun={true} /> },
+    { key: "inputNeed", sample: <><PortMark mark={{ direction: "input", need: "required" }} /><PortMark mark={{ direction: "input", need: "optional" }} /></> },
+    { key: "portLabel", sample: <PortType text={t("workflows.legend.portSample")} /> },
     { key: "unused", sample: <PortMark mark={{ direction: "output", used: false, read: false }} /> },
   ];
   return (
@@ -43,7 +41,6 @@ export default function GraphLegend() {
           </li>
         ))}
       </ul>
-      <p className="app-flow-legend-rule">{t("workflows.legend.rule")}</p>
       <details className="app-flow-legend-help">
         <summary className="cursor-pointer">{t("workflows.legend.help")}</summary>
         <dl>
@@ -54,6 +51,7 @@ export default function GraphLegend() {
             </div>
           ))}
         </dl>
+        <p className="app-flow-legend-rule">{t("workflows.legend.rule")}</p>
       </details>
     </div>
   );

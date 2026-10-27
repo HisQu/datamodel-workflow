@@ -18,6 +18,7 @@ from dmw.accounts.domain.preferences import (
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
+    WorkflowGraphLayout,
 )
 from dmw.accounts.domain.users import (
     INITIAL_CREDENTIAL_GENERATION,
@@ -58,11 +59,13 @@ class _PreferencesDocument(StoredDocument):
 
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
     personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.KEEP
+    workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
 
     def domain(self) -> UserPreferences:
         return UserPreferences(
             workflow_graph_density=self.workflow_graph_density,
             personal_memory_policy=self.personal_memory_policy,
+            workflow_graph_layout=self.workflow_graph_layout,
         )
 
 
@@ -355,6 +358,8 @@ class UserRepository:
             fields["preferences.workflow_graph_density"] = change.workflow_graph_density.value
         if change.personal_memory_policy is not None:
             fields["preferences.personal_memory_policy"] = change.personal_memory_policy.value
+        if change.workflow_graph_layout is not None:
+            fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
         if not fields:
             return await self.preferences_of(user_id)
         document = await self._collection.find_one_and_update(

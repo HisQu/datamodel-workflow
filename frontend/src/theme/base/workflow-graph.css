@@ -62,10 +62,35 @@
   border-style: dashed;
 }
 
+/*
+ * Step kinds (F61): tool, agent and person steps each carry a slight tint of their theme's
+ * colour and a strip at the left edge; the text keeps its colour, so contrast holds. The kind
+ * is also in words on the card. Drawn as background, so open and running cards keep it.
+ */
+.app-flow-card.app-flow-step-tool {
+  --app-flow-step: var(--app-step-tool);
+}
+
+.app-flow-card.app-flow-step-agent {
+  --app-flow-step: var(--app-step-agent);
+}
+
+.app-flow-card.app-flow-step-person {
+  --app-flow-step: var(--app-step-person);
+}
+
+.app-flow-card.app-flow-step-tool,
+.app-flow-card.app-flow-step-agent,
+.app-flow-card.app-flow-step-person {
+  background-color: color-mix(in srgb, var(--app-flow-step) var(--app-step-tint), var(--app-surface));
+  background-image: linear-gradient(to right, var(--app-flow-step) 3px, transparent 3px);
+}
+
 /* Optional steps run only when someone starts them: a dotted border, no fill, and a chip. */
 .app-flow-card.app-flow-optional {
   border-style: dotted;
-  background: color-mix(in srgb, var(--app-surface) 40%, transparent);
+  /* The fill only: a step kind's strip stays. */
+  background-color: color-mix(in srgb, var(--app-surface) 40%, transparent);
 }
 
 .app-flow-optional-chip {

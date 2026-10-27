@@ -17,11 +17,13 @@ from dmw.api.routes.accounts.dependencies import AUTHENTICATED_ROUTE_RESPONSES
 from dmw.api.routes.threads.bodies import (
     AcceptForkOfferBody,
     AcceptHostOfferBody,
+    ApproveHostRequestBody,
     AttachBody,
     ChangeSettingsBody,
     ForkOfferRequestBody,
     HostOfferBody,
     HostOfferRequestBody,
+    HostRequestBody,
     IncomingHostOfferBody,
     ThreadBody,
     WorkflowActionBody,
@@ -133,9 +135,27 @@ async def offer_host(thread_id: str, body: HostOfferRequestBody, caller: Caller)
     return HostOfferBody.of(offer, caller.accounts.clock.now())
 
 
+@hosting_router.post(
+    "/threads/{thread_id}/host-requests",
+    summary="Ask the host for their role, to run the Thread on your connector (Take over)",
+    status_code=HTTPStatus.CREATED,
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def request_host(thread_id: str, body: HostRequestBody, caller: Caller) -> HostOfferBody:
+    # The asker's right to host is checked when they ask (Q-42 option (a)).
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.PROPOSE_CHANGE)
+    request = await caller.threads.offers.request_host(
+        thread.thread_id,
+        connector_id=ConnectorId.parse(body.connector_id),
+        settings=body.settings,
+        actor=caller.principal.user_id,
+    )
+    return HostOfferBody.of(request, caller.accounts.clock.now())
+
+
 @hosting_router.get(
     "/threads/{thread_id}/host-offers",
-    summary="Your pending host offers in this Thread, to withdraw one",
+    summary="Your open host offers and requests in this Thread, to withdraw one",
     responses=THREAD_RESPONSES,
 )
 async def list_thread_host_offers(thread_id: str, caller: Caller) -> list[HostOfferBody]:
@@ -149,7 +169,7 @@ async def list_thread_host_offers(thread_id: str, caller: Caller) -> list[HostOf
 
 @hosting_router.get(
     "/host-offers",
-    summary="Host offers made to you that you can still accept, oldest first",
+    summary="Host offers made to you, and requests for your role, still open, oldest first",
     responses=AUTHENTICATED_ROUTE_RESPONSES,
 )
 async def list_incoming_host_offers(caller: Caller) -> list[IncomingHostOfferBody]:
@@ -163,14 +183,12 @@ async def list_incoming_host_offers(caller: Caller) -> list[IncomingHostOfferBod
                 caller.principal, Action.READ_PROJECT, ProjectResource(project_id)
             )
     shown = [offer for offer in open_offers if readable[offer.thread.project_id]]
-    names = await caller.accounts.users.display_names(
-        {UserId(offer.offer.from_user) for offer in shown}
+    found = await caller.accounts.users.display_names(
+        {UserId(user) for offer in shown for user in (offer.offer.from_user, offer.offer.to_user)}
     )
+    names = {str(user): name for user, name in found.items()}
     now = caller.accounts.clock.now()
-    return [
-        IncomingHostOfferBody.of_open(offer, names.get(UserId(offer.offer.from_user), ""), now)
-        for offer in shown
-    ]
+    return [IncomingHostOfferBody.of_open(offer, names, now) for offer in shown]
 
 
 @hosting_router.get(
@@ -214,8 +232,27 @@ async def accept_host_offer(offer_id: str, body: AcceptHostOfferBody, caller: Ca
 
 
 @hosting_router.post(
+    "/host-offers/{offer_id}/approve",
+    summary="Approve a request for your host role: the asker takes it over (host only)",
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def approve_host_request(
+    offer_id: str, body: ApproveHostRequestBody, caller: Caller
+) -> ThreadBody:
+    offer_key = HostOfferId.parse(offer_id)
+    offer = await caller.threads.offers.offer_for(offer_key, caller.principal.user_id)
+    await caller.thread(ThreadId(offer.thread_id), Action.READ_PROJECT)
+    loaded = await caller.threads.offers.approve(
+        offer_key,
+        expected_last_entry=body.expected_last_entry_number,
+        actor=caller.principal.user_id,
+    )
+    return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+
+
+@hosting_router.post(
     "/host-offers/{offer_id}/decline",
-    summary="Decline the host role",
+    summary="Decline the host role offered to you, or a request for your role",
     responses=THREAD_WRITE_RESPONSES,
 )
 async def decline_host_offer(offer_id: str, caller: Caller) -> HostOfferBody:
@@ -227,7 +264,7 @@ async def decline_host_offer(offer_id: str, caller: Caller) -> HostOfferBody:
 
 @hosting_router.post(
     "/host-offers/{offer_id}/withdraw",
-    summary="Withdraw your host offer",
+    summary="Withdraw your host offer or your request for the host role",
     responses=THREAD_WRITE_RESPONSES,
 )
 async def withdraw_host_offer(offer_id: str, caller: Caller) -> HostOfferBody:

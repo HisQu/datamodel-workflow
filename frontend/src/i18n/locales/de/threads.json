@@ -1,9 +1,7 @@
 {
   "actions": {
-    "changeAgent": "Agent und Connector …",
     "close": "Schließen",
     "detach": "Speichern (offline gehen)",
-    "goLive": "Live schalten …",
     "handOff": "Übergeben …",
     "more": "Mehr",
     "reopen": "Wieder öffnen"
@@ -236,30 +234,35 @@
     "withdraw": "Zurückziehen"
   },
   "header": {
+    "askAgain": "Erneut fragen",
+    "asked": "{{host}} wurde um die Übergabe gebeten.",
+    "change": "Ändern",
+    "chooseWhere": "Wählen, wo er läuft …",
+    "decline": "Ablehnen",
+    "forkAndRun": "Forken und selbst ausführen",
     "forkOf": "Fork von",
     "forkOfEntry": "dem ursprünglichen Thread, bei #{{number}}",
     "forks_one": "{{count}} Fork:",
     "forks_other": "{{count}} Forks:",
-    "hosting": {
-      "others": {
-        "detached": "Gehostet von {{host}}",
-        "offline": "Der Connector von {{host}} ist offline",
-        "online": "Auf dem Connector von {{host}}"
-      },
-      "withRoute": "{{hosting}}, mit {{route}}",
-      "yours": {
-        "detached": "Von Ihnen gehostet",
-        "offline": "Ihr Connector ist offline",
-        "online": "Auf Ihrem Connector"
-      }
-    },
+    "handOver": "Übergeben",
     "importedExample": "Gespeicherter Beispiellauf, aufgezeichnet am {{date}} mit {{model}}. Seine Züge liefen bei der Aufzeichnung; hier wurde nichts erneut ausgeführt.",
-    "referenceHint": "Diese Referenz kopieren, um den Thread in seinem jetzigen Stand zu zitieren."
+    "noConnector": "Keiner Ihrer Connectors ist online.",
+    "notHandedOver": "{{host}} hat ihn nicht übergeben.",
+    "notRunning": "Läuft nicht.",
+    "notRunningTheirs": "Läuft nicht: Der PC von {{host}} ist offline.",
+    "referenceHint": "Diese Referenz kopieren, um den Thread in seinem jetzigen Stand zu zitieren.",
+    "requestFrom": "{{name}} möchte diesen Thread übernehmen.",
+    "runOn": "Auf {{place}} ausführen",
+    "runsOn": "Läuft auf: {{place}}",
+    "takeOver": "Übernehmen",
+    "theirPc": "PC von {{host}}",
+    "withdraw": "Zurückziehen",
+    "yourPc": "Ihrem PC"
   },
   "hostOffer": {
-    "accept": "Annehmen",
+    "accept": "Übernehmen",
     "decline": "Ablehnen",
-    "explanation": "Wenn Sie annehmen, läuft der Agent auf Ihrem PC über Ihren Connector, mit Ihrem Abonnement, für alle in diesem Thread.",
+    "explanation": "Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Thread.",
     "title": "{{host}} bietet Ihnen die Host-Rolle an"
   },
   "hosting": {
@@ -388,6 +391,7 @@
     "badge_other": "{{count}} Host-Angebote warten",
     "expires": "Läuft ab {{expires}}",
     "hostOffer": "{{from}} bietet Ihnen die Host-Rolle in „{{title}}“ an",
+    "hostRequest": "{{from}} möchte „{{title}}“ übernehmen",
     "title": "Angebote für Sie"
   },
   "index": {
@@ -562,13 +566,16 @@
       "threadTitle": "Wissensdaten veröffentlichen"
     },
     "run": {
+      "chooseAnother": "Anderen Workflow wählen …",
+      "chosenMissingBody": "Wählen Sie unten einen Workflow oder unter „Versionen“ eine andere Inhaltsversion.",
+      "chosenMissingTitle": "Dieser Inhaltsversion fehlt der gewählte Workflow",
       "contentVersion": "Inhaltsversion",
       "contentVersionHint": "Die Version der Workflows, Prompts und des Datenmodells, mit der der Thread läuft. Standard ist die neueste.",
       "corpus": "Korpus: {{corpus}} in der neuesten Version.",
       "free": "Kein Workflow",
       "freeHint": "Ein freies Gespräch. Schritte können Sie später trotzdem ausführen.",
       "freeTitle": "Neuer Thread",
-      "hostHint": "Sie sind der Host. Der Agent arbeitet, sobald Sie den Thread auf Ihrem Connector live schalten.",
+      "hostHint": "Sie sind der Host: Der Thread läuft auf Ihrem PC, sobald er startet.",
       "loadingVersions": "Inhaltsversionen werden geladen…",
       "loadingWorkflows": "Workflows werden geladen…",
       "newThread": "Neuer Thread",
@@ -641,6 +648,11 @@
       "label": "Gespeichert"
     },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
+  },
+  "takeOver": {
+    "ask": "{{host}} fragen",
+    "explanation": "{{host}} bestätigt mit einem Klick. Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Thread.",
+    "title": "Von {{host}} übernehmen?"
   },
   "toolApproval": {
     "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben (n lehnt ab, Enter entscheidet später). Die Freigabe startet den Schritt nicht neu. Wenn ein Werkzeug mit einem Seed importiert wurde, ist sein Prüfverlauf in diesem Projekt möglicherweise nicht erfasst. Die lokale Freigabe ist weiterhin erforderlich.",

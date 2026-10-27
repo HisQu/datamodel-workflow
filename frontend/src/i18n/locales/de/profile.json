@@ -92,6 +92,7 @@
   "title": "Profil",
   "workflowView": {
     "density": "Wie viel jede Karte zeigt",
+    "layout": "Wie der Graph verläuft",
     "saved": "Mit Ihrem Konto gespeichert, also auf jedem Gerät gleich.",
     "title": "Workflow-Graph"
   }

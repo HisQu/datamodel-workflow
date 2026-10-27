@@ -133,7 +133,6 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
         {hostOfferId === null ? null : <HostOfferPanel offerId={hostOfferId} lastEntryNumber={lastEntryNumber} />}
         <ThreadHeader
           status={threadDisplayStatus(facts)}
-          connectorOnline={live?.state?.connector_online ?? overview.connectorOnline}
           lastEntryNumber={lastEntryNumber}
           actions={<ThreadActions lastEntryNumber={lastEntryNumber} members={members} />}
         />

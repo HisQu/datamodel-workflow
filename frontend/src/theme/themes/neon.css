@@ -51,6 +51,12 @@
 
   --app-topbar-bg: linear-gradient(90deg, #24003f 0%, #0b1544 55%, #003042 100%);
   --app-topbar-bg-hover: linear-gradient(90deg, #34005c 0%, #122265 55%, #00425c 100%);
+
+  /* Step kinds in the Workflow graph (F61): a slight tint and a strip, text unchanged. */
+  --app-step-tool: #00e5ff;
+  --app-step-agent: #c06bff;
+  --app-step-person: #ff9f43;
+  --app-step-tint: 14%;
 }
 
 [data-theme="neon"] .text-gray-900,

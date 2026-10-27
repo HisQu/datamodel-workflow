@@ -36,10 +36,21 @@ class PersonalMemoryPolicy(StrEnum):
     """Their agents may not save personal memories."""
 
 
+class WorkflowGraphLayout(StrEnum):
+    """Which way the Workflow graph runs (frontend decision F59)."""
+
+    HORIZONTAL = "horizontal"
+    """The main line left to right, its inputs in a band above it."""
+    VERTICAL = "vertical"
+    """The main line top to bottom on the left, its inputs to the side: for phones and the
+    split view."""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserPreferences:
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
     personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.KEEP
+    workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -48,3 +59,4 @@ class UserPreferencesChange:
 
     workflow_graph_density: WorkflowGraphDensity | None = None
     personal_memory_policy: PersonalMemoryPolicy | None = None
+    workflow_graph_layout: WorkflowGraphLayout | None = None

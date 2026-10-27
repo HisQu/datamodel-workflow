@@ -239,6 +239,18 @@ agent instructions and a history preamble (T-5). The `turn_requested` entry hold
   sessions and makes the Thread live on the new connector, whose first turn is `fresh`.
   Acceptance is required because the agent will run on the recipient's PC, subscription
   and workspace. Offers can be declined, withdrawn or expire.
+- **Ask for the host role** (F55, "Take over"; Johannes, 27 Oct): a participant asks while
+  the Thread is open, naming the online connector of theirs it would run on and the settings
+  it would run with. The request waits in the host's inbox; the host approves with one
+  click, the same hand-off runs on that connector (it must still be online), and the asker's
+  settings follow as the new host's change, before the runner advances, so no turn runs on
+  the old host's route. The asker sees the confirmation before asking.
+  The host may decline and the asker withdraw. Unanswered, it expires after
+  `host_request_lifetime_minutes`, and the asker is offered a fork instead; on a saved
+  Thread, whose host may be away, the fork is offered at once beside asking (Q-19: picking up
+  "is a fork"). Asking again while a request is open returns that request. A hand-off whose
+  `host_changed` cannot be appended (the log moved on) undoes its decision, so the offer or
+  request can be decided again; any other failure leaves it decided.
 - **Offer a fork:** the host appends `fork_offered`. The recipient forks at that entry in
   one action; their `fork_origin` names the offer.
 - Every turn records its connector and permission profile name (never local paths), so
@@ -416,8 +428,11 @@ reopens the later steps and withdraws a waiting human request after it (the reru
 request entry names it in `supersedes`), and a fork keeps steps as they were
 ([As built: fork continuation and reruns](#as-built-fork-continuation-and-reruns-2026-10-26)).
 
-Host offer: `pending → accepted | declined | withdrawn | expired` (expiry observed, as in
-module A).
+Host offer, both ways (T-9): `pending → accepted | declined | withdrawn | expired` for an
+offer, which its recipient accepts or declines and the host withdraws; `requested → accepted |
+declined | withdrawn | expired` for a request, which the host approves or declines and the
+asker withdraws. `from_user` gives the role, `to_user` takes it. Expiry is observed, as in
+module A.
 
 ## Provided interface
 
@@ -436,7 +451,7 @@ types in its signatures. Errors are `DmwError`; "not found" is `resource_not_fou
 | `threads.workflow_action` | thread, action, step key, expected last entry → entry | `thread_log_conflict`, `illegal_state_transition` | no |
 | `threads.attach` · `detach` · `close` · `reopen` | thread, connector, actor → `ThreadView` | `connector_offline`, `thread_busy`, `illegal_state_transition` | yes |
 | `threads.fork` | thread, entry, title, overrides, actor → `ThreadView` | `invalid_fork_point` | by client key |
-| `hosting.offer_host` · `accept_offer` · `decline_offer` · `withdraw_offer` · `offer_fork` | offer or thread, connector, actor | `thread_busy`, `illegal_state_transition` | no |
+| `hosting.offer_host` · `accept_offer` · `request_host` · `approve_request` · `decline_offer` · `withdraw_offer` · `offer_fork` | offer or thread, connector, actor | `thread_busy`, `illegal_state_transition`, `connector_offline` | no; `request_host` returns the open request |
 | `threads.read_path` · `read_entries` · `list_threads` · `thread_view` | thread, after, limit, filters | not found | yes |
 | `search.search_threads` | projects readable by actor, query, limit → hits | `invalid_value` | yes |
 | `provenance.turn_provenance` | turn → `TurnProvenance` | not found | yes |
@@ -448,10 +463,10 @@ partly open (Q-42); the proposal:
 
 | Route | Needs |
 |---|---|
-| `POST /projects/{p}/threads` · `POST /threads/{t}/fork` · attach, detach, accept offer | `propose_change` (hosting runs an agent that may propose changes) |
+| `POST /projects/{p}/threads` · `POST /threads/{t}/fork` · attach, detach, accept offer, `POST /threads/{t}/host-requests` | `propose_change` (hosting runs an agent that may propose changes) |
 | `GET /projects/{p}/threads` · `GET /threads/{t}` · `…/path?after=` · `GET /search/threads` | `read_project` |
 | `POST /threads/{t}/messages` · `…/human-inputs` · `…/turns` · `…/turns/{u}/cancel` | `comment`, plus T-8's rule (only the host while saved) |
-| `PATCH /threads/{t}/settings` · `…/workflow-actions` · `…/host-offers` · `…/fork-offers` · `…/close` · `…/reopen` | the host (close also project administrators) |
+| `PATCH /threads/{t}/settings` · `…/workflow-actions` · `…/host-offers` · `…/fork-offers` · `…/close` · `…/reopen` · `POST /host-offers/{o}/approve` | the host (close also project administrators) |
 | `GET /threads/live` (WebSocket) | `read_project` per subscribed Thread |
 
 New error codes (kernel registry): `thread_log_conflict` (409), `idempotency_key_conflict`
@@ -508,6 +523,7 @@ in [connector-protocol.md](connector-protocol.md#configuration) and
 | `maximum_turn_input_bytes` | 2097152 (2 MiB) | ≥ 1, below the protocol frame limit |
 | `maximum_entries_per_page`, `maximum_backfill_entries` | 200, 1000 | ≥ 1 |
 | `host_offer_lifetime_hours` | 24 | ≥ 1 |
+| `host_request_lifetime_minutes` | 10 | ≥ 1; then the asker is offered a fork (F55) |
 | `secret_patterns` | API key, DMW token and private-key patterns (RE2) | list |
 | `capability_overrides_file` | empty (none) | an operator's TOML file of `[[overrides]]` in the shape of `capability_overrides` entries (capabilities.md) |
 | `[threads.preparation] estimated_characters_per_token` | 4 | ≥ 1 |
@@ -697,10 +713,13 @@ open, or differs, it is listed here.
   inside that order, so lines never go back; an unchanged line is not sent again. A
   reconnect subscribes again and gets the list again. Project subscriptions count towards
   `maximum_subscriptions_per_connection`. An error names the `project_id`.
-- **Host offers (Q-60).** `GET /host-offers` lists the pending, unexpired offers made to
-  the caller, with the Thread's title, project and the offerer's display name, leaving out
-  projects the caller cannot read. `GET /threads/{t}/host-offers` lists the caller's own
-  pending offers in that Thread, to withdraw one after a reload. No entry is appended for an
+- **Host offers (Q-60).** `GET /host-offers` lists what waits for the caller to decide,
+  unexpired: offers made to them (`pending`) and requests for their role (`requested`, F55),
+  with the Thread's title, project and both display names, leaving out projects the caller
+  cannot read. The web app polls it, so it is the host's notification of a request.
+  `GET /threads/{t}/host-offers` lists the caller's own open offers and requests in that
+  Thread, to withdraw one after a reload. `POST /threads/{t}/host-requests` asks;
+  `POST /host-offers/{o}/approve` approves; decline and withdraw serve both ways. No entry is appended for an
   offer: T-2 has no host-offer kind, so that part of Q-60 waits for Johannes.
 - **Route options (Q-63).** `GET /threads/{t}/route-options?connector_id=` takes each
   route the caller's connector reported (each agent with its default model and each listed

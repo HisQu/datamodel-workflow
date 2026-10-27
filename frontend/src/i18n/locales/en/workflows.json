@@ -181,7 +181,6 @@
   },
   "details": {
     "after": "{{start}}, after step {{step}}",
-    "askNamed": "Ask the agent about {{name}}",
     "budget": "At most {{count, number}} input tokens.",
     "capabilities": {
       "reasoning": "reasoning",
@@ -192,9 +191,7 @@
     "contextWindow": "a {{count, number}}-token context",
     "corpus": "the corpus",
     "earlierResults": "earlier results of this Thread",
-    "edit": "Edit…",
     "editNamed": "Edit {{name}}",
-    "editsProposed": "Edits are proposed as a change set for review.",
     "entry": "The entry being worked on",
     "fromStep": "from step {{step}}, {{part}}",
     "givesAnnotations": {
@@ -344,26 +341,32 @@
     "new": "Make something new",
     "newHint": "A step, skill, artifact or label list opens its form; a Workflow, prompt or tool is written with the agent. Each is proposed in a change set for review."
   },
+  "layout": {
+    "help": {
+      "horizontal": "The main line left to right, its inputs above it",
+      "vertical": "The main line top to bottom on the left, its inputs beside it: for phones and the split view"
+    },
+    "options": {"horizontal": "Horizontal", "vertical": "Vertical"}
+  },
   "legend": {
     "help": "What each mark means",
     "label": "What the marks mean",
     "meanings": {
-      "dataType": "What the port takes or gives, such as Text or Annotations, in words. \"Type not declared\" means the step's definition names none.",
-      "optional": "The step can run without a value for this input.",
+      "inputNeed": "Solid outline: a value must be there before the step runs; a default can provide it. Dotted: the step can run without one.",
       "passesResult": "An earlier step's output fills this input. The line carries a value.",
+      "portLabel": "What the port is for, then what it takes or gives in words, such as Text or Annotations. “Type not declared”: the step's definition names none.",
       "readsSaved": "A saved or prepared input from the band above fills this input. It is still data.",
-      "required": "A value must be there before the step can run. A default can provide it.",
       "then": "This step follows that step. The line passes no value.",
       "unused": "Nothing in this Workflow uses this output. The output is not missing, and the step is not optional.",
       "waitsForRun": "This step starts only when you choose Run. Its data lines keep their own style."
     },
-    "rule": "Circles are ports. Arrows show direction. Crossings do not connect. Run states use labelled badges.",
+    "portSample": "corpus · Text",
+    "rule": "Circles are ports. Arrows show direction. Crossings do not connect.",
     "samples": {
-      "dataType": "Data type",
-      "optional": "Optional input",
+      "inputNeed": "Required, optional input",
       "passesResult": "Passes a result",
+      "portLabel": "Name · data type",
       "readsSaved": "Reads a saved input",
-      "required": "Required input",
       "then": "Then",
       "unused": "Output not used later",
       "waitsForRun": "Waits for Run"

@@ -95,6 +95,7 @@ from dmw.accounts.domain.preferences import (
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
+    WorkflowGraphLayout,
 )
 from dmw.accounts.domain.project_settings import MergeRule, ProjectRuleName, ProjectSettings
 from dmw.accounts.domain.projects import (
@@ -305,6 +306,7 @@ __all__ = [
     "UserPreferences",
     "UserPreferencesChange",
     "WorkflowGraphDensity",
+    "WorkflowGraphLayout",
     "avatar_too_large",
     "build_accounts_module",
     "can",

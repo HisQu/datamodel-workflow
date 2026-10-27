@@ -1,9 +1,7 @@
 {
   "actions": {
-    "changeAgent": "Agent…",
     "close": "Close",
     "detach": "Go offline",
-    "goLive": "Go live…",
     "handOff": "Hand off…",
     "more": "More",
     "reopen": "Reopen"
@@ -222,30 +220,35 @@
     "withdraw": "Withdraw"
   },
   "header": {
+    "askAgain": "Ask again",
+    "asked": "Asked {{host}} to hand it over.",
+    "change": "Change",
+    "chooseWhere": "Choose where it runs…",
+    "decline": "Decline",
+    "forkAndRun": "Fork and run it yourself",
     "forkOf": "Fork of",
     "forkOfEntry": "the original Thread, at #{{number}}",
     "forks_one": "{{count}} fork:",
     "forks_other": "{{count}} forks:",
-    "hosting": {
-      "others": {
-        "detached": "Hosted by {{host}}",
-        "offline": "{{host}}'s connector is offline",
-        "online": "On {{host}}'s connector"
-      },
-      "withRoute": "{{hosting}}, with {{route}}",
-      "yours": {
-        "detached": "Hosted by you",
-        "offline": "Your connector is offline",
-        "online": "On your connector"
-      }
-    },
+    "handOver": "Hand it over",
     "importedExample": "Example run, recorded {{date}} with {{model}}. Nothing here runs again.",
-    "referenceHint": "Copy the reference to this Thread as it is now"
+    "noConnector": "None of your connectors is online.",
+    "notHandedOver": "{{host}} didn't hand it over.",
+    "notRunning": "Not running.",
+    "notRunningTheirs": "Not running: {{host}}'s PC is offline.",
+    "referenceHint": "Copy the reference to this Thread as it is now",
+    "requestFrom": "{{name}} asks to take over this Thread.",
+    "runOn": "Run on {{place}}",
+    "runsOn": "Runs on: {{place}}",
+    "takeOver": "Take over",
+    "theirPc": "{{host}}'s PC",
+    "withdraw": "Withdraw",
+    "yourPc": "your PC"
   },
   "hostOffer": {
-    "accept": "Accept",
+    "accept": "Take over",
     "decline": "Decline",
-    "explanation": "If you accept, the agent runs on your PC through your connector, with your subscription, for everyone in this Thread.",
+    "explanation": "Its agent then runs on your PC and your subscription, for everyone in this Thread.",
     "title": "{{host}} offers you the host role"
   },
   "hosting": {
@@ -374,6 +377,7 @@
     "badge_other": "{{count}} host offers waiting",
     "expires": "Expires {{expires}}",
     "hostOffer": "{{from}} offers you the host role of “{{title}}”",
+    "hostRequest": "{{from}} asks to take over “{{title}}”",
     "title": "Offers for you"
   },
   "index": {
@@ -548,13 +552,16 @@
       "threadTitle": "Release the knowledge data"
     },
     "run": {
+      "chooseAnother": "Choose another Workflow…",
+      "chosenMissingBody": "Choose a Workflow below, or another content version under Versions.",
+      "chosenMissingTitle": "This content version lacks the chosen Workflow",
       "contentVersion": "Content version",
       "contentVersionHint": "The version of the Workflows, prompts and data model the Thread runs on. The newest is the default.",
       "corpus": "Corpus: {{corpus}} at its latest version.",
       "free": "No Workflow",
       "freeHint": "A free conversation. You can still run steps later.",
       "freeTitle": "New Thread",
-      "hostHint": "You are the host. The agent runs once you put the Thread live on your connector.",
+      "hostHint": "You are the host: it runs on your PC as soon as it starts.",
       "loadingVersions": "Loading content versions…",
       "loadingWorkflows": "Loading Workflows…",
       "newThread": "New Thread",
@@ -627,6 +634,11 @@
       "label": "Saved"
     },
     "working": {"explanation": "The agent is working on a turn.", "label": "Working"}
+  },
+  "takeOver": {
+    "ask": "Ask {{host}}",
+    "explanation": "{{host}} approves with one click. Its agent then runs on your PC and your subscription, for everyone in this Thread.",
+    "title": "Take over from {{host}}?"
   },
   "toolApproval": {
     "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve (n declines, Enter decides later). Approving does not restart the step. If a tool was imported with a seed, its review history may not be recorded in this project. Local approval is still required.",

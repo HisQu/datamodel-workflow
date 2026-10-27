@@ -92,6 +92,7 @@
   "title": "Profile",
   "workflowView": {
     "density": "How much each card shows",
+    "layout": "Which way the graph runs",
     "saved": "Saved with your account, so it is the same on every device.",
     "title": "Workflow graph"
   }

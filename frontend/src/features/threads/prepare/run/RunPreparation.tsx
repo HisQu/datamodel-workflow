@@ -1,20 +1,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { listContentVersions, listWorkflows, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { formatCollectionVersionRef } from "../../../../shared/references/contentReferences";
-import { appPaths } from "../../../../shared/routing/appPaths";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import AppButton from "../../../../ui/buttons/AppButton";
-import EmptyState from "../../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
-import StatusMessage from "../../../../ui/feedback/StatusMessage";
-import ChoiceCard from "../../../../ui/forms/ChoiceCard";
-import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import EarlierRuns from "./EarlierRuns";
@@ -27,6 +21,7 @@ import { entryBindings } from "./entrySelection";
 import { runTitle } from "./runTitle";
 import StartPlan from "./StartPlan";
 import { usePreparedStart } from "./usePreparedStart";
+import WorkflowChoice from "./WorkflowChoice";
 
 /** A project before its first change set: no content version, so no Workflows; a free Thread opens the content. */
 const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
@@ -40,6 +35,7 @@ const NO_VALUES: Readonly<Record<string, unknown>> = {};
  * them fit the context is the server's `prepare` (ADR-0032 D7), not a rule of this view. A
  * picked Workflow shows its steps as the server prepares them for this start, with the
  * values the start gives them (Johannes, 27 Oct, point 8).
+ * A Workflow chosen before ("Run this Workflow…") leads as the one being run (F52).
  */
 export default function RunPreparation({ intent, requestKey, onStarted }: PreparationViewProps<RunIntent>) {
   const { t } = useTranslation();
@@ -114,6 +110,8 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
   const title = runTitle(workflow?.name ?? null, entries, t);
   const starting = submission.status === "submitting" || submission.status === "succeeded";
+  // A Workflow picked but not in this content version: Start waits for a choice (F52).
+  const chosenMissing = pickedItem !== null && pickedItem !== FREE_THREAD && workflow === null;
 
   const start = () => {
     submit(async () => {
@@ -142,33 +140,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         )}
       </section>
       {entries[0] === undefined ? null : <EarlierRuns projectId={projectId} subject={entries[0]} />}
-      <FieldGroup legend={t("threads.prepare.run.workflow")} className="space-y-2" disabled={starting}>
-        {workflows.map((candidate) => (
-          <ChoiceCard
-            key={candidate.reference}
-            name={`${requestKey}-workflow`}
-            checked={workflow?.reference === candidate.reference}
-            onChoose={() => { onPick(itemIdOf(candidate.reference)); }}
-            title={`${candidate.name} · ${t("threads.prepare.run.steps", { count: candidate.stepCount })}`}
-            description={candidate.description}
-            aside={<Link to={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</Link>}
-          />
-        ))}
-        <ChoiceCard
-          name={`${requestKey}-workflow`}
-          checked={workflow === null}
-          onChoose={() => { onPick(FREE_THREAD); }}
-          title={t("threads.prepare.run.free")}
-          description={t("threads.prepare.run.freeHint")}
-        />
-        {listing.value === null ? (
-          <StatusMessage tone="info" title={t("threads.prepare.run.noContentTitle")}>
-            <p>{t("threads.prepare.run.noContentBody")}</p>
-          </StatusMessage>
-        ) : workflows.length === 0 ? (
-          <EmptyState size="small">{t("threads.prepare.run.noWorkflows")}</EmptyState>
-        ) : null}
-      </FieldGroup>
+      <WorkflowChoice listing={listing.value === null ? null : { ...listing.value, workflows }} workflow={workflow} cameWithWorkflow={intent.workflow !== null} requestKey={requestKey} disabled={starting} onPick={onPick} />
       {workflow === null ? null : (
         <StartPlan state={prepared} values={values} onValuesChange={(changed) => { setGiven({ forItem: pickedItem, values: changed }); }} disabled={starting} />
       )}
@@ -179,7 +151,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
       </p>
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
       <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={start} disabled={starting}>
+        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing}>
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}
         </AppButton>
       </div>

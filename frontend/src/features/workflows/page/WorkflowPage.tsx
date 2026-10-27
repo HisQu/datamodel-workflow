@@ -29,15 +29,12 @@ function WorkflowVersion({ reference }: { reference: string }) {
   const editing = searchParams.get(PROCESS_MODE_PARAMETER) === EDIT_MODE;
   const projectId = useProjects().selectedProjectId;
   const { state, reload } = useProcess(reference);
-  const setEditing = (next: boolean) => {
+  // Edit mode is reached by its address: the edit Thread's manual way opens it (F51).
+  const closeEditing = () => {
     setSearchParams(
       (current) => {
         const updated = new URLSearchParams(current);
-        if (next) {
-          updated.set(PROCESS_MODE_PARAMETER, EDIT_MODE);
-        } else {
-          updated.delete(PROCESS_MODE_PARAMETER);
-        }
+        updated.delete(PROCESS_MODE_PARAMETER);
         return updated;
       },
       { replace: true },
@@ -71,11 +68,11 @@ function WorkflowVersion({ reference }: { reference: string }) {
               <CopyReference value={reference} />
             </p>
             {projectId === null || editing ? null : (
-              <WorkflowActions projectId={projectId} reference={reference} name={state.value.workflow.name} onEdit={() => { setEditing(true); }} />
+              <WorkflowActions projectId={projectId} reference={reference} name={state.value.workflow.name} />
             )}
           </header>
           {editing && projectId !== null ? (
-            <WorkflowEditMode projectId={projectId} reference={reference} process={state.value} onClose={() => { setEditing(false); }} />
+            <WorkflowEditMode projectId={projectId} reference={reference} process={state.value} onClose={closeEditing} />
           ) : (
             <ProcessView
               process={state.value}

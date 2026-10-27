@@ -215,16 +215,28 @@ AGENT_SESSION_STATE_MACHINE: Final = StateMachine[AgentSessionState, AgentSessio
 
 
 class HostOfferState(StrEnum):
+    """A hand-off of the host role (T-9): `from_user` gives it, `to_user` takes it. Open in
+    one of two ways: the host offered it (`pending`, the taker decides) or the taker asked
+    for it (`requested`, the host decides)."""
+
     PENDING = "pending"
+    REQUESTED = "requested"
+    """Asked for by the would-be host; the host approves or declines (F55)."""
     ACCEPTED = "accepted"
     DECLINED = "declined"
     WITHDRAWN = "withdrawn"
     EXPIRED = "expired"
-    """Never stored: observed when a pending offer reaches its expiry, as in module A."""
+    """Never stored: observed when an open offer or request reaches its expiry, as in module A."""
+
+
+OPEN_HOST_OFFER_STATES: Final = frozenset({HostOfferState.PENDING, HostOfferState.REQUESTED})
 
 
 class HostOfferEvent(StrEnum):
     ACCEPT = "accept"
+    """The taker accepts an offer."""
+    APPROVE = "approve"
+    """The host approves a request."""
     DECLINE = "decline"
     WITHDRAW = "withdraw"
     EXPIRE = "expire"
@@ -237,5 +249,9 @@ HOST_OFFER_STATE_MACHINE: Final = StateMachine[HostOfferState, HostOfferEvent](
         Transition(HostOfferState.PENDING, HostOfferEvent.DECLINE, HostOfferState.DECLINED),
         Transition(HostOfferState.PENDING, HostOfferEvent.WITHDRAW, HostOfferState.WITHDRAWN),
         Transition(HostOfferState.PENDING, HostOfferEvent.EXPIRE, HostOfferState.EXPIRED),
+        Transition(HostOfferState.REQUESTED, HostOfferEvent.APPROVE, HostOfferState.ACCEPTED),
+        Transition(HostOfferState.REQUESTED, HostOfferEvent.DECLINE, HostOfferState.DECLINED),
+        Transition(HostOfferState.REQUESTED, HostOfferEvent.WITHDRAW, HostOfferState.WITHDRAWN),
+        Transition(HostOfferState.REQUESTED, HostOfferEvent.EXPIRE, HostOfferState.EXPIRED),
     ],
 )

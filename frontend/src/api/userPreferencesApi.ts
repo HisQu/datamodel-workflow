@@ -13,6 +13,10 @@ export type WorkflowGraphDensity = ApiSchema<"WorkflowGraphDensity">;
 
 export const WORKFLOW_GRAPH_DENSITIES = enumMembers<WorkflowGraphDensity>({ compact: true, standard: true, detailed: true });
 
+export type WorkflowGraphLayout = ApiSchema<"WorkflowGraphLayout">;
+
+export const WORKFLOW_GRAPH_LAYOUTS = enumMembers<WorkflowGraphLayout>({ horizontal: true, vertical: true });
+
 export type PersonalMemoryPolicy = ApiSchema<"PersonalMemoryPolicy">;
 
 export const PERSONAL_MEMORY_POLICIES = enumMembers<PersonalMemoryPolicy>({ keep: true, confirm: true, off: true });
@@ -20,12 +24,13 @@ export const PERSONAL_MEMORY_POLICIES = enumMembers<PersonalMemoryPolicy>({ keep
 export interface UserPreferences {
   readonly workflowGraphDensity: WorkflowGraphDensity;
   readonly personalMemoryPolicy: PersonalMemoryPolicy;
+  readonly workflowGraphLayout: WorkflowGraphLayout;
 }
 
 export type UserPreferencesChange = Partial<UserPreferences>;
 
 /** What an account without stored settings reads as; the server's defaults. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", personalMemoryPolicy: "keep" };
+export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep" };
 
 const PATH = "/accounts/users/me/preferences";
 
@@ -34,6 +39,7 @@ function decodePreferences(body: unknown): UserPreferences {
   return {
     workflowGraphDensity: readOneOf(preferences, "workflow_graph_density", WORKFLOW_GRAPH_DENSITIES),
     personalMemoryPolicy: readOneOf(preferences, "personal_memory_policy", PERSONAL_MEMORY_POLICIES),
+    workflowGraphLayout: readOneOf(preferences, "workflow_graph_layout", WORKFLOW_GRAPH_LAYOUTS),
   };
 }
 
@@ -45,6 +51,7 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
   const body: ApiSchema<"UserPreferencesChangeBody"> = {
     ...(change.workflowGraphDensity === undefined ? {} : { workflow_graph_density: change.workflowGraphDensity }),
     ...(change.personalMemoryPolicy === undefined ? {} : { personal_memory_policy: change.personalMemoryPolicy }),
+    ...(change.workflowGraphLayout === undefined ? {} : { workflow_graph_layout: change.workflowGraphLayout }),
   };
   return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodePreferences });
 }

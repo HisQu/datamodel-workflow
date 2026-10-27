@@ -2004,7 +2004,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Host offers made to you that you can still accept, oldest first
+         * Host offers made to you, and requests for your role, still open, oldest first
          * @description Offers in projects you can no longer read are left out (Q-60).
          */
         get: operations["list_incoming_host_offers_api_host_offers_get"];
@@ -2033,6 +2033,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/host-offers/{offer_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a request for your host role: the asker takes it over (host only) */
+        post: operations["approve_host_request_api_host_offers__offer_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/host-offers/{offer_id}/decline": {
         parameters: {
             query?: never;
@@ -2042,7 +2059,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Decline the host role */
+        /** Decline the host role offered to you, or a request for your role */
         post: operations["decline_host_offer_api_host_offers__offer_id__decline_post"];
         delete?: never;
         options?: never;
@@ -2059,7 +2076,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Withdraw your host offer */
+        /** Withdraw your host offer or your request for the host role */
         post: operations["withdraw_host_offer_api_host_offers__offer_id__withdraw_post"];
         delete?: never;
         options?: never;
@@ -3819,11 +3836,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your pending host offers in this Thread, to withdraw one */
+        /** Your open host offers and requests in this Thread, to withdraw one */
         get: operations["list_thread_host_offers_api_threads__thread_id__host_offers_get"];
         put?: never;
         /** Offer the host role to a participant (host only) */
         post: operations["offer_host_api_threads__thread_id__host_offers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/host-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the host for their role, to run the Thread on your connector (Take over) */
+        post: operations["request_host_api_threads__thread_id__host_requests_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4662,6 +4696,11 @@ export interface components {
         ApprovalPageReport: {
             /** Url */
             url: string;
+        };
+        /** ApproveHostRequestBody */
+        ApproveHostRequestBody: {
+            /** Expected Last Entry Number */
+            expected_last_entry_number: number;
         };
         /** ArtifactContent */
         ArtifactContent: {
@@ -8253,9 +8292,22 @@ export interface components {
         };
         /**
          * HostOfferState
+         * @description A hand-off of the host role (T-9): `from_user` gives it, `to_user` takes it. Open in
+         *     one of two ways: the host offered it (`pending`, the taker decides) or the taker asked
+         *     for it (`requested`, the host decides).
          * @enum {string}
          */
-        HostOfferState: "pending" | "accepted" | "declined" | "withdrawn" | "expired";
+        HostOfferState: "pending" | "requested" | "accepted" | "declined" | "withdrawn" | "expired";
+        /**
+         * HostRequestBody
+         * @description Ask for the host role (F55): the online connector of yours the Thread would run on, and
+         *     the settings it would run with once approved (left out: as they are).
+         */
+        HostRequestBody: {
+            /** Connector Id */
+            connector_id: string;
+            settings?: components["schemas"]["ThreadSettings"] | null;
+        };
         /** HostedSourceBody */
         HostedSourceBody: {
             /** Archived At */
@@ -8703,7 +8755,8 @@ export interface components {
         };
         /**
          * IncomingHostOfferBody
-         * @description An offer of the host role made to the signed-in user, with what it is about.
+         * @description What waits for the signed-in user to decide, with what it is about: an offer of the
+         *     host role made to them (`pending`), or a request for their role (`requested`, F55).
          */
         IncomingHostOfferBody: {
             /**
@@ -8724,6 +8777,8 @@ export interface components {
             thread_id: string;
             /** Thread Title */
             thread_title: string;
+            /** To Display Name */
+            to_display_name: string;
             /** To User */
             to_user: string;
         };
@@ -15125,6 +15180,7 @@ export interface components {
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
             personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
             workflow_graph_density: components["schemas"]["WorkflowGraphDensity"];
+            workflow_graph_layout: components["schemas"]["WorkflowGraphLayout"];
         };
         /**
          * UserPreferencesChangeBody
@@ -15133,6 +15189,7 @@ export interface components {
         UserPreferencesChangeBody: {
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;
+            workflow_graph_layout?: components["schemas"]["WorkflowGraphLayout"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -15352,6 +15409,12 @@ export interface components {
          * @enum {string}
          */
         WorkflowGraphDensity: "compact" | "standard" | "detailed";
+        /**
+         * WorkflowGraphLayout
+         * @description Which way the Workflow graph runs (frontend decision F59).
+         * @enum {string}
+         */
+        WorkflowGraphLayout: "horizontal" | "vertical";
         /** WorkflowInputDeclaration */
         WorkflowInputDeclaration: {
             /** Accepts */
@@ -25566,6 +25629,102 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AcceptHostOfferBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    approve_host_request_api_host_offers__offer_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveHostRequestBody"];
             };
         };
         responses: {
@@ -36436,6 +36595,102 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["HostOfferRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostOfferBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    request_host_api_threads__thread_id__host_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostRequestBody"];
             };
         };
         responses: {

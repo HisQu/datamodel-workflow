@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cardGeometry, CARD, frameAnchors, THEN_Y, type GraphDensity, type Point } from "./cardGeometry";
 import { absoluteOrigins, edgeRoutes } from "./edgeRoutes";
-import { layoutWorkflowGraph } from "./graphLayout";
-import { ANNOTATE_AND_MODEL, denseWorkflow, fixtureCatalogue, fixtureWorkflow, GUIDELINE_ITEM } from "./processFixtures";
+import { layoutWorkflowGraph, type GraphOrientation } from "./graphLayout";
+import { ANNOTATE_AND_MODEL, denseWorkflow, fixtureCatalogue, fixtureWorkflow, GUIDELINE_ITEM, PREPARE_SUBJECT, WORKFLOWS } from "./processFixtures";
 import { SKIP_CHANNELS } from "./skipChannels";
 import type { WorkflowDefinition } from "../../../api/content/processDefinitions";
 import { isExpandable, workflowGraph, type GraphNode } from "./workflowGraph";
@@ -10,17 +10,17 @@ import { isExpandable, workflowGraph, type GraphNode } from "./workflowGraph";
 const annotateAndModel = fixtureWorkflow(ANNOTATE_AND_MODEL);
 
 /** The graph as the view lays it out, with each edge's route and the anchors it must meet. */
-function drawn(expanded: ReadonlySet<string>, density: GraphDensity = "standard", open: ReadonlySet<string> = new Set()) {
-  const graph = workflowGraph(annotateAndModel, fixtureCatalogue(), expanded);
+function drawn(expanded: ReadonlySet<string>, density: GraphDensity = "standard", open: ReadonlySet<string> = new Set(), orientation: GraphOrientation = "horizontal", catalogue = fixtureCatalogue()) {
+  const graph = workflowGraph(annotateAndModel, catalogue, expanded);
   const isFrame = (node: GraphNode) => isExpandable(node) && node.expanded;
   const geometry = new Map(graph.nodes.filter((node) => !isFrame(node)).map((node) => [node.id, cardGeometry(node, { density, open: open.has(node.id) })]));
-  const boxes = layoutWorkflowGraph(graph, (node) => geometry.get(node.id) ?? { width: 0, height: 0 });
+  const boxes = layoutWorkflowGraph(graph, (node) => geometry.get(node.id) ?? { width: 0, height: 0 }, orientation);
   const anchorsOf = (node: GraphNode) => {
     const card = geometry.get(node.id);
     const box = boxes.get(node.id);
     return card ?? { anchors: box === undefined ? new Map<string, Point>() : frameAnchors(node, box.width, box.height), thenY: THEN_Y };
   };
-  return { graph, boxes, routes: edgeRoutes(graph, boxes, anchorsOf), origins: absoluteOrigins(graph, boxes), anchorsOf };
+  return { graph, boxes, routes: edgeRoutes(graph, boxes, anchorsOf, orientation), origins: absoluteOrigins(graph, boxes), anchorsOf };
 }
 
 /** The first and last point of an SVG path. */
@@ -29,13 +29,66 @@ function ends(path: string): { start: Point; end: Point } {
   return { start: { x: numbers[0] ?? NaN, y: numbers[1] ?? NaN }, end: { x: numbers.at(-2) ?? NaN, y: numbers.at(-1) ?? NaN } };
 }
 
+/** A node and every open frame it is drawn in. */
+function withFrames(nodes: readonly GraphNode[], id: string): string[] {
+  const parentOf = new Map(nodes.map((node) => [node.id, node.parentId]));
+  const chain = [id];
+  for (let parent = parentOf.get(id); parent !== undefined && parent !== null; parent = parentOf.get(parent)) chain.push(parent);
+  return chain;
+}
+
+/** The fixture with a second step in "Prepare the subject", which reads inputs of its own beside its column. */
+function withSecondPreparationStep() {
+  const workflows = WORKFLOWS.map((workflow) =>
+    workflow.reference === PREPARE_SUBJECT
+      ? { ...workflow, steps: [...workflow.steps, { kind: "step" as const, key: "render", role: "main" as const, step: "step-render@1", start: "automatic" as const, inputBindings: {} }] }
+      : workflow,
+  );
+  return fixtureCatalogue({ workflows: new Map(workflows.map((workflow) => [workflow.reference, workflow])) });
+}
+
 describe("edgeRoutes", () => {
+  // F59: in the column, no line between steps or from an input passes through a card on its way.
   it.each([
-    ["collapsed", new Set<string>(), "standard" as const, new Set<string>()],
-    ["with every input open", new Set(["prepare_subject", `artifact:${GUIDELINE_ITEM}`]), "standard" as const, new Set<string>()],
-    ["compact, with a card open", new Set<string>(), "compact" as const, new Set(["propose"])],
-  ])("starts and ends every edge on its ports (%s)", (_name, expanded, density, open) => {
-    const { graph, routes, boxes, origins, anchorsOf } = drawn(expanded, density, open);
+    ["collapsed", new Set<string>(), fixtureCatalogue()],
+    ["with every input open", new Set(["prepare_subject", `artifact:${GUIDELINE_ITEM}`]), fixtureCatalogue()],
+    // An open input with inputs of its own beside its column (Sol's repro, round 3).
+    ["with an open input that has inputs of its own", new Set(["prepare_subject"]), withSecondPreparationStep()],
+  ])("routes the vertical layout's lines beside the cards, never through them (%s)", (_name, expanded, catalogue) => {
+    const { graph, routes, origins, boxes } = drawn(expanded, "standard", new Set(), "vertical", catalogue);
+    const cards = graph.nodes.flatMap((node) => {
+      const at = origins.get(node.id);
+      const box = boxes.get(node.id);
+      return at === undefined || box === undefined ? [] : [{ id: node.id, left: at.x, top: at.y, right: at.x + box.width, bottom: at.y + box.height }];
+    });
+    const main = new Set(graph.nodes.filter((node) => node.band === "main").map((node) => node.id));
+    for (const edge of graph.edges) {
+      const route = routes.get(edge.id);
+      // Only a line between inputs of one cluster may curve; every line into a step runs in the channels.
+      expect(route?.curve === true && main.has(edge.target), `${edge.id} curves into a step`).toBe(false);
+      if (route === undefined || route.curve) continue;
+      // A line may pass through its own ends and the open inputs around them, never through another card.
+      const ownEnds = new Set([edge.source, edge.target].flatMap((id) => withFrames(graph.nodes, id)));
+      route.points.slice(1).forEach((corner, index) => {
+        const before = route.points[index] ?? corner;
+        for (const card of cards.filter((candidate) => !ownEnds.has(candidate.id))) {
+          // Strictly inside, so a line along a card's edge does not count.
+          const crosses =
+            Math.max(before.x, corner.x) > card.left + 1 && Math.min(before.x, corner.x) < card.right - 1 && Math.max(before.y, corner.y) > card.top + 1 && Math.min(before.y, corner.y) < card.bottom - 1;
+          expect(crosses, `${edge.id} crosses ${card.id}`).toBe(false);
+        }
+      });
+    }
+  });
+
+  it.each([
+    ["collapsed", new Set<string>(), "standard" as const, new Set<string>(), "horizontal" as const],
+    ["with every input open", new Set(["prepare_subject", `artifact:${GUIDELINE_ITEM}`]), "standard" as const, new Set<string>(), "horizontal" as const],
+    ["compact, with a card open", new Set<string>(), "compact" as const, new Set(["propose"]), "horizontal" as const],
+    ["vertical, collapsed", new Set<string>(), "standard" as const, new Set<string>(), "vertical" as const],
+    ["vertical, with every input open", new Set(["prepare_subject", `artifact:${GUIDELINE_ITEM}`]), "standard" as const, new Set<string>(), "vertical" as const],
+  ])("starts and ends every edge on its ports (%s)", (_name, expanded, density, open, orientation) => {
+    const { graph, routes, boxes, origins, anchorsOf } = drawn(expanded, density, open, orientation);
     expect(routes.size).toBe(graph.edges.length);
     for (const edge of graph.edges) {
       const route = routes.get(edge.id);

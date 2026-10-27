@@ -954,6 +954,15 @@
         "title": "ApprovalPageReport",
         "type": "object"
       },
+      "ApproveHostRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"}
+        },
+        "required": ["expected_last_entry_number"],
+        "title": "ApproveHostRequestBody",
+        "type": "object"
+      },
       "ArtifactContent": {
         "additionalProperties": false,
         "properties": {
@@ -6848,9 +6857,26 @@
         "type": "object"
       },
       "HostOfferState": {
-        "enum": ["pending", "accepted", "declined", "withdrawn", "expired"],
+        "description": "A hand-off of the host role (T-9): `from_user` gives it, `to_user` takes it. Open in\none of two ways: the host offered it (`pending`, the taker decides) or the taker asked\nfor it (`requested`, the host decides).",
+        "enum": ["pending", "requested", "accepted", "declined", "withdrawn", "expired"],
         "title": "HostOfferState",
         "type": "string"
+      },
+      "HostRequestBody": {
+        "additionalProperties": false,
+        "description": "Ask for the host role (F55): the online connector of yours the Thread would run on, and\nthe settings it would run with once approved (left out: as they are).",
+        "properties": {
+          "connector_id": {"title": "Connector Id", "type": "string"},
+          "settings": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ThreadSettings"},
+              {"type": "null"}
+            ]
+          }
+        },
+        "required": ["connector_id"],
+        "title": "HostRequestBody",
+        "type": "object"
       },
       "HostedSourceBody": {
         "additionalProperties": false,
@@ -7620,7 +7646,7 @@
       },
       "IncomingHostOfferBody": {
         "additionalProperties": false,
-        "description": "An offer of the host role made to the signed-in user, with what it is about.",
+        "description": "What waits for the signed-in user to decide, with what it is about: an offer of the\nhost role made to them (`pending`), or a request for their role (`requested`, F55).",
         "properties": {
           "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"},
           "from_display_name": {"title": "From Display Name", "type": "string"},
@@ -7630,6 +7656,7 @@
           "state": {"$ref": "#/components/schemas/HostOfferState"},
           "thread_id": {"title": "Thread Id", "type": "string"},
           "thread_title": {"title": "Thread Title", "type": "string"},
+          "to_display_name": {"title": "To Display Name", "type": "string"},
           "to_user": {"title": "To User", "type": "string"}
         },
         "required": [
@@ -7641,7 +7668,8 @@
           "expires_at",
           "project_id",
           "thread_title",
-          "from_display_name"
+          "from_display_name",
+          "to_display_name"
         ],
         "title": "IncomingHostOfferBody",
         "type": "object"
@@ -18256,9 +18284,10 @@
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
             "description": "What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved."
           },
-          "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"}
+          "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"},
+          "workflow_graph_layout": {"$ref": "#/components/schemas/WorkflowGraphLayout"}
         },
-        "required": ["workflow_graph_density", "personal_memory_policy"],
+        "required": ["workflow_graph_density", "personal_memory_policy", "workflow_graph_layout"],
         "title": "UserPreferencesBody",
         "type": "object"
       },
@@ -18275,6 +18304,12 @@
           "workflow_graph_density": {
             "anyOf": [
               {"$ref": "#/components/schemas/WorkflowGraphDensity"},
+              {"type": "null"}
+            ]
+          },
+          "workflow_graph_layout": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WorkflowGraphLayout"},
               {"type": "null"}
             ]
           }
@@ -18728,6 +18763,12 @@
         "description": "How much a collapsed card of the Workflow graph shows (processes.md P-14).",
         "enum": ["compact", "standard", "detailed"],
         "title": "WorkflowGraphDensity",
+        "type": "string"
+      },
+      "WorkflowGraphLayout": {
+        "description": "Which way the Workflow graph runs (frontend decision F59).",
+        "enum": ["horizontal", "vertical"],
+        "title": "WorkflowGraphLayout",
         "type": "string"
       },
       "WorkflowInputDeclaration": {
@@ -28975,7 +29016,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Host offers made to you that you can still accept, oldest first",
+        "summary": "Host offers made to you, and requests for your role, still open, oldest first",
         "tags": ["threads"]
       }
     },
@@ -29075,6 +29116,102 @@
         "tags": ["threads"]
       }
     },
+    "/api/host-offers/{offer_id}/approve": {
+      "post": {
+        "operationId": "approve_host_request_api_host_offers__offer_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {"title": "Offer Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ApproveHostRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ThreadBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Approve a request for your host role: the asker takes it over (host only)",
+        "tags": ["threads"]
+      }
+    },
     "/api/host-offers/{offer_id}/decline": {
       "post": {
         "operationId": "decline_host_offer_api_host_offers__offer_id__decline_post",
@@ -29159,7 +29296,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Decline the host role",
+        "summary": "Decline the host role offered to you, or a request for your role",
         "tags": ["threads"]
       }
     },
@@ -29247,7 +29384,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Withdraw your host offer",
+        "summary": "Withdraw your host offer or your request for the host role",
         "tags": ["threads"]
       }
     },
@@ -40343,7 +40480,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Your pending host offers in this Thread, to withdraw one",
+        "summary": "Your open host offers and requests in this Thread, to withdraw one",
         "tags": ["threads"]
       },
       "post": {
@@ -40438,6 +40575,102 @@
           }
         },
         "summary": "Offer the host role to a participant (host only)",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/host-requests": {
+      "post": {
+        "operationId": "request_host_api_threads__thread_id__host_requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/HostRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HostOfferBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask the host for their role, to run the Thread on your connector (Take over)",
         "tags": ["threads"]
       }
     },
