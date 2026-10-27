@@ -892,6 +892,40 @@ window.
   (`.local/ux-review/split-brain/report.md`, running).
 [His words](sources/johannes-intent-2026-10-27-frontend.md#starting-from-a-document-the-thread-view-the-library-the-workflow-graph-f29-onward)
 
+**Audit back (27 Oct).** The Sol audit (`.local/ux-review/split-brain/report.md`) found 22 places,
+SB-01 to SB-22, each with file:line, owner, fix and size:
+- **Private splits and second navigation:** the document's own split (SB-01); the Thread's own
+  document and ontology split and its buttons (SB-02); the `?beside=` link protocol beside the
+  shell's split and swap (SB-03); the ontology addressed two ways (SB-04); the framed right pane
+  mounting a second shell and section bar (SB-05); the Reviews page dropping and restoring the
+  shell's state (SB-07).
+- **Work that starts in a modal instead of the Thread view:** "Start a Thread" and "Run this
+  Workflow" (SB-08); the segment's own start button (SB-09); "Ask the agent" from items, Workflow
+  pages and graph cards (SB-10); "New … with the agent" in the Library (SB-11); "Write with the
+  agent" on top of edit forms (SB-12); two components that create Threads, with separate
+  first-message handling (SB-13); two answers to "which Workflow fits these inputs" (SB-14); the
+  import dialog that never opens its update Thread (SB-15); Open, Edit and Ask as three surfaces
+  for one item (SB-16); direct edits with their own change-set flow and a separate Reviews page
+  (SB-17); "Keep as memory" as a modal plus the Memories section (SB-18); "Run on many
+  documents" (SB-21); the fork dialog (SB-22).
+- **Duplicate presentation:** the Library shown in the sidebar and on the page at once (SB-19);
+  the step strip and the graph shown together in a Thread (SB-20).
+
+**Root cause.** The shell has a split view but no way for a feature to say "open this route
+beside"; the only `open()` takes no route (`shell/splitView/useSplitView.ts:22`). The older specs
+asked for the duplication: `docs/components/web-app.md:29` keeps the Thread's private beside
+split, WA-2 (`:47`, `:54`) requires a framed app with its own section bar, `threads.md:725` asks
+for a separate segment start action, and WA-9 (`:242`, `:261`) requires an import dialog that ends
+in its own summary. Nothing in the lint rules says who may render another route or start work.
+
+**Proposed contract (for the orchestrator).** One workspace owner places every page; features
+ask it (`workspace.open(route)`, `split.open(route)`, `split.close()`, `split.swap()`), and
+`threads.prepare(intent)` opens the Thread view in preparation mode for run, edit, import, batch
+and fork. A check rejects `beside` state and work-starting modals outside the owner, starting from
+a shrinking baseline. Order: the boundary first, then the two private splits and old links, then
+starting work, then import, direct edits, reviews and memories; the specs WA-1, WA-2, WA-9, the
+segment action and the authoring entry points are rewritten around the one owner.
+
 **Passed on.** No.
 
 ## F35 · v1's random, previous and next buttons
