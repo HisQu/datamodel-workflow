@@ -747,7 +747,11 @@ log and the other participants' lists don't change.
   refuses a pending user-input request). A Thread with an open turn (queued, sent, running or
   being cancelled) or a person step waiting for an answer can't be snoozed: `thread_busy`, with
   `details.reason` `working` or `input` (`require_snoozable`). The web app offers no Snooze
-  then. Settling stays open at any time, as in T3 Code, and ends a snooze.
+  then. Settling stays open at any time, as in T3 Code, and ends a snooze. A tool step
+  waiting for the PC owner's approval holds no turn: the connector rejects a tool version not
+  yet approved there (`tool_consent_required`, not retriable), the turn ends failed and the
+  step waits for a retry, so such a Thread can be snoozed (T3 Code would refuse a pending
+  approval; DMW has none pending in the Thread).
 - **Early wake.** On each appended entry that asks a person for input (a person step
   requested), module C wakes every person's snooze of that Thread that began before it
   (`wakes_snoozes`). A conditional update per snooze, so a settle or wake written meanwhile

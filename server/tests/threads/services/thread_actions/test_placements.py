@@ -13,6 +13,7 @@ import pytest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, ThreadId, TurnId, UserId
 from dmw.kernel.state_machine import IllegalStateTransitionError
+from dmw.threads.domain.lifecycles import TURN_STATE_MACHINE, TurnEvent, TurnState
 from dmw.threads.domain.placements import (
     PlacementEvent,
     PlacementState,
@@ -207,3 +208,15 @@ async def test_the_service_refuses_to_snooze_a_working_thread_before_writing() -
         UserId.generate(), working, PlacementEvent.SETTLE, snoozed_until=None
     )
     assert settled.state is PlacementState.SETTLED, "settling a working Thread stays, as in T3"
+
+
+def test_a_step_waiting_for_the_pc_owners_tool_approval_holds_no_turn_so_it_can_be_snoozed() -> (
+    None
+):
+    """T3 Code refuses a snooze while an approval is pending. In DMW the host's connector
+    rejects a tool version not yet approved on that PC (`tool_consent_required`, not
+    retriable), so the turn ends failed and the Thread waits for a retry with no open turn:
+    a snooze is not refused as working (orchestrator's question 4, 27 Oct)."""
+    rejected = TURN_STATE_MACHINE.apply(TurnState.DISPATCHED, TurnEvent.REJECTED_FINAL)
+    assert (rejected, rejected.is_final) == (TurnState.FAILED, True)
+    require_snoozable(ThreadActivity(working=False, asks_for_input=False))
