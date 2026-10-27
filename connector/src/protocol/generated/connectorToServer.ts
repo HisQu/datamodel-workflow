@@ -562,7 +562,9 @@ export type ValueKind =
   | "derived"
   | "workspace_file"
   | "corpus_import"
-  | "source_version";
+  | "source_version"
+  | "release_request"
+  | "release";
 /**
  * Echoes the request's, so the server checks the memo key it recorded.
  */

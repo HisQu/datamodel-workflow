@@ -1,0 +1,15 @@
+{
+  "description": "A person chooses whether the release also goes to the installation's ResearchSpace.",
+  "format": "dmw-step/2",
+  "inputs": {
+    "release": {
+      "accepts": ["release_request"],
+      "required": true
+    }
+  },
+  "instructions": "Choose whether the release also goes to the installation's **ResearchSpace**, where the project has its own graphs and pages. Every release stays downloadable in DMW either way.",
+  "item_id": "01a17c97-5fc0-75e7-8343-9a4ad1aa22a0",
+  "kind": "human",
+  "name": "Choose where to publish",
+  "response": {"input": "release", "kind": "release_part", "part": "where"}
+}

@@ -1,0 +1,26 @@
+{
+  "description": "Publish the release to the installation's ResearchSpace if the request asked for it.",
+  "format": "dmw-step/2",
+  "input_slots": {
+    "release": {
+      "accepts": ["release"],
+      "required": true
+    },
+    "request": {
+      "accepts": ["release_request"],
+      "required": true
+    }
+  },
+  "inputs": {
+    "release": {"input": "release", "source": "input"},
+    "request": {"input": "request", "source": "input"}
+  },
+  "item_id": "01a17c97-5fc0-75e7-8343-9a4db727159b",
+  "kind": "tool",
+  "limits": null,
+  "name": "Publish to ResearchSpace",
+  "parameters": {},
+  "propose": null,
+  "requirements": [],
+  "tool": "builtin:export_release@1"
+}

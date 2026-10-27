@@ -55,6 +55,8 @@ _GERMAN_STATUSES: Final = {
     "sent_back": "zurückgegeben",
     "merged": "zusammengeführt",
     "scrapped": "verworfen",
+    "published": "veröffentlicht",
+    "skipped": "übersprungen",
 }
 
 

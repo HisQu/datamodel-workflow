@@ -304,13 +304,35 @@ class ProposeChangeResponse(DefinitionModel):
     kind: Literal["propose_change"]
 
 
+class ReleasePart(StrEnum):
+    """The parts of a release, one person step each, as the release dialog's pages were."""
+
+    WHAT = "what"
+    """The model version and the accepted results."""
+    METADATA = "metadata"
+    WHERE = "where"
+    """Whether the release goes to the installation's ResearchSpace."""
+
+
+class ReleasePartResponse(DefinitionModel):
+    """The participant fills one part of a release (ADR-0026 slice 3b, Johannes 27 Oct): the
+    step's view is that part's form, and the answer's `result` is the whole
+    `release_request` with this part filled. Every part after the first reads the request so
+    far from the input `input` and keeps what it holds."""
+
+    kind: Literal["release_part"]
+    part: ReleasePart
+    input: KeyName | None = None
+
+
 type HumanResponse = Annotated[
     TextResponse
     | ChoiceResponse
     | ReviewOutputResponse
     | WorkspaceFileResponse
     | ReviewChangeSetResponse
-    | ProposeChangeResponse,
+    | ProposeChangeResponse
+    | ReleasePartResponse,
     Field(discriminator="kind"),
 ]
 
@@ -335,6 +357,8 @@ class HumanStepDefinition(DefinitionModel):
     @model_validator(mode="after")
     def _reviewed_input_is_declared(self) -> Self:
         response = self.response
+        if isinstance(response, ReleasePartResponse):
+            return self._release_input_is_declared(response)
         if not isinstance(response, ReviewOutputResponse | ReviewChangeSetResponse):
             return self
         slot = self.inputs.get(response.input)
@@ -346,6 +370,21 @@ class HumanStepDefinition(DefinitionModel):
         ):
             message = (
                 f"review_change_set reads input '{response.input}', which must accept change_set"
+            )
+            raise ValueError(message)
+        return self
+
+    def _release_input_is_declared(self, response: ReleasePartResponse) -> Self:
+        if response.part is ReleasePart.WHAT:
+            if response.input is not None:
+                message = "release_part 'what' starts the release, so it reads no input"
+                raise ValueError(message)
+            return self
+        slot = self.inputs.get(response.input) if response.input is not None else None
+        if slot is None or tuple(slot.accepts) != (ValueKind.RELEASE_REQUEST,):
+            message = (
+                f"release_part '{response.part.value}' reads the release so far from an input "
+                "that accepts release_request"
             )
             raise ValueError(message)
         return self
@@ -367,6 +406,8 @@ class HumanStepDefinition(DefinitionModel):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.WORKSPACE_FILE})
         elif isinstance(self.response, ProposeChangeResponse):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.CHANGE_SET})
+        elif isinstance(self.response, ReleasePartResponse):
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.RELEASE_REQUEST})
         return MappingProxyType(parts)
 
 

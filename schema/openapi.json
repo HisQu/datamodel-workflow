@@ -6865,6 +6865,7 @@
           "mapping": {
             "choice": "#/components/schemas/ChoiceResponse",
             "propose_change": "#/components/schemas/ProposeChangeResponse",
+            "release_part": "#/components/schemas/ReleasePartResponse",
             "review_change_set": "#/components/schemas/ReviewChangeSetResponse",
             "review_output": "#/components/schemas/ReviewOutputResponse",
             "text": "#/components/schemas/TextResponse",
@@ -6878,7 +6879,8 @@
           {"$ref": "#/components/schemas/ReviewOutputResponse"},
           {"$ref": "#/components/schemas/WorkspaceFileResponse"},
           {"$ref": "#/components/schemas/ReviewChangeSetResponse"},
-          {"$ref": "#/components/schemas/ProposeChangeResponse"}
+          {"$ref": "#/components/schemas/ProposeChangeResponse"},
+          {"$ref": "#/components/schemas/ReleasePartResponse"}
         ]
       },
       "HumanStepDefinition": {
@@ -11995,6 +11997,30 @@
         },
         "required": ["items"],
         "title": "ReleaseListBody",
+        "type": "object"
+      },
+      "ReleasePart": {
+        "description": "The parts of a release, one person step each, as the release dialog's pages were.",
+        "enum": ["what", "metadata", "where"],
+        "title": "ReleasePart",
+        "type": "string"
+      },
+      "ReleasePartResponse": {
+        "additionalProperties": false,
+        "description": "The participant fills one part of a release (ADR-0026 slice 3b, Johannes 27 Oct): the\nstep's view is that part's form, and the answer's `result` is the whole\n`release_request` with this part filled. Every part after the first reads the request so\nfar from the input `input` and keeps what it holds.",
+        "properties": {
+          "input": {
+            "anyOf": [
+              {"pattern": "^[a-z][a-z0-9_]{0,62}$", "type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Input"
+          },
+          "kind": {"const": "release_part", "title": "Kind", "type": "string"},
+          "part": {"$ref": "#/components/schemas/ReleasePart"}
+        },
+        "required": ["kind", "part"],
+        "title": "ReleasePartResponse",
         "type": "object"
       },
       "ReleaseRequestBody": {
@@ -17606,7 +17632,9 @@
           "derived",
           "workspace_file",
           "corpus_import",
-          "source_version"
+          "source_version",
+          "release_request",
+          "release"
         ],
         "title": "ValueKind",
         "type": "string"

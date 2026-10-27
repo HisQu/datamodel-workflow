@@ -38,6 +38,10 @@ from dmw.threads.services.thread_actions.human_responses import (
     check_response,
     workspace_file_result,
 )
+from dmw.threads.services.thread_actions.release_parts import (
+    RELEASE_PART_RESPONSE,
+    release_part_result,
+)
 from dmw.threads.services.thread_log.guards import (
     require_no_open_human_step,
     require_no_open_turn,
@@ -321,7 +325,8 @@ class Conversation:
                 "This entry is no human step waiting for an answer.",
                 details={"entry_number": answers_entry},
             )
-        if request.payload.response.get("kind") == WORKSPACE_FILE_RESPONSE:
+        response_kind = request.payload.response.get("kind")
+        if response_kind == WORKSPACE_FILE_RESPONSE:
             result = workspace_file_result(request.payload, workspace_file, result)
         elif workspace_file is not None:
             raise DmwError(
@@ -329,8 +334,10 @@ class Conversation:
                 "Only a step that asks for a workspace file takes one.",
                 details={"field": "workspace_file"},
             )
+        if response_kind == RELEASE_PART_RESPONSE:
+            result = release_part_result(request.payload, result)
         check_response(request.payload, comment=comment, choice=choice, result=result)
-        if request.payload.response.get("kind") == PROPOSE_CHANGE_RESPONSE:
+        if response_kind == PROPOSE_CHANGE_RESPONSE:
             thread = loaded.thread
             result = await proposed_change_set(
                 context.content, thread.thread_id, thread.project_id, actor, result

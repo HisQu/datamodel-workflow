@@ -40,6 +40,7 @@ from pydantic import (
 
 from dmw.content.domain.segmentation import SegmentationConfiguration
 from dmw.content.process.definition_values import DefinitionModel, VersionRefText
+from dmw.content.process.release_values import ReleaseRequestValue, ReleaseValue
 from dmw.content.project.item_kinds import ProjectItemKind
 
 if TYPE_CHECKING:
@@ -82,6 +83,11 @@ class ValueKind(StrEnum):
     """One commit of a hosted source, `<collection id>@<commit>`, with the paths a tool
     reads. The connector materialises exactly that commit's selected files and checks the
     commit ID before the run (ADR-0022)."""
+    RELEASE_REQUEST = "release_request"
+    """What a release is made of, filled step by step (`release_values.py`, ADR-0026 slice
+    3b): the model version and the accepted results, then the metadata, then where it goes."""
+    RELEASE = "release"
+    """A dataset version a release step made: `{dataset_id, version, title}`."""
 
 
 class SubjectDataKind(StrEnum):
@@ -154,6 +160,8 @@ OUTPUT_DESTINATIONS: Final[Mapping[ValueKind, OutputDestination]] = MappingProxy
         ValueKind.WORKSPACE_FILE: OutputDestination.THREAD_LOG,
         ValueKind.CORPUS_IMPORT: OutputDestination.CORPUS_CHANGE_SET,
         ValueKind.SOURCE_VERSION: OutputDestination.THREAD_LOG,
+        ValueKind.RELEASE_REQUEST: OutputDestination.THREAD_LOG,
+        ValueKind.RELEASE: OutputDestination.THREAD_LOG,
     }
 )
 """For tool step outputs. An `item` output a step `propose`s goes to a change set instead
@@ -308,6 +316,8 @@ _VALUE_ADAPTERS: Final[Mapping[ValueKind, TypeAdapter[object]]] = MappingProxyTy
         ValueKind.DERIVED: TypeAdapter(DerivedDataReference),
         ValueKind.WORKSPACE_FILE: TypeAdapter(WorkspaceFileValue),
         ValueKind.CORPUS_IMPORT: TypeAdapter(CorpusImportValue),
+        ValueKind.RELEASE_REQUEST: TypeAdapter(ReleaseRequestValue),
+        ValueKind.RELEASE: TypeAdapter(ReleaseValue),
     }
 )
 """`change_set` values are made by DMW itself (`propose_change_set`, a step's `propose`);

@@ -50,6 +50,8 @@ export const VALUE_KINDS = enumMembers<ValueKind>({
   workspace_file: true,
   corpus_import: true,
   source_version: true,
+  release_request: true,
+  release: true,
 });
 
 const SUBJECT_RENDERINGS = enumMembers<ApiSchema<"SubjectRendering">>({ plain: true, numbered_segments: true });

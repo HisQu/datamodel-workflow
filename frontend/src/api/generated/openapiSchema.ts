@@ -8059,7 +8059,7 @@ export interface components {
             /** @description For `review_change_set`: the curator's decision; absent for every other response. */
             review?: components["schemas"]["ChangeSetReviewAnswer"] | null;
         };
-        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["ProposeChangeResponse"];
+        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["ProposeChangeResponse"] | components["schemas"]["ReleasePartResponse"];
         /** HumanStepDefinition */
         HumanStepDefinition: {
             /** Declared Inputs */
@@ -11274,6 +11274,29 @@ export interface components {
              * @description Newest first.
              */
             items: components["schemas"]["ReleaseBody"][];
+        };
+        /**
+         * ReleasePart
+         * @description The parts of a release, one person step each, as the release dialog's pages were.
+         * @enum {string}
+         */
+        ReleasePart: "what" | "metadata" | "where";
+        /**
+         * ReleasePartResponse
+         * @description The participant fills one part of a release (ADR-0026 slice 3b, Johannes 27 Oct): the
+         *     step's view is that part's form, and the answer's `result` is the whole
+         *     `release_request` with this part filled. Every part after the first reads the request so
+         *     far from the input `input` and keeps what it holds.
+         */
+        ReleasePartResponse: {
+            /** Input */
+            input?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "release_part";
+            part: components["schemas"]["ReleasePart"];
         };
         /** ReleaseRequestBody */
         ReleaseRequestBody: {
@@ -14514,7 +14537,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version";
+        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release";
         /**
          * ValueSource
          * @enum {string}

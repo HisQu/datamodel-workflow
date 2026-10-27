@@ -1,0 +1,67 @@
+{
+  "derived_from": null,
+  "description": "Choose what to release, describe it and where it goes, review it, then DMW checks and releases it and publishes it to ResearchSpace if asked.",
+  "exports": {
+    "publication": {"from_step": "publish", "part": "publication"},
+    "release": {"from_step": "release", "part": "release"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a17c97-5fc0-75e7-8343-9a4e5785ee6b",
+  "name": "Release the knowledge data",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "what",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17c97-5fc0-75e7-8343-9a481e1673f9@9179ed9d1777c8ce24dc7f6772b26a1a650fa443"
+    },
+    {
+      "input_bindings": {
+        "release": {"from_step": "what", "part": "result"}
+      },
+      "key": "metadata",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17c97-5fc0-75e7-8343-9a4935116ed8@95ea7b9f9feca5ff2e2bb7d9066c57304e061293"
+    },
+    {
+      "input_bindings": {
+        "release": {"from_step": "metadata", "part": "result"}
+      },
+      "key": "where",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17c97-5fc0-75e7-8343-9a4ad1aa22a0@5be7cc3a6217f5a5874c96db7493c3edabc2f39b"
+    },
+    {
+      "input_bindings": {
+        "release": {"from_step": "where", "part": "result"}
+      },
+      "key": "review",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17c97-5fc0-75e7-8343-9a4b71906c56@12165779095ef137041ec97f831d892bb41e7a38"
+    },
+    {
+      "input_bindings": {
+        "request": {"from_step": "review", "part": "result"}
+      },
+      "key": "release",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17c97-5fc0-75e7-8343-9a4c04747a9f@9cf0021b94df83b2d70007d8864fac99a8c5fa8a"
+    },
+    {
+      "input_bindings": {
+        "release": {"from_step": "release", "part": "release"},
+        "request": {"from_step": "review", "part": "result"}
+      },
+      "key": "publish",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a17c97-5fc0-75e7-8343-9a4db727159b@5251e950167fdcb5cfd2ccc52f73c372adf30371"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}

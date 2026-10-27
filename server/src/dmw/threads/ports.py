@@ -21,6 +21,13 @@ class MemoryCleanupPermission(Protocol):
     async def may_run_cleanup(self, project_id: ProjectId, actor: UserId) -> bool: ...
 
 
+class ReleasePermission(Protocol):
+    """Module A's `make_release` for the person who confirmed a release, asked afresh when
+    the release and its publication run (F17, built provisionally, awaiting acceptance)."""
+
+    async def may_make_release(self, project_id: ProjectId, actor: UserId) -> bool: ...
+
+
 @dataclass(frozen=True, slots=True)
 class CuratorStanding:
     """Module A's answers for one curator's decision on a change set (reviews.md R-1, R-2;

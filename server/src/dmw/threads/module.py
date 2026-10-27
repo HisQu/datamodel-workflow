@@ -84,9 +84,11 @@ if TYPE_CHECKING:
         LibraryPinPermission,
         MemoryCleanupPermission,
         ParticipantDirectory,
+        ReleasePermission,
         SessionTokens,
         ToolUploadTokens,
     )
+    from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
 
 TURN_MARGIN: Final = timedelta(minutes=5)
 """A continued session's token must outlive the turn's timeout by this much (T-5)."""
@@ -189,6 +191,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     memory_cleanup_permission: MemoryCleanupPermission | None = None,
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
+    releases: KnowledgeReleases | None = None,
+    release_permission: ReleasePermission | None = None,
 ) -> ThreadsModule:
     check_preamble_method(settings.default_history_preamble)
     hub_settings = settings.connector_hub
@@ -271,6 +275,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         results=tool_results,
         log=log,
         curation=change_set_curation,
+        releases=releases,
+        release_permission=release_permission,
         server_version=server_version,
         now=now,
     )

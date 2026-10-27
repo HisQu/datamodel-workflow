@@ -1483,7 +1483,9 @@ export const serverToConnectorSchema: object = {
         "derived",
         "workspace_file",
         "corpus_import",
-        "source_version"
+        "source_version",
+        "release_request",
+        "release"
       ],
       "title": "ValueKind",
       "type": "string"

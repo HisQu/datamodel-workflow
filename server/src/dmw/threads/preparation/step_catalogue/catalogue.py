@@ -34,6 +34,10 @@ from dmw.threads.preparation.step_catalogue.memory_cleanup_catalogue import (
     CLEANUP_TOOLS,
     cleanup_interface,
 )
+from dmw.threads.preparation.step_catalogue.release_catalogue import (
+    RELEASE_DESCRIPTIONS,
+    RELEASE_TOOLS,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -210,11 +214,13 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
         ),
         **BATCH_TOOLS,
         **{reference: cleanup_interface(tool) for reference, tool in CLEANUP_TOOLS.items()},
+        **RELEASE_TOOLS,
     }
 )
 """Built-in tools (P-3): SHACL, competency questions, consistency and unsatisfiable
-classes over a change-set head, through D's check contract; and the four stateless steps of
-the memory cleanup (memory.md MEM-6)."""
+classes over a change-set head, through D's check contract; the merge of a change set; the
+four stateless steps of the memory cleanup (memory.md MEM-6); and the release and its
+publication (ADR-0026 slice 3b)."""
 
 BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyType(
     {
@@ -224,6 +230,7 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
         "before it, as that curator, after module B checks the merge rules again (ADR-0026-D2).",
         **BATCH_DESCRIPTIONS,
         **{reference: tool.description for reference, tool in CLEANUP_TOOLS.items()},
+        **RELEASE_DESCRIPTIONS,
     }
 )
 

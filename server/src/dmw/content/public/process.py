@@ -82,6 +82,11 @@ from dmw.content.process.prompts import (
     PromptTemplate,
     TemplatePart,
 )
+from dmw.content.process.release_values import (
+    ReleaseMetadataValue,
+    ReleaseRequestValue,
+    ReleaseValue,
+)
 from dmw.content.process.requirements import (
     AtLeastRequirement,
     CapabilityRequirement,
@@ -124,6 +129,8 @@ from dmw.content.process.steps import (
     HumanStepDefinition,
     InstanceDataOutput,
     OutputPartName,
+    ReleasePart,
+    ReleasePartResponse,
     ReviewOutputResponse,
     SessionMode,
     SessionPolicy,
@@ -282,6 +289,11 @@ __all__ = [
     "RankedExamples",
     "RankedItem",
     "RankedReference",
+    "ReleaseMetadataValue",
+    "ReleasePart",
+    "ReleasePartResponse",
+    "ReleaseRequestValue",
+    "ReleaseValue",
     "RenderedSkill",
     "RequiredCapabilities",
     "ReviewOutputResponse",
