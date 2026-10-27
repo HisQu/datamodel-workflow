@@ -633,6 +633,10 @@ active pane carries a clear outline, and in the bar its section is fully highlig
 the other pane's section is lightly highlighted, with a small left or right marker. Clicking
 inside a pane makes it active. No extra "pick a pane" click is needed.
 
+**Added (27 Oct).** The active pane itself stands out more than the other one, not only its
+section in the bar: a stronger outline, and the inactive pane slightly toned down.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-active-pane-stands-out-f22)
+
 **Passed on.** No.
 
 ## F23 · Memories are made and reviewed by Workflows that ship with DMW

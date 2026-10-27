@@ -188,3 +188,10 @@ On "Memories become a tab in the Threads sidebar … In the chat box, `@` would 
 memories, skills, tools and documents alongside people":
 
 > How owuld that look like and does that conflict with the intent i just stated above?
+
+## The active pane stands out (F22)
+
+On "F22, split view. I decided on the pane you last used … The pane you're working in gets a
+clear outline, and its section is fully highlighted in the bar":
+
+> Ok maybe it would be nice if the actie pane then is also highlighted like a bit more than the other one there so its clear which one is the active one
