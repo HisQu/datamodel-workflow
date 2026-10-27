@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from dmw.content.domain.change_sets import ChangeSetOrigin
+    from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -40,6 +41,7 @@ async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
     title: str,
     description: str,
     origin: ChangeSetOrigin | None,
+    corpus_import: CorpusImportProvenance | None = None,
 ) -> ChangeSetRecord:
     record = ChangeSetRecord(
         change_set_id=ChangeSetId.generate(),
@@ -57,6 +59,7 @@ async def reserve_proposal(  # noqa: PLR0913 - one proposal's persisted facts
         opened_at=context.now(),
         merge=None,
         history=(),
+        corpus_import=corpus_import,
     )
     try:
         await context.records.change_sets.insert(record)
@@ -101,6 +104,32 @@ async def ensure_proposal_branch(context: ContentContext, record: ChangeSetRecor
                 raise
             await asyncio.sleep(0.01)
         else:
+            return
+
+
+async def commit_initial(
+    context: ContentContext, record: ChangeSetRecord, commit: Callable[[], GitObjectId] | None
+) -> None:
+    """Make the proposal's first commit with `commit` while its branch is at its base,
+    unless an earlier call made it before a stop, or a concurrent one makes it first (it
+    holds the branch's lock meanwhile, so this tries again); then mark the proposal ready."""
+    store = context.open_store(record.collection_id)
+    branch = change_set_branch_reference(record.change_set_id)
+
+    def commit_or_find() -> GitObjectId | None:
+        head = store.read_reference(branch)
+        return commit() if head == record.base_commit and commit is not None else head
+
+    for attempt in range(10):
+        try:
+            head = await in_worker_thread(commit_or_find)
+        except DmwError as error:
+            if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT or attempt == 9:
+                raise
+            await asyncio.sleep(0.01)
+        else:
+            if head is not None:
+                await complete_proposal(context, record, own_head=None, head=head)
             return
 
 

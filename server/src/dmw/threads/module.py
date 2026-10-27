@@ -172,6 +172,7 @@ class ThreadsModule:
             ):
                 await self.results.finish_record(turn, payload.outcome, stored.number)
         await self.runner.take_over_server_turns()
+        await self.review_outcomes.sweep()
         for thread in await storage.threads.list_not_closed():
             await self.review_outcomes.reconcile(thread.thread_id)
             await self.runner.advance(thread.thread_id)
@@ -278,6 +279,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         uploads=tool_uploads,
         upload_tokens=upload_tokens,
         maximum_output_bytes=settings.tools.maximum_inline_output_bytes,
+        now=now,
     )
     results.connect_tool_failures(tool_results)
     builtin_tools = BuiltinToolRunner(
@@ -425,7 +427,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         ThreadEntryAppended,
         ContentAnnotationProposals(context, grouping=batches.chunks).on_entry_appended,
     )
-    review_outcomes = ReviewOutcomes(context)
+    review_outcomes = ReviewOutcomes(context, change_set_reviews)
     events.subscribe(ChangeSetOutcomeRecorded, review_outcomes.on_outcome_recorded)
     events.subscribe(ThreadEntryAppended, batches.scheduler.on_entry_appended)
     return ThreadsModule(

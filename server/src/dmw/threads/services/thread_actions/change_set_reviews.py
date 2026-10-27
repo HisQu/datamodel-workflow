@@ -3,7 +3,10 @@
 Each curator answers on the exact head they saw: approve, request changes, scrap or merge.
 Module A says which touched items they curate (`ChangeSetCuration`); module B records the
 decision and keeps the review rules; this records the answer in the Thread after B did, so
-an entry never claims a decision B refused. An approval leaves the step waiting for the
+an entry never claims a decision B refused. B keeps the decision under the answer's key, so
+a repeated answer is decided once, and leaves the answer in its outbox until this confirms
+it: after a stop between the two writes, the outbox sweep records the answer (`deliver`)
+if its step still waits (ADR-0026, option A). An approval leaves the step waiting for the
 other curators. Asking to merge is admitted by B's merge rules and settles the step; the
 Workflow's merge step then merges, as the curator who asked. A send-back makes the step
 that produced the change set due again, on request; a scrap ends the run's way forward.
@@ -16,8 +19,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.reviews import ReviewDecisionKind
+from dmw.content.public.reviews import ReviewDecisionKind, ThreadAnswer
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.entries import (
     ChangeSetReviewAnswer,
     HumanInputPayload,
@@ -36,12 +40,12 @@ from dmw.threads.services.turns.review_subjects import (
 )
 
 if TYPE_CHECKING:
+    from dmw.content.public.reviews import ReviewDecision
     from dmw.kernel.ids import ChangeSetId, ThreadId, UserId
     from dmw.kernel.refs import GitObjectId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.ports import ChangeSetCuration
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.thread_log.log import AppendedEntry
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 
@@ -113,36 +117,82 @@ class ChangeSetReviewAnswers:
                 )
             for text in (answer.comment, *_merge_notes(answer)):
                 context.screening.reject_secrets(text, field="answer")
-            await self._decide(loaded, change_set_id, answer, actor)
-            draft = EntryDraft(
-                author=user_author(actor),
-                payload=HumanInputPayload(
-                    kind="human_input",
-                    answers_entry=answers_entry,
-                    comment=answer.comment or None,
-                    choice=None,
-                    result=ChangeSetResult(
-                        output_kind="change_set",
-                        change_set_id=str(change_set_id),
-                        head=str(answer.reviewed_head),
-                    ),
-                    review=ChangeSetReviewAnswer(
-                        decision=answer.decision,
-                        send_back_to=(
-                            _producing_step(loaded, request)
-                            if answer.decision is ReviewDecisionKind.REQUEST_CHANGES
-                            else None
-                        ),
-                        acknowledgement=answer.acknowledgement,
-                        release=answer.release,
-                    ),
+            await self._decide(
+                loaded,
+                change_set_id,
+                answer,
+                actor,
+                ThreadAnswer(
+                    key=idempotency_key,
+                    request=ThreadEntryRef(thread_id=thread_id, entry_number=answers_entry),
                 ),
-                idempotency_key=idempotency_key,
-                search_text=answer.comment or None,
+            )
+            draft = _answer_draft(
+                loaded,
+                request,
+                change_set_id,
+                answer,
+                answers_entry=answers_entry,
+                actor=actor,
+                key=idempotency_key,
             )
             appended = await self._append_answer(thread_id, answers_entry, draft)
+            await self._confirm(change_set_id, answer.decision, idempotency_key)
         await runner.advance(thread_id)
-        return appended.entry
+        return appended
+
+    async def deliver(self, change_set_id: ChangeSetId, answer_key: str) -> None:
+        """Record the answer whose decision B recorded before a stop, if the request it
+        answers still waits; then confirm it to B either way. A skip or close that came
+        first ended that request: B's decision stands, and its outcome, if it has one,
+        reaches the Thread as a notice."""
+        context = self._context
+        decision = await context.content.change_sets.decision_for_answer(change_set_id, answer_key)
+        answered = decision.thread_answer if decision is not None else None
+        if decision is not None and answered is not None:
+            thread_id = answered.request.thread_id
+            async with context.runner.locks.held(thread_id):
+                await self._deliver(decision, answered)
+            await context.runner.advance(thread_id)
+        await context.content.change_sets.confirm_delivered(change_set_id, answers=(answer_key,))
+
+    async def _deliver(self, decision: ReviewDecision, answered: ThreadAnswer) -> None:
+        context = self._context
+        thread_id, answers_entry = answered.request.thread_id, answered.request.entry_number
+        if await context.storage.entries.find_by_key(thread_id, answered.key) is not None:
+            return
+        loaded = await context.runner.load(thread_id)
+        try:
+            request = _open_review_request(loaded, answers_entry)
+        except DmwError:
+            return  # that request no longer waits, or the Thread is closed
+        answer = ReviewAnswer(
+            decision=decision.kind, reviewed_head=decision.reviewed_head, comment=decision.comment
+        )
+        draft = _answer_draft(
+            loaded,
+            request,
+            decision.change_set_id,
+            answer,
+            answers_entry=answers_entry,
+            actor=decision.reviewer,
+            key=answered.key,
+        )
+        try:
+            await self._append_answer(thread_id, answers_entry, draft)
+        except DmwError as error:
+            if error.code not in {ErrorCode.ILLEGAL_STATE_TRANSITION, ErrorCode.THREAD_NOT_LIVE}:
+                raise
+
+    async def _confirm(
+        self, change_set_id: ChangeSetId, decision: ReviewDecisionKind, answer_key: str
+    ) -> None:
+        """The answer is in the Thread: drop it from B's outbox. A merge answer left none,
+        since B records the merge decision when the merge step runs."""
+        if decision is not ReviewDecisionKind.MERGE:
+            await self._context.content.change_sets.confirm_delivered(
+                change_set_id, answers=(answer_key,)
+            )
 
     async def answer_subject(
         self,
@@ -179,20 +229,35 @@ class ChangeSetReviewAnswers:
 
     async def _append_answer(
         self, thread_id: ThreadId, answers_entry: int, draft: EntryDraft
-    ) -> AppendedEntry:
+    ) -> ThreadEntry:
         """Append the answer on a head where its request still waits. Module B has recorded
         the decision; a skip or close appended meanwhile, without this lock, refuses it
-        instead of leaving an answer to no open step in the log."""
+        instead of leaving an answer to no open step in the log. The answer itself, written
+        meanwhile by another process's outbox sweep, is found by its key."""
+        storage = self._context.storage
         for _attempt in range(_APPEND_ATTEMPTS):
+            if draft.idempotency_key is not None:
+                written = await storage.entries.find_by_key(thread_id, draft.idempotency_key)
+                if written is not None:
+                    return written.entry()
             loaded = await self._context.runner.load(thread_id)
-            _open_review_request(loaded, answers_entry)
             try:
-                return await self._context.log.append(
+                _open_review_request(loaded, answers_entry)
+            except DmwError:
+                key = draft.idempotency_key
+                written = await storage.entries.find_by_key(thread_id, key) if key else None
+                if written is None:
+                    raise
+                return written.entry()  # written by a sweep between the two reads
+            try:
+                appended = await self._context.log.append(
                     loaded.thread, draft, expected_last=loaded.view.last_number
                 )
             except DmwError as error:
                 if error.code is not ErrorCode.THREAD_LOG_CONFLICT:
                     raise
+            else:
+                return appended.entry
         raise DmwError(
             ErrorCode.THREAD_LOG_CONFLICT,
             "The Thread kept moving while the answer was recorded; read it again.",
@@ -204,6 +269,7 @@ class ChangeSetReviewAnswers:
         change_set_id: ChangeSetId,
         answer: ReviewAnswer,
         actor: UserId,
+        thread_answer: ThreadAnswer,
     ) -> None:
         """Module B records the decision, or admits the merge, with module A's answers."""
         if self._curation is None:
@@ -236,7 +302,46 @@ class ChangeSetReviewAnswers:
             actor=actor,
             reviewer_grants=standing.grants,
             second_reviewer_required=standing.second_reviewer_required,
+            thread_answer=thread_answer,
         )
+
+
+def _answer_draft(  # noqa: PLR0913 - one answer, by keyword
+    loaded: LoadedThread,
+    request: HumanStepRequestedPayload,
+    change_set_id: ChangeSetId,
+    answer: ReviewAnswer,
+    *,
+    answers_entry: int,
+    actor: UserId,
+    key: str,
+) -> EntryDraft:
+    return EntryDraft(
+        author=user_author(actor),
+        payload=HumanInputPayload(
+            kind="human_input",
+            answers_entry=answers_entry,
+            comment=answer.comment or None,
+            choice=None,
+            result=ChangeSetResult(
+                output_kind="change_set",
+                change_set_id=str(change_set_id),
+                head=str(answer.reviewed_head),
+            ),
+            review=ChangeSetReviewAnswer(
+                decision=answer.decision,
+                send_back_to=(
+                    _producing_step(loaded, request)
+                    if answer.decision is ReviewDecisionKind.REQUEST_CHANGES
+                    else None
+                ),
+                acknowledgement=answer.acknowledgement,
+                release=answer.release,
+            ),
+        ),
+        idempotency_key=key,
+        search_text=answer.comment or None,
+    )
 
 
 def _open_review_request(loaded: LoadedThread, answers_entry: int) -> HumanStepRequestedPayload:
