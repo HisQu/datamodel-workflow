@@ -37,6 +37,7 @@ from .common import (
 from .containers import Exchange, test_against_databases
 from .outcomes import forbidden_outcomes
 from .phases import PhaseLog, Scope
+from .reuse import REUSABLE_INPUTS
 from .runs import GateRun
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
 from .static_checks import run_static_checks, static_checks_beside
@@ -91,6 +92,11 @@ def parser() -> argparse.ArgumentParser:
         "--tests", nargs="+", metavar="PATH", help="server test paths; no other check"
     )
     parser.add_argument("--clean", action="store_true", help="delete the snapshot afterwards")
+    parser.add_argument(
+        "--fresh",
+        action="store_true",
+        help="run every static check, reusing no earlier pass (scripts/gate_runner/reuse.py)",
+    )
     parser.add_argument(
         "--workers",
         type=positive_integer,
@@ -158,6 +164,8 @@ def forwarded(arguments: argparse.Namespace) -> list[str]:
         argv.append("--only-mongo")
     if arguments.clean:
         argv.append("--clean")
+    if arguments.fresh:
+        argv.append("--fresh")
     if arguments.tests:
         argv += ["--tests", *arguments.tests]
     return argv
@@ -188,11 +196,14 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
     commit = head(short=True)
     if arguments.static_only:
         steps = [f"just {CHECK_RECIPE} on the snapshot; no database, no server tests"]
+        steps.append(reuse_step(arguments))
         verdict = f"database-free checks only (just {CHECK_RECIPE}); the server tests did not run"
         phases = PhaseLog(gate_run.run_id, commit, Scope.STATIC_ONLY)
-        return run_in_snapshot(
-            arguments, snapshot, results, phases, steps, verdict, run_static_checks
-        )
+
+        def static_checks(checkout: Path, phases: PhaseLog) -> None:
+            run_static_checks(checkout, phases, fresh=arguments.fresh)
+
+        return run_in_snapshot(arguments, snapshot, results, phases, steps, verdict, static_checks)
     docker = tool("docker")
     versions = pinned_versions.parse(git_show(ROOT, pinned_versions.VERSIONS_FILE))
     mongo_image = versions.images["mongo"].reference
@@ -255,7 +266,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
             with (
                 contextlib.nullcontext()
                 if arguments.tests
-                else static_checks_beside(checkout, phases)
+                else static_checks_beside(checkout, phases, fresh=arguments.fresh)
             ):
                 test_against_databases(
                     checkout,
@@ -324,6 +335,12 @@ def run_in_snapshot(  # noqa: PLR0913
         phases.print_table()
         if arguments.clean:
             remove_tree(snapshot)
+    if reused := phases.reused_phases():
+        verdict += ". Reused passes on the same inputs: " + ", ".join(
+            f"{phase.name} ({phase.reused['run_id']} at {phase.reused['commit']})"
+            for phase in reused
+            if phase.reused is not None
+        )
     print(f"\nGATE PASSED at {phases.commit} ({phases.run_id}), scope {phases.scope}: {verdict}.")
     return 0
 
@@ -342,6 +359,13 @@ def prepare_snapshot(snapshot: Path, commit: str) -> None:
     (snapshot / TRACKED_FILES).write_bytes(tracked)
 
 
+def reuse_step(arguments: argparse.Namespace) -> str:
+    if arguments.fresh:
+        return "--fresh: every static check runs; their passes are recorded for later gates"
+    reusable = ", ".join(REUSABLE_INPUTS)
+    return f"reuse an earlier pass on the same inputs (scripts/gate_runner/reuse.py): {reusable}"
+
+
 def plan(  # noqa: PLR0913
     arguments: argparse.Namespace,
     gate_run: GateRun,
@@ -354,7 +378,11 @@ def plan(  # noqa: PLR0913
     with_exchange: bool,
 ) -> list[str]:
     """The steps after the snapshot."""
-    steps = [] if arguments.tests else [f"just {CHECK_RECIPE}, beside the server tests"]
+    steps = (
+        []
+        if arguments.tests
+        else [f"just {CHECK_RECIPE}, beside the server tests", reuse_step(arguments)]
+    )
     stack = gate_run.search_stack
     steps.append(
         f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "

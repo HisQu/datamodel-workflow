@@ -269,7 +269,7 @@ def test_the_plan_names_every_stage_and_a_mongo_only_run_leaves_out_the_exchange
     pytest_command = ["uv", "run", "pytest"]
 
     def steps(*, only_mongo: bool, tests: list[str] | None) -> list[str]:
-        arguments = argparse.Namespace(only_mongo=only_mongo, tests=tests)
+        arguments = argparse.Namespace(only_mongo=only_mongo, tests=tests, fresh=False)
         exclusions = dict(gate.OPT_IN_EXCLUSIONS)
         if only_mongo:
             exclusions[gate.EXCHANGE_TEST] = "host constraint: no NRESE image"
