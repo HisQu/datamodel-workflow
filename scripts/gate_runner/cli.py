@@ -366,7 +366,7 @@ def plan(  # noqa: PLR0913
     steps = (
         []
         if arguments.tests
-        else [f"just {CHECK_RECIPE}, beside the server tests, DMW_WORKERS={WORKERS_BESIDE_TESTS}"]
+        else [f"just {CHECK_RECIPE}, beside the server tests, CHECK_WORKERS={WORKERS_BESIDE_TESTS}"]
     )
     stack = gate_run.search_stack
     steps.append(

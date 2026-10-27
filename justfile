@@ -40,8 +40,9 @@ huggingface_hub_version := "0.36.0"
 # The OWL-RS commit NRESE is built from (Q-79). The local image tag derives from it here, and compose.exchange.yml reads the tag as DMW_NRESE_IMAGE.
 nrese_commit := "fcd512258ecbc43f50c0fed91e95220a3c83d6e1"
 nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1")
-# The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: DMW_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
-workers := env("DMW_WORKERS", "")
+# The worker budget for local checks, so a builder beside a gate takes only its share of the CPUs: CHECK_WORKERS=2 caps the server tests' pytest workers, both Vitest configs and the NRESE build's Cargo jobs. Unset, each tool keeps its default.
+# Not DMW_WORKERS: the server refuses any DMW_ variable that names no setting, and every recipe sees it.
+workers := env("CHECK_WORKERS", "")
 
 # List the recipes.
 default:

@@ -32,8 +32,8 @@ export default defineConfig(({ mode }) => {
       include: ["src/**/*.test.ts"],
       // Vitest's default cache sits at the workspace root Vite finds, a folder above the checkout that every checkout shares.
       fsModuleCachePath: "node_modules/.vitest-cache",
-      // The worker budget for local checks (DMW_WORKERS, justfile); unset, Vitest takes every CPU.
-      ...(environment["DMW_WORKERS"] ? { maxWorkers: environment["DMW_WORKERS"] } : {}),
+      // The worker budget for local checks (CHECK_WORKERS, justfile); unset, Vitest takes every CPU.
+      ...(environment["CHECK_WORKERS"] ? { maxWorkers: environment["CHECK_WORKERS"] } : {}),
     },
   };
 });

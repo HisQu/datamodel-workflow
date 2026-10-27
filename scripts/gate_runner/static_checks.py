@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 BRANCH: Final = "static"
 WORKERS_BESIDE_TESTS: Final = "2"
-"""The worker budget (DMW_WORKERS, justfile) of the checks beside the server tests: their
+"""The worker budget (CHECK_WORKERS, justfile) of the checks beside the server tests: their
 Vitest runs would otherwise take every CPU the tests and databases need."""
 
 
@@ -67,7 +67,7 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
     def checks(stream: TextIO) -> None:
         started = time.monotonic()
         try:
-            environment = {**os.environ, "DMW_WORKERS": WORKERS_BESIDE_TESTS}
+            environment = {**os.environ, "CHECK_WORKERS": WORKERS_BESIDE_TESTS}
             run_static_checks(snapshot, phases, stream, environment)
         finally:
             finished.append(time.monotonic() - started)
