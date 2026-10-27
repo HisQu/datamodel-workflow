@@ -497,3 +497,15 @@ scrolled so the whole page moved and the panes end halfway down the window:
 > -> please do a proper fix
 >
 > Guide me now first after writing these down to the design round doc of this round, how to find the connector, am iconnected?
+
+## The Connectors page: "Set up my PC" first (F46)
+
+With a screenshot of Profile › Connectors (Setup guide button at the top right, "To pair a PC,
+run this on it and approve the code it shows: dmw-connector pair http://localhost:5173", Enter a
+code, then the cards "Clickpath pc2" and "Clickpath pc1", both Active, Online now, Codex ready,
+with Revoke):
+
+> i ll disconnect so i can try that, is that fine, or does that safe my connections. I would liek to test the connector workflow
+> also on this page:
+>
+> Can we just have the Setup my PC in the top (and the command run as alterantive, so the setup button i not hidden away, and if we need the guide make that guide button just do that automatically

@@ -1307,6 +1307,23 @@ F34 (the shell's layout), not to each page.
 
 **Passed on.** No.
 
+## F46 · The Connectors page leads with "Set up my PC"
+
+**At stake.** Profile › Connectors shows a "Setup guide" button at the top right, then "To pair a
+PC, run this on it and approve the code it shows: `dmw-connector pair http://localhost:5173`" and
+"Enter a code", then one card per connector with Revoke.
+
+**Decision (27 Oct, demo round).** A "Set up my PC" button at the top, not hidden away; the pair
+command stays below it as the alternative. If a guide is needed, that button runs it
+automatically; no separate guide button.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-set-up-my-pc-first-f46)
+
+**Fact for him.** Revoke is final for that connector: the server marks the device revoked and
+refuses its signature afterwards (`connector_revoked`, `docs/components/accounts.md:31`, `:83-84`,
+`:121`). Nothing is kept to reconnect it; it has to be paired again with a new code.
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
