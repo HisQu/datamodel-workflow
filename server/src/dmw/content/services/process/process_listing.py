@@ -76,6 +76,8 @@ class WorkflowListingEntry:
     """Its exposed inputs and its exports (ADR-0032 D3)."""
     step_declarations: Mapping[str, StepDeclarations]
     """Each flat step's inputs and outputs, by flat key: where the step defaults are."""
+    flat: FlatWorkflow | None
+    """Its flattened steps and their wiring; `None` when its pins do not resolve."""
     workflow_defaults: Mapping[str, JsonValue]
     """The Workflow default of each destination that has one, nested Workflows included
     (`workflow_defaults_by_destination`): what `prepare` takes, as a run does."""
@@ -170,7 +172,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
     """One Workflow version with its declarations, flattened as a run at the version
     flattens it."""
     plan = _flattened(context, searched, reference)
-    steps = {} if plan is None else _flat_step_declarations(context, searched, plan)
+    steps = {} if plan is None else flat_step_declarations(context, searched, plan)
     read = definition_reader(searched, context.item_files)
     return WorkflowListingEntry(
         reference=reference,
@@ -179,6 +181,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         step_count=len(workflow.steps),
         declarations=workflow_declarations(workflow, plan, steps, read),
         step_declarations=MappingProxyType(steps),
+        flat=plan,
         workflow_defaults=(
             MappingProxyType({}) if plan is None else workflow_defaults_by_destination(plan, read)
         ),
@@ -230,9 +233,10 @@ def _declarations_of(
     return step_declarations(definition, tool)
 
 
-def _flat_step_declarations(
+def flat_step_declarations(
     context: ContentContext, searched: SearchedModules, plan: FlatWorkflow
 ) -> dict[str, StepDeclarations]:
+    """Each flat step's declarations, by flat key, its tool resolved as a run resolves it."""
     read = definition_reader(searched, context.item_files)
     return {step.key: _declarations_of(context, step.definition, read) for step in plan.steps}
 

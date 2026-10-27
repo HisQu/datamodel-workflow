@@ -3,7 +3,8 @@ turn an illegal transition into a log defect (threads.md T-7)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import ValueKind
@@ -23,7 +24,9 @@ from dmw.threads.domain.turn_entries import ToolValueOutput, TurnRequestedPayloa
 from dmw.threads.protocol.turns import ProviderContact
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
+
+    from pydantic import JsonValue
 
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import OpenHumanStep, OpenTurn
@@ -94,6 +97,9 @@ class FoldHeader:
     bindings: ThreadBindings
     workflow: str | None
     workflow_active: bool
+    start_values: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
+    """The start's values for `workflow`'s step inputs, by destination; none once another
+    Workflow is started."""
     last_number: int = 0
     open_turn: OpenTurn | None = None
     open_human_step: OpenHumanStep | None = None

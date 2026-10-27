@@ -3,12 +3,14 @@ and the facts provenance is built from (threads.md T-13, T-14, T-15)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, ThreadId, TurnId
-from dmw.kernel.refs import ThreadEntryRef
+from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import MessagePayload, UserAuthor
 from dmw.threads.domain.turn_entries import (
     StepOutputPayload,
@@ -16,12 +18,16 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.preparation.wiring_facts import wiring_facts
 from dmw.threads.services.thread_reads.listings import listings_of
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
     from datetime import datetime
 
+    from pydantic import JsonValue
+
+    from dmw.content.public.process import StepPlan
     from dmw.kernel.ids import ProjectId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.recordings import ImportedExample
@@ -116,6 +122,31 @@ class ThreadReads:
             open_turn=open_turn,
             agent_mention=self._context.policy.agent_mention,
             imported_example=await self._context.storage.imports.find(thread_id),
+        )
+
+    async def step_plans(
+        self,
+        thread_id: ThreadId,
+        *,
+        step_key: str | None = None,
+        values: Mapping[str, JsonValue] | None = None,
+    ) -> tuple[StepPlan, ...]:
+        """Each step of the Thread's Workflow as module B plans it with what has run: where
+        each input's value comes from, which steps it waits for, and what it asks for on
+        their behalf (ADR-0032 D7; Johannes, 27 Oct, point 8). `values`: a run's values for
+        `step_key`'s inputs, by name, as a run would take them over the start's. None for a
+        free Thread."""
+        view = (await self._context.runner.load(thread_id)).view
+        if view.workflow is None:
+            return ()
+        facts = wiring_facts(view, previews=True)
+        if step_key is not None and values:
+            given = as_destinations(step_key, values)
+            facts = replace(facts, values=MappingProxyType({**facts.values, **given}))
+        return await self._context.content.process_contracts.step_plans(
+            CollectionVersionRef.parse(view.bindings.content_version),
+            VersionRef.parse(view.workflow),
+            facts,
         )
 
     async def connector_status(self, connector_id: ConnectorId) -> ConnectorStatus:

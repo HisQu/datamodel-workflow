@@ -981,6 +981,87 @@
         "title": "ArtifactMediaType",
         "type": "string"
       },
+      "AskedInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The step's default; `null` if it has none."
+          },
+          "description": {"title": "Description", "type": "string"},
+          "destination": {
+            "description": "`<flat step key>.<input>`: where a value for it goes.",
+            "title": "Destination",
+            "type": "string"
+          },
+          "item_kind": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "With `item`: the item kind it takes; `null`: any.",
+            "title": "Item Kind"
+          },
+          "kinds": {
+            "description": "One or more: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/DataKind"},
+            "title": "Kinds",
+            "type": "array"
+          },
+          "label": {"title": "Label", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "required": {"title": "Required", "type": "boolean"},
+          "segment_type": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "With `segment`: the segment type it takes; `null`: any.",
+            "title": "Segment Type"
+          },
+          "step_key": {
+            "description": "The step the value goes to.",
+            "title": "Step Key",
+            "type": "string"
+          },
+          "takes_value": {
+            "description": "A run's value can fill it: a tool parameter or a slot a placeholder or tool input reads. A binding takes the Thread's.",
+            "title": "Takes Value",
+            "type": "boolean"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The value from its source; `null` from the context, a wire, or missing."
+          },
+          "value_source": {
+            "$ref": "#/components/schemas/ValueSource",
+            "description": "`wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
+          },
+          "wired_from": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WireBody"},
+              {"type": "null"}
+            ],
+            "description": "The earlier step and part it is wired to; `null` if it is not."
+          }
+        },
+        "required": [
+          "name",
+          "kinds",
+          "required",
+          "default",
+          "label",
+          "description",
+          "value_source",
+          "value",
+          "wired_from",
+          "takes_value",
+          "step_key",
+          "destination"
+        ],
+        "title": "AskedInputBody",
+        "type": "object"
+      },
       "AtLeastOneSolutionExpectedResult": {
         "additionalProperties": false,
         "properties": {
@@ -4762,6 +4843,13 @@
             "items": {"$ref": "#/components/schemas/DataKind"},
             "title": "Kinds",
             "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ValueSource"},
+              {"type": "null"}
+            ],
+            "description": "For `invalid_value`: where the value came from."
           }
         },
         "required": ["code", "input", "kinds"],
@@ -10298,6 +10386,75 @@
         "title": "PlanBatchSource",
         "type": "object"
       },
+      "PlannedInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The step's default; `null` if it has none."
+          },
+          "description": {"title": "Description", "type": "string"},
+          "item_kind": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "With `item`: the item kind it takes; `null`: any.",
+            "title": "Item Kind"
+          },
+          "kinds": {
+            "description": "One or more: it takes a value of any of them.",
+            "items": {"$ref": "#/components/schemas/DataKind"},
+            "title": "Kinds",
+            "type": "array"
+          },
+          "label": {"title": "Label", "type": "string"},
+          "name": {"title": "Name", "type": "string"},
+          "required": {"title": "Required", "type": "boolean"},
+          "segment_type": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "With `segment`: the segment type it takes; `null`: any.",
+            "title": "Segment Type"
+          },
+          "takes_value": {
+            "description": "A run's value can fill it: a tool parameter or a slot a placeholder or tool input reads. A binding takes the Thread's.",
+            "title": "Takes Value",
+            "type": "boolean"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue",
+            "description": "The value from its source; `null` from the context, a wire, or missing."
+          },
+          "value_source": {
+            "$ref": "#/components/schemas/ValueSource",
+            "description": "`wired_output`: the wired step's output fills it; `wired_pending`: the wired step fills it when it runs; a default when it ran and gave nothing."
+          },
+          "wired_from": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/WireBody"},
+              {"type": "null"}
+            ],
+            "description": "The earlier step and part it is wired to; `null` if it is not."
+          }
+        },
+        "required": [
+          "name",
+          "kinds",
+          "required",
+          "default",
+          "label",
+          "description",
+          "value_source",
+          "value",
+          "wired_from",
+          "takes_value"
+        ],
+        "title": "PlannedInputBody",
+        "type": "object"
+      },
       "Platform": {
         "description": "Operating system and architecture, as Node names them (`win32`, `x64`).",
         "properties": {
@@ -10370,7 +10527,7 @@
           },
           "values": {
             "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
-            "description": "This run's values, by exposed input name.",
+            "description": "This run's values, by exposed input name, or by destination (`<flat step key>.<input>`) for a step input the start asks for (`asked`).",
             "title": "Values",
             "type": "object"
           },
@@ -10462,6 +10619,12 @@
       "PreparedWorkflowBody": {
         "additionalProperties": false,
         "properties": {
+          "asked": {
+            "description": "The step inputs no exposed input fills that the start asks for, by destination: a required one nothing fills, or one given a value.",
+            "items": {"$ref": "#/components/schemas/AskedInputBody"},
+            "title": "Asked",
+            "type": "array"
+          },
           "description": {"title": "Description", "type": "string"},
           "disabled_reasons": {
             "items": {"$ref": "#/components/schemas/DisabledReasonBody"},
@@ -10488,7 +10651,13 @@
           },
           "name": {"title": "Name", "type": "string"},
           "ready": {"title": "Ready", "type": "boolean"},
-          "reference": {"title": "Reference", "type": "string"}
+          "reference": {"title": "Reference", "type": "string"},
+          "steps": {
+            "description": "Each step's plan before anything ran: which step fills which input, what it waits for, and what it asks for on their behalf.",
+            "items": {"$ref": "#/components/schemas/StepPlanBody"},
+            "title": "Steps",
+            "type": "array"
+          }
         },
         "required": [
           "reference",
@@ -10498,6 +10667,8 @@
           "ready",
           "disabled_reasons",
           "inputs",
+          "steps",
+          "asked",
           "form_schema"
         ],
         "title": "PreparedWorkflowBody",
@@ -14224,6 +14395,22 @@
         "title": "SplitRule",
         "type": "object"
       },
+      "StartPreparationBody": {
+        "additionalProperties": false,
+        "properties": {
+          "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "Values as a start would give them: by exposed input name, or by destination for a step input the start asks for.",
+            "title": "Input Values",
+            "type": "object"
+          },
+          "workflow": {"maxLength": 200, "minLength": 3, "title": "Workflow", "type": "string"}
+        },
+        "required": ["workflow", "bindings"],
+        "title": "StartPreparationBody",
+        "type": "object"
+      },
       "StartThreadBody": {
         "additionalProperties": false,
         "properties": {
@@ -14232,6 +14419,12 @@
             "pattern": "^[A-Za-z0-9_.:-]{1,100}$",
             "title": "Client Request Id",
             "type": "string"
+          },
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "Values for the Workflow's inputs, by exposed input name, or by destination (`<flat step key>.<input>`) for a step input the start asks for (ADR-0032 D7). Each step takes its own when it runs. Checked as `prepare` checks them; a missing one is not refused.",
+            "title": "Input Values",
+            "type": "object"
           },
           "settings": {
             "anyOf": [
@@ -14474,6 +14667,86 @@
         },
         "required": ["kind", "turn_id", "part", "output"],
         "title": "StepOutputPayload",
+        "type": "object"
+      },
+      "StepPlanBody": {
+        "additionalProperties": false,
+        "properties": {
+          "asked": {
+            "description": "The required inputs nothing fills of the steps it waits for, recursively: asked here, each passed to the step that takes it.",
+            "items": {"$ref": "#/components/schemas/AskedInputBody"},
+            "title": "Asked",
+            "type": "array"
+          },
+          "inputs": {
+            "items": {"$ref": "#/components/schemas/PlannedInputBody"},
+            "title": "Inputs",
+            "type": "array"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "prompt": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "An agent step's prewritten prompt, where it was read: a step's plan in a Thread, or `prepare` for the Workflow it names.",
+            "title": "Prompt"
+          },
+          "ready": {
+            "description": "It can run now: it waits for no step and lacks nothing.",
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "reasons": {
+            "description": "Why it cannot run, apart from waiting.",
+            "items": {"$ref": "#/components/schemas/DisabledReasonBody"},
+            "title": "Reasons",
+            "type": "array"
+          },
+          "step_key": {"title": "Step Key", "type": "string"},
+          "step_kind": {
+            "enum": ["agent", "human", "tool"],
+            "title": "Step Kind",
+            "type": "string"
+          },
+          "waits_for": {
+            "description": "The earlier steps that fill its pending inputs when they run, in order.",
+            "items": {"type": "string"},
+            "title": "Waits For",
+            "type": "array"
+          }
+        },
+        "required": [
+          "step_key",
+          "name",
+          "step_kind",
+          "ready",
+          "waits_for",
+          "reasons",
+          "inputs",
+          "asked"
+        ],
+        "title": "StepPlanBody",
+        "type": "object"
+      },
+      "StepPlansBody": {
+        "additionalProperties": false,
+        "properties": {
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "A run's values for `step_key`'s inputs, by name, as the step run would send them: the plans say what they would fill.",
+            "title": "Input Values",
+            "type": "object"
+          },
+          "step_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Step Key"
+          }
+        },
+        "title": "StepPlansBody",
         "type": "object"
       },
       "StepProgressState": {
@@ -15643,6 +15916,13 @@
         "properties": {
           "bindings": {"$ref": "#/components/schemas/ThreadBindings"},
           "host": {"title": "Host", "type": "string"},
+          "input_values": {
+            "additionalProperties": {"$ref": "#/components/schemas/JsonValue"},
+            "description": "The values the start gave the Workflow's step inputs, by destination\n(`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,\npoint 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes\nits own as this run's values; left out when there are none.",
+            "maxProperties": 60,
+            "title": "Input Values",
+            "type": "object"
+          },
           "kind": {"const": "thread_started", "title": "Kind", "type": "string"},
           "project_id": {"title": "Project Id", "type": "string"},
           "settings": {"$ref": "#/components/schemas/ThreadSettings"},
@@ -17612,7 +17892,15 @@
         "type": "string"
       },
       "ValueSource": {
-        "enum": ["run_value", "context", "workflow_default", "step_default", "missing"],
+        "enum": [
+          "run_value",
+          "wired_output",
+          "context",
+          "workflow_default",
+          "step_default",
+          "wired_pending",
+          "missing"
+        ],
         "title": "ValueSource",
         "type": "string"
       },
@@ -17807,6 +18095,20 @@
         },
         "required": ["kind"],
         "title": "WantedOutput",
+        "type": "object"
+      },
+      "WireBody": {
+        "additionalProperties": false,
+        "properties": {
+          "part": {"description": "Its output part.", "title": "Part", "type": "string"},
+          "step_key": {
+            "description": "The flat key of the earlier step.",
+            "title": "Step Key",
+            "type": "string"
+          }
+        },
+        "required": ["step_key", "part"],
+        "title": "WireBody",
         "type": "object"
       },
       "WorkflowActionBody": {
@@ -35774,6 +36076,83 @@
         "tags": ["threads"]
       }
     },
+    "/api/projects/{project_id}/threads/start-preparation": {
+      "post": {
+        "operationId": "prepare_start_api_projects__project_id__threads_start_preparation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/StartPreparationBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/PreparedWorkflowBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What a start on these bindings with these values gives the Workflow and each of its steps: the start form, each step's plan and what the start asks for; writes nothing",
+        "tags": ["threads"]
+      }
+    },
     "/api/projects/{project_id}/version-labels": {
       "get": {
         "description": "Item versions are `<item id>@<blob>`; collection versions (the project content, a\ncorpus) are `<collection id>@<commit>`. Each must be the project's or a pinned\nlibrary's.",
@@ -39315,6 +39694,87 @@
           }
         },
         "summary": "Replace settings and bindings, conditional on the last entry seen (host only)",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/step-plans": {
+      "post": {
+        "operationId": "read_step_plans_api_threads__thread_id__step_plans_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/StepPlansBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {"$ref": "#/components/schemas/StepPlanBody"},
+                  "title": "Response Read Step Plans Api Threads  Thread Id  Step Plans Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Each step of the Thread's Workflow with what has run, and a run's values for one step if given: where each input's value comes from, which steps it waits for, and what it asks for on their behalf; writes nothing",
         "tags": ["threads"]
       }
     },

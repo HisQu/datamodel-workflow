@@ -3,8 +3,10 @@
 For a tool step: open the pinned step and its tool, refuse a tool version that was never
 merged into `main` (`tool_not_reviewed`) and a corpus import in a Thread bound to no
 corpus, render each selector input as a value, bind each
-slot input to the latest output of its step on the path (or the entry a participant
-picked), fill the parameters with their declared defaults, take the lower of the tool's
+slot input to this run's value or the latest output of its step on the path (or the
+entry a participant picked), fill the parameters with this run's values or their defaults
+as module B resolves them (ADR-0032 D4, D7; built provisionally, awaiting acceptance),
+and take the lower of the tool's
 and the step's limits, and record every input's digest, the run digest and every version
 used. Small values and frozen scope descriptors travel inline, so their total must fit
 `maximum_inline_input_bytes`; source scope bodies are fetched in bounded pages.
@@ -20,7 +22,7 @@ it as a `problem` entry and the step stays due (NFR-5).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.process import (
@@ -33,6 +35,8 @@ from dmw.content.public.process import (
     SelectorSource,
     ToolStepDefinition,
     ValueKind,
+    step_declarations,
+    value_problems,
 )
 from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -47,7 +51,7 @@ from dmw.threads.domain.tool_turn_entries import (
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
 from dmw.threads.preparation.turn_inputs import (
     InputContext,
-    input_values_not_taken,
+    fitted_values,
     missing_input,
     slot_value,
 )
@@ -122,9 +126,15 @@ class ToolTurnBuilder:
                 "A tool step runs under a step key.",
                 details={"field": "step_key"},
             )
-        if plan.input_values:
-            raise input_values_not_taken(step_kind="tool")
         interface, tool_text, tool_name, route = await self._tool(step)
+        values = await fitted_values(
+            self._content,
+            step,
+            step_declarations(step, interface).inputs,
+            plan,
+            view=view,
+            outline=outline,
+        )
         if (
             isinstance(step.propose, ProposeOutput)
             and isinstance(step.propose.target, CorpusProposalTarget)
@@ -138,11 +148,16 @@ class ToolTurnBuilder:
             )
         model = _model_identity(interface, tool_text)
         inputs = await self._inputs(
-            view, outline=outline, path=path, plan=plan, step=step, interface=interface
+            view,
+            outline=outline,
+            path=path,
+            plan=replace(plan, input_values=values),
+            step=step,
+            interface=interface,
         )
         self._check_inline_size(inputs)
         parameters: dict[str, JsonValue] = {
-            name: step.parameters.get(name, declared.default)
+            name: values[name] if name in values else step.parameters.get(name, declared.default)
             for name, declared in sorted(interface.parameters.items())
         }
         input_values = {name: entry.value for name, entry in inputs.items()}
@@ -247,8 +262,13 @@ class ToolTurnBuilder:
                     ),
                 )
             elif isinstance(source, InputSource):
-                bound = slot_value(
-                    InputContext(view=view, outline=outline, path=path, plan=plan), source.input
+                bound = (
+                    _given(name, declared.accepts, plan.input_values[source.input])
+                    if source.input in plan.input_values
+                    else slot_value(
+                        InputContext(view=view, outline=outline, path=path, plan=plan),
+                        source.input,
+                    )
                 )
                 if bound is None:
                     if step.input_slots[source.input].required or declared.required:
@@ -329,6 +349,21 @@ def _model_identity(interface: ToolInterface, tool_text: str) -> ToolModelIdenti
             },
         )
     return ToolModelIdentity.model_validate(model.model_dump(mode="json"))
+
+
+def _given(
+    tool_input: str, accepts: tuple[ValueKind, ...], value: JsonValue
+) -> tuple[ValueKind, JsonValue, int | None]:
+    """A value module B resolved for a slot, as a value of the first kind the tool input
+    accepts that it is; it came from no entry."""
+    kind = next((kind for kind in accepts if not value_problems(kind, value)), None)
+    if kind is None:
+        raise DmwError(
+            ErrorCode.DEFINITION_INVALID,
+            f"Input '{tool_input}' got a value of no kind the tool accepts.",
+            details={"input": tool_input},
+        )
+    return kind, value, None
 
 
 def _tool_value(kind: ValueKind, value: JsonValue) -> ToolValue:

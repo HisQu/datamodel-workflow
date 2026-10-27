@@ -5,18 +5,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 from dmw.content.public.process import (
     AnnotationsOutput,
     ChangeSetOutput,
+    DisabledCode,
     InstanceDataOutput,
     LiteralText,
     PinnedItemSelector,
     ValueKind,
-    step_declarations,
+    at_step,
+    picked_reference,
     step_values,
-    value_fits,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import readable_json_text
@@ -30,6 +31,7 @@ from dmw.threads.domain.turn_entries import (
     TurnFinishedPayload,
 )
 from dmw.threads.preparation.rendering import structured_output_text
+from dmw.threads.preparation.wiring_facts import wiring_facts
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -37,7 +39,12 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import AgentStepDefinition, InputDeclaration, PromptTemplate
+    from dmw.content.public.process import (
+        AgentStepDefinition,
+        InputDeclaration,
+        PromptTemplate,
+        StepDefinition,
+    )
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import StructuredOutput, TurnSkill
@@ -198,29 +205,44 @@ def entry_text(entry: ThreadEntry) -> str:
             )
 
 
-async def fitted_values(
+async def fitted_values(  # noqa: PLR0913 - the step, then the run by keyword
     content: ContentModule,
-    step: AgentStepDefinition,
+    step: StepDefinition,
+    inputs: tuple[InputDeclaration, ...],
     plan: TurnPlan,
+    *,
     view: PathView,
     outline: WorkflowOutline | None,
 ) -> Mapping[str, JsonValue]:
-    """The values module B resolves for the step run's slots: this run's value, else the
-    Workflow's default, else the step's (ADR-0032 D4, D7). Refuses values that do not fit
-    the step's declared inputs, as field problems of `input_values`."""
+    """The values module B resolves for the step run's slots and tool parameters: this
+    run's value, else the start's, else, unless a picked entry or a wire fills it, the
+    Workflow's default, else the step's (ADR-0032 D4, D7). A wired slot whose step ran and
+    gave nothing takes its default; one whose step has not run waits for it (Johannes,
+    27 Oct, point 8). A version reference picked for an `item` input, this run's or the
+    start's, is read as the item first (F38). Refuses values that do not fit the step's
+    declared inputs, as field problems of `input_values`."""
     outline_step = (
         outline.step(plan.step_key) if outline is not None and plan.step_key is not None else None
     )
-    wired = frozenset(outline_step.input_bindings) if outline_step is not None else frozenset()
-    inputs = step_declarations(step, None).inputs
+    wires = outline_step.input_bindings if outline_step is not None else {}
     fitted = step_values(
         step,
         inputs,
-        await _items_read(content, view, inputs, plan.input_values),
-        filled_otherwise=wired | frozenset(plan.input_entries),
+        await _items_read(
+            content, view, inputs, {**_start_values(view, plan), **plan.input_values}
+        ),
         workflow_defaults=await _workflow_defaults(content, view, plan),
+        wires=wires,
+        facts=wiring_facts(view),
+        entries=frozenset(plan.input_entries),
     )
-    problems = fitted.problems
+    # A wired slot nothing fills is the wiring's problem, not this run's values: reading the
+    # slot reports it as an input with no output yet (`missing_input`).
+    problems = tuple(
+        problem
+        for problem in fitted.problems
+        if not (problem.code is DisabledCode.MISSING_INPUT and problem.input in wires)
+    )
     if problems:
         raise DmwError(
             ErrorCode.INVALID_VALUE,
@@ -247,21 +269,19 @@ async def _items_read(
     inputs: tuple[InputDeclaration, ...],
     values: Mapping[str, JsonValue],
 ) -> Mapping[str, JsonValue]:
-    """This run's values, each version reference given for an `item` input it does not
-    fit as it stands read as the item itself, `{ref, kind, content}` (F38: the web app's
+    """The values, each version reference picked for an `item` input (module B's
+    `picked_reference`) read as the item itself, `{ref, kind, content}` (F38: the web app's
     picker sends the reference, and the server, not the client, reads what it names). A
     value that fits as given, such as text for an input that also takes text, stays. The
     item must be in the Thread's content version or a library it pins
     (`RESOURCE_NOT_FOUND` otherwise); any other value stays as given, for `step_values`
     to check."""
-    item_inputs = {entry.name: entry for entry in inputs if ValueKind.ITEM in entry.kinds}
+    declarations = {entry.name: entry for entry in inputs}
     version = CollectionVersionRef.parse(view.bindings.content_version)
     read: dict[str, JsonValue] = dict(values)
     for name, value in values.items():
-        declaration = item_inputs.get(name)
-        if declaration is None or value_fits(declaration, value):
-            continue
-        reference = _version_reference(value)
+        declaration = declarations.get(name)
+        reference = None if declaration is None else picked_reference(declaration, value)
         if reference is None:
             continue
         await content.process_items.find_item(version, reference.item_id)
@@ -272,13 +292,12 @@ async def _items_read(
     return read
 
 
-def _version_reference(value: JsonValue) -> VersionRef | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        return VersionRef.parse(value)
-    except DmwError:
-        return None
+def _start_values(view: PathView, plan: TurnPlan) -> Mapping[str, JsonValue]:
+    """The start's values for this step of the Thread's Workflow; none for a step version
+    run ad hoc."""
+    if plan.step is not None or plan.step_key is None:
+        return MappingProxyType({})
+    return at_step(view.start_values, plan.step_key)
 
 
 async def _workflow_defaults(
@@ -296,12 +315,11 @@ async def _workflow_defaults(
     )
 
 
-def input_values_not_taken(step_kind: Literal["human", "tool"]) -> DmwError:
-    """A run that cannot take input values: a human step, whose inputs come from earlier
-    steps, or a tool step, which does not take them yet."""
+def input_values_not_taken() -> DmwError:
+    """A human step's run takes no input values: its inputs come from earlier steps."""
     return DmwError(
         ErrorCode.INVALID_VALUE,
-        f"A {step_kind} step's run takes no input values.",
+        "A human step's run takes no input values.",
         details={"field": "input_values", "rule": "not_taken_by_this_step"},
     )
 

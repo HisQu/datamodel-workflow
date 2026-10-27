@@ -99,3 +99,14 @@ Option A.
   migration of the library's seed items to explicit declarations (with U6's seed lane).
 - **Built provisionally, awaiting acceptance:** D1 to D3 and D7 tonight, enough for start
   eligibility and generated forms. D5 and the shapes in D6 follow after acceptance.
+- **Built provisionally, awaiting acceptance (Johannes, 27 Oct, point 8):** D4's order
+  extended by wiring. A default fills a wired input whose step gave nothing. An input a step
+  that has not run will fill reads "Filled by ‹step› when it runs", and the step waits for
+  it. What that step lacks is asked at the waiting step, through the chain. Tool parameters
+  take run values ([workflows.md](../components/workflows.md#w-7--a-workflow-is-a-sequence-now-with-room-for-graphs)).
+- **Accepted (Johannes, 27 Oct, after lunch; not awaiting acceptance):** W-7's rule that
+  every required slot is bound is amended, option B. A required slot nothing binds is valid
+  when the Workflow declares it as given by a person; undeclared holes are refused. DMW asks
+  for it where it is needed: at its step, which does not start by itself until then, or
+  recursively at a step waiting for it ([workflows.md](../components/workflows.md#w-7--a-workflow-is-a-sequence-now-with-room-for-graphs)).
+  The rest of this ADR keeps its own status.

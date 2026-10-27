@@ -62,6 +62,32 @@ class StartThreadBody(_Body):
     settings: ThreadSettings | None
     """None takes the defaults: the host picks a route before the agent can run."""
     client_request_id: ClientKey
+    input_values: dict[str, JsonValue] = Field(
+        default_factory=dict,
+        description="Values for the Workflow's inputs, by exposed input name, or by "
+        "destination (`<flat step key>.<input>`) for a step input the start asks for "
+        "(ADR-0032 D7). Each step takes its own when it runs. Checked as `prepare` checks "
+        "them; a missing one is not refused.",
+    )
+
+
+class StartPreparationBody(_Body):
+    workflow: VersionRefText
+    bindings: ThreadBindings
+    input_values: dict[str, JsonValue] = Field(
+        default_factory=dict,
+        description="Values as a start would give them: by exposed input name, or by "
+        "destination for a step input the start asks for.",
+    )
+
+
+class StepPlansBody(_Body):
+    step_key: str | None = None
+    input_values: dict[str, JsonValue] = Field(
+        default_factory=dict,
+        description="A run's values for `step_key`'s inputs, by name, as the step run would "
+        "send them: the plans say what they would fill.",
+    )
 
 
 class PostMessageBody(_Body):

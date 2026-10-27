@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
@@ -23,17 +23,23 @@ import type { PreparationViewProps } from "../preparationView";
 import { startRun } from "../startCommands";
 import type { RunIntent, ThreadSubject } from "../threadIntent";
 import DocumentSetField from "./DocumentSetField";
+import { entryBindings } from "./entrySelection";
 import { runTitle } from "./runTitle";
+import StartPlan from "./StartPlan";
+import { usePreparedStart } from "./usePreparedStart";
 
 /** A project before its first change set: no content version, so no Workflows; a free Thread opens the content. */
 const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
 const FREE_THREAD = "";
+const NO_VALUES: Readonly<Record<string, unknown>> = {};
 
 /**
  * Preparing a run (F31, F28, F30; SB-08, SB-14): what it works on, earlier runs on that
  * document, the Workflow, and Start. The content version is a detail: the newest unless
  * chosen. The Workflows offered are the content version's, in the server's order; which of
- * them fit the context is the server's `prepare` (ADR-0032 D7), not a rule of this view.
+ * them fit the context is the server's `prepare` (ADR-0032 D7), not a rule of this view. A
+ * picked Workflow shows its steps as the server prepares them for this start, with the
+ * values the start gives them (Johannes, 27 Oct, point 8).
  */
 export default function RunPreparation({ intent, requestKey, onStarted }: PreparationViewProps<RunIntent>) {
   const { t } = useTranslation();
@@ -87,11 +93,21 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   );
   const { state: listing, reload } = useLoad(loadWorkflows);
   const { state: submission, submit } = useSubmission();
+  // Values given for one Workflow's inputs: another Workflow starts empty.
+  const [given, setGiven] = useState<{ readonly forItem: string | null; readonly values: Readonly<Record<string, unknown>> }>({ forItem: null, values: NO_VALUES });
+  const values = given.forItem === pickedItem ? given.values : NO_VALUES;
+  const workflows = listing.status === "loaded" ? (listing.value?.workflows ?? []) : [];
+  const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
+  const contentVersion = listing.status === "loaded" ? (listing.value?.version ?? null) : null;
+  const corpusVersion = selectedCorpus === null ? null : formatCollectionVersionRef(selectedCorpus.latestVersion);
+  const bindings = useMemo(
+    () => (contentVersion === null ? null : { content_version: contentVersion, corpus_version: corpusVersion, ...entryBindings(entries) }),
+    [contentVersion, corpusVersion, entries],
+  );
+  const prepared = usePreparedStart({ projectId, workflow: workflow?.reference ?? null, bindings, values });
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
-  const workflows = listing.value?.workflows ?? [];
   // The Workflow by item: at another content version it has another exact version.
-  const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   const title = runTitle(workflow?.name ?? null, entries, t);
   const starting = submission.status === "submitting" || submission.status === "succeeded";
 
@@ -101,9 +117,10 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         projectId,
         title,
         workflow: workflow?.reference ?? null,
-        contentVersion: listing.value?.version ?? null,
-        corpusVersion: selectedCorpus === null ? null : formatCollectionVersionRef(selectedCorpus.latestVersion),
+        contentVersion,
+        corpusVersion,
         entries,
+        inputValues: workflow === null ? NO_VALUES : values,
         requestKey,
       });
       onStarted(thread.threadId);
@@ -148,6 +165,9 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
           <EmptyState size="small">{t("threads.prepare.run.noWorkflows")}</EmptyState>
         ) : null}
       </FieldGroup>
+      {workflow === null ? null : (
+        <StartPlan state={prepared} values={values} onValuesChange={(changed) => { setGiven({ forItem: pickedItem, values: changed }); }} disabled={starting} />
+      )}
       <RunVersions projectId={projectId} versions={versions} chosen={version?.reference ?? null} workflow={workflow?.reference ?? null} onChoose={onVersionChange} />
       <p className={FORM_HELP_TEXT_CLASS}>
         {t("threads.prepare.run.title", { title })} {selectedCorpus === null ? null : t("threads.prepare.run.corpus", { corpus: selectedCorpus.name })}{" "}

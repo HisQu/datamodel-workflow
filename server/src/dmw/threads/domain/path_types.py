@@ -12,6 +12,8 @@ from dmw.content.public.process import OutputPartName
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from pydantic import JsonValue
+
     from dmw.content.public.process import CapabilityRequirement, StepStart, ValueKind, WorkflowRole
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
@@ -43,6 +45,11 @@ class OutlineStep:
     reviews: tuple[str, str] | None = None
     """A `review_output` human step: the (earlier step key, output part) its reviewed input
     is bound to (W-11)."""
+    asks_person: frozenset[str] = frozenset()
+    """The step's required inputs a person gives, as module B plans them before anything ran:
+    nothing binds them and no default fills them (W-7 as amended, option B, accepted by
+    Johannes, 27 Oct). The step does not start by itself until the start gave them; the
+    person runs it with them (F33)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +141,8 @@ class PathView:
     bindings: ThreadBindings
     workflow: str | None
     workflow_active: bool
+    start_values: Mapping[str, JsonValue]
+    """The start's values for the Workflow's step inputs, by destination (ADR-0032 D7)."""
     workflow_completed: bool
     open_turn: OpenTurn | None
     open_human_step: OpenHumanStep | None

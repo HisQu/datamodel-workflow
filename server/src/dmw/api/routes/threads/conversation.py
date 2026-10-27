@@ -10,6 +10,8 @@ from typing import Annotated, Final
 from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
+from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBody
+from dmw.api.routes.content.project_content.process_contracts import PreparedWorkflowBody
 from dmw.api.routes.threads.bodies import (
     EntriesPageBody,
     ForkBody,
@@ -20,7 +22,9 @@ from dmw.api.routes.threads.bodies import (
     PostMessageBody,
     RequestTurnBody,
     SearchHitBody,
+    StartPreparationBody,
     StartThreadBody,
+    StepPlansBody,
     ThreadBody,
     TurnBody,
 )
@@ -55,8 +59,27 @@ async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -
         settings=body.settings,
         actor=caller.principal.user_id,
         client_key=body.client_request_id,
+        input_values=body.input_values,
     )
     return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+
+
+@threads_router.post(
+    "/projects/{project_id}/threads/start-preparation",
+    summary="What a start on these bindings with these values gives the Workflow and each "
+    "of its steps: the start form, each step's plan and what the start asks for; writes "
+    "nothing",
+    responses=THREAD_RESPONSES,
+)
+async def prepare_start(
+    project_id: str, body: StartPreparationBody, caller: Caller
+) -> PreparedWorkflowBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    prepared = await caller.threads.starts.prepare_start(
+        project, VersionRef.parse(body.workflow), body.bindings, body.input_values
+    )
+    return PreparedWorkflowBody.of(prepared)
 
 
 @threads_router.get(
@@ -101,6 +124,23 @@ async def read_entries(
         entries=entries,
         last_entry_number=overview.loaded.view.last_number,
     )
+
+
+@threads_router.post(
+    "/threads/{thread_id}/step-plans",
+    summary="Each step of the Thread's Workflow with what has run, and a run's values for one "
+    "step if given: where each input's value comes from, which steps it waits for, and what "
+    "it asks for on their behalf; writes nothing",
+    responses=THREAD_RESPONSES,
+)
+async def read_step_plans(
+    thread_id: str, body: StepPlansBody, caller: Caller
+) -> list[StepPlanBody]:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    plans = await caller.threads.reads.step_plans(
+        thread.thread_id, step_key=body.step_key, values=body.input_values
+    )
+    return [StepPlanBody.of(plan) for plan in plans]
 
 
 @threads_router.get(

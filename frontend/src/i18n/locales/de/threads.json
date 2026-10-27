@@ -30,7 +30,7 @@
       "answersNow": "Der Agent wird antworten.",
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
       "needsRoute": "Der Host hat noch keinen Agenten gewählt.",
-      "notAddressed": "Nur Menschen lesen das.",
+      "notAddressed": "Der Agent liest das nicht. Schreiben Sie {{mention}}, um ihn zu fragen.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
     "placeholder": "Nachricht schreiben. {{mention}} fragt den Agenten; @ schlägt Personen, Dokumente, Artefakte, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
@@ -101,7 +101,6 @@
     },
     "kinds": {"agent": "Agentenschritt", "human": "Personenschritt", "tool": "Werkzeugschritt"},
     "label": "Aktueller Schritt",
-    "needs": "Ausführen wartet auf: {{inputs}}.",
     "newStep": "Neuer Schritt…",
     "position": "Schritt {{position}} von {{total}} · {{workflow}}",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden…",
@@ -109,15 +108,6 @@
     "runAgainFromHere": "Ab hier erneut ausführen",
     "running": "Läuft gerade. Die Ausgabe erscheint oben, sobald sie kommt; Abbrechen steht beim Nachrichtenfeld.",
     "skip": "Überspringen",
-    "sources": {
-      "document": "Dieses Dokument",
-      "missing": "Fehlt",
-      "noResult": "Kein Ergebnis: „{{step}}“ wurde übersprungen",
-      "notSet": "Nicht gesetzt",
-      "project": "Aus dem Projekt",
-      "result": "Ergebnis von „{{step}}“ ({{part}})",
-      "stepSetting": "Einstellung des Schritts"
-    },
     "states": {
       "failed": "Fehlgeschlagen",
       "needsInput": "Braucht Eingaben",
@@ -132,7 +122,10 @@
       "fewer": "Weniger zeigen",
       "label": "Kommende Schritte",
       "next": "Als Nächstes:",
-      "starts": {"automatic": "startet automatisch", "on_request": "wartet auf Ausführen"},
+      "starts": {
+        "automatic": "startet automatisch",
+        "on_request": "startet, wenn Sie ihn ausführen"
+      },
       "then": "Danach:"
     }
   },
@@ -448,6 +441,42 @@
   },
   "page": {"loading": "Thread wird geladen …"},
   "people": {"unknown": "Jemand (…{{id}})", "you": "Sie"},
+  "plan": {
+    "askedFor": "Hier abgefragt für „{{step}}“",
+    "elseDefault": "Falls nichts kommt: {{value}}",
+    "gaveNothing": "„{{step}}“ hat nichts geliefert, daher gilt der Standard",
+    "list": "{{first}} und {{last}}",
+    "needs": "Braucht: {{inputs}}",
+    "producer": {
+      "needs": "„{{step}}“ braucht zuerst Eingaben",
+      "ready": "„{{step}}“ kann jetzt laufen",
+      "waits": "„{{step}}“ wartet auf {{steps}}"
+    },
+    "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
+    "ready": "Kann jetzt laufen",
+    "reasons": {
+      "does_not_resolve": "Die Schritte des Workflows lassen sich nicht auflösen",
+      "invalid_value": "„{{input}}“ passt nicht ({{kinds}})",
+      "missing_context": "Dieser Thread braucht noch {{kinds}}",
+      "missing_input": "„{{input}}“ braucht noch einen Wert",
+      "not_a_value_input": "„{{input}}“ nimmt keinen Wert",
+      "unknown_input": "„{{input}}“ ist keine Eingabe des Workflows"
+    },
+    "sources": {
+      "context": "Aus diesem Thread",
+      "missing": "Bitte einen Wert eingeben",
+      "missingFromThread": "Für diesen Thread nicht gesetzt",
+      "run_value": "Für diesen Lauf eingegeben",
+      "step_default": "Standardwert des Schritts",
+      "wired_output": "Ergebnis von „{{step}}“",
+      "wired_pending": "Wird von „{{step}}“ gefüllt, wenn er läuft",
+      "workflow_default": "Standardwert des Workflows"
+    },
+    "steps": "Schritte",
+    "stepsHint": "Woher die Eingaben jedes Schritts kommen. Was ein Schritt für einen späteren füllt, wird im Hintergrund verknüpft.",
+    "waitsFor": "Wartet auf {{steps}}",
+    "wiring": "Die Verknüpfung gibt den Wert weiter, wenn der Schritt läuft."
+  },
   "prepare": {
     "author": {
       "about": "Zum Element ({{kind}})",
@@ -513,6 +542,7 @@
       "noCorpus": "In Dokumente ist kein Korpus gewählt.",
       "noWorkflows": "Diese Inhaltsversion hat keine Workflows.",
       "openWorkflow": "Öffnen",
+      "preparing": "Was die Schritte des Workflows brauchen, wird geprüft…",
       "start": "Starten",
       "steps_one": "{{count}} Schritt",
       "steps_other": "{{count}} Schritte",

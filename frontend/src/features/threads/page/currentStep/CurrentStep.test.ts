@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
 import type { ThreadOverview } from "../../../../api/threads/threadDecoders";
 import { ThreadContext, type ThreadContextValue } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
@@ -15,6 +16,9 @@ vi.mock("../../../search", () => ({
   LibraryPicker: ({ onPick }: { onPick: (item: { reference: string; name: string }) => void }) =>
     createElement("button", { type: "button", onClick: () => { onPick({ reference: GUIDE, name: "Fictional guide" }); } }, "pick-an-item"),
 }));
+// Module B answers for the draft (ADR-0032 D7): this test's server takes the picked reference as given.
+const draftPlan = vi.fn<(values: Readonly<Record<string, unknown>>) => StepPlan | null>(() => null);
+vi.mock("./useDraftStepPlan", () => ({ useDraftStepPlan: (_thread: string, _step: string | null, values: Readonly<Record<string, unknown>>) => draftPlan(values) }));
 vi.mock("../../prepare", () => ({ useThreadPreparation: () => ({ prepare: vi.fn() }), useHerePath: () => "/threads/thread-1", editIntent: vi.fn() }));
 
 const GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
@@ -40,7 +44,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(focus: Partial<StepFocusView>): Promise<void> {
-  const view: StepFocusView = { current: null, upcoming: [], total: 3, steps: new Map(), waitingRequest: null, ...focus };
+  const view: StepFocusView = { current: null, upcoming: [], total: 3, steps: new Map(), plans: new Map(), waitingRequest: null, ...focus };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(CurrentStep, { focus: view, progress: { extract: "failed" }, runner })));
     await Promise.resolve();
@@ -52,6 +56,7 @@ const labels = () => [...container.querySelectorAll("button")].map((button) => b
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
+  draftPlan.mockImplementation(() => null);
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -87,14 +92,15 @@ it("asks Update or Derive in the step's place when the step is to be edited (F33
 });
 
 it("lets a run's chosen item fill a required item input, so Run waits no longer and sends it (F38)", async () => {
-  const definition = { kind: "agent", inputs: { guide: { accepts: ["item"], required: true } } };
-  const step = { kind: "step", stepKey: "extract", progressKey: "extract", inWorkflow: "workflow@1", bindings: {}, producers: {}, step: { reference: "extract@1", name: "Extract", description: "", kind: "agent", tool: null, selectorReads: [], proposes: null, definition } };
-  await show({ current: { stepKey: "extract", position: 1, state: "needsInput" }, steps: new Map([["extract", step as never]]) });
+  const guide: PlannedInput = { name: "guide", label: "Guide", description: "", kinds: ["item"], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true };
+  const plan: StepPlan = { stepKey: "extract", name: "Extract", stepKind: "agent", ready: false, waitsFor: [], reasons: [{ code: "missing_input", input: "guide", kinds: ["item"] }], inputs: [guide], asked: [], prompt: null };
+  draftPlan.mockImplementation((values) => (values["guide"] === GUIDE ? { ...plan, ready: true, reasons: [], inputs: [{ ...guide, source: "run_value", value: GUIDE }] } : null));
+  await show({ current: { stepKey: "extract", position: 1, state: "needsInput" }, plans: new Map([["extract", plan]]) });
   const button = (label: string) => [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
   expect(button("threads.current.run")?.disabled).toBe(true);
   await act(async () => { button("pick-an-item")?.click(); await Promise.resolve(); });
+  expect(draftPlan).toHaveBeenLastCalledWith({ guide: GUIDE });
   expect(button("threads.current.run")?.disabled).toBe(false);
-  expect(container.textContent).not.toContain("threads.current.needs");
   await act(async () => { button("threads.current.run")?.click(); await Promise.resolve(); });
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", { guide: GUIDE });
 });

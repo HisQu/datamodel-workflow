@@ -1,14 +1,20 @@
 """Rules of a Workflow definition, checked with the other cross-item rules
 (`definition_rules.py`; W-12, workflows.md invariant 4): its steps and sub-workflows resolve,
-every bound slot exists and accepts the bound part's kind, every required slot is bound,
-exports name existing parts, nesting stays within `maximum_workflow_depth`, and the reviews
-of an annotation result proposed to content form one chain (threads.md, As built: fork
-continuation and reruns)."""
+every bound slot exists and accepts the bound part's kind, every required slot is bound or
+asked of a person, exports name existing parts, nesting stays within
+`maximum_workflow_depth`, and the reviews of an annotation result proposed to content form
+one chain (threads.md, As built: fork continuation and reruns).
+
+A required slot nothing binds is given by a person when the Workflow declares an input for it
+(`declared_inputs`, destination `<step key>.<slot>`): its step asks for it when it is due, and
+a step waiting for it asks too. An undeclared one is refused (W-7 as amended, option B,
+accepted by Johannes, 27 Oct)."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.definition_context import DefinitionContext, DefinitionProblem, pinned
 from dmw.content.process.flattening import flatten_workflow, step_part_kinds
 from dmw.content.process.steps import (
@@ -35,6 +41,7 @@ def workflow_problems(
     problems: list[DefinitionProblem] = []
     parts_by_key: dict[str, dict[str, frozenset[ValueKind]]] = {}
     definitions: list[tuple[StepUse, str, StepDefinition]] = []
+    asked = frozenset(item.destination for item in workflow.declared_inputs or ())
     for index, use in enumerate(workflow.steps):
         use_path = f"{path}.steps.{index}"
         if isinstance(use, SubWorkflowUse):
@@ -42,7 +49,7 @@ def workflow_problems(
             if parts is not None:
                 parts_by_key[use.key] = parts
             continue
-        resolved = _step_use_problems(use, use_path, parts_by_key, context, problems)
+        resolved = _step_use_problems(use, use_path, parts_by_key, context, problems, asked=asked)
         if resolved is None:
             continue
         definition, parts = resolved
@@ -107,14 +114,17 @@ def _review_branch_problems(
     return problems
 
 
-def _step_use_problems(
+def _step_use_problems(  # noqa: PLR0913 - one use, then what the Workflow knows by keyword
     use: StepUse,
     use_path: str,
     parts_by_key: dict[str, dict[str, frozenset[ValueKind]]],
     context: DefinitionContext,
     problems: list[DefinitionProblem],
+    *,
+    asked: frozenset[str],
 ) -> tuple[StepDefinition, dict[str, frozenset[ValueKind]] | None] | None:
-    """The step's definition and the kinds of its parts, once its pin resolves."""
+    """The step's definition and the kinds of its parts, once its pin resolves. `asked`:
+    the destinations of the Workflow's declared inputs, which a person fills."""
     resolved = pinned(use.step, f"{use_path}.step", ProjectItemKind.STEP, context, problems)
     if resolved is None or not isinstance(resolved.definition, StepContent):
         return None
@@ -149,7 +159,9 @@ def _step_use_problems(
     problems.extend(
         DefinitionProblem(f"{use_path}.input_bindings", f"Required input '{slot}' is not bound.")
         for slot, input_slot in sorted(slots.items())
-        if input_slot.required and slot not in use.input_bindings
+        if input_slot.required
+        and slot not in use.input_bindings
+        and f"{use.key}{DESTINATION_SEPARATOR}{slot}" not in asked
     )
     parts = step_part_kinds(definition, context.read, context.catalogue)
     return definition, (dict(parts) if parts is not None else None)

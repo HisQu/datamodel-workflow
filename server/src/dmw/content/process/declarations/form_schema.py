@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.content.process.declarations.fitting import PreparedInput
+    from dmw.content.process.declarations.input_sources import AskedInput
     from dmw.content.process.declarations.model import InputDeclaration
     from dmw.content.process.tools import ToolParameter
     from dmw.content.process.value_kinds import DataKind
@@ -38,21 +39,33 @@ _SCALAR_TYPES: Final[dict[DataKind, str]] = {
 }
 
 
-def form_schema(inputs: tuple[PreparedInput, ...]) -> dict[str, JsonValue]:
-    """An object schema with one property per input. `required` lists the required
-    inputs that still need a value."""
+def form_schema(
+    inputs: tuple[PreparedInput, ...], asked: tuple[AskedInput, ...] = ()
+) -> dict[str, JsonValue]:
+    """An object schema with one property per input, and one per step input the start
+    asks for, by destination, with the step it goes to as `x-dmw-step`. `required` lists
+    the required ones that still need a value."""
+    properties: dict[str, JsonValue] = {
+        prepared.declaration.name: _property(prepared.declaration, prepared.value)
+        for prepared in inputs
+    }
+    for item in asked:
+        properties[item.destination] = {
+            **_property(item.input.declaration, item.input.value),
+            "x-dmw-step": item.step_key,
+        }
     return {
         "$schema": JSON_SCHEMA_DIALECT,
         "type": "object",
         "additionalProperties": False,
-        "properties": {
-            prepared.declaration.name: _property(prepared.declaration, prepared.value)
-            for prepared in inputs
-        },
+        "properties": properties,
         "required": [
-            prepared.declaration.name
-            for prepared in inputs
-            if prepared.declaration.required and prepared.source is ValueSource.MISSING
+            *(
+                prepared.declaration.name
+                for prepared in inputs
+                if prepared.declaration.required and prepared.source is ValueSource.MISSING
+            ),
+            *(item.destination for item in asked if item.input.source is ValueSource.MISSING),
         ],
     }
 

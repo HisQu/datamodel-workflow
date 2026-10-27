@@ -267,7 +267,13 @@ Wiring still checks the part's kinds, not the declaration.
 | `input_bindings` | map slot → `{"from_step": key, "part": part name}` | wires the step's inputs to earlier steps' output parts |
 
 - Validation on save: keys unique; every `from_step` names an *earlier* key; the bound
-  part's kind is accepted by the slot; every required slot is bound.
+  part's kind is accepted by the slot; every required slot is bound, or given by a person:
+  the Workflow declares it as an input (`declared_inputs`, destination `<step key>.<slot>`).
+  An unbound required slot the Workflow does not declare is refused. DMW asks for a
+  person-given input where it is needed: at its step, which does not start by itself until
+  then, or recursively at a step waiting for it; the start may give it too. (Amended,
+  accepted by Johannes, 27 Oct, after lunch: option B,
+  [his words](../sources/johannes-intent-2026-10-27-frontend.md).)
 - Data edges for a graph view (FR-UI-4, V1-S14) are derived from `input_bindings`; the
   order is the sequence.
 - **Room for graphs:** a later `structure` kind `graph` adds explicit edges and branch
@@ -289,6 +295,31 @@ service answers what fits (`compatible_processes`, `prepare`): eligible Workflow
 input's value and source (run value, context, Workflow default, step default), readiness,
 reason codes and a JSON Schema start form. Having every input defaulted never changes a
 step's `start`.
+
+**As built provisionally: defaults and wiring ([ADR-0032](../adr/0032-typed-inputs-and-outputs.md)
+D4, D7; Johannes, 27 Oct, point 8 of [the morning decisions](../sources/johannes-intent-2026-10-26.md);
+awaiting acceptance).** Module B plans each step (`process/declarations/input_sources.py`),
+before a start and while a Thread runs. Each input gets a source, the most specific first:
+
+1. this run's value;
+2. the output of the earlier step it is wired to (`wired_output`);
+3. for a binding, the Thread's context;
+4. while the wired step has not run, that step (`wired_pending`: "Filled by ‹step› when it
+   runs");
+5. the Workflow's default;
+6. the step's default.
+
+A default also fills a wired input whose step ran and gave nothing. A step waits for the
+steps that fill its pending inputs. The required inputs that nothing fills of those steps,
+and of the steps they wait for, are asked at the step that waits (recursively, each step
+visited once, so a cycle ends). A start takes values by exposed name or by destination. It
+stores them in `thread_started`, and each step run takes its own as this run's values. Tool
+steps take run values for their parameters and slots. A plan prefills what has a value
+(F56): a wired input shows a preview of the output its step gave, and an agent step shows
+its prewritten prompt (in a Thread's plans, and in `prepare` for the Workflow it names). The
+web app renders the start's and the Thread's step plans (`POST
+/projects/{id}/threads/start-preparation`; `POST /threads/{id}/step-plans`, which also takes
+a run's draft values, so Run follows module B's answer for them) and decides none of it.
  · NER-like annotation and OPA-like proposal are two configurations
 
 FR-WF-1's acceptance criterion. Both use the format above and no step-specific code.

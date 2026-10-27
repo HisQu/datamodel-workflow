@@ -118,6 +118,13 @@ class ThreadStartedPayload(ThreadsModel):
     bindings: ThreadBindings
     workflow: VersionRefText | None
     settings: ThreadSettings
+    input_values: dict[str, JsonValue] = Field(
+        default_factory=dict, max_length=60, exclude_if=lambda value: not value
+    )
+    """The values the start gave the Workflow's step inputs, by destination
+    (`<flat step key>.<input>`), as module B resolved them (ADR-0032 D7; Johannes, 27 Oct,
+    point 8; built provisionally, awaiting acceptance). Each step run of that Workflow takes
+    its own as this run's values; left out when there are none."""
 
 
 class CorrectionBase(ThreadsModel):

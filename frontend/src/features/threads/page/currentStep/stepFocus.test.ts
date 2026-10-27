@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
-import { stepFocus, type StepFocusFacts } from "./stepFocus";
+import { stepFocus, withDraft, type StepFocusFacts } from "./stepFocus";
 
 const facts = (progress: Record<string, StepProgressState>, more: Partial<StepFocusFacts> = {}): StepFocusFacts => ({
   progress,
@@ -34,4 +34,14 @@ it("has no current step once every step settled", () => {
   const focus = stepFocus(facts({ extract: "done", review: "skipped" }));
   expect(focus.current).toBeNull();
   expect(focus.upcoming).toEqual([]);
+});
+
+it("lets changed values make a step Ready or Needs input only as module B answers for them, and holds Run while it answers", () => {
+  const ready = { stepKey: "count", position: 2, state: "ready" as const };
+  expect(withDraft(ready, false, null)).toEqual({ current: ready, pending: false });
+  expect(withDraft(ready, true, null)).toEqual({ current: ready, pending: true });
+  expect(withDraft(ready, true, 1)).toEqual({ current: { ...ready, state: "needsInput" }, pending: false });
+  expect(withDraft({ ...ready, state: "needsInput" }, true, 0)).toEqual({ current: ready, pending: false });
+  const failed = { ...ready, state: "failed" as const };
+  expect(withDraft(failed, true, 1)).toEqual({ current: failed, pending: false });
 });

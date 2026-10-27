@@ -14,10 +14,11 @@ import { HumanStepAnswer } from "../../entries/HumanStepEntries";
 import { editIntent, useHerePath, useThreadPreparation } from "../../prepare";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
-import type { CurrentStepState } from "./stepFocus";
+import { withDraft, type CurrentStepState } from "./stepFocus";
 import DefaultScopeChoice from "./DefaultScopeChoice";
-import { inputsOfStep, missingInputs } from "./stepInputs";
-import StepInputsList, { type RunValues } from "./StepInputsList";
+import PlannedInputsList, { type GivenValues } from "../../stepPlans/PlannedInputsList";
+import StepReadiness from "../../stepPlans/StepReadiness";
+import { useDraftStepPlan } from "./useDraftStepPlan";
 import type { StepFocusView } from "./useStepFocus";
 
 const STATE_TONE: Readonly<Record<CurrentStepState, ChipTone>> = {
@@ -31,7 +32,7 @@ const STATE_TONE: Readonly<Record<CurrentStepState, ChipTone>> = {
 /** Values changed for one step's next attempt (S2: never carried to another step). */
 interface RunValuesDraft {
   readonly forStep: string;
-  readonly values: RunValues;
+  readonly values: GivenValues;
 }
 
 const NO_DRAFT: RunValuesDraft = { forStep: "", values: {} };
@@ -51,28 +52,28 @@ interface CurrentStepProps {
  */
 export default function CurrentStep({ focus, progress, runner }: CurrentStepProps) {
   const { t } = useTranslation();
-  const { overview, viewerIsHost, mayWrite, openTurn, stepName, workflowName } = useThreadContext();
+  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, workflowName } = useThreadContext();
   const workspace = useWorkspace();
   const preparation = useThreadPreparation();
   const here = useHerePath();
   const [draft, setDraft] = useState<RunValuesDraft>(NO_DRAFT);
   const [editing, setEditing] = useState(false);
-  const { current } = focus;
-  const runValues = current !== null && draft.forStep === current.stepKey ? draft.values : NO_DRAFT.values;
+  const { current: focused } = focus;
+  const runValues = focused !== null && draft.forStep === focused.stepKey ? draft.values : NO_DRAFT.values;
   // Once the request went through, the step runs: its values were sent with it, so they go.
-  if (current?.state === "running" && draft.forStep === current.stepKey) {
+  if (focused?.state === "running" && draft.forStep === focused.stepKey) {
     setDraft(NO_DRAFT);
   }
+  const draftPlan = useDraftStepPlan(threadId, focused?.stepKey ?? null, runValues, overview.lastEntryNumber);
+  // Run follows module B's answer for the changed values, and waits while it comes.
+  const { current, pending: draftPending } = withDraft(focused, Object.keys(runValues).length > 0, draftPlan === null ? null : draftPlan.reasons.length);
   if (overview.workflow === null) {
     return null;
   }
   const workflow = overview.workflow;
   const step = current === null ? undefined : focus.steps.get(current.stepKey);
   const summary = step?.step ?? null;
-  const inputs = step === undefined ? [] : inputsOfStep(step, { threadHasSubject: overview.bindings.subject !== null, progressOf: (key) => progress[key] });
-  // An input given a value for this run no longer waits; a step waits until such values cover all it lacks.
-  const missing = missingInputs(inputs).filter((input) => runValues[input.name] === undefined);
-  const waitsForInput = current?.state === "needsInput" && (missing.length > 0 || Object.keys(runValues).length === 0);
+  const plan = current === null ? undefined : (draftPlan ?? focus.plans.get(current.stepKey));
   const busy = runner.state.status === "submitting" || openTurn !== null;
   const mayRun = mayWrite && overview.state === "live";
   const changedValues = Object.keys(runValues).length > 0;
@@ -152,16 +153,22 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
           ) : null}
           {current.state === "running" ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.running")}</p> : null}
           {current.state === "failed" ? <p className="text-sm">{t(summary?.kind === "agent" ? "threads.current.failedAgent" : "threads.current.failed")}</p> : null}
-          {current.state === "running" || current.state === "waitingForYou" ? null : (
-            // Module B's step run takes values for an agent step's slots and refuses them for tool steps
-            // (ADR-0032 D7, `not_taken_by_this_step`); tool parameters by value are its follow-up. Then the
-            // tool step's settings become editable here too.
-            <StepInputsList inputs={inputs} runValues={summary?.kind === "agent" && mayRun ? runValues : null} onRunValuesChange={(values) => { setDraft({ forStep: current.stepKey, values }); }} />
+          {current.state === "running" || current.state === "waitingForYou" || plan === undefined ? null : (
+            // Module B plans the step's inputs and takes this run's values for its slots and tool
+            // parameters (ADR-0032 D7, built provisionally, awaiting acceptance); a person step's come from earlier steps.
+            <>
+              <PlannedInputsList
+                prompt={plan.prompt}
+                inputs={plan.inputs}
+                stepName={(key) => stepName(key)}
+                values={mayRun && plan.stepKind !== "human" ? runValues : null}
+                pickItemsIn={overview.projectId}
+                onChange={(values) => { setDraft({ forStep: current.stepKey, values }); }}
+              />
+              <StepReadiness plan={plan} plans={focus.plans} stepName={(key) => stepName(key)} values={null} onChange={() => undefined} />
+            </>
           )}
           {changedValues ? <DefaultScopeChoice onNewStepVersion={editStep} /> : null}
-          {waitsForInput ? (
-            <p className={FORM_HELP_TEXT_CLASS}>{t("threads.current.needs", { inputs: missing.map((input) => input.name).join(", ") })}</p>
-          ) : null}
           {(current.state === "ready" || current.state === "needsInput" || current.state === "failed") && !mayRun ? (
             <p className={FORM_HELP_TEXT_CLASS}>{t(viewerIsHost ? "threads.current.goLiveToRun" : "threads.current.hostRuns")}</p>
           ) : null}
@@ -170,7 +177,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
               {current.state === "failed" ? (
                 <AppButton variant="primary" size="sm" disabled={busy || !mayRun} onClick={() => { run(current.stepKey); }}>{t("threads.current.tryAgain")}</AppButton>
               ) : (
-                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || waitsForInput} onClick={() => { run(current.stepKey); }}>
+                <AppButton variant="primary" size="sm" disabled={busy || !mayRun || current.state === "needsInput" || draftPending} onClick={() => { run(current.stepKey); }}>
                   {t("threads.current.run", { step: stepName(current.stepKey) })}
                 </AppButton>
               )}

@@ -23,6 +23,7 @@ import { useStepRunner } from "./useStepRunner";
 import CurrentStep from "./currentStep/CurrentStep";
 import UpcomingSteps from "./currentStep/UpcomingSteps";
 import { useStepFocus } from "./currentStep/useStepFocus";
+import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 
 /** A Workflow left or completed has no current step. */
@@ -93,13 +94,14 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
 
   const superseded = useMemo(() => supersededRequests(entries), [entries]);
   const followsWorkflow = overview.workflow !== null;
+  const plans = useStepPlans(threadId, lastEntryNumber, followsWorkflow);
   const focus = useStepFocus({
     process: loadedProcess,
     progress: overview.workflowActive && !overview.workflowCompleted ? facts.workflowProgress : NO_PROGRESS,
     entries,
     runningStep: openTurn?.stepKey ?? null,
     openHumanStepEntry: facts.openHumanStepEntry,
-    threadHasSubject: overview.bindings.subject !== null,
+    plans,
   });
   const context: ThreadContextValue = {
     threadId,
@@ -151,7 +153,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
             lastEntryNumber={lastEntryNumber}
             onFork={() => { forkAt(lastEntryNumber); }}
           />
-          {followsWorkflow ? <UpcomingSteps upcoming={focus.upcoming} /> : null}
+          {followsWorkflow ? <UpcomingSteps upcoming={focus.upcoming} plans={focus.plans} /> : null}
         </div>
       </div>
     </ThreadContext.Provider>

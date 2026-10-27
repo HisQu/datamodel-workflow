@@ -74,6 +74,8 @@ from dmw.threads.protocol.turns import (
 )
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.threads.domain.entries import Author, EntryPayload
     from dmw.threads.domain.turn_entries import StructuredOutput
 
@@ -158,7 +160,9 @@ class LogBuilder:
         )
         return number
 
-    def started(self, *, workflow: bool) -> LogBuilder:
+    def started(
+        self, *, workflow: bool, input_values: dict[str, JsonValue] | None = None
+    ) -> LogBuilder:
         self._add(
             ThreadStartedPayload(
                 kind="thread_started",
@@ -168,6 +172,7 @@ class LogBuilder:
                 bindings=BINDINGS,
                 workflow=str(WORKFLOW) if workflow else None,
                 settings=settings(),
+                input_values=input_values or {},
             )
         )
         return self

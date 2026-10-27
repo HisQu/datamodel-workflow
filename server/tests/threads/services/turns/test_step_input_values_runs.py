@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import ArtifactContent, PromptContent, StepContent
+from dmw.content.public.process import ArtifactContent, PromptContent, StepContent, ValueSource
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
@@ -21,6 +21,8 @@ from tests.threads.hub_support import connected
 from tests.threads.process_support import Proposal, use, workflow
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.threads import LoadedThread
     from tests.threads.support import World
 
@@ -58,9 +60,13 @@ def _note_step(prompt: str, *, accepts: tuple[str, ...] = ("text",)) -> StepCont
 
 
 async def _started(
-    world: World, *, accepts: tuple[str, ...] = ("text",)
+    world: World,
+    values: dict[str, JsonValue] | None = None,
+    *,
+    accepts: tuple[str, ...] = ("text",),
 ) -> tuple[LoadedThread, str]:
-    """The Thread, and a fictional Markdown artifact its content version holds."""
+    """The Thread, started with `values` for its steps, and a fictional Markdown artifact
+    its content version holds."""
     proposal = Proposal(world)
     prompt = await proposal.add(
         PromptContent(kind="prompt", name="Comment", text="Comment on this note: {note}")
@@ -88,6 +94,7 @@ async def _started(
         settings=world.settings(),
         actor=world.host,
         client_key="start",
+        input_values=values,
     )
     return loaded, artifact
 
@@ -200,3 +207,59 @@ async def test_text_that_looks_like_a_reference_stays_text_where_text_fits(world
         entry.payload for entry in path if isinstance(entry.payload, TurnRequestedPayload)
     ]
     assert requested.input_values == {"note": artifact}
+
+
+async def test_a_value_the_start_gives_a_step_reaches_it_when_it_runs(world: World) -> None:
+    """Johannes, 27 Oct, point 8 (built provisionally under ADR-0032, awaiting acceptance):
+    the person fills a step's input once, at the start, by destination; the step's plan
+    shows it and its run takes it. A destination that names no step input is refused."""
+    with pytest.raises(DmwError) as refused:
+        await _started(world, {"comment.colour": "blue"})
+    assert refused.value.details["rule"] == "unknown_input"
+
+    loaded, _ = await _started(world, {"comment.note": NOTE})
+    thread_id = loaded.thread.thread_id
+    (plan,) = await world.threads.reads.step_plans(thread_id)
+    (note,) = plan.inputs
+    assert (note.source, note.value) == (ValueSource.RUN_VALUE, NOTE)
+    assert plan.ready
+    assert plan.prompt == "Comment on this note: {note}", "the prewritten prompt is shown (F56)"
+    (drafted,) = await world.threads.reads.step_plans(
+        thread_id, step_key="comment", values={"note": "A changed fictional note."}
+    )
+    assert drafted.inputs[0].value == "A changed fictional note."
+
+    async with connected(world) as socket:
+        await world.threads.hosting.attach(thread_id, world.connector_id, world.host)
+        await world.threads.conversation.request_turn(
+            thread_id,
+            turn_kind=TurnKind.STEP,
+            step_key="comment",
+            step=None,
+            input_entries={},
+            client_key="run-from-start",
+            actor=world.host,
+        )
+        await socket.wait_for("turn.start")
+        start = at(socket.of_type("turn.start")[0], "payload")
+        assert any(NOTE in str(block) for block in each(start, "input"))
+
+
+async def test_a_start_is_prepared_only_on_the_projects_own_content(world: World) -> None:
+    """A preparation reads the content the bindings name: only the project's own."""
+    loaded, _ = await _started(world)
+    workflow = VersionRef.parse(str(loaded.view.workflow))
+    prepared = await world.threads.starts.prepare_start(
+        world.project_id, workflow, loaded.view.bindings, {"comment.note": NOTE}
+    )
+    assert [(item.step_key, item.destination) for item in prepared.asked] == [
+        ("comment", "comment.note")
+    ]
+
+    _, _, commit = loaded.view.bindings.content_version.partition("@")
+    elsewhere = loaded.view.bindings.model_copy(
+        update={"content_version": f"{ItemId.generate()}@{commit}"}
+    )
+    with pytest.raises(DmwError) as refused:
+        await world.threads.starts.prepare_start(world.project_id, workflow, elsewhere, {})
+    assert refused.value.details["field"] == "bindings.content_version"

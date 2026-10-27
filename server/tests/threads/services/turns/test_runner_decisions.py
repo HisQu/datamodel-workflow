@@ -3,6 +3,7 @@ over synthetic logs, folded by the same function the runner uses."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -176,6 +177,23 @@ def test_the_first_automatic_step_starts_when_the_thread_is_live() -> None:
 
     decision = decide(_view(log), OUTLINE)
 
+    assert isinstance(decision, RequestAgentTurn)
+    assert decision.step_key == "annotate"
+
+
+def test_an_automatic_step_waits_for_the_inputs_a_person_gives() -> None:
+    """F33 and point 8 (built provisionally, awaiting acceptance): a step with a required
+    input a person gives does not start by itself until the start gave it."""
+    (annotate, *rest) = OUTLINE.steps
+    outline = replace(OUTLINE, steps=(replace(annotate, asks_person=frozenset({"notes"})), *rest))
+
+    log = LogBuilder().started(workflow=True).attached()
+    view = fold_path(log.entries, outline, first_own_number=1)
+    assert isinstance(decide(view, outline), NoDecision)
+
+    given = LogBuilder().started(workflow=True, input_values={"annotate.notes": "Fictional notes"})
+    given.attached()
+    decision = decide(fold_path(given.entries, outline, first_own_number=1), outline)
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "annotate"
 
