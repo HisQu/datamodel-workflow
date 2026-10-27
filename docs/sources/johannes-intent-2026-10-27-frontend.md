@@ -92,3 +92,42 @@ corpus":
 On "One question: should the import dialog work like this?":
 
 > did my intent i described above answer those questions or are any open? after next discussion and you notign down my findigns and intent, i ll move to the RG project and try out more to find more stuff in the frontend to get corrected with the next batch taht we ll send
+
+## Import as a Workflow run, a release permission, no Library page, groups (F14 to F18)
+
+> i would actually like to continue on the Import Documents form next time we try this demo in the morning after all stuff is done, so i would like the things being done so far that i can actually do that next time ;) (and give another feedback round if the design is still not up to standards)
+
+On "F14, avatars. Profile becomes your avatar icon":
+
+> Yes and the profiles menu can be opened and closed by clicking on it, check what's industry standard here with a sol subagent and maybe give some inspiration for that for the profile menu over all, it could use a touch up
+>
+> (i ll review it next time)
+
+On "Who may make a release is per person. Anyone allowed to propose changes may, so
+contributors and administrators":
+
+> Would be good to have an extra permission gate for the release gate
+
+On "for text documents and Cloud, drop the box and show "Split by: Segmentation rules
+(change)", linking to the item the Workflow reads. Keep the box only for `.jsonl`":
+
+> I would rather have the concrete workflow script displayed, like the tool name displayed and that being linked to the tool on another button so you can inspect how it works, or create a new version with a prepared type of process step for creating tools in the DMW, that would make it feel way more in line of how the DMW is supposed to work
+> -> it makes also this submenu overall much leaner and you can just choose the import tool and the connect and import would be a run workflow button starting a thread and just already teaching you that this is a workflow instance getting run and you can review it afterwards. It makes it so much more consistant
+
+On "Open: whether the agent-led import comes now or later, and point 1, which depends on
+your question about tools":
+
+> Hope thats cleared up now :)
+> Else ask and elaborate pending questions once more
+
+On "A Library page lists this installation's library projects and their releases. Anyone can
+pin one, and a team publishes by making its project a library":
+
+> I would like not more pages, we have so many pages. The Documents page needs to have some sort of way to distinguish between libraries.
+
+> Are we clear here so i can move tothe RG project to test further, are my decisiosn recorded and intent also kept verbatim where it needs to be clear?
+
+With a screenshot of RG's Members and roles (Cora, project administrator, every kind of item;
+Hanna, contributor, Skill and Tool):
+
+> Fodun one more thing, it would be nice to have groups: Like permission groups users can fall into that can be set up so you don'T have to individually assign perms for everysingle user

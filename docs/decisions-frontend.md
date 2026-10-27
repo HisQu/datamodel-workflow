@@ -374,7 +374,7 @@ under the Ontology page and also under the project settings.
 **Not decided yet:** which sub-screens the Ontology page gets, and what the export in the
 project settings offers.
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
 
 ## F12 · The last project administrator's controls are greyed out
 
@@ -390,7 +390,7 @@ greyed out, with the hint "Make someone else project administrator first". The s
 stays as the safety net.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#greying-out-the-last-administrators-controls-f12)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
 
 ## F13 · "Report a problem" in the help menu
 
@@ -405,7 +405,7 @@ mark, top right), and the help menu moves left of Profile.
 **Proposal (not yet accepted).** The error box's reference line becomes a link that opens
 "Report a problem" with the reference filled in, as Sentry's and GitHub's error pages do.
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
 
 ## F14 · Avatars: generated, uploadable, shown in Threads
 
@@ -428,7 +428,12 @@ small code DMW only needs, so under `reuse-components` it moves under DMW; the o
 him before it is copied. DMW has no avatars today apart from the reviews' presence bar
 (`features/reviews/context/PresenceBar.tsx`).
 
-**Passed on.** No.
+**Added (27 Oct).** The avatar opens and closes the profile menu by clicking it. A Sol helper
+researches industry practice for that menu and ideas for touching it up overall
+(`.local/ux-review/profile-menu/report.md`); he reviews it next time.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
 
 ## F15 · Adding members: one field with suggestions
 
@@ -441,9 +446,9 @@ invites by email. Suggestions appear after a few characters and only to people w
 members, so the installation's accounts can't be listed.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#help-menu-avatars-adding-members-publishing-tools-segmentation-f13-to-f16)
 
-**Passed on.** No.
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
 
-## F16 · The import dialog, simpler (partly decided)
+## F16 · The import dialog: a lean form that runs the import Workflow
 
 **At stake.** The proposal of 27 Oct: (1) new projects start with an import Workflow;
 (2) a name field only, until the project has a corpus; (3) splitting as plain choices, JSON
@@ -466,9 +471,57 @@ follows the project item "Segmentation rules" (`dmw-text-segmentation/1`,
 is chosen under Advanced, and only shows when the project has one
 (`UpdateWorkflowField.tsx:12-13`).
 
-**Passed on.** No.
+**Decided (27 Oct, later).** The import dialog shows the concrete import Workflow: its tool by
+name, with a button that opens the tool so you can see how it works, or create a new version
+of it through a prepared kind of process step for making tools in DMW. The dialog gets leaner:
+you choose the import tool, and "Connect and import" becomes a button that runs the Workflow.
+It starts a Thread, which teaches that an import is a Workflow run you can review afterwards.
+This replaces the proposal "Split by: Segmentation rules (change)". It also settles (6): an
+agent-led import is another import Workflow to choose.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
+He wants to continue on this form in the morning demo, after the batch is built, and give
+another feedback round if it is not up to standard.
 
-## Defects found while testing (27 Oct), to pass on with the next batch
+**The tool library (27 Oct).** He expects a small tool library out of the box, and later a shop
+people can publish tools to. No new Library page: "we have so many pages". The Documents page
+must somehow tell libraries apart.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
+Recommendation, as his direction for (1): every new project pins the DMW library (ADR-0021),
+and "Ingest text documents" moves into it, so the import works on the first click. **Open:**
+what "the Documents page tells libraries apart" means, and how a shop across installations
+works.
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo.
+
+## F17 · A permission of its own for releases
+
+**At stake.** Making a release needs only `PROPOSE_CHANGE`, so every contributor may release
+(`server/src/dmw/api/routes/data/releases.py:64`).
+
+**Decision (27 Oct).** Releasing gets its own permission gate.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
+**Recommendation (not yet accepted):** a project permission "make releases", granted to
+project administrators by default and settable per role in the project's Rules (F10).
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo (not needed by then).
+
+## F18 · Permission groups
+
+**At stake.** Roles and curation are assigned person by person
+(`frontend/src/projects/settings/members/MembersSection.tsx`). ADR-0028 (accepted, D24)
+already says who may accept which kind of change is configurable "per person, per group, or by
+general rules", and notes that groups don't exist in module A yet.
+
+**Decision (27 Oct).** Groups that users fall into, set up once, so permissions are not
+assigned to every user one by one.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#import-as-a-workflow-run-a-release-permission-no-library-page-groups-f14-to-f18)
+**Recommendation (not yet accepted):** as GitHub teams and GitLab groups: administrators
+manage groups for the installation, and a project administrator gives a group a role,
+curation or merge rule in the project; a person gets the most a membership or group grants.
+
+**Passed on.** Yes, 27 Oct, night, for the morning demo (not needed by then).
+
+## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
   answers 404 "The project has no content yet; it starts with the first change set". The
