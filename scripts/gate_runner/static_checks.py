@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Final, TextIO
@@ -19,6 +20,9 @@ if TYPE_CHECKING:
     from .phases import PhaseLog
 
 BRANCH: Final = "static"
+WORKERS_BESIDE_TESTS: Final = "2"
+"""The worker budget (DMW_WORKERS, justfile) of the checks beside the server tests: their
+Vitest runs would otherwise take every CPU the tests and databases need."""
 
 
 def check_recipes(snapshot: Path) -> list[str]:
@@ -38,11 +42,16 @@ def check_recipes(snapshot: Path) -> list[str]:
     return list(dict.fromkeys(leaves(CHECK_RECIPE)))
 
 
-def run_static_checks(snapshot: Path, phases: PhaseLog, output: TextIO | None = None) -> None:
+def run_static_checks(
+    snapshot: Path,
+    phases: PhaseLog,
+    output: TextIO | None = None,
+    environment: dict[str, str] | None = None,
+) -> None:
     """Each recipe as its own phase, in order; the first failure ends them, as in just."""
     for recipe in check_recipes(snapshot):
         with phases.phase(recipe, BRANCH) as phase:
-            run([tool("just"), recipe], snapshot, output=output, phase=phase)
+            run([tool("just"), recipe], snapshot, environment, output=output, phase=phase)
 
 
 @contextlib.contextmanager
@@ -58,7 +67,8 @@ def static_checks_beside(snapshot: Path, phases: PhaseLog) -> Iterator[None]:
     def checks(stream: TextIO) -> None:
         started = time.monotonic()
         try:
-            run_static_checks(snapshot, phases, stream)
+            environment = {**os.environ, "DMW_WORKERS": WORKERS_BESIDE_TESTS}
+            run_static_checks(snapshot, phases, stream, environment)
         finally:
             finished.append(time.monotonic() - started)
 

@@ -39,7 +39,7 @@ from .outcomes import forbidden_outcomes
 from .phases import PhaseLog, Scope
 from .runs import GateRun
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
-from .static_checks import run_static_checks, static_checks_beside
+from .static_checks import WORKERS_BESIDE_TESTS, run_static_checks, static_checks_beside
 from .watch import SAMPLE_SECONDS
 
 if TYPE_CHECKING:
@@ -363,7 +363,11 @@ def plan(  # noqa: PLR0913
     with_exchange: bool,
 ) -> list[str]:
     """The steps after the snapshot."""
-    steps = [] if arguments.tests else [f"just {CHECK_RECIPE}, beside the server tests"]
+    steps = (
+        []
+        if arguments.tests
+        else [f"just {CHECK_RECIPE}, beside the server tests, DMW_WORKERS={WORKERS_BESIDE_TESTS}"]
+    )
     stack = gate_run.search_stack
     steps.append(
         f"disposable MongoDB {mongo_image} as {stack.mongo} on a port Docker picks, a "
