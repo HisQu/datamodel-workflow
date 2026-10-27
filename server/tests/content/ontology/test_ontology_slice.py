@@ -14,10 +14,10 @@ from dmw.content.ontology.slice.model import (
 )
 from dmw.content.ontology.slice.render import slice_text
 from dmw.content.ontology.slice.selection import select_ontology_slice, slice_index
-from dmw.content.ontology.slice.surfaces import SurfaceProperties, TextUnit
+from dmw.content.ontology.slice.surfaces import TextUnit
 from tests.content.ontology.register_fixture import EX, TRIGGER, WRITTEN, register_model
 
-PROPERTIES = SurfaceProperties(triggers=(TRIGGER,), expanded_triggers=(WRITTEN,))
+PROPERTIES = (TRIGGER, WRITTEN)
 NO_BREAK_SPACE = chr(0xA0)
 ENTRY = f"Frater Iohannes monach.{NO_BREAK_SPACE}mon. s. Petri dioc. Nemo rem. plen. V 12 vel L"
 EXPANDED = "Frater Iohannes monachus monasterium s Petri diocesis Nemo remissio plena V 12 vel L"

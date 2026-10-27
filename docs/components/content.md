@@ -693,10 +693,10 @@ the model one entry needs, as `EntrySlice`: the version and modules read, the sl
 prompt text. Pure over the schema graph (D-15) and a **surface index** built once per version
 and trigger properties, both cached with the parsed modules (`content/ontology/slice/`).
 
-- **Surfaces.** Labels (`rdfs:label`, `skos:prefLabel`, `skos:altLabel`) and the project's
-  trigger properties: *triggers* as the source writes them (for the RG, `stringInRG`), matched
-  in the original text; *expanded triggers* as its abbreviations read written out
-  (`stringInRGX`), matched in the expanded reading too. Matching is exact after NFKC, case
+- **Surfaces.** Labels (`rdfs:label`, `skos:prefLabel`, `skos:altLabel`) and the values of
+  the project's trigger properties (its `term_properties` role `trigger`; for the RG main
+  ontology `stringInRG` and `stringInRGX`), each matched in the original text and in its
+  expanded reading. Matching is exact after NFKC, case
   folding and whitespace collapse, longest form first, never inside a word; a form of one or two
   letters or digits (a register siglum) matches only with its case. Spans stay in the unit's
   own code points.
@@ -722,7 +722,9 @@ ontology): text only 68/110 classes and 49/97 properties at about 3,000 card tok
 three similar examples 96/110 and 95/97 at about 8,100 card tokens (30,000 Turtle tokens).
 haiu's default hybrid recorded 96/110 and 82/98 at about 69,000 Turtle tokens. Signals and
 rules the evaluation did not support were dropped: Latin stems, PageRank spreading, a ranked
-budget fill, connecting paths inside the slice, and a whole-pool example profile.
+budget fill, connecting paths inside the slice, a whole-pool example profile, and a separate
+"expanded trigger" kind. Agents call it as `select_ontology_slice` and widen it with
+`read_ontology_slice` (mcp-endpoint.md, Tools).
 
 ## Provided interface
 

@@ -39,9 +39,17 @@ CALLS: dict[str, tuple[dict[str, JsonValue], dict[str, JsonValue]]] = {
     "search_corpus": ({"query": "harbour", "segment_type": None}, {"hits": 2}),
     "search_ontology_terms": ({"query": "harbour"}, {"terms": 2}),
     "read_ontology_slice": (
-        {"iris": [IRI], "depth": 1, "format": "term_cards"},
+        {
+            "iris": [IRI],
+            "depth": 1,
+            "format": "term_cards",
+            "relations": [],
+            "direction": "both",
+            "connect": False,
+        },
         {"triples": 12, "truncated": False},
     ),
+    "select_ontology_slice": ({"text": "a harbour master", "iris": []}, {"terms": 7}),
     "read_term_cards": (
         {"iris": [IRI], "annotation_properties": []},
         {"cards": 1, "unknown": 0},

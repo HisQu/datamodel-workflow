@@ -19,7 +19,15 @@ from dmw.content.domain.project_items import (
     RdfItemVersion,
 )
 from dmw.content.ontology.model_graph import OntologyTerm, TermLabel
-from dmw.content.ontology.reads import SliceContent
+from dmw.content.ontology.reads import SliceContent, SliceWalk
+from dmw.content.ontology.schema_graph import Direction, Edge, Relation
+from dmw.content.ontology.slice.model import (
+    AnnotationEvidence,
+    ExampleEvidence,
+    SelectedSlice,
+    SliceRequest,
+)
+from dmw.content.ontology.slice.surfaces import TextUnit
 from dmw.content.ontology.term_details import (
     RestrictionAxiom,
     RestrictionConstraint,
@@ -58,6 +66,7 @@ __all__ = [
     "CURATABLE_ITEM_KINDS",
     "ITEM_KIND_LAYOUTS",
     "ITEM_NAME_MAXIMUM_LENGTH",
+    "AnnotationEvidence",
     "AtLeastOneSolutionExpectedResult",
     "BlankNode",
     "BooleanExpectedResult",
@@ -68,6 +77,9 @@ __all__ = [
     "CompetencyQuestionContent",
     "CompetencyQuestionVersion",
     "CreateItem",
+    "Direction",
+    "Edge",
+    "ExampleEvidence",
     "FewShotExampleContent",
     "FewShotExampleVersion",
     "FieldDiff",
@@ -88,17 +100,22 @@ __all__ = [
     "RdfItemVersion",
     "RdfLiteral",
     "RdfTriple",
+    "Relation",
     "RemoveItem",
     "ReplaceItem",
     "RestrictionAxiom",
     "RestrictionConstraint",
+    "SelectedSlice",
     "ShapesContent",
     "SliceContent",
+    "SliceRequest",
+    "SliceWalk",
     "SolutionsExpectedResult",
     "TermDetails",
     "TermLabel",
     "TermRestriction",
     "TermStatement",
+    "TextUnit",
     "fitted_name",
     "read_item_file",
 ]

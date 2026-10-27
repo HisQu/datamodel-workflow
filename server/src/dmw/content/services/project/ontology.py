@@ -40,7 +40,6 @@ if TYPE_CHECKING:
     from dmw.content.ontology.schema_graph import SchemaGraph
     from dmw.content.ontology.slice.model import SelectedSlice, SliceRequest
     from dmw.content.ontology.slice.selection import SliceIndex
-    from dmw.content.ontology.slice.surfaces import SurfaceProperties
     from dmw.content.ontology.term_details import TermDetails
     from dmw.content.process.selectors import OntologyTermKind
     from dmw.content.services.context import ContentContext
@@ -127,7 +126,7 @@ class _Derived:
     """What the slice and the walks read, built once per cached model version."""
 
     graph: SchemaGraph
-    indexes: dict[SurfaceProperties, SliceIndex]
+    indexes: dict[tuple[str, ...], SliceIndex]
 
 
 @final
@@ -218,20 +217,21 @@ class OntologyService:
         self,
         content_version: CollectionVersionRef,
         request: SliceRequest,
-        properties: SurfaceProperties,
+        triggers: tuple[str, ...],
     ) -> EntrySlice:
         """The ontology slice for one entry's evidence (D-19). The index is built on the
-        first call for a version and its trigger properties, then reused."""
+        first call for a version and its trigger properties (the project's `term_properties` role
+        `trigger`), then reused."""
         model = await self._model(content_version, None)
 
         def select() -> tuple[SelectedSlice, SliceIndex]:
             derived = self._derived_of(content_version, model)
             with self._cache_lock:
-                index = derived.indexes.get(properties)
+                index = derived.indexes.get(triggers)
             if index is None:
-                index = slice_index(model, properties, derived.graph)
+                index = slice_index(model, triggers, derived.graph)
                 with self._cache_lock:
-                    derived.indexes[properties] = index
+                    derived.indexes[triggers] = index
             return select_ontology_slice(index, request), index
 
         selected, index = await in_worker_thread(select)

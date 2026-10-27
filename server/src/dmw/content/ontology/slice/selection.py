@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from dmw.content.ontology.model_graph import ModelGraph
     from dmw.content.ontology.schema_graph import SchemaGraph
     from dmw.content.ontology.slice.model import SliceRequest
-    from dmw.content.ontology.slice.surfaces import SurfaceIndex, SurfaceProperties
+    from dmw.content.ontology.slice.surfaces import SurfaceIndex
 
 _TIER_ORDER = tuple(Tier)
 
@@ -42,11 +42,11 @@ class SliceIndex:
 
 
 def slice_index(
-    model: ModelGraph, properties: SurfaceProperties, graph: SchemaGraph | None = None
+    model: ModelGraph, triggers: tuple[str, ...], graph: SchemaGraph | None = None
 ) -> SliceIndex:
     return SliceIndex(
         graph=graph if graph is not None else schema_graph(model),
-        surfaces=surface_index(model, properties),
+        surfaces=surface_index(model, triggers),
         names=Names(model.prefixes),
     )
 

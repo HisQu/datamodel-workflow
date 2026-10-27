@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final, TextIO
 
 from dmw.content.ontology.slice.selection import slice_index
-from dmw.content.ontology.slice.surfaces import SurfaceProperties
 
 from dmw_slice_eval.gold import load_gold, read_entry_texts
 from dmw_slice_eval.harness import Case, load_abbreviations, run_arm, slicer
@@ -35,13 +34,7 @@ def main(argv: list[str] | None = None) -> int:
 
     model = load_model(arguments.ontology)
     cases, unresolved = load_cases(arguments.gold, arguments.workbook, model)
-    index = slice_index(
-        model,
-        SurfaceProperties(
-            triggers=(f"{RG_NAMESPACE}stringInRG",),
-            expanded_triggers=(f"{RG_NAMESPACE}stringInRGX",),
-        ),
-    )
+    index = slice_index(model, (f"{RG_NAMESPACE}stringInRG", f"{RG_NAMESPACE}stringInRGX"))
     table = load_abbreviations(arguments.abbreviations)
 
     def label(iri: str) -> str:

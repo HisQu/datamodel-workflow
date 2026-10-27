@@ -9,10 +9,9 @@ non-letters. Unlike haiu, spans stay in the original text's code points, and eve
 keeps its form and all terms that share it.
 
 Forms come from labels (`rdfs:label`, `skos:prefLabel`, `skos:altLabel`) and from the
-project's trigger properties: `original` triggers are written as the source writes them
-(abbreviated), `expanded` triggers as its abbreviations read written out. A text unit is
-either original text or an expanded reading, and each is matched with the forms written
-that way.
+project's trigger properties (its `term_properties` role `trigger`), such as the RG's
+abbreviated `stringInRG` and written-out `stringInRGX`. Every form is matched in the
+original text and in its expanded reading.
 """
 
 from __future__ import annotations
@@ -42,17 +41,7 @@ SHORT_FORM_LETTERS: Final = 2
 class SurfaceForm(StrEnum):
     LABEL = "label"
     TRIGGER = "trigger"
-    """As the source writes it, abbreviations included."""
-    EXPANDED_TRIGGER = "expanded_trigger"
-    """As the source reads with its abbreviations written out."""
-
-
-@dataclass(frozen=True, slots=True)
-class SurfaceProperties:
-    """Which annotation properties hold trigger forms (the project's term-property roles)."""
-
-    triggers: tuple[str, ...] = ()
-    expanded_triggers: tuple[str, ...] = ()
+    """A project trigger property's value."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,7 +50,7 @@ class TextUnit:
     segment: str | None
     """The segment reference this text comes from, if any."""
     expanded: bool
-    """An expanded reading: matched with labels and expanded triggers only."""
+    """An expanded reading of the source (its abbreviations written out)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,8 +95,6 @@ class SurfaceIndex:
         taken: list[tuple[int, int]] = []
         found: list[SurfaceMatch] = []
         for surface in self.surfaces:
-            if unit.expanded and surface.form is SurfaceForm.TRIGGER:
-                continue
             short = _letters(surface.normalised) <= SHORT_FORM_LETTERS
             haystack, mapping = (cased, cased_map) if short else (folded, folded_map)
             for start, end in _occurrences(haystack, surface.normalised, strict_end=short):
@@ -131,10 +118,9 @@ class SurfaceIndex:
         return found
 
 
-def surface_index(model: ModelGraph, properties: SurfaceProperties) -> SurfaceIndex:
+def surface_index(model: ModelGraph, triggers: tuple[str, ...]) -> SurfaceIndex:
     forms: dict[str, SurfaceForm] = dict.fromkeys(LABEL_PROPERTIES, SurfaceForm.LABEL)
-    forms.update(dict.fromkeys(properties.triggers, SurfaceForm.TRIGGER))
-    forms.update(dict.fromkeys(properties.expanded_triggers, SurfaceForm.EXPANDED_TRIGGER))
+    forms.update(dict.fromkeys(triggers, SurfaceForm.TRIGGER))
     by_form: defaultdict[tuple[str, SurfaceForm], dict[str, str]] = defaultdict(dict)
     for triple in model.triples:
         form = forms.get(triple.predicate.value)
