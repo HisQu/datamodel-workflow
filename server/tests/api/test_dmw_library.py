@@ -202,6 +202,33 @@ def test_a_project_seed_loads_into_a_fresh_installation(tmp_path: Path) -> None:
         drop_test_database(settings)
 
 
+def test_a_project_starts_as_its_creator_asked_after_a_restart(tmp_path: Path) -> None:
+    """A start that ends before the library has loaded forgets nothing: at the next start, a
+    project whose creator asked for the library starts with it on their behalf; one made
+    empty stays empty (ADR-0037 D2)."""
+    settings = mongo_test_settings(tmp_path, database_prefix=SIGNUP_TEST_DATABASE_PREFIX)
+    try:
+        # A start that never publishes a library, as one stopped during the load.
+        with TestClient(application.create_app(settings)) as client:
+            _, administrator, _, _ = _project_with_reader(client)
+            created = client.post(
+                "/api/projects", json={"name": "Fictional asked"}, headers=administrator
+            )
+            assert created.status_code == 201, created.text
+            asked = str(created.json()["id"])
+            made_empty = _project(client, administrator, "Fictional made empty")
+
+        with _installing(settings, tmp_path) as client:
+            administrator = _log_in_headers(client)
+            library = _wait_for(partial(_dmw_project, client, administrator))
+            assert _wait_for(partial(_pins, client, administrator, asked)) == {
+                library["id"]: _latest(client, administrator, str(library["id"]))
+            }
+            assert _pins(client, administrator, made_empty) is None
+    finally:
+        drop_test_database(settings)
+
+
 def _project_seed(directory: Path) -> Path:
     """A fictional project seed whose bindings pin no library and name the DMW library to
     pin, as RG's do."""

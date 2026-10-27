@@ -67,13 +67,15 @@ converter shipped to every project.
 
 - **At creation,** a new project pins the DMW library at its latest version, with a copy of each
   starter, as before (ADR-0021, F16). The installation admits the pin. Only a version this
-  start finished loading is offered: while the load runs, a new project waits empty and
+  start finished loading is offered: while the load runs, a new project stays empty and
   starts in the reconciliation that follows. A creator may ask for an empty project
   instead (`start_with_dmw_library: false`): a seed does, because its own bindings pin the
-  library. No start writes into it.
-- **At every server start,** each project that doesn't pin the DMW library gets it. A
-  project whose creator asked for it while the load ran starts then, on the creator's
-  behalf. An empty project is otherwise left as its creator made it. A project with items
+  library. Module A keeps the creator's choice with the project, and no start writes into
+  a project made empty.
+- **At every server start,** each project that doesn't pin the DMW library gets it. An
+  empty project whose creator asked for it starts then, on the creator's behalf, also when
+  an earlier start ended before its load finished. An empty project is otherwise left as
+  its creator made it. A project with items
   is offered the pin as a change set from the installation, the same offer as a newer
   version (D3): nothing writes into a project's namespace without that project's review
   (Johannes, 2026-10-27).
