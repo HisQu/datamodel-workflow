@@ -80,7 +80,9 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   const inputs = step === undefined ? [] : inputsOfStep(step, { threadHasSubject: overview.bindings.subject !== null, progressOf: (key) => progress[key] });
   const missing = missingInputs(inputs);
   const busy = runner.state.status === "submitting" || openTurn !== null;
-  const mayRun = mayWrite && overview.state === "live";
+  // A person step needs no connector: whoever may write asks its participants, also in a
+  // saved Thread, as the server allows (an "Edit an item" Thread has no connector).
+  const mayRun = mayWrite && (overview.state === "live" || summary?.kind === "human");
   const changedValues = Object.keys(runValues).length > 0;
 
   const run = (stepKey: string) => {
