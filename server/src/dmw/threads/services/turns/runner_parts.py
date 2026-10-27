@@ -33,6 +33,10 @@ class ServerToolRunner(Protocol):
         """Run the Thread's queued built-in tool turn, if any; whether one ran."""
         ...
 
+    async def recover(self, turn: TurnRecord) -> None:
+        """Finish a built-in turn the server stopped while it ran."""
+        ...
+
 
 class TurnDispatcher(Protocol):
     """The connector hub, as the runner sees it."""

@@ -169,6 +169,9 @@ SELECTOR_VALUE_KINDS: Final[Mapping[tuple[SelectorKind, int], ValueKind]] = Mapp
 RUN_CHECKS: Final = BuiltinToolRef(name="run_checks", version=1)
 CHECKED_CHANGE_SET_INPUT: Final = "change_set"
 CHECK_REPORT_OUTPUT: Final = "report"
+MERGE_CHANGE_SET: Final = BuiltinToolRef(name="merge_change_set", version=1)
+MERGED_CHANGE_SET_INPUT: Final = "change_set"
+MERGE_OUTPUT: Final = "merged"
 
 BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
     {
@@ -187,6 +190,24 @@ BUILTIN_TOOLS: Final[Mapping[BuiltinToolRef, ToolInterface]] = MappingProxyType(
             model_use=ModelUse.NONE,
             limits=None,
         ),
+        MERGE_CHANGE_SET: ToolInterface(
+            inputs=MappingProxyType(
+                {
+                    MERGED_CHANGE_SET_INPUT: ToolInput(
+                        accepts=(ValueKind.CHANGE_SET,),
+                        required=True,
+                        description=(
+                            "A curator's merge answer of a review step: the change set at the "
+                            "head they asked to merge."
+                        ),
+                    )
+                }
+            ),
+            parameters=MappingProxyType({}),
+            outputs=MappingProxyType({MERGE_OUTPUT: ValueKind.TEXT}),
+            model_use=ModelUse.NONE,
+            limits=None,
+        ),
         **BATCH_TOOLS,
         **{reference: cleanup_interface(tool) for reference, tool in CLEANUP_TOOLS.items()},
     }
@@ -199,6 +220,8 @@ BUILTIN_TOOL_DESCRIPTIONS: Final[Mapping[BuiltinToolRef, str]] = MappingProxyTyp
     {
         RUN_CHECKS: "Run the project's checks (shapes, competency questions, consistency and "
         "unsatisfiable classes) on a change set's head, and report the results.",
+        MERGE_CHANGE_SET: "Merge the change set a curator asked to merge in the review step "
+        "before it, as that curator, after module B checks the merge rules again (ADR-0026-D2).",
         **BATCH_DESCRIPTIONS,
         **{reference: tool.description for reference, tool in CLEANUP_TOOLS.items()},
     }

@@ -139,8 +139,9 @@ class ThreadsModule:
         await self.memories.storage.ensure_ready()
 
     async def recover(self) -> None:
-        """Complete turn records whose result entry exists, then let the runner decide
-        for every open Thread: a step due before a stop is requested once (T-11)."""
+        """Complete turn records whose result entry exists, finish built-in turns the
+        server stopped while they ran, then let the runner decide for every open Thread: a
+        step due before a stop is requested once (T-11)."""
         storage = self.storage
         await storage.ensure_ready()
         for turn in await storage.turns.list_in_states(_UNFINISHED_STATES):
@@ -152,6 +153,8 @@ class ThreadsModule:
                 payload, TurnFinishedPayload | ToolTurnFinishedPayload
             ):
                 await self.results.finish_record(turn, payload.outcome, stored.number)
+            elif turn.runs_on_server and turn.state is TurnState.DISPATCHED:
+                await self.runner.recover_server_turn(turn)
         for thread in await storage.threads.list_not_closed():
             await self.runner.advance(thread.thread_id)
         await self.batches.scheduler.sweep()
@@ -253,6 +256,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         source_inputs=source_inputs,
         content=content,
         results=tool_results,
+        log=log,
+        curation=change_set_curation,
         server_version=server_version,
         now=now,
     )

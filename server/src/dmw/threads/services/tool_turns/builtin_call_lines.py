@@ -19,6 +19,9 @@ BUILTIN_CALL_LINES: Final = {
     "builtin:run_checks@1": CallLine(
         en="Ran the checks → {status:status}", de="Prüfungen ausgeführt → {status:status}"
     ),
+    "builtin:merge_change_set@1": CallLine(
+        en="Merged the change set → completed", de="Änderungssatz übernommen → abgeschlossen"
+    ),
     "builtin:flag_unused_memories@1": CallLine(
         en="Flagged unused memories → completed",
         de="Unbenutzte Erinnerungen markiert → abgeschlossen",

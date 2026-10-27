@@ -13,7 +13,14 @@ from typing import Annotated, Final, Literal
 
 from pydantic import Field, JsonValue, StringConstraints
 
-from dmw.content.public.reviews import ReviewDecisionKind, VersionBump
+from dmw.content.public.project import CheckRunId
+from dmw.content.public.reviews import (
+    AcknowledgementRequest,
+    ConflictCheckId,
+    ReleaseNote,
+    ReviewDecisionKind,
+    VersionBump,
+)
 from dmw.data import ResultKeyText
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
@@ -233,12 +240,26 @@ class MergeAcknowledgementAnswer(ThreadsModel):
     conflict_check_id: str | None
     note: Annotated[str, StringConstraints(min_length=1)]
 
+    def request(self) -> AcknowledgementRequest:
+        """As module B takes it."""
+        return AcknowledgementRequest(
+            check_run_id=CheckRunId.parse(self.check_run_id) if self.check_run_id else None,
+            conflict_check_id=(
+                ConflictCheckId.parse(self.conflict_check_id) if self.conflict_check_id else None
+            ),
+            note=self.note,
+        )
+
 
 class ReleaseAnswer(ThreadsModel):
     """The changelog line and the size of the change a merge records (v1's publish dialog)."""
 
     note: str
     version_bump: VersionBump | None
+
+    def release_note(self) -> ReleaseNote:
+        """As module B takes it."""
+        return ReleaseNote(note=self.note.strip(), version_bump=self.version_bump)
 
 
 class ChangeSetReviewAnswer(ThreadsModel):

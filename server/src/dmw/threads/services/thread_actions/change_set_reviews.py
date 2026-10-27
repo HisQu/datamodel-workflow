@@ -16,12 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
-from dmw.content.public.project import CheckRunId
-from dmw.content.public.reviews import (
-    AcknowledgementRequest,
-    ConflictCheckId,
-    ReviewDecisionKind,
-)
+from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId
 from dmw.threads.domain.entries import (
@@ -152,7 +147,9 @@ class ChangeSetReviewAnswers:
                 change_set_id,
                 reviewed_head=answer.reviewed_head,
                 covered_items=standing.covered_items,
-                acknowledgement=acknowledgement_request(answer.acknowledgement),
+                acknowledgement=(
+                    answer.acknowledgement.request() if answer.acknowledgement else None
+                ),
                 reason=answer.comment,
                 actor=actor,
                 second_reviewer_required=standing.second_reviewer_required,
@@ -168,21 +165,6 @@ class ChangeSetReviewAnswers:
             reviewer_grants=standing.grants,
             second_reviewer_required=standing.second_reviewer_required,
         )
-
-
-def acknowledgement_request(
-    answer: MergeAcknowledgementAnswer | None,
-) -> AcknowledgementRequest | None:
-    """The acknowledgement as module B takes it."""
-    if answer is None:
-        return None
-    return AcknowledgementRequest(
-        check_run_id=CheckRunId.parse(answer.check_run_id) if answer.check_run_id else None,
-        conflict_check_id=(
-            ConflictCheckId.parse(answer.conflict_check_id) if answer.conflict_check_id else None
-        ),
-        note=answer.note,
-    )
 
 
 def _open_review_request(loaded: LoadedThread, answers_entry: int) -> HumanStepRequestedPayload:

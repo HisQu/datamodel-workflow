@@ -120,6 +120,11 @@ class Runner:
         view = fold_path(path, outline, first_own_number=thread.first_own_number)
         return LoadedThread(thread=thread, path=path, outline=outline, view=view)
 
+    async def recover_server_turn(self, turn: TurnRecord) -> None:
+        """At startup: a built-in turn the server stopped while it ran."""
+        if self._server_tools is not None:
+            await self._server_tools.recover(turn)
+
     async def advance(self, thread_id: ThreadId) -> None:
         """Decide and record what is due, run a due built-in tool, then dispatch. Never
         raises for a decision that could not be made: that is a `problem` entry or a log

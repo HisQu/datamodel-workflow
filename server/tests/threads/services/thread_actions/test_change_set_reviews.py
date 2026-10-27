@@ -18,8 +18,9 @@ from dmw.kernel.ids import ChangeSetId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from dmw.threads import ReviewAnswer
 from dmw.threads.domain.entries import HumanInputPayload, HumanStepRequestedPayload
-from dmw.threads.domain.lifecycles import StepProgressState
+from dmw.threads.domain.lifecycles import StepProgressState, TurnState
 from dmw.threads.domain.turn_entries import ChangeSetResult
+from dmw.threads.services.tool_turns.builtin_tools import BuiltinToolRunner
 from tests.support import at
 from tests.threads.hub_support import connected
 from tests.threads.process_support import (
@@ -28,6 +29,7 @@ from tests.threads.process_support import (
     change_set_review_step,
     check_step,
     guideline_tool,
+    merge_step,
     tool_step,
     use,
     workflow,
@@ -37,7 +39,7 @@ from tests.threads.services.tool_turns.test_tool_turns import _finish, _value
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
-    from dmw.threads import LoadedThread
+    from dmw.threads import LoadedThread, TurnRecord
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
@@ -61,8 +63,11 @@ def world(processes_world: World) -> World:
     return processes_world
 
 
-async def _review_waiting(world: World) -> tuple[LoadedThread, int, ChangeSetResult]:
-    """Render proposes a change set, the checks run, and the curators' review waits."""
+async def _review_waiting(
+    world: World, *, then_merge: bool = False
+) -> tuple[LoadedThread, int, ChangeSetResult]:
+    """Render proposes a change set, the checks run, and the curators' review waits; with
+    `then_merge`, a merge step follows the review."""
     proposal = Proposal(world)
     tool = await proposal.add(guideline_tool())
     render = await proposal.add(
@@ -78,15 +83,15 @@ async def _review_waiting(world: World) -> tuple[LoadedThread, int, ChangeSetRes
     check = await proposal.add(check_step())
     review = await proposal.add(change_set_review_step())
     from_render: JsonValue = {"change_set": {"from_step": "render", "part": "result"}}
-    pipeline = await proposal.add(
-        workflow(
-            [
-                use("render", render),
-                use("check", check, from_render),
-                use("review", review, from_render),
-            ]
-        )
-    )
+    steps = [
+        use("render", render),
+        use("check", check, from_render),
+        use("review", review, from_render),
+    ]
+    if then_merge:
+        merge = await proposal.add(merge_step())
+        steps.append(use("merge", merge, {"change_set": {"from_step": "review", "part": "result"}}))
+    pipeline = await proposal.add(workflow(steps))
     version = await proposal.merge()
     loaded = await world.threads.starts.start(
         project_id=world.project_id,
@@ -210,3 +215,73 @@ async def test_a_send_back_reaches_module_b_and_makes_the_proposing_step_due(
     assert render.state is StepProgressState.DUE
     assert not render.automatic_eligible, "a send-back starts on request (ADR-0026 Q6)"
     assert after.view.step_progress["review"].state is StepProgressState.NOT_DUE
+
+
+async def _approve_and_ask_to_merge(
+    world: World, loaded: LoadedThread, request: int, change_set: ChangeSetResult
+) -> tuple[UserId, UserId]:
+    first, second = UserId.generate(), UserId.generate()
+    world.curation.curators.update({first, second})
+    await _answer(world, loaded, request, ReviewDecisionKind.APPROVE, change_set.head, by=first)
+    await _answer(
+        world,
+        loaded,
+        request,
+        ReviewDecisionKind.MERGE,
+        change_set.head,
+        by=second,
+        comment="Both of us looked.",
+    )
+    return first, second
+
+
+async def test_the_merge_step_merges_as_the_curator_who_asked(world: World) -> None:
+    """ADR-0026-D2 and D7: the built-in step merges after the answer, as its curator."""
+    loaded, request, change_set = await _review_waiting(world, then_merge=True)
+    _, second = await _approve_and_ask_to_merge(world, loaded, request, change_set)
+
+    change_set_id = ChangeSetId.parse(change_set.change_set_id)
+    record = await world.content.change_sets.change_set(change_set_id)
+    assert record.state is ChangeSetState.MERGED
+    review = await world.content.reviews.review_view(change_set_id, caller_covered=frozenset())
+    merge = review.decisions[0]
+    assert merge.kind is ReviewDecisionKind.MERGE
+    assert merge.reviewer == second, "the curator who asked, not the host"
+    assert merge.comment == "Both of us looked."
+    after = await world.threads.runner.load(loaded.thread.thread_id)
+    assert after.view.step_progress["merge"].state is StepProgressState.DONE
+    assert after.view.workflow_completed
+
+
+async def test_a_merge_the_server_stopped_during_merges_once_at_startup(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-0026-D5: the claimed merge turn is run again at startup; B's recorded merge is
+    its durable intent, so it merges once."""
+
+    async def stopped(runner: BuiltinToolRunner, turn: TurnRecord) -> None:
+        del runner, turn  # the server stops after claiming the turn
+
+    loaded, request, change_set = await _review_waiting(world, then_merge=True)
+    with monkeypatch.context() as patch:
+        patch.setattr(BuiltinToolRunner, "_run", stopped)
+        await _approve_and_ask_to_merge(world, loaded, request, change_set)
+    change_set_id = ChangeSetId.parse(change_set.change_set_id)
+    assert (await world.content.change_sets.change_set(change_set_id)).state is (
+        ChangeSetState.OPEN
+    )
+    (claimed,) = await world.threads.storage.turns.list_of_thread(
+        loaded.thread.thread_id, [TurnState.DISPATCHED]
+    )
+    assert claimed.runs_on_server
+
+    restarted = world.restarted()
+    await restarted.recover()
+
+    assert (await world.content.change_sets.change_set(change_set_id)).state is (
+        ChangeSetState.MERGED
+    )
+    after = await restarted.runner.load(loaded.thread.thread_id)
+    assert after.view.step_progress["merge"].state is StepProgressState.DONE
+    review = await world.content.reviews.review_view(change_set_id, caller_covered=frozenset())
+    assert [d.kind for d in review.decisions].count(ReviewDecisionKind.MERGE) == 1
