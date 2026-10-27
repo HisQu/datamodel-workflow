@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { listThreadPlacements, placeThread, type PersonPlacementEvent, type ThreadPlacement } from "../../../api/threads/placementsApi";
+import { listThreadPlacements, orderPinnedThreads, placeThread, type PersonPlacementEvent, type ThreadPlacement } from "../../../api/threads/placementsApi";
 import { THREAD_LIST_LIMIT } from "../../../api/threads/threadsApi";
 import { reportUiError, toUiError, type UiError } from "../../../errors/uiError";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { writeStoredString } from "../../../shared/storage/storedString";
 import { inboxPlace, nextWakeAt } from "../list/inboxPlacement";
+import type { DropPlan } from "../list/threadDrops";
 import { useLiveProject } from "../live/threadLiveContext";
 
 export interface ThreadPlacements {
@@ -12,9 +13,10 @@ export interface ThreadPlacements {
   readonly byThread: ReadonlyMap<string, ThreadPlacement>;
   /** The time the list's places are read at: it moves on when a snooze ends. */
   readonly now: number;
-  /** `pinOrderKey` with `pin` only: where a dragged pin sorts. */
-  readonly place: (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date, pinOrderKey?: string) => void;
-  /** The last settle, snooze or wake that failed, until the next one succeeds. */
+  readonly place: (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date) => void;
+  /** A drop in the sidebar: its changes one after the other, then the new pin order; one refresh. */
+  readonly drop: (plan: DropPlan) => void;
+  /** The last placement write that failed, until the next one succeeds. */
   readonly error: UiError | null;
 }
 
@@ -59,9 +61,9 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
     return () => { window.clearTimeout(timer); };
   }, [wakeAt]);
 
-  const place = useCallback(
-    (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date, pinOrderKey?: string) => {
-      placeThread(threadId, event, snoozedUntil?.toISOString() ?? null, pinOrderKey ?? null).then(
+  const write = useCallback(
+    (writes: () => Promise<unknown>) => {
+      writes().then(
         () => {
           setError(null);
           setNow(Date.now());
@@ -77,8 +79,24 @@ export function useThreadPlacements(projectId: string): ThreadPlacements {
     },
     [projectId, refresh],
   );
+  const place = useCallback(
+    (threadId: string, event: PersonPlacementEvent, snoozedUntil?: Date) => {
+      write(() => placeThread(threadId, event, snoozedUntil?.toISOString() ?? null));
+    },
+    [write],
+  );
+  const drop = useCallback(
+    (plan: DropPlan) => {
+      if (plan.changes.length === 0 && plan.pinOrder === null) return;
+      write(async () => {
+        for (const change of plan.changes) await placeThread(change.threadId, change.event);
+        if (plan.pinOrder !== null) await orderPinnedThreads(projectId, plan.pinOrder);
+      });
+    },
+    [projectId, write],
+  );
 
-  return { byThread, now, place, error };
+  return { byThread, now, place, drop, error };
 }
 
 /**

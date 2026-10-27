@@ -26,7 +26,7 @@ from dmw.threads.domain.placements import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Collection, Mapping
 
     from dmw.kernel.ids import ProjectId
     from dmw.kernel.persistence.documents import Document, DocumentCollection
@@ -46,7 +46,7 @@ class StoredPlacement(StoredDocument):
     snoozed_until: datetime | None
     woke_at: datetime | None = None
     pinned_at: datetime | None = None
-    pin_order_key: str | None = None
+    pin_rank: int | None = None
     returned_at: datetime | None = None
 
     def placement(self) -> ThreadPlacement:
@@ -54,7 +54,7 @@ class StoredPlacement(StoredDocument):
             thread_id=ThreadId(self.thread_id),
             state=self.state,
             pinned_at=self.pinned_at,
-            pin_order_key=self.pin_order_key,
+            pin_rank=self.pin_rank,
             settled_at=self.settled_at,
             snoozed_at=self.snoozed_at,
             snoozed_until=self.snoozed_until,
@@ -104,7 +104,7 @@ class PlacementRepository:
         )
 
     async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ThreadPlacement]:
-        """The person's settled and snoozed Threads in the project."""
+        """The person's placed (pinned, settled or snoozed) Threads in the project."""
         found = await self._collection.find_many(
             {"user_id": user_id.value, "project_id": project_id.value},
             sort=(("thread_id", SortDirection.ASCENDING),),
@@ -127,7 +127,7 @@ class PlacementRepository:
             "snoozed_until": placement.snoozed_until,
             "woke_at": placement.woke_at,
             "pinned_at": placement.pinned_at,
-            "pin_order_key": placement.pin_order_key,
+            "pin_rank": placement.pin_rank,
             "returned_at": placement.returned_at,
         }
         if await self._collection.update_one(key, {"$set": fields}):
@@ -143,12 +143,28 @@ class PlacementRepository:
             snoozed_until=placement.snoozed_until,
             woke_at=placement.woke_at,
             pinned_at=placement.pinned_at,
-            pin_order_key=placement.pin_order_key,
+            pin_rank=placement.pin_rank,
             returned_at=placement.returned_at,
         )
         if await self._collection.insert_one(stored.to_document()) is InsertOutcome.DUPLICATE_KEY:
             # Written by another request in between: this one is the later write.
             await self._collection.update_one(key, {"$set": fields})
+
+    async def order_pins(
+        self, user_id: UserId, project_id: ProjectId, ranks: Mapping[ThreadId, int]
+    ) -> None:
+        """Each Thread still pinned in the person's list takes its place, by a conditional
+        update: one unpinned or settled meanwhile, in another tab, stays as it is."""
+        for thread_id, rank in ranks.items():
+            await self._collection.update_one(
+                {
+                    "user_id": user_id.value,
+                    "project_id": project_id.value,
+                    "thread_id": thread_id.value,
+                    "pinned_at": {"$ne": None},
+                },
+                {"$set": {"pin_rank": rank}},
+            )
 
     async def snoozing(self, thread_id: ThreadId, before: datetime) -> list[UserId]:
         """Who has the Thread snoozed since before `before`."""

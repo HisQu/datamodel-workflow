@@ -56,11 +56,10 @@ function wakeTime(thread: PlacedThread, now: number): number {
  */
 const ORDER: Readonly<Record<ThreadSection, (now: number) => (left: PlacedThread, right: PlacedThread) => number>> = {
   pinned: () => (left, right) => {
-    // T3 Code's `threadSort`: dragged pins by their key, then the others newest Thread first.
-    const leftKey = left.placement?.pinOrderKey ?? null;
-    const rightKey = right.placement?.pinOrderKey ?? null;
-    if (leftKey !== null && rightKey !== null) return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : left.summary.threadId.localeCompare(right.summary.threadId);
-    if (leftKey !== null || rightKey !== null) return leftKey !== null ? -1 : 1;
+    // T3 Code's `threadSort`: dragged pins by their place, then the others newest Thread first.
+    const leftRank = left.placement?.pinRank ?? Number.POSITIVE_INFINITY;
+    const rightRank = right.placement?.pinRank ?? Number.POSITIVE_INFINITY;
+    if (leftRank !== rightRank) return leftRank - rightRank;
     return newestFirst((thread) => time(thread.summary.createdAt))(left, right);
   },
   active: (now) =>

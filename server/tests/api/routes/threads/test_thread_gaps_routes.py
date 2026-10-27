@@ -15,7 +15,7 @@ from dmw.api.application import create_app
 from dmw.api.resources import ApplicationResources
 from dmw.api.threads_ports import AccountsPersonStepAudience
 from dmw.content.project.item_kinds import ItemLocation, ProjectItemKind
-from dmw.kernel.ids import ItemId, ProjectId, UserId
+from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
 from tests.api.account_signup import verify_and_approve
 from tests.api.threads_setup import (
     PASSWORD,
@@ -289,6 +289,29 @@ def test_settling_and_snoozing_place_a_thread_in_the_callers_list_only(
     assert (at(woken, "state"), at(woken, "snoozed_until")) == ("active", None)
     only_the_log = world.client.post(place, headers=world.headers, json={"event": "thread_woke"})
     assert only_the_log.status_code == 422
+
+
+def test_a_new_pin_order_places_only_threads_still_pinned(api_world: ApiWorld) -> None:
+    """F44 with Sol (27 Oct): dragging pins sends the caller's whole new pin order in one
+    request; module C gives the places and skips a Thread no longer pinned."""
+    world = api_world
+    place = f"/api/threads/{world.thread_id}/placement"
+    placements = f"/api/projects/{world.project_id}/thread-placements"
+    order = f"/api/projects/{world.project_id}/thread-placements/pin-order"
+    elsewhere = str(ThreadId.generate())
+
+    _ok(world, "POST", place, world.headers, json={"event": "pin"})
+    _ok(world, "PUT", order, world.headers, json={"thread_ids": [elsewhere, world.thread_id]})
+    (pinned,) = each(_ok(world, "GET", placements, world.headers))
+    assert at(pinned, "pin_rank") == 1
+
+    _ok(world, "POST", place, world.headers, json={"event": "unpin"})
+    _ok(world, "PUT", order, world.headers, json={"thread_ids": [world.thread_id]})
+    assert _ok(world, "GET", placements, world.headers) == [], "an unpinned Thread stays unpinned"
+    twice = world.client.put(
+        order, headers=world.headers, json={"thread_ids": [world.thread_id, world.thread_id]}
+    )
+    assert twice.status_code == 422
 
 
 def test_a_review_step_asks_the_curators_of_its_items(api_world: ApiWorld) -> None:

@@ -1,14 +1,15 @@
 import type { PersonPlacementEvent } from "../../../api/threads/placementsApi";
-import { orderKeyAssignments } from "./orderKeys";
 import type { PlacedThread, ThreadSection, ThreadSections } from "./threadSections";
 
 /**
  * What dragging a Thread in the sidebar does, as T3 Code's drop planner decides it (its
- * `Sidebar.logic`): onto Pinned it is pinned at that place, or the pins are reordered, with
- * T3 Code's order keys; onto Active a pinned, settled or snoozed Thread comes back (unpinned,
- * un-settled or woken) and Active stays ordered by activity, as T3 Code's is with its Working
- * shelf on; onto Settled it is settled. A working Thread doesn't move, nor does a drop into
- * Working or Snoozed. Pure: it names the placement changes, the list makes them.
+ * `Sidebar.logic`): onto Pinned it is pinned at that place, or the pins are reordered; onto
+ * Active a pinned, settled or snoozed Thread comes back (unpinned, un-settled or woken) and
+ * Active stays ordered by activity, as T3 Code's is with its Working shelf on; onto Settled it
+ * is settled. A working Thread doesn't move, nor does a drop into Working or Snoozed. Pure: it
+ * names the placement changes and the new pin order, the list makes them, the order last.
+ * Module C gives the pins their places from that order (Sol, 27 Oct), so the browser makes no
+ * order keys and a stale tab can't re-pin a Thread by moving its neighbours.
  */
 export type DropSection = Extract<ThreadSection, "pinned" | "active" | "settled">;
 
@@ -21,8 +22,16 @@ export interface DropTarget {
 export interface PlacementChange {
   readonly threadId: string;
   readonly event: PersonPlacementEvent;
-  readonly pinOrderKey?: string;
 }
+
+export interface DropPlan {
+  /** Made one after the other. */
+  readonly changes: readonly PlacementChange[];
+  /** The person's whole new pin order, sent once the changes are made; `null` keeps it. */
+  readonly pinOrder: readonly string[] | null;
+}
+
+export const NO_DROP: DropPlan = { changes: [], pinOrder: null };
 
 function sectionOf(sections: ThreadSections, threadId: string): { section: ThreadSection; thread: PlacedThread } | null {
   for (const section of Object.keys(sections) as ThreadSection[]) {
@@ -32,28 +41,28 @@ function sectionOf(sections: ThreadSections, threadId: string): { section: Threa
   return null;
 }
 
-export function planThreadDrop(sections: ThreadSections, threadId: string, target: DropTarget): readonly PlacementChange[] {
+/**
+ * `sections` holds all the person's Threads, not only those the list's filter shows, so the
+ * new pin order keeps the hidden pins in their places.
+ */
+export function planThreadDrop(sections: ThreadSections, threadId: string, target: DropTarget): DropPlan {
   const found = sectionOf(sections, threadId);
-  if (found === null || found.section === "working") return [];
+  if (found === null || found.section === "working") return NO_DROP;
   const { section, thread } = found;
-  const pinned = thread.placement?.pinnedAt != null;
   switch (target.section) {
     case "settled":
-      return section === "settled" || !thread.summary.canSettleOrSnooze ? [] : [{ threadId, event: "settle" }];
+      return section === "settled" || !thread.summary.canSettleOrSnooze ? NO_DROP : { changes: [{ threadId, event: "settle" }], pinOrder: null };
     case "active":
-      return backToActive(section, threadId, pinned);
+      return { changes: backToActive(section, threadId, thread.placement?.pinnedAt != null), pinOrder: null };
     case "pinned": {
-      const others = sections.pinned.map((pin) => pin.summary.threadId).filter((id) => id !== threadId);
+      // Dropped on itself: it stays where it is.
+      if (target.beforeThreadId === threadId) return NO_DROP;
+      const current = sections.pinned.map((pin) => pin.summary.threadId);
+      const others = current.filter((id) => id !== threadId);
       const at = target.beforeThreadId === null ? -1 : others.indexOf(target.beforeThreadId);
       const order = at === -1 ? [...others, threadId] : [...others.slice(0, at), threadId, ...others.slice(at)];
-      const current = sections.pinned.map((pin) => pin.summary.threadId);
-      if (section === "pinned" && order.every((id, index) => id === current[index])) return [];
-      const keys = new Map(sections.pinned.map((pin) => [pin.summary.threadId, pin.placement?.pinOrderKey ?? null]));
-      return orderKeyAssignments(order, keys, threadId).map((assignment) => ({
-        threadId: assignment.id,
-        event: "pin" as const,
-        pinOrderKey: assignment.orderKey,
-      }));
+      if (section === "pinned" && order.every((id, index) => id === current[index])) return NO_DROP;
+      return { changes: section === "pinned" ? [] : [{ threadId, event: "pin" }], pinOrder: order };
     }
   }
 }
@@ -72,14 +81,19 @@ function backToActive(section: Exclude<ThreadSection, "working">, threadId: stri
   }
 }
 
-/** Alt+↑ / Alt+↓ on a pin: the same as dragging it one place up or down (keyboard reordering). */
-export function planPinMove(sections: ThreadSections, threadId: string, direction: "up" | "down"): readonly PlacementChange[] {
-  const pins = sections.pinned.map((pin) => pin.summary.threadId);
-  const index = pins.indexOf(threadId);
-  if (index === -1) return [];
+/**
+ * Alt+↑ / Alt+↓ on a pin: the same as dragging it past the pin above or below that the list
+ * shows (`shownPins`), for keyboard reordering.
+ */
+export function planPinMove(sections: ThreadSections, shownPins: readonly string[], threadId: string, direction: "up" | "down"): DropPlan {
+  const index = shownPins.indexOf(threadId);
+  if (index === -1) return NO_DROP;
   if (direction === "up") {
-    return index === 0 ? [] : planThreadDrop(sections, threadId, { section: "pinned", beforeThreadId: pins[index - 1] ?? null });
+    return index === 0 ? NO_DROP : planThreadDrop(sections, threadId, { section: "pinned", beforeThreadId: shownPins[index - 1] ?? null });
   }
-  if (index === pins.length - 1) return [];
-  return planThreadDrop(sections, threadId, { section: "pinned", beforeThreadId: pins[index + 2] ?? null });
+  const below = shownPins[index + 1];
+  if (below === undefined) return NO_DROP;
+  // Just after the pin below: before the next pin of all of them, or at the end.
+  const all = sections.pinned.map((pin) => pin.summary.threadId);
+  return planThreadDrop(sections, threadId, { section: "pinned", beforeThreadId: all[all.indexOf(below) + 1] ?? null });
 }

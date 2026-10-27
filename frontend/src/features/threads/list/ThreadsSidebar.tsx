@@ -20,7 +20,7 @@ import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { threadSections, type PlacedThread, type ThreadSection } from "./threadSections";
-import { planPinMove, planThreadDrop, type DropSection, type DropTarget, type PlacementChange } from "./threadDrops";
+import { planPinMove, planThreadDrop, type DropSection, type DropTarget } from "./threadDrops";
 import { useStoredOpen } from "../../../ui/layout/useStoredOpen";
 
 type ThreadFilter = "all" | "mine" | "shared";
@@ -124,11 +124,11 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
     return <p className="app-text-muted px-2 py-3 text-xs">{t(`threads.list.empty.${filter}`)}</p>;
   }
   const sections = threadSections(shown, placements.byThread, placements.now);
-  const apply = (changes: readonly PlacementChange[]) => {
-    for (const change of changes) placements.place(change.threadId, change.event, undefined, change.pinOrderKey);
-  };
+  // Drops are planned on all the person's Threads, so the pins the filter hides keep their places.
+  const allSections = threadSections(state.value, placements.byThread, placements.now);
+  const shownPins = sections.pinned.map((pin) => pin.summary.threadId);
   const dropOn = (target: DropTarget) => {
-    if (dragged !== null) apply(planThreadDrop(sections, dragged, target));
+    if (dragged !== null) placements.drop(planThreadDrop(allSections, dragged, target));
     setDragged(null);
   };
   const dropZone = (section: DropSection) => ({
@@ -158,7 +158,7 @@ function ProjectThreads({ projectId, filter, currentUserId, nameOf }: ProjectThr
                         onDropOnRow: (before: boolean) => {
                           dropOn({ section: "pinned", beforeThreadId: before ? summary.threadId : (threads[index + 1]?.summary.threadId ?? null) });
                         },
-                        onMove: (direction: "up" | "down") => { apply(planPinMove(sections, summary.threadId, direction)); },
+                        onMove: (direction: "up" | "down") => { placements.drop(planPinMove(allSections, shownPins, summary.threadId, direction)); },
                       }
                     : {}),
                 }
