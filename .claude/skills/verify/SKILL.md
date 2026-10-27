@@ -22,7 +22,8 @@ makes the MongoDB tests many times slower.
 ```sh
 name="dmw-verify-<your task>"
 image=$(python scripts/pinned_versions.py image mongo)
-docker run --rm -d --name "$name" --label dmw.owner="<your task>" --memory 1g --cpus 1 \
+# MSYS_NO_PATHCONV: Git Bash on Windows would rewrite /data/db into a Windows path.
+MSYS_NO_PATHCONV=1 docker run --rm -d --name "$name" --label dmw.owner="<your task>" --memory 1g --cpus 1 \
   --tmpfs /data/db --tmpfs /data/configdb -p 127.0.0.1::27017 "$image"
 trap 'docker rm -f -v "$name"' EXIT  # removes exactly this container, also when checks fail
 export DMW_TEST_MONGO_URL="mongodb://127.0.0.1:$(docker port "$name" 27017/tcp | head -n 1 | cut -d: -f2)"
