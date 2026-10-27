@@ -8,6 +8,10 @@
 #
 # Only the recipe that starts a program sets its DMW_* variables: the server stops on any
 # DMW_* variable it does not know, so none is exported to every recipe.
+#
+# `--light` (`just db-start --light`, `just server --light`, `just up --light`) runs DMW without
+# MongoDB Search: no mongot, and the server gets the settings of light-mode.env, which states
+# them once for both paths. Without it, mongot runs and the server keeps its own defaults.
 
 set dotenv-path := ".local/dmw/settings.env"
 set shell := ["sh", "-euc"]
@@ -21,6 +25,7 @@ docker_port := env("LOCAL_DOCKER_WEB_PORT", "8080")
 origin := env("LOCAL_ORIGIN", "http://127.0.0.1:" + web_port)
 
 local := justfile_directory() / ".local" / "dmw"
+light_mode_settings := justfile_directory() / "light-mode.env"
 # The Python of the scripts: versions.toml's `python` (server/tests/setup/test_pins.py checks it).
 python_version := "3.13"
 script := "uv run --no-project --python " + python_version
@@ -68,25 +73,26 @@ setup-token:
 
 # ---------------------------------------------------------------- Path A: run without Docker
 
-# Start MongoDB: use a running service, or start the container dmw-mongo (dmw-mongo-<port> on another port).
-db-start:
-    {{setup}} db-start --mongo-port {{mongo_port}}
+# Start MongoDB with MongoDB Search beside it: the containers dmw-mongo and dmw-mongo-mongot (dmw-mongo-<port>... on another port). `just db-start --light`: no mongot, and a running MongoDB service will do.
+db-start *options:
+    {{setup}} db-start --mongo-port {{mongo_port}} {{options}}
 
-# Stop the MongoDB container `just db-start` started (its data stays).
+# Stop the MongoDB and mongot containers `just db-start` started (their data stays).
 db-stop:
     {{setup}} db-stop --mongo-port {{mongo_port}}
 
-# Run the DMW server in this terminal (Ctrl+C stops it).
-server: _server
+# Run the DMW server in this terminal (Ctrl+C stops it). `just server --light`: light mode, without MongoDB Search (light-mode.env).
+server *options: (_server options)
 
 # Run the web app's dev server in this terminal (Ctrl+C stops it).
 web: _web
 
 # ---------------------------------------------------------------- Path B: run with Docker Compose
 
-# Build and start web app, server and MongoDB in containers, and wait until they are healthy.
-up:
-    docker compose up --build --detach --wait
+# Build and start web app, server, MongoDB and mongot in containers, and wait until they are healthy. `just up --light`: no mongot, the server in light mode (compose.light.yaml).
+up *options:
+    {{ if options == "--light" { "docker compose stop mongot" } else if options == "" { "" } else { error("Unknown option `" + options + "`: the one option is --light.") } }}
+    docker compose {{ if options == "--light" { "-f compose.yaml -f compose.light.yaml" } else { "" } }} up --build --detach --wait
 
 # Stop the containers (the data volumes stay).
 down:
@@ -371,8 +377,8 @@ text-corpus-convert example output_directory=(justfile_directory() / ".local" / 
 # ---------------------------------------------------------------- helpers: the variables each program needs
 
 [private]
-_server $DMW_LOCAL_CONFIGURATION_FILE=(local / "dmw.local.toml"):
-    uv run --directory server dmw-server
+_server options $DMW_LOCAL_CONFIGURATION_FILE=(local / "dmw.local.toml"):
+    uv run {{ if options == "--light" { "--env-file " + quote(light_mode_settings) } else if options == "" { "" } else { error("Unknown option `" + options + "`: the one option is --light.") } }} --directory server dmw-server
 
 [private]
 _web $DMW_DEV_SERVER_URL=("http://127.0.0.1:" + server_port):

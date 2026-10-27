@@ -166,13 +166,14 @@ def test_a_healthy_native_mongodb_needs_no_running_docker(
     mongo: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Review of c886240d: with the installed MongoDB answering, nothing recorded, and
-    Docker Desktop installed but stopped, `db-start` inspected Docker and exited 1."""
+    Docker Desktop installed but stopped, `db-start` inspected Docker and exited 1. The
+    installed service has no mongot, so this is light mode."""
     docker = FakeDocker(mongo, {})
     docker.answering.add(DEFAULT_PORT)
     docker.daemon_up = False
     docker.install(mongo, monkeypatch)
 
-    assert mongo.start_database(DEFAULT_PORT, settings_record(tmp_path)) == 0
+    assert mongo.start_database(DEFAULT_PORT, settings_record(tmp_path), light=True) == 0
     assert mongo.stop_database(DEFAULT_PORT, settings_record(tmp_path)) == 0
 
     assert docker.said[0] == "MongoDB already answers on 127.0.0.1:27017."
