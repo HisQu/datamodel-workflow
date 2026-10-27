@@ -10,8 +10,10 @@ judgements share those reasons, so they can never disagree:
   removed or renamed, a signature changed, an input became required, or an input or output
   changed kind.
 
-Steps are judged by the signature every step kind already exposes, `slots()` and its
-output parts (W-4, W-6). ADR-0032's declarations replace `_step_signature` alone.
+Steps are judged by their ADR-0032 declarations (`step_declarations`, built provisionally,
+awaiting acceptance): what they store, or what is derived from their slots, bindings and
+output parts (W-4, W-6). A tool step's tool is not resolved here, so its parameters and
+tool outputs are not compared.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from dmw.content.conflicts.term_changes import term_changes
 from dmw.content.ontology.model_graph import ModelGraph, ModuleGraph, model_graph
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.bindings import BINDINGS_SCHEMA
+from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import LifecycleState
@@ -423,21 +426,26 @@ class _Signature:
 
 
 def _step_signature(step: StepContent) -> _Signature:
-    definition = step.definition
+    declarations = step_declarations(step.definition, tool=None)
     inputs = {
-        name: (frozenset(kind.value for kind in slot.accepts), slot.required)
-        for name, slot in definition.slots().items()
+        declaration.name: (
+            frozenset(kind.value for kind in declaration.kinds),
+            declaration.required,
+        )
+        for declaration in declarations.inputs
     }
-    if definition.kind == "tool":
+    if step.definition.kind == "tool" and declarations.outputs_derived:
         return _Signature(inputs, None)
     outputs = {
-        name: frozenset(kind.value for kind in kinds)
-        for name, kinds in definition.output_part_kinds().items()
+        declaration.name: frozenset({declaration.kind.value})
+        for declaration in declarations.outputs
     }
     return _Signature(inputs, outputs)
 
 
-_SIGNATURE_FIELDS: Final = frozenset({"inputs", "input_slots", "output", "response"})
+_SIGNATURE_FIELDS: Final = frozenset(
+    {"inputs", "input_slots", "output", "response", "declared_inputs", "declared_outputs"}
+)
 
 
 def _step_reasons(before: StepContent, after: StepContent, changed: set[str]) -> set[ChangeReason]:
