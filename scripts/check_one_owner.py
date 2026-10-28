@@ -309,13 +309,12 @@ RULES: Final = (
         name="pane-layout",
         roots=("frontend/src",),
         owners=(
-            "frontend/src/shell/",
             "frontend/src/ui/layout/",
             # A local inspector: the term tree beside the term's detail, inside one page.
             "frontend/src/features/ontology/viewer/OntologyViewer.tsx",
         ),
         fix=(
-            "open the route beside with workspace.split.open(route) (WA-10); "
+            "open the route beside with workspace.open(route, { placement: \"beside\" }) (WA-10, F90); "
             "a local inspector needs an owner entry with its reason"
         ),
         sites=_web_line_sites(_SPLIT_PANE_IMPORT),
