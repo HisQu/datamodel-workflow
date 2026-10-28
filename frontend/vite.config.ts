@@ -46,8 +46,10 @@ export default defineConfig(({ command, mode }) => {
     test: {
       environment: "node",
       include: ["src/**/*.test.ts"],
-      // Vitest's default cache sits at the workspace root Vite finds, a folder above the checkout that every checkout shares.
-      fsModuleCachePath: "node_modules/.vitest-cache",
+      // No persistent module cache: its key doesn't cover the files an import.meta.glob finds
+      // (localeResources.ts, helpContent.ts), so an added or removed locale or help file went
+      // unseen until the cache was deleted (28 Oct, TermDetailCard.test.ts).
+      fsModuleCache: false,
       // The worker budget for local checks (CHECK_WORKERS, justfile); unset, Vitest takes every CPU.
       ...(environment["CHECK_WORKERS"] ? { maxWorkers: environment["CHECK_WORKERS"] } : {}),
     },
