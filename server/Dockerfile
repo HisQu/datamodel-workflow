@@ -18,6 +18,11 @@ RUN uv sync --locked --no-dev --no-editable
 
 # pinned in versions.toml: image "server"
 FROM python@sha256:d98cc29d3266e535dd9da1099688d9cb3ca4753813571e071763d17725460962 AS runtime
+# Git: DMW's Git host serves content repositories over smart HTTP by running it
+# (content.hosting.git_executable).
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system --gid 10001 dmw \
     && useradd --system --uid 10001 --gid dmw --no-create-home --shell /usr/sbin/nologin dmw \
     && mkdir -p /app/data && chown dmw:dmw /app/data
