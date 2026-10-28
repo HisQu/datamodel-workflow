@@ -17,8 +17,8 @@ export interface RunningApprovalPage {
   /** A tool version waits: print a fresh sign-in link, and open it if the owner allowed that. */
   toolWaits(): void;
   /**
-   * The person asked for the page from the tray, a `dmw-connector://agents` link (plan CI-4.8)
-   * or the web app through the server (`page.open`, F85): open it at `section` with a fresh
+   * The person asked for the page from the tray's menu or from the web app through the server
+   * (`page.open`, F85): open it at `section` with a fresh
    * one-time sign-in link, which only the connector can make. It opens at most every few
    * seconds; when no browser can open, the link is printed instead.
    */
