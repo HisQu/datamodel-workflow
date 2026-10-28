@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
-import ExactReferences from "./ExactReferences";
 import { labelOf, useVersionLabels } from "./useVersionLabels";
 import VersionLabelText from "./VersionLabelText";
 
@@ -27,8 +26,8 @@ interface BoundRow {
 
 /**
  * The Workflow, content and corpus versions a Thread or turn is bound to, by their labels
- * (ADR-0033 D1, F29): "Extract claims 1.2.0 · Better date handling". Their exact
- * references stay copyable under Details.
+ * (ADR-0033 D1, F29): "Extract claims 1.2.0 · Better date handling". No exact references:
+ * the Thread's Details show no hashes (F67); the log and its export keep them.
  */
 export default function BoundVersions({ projectId, workflow, contentVersion, corpusVersion, step = null, prompt = null }: BoundVersionsProps) {
   const { t } = useTranslation();
@@ -47,15 +46,12 @@ export default function BoundVersions({ projectId, workflow, contentVersion, cor
     ...(corpusVersion === null ? [] : [{ key: "corpusVersion" as const, reference: corpusVersion, name: t("versions.corpus"), unlabelled: null }]),
   ];
   return (
-    <>
-      <dl className="space-y-1">
-        {rows.map((row) => (
-          <DefinitionListItem key={row.key} term={t(`threads.versions.${row.key}`)}>
-            <VersionLabelText name={row.name} label={labelOf(labels, row.reference)} unlabelled={row.unlabelled} />
-          </DefinitionListItem>
-        ))}
-      </dl>
-      <ExactReferences references={rows.map((row) => ({ term: t(`threads.versions.${row.key}`), value: row.reference }))} />
-    </>
+    <dl className="space-y-1">
+      {rows.map((row) => (
+        <DefinitionListItem key={row.key} term={t(`threads.versions.${row.key}`)}>
+          <VersionLabelText name={row.name} label={labelOf(labels, row.reference)} unlabelled={row.unlabelled} />
+        </DefinitionListItem>
+      ))}
+    </dl>
   );
 }

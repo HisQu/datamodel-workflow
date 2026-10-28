@@ -134,7 +134,6 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
     "contentVersion",
     "corpusVersion",
     "subject",
-    "agentInstructions",
     "historyPreamble",
   ],
   "threads.workflow.states": STEP_PROGRESS_STATES,

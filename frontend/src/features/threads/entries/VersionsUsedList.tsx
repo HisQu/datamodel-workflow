@@ -7,17 +7,12 @@ import { useThreadContext } from "../page/threadPageContext";
 /**
  * The versions a turn used (threads.md T-4 `versions_used`; FR-THREAD-5, NFR-16): Workflow,
  * step, prompt, data bindings and how each placeholder was filled, by their labels (ADR-0033
- * D1); their exact references stay copyable under Details. No digests or server version
- * (F67): the log and its export keep them.
+ * D1). No references, digests or server version (F67): the log and its export keep them.
  */
 export default function VersionsUsedList({ versions }: { versions: VersionsUsed }) {
   const { t } = useTranslation();
   const { overview, workflowName } = useThreadContext();
-  const rows: [string, string | null][] = [
-    ["subject", versions.subject],
-    ["agentInstructions", versions.agent_instructions],
-    ["historyPreamble", versions.history_preamble],
-  ];
+  const rows: [string, string | null][] = [["historyPreamble", versions.history_preamble]];
   return (
     <div className="space-y-1 text-xs">
       <BoundVersions

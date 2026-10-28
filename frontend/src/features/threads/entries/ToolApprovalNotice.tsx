@@ -4,8 +4,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { shortReference } from "../../../shared/references/shortReferences";
 import type { ToolApproval } from "./toolApproval";
-import { useApprovalTarget } from "./useApprovalPage";
-import ButtonLink from "../../../ui/buttons/ButtonLink";
+import { useApprovalPc } from "./useApprovalPage";
 
 interface ToolApprovalNoticeProps {
   approval: ToolApproval;
@@ -29,27 +28,18 @@ function Command({ text }: { text: string }) {
 /**
  * A step that did not run because its tool version waits for the PC owner's approval
  * (web-app.md WA-3): which version, that only the owner approves it, on which PC, how, and
- * then back to the failed step, which runs it again (OW-08). The host's PC is named; the
- * connector's own approval page is linked only when no other PC's app could answer the link
- * (OW-06). The web app cannot approve it, and does not offer to.
+ * then back to the failed step, which runs it again (OW-08). The host's PC is named, with no
+ * link: the web app can't tell which PC's app a link would open (OW-06). The web app cannot
+ * approve it, and does not offer to.
  */
 export default function ToolApprovalNotice({ approval, onReturnToStep, hostConnectorId }: ToolApprovalNoticeProps) {
   const { t } = useTranslation();
-  const target = useApprovalTarget(hostConnectorId);
+  const pc = useApprovalPc(hostConnectorId);
   return (
     <div role="alert">
       <StatusMessage tone="warning" title={t("threads.toolApproval.title", { tool: approval.toolName })}>
         <p>{t("threads.toolApproval.message")}</p>
-        {target === null ? null : target.link === null ? (
-          <p className="mt-3 text-xs font-semibold">{t("threads.toolApproval.openOnPc", { pc: target.pc })}</p>
-        ) : (
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <ButtonLink href={target.link} variant="primary">
-              {t("threads.toolApproval.approveOn", { pc: target.pc })}
-            </ButtonLink>
-            <span>{t("threads.toolApproval.pageHint")}</span>
-          </p>
-        )}
+        {pc === null ? null : <p className="mt-3 text-xs font-semibold">{t("threads.toolApproval.openOnPc", { pc })}</p>}
         <p className="mt-2 flex flex-wrap items-center gap-1 text-xs">
           {t("threads.toolApproval.version", { tool: approval.toolName, version: shortReference("version", approval.toolReference) })}
           <CopyReference value={approval.toolReference} label={t("threads.toolApproval.copyVersion")} />
