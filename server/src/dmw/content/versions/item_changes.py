@@ -222,6 +222,9 @@ def _kind_class(kind: ProjectItemKind, content: bytes | None) -> ChangeKind:
 def _rdf_reasons(
     kind: ProjectItemKind, base: StoredRdfItem, head: StoredRdfItem
 ) -> frozenset[ChangeReason]:
+    if (base.header.inference, base.header.graph) != (head.header.inference, head.header.graph):
+        # A shapes item's headers decide what it checks, as its triples do.
+        return frozenset({ChangeReason.SHAPES_CHANGED})
     diff = diff_graphs(base.graph, head.graph)
     if diff.is_empty:
         renamed = base.header.name != head.header.name

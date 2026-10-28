@@ -184,11 +184,14 @@ def test_relinking_a_label_to_another_term_is_major_and_a_data_model_change() ->
     assert _class(ProjectItemKind.LABEL_LIST, LABELS, after) is ChangeKind.DATA_MODEL
 
 
-def _shapes(turtle: str) -> ShapesContent:
-    return ShapesContent(
-        kind="shapes",
-        name="Fictional person shapes",
-        turtle=PREFIXES + "@prefix dash: <http://datashapes.org/dash#> .\n" + turtle,
+def _shapes(turtle: str, **headers: object) -> ShapesContent:
+    return ShapesContent.model_validate(
+        {
+            "kind": "shapes",
+            "name": "Fictional person shapes",
+            "turtle": PREFIXES + "@prefix dash: <http://datashapes.org/dash#> .\n" + turtle,
+            **headers,
+        }
     )
 
 
@@ -220,6 +223,16 @@ def test_only_display_hints_make_a_shapes_change_editorial(
 ) -> None:
     before = _shapes(BASE_SHAPES)
     assert _class(ProjectItemKind.SHAPES, before, _shapes(BASE_SHAPES + added)) is change_kind
+
+
+@pytest.mark.parametrize(
+    "headers", [{"inference": "owl_2_rl"}, {"graph": "process"}], ids=["inference", "graph"]
+)
+@pytest.mark.parametrize("added", ["", "ex:PersonName sh:order 1 .\n"], ids=["alone", "with_hint"])
+def test_what_shapes_check_is_never_editorial(headers: dict[str, str], added: str) -> None:
+    after = _shapes(BASE_SHAPES + added, **headers)
+    assert _class(ProjectItemKind.SHAPES, _shapes(BASE_SHAPES), after) is ChangeKind.DATA_MODEL
+    assert _bump(ProjectItemKind.SHAPES, _shapes(BASE_SHAPES), after)[0] is VersionBump.MAJOR
 
 
 def test_an_added_or_removed_item_is_never_editorial() -> None:

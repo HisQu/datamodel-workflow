@@ -40,9 +40,10 @@ another, so a router per panel works only if the window around the panels has no
 4. **Providers above the tabs.** One live socket and one set of caches serve every tab.
 5. **Each view finds things only inside itself.** Two tabs may show the same view, so the
    whole document is never searched. A view finds its elements in its own element (a ref) and
-   reads a selection through `shared/selection/`. The workspace check enforces it as a ratchet:
-   rule `view-lookup` of `scripts/check_one_owner.py` (WA-13), with today's sites in
-   `scripts/one_owner_baseline.toml`. Built by the select-and-edit package (`wt/view-lookups`).
+   reads a selection through `shared/selection/`. The workspace check will enforce it as a
+   ratchet: rule `view-lookup` of `scripts/check_one_owner.py` (WA-13), with today's sites in
+   `scripts/one_owner_baseline.toml`, being built by the select-and-edit package
+   (`wt/view-lookups`).
 
 ## Consequences
 
