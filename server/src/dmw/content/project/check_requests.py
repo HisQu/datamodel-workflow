@@ -19,7 +19,7 @@ Check IDs are the items' `VersionRef`s, so each result names exactly what it che
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
@@ -31,6 +31,9 @@ from dmw.content.project.project_repository import list_item_files
 from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.checks import (
+    CONSISTENCY_CHECK_ID,
+    UNSATISFIABLE_CLASSES_CHECK_ID,
+    CheckReport,
     CheckRequest,
     CompetencyQuestionCheck,
     ContextGraph,
@@ -47,6 +50,12 @@ if TYPE_CHECKING:
 
 PROCESS_GRAPH_SOURCE: Final = "process graph"
 CHANGE_CONTEXT_SOURCE: Final = "change context"
+_PROCESS_REASONING_CHECK_IDS: Final = {
+    check_id: f"process:{check_id}"
+    for check_id in (CONSISTENCY_CHECK_ID, UNSATISFIABLE_CLASSES_CHECK_ID)
+}
+"""The process report's consistency results, named apart from the model's: a check run
+holds both reports, and reviews key results by ID."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +130,20 @@ def process_check_request(
         shapes_checks=checks.shapes_checks,
         competency_question_checks=checks.competency_question_checks,
         run_consistency_checks=True,
+    )
+
+
+def process_report(report: CheckReport) -> CheckReport:
+    """The report of `process_check_request` as a check run keeps it: its consistency results
+    as `process:consistency` and `process:unsatisfiable_classes`, its items' as they are."""
+    return replace(
+        report,
+        results=tuple(
+            replace(result, check_id=_PROCESS_REASONING_CHECK_IDS[result.check_id])
+            if result.check_id in _PROCESS_REASONING_CHECK_IDS
+            else result
+            for result in report.results
+        ),
     )
 
 
