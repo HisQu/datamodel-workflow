@@ -1,6 +1,6 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { ArrowsPointingInIcon, ArrowsPointingOutIcon, ChevronDoubleRightIcon } from "@heroicons/react/24/outline";
-import { Layout, type IIcons, type TabNode } from "flexlayout-react";
+import { Layout, showPopupMenu, TabNode, type IIcons, type NodeMouseEvent } from "flexlayout-react";
 import "flexlayout-react/style/light.css";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -37,11 +37,34 @@ export default function TabLayoutView({ controller, tabRoutes }: TabLayoutViewPr
     [controller, tabRoutes],
   );
   const translate = useCallback((key: string) => layoutString(key, t), [t]);
+  // The tab menu, on a right click or Shift+F10 on a tab (Design B, §6).
+  const showTabMenu = useCallback<NodeMouseEvent>(
+    (node, event) => {
+      if (!(node instanceof TabNode)) return;
+      event.preventDefault();
+      const id = node.getId();
+      // Inside the layout, so the menu takes the layout's theme.
+      const layout = event.currentTarget.closest<HTMLElement>(".flexlayout__layout");
+      showPopupMenu({
+        anchor: { x: event.clientX, y: event.clientY },
+        ...(layout === null ? {} : { container: layout }),
+        onClose: () => undefined,
+        items: [
+          { key: "beside", label: t("shell.tabs.moveBeside"), onSelect: () => { controller.moveBeside(id); } },
+          { type: "divider", key: "divider" },
+          { key: "close", label: t("shell.tabs.close"), onSelect: () => { controller.close(id); } },
+          { key: "closeOthers", label: t("shell.tabs.closeOthers"), onSelect: () => { controller.closeOthers(id); } },
+        ],
+      });
+    },
+    [controller, t],
+  );
   return (
     <Layout
       model={controller.model}
       factory={factory}
       onAction={controller.intercept}
+      onContextMenu={showTabMenu}
       i18nTranslator={translate}
       icons={ICONS}
       invalidateTabContentOnParentRender={false}

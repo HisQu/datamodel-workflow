@@ -112,6 +112,21 @@ describe("the workspace owner (F90)", () => {
     expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads"]);
   });
 
+  it("closes the group's other tabs from the tab menu one by one, and stops at a draft that is kept", () => {
+    const { controller, active, mountAll } = start("/threads/t-1");
+    const kept = active();
+    controller.open(kept, "/threads/t-2", "newTab");
+    controller.open(kept, "/threads/t-3", "newTab");
+    mountAll();
+    const second = controller.listTabs()[1]?.id ?? "";
+    controller.guardTab(second, () => undefined);
+    controller.closeOthers(kept);
+    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads/t-1", "/threads/t-2", "/threads/t-3"]);
+    controller.guardTab(second, (close) => { close(); });
+    controller.closeOthers(kept);
+    expect(controller.listTabs().map(({ name }) => name)).toEqual(["/threads/t-1"]);
+  });
+
   it("restores the saved layout, opens a link as a tab in it, and starts fresh from a layout it can't read", () => {
     const first = start("/threads/t-1");
     first.controller.open(first.active(), "/items/guideline@v1", "beside");

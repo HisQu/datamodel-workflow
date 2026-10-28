@@ -25,9 +25,17 @@ const LAYOUT_SETTINGS: IJsonModel["global"] = {
   tabSetMinHeight: 160,
 };
 
+/** The last opening time given out: each tab opens strictly after the one before, so "newest" never ties. */
+let lastOpened = 0;
+
+function openedNow(): number {
+  lastOpened = Math.max(Date.now(), lastOpened + 1);
+  return lastOpened;
+}
+
 /** A tab's name is its page's title, or its route until the page names itself; `TabLayoutView` words a route. */
-function tabJson(id: TabId, route: AppPath, opened: number): IJsonTabNode {
-  const config: TabPlace = { route, opened };
+function tabJson(id: TabId, route: AppPath): IJsonTabNode {
+  const config: TabPlace = { route, opened: openedNow() };
   return { type: "tab", id, name: route, component: "page", config };
 }
 
@@ -36,10 +44,10 @@ export function newTabId(): TabId {
 }
 
 /** One group with one tab on `route`. */
-export function freshLayout(route: AppPath, now: number = Date.now()): Model {
+export function freshLayout(route: AppPath): Model {
   return Model.fromJson({
     global: LAYOUT_SETTINGS,
-    layout: { type: "row", children: [{ type: "tabset", active: true, children: [tabJson(newTabId(), route, now)] }] },
+    layout: { type: "row", children: [{ type: "tabset", active: true, children: [tabJson(newTabId(), route)] }] },
   });
 }
 
@@ -47,8 +55,10 @@ export function freshLayout(route: AppPath, now: number = Date.now()): Model {
 export function restoredLayout(saved: unknown): Model | null {
   try {
     const model = Model.fromJson({ ...(saved as IJsonModel), global: LAYOUT_SETTINGS });
-    const tabs = tabsOf(model);
-    return tabs.length > 0 && tabs.every((tab) => tabPlace(tab) !== null) ? model : null;
+    const places = tabsOf(model).map(tabPlace);
+    if (places.length === 0 || places.some((place) => place === null)) return null;
+    for (const place of places) lastOpened = Math.max(lastOpened, place?.opened ?? 0);
+    return model;
   } catch {
     return null;
   }
@@ -97,7 +107,7 @@ function groupOf(tab: TabNode): TabSetNode | null {
 
 export function addTab(group: TabSetNode, route: AppPath): { readonly id: TabId; readonly action: Action } {
   const id = newTabId();
-  return { id, action: Actions.addTab(tabJson(id, route, Date.now()), group.getId(), DockLocation.CENTER, -1, true) };
+  return { id, action: Actions.addTab(tabJson(id, route), group.getId(), DockLocation.CENTER, -1, true) };
 }
 
 /** A tab on `route` in the group of `tab`. */
@@ -112,25 +122,43 @@ export function addTabToActiveGroup(model: Model, route: AppPath): { readonly id
   return group === null ? null : addTab(group, route);
 }
 
+/** The group beside `group`: the next in layout order, else the one before; `undefined` when it is alone. */
+function groupBeside(model: Model, group: TabSetNode): TabSetNode | undefined {
+  const groups = groupsOf(model);
+  const index = groups.indexOf(group);
+  return groups[index + 1] ?? (index > 0 ? groups[index - 1] : undefined);
+}
+
 /**
- * Shows `route` beside `from`, in the next group in layout order (else the one before),
- * creating one to the right if there is none; a tab there already on it is focused. The
- * caller's tab stays the one worked in, as WA-10's second pane did: one action, so one change.
+ * Shows `route` beside `from`, in the group beside it, creating one to the right if there is
+ * none; a tab beside already on it is focused. The caller's tab stays the one worked in, as
+ * WA-10's second pane did: one action, so one change.
  */
 export function showBeside(model: Model, from: TabNode, route: AppPath): Action | null {
-  const fromGroup = groupOf(from);
-  const groups = groupsOf(model);
-  const anchor = fromGroup ?? groups[0];
+  const anchor = groupOf(from) ?? model.getFirstTabSet();
   if (anchor === undefined) return null;
   const open = tabsOf(model).find((tab) => groupOf(tab) !== anchor && tabPlace(tab)?.route === route);
-  const index = groups.indexOf(anchor);
-  const target = groups[index + 1] ?? (index > 0 ? groups[index - 1] : undefined);
+  const target = groupBeside(model, anchor);
   const id = newTabId();
   const shown =
     open !== undefined ? Actions.selectTab(open.getId())
-    : target !== undefined ? Actions.addTab(tabJson(id, route, Date.now()), target.getId(), DockLocation.CENTER, -1, true)
-    : Actions.addTab(tabJson(id, route, Date.now()), anchor.getId(), DockLocation.RIGHT, -1, true);
+    : target !== undefined ? Actions.addTab(tabJson(id, route), target.getId(), DockLocation.CENTER, -1, true)
+    : Actions.addTab(tabJson(id, route), anchor.getId(), DockLocation.RIGHT, -1, true);
   return Actions.group([shown, Actions.setActiveTabset(anchor.getId())]);
+}
+
+/** The tab menu's "Move to the side": into the group beside, or a new group to the right; `null` for a tab alone in the only group. */
+export function movedBeside(model: Model, tab: TabNode): Action | null {
+  const group = groupOf(tab);
+  if (group === null) return null;
+  const target = groupBeside(model, group);
+  if (target !== undefined) return Actions.moveNode(tab.getId(), target.getId(), DockLocation.CENTER, -1, true);
+  return group.getChildren().length > 1 ? Actions.moveNode(tab.getId(), group.getId(), DockLocation.RIGHT, -1, true) : null;
+}
+
+/** The other tabs in the group of `tab`, for the tab menu's "Close others". */
+export function othersInGroup(tab: TabNode): TabId[] {
+  return (groupOf(tab)?.getChildren() ?? []).filter((node) => node !== tab).map((node) => node.getId());
 }
 
 /** The tab showing exactly `route`, the active one first. */
@@ -156,7 +184,7 @@ export function newestTab(model: Model, matches: (route: AppPath) => boolean): T
 export function movedTo(tab: TabNode, route: AppPath): Action {
   const place = tabPlace(tab);
   const samePage = place !== null && pathnameOf(place.route) === pathnameOf(route);
-  const config: TabPlace = { route, opened: place?.opened ?? Date.now(), ...(samePage && place.title !== undefined ? { title: place.title } : {}) };
+  const config: TabPlace = { route, opened: place?.opened ?? openedNow(), ...(samePage && place.title !== undefined ? { title: place.title } : {}) };
   return Actions.updateNodeAttributes(tab.getId(), { config, name: config.title ?? route });
 }
 
@@ -184,4 +212,4 @@ export function oneGroupShown(model: Model, narrow: boolean): Action | null {
   return null;
 }
 
-export type { Model as TabLayoutModel } from "flexlayout-react";
+export type { Action as LayoutAction, Model as TabLayoutModel, TabNode } from "flexlayout-react";

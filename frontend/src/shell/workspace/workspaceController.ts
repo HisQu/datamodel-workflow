@@ -5,13 +5,12 @@ import { readStoredString, writeStoredString } from "../../shared/storage/stored
 import { sectionOfPath } from "../appSections";
 import { subjectRoute, translateLegacyLink } from "./legacyLinks";
 import {
-  activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, freshLayout, movedTo, newestTab,
-  oneGroupShown, restoredLayout, selectTab, showBeside, tabById, tabPlace, tabShowing, tabsOf, titled,
-  type TabLayoutModel,
+  activeTab, addTabNextTo, addTabToActiveGroup, closedTabOf, deleteTab, freshLayout, movedBeside, movedTo, newestTab,
+  oneGroupShown, othersInGroup, restoredLayout, selectTab, showBeside, tabById, tabPlace, tabShowing, tabsOf, titled,
+  type LayoutAction, type TabLayoutModel, type TabNode,
 } from "./tabs/tabLayout";
 import { pathnameOf } from "./workspaceAddress";
 import type { AppPath, Placement, TabId, Workspace } from "./workspaceTypes";
-import type { Action as LayoutAction, TabNode } from "flexlayout-react";
 
 /** The window: its one browser router, and which of its paths are the workspace's (F90, WA-10). */
 export interface WorkspaceWindow {
@@ -231,13 +230,30 @@ export class WorkspaceController {
     this.model.doAction(selectTab(id));
   }
 
-  /** Closes `id` once its draft guard lets it go. */
-  close(id: TabId): void {
+  /** Closes `id` once its draft guard lets it go, then runs `then`; a draft kept stops there. */
+  close(id: TabId, then?: () => void): void {
     // The model's own actions don't pass `intercept`: this one closes it.
-    const remove = () => { this.model.doAction(deleteTab(id)); };
+    const remove = () => {
+      this.model.doAction(deleteTab(id));
+      then?.();
+    };
     const guard = this.guards.get(id);
     if (guard === undefined) remove();
     else guard(remove);
+  }
+
+  /** The tab menu's "Close others": the group's other tabs, one after another, each through its guard. */
+  closeOthers(id: TabId): void {
+    const tab = tabById(this.model, id);
+    const others = tab === null ? [] : othersInGroup(tab);
+    others.reduceRight<() => void>((next, other) => () => { this.close(other, next); }, () => undefined)();
+  }
+
+  /** The tab menu's "Move to the side". */
+  moveBeside(id: TabId): void {
+    const tab = tabById(this.model, id);
+    const action = tab === null ? null : movedBeside(this.model, tab);
+    if (action !== null) this.model.doAction(action);
   }
 
   /** The chrome's links and commands act on the active tab, as a link in it does; the window's own pages leave the workspace. */
