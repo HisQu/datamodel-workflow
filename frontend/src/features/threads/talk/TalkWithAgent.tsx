@@ -14,6 +14,8 @@ interface TalkWithAgentProps {
   /** The result as the review form holds it now, edits included; `null` when unchanged. */
   readonly result: HumanInputRequest["result"];
   readonly disabled: boolean;
+  /** The agent has the request, and the edits went with it. */
+  readonly onSent: () => void;
 }
 
 /**
@@ -21,7 +23,7 @@ interface TalkWithAgentProps {
  * agent that made the reviewed result, in its own session; the review then asks again with
  * its new result. The server decides whether the review offers it and which session runs it.
  */
-export default function TalkWithAgent({ threadId, reviewEntry, result, disabled }: TalkWithAgentProps) {
+export default function TalkWithAgent({ threadId, reviewEntry, result, disabled, onSent }: TalkWithAgentProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [request, setRequest] = useState("");
@@ -39,6 +41,7 @@ export default function TalkWithAgent({ threadId, reviewEntry, result, disabled 
   const send = () => {
     submit(async () => {
       await talkWithAgent(threadId, { reviewEntry, request: request.trim(), result, clientRequestId });
+      onSent();
     });
   };
   return (

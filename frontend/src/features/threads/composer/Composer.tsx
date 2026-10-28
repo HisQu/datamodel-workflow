@@ -58,7 +58,9 @@ export default function Composer({ facts, onFork }: ComposerProps) {
   const [caret, setCaret] = useState(0);
   const [pickedTools, setPickedTools] = useState<PickedTool[]>([]);
   const [runningTool, setRunningTool] = useState<string | null>(null);
-  const [clientMessageId, setClientMessageId] = useState(newClientKey);
+  // The last message sent and its key: a retry of the same message reuses the key, any other
+  // message (other text, chips or tools) gets a new one (Sol S3).
+  const [attempt, setAttempt] = useState<{ readonly body: string; readonly key: string } | null>(null);
   const { state: sending, submit } = useSubmission();
   // What was selected elsewhere and sent here (F96), carried by the next message.
   const references = useChatReferences(projectId);
@@ -102,14 +104,18 @@ export default function Composer({ facts, onFork }: ComposerProps) {
     const message = messageWithReferences(text, references);
     if (message === "" || sending.status === "submitting") return;
     const sent = references;
+    const body = { text: message, mentions: mentionsOf(message, pickedTools) };
+    const signature = JSON.stringify(body);
+    const clientMessageId = attempt?.body === signature ? attempt.key : newClientKey();
+    setAttempt({ body: signature, key: clientMessageId });
     submit(async () => {
-      await postMessage(threadId, { text: message, mentions: mentionsOf(message, pickedTools), clientMessageId });
+      await postMessage(threadId, { ...body, clientMessageId });
       takeFromChat(projectId, sent);
       setText("");
       setCaret(0);
       setPickedTools([]);
       setRunningTool(null);
-      setClientMessageId(newClientKey());
+      setAttempt(null);
     });
   };
 
@@ -142,8 +148,6 @@ export default function Composer({ facts, onFork }: ComposerProps) {
               onChange={(event) => {
                 setText(event.target.value);
                 setCaret(event.target.selectionStart);
-                // A changed text is a new message: a retry of the old one must not reuse its key.
-                if (sending.status === "failed") setClientMessageId(newClientKey());
               }}
               onSelect={(event) => { setCaret(event.currentTarget.selectionStart); }}
               onKeyDown={onKeyDown}

@@ -13,7 +13,7 @@ import { toolApprovalOf } from "./toolApproval";
 import ThreadEntryView from "./ThreadEntryView";
 import ToolAbout from "./ToolAbout";
 import { ToolTurnOutcome, ToolValuePreview } from "./ToolTurnEntries";
-import { StepOutputBody } from "./TurnEntries";
+import { AskAboutEntry, StepOutputBody } from "./TurnEntries";
 
 /**
  * One tool step as one block (design review item 3): the step's name, what came out of it,
@@ -87,9 +87,11 @@ export default function ToolStepBlockView({ block }: { block: ToolStepBlock }) {
 function OutputSummary({ payload, entry }: { payload: StepOutputPayload; entry: number }) {
   if (payload.output.output_kind === "value") {
     return (
-      <div className="space-y-1 text-sm">
-        <ToolValuePreview output={payload.output} summary={true} entry={entry} />
-      </div>
+      <AskAboutEntry entry={entry}>
+        <div className="space-y-1 text-sm">
+          <ToolValuePreview output={payload.output} summary={true} entry={entry} />
+        </div>
+      </AskAboutEntry>
     );
   }
   return <StepOutputBody payload={payload} entry={entry} />;

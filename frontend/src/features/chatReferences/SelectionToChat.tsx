@@ -17,6 +17,8 @@ interface SelectionToChatProps {
   subject: Omit<ChatReference, "quote">;
   /** Offered beside "Ask in chat" when the selected thing can be edited in place. */
   onEdit?: (() => void) | undefined;
+  /** The chat is on this page, as below a Thread's entries: no offer to open one beside. */
+  chatOnPage?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -33,7 +35,7 @@ interface Selected {
  * thing can be edited in place. Nested subjects narrow it: a label inside a term card is
  * the label's. Keyboard selections count as mouse ones do.
  */
-export default function SelectionToChat({ projectId, subject, onEdit, className, children }: SelectionToChatProps) {
+export default function SelectionToChat({ projectId, subject, onEdit, chatOnPage = false, className, children }: SelectionToChatProps) {
   const { t } = useTranslation();
   const workspace = useWorkspace();
   const id = useId();
@@ -89,7 +91,7 @@ export default function SelectionToChat({ projectId, subject, onEdit, className,
             </AppButton>
           )}
           {/* The Threads beside this page: a tab there already on them is focused (F90). */}
-          {sent ? (
+          {sent && !chatOnPage ? (
             <AppButton variant="ghost" size="xs" onClick={() => { workspace.open(appPaths.threads(), { placement: "beside" }); }}>
               {t("chatReferences.openChat")}
             </AppButton>
