@@ -53,6 +53,15 @@ flowchart LR
 | 8 | Server-side runner is a small state machine over the Thread log, not a job engine. | proposed (Q-7) | The heavy work runs on connectors; the server only advances steps, waits for humans and records. |
 | 9 | Processes as data: agent, human and **tool** steps; tools, skills and artifacts are reviewed items; item tools run on the host's connector; derived data stays on the PC; model capabilities are discovered facts. | proposed ([ADR-0008](adr/0008-steps-and-workflows-as-pinned-definitions.md), [ADR-0015](adr/0015-tools-run-on-the-hosts-connector.md) to [ADR-0018](adr/0018-curated-artifacts-and-local-derived-data.md)) | The MVP acceptance criterion (Johannes, 2026-10-20); local-first; C-1 to C-3; no hardcoded provider facts. Detail: [processes.md](components/processes.md). |
 
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), rows 3, 4, 6, 8 and 9**
+> (28 Oct, spec consistency SC-25; the [ADR index](adr/README.md) lists these ADRs as accepted).
+> The rows keep their text until he accepts.
+> - Rows 3, 4 and 8, status: "accepted (ADR-0004)".
+> - Row 6, status: "accepted (ADR-0005; API-key calls through GTA under ADR-0020)"; "with an
+>   OpenAI-compatible client for the API-key route" becomes "with the GTA API-key route"; the
+>   sentence "Python is the alternative, using the ACP Python SDK." goes.
+> - Row 9, status: "accepted (ADR-0008, ADR-0015 to ADR-0018; later amendments apply)".
+
 ## 4. Building blocks
 
 ### 4.1 Containers
@@ -99,6 +108,15 @@ ontology slice, term cards and term usage, search Threads, list and read skills,
 process items, validate a definition, propose a change, run a check. No logic of its own.
 Built-in tool steps (the checks) run in the module that owns the data; item tools never
 run on the server ([processes.md P-3, P-4](components/processes.md#p-3--built-in-tools-and-item-tools)).
+
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), module C and the MCP
+> endpoint** (28 Oct, spec consistency SC-26). The text above stays until he accepts.
+> - Module C, *Owns*, adds: "memories (memory records and their Workflow coordination, ADR-0031
+>   D5, [memory.md](components/memory.md))".
+> - The paragraph's last sentence becomes: "Built-in steps execute in the module that owns their
+>   effect, including checks, merge, release and export (ADR-0026). Item tools normally execute on
+>   the host's connector. Reviewed deterministic source converters may use the server host only
+>   under ADR-0015 Amendment 1's guards."
 
 ### 4.3 Dependency rules
 
@@ -190,6 +208,11 @@ with that history as context. Nothing reruns by itself.
 > with a key kept outside the database and used only for approved grants (ADR-0023). MCP tokens
 > are scoped to one Thread and expire."
 
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), Search** (28 Oct, spec
+> consistency SC-26). The row keeps its text until he accepts. New text: "Corpus search uses
+> `CorpusSearch`: MongoDB Search by default, SQLite FTS5 in light mode (ADR-0034). Thread and
+> metadata search keep their separately documented indexes."
+
 ## 8. Quality scenarios
 
 | NFR | Mechanism |
@@ -245,6 +268,11 @@ All three were approved on 2026-10-19 as ADR-0004, ADR-0005 and ADR-0006.
 3. **Q-11:** one repository `v2` with `server/`, `connector/`, `frontend/` and later
    `crates/` for Rust. The existing frontend is copied in from v1's `dev` branch through a
    carry-over row.
+
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), item 2** (28 Oct, spec
+> consistency SC-25). The item keeps its text until he accepts. New text: "Connector in
+> TypeScript through ACP: accepted in ADR-0005; the tray and installer use Rust/Tauri under
+> ADR-0036."
 
 ## Change log
 
