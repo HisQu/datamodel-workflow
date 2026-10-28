@@ -120,3 +120,13 @@
 .app-menu-separator {
   border-top: var(--app-border-width) solid var(--app-border);
 }
+
+/* Over a text selection: what to do with it (features/chatReferences/SelectionToChat.tsx). */
+.app-selection-toolbar {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-1);
+  padding: var(--app-space-1);
+}

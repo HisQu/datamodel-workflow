@@ -1,0 +1,9 @@
+{
+  "discard": "Verwerfen",
+  "edit": "{{text}} bearbeiten",
+  "keep": "Fertig",
+  "saving": "Wird gespeichert …",
+  "undo": "Änderung an {{text}} zurücknehmen",
+  "unsaved_one": "{{count}} ungespeicherte Änderung",
+  "unsaved_other": "{{count}} ungespeicherte Änderungen"
+}

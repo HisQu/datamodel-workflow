@@ -98,13 +98,10 @@
     "addLabel": "Bezeichnung hinzufügen",
     "addSubclass": "Unterklasse hinzufügen",
     "definitionText": "Definition",
-    "edit": "Bearbeiten",
-    "editStatement": "„{{text}}“ ändern",
     "existingChangeSet": "Zu einem meiner offenen Änderungssätze hinzufügen",
     "labelText": "Bezeichnung",
     "language": "Sprache",
     "languageHint": "Ein Sprachkürzel wie en oder de; leer lassen für keine.",
-    "languageKept": "Die Sprache bleibt, wie sie ist.",
     "latestOnly": "Änderungen werden auf der neuesten Version vorgeschlagen. Wechseln Sie dorthin, um eine vorzuschlagen.",
     "newChangeSet": "Neuer Änderungssatz",
     "newIri": "IRI der neuen Klasse",
@@ -122,7 +119,6 @@
       "unchanged": "Der Text ist unverändert."
     },
     "propose": "Vorschlagen",
-    "rename": "Umbenennen",
     "sentTitle": "Vorschlag zur Prüfung gesendet",
     "subtitle": "Ihre Änderung wird Teil eines Änderungssatzes. Kuratoren prüfen ihn, bevor er in die Ontologie übernommen wird.",
     "target": "Änderungssatz",
@@ -131,6 +127,7 @@
       "addLabel": "Bezeichnung zu {{name}} hinzufügen",
       "addSubclass": "Unterklasse von {{name}} hinzufügen",
       "editDefinition": "Definition von {{name}} bearbeiten",
+      "edits": "{{name}} bearbeiten",
       "renameLabel": "Eine Bezeichnung von {{name}} umbenennen"
     }
   },

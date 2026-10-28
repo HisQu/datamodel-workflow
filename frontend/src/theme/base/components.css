@@ -188,6 +188,15 @@
   color: var(--app-text-muted);
 }
 
+/* Unsaved edits made in place stay in reach while the view scrolls (features/editing/). */
+.app-edit-session-bar {
+  position: sticky;
+  bottom: var(--app-space-2);
+  z-index: 20;
+  border-color: var(--app-info);
+  box-shadow: var(--app-shadow-lg);
+}
+
 .app-tooltip {
   border-radius: var(--app-radius-sm);
   border: var(--app-border-width) solid var(--app-border);

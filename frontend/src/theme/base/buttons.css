@@ -29,6 +29,17 @@
   color: var(--app-danger);
 }
 
+/* A reference a chat message will carry: its name, the selected text, and remove. */
+.app-reference-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-1);
+  max-width: min(100%, 22rem);
+  padding: 0 var(--app-space-1) 0 var(--app-space-2);
+  font-size: var(--app-font-size-xs);
+  color: var(--app-text);
+}
+
 .app-button {
   border-radius: var(--app-radius-md);
   font-weight: 500;
