@@ -355,13 +355,19 @@ class ThreadStarts:
                 workflow, CollectionVersionRef.parse(content_version), scope=scope
             )
 
+    async def check_content_version(self, project_id: ProjectId, content_version: str) -> None:
+        """`content_version` is a version of this project's own content."""
+        project_content = await self._context.content.project_content.project_content(project_id)
+        if (
+            project_content.collection_id
+            != CollectionVersionRef.parse(content_version).collection_id
+        ):
+            raise invalid_binding(field="content_version", rule="is not this project's content")
+
     async def check_bindings(self, project_id: ProjectId, bindings: ThreadBindings) -> None:
         """Bindings name exact versions of this project's content and corpora."""
         content = self._context.content
-        content_version = CollectionVersionRef.parse(bindings.content_version)
-        project_content = await content.project_content.project_content(project_id)
-        if project_content.collection_id != content_version.collection_id:
-            raise invalid_binding(field="content_version", rule="is not this project's content")
+        await self.check_content_version(project_id, bindings.content_version)
         if bindings.corpus_version is not None:
             corpus_version = CollectionVersionRef.parse(bindings.corpus_version)
             corpus = await content.corpora.corpus(corpus_version.collection_id)

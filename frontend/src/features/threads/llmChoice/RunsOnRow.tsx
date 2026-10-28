@@ -28,6 +28,8 @@ interface RunsOnRowProps {
   /** A step's own route that can go back to the Thread's default. */
   own: boolean;
   onChoose: (choice: LlmChoice | null) => void;
+  /** The reply tools are only the defaults, which come off a route without tools (as the hosting form decides). */
+  withoutReplyTools?: boolean;
   busy: boolean;
   error: UiError | null;
 }
@@ -38,13 +40,13 @@ interface RunsOnRowProps {
  * value: a Thread's settings (`RunsOnCard`) or a start's draft (`StartRoutes`). An LLM the
  * chosen PC no longer offers stops it: the row says so and opens the picker; nothing falls back.
  */
-export default function RunsOnRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, busy, error }: RunsOnRowProps) {
+export default function RunsOnRow({ route, connectorId, note, choices, read, onRefresh, mayPick, own, onChoose, withoutReplyTools = false, busy, error }: RunsOnRowProps) {
   const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
   const shown = choices.find((choice) => choice.connector.connectorId === connectorId);
   const connector = shown?.connector;
   const offered = route === null || !read || connector !== undefined && offeredOn(route, connector);
-  const fit = route === null ? null : routeFitOf(shown?.listing.options ?? null, withoutEffort(route));
+  const fit = route === null ? null : routeFitOf(shown?.listing.options ?? null, withoutEffort(route), withoutReplyTools);
   const gaps = fit !== null && (fit.kind === "lacks" || fit.kind === "uncertain") ? gapsText(t, fit.gaps) : null;
   const canPick = mayPick && choices.length > 0;
   const open = canPick && (picking || !offered);
@@ -76,6 +78,7 @@ export default function RunsOnRow({ route, connectorId, note, choices, read, onR
           <LlmPicker
             choices={choices}
             onRefresh={onRefresh}
+            withoutReplyTools={withoutReplyTools}
             value={route === null || connector === undefined ? null : { connectorId: connector.connectorId, route }}
             onChoose={choose}
             footer={

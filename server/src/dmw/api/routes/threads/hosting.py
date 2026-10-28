@@ -244,14 +244,19 @@ async def list_start_route_options(
     first agent step can run. Writes nothing."""
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
-    defaults = caller.threads.starts.default_settings()
+    workflow = VersionRef.parse(body.workflow)
+    # What the start names is this project's, as a start checks it (security review M-3).
+    starts = caller.threads.starts
+    await starts.check_content_version(project, body.content_version)
+    await starts.check_references(project, workflow)
+    defaults = starts.default_settings()
     settings = (
         defaults
         if body.routes is None
         else defaults.model_copy(update={"step_routes": dict(body.routes.step_routes)})
     )
     listing = await caller.threads.route_options.for_start(
-        workflow=VersionRef.parse(body.workflow),
+        workflow=workflow,
         content_version=body.content_version,
         settings=settings,
         connector_id=ConnectorId.parse(body.connector_id),

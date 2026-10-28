@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from dmw.api.application import create_app
+from dmw.kernel.ids import ItemId
 from tests.api.threads_setup import (
     ENTRY,
     SERVER_ORIGIN,
@@ -164,6 +165,35 @@ def test_start_thread_on_segment_and_reject_missing_path(api_world: ApiWorld) ->
         assert at(
             accepted, "structuredContent", "annotations", "annotations", 0, "start"
         ) == ENTRY.index("Sonstwo")
+
+
+def test_a_starts_route_options_read_only_this_projects_workflow_and_content(
+    api_world: ApiWorld,
+) -> None:
+    """Spec: F106, TR-A2-04 with security review M-3 (Sol S2): a start's route options read
+    what the start names only when it is the project's own, as a start checks it."""
+    world = api_world
+    bindings = world.thread_body["bindings"]
+    assert isinstance(bindings, dict)
+    own = {
+        "workflow": world.thread_body["workflow"],
+        "content_version": bindings["content_version"],
+        "connector_id": world.connector_id,
+    }
+    path = f"/api/projects/{world.project_id}/route-options"
+    elsewhere = f"{ItemId.generate()}@{'b' * 40}"
+
+    allowed = world.client.post(path, headers=world.headers, json=own)
+    foreign_content = world.client.post(
+        path, headers=world.headers, json={**own, "content_version": elsewhere}
+    )
+    foreign_workflow = world.client.post(
+        path, headers=world.headers, json={**own, "workflow": elsewhere}
+    )
+
+    assert allowed.status_code == 200, allowed.text
+    assert foreign_content.status_code >= 400, foreign_content.text
+    assert foreign_workflow.status_code == 404, foreign_workflow.text
 
 
 def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorld) -> None:

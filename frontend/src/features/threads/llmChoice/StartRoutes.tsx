@@ -25,16 +25,15 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
   const { t } = useTranslation();
   const { draft, onDraftChange } = value;
   // The steps with their own route leave the default's fit, so the question carries them.
-  const question = useQuestion(value, draft);
+  const question = useQuestion(value, draft ?? null);
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listStartRouteOptions(question, id, signal), [question]);
   const { state, refresh } = useLlmChoices("online", optionsOf);
   const choices = state.status === "loaded" ? state.value : [];
+  // Read once: the preparation holds Start until then, so no start runs on an LLM nobody saw.
   useEffect(() => {
-    if (draft !== null || state.status !== "loaded") return;
-    const first = firstDraft(state.value);
-    if (first !== null) onDraftChange(first);
+    if (draft === undefined && state.status === "loaded") onDraftChange(firstDraft(state.value));
   }, [draft, state, onDraftChange]);
-  const differ = draft === null ? 0 : Object.keys(draft.stepRoutes).length;
+  const differ = draft === null || draft === undefined ? 0 : Object.keys(draft.stepRoutes).length;
 
   return (
     <RunsOnRow
@@ -46,7 +45,9 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
       onRefresh={refresh}
       mayPick={!value.disabled}
       own={false}
-      onChoose={(choice) => { if (choice !== null) onDraftChange(draftWithDefault(draft, choice)); }}
+      onChoose={(choice) => { if (choice !== null) onDraftChange(draftWithDefault(draft ?? null, choice)); }}
+      // A start's reply tools are the defaults, which come off a route without tools.
+      withoutReplyTools={true}
       busy={false}
       error={state.status === "failed" ? state.error : null}
     />
@@ -56,7 +57,7 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
 /** An agent step's own LLM for the start, on the start's PC; nothing for another step or outside a start. */
 export function StartStepRoute({ plan }: { plan: StepPlan }) {
   const value = useContext(StartRoutesContext);
-  if (value === null || value.draft === null || plan.runsWith === null) return null;
+  if (value === null || value.draft === null || value.draft === undefined || plan.runsWith === null) return null;
   return <StartStep value={value} draft={value.draft} stepKey={plan.stepKey} picks={picksLlm(plan.runsWith)} />;
 }
 

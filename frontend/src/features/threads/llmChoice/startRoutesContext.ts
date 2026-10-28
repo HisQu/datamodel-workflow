@@ -11,9 +11,9 @@ export interface StartRoutesValue {
   readonly projectId: string;
   readonly workflow: string;
   readonly contentVersion: string;
-  /** `null` before the PCs are read, or when none of them offers an agent. */
-  readonly draft: StartRouteDraft | null;
-  readonly onDraftChange: (draft: StartRouteDraft) => void;
+  /** `undefined` until the PCs are read; `null` when none of them offers a route. */
+  readonly draft: StartRouteDraft | null | undefined;
+  readonly onDraftChange: (draft: StartRouteDraft | null) => void;
   readonly disabled: boolean;
 }
 

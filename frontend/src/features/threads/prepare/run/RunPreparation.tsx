@@ -25,7 +25,7 @@ import { usePreparedStart } from "./usePreparedStart";
 import WorkflowChoice from "./WorkflowChoice";
 import { StartRoutes } from "../../llmChoice/StartRoutes";
 import { StartRoutesContext } from "../../llmChoice/startRoutesContext";
-import type { StartRouteDraft } from "../../llmChoice/startRouteDraft";
+import { needsRoutes, type StartRouteDraft } from "../../llmChoice/startRouteDraft";
 
 /** A project before its first change set: no content version, so no Workflows; a free Thread opens the content. */
 const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
@@ -109,9 +109,10 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const [given, setGiven] = useState<{ readonly forItem: string | null; readonly values: Readonly<Record<string, unknown>> }>({ forItem: null, values: NO_VALUES });
   const values = given.forItem === pickedItem ? given.values : NO_VALUES;
   // The LLMs chosen for one Workflow (F106, TR-A2-04): another Workflow's steps start over.
-  const [chosenRoutes, setChosenRoutes] = useState<{ readonly forItem: string | null; readonly draft: StartRouteDraft } | null>(null);
-  const routeDraft = chosenRoutes?.forItem === pickedItem ? chosenRoutes.draft : null;
-  const onRouteDraftChange = useCallback((draft: StartRouteDraft) => { setChosenRoutes({ forItem: pickedItem, draft }); }, [pickedItem]);
+  const [chosenRoutes, setChosenRoutes] = useState<{ readonly forItem: string | null; readonly draft: StartRouteDraft | null } | null>(null);
+  // `undefined` until the start's PCs are read for this Workflow.
+  const routeDraft = chosenRoutes?.forItem === pickedItem ? chosenRoutes.draft : undefined;
+  const onRouteDraftChange = useCallback((draft: StartRouteDraft | null) => { setChosenRoutes({ forItem: pickedItem, draft }); }, [pickedItem]);
   // Shipped Workflows for one job (editing, memories) start from their own actions.
   // A Workflow the caller asked for stays, even a shipped one ("Run this Workflow"), by item:
   // at another content version it has another exact version.
@@ -133,7 +134,9 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const boundEntries = takesEntries ? entries : NO_ENTRIES;
   const blockers = workflow === null || plan === null ? null : startBlockers(plan, t);
   // Start waits for the server's answer on exactly these bindings and values (F101).
-  const ready = workflow === null || (prepared.status === "loaded" && prepared.value.ready);
+  // Only a Workflow with an agent step chooses LLMs; its Start waits until the PCs are read, so the first agent step never runs on one nobody saw.
+  const choosesRoutes = workflow !== null && plan !== null && needsRoutes(plan.steps);
+  const ready = workflow === null || (prepared.status === "loaded" && prepared.value.ready && (!choosesRoutes || routeDraft !== undefined));
   const missing = ready ? null : (blockers?.text ?? null);
 
   // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98).
@@ -179,14 +182,14 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         corpusVersion,
         entries: boundEntries,
         inputValues: workflow === null ? NO_VALUES : values,
-        routes: workflow === null ? null : routeDraft,
+        routes: choosesRoutes ? (routeDraft ?? null) : null,
         requestKey,
       });
-      onStarted(thread.threadId, workflow === null ? undefined : routeDraft?.connectorId);
+      onStarted(thread.threadId, choosesRoutes ? routeDraft?.connectorId : undefined);
     });
   };
 
-  const routes = workflow === null || contentVersion === null ? null : { projectId, workflow: workflow.reference, contentVersion, draft: routeDraft, onDraftChange: onRouteDraftChange, disabled: starting };
+  const routes = workflow === null || contentVersion === null || !choosesRoutes ? null : { projectId, workflow: workflow.reference, contentVersion, draft: routeDraft, onDraftChange: onRouteDraftChange, disabled: starting };
 
   return (
     <StartRoutesContext.Provider value={routes}>
