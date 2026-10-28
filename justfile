@@ -32,6 +32,7 @@ light_mode_settings := justfile_directory() / "light-mode.env"
 python_version := "3.13"
 script := "uv run --no-project --python " + python_version
 setup := script + " scripts/local_setup.py"
+deploy := script + " scripts/deploy_setup.py"
 connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
 # The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
@@ -102,6 +103,45 @@ up *options:
 # Stop the containers (the data volumes stay).
 down:
     docker compose down
+
+# ---------------------------------------------------------------- a server installation (docs/deploy.md)
+
+# Pack this commit for a server: a .tar.gz of the tracked files under .local/ (copy it over and unpack it there).
+deploy-archive:
+    git archive --format=tar.gz --prefix=dmw/ --output ".local/dmw-$(git rev-parse --short=12 HEAD).tar.gz" HEAD
+
+# Write the installation's folder (.local/deploy, or DEPLOY_DIRECTORY): MongoDB's secrets, the vault's key, the setup token and the server's configuration for https://<domain>. `tls` is the ACME email address, or `internal` for Caddy's own CA. Keeps what it wrote before.
+deploy-configure domain tls *options:
+    {{deploy}} configure {{quote(domain)}} {{quote(tls)}} {{options}}
+
+# Check the installation's configuration without starting it: its files on this host, then the server's own loader inside the built server image (`--host-only` skips the build).
+deploy-check *options:
+    {{deploy}} check {{options}}
+
+# Check, build and start the installation (compose.yaml with compose.production.yml), and wait until it is healthy.
+deploy-up:
+    {{deploy}} up
+
+# Stop the installation (the data volumes stay).
+deploy-down:
+    {{deploy}} compose down
+
+# Follow the installation's logs, of every service or the ones named.
+deploy-logs *services:
+    {{deploy}} compose logs --follow --tail 200 {{services}}
+
+# Print the first administrator's setup token.
+deploy-setup-token:
+    {{deploy}} setup-token
+
+# Back up the database and the server's files into the installation's backups/ (the server stops for it).
+deploy-backup:
+    {{deploy}} backup
+
+# Put a backup back, replacing the database and the server's files (the server stops for it).
+[confirm("Replace the installation's database and files with this backup? [y/N]")]
+deploy-restore folder:
+    {{deploy}} restore {{quote(folder)}}
 
 # ---------------------------------------------------------------- use it
 

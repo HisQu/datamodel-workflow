@@ -1,0 +1,49 @@
+# DMW server, a server installation (docs/deploy.md). `just deploy-configure` writes it once
+# from deploy/server.toml into the installation's server/ folder and never overwrites it, so
+# edit the written file. Every setting: server/src/dmw/kernel/configuration_defaults.toml.
+# Paths are the server container's: /run/secrets/dmw is the installation's server/ folder.
+# Secret: it holds the database password and the setup token. Never share it.
+
+[mongo]
+# DMW's own MongoDB user (mongo.env beside this folder; compose.yaml's mongo-setup makes it).
+connection_url = "{mongo_url}"
+database_name = "{database_name}"
+
+[vault]
+# 32 random bytes, base64 (`just deploy-configure` makes it). Without it, the vault is off,
+# and so are server keys and external connections. Keep a copy offline: what it sealed can't
+# be opened without it.
+key_encryption_key_file = "/run/secrets/dmw/vault-kek"
+
+[accounts]
+# Lets the first administrator be created once; `just deploy-setup-token` prints it. Set it
+# to "" afterwards to close the setup for good.
+first_administrator_setup_token = "{setup_token}"
+
+[accounts.session_cookie]
+secure = true
+
+[threads.connector_hub]
+# The one origin of app, API and connectors: https, no trailing slash. Connectors sign it in
+# every authentication; changing it means pairing every connector again.
+public_origin = "{origin}"
+# The connector releases this server offers (docs/connector-release.md, RE-3).
+release_folder = "/srv/dmw/connector-releases"
+
+[data.identifiers]
+# Published IRIs never change: choose it before the first export.
+iri_base = "{origin}/id"
+
+# Optional: the installation's GitHub App (ADR-0035 D4; its appendix says how to register
+# it). Put the App's private key and client secret into the server/ folder as these files,
+# then uncomment the table. All four values or none.
+# [accounts.external_connections.github]
+# app_id = ""
+# client_id = ""
+# private_key_file = "/run/secrets/dmw/github-app.pem"
+# client_secret_file = "/run/secrets/dmw/github-client-secret"
+
+# Optional: a project's provenance mapping (docs/distribution.md, "Load RG separately"). Copy
+# the file into the installation's project-files/ folder; the key is the project's ID.
+# [data.knowledge.project_provenance_mapping_files]
+# "<project-id>" = "/srv/dmw/project-files/rg/provenance-mapping.toml"

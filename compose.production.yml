@@ -1,0 +1,83 @@
+# A server installation (docs/deploy.md): compose.yaml plus this file. `just deploy-configure`
+# writes the installation's folder (DEPLOY_DIRECTORY, default .local/deploy): deploy.env with
+# the variables below, MongoDB's secrets, and server/ with the server's configuration and the
+# vault's key. `just deploy-up` starts it; `just deploy-check` checks it without starting.
+#
+# Over compose.yaml it adds Caddy, which ends https and wss for DEPLOY_DOMAIN, and takes every
+# secret from that folder instead of .local/dmw. Nothing but Caddy is published. Every
+# long-running service restarts with Docker and has a memory limit.
+
+name: ${DEPLOY_NAME:-dmw}
+
+services:
+  caddy:
+    # pinned in versions.toml: image "caddy"
+    image: caddy@sha256:5e5286cb37d44086d651a5363f05f43a692ce4d649d88fb1bd844579f45fa9e8
+    environment:
+      DEPLOY_DOMAIN: ${DEPLOY_DOMAIN:?run just deploy-configure}
+      DEPLOY_TLS: ${DEPLOY_TLS:?run just deploy-configure}
+    ports:
+      - "${DEPLOY_HTTP_PORT:-80}:80"
+      - "${DEPLOY_HTTPS_PORT:-443}:443"
+      - "${DEPLOY_HTTPS_PORT:-443}:443/udp"
+    networks:
+      dmw:
+        # The one peer `web` lets name the client (frontend/nginx.conf, set_real_ip_from).
+        ipv4_address: 172.28.71.11
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and the ACME account; keep them, or Let's Encrypt's limits may bite.
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:2019/config/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    depends_on:
+      web:
+        condition: service_healthy
+
+  web:
+    # Reached through Caddy only.
+    ports: !reset []
+    restart: unless-stopped
+    mem_limit: 256m
+
+  server:
+    # Every setting in one file (deploy/server.toml), mounted with the vault's key and the
+    # optional GitHub App files; the network address of `web` stays here, beside the network.
+    env_file: !reset []
+    environment: !override
+      DMW_LOCAL_CONFIGURATION_FILE: /run/secrets/dmw/server.toml
+      DMW_SERVER__TRUSTED_PROXY_ADDRESSES: '["172.28.71.10"]'
+    volumes:
+      - ${DEPLOY_DIRECTORY:-./.local/deploy}/server:/run/secrets/dmw:ro
+      # The connector releases this server offers (docs/connector-release.md, RE-3).
+      - ${DEPLOY_DIRECTORY:-./.local/deploy}/connector-releases:/srv/dmw/connector-releases:ro
+      # Files a project's settings name, such as RG's provenance mapping (docs/deploy.md).
+      - ${DEPLOY_DIRECTORY:-./.local/deploy}/project-files:/srv/dmw/project-files:ro
+    restart: unless-stopped
+    mem_limit: 2g
+
+  mongo:
+    volumes:
+      - ${DEPLOY_DIRECTORY:-./.local/deploy}/mongo.env:/run/secrets/mongo.env:ro
+    restart: unless-stopped
+    mem_limit: 3g
+
+  mongo-setup:
+    volumes:
+      - ${DEPLOY_DIRECTORY:-./.local/deploy}/mongo.env:/run/secrets/mongo.env:ro
+
+  mongot:
+    env_file: !override
+      - path: ${DEPLOY_DIRECTORY:-./.local/deploy}/mongot.env
+        required: true
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
