@@ -421,14 +421,12 @@
     "elseDefault": "If it gives nothing: {{value}}",
     "gaveNothing": "“{{step}}” gave nothing, so the default applies",
     "list": "{{first}} and {{last}}",
-    "needs": "Needs: {{inputs}}",
     "producer": {
       "needs": "“{{step}}” needs input first",
       "ready": "“{{step}}” can run now",
       "waits": "“{{step}}” waits for {{steps}}"
     },
     "prompt": {"label": "Prompt", "source": "Prewritten in the step."},
-    "ready": "Can run now",
     "reasons": {
       "does_not_resolve": "The Workflow’s steps do not resolve",
       "invalid_value": "“{{input}}” does not fit ({{kinds}})",
@@ -447,8 +445,8 @@
       "wired_pending": "Filled by “{{step}}” when it runs",
       "workflow_default": "The Workflow’s default"
     },
-    "steps": "Steps",
-    "stepsHint": "Where each step’s inputs come from. What one step fills for a later one is wired behind the scenes.",
+    "stepCount_one": "{{count}} step",
+    "stepCount_other": "{{count}} steps",
     "waitsFor": "Waits for {{steps}}",
     "wiring": "The wiring passes the value on when the step runs."
   },
@@ -529,7 +527,6 @@
         "parts_other": "{{count}} parts of other Workflows",
         "project": "This project"
       },
-      "hostHint": "You are the host: it runs on your PC as soon as it starts.",
       "loadingVersions": "Loading content versions…",
       "loadingWorkflows": "Loading Workflows…",
       "missing": "Start needs {{items}}.",

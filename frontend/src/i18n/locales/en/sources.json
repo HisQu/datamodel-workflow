@@ -191,8 +191,6 @@
     "noCorpusAction": "Import documents",
     "noCorpusAskSomeone": "Ask a contributor of this project to import documents.",
     "noCorpusTitle": "This project has no corpus yet",
-    "noProjectAction": "Go to projects",
-    "noProjectTitle": "Choose a project first",
     "openList": "Open the document list"
   },
   "list": {
@@ -214,7 +212,7 @@
   "open": {
     "invalid": "Enter one document ID, optionally followed by @ and a version, and # and a segment.",
     "label": "Open a document or segment by its reference",
-    "placeholder": "Document ID",
+    "placeholder": "Paste a document reference",
     "syntax": "ID, ID@version or ID@version#segment"
   },
   "pages": {
@@ -224,8 +222,5 @@
     "range": "{{first}} to {{last}}"
   },
   "segment": {"title": "Segment {{segmentPath}}", "wholeDocument": "Whole document"},
-  "sidebar": {
-    "chooseProject": "Choose a project to see its documents.",
-    "noCorpus": "This project has no corpus yet."
-  }
+  "sidebar": {"noCorpus": "This project has no corpus yet."}
 }

@@ -55,6 +55,20 @@ def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: Api
     with_entry = prepared(bindings)
     assert _reasons(with_entry) == []
     assert with_entry["ready"] is True
+    # The listing counts the steps the plan shows (TR-A2-09).
+    listing = _ok(
+        world.client.get(
+            f"/api/projects/{world.project_id}/content/workflows", headers=world.headers
+        )
+    )
+    listed = listing["workflows"]
+    assert isinstance(listed, list)
+    (modelling,) = [
+        item for item in listed if isinstance(item, dict) and item["reference"] == workflow
+    ]
+    steps = with_entry["steps"]
+    assert isinstance(steps, list)
+    assert modelling["step_count"] == len(steps)
 
 
 def _reasons(prepared: dict[str, JsonValue]) -> list[tuple[JsonValue, JsonValue]]:

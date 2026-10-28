@@ -426,14 +426,12 @@
     "elseDefault": "Falls nichts kommt: {{value}}",
     "gaveNothing": "„{{step}}“ hat nichts geliefert, daher gilt der Standard",
     "list": "{{first}} und {{last}}",
-    "needs": "Braucht: {{inputs}}",
     "producer": {
       "needs": "„{{step}}“ braucht zuerst Eingaben",
       "ready": "„{{step}}“ kann jetzt laufen",
       "waits": "„{{step}}“ wartet auf {{steps}}"
     },
     "prompt": {"label": "Prompt", "source": "Im Schritt vorgeschrieben."},
-    "ready": "Kann jetzt laufen",
     "reasons": {
       "does_not_resolve": "Die Schritte des Workflows lassen sich nicht auflösen",
       "invalid_value": "„{{input}}“ passt nicht ({{kinds}})",
@@ -452,8 +450,8 @@
       "wired_pending": "Wird von „{{step}}“ gefüllt, wenn er läuft",
       "workflow_default": "Standardwert des Workflows"
     },
-    "steps": "Schritte",
-    "stepsHint": "Woher die Eingaben jedes Schritts kommen. Was ein Schritt für einen späteren füllt, wird im Hintergrund verknüpft.",
+    "stepCount_one": "{{count}} Schritt",
+    "stepCount_other": "{{count}} Schritte",
     "waitsFor": "Wartet auf {{steps}}",
     "wiring": "Die Verknüpfung gibt den Wert weiter, wenn der Schritt läuft."
   },
@@ -534,7 +532,6 @@
         "parts_other": "{{count}} Teile anderer Workflows",
         "project": "Dieses Projekt"
       },
-      "hostHint": "Sie sind der Host: Der Thread läuft auf Ihrem PC, sobald er startet.",
       "loadingVersions": "Inhaltsversionen werden geladen…",
       "loadingWorkflows": "Workflows werden geladen…",
       "missing": "Zum Starten fehlt {{items}}.",
