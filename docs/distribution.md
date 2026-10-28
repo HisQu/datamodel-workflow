@@ -23,9 +23,9 @@ checkout those live under `server/seed/rg`, `server/seed/annual-reports`,
 `just check-distribution` checks the manifest; `just check-core-boundary` rejects project
 names in platform source, with an error explaining where to move them.
 
-The existing server image copies only `src/` and installs the server wheel. The web image
-copies the built web assets. Neither image loads seed data. The library accompanies the
-source package for the HTTP loader; it does not need to be baked into either image.
+The server image copies `src/`, installs the server wheel, and carries the DMW library under
+`seed/library`, which every start installs (ADR-0037). The web image copies the built web
+assets. Neither image carries a project's seed data.
 
 ## Mail is an installation setting
 
@@ -74,7 +74,8 @@ absolute path for `DMW_LOCAL_CONFIGURATION_FILE`. Start your MongoDB, `just serv
 and `just web` in separate terminals. Open `http://127.0.0.1:5173`, create the first
 administrator using that token, and sign in. This is a bare installation: there are no
 projects. Production deployments also need authenticated MongoDB, HTTPS, secure cookies,
-an appropriate public origin and persistent storage.
+an appropriate public origin and persistent storage: [deploy.md](deploy.md) sets these up on
+a server with Docker.
 
 ## What a project package is
 

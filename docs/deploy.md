@@ -1,0 +1,220 @@
+# Running DMW on a server
+
+How to put DMW on a Linux server under its own domain, with https, full search and the
+connector download. The stack is `compose.yaml` (web app, server, MongoDB as an authenticated
+replica set with mongot) plus `compose.production.yml`, which adds Caddy for https and takes
+every secret from the installation's folder. The last section is a one-page guide for the
+people who use it.
+
+```mermaid
+flowchart LR
+  Browser -- "https, wss" --> Caddy
+  Connector["Connector on a person's PC"] -- "https, wss" --> Caddy
+  Caddy --> Web["web (nginx: app, /api, /id)"]
+  Web --> Server
+  Server --> Mongo["mongo (replica set, auth)"]
+  Mongo <--> Mongot["mongot (search)"]
+```
+
+## D-1 · What the server needs
+
+- **Linux, x86_64**, such as Ubuntu 24.04, with a public IP address.
+- **Docker Engine** with the compose plugin, version 2.24.4 or later (`docker compose version`).
+- **git, just and uv** for the recipes: `just` 1.43 or later, `uv` 0.9 (it fetches Python 3.13
+  by itself for the scripts).
+- **Ports 80 and 443** open to the internet (443 over TCP and UDP). Nothing else is published.
+- **Memory:** at least 8 GB, 16 GB for room. The limits per container:
+
+  | Container | Limit | What it is |
+  |---|---|---|
+  | mongo | 3 GB | MongoDB 9.0, the database |
+  | server | 2 GB | the DMW server |
+  | mongot | 1 GB | MongoDB Search (Java), DMW's default search (F91, ADR-0034) |
+  | web, caddy | 256 MB each | the app's nginx and the TLS proxy |
+
+  Building the images on the server takes about 2 GB more for a few minutes. The dry run's
+  measured use is in D-11.
+- **Disk:** 20 GB to start: images about 3 GB, the full RG corpus with its search index a few
+  GB, and backups.
+
+## D-2 · DNS and TLS
+
+Point the domain's `A` record (and `AAAA` if the server has IPv6) at the server before the
+first start. Caddy then gets a Let's Encrypt certificate by itself on the first request and
+renews it. The ACME account's email address is the `tls` argument below. Keep the
+`caddy-data` volume: it holds the certificates, and Let's Encrypt limits how often it issues
+new ones.
+
+Caddy redirects http to https, and forwards websockets (`wss://`) unchanged, which the
+connector hub and the live Thread updates use.
+
+## D-3 · Get the code onto the server
+
+Either clone the repository on the server and check out the commit to run, or pack it on a PC
+that has it and copy it over:
+
+```sh
+just deploy-archive                       # writes .local/dmw-<commit>.tar.gz
+scp .local/dmw-<commit>.tar.gz you@server:
+ssh you@server 'tar xzf dmw-<commit>.tar.gz'   # unpacks into dmw/
+```
+
+## D-4 · Configure
+
+On the server, in the checkout:
+
+```sh
+just deploy-configure dmw.example.org admin@example.org
+```
+
+This writes the installation's folder, `.local/deploy` (set `DEPLOY_DIRECTORY` for another
+place; keep it outside the checkout if you replace checkouts on upgrade). It holds:
+
+| File | What |
+|---|---|
+| `deploy.env` | the domain, the TLS mode, the ports; no secrets |
+| `mongo.env`, `mongot.env` | MongoDB's root, DMW and mongot passwords and the replica set's key |
+| `server/server.toml` | the server's configuration, from `deploy/server.toml` |
+| `server/vault-kek` | the vault's key-encryption key |
+| `connector-releases/` | the connector installers this server offers (D-8) |
+| `project-files/` | files a project's settings name, such as RG's provenance mapping |
+| `backups/` | what `just deploy-backup` writes |
+
+Nothing secret is printed. Running it again keeps every secret and `server.toml`; edit
+`server.toml` by hand afterwards. What it sets, beside the defaults
+(`server/src/dmw/kernel/configuration_defaults.toml`):
+
+- `threads.connector_hub.public_origin` and `data.identifiers.iri_base`: `https://<domain>`
+  and `https://<domain>/id`. Choose the domain before the first export: published IRIs never
+  change, and connectors sign the origin, so a new one means pairing them all again.
+- `accounts.session_cookie.secure = true`; the API docs stay off.
+- `vault.key_encryption_key_file`: server keys and external connections are sealed with it.
+- `accounts.first_administrator_setup_token`: used once, in D-6.
+- Optional, commented out: the GitHub App (`[accounts.external_connections.github]`). Put its
+  private key and client secret into `server/` as `github-app.pem` and `github-client-secret`;
+  the configuration names the files, never their content.
+
+Mail is off by default: administrators approve new accounts in the app. For Resend, add an
+`[accounts.email]` table to `server.toml` (docs/distribution.md, "Mail is an installation
+setting").
+
+**Back up the folder offline now**, apart from the server. Without `vault-kek`, nothing the
+vault sealed can be opened again.
+
+## D-5 · Check and start
+
+```sh
+just deploy-check     # the files here, then the server's own loader inside the built image
+just deploy-up        # builds, starts, waits until every container is healthy
+```
+
+`deploy-check` builds the server image and loads the configuration inside it, as the server's
+user with the real mounts, so a wrong setting or an unreadable file shows up before anything
+starts. `--host-only` skips the build. `deploy-up` builds the images on the server: the first
+time takes about ten minutes.
+
+## D-6 · The first administrator
+
+```sh
+just deploy-setup-token
+```
+
+Open `https://<domain>/setup`, enter the token, and create the administrator. Then close the
+setup for good: set `first_administrator_setup_token = ""` in `server/server.toml` and run
+`just deploy-restart server`.
+
+The server installs the DMW library by itself at every start (ADR-0037).
+
+## D-7 · Load projects
+
+The loaders run on a PC with the development checkout and write through the server's API, so
+nothing project-specific has to be on the server. Name the server with `origin`, and use the
+administrator's email (they ask for the password):
+
+```sh
+just origin=https://dmw.example.org seed-rg-full admin@example.org
+```
+
+`seed-rg-full` loads all 72,070 RG entries (F92): it needs the RG data as in the root README's
+RG step (`RG_DATA_DIRECTORY`, default `../components/RG_data`). It took about 37 minutes against
+a local server; over the internet expect longer. `seed-rg` loads the 40-per-volume sample
+instead. Other projects load the same way (`seed-text-corpus`, `seed-dmw-process-ontology`, or
+`just load-project` from a source package).
+
+After RG is loaded, give it its provenance mapping (docs/distribution.md, "Load RG
+separately"): copy `server/seed/rg/provenance-mapping.toml` to the installation's
+`project-files/rg/`, uncomment the table at the end of `server.toml` with the project ID the
+loader printed, and run `just deploy-restart server`.
+
+## D-8 · Offer the connector
+
+People install the DMW Connector from the app's Connectors page; the server offers what is in
+`connector-releases/` (docs/connector-release.md, RE-3). Until the signed release job runs
+(RE-1), build an unsigned Windows release on a Windows PC with the development checkout:
+
+```sh
+just connector-release-unsigned          # writes .local/dmw/connector-releases/
+scp -r .local/dmw/connector-releases/* you@server:dmw/.local/deploy/connector-releases/
+```
+
+No restart is needed. Windows warns once at install, because the installer is not code-signed
+yet (RE-4). macOS and Linux users install the connector with the command the Connectors page
+shows.
+
+## D-9 · Backups, upgrades and rollback
+
+```sh
+just deploy-backup                   # backups/<time>/: the database and the server's files
+just deploy-restore .local/deploy/backups/<time>
+```
+
+A backup stops the server for its few minutes, so the database and the server's files
+(content repositories, the knowledge store) are one state. It does not copy the installation's
+folder: keep that offline copy from D-4. mongot's index rebuilds itself from the database.
+Copy the backups off the server; run `deploy-backup` from cron for a schedule.
+
+**Upgrade:** take a backup, put the new commit's code in place (D-3), then `just deploy-check`
+and `just deploy-up`. The data volumes stay.
+
+**Roll back:** put the previous commit's code back and `just deploy-up`. If the new version
+changed stored data, also `just deploy-restore` the backup taken before the upgrade.
+
+## D-10 · Logs and everyday commands
+
+```sh
+just deploy-logs                     # every container, followed
+just deploy-logs server caddy        # some of them
+just deploy-down                     # stop; the data volumes stay
+```
+
+The server writes structured log lines; a configuration it refuses names the setting and
+stops with exit code 2. Containers restart by themselves after a crash or a reboot.
+
+## D-11 · Dry run on a PC (28 Oct 2026)
+
+Filled in from the dry run of this setup on a Windows PC with Docker Desktop, with Caddy's
+own CA (`just deploy-configure localhost internal --https-port 18443 ...`).
+
+## Guide for historians
+
+**1 · Your account.** Open the address you were given (`https://…`). Choose **Create
+account**, enter your name, email and a password. An administrator approves it; then sign in.
+
+**2 · Install the DMW Connector.** It runs the AI agents on your own PC, with your own logins;
+they never reach the server in readable form. In the app, open **Connectors** and choose
+**Download DMW Connector … for Windows**. Windows says "Windows protected your PC": choose
+**More info**, then **Run anyway**. It installs for you alone, without administrator rights.
+
+**3 · Connect this PC.** On the Connectors page choose **Connect this PC**. The connector asks
+whether to connect to the server; say yes, and approve it in the browser page that opens. The
+page then lists your PC with its agents and whether each is **ready**, **not installed** or
+**not logged in**.
+
+**4 · Your agent.** Claude Code or Codex needs your own subscription login once: the
+connector's setup offers to install the agent, then to sign in with it. Its status turns
+**ready**.
+
+**5 · Start a Workflow.** Pick the project, open a document or a Workflow, and choose **Start**
+(or **Start a Thread with this document**). In the Thread, **Choose an agent**: one of your
+PC's agents. The agent works on your PC; you follow it in the Thread, answer its questions, and
+review what it proposes. Keep the connector running while you work.

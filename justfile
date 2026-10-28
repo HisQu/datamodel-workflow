@@ -126,6 +126,10 @@ deploy-up:
 deploy-down:
     {{deploy}} compose down
 
+# Restart the services named, such as `server` after an edit of server.toml.
+deploy-restart +services:
+    {{deploy}} compose restart {{services}}
+
 # Follow the installation's logs, of every service or the ones named.
 deploy-logs *services:
     {{deploy}} compose logs --follow --tail 200 {{services}}
