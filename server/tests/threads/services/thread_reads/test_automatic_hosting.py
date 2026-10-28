@@ -60,8 +60,14 @@ def _evaluation(capability: str, *, met: bool) -> RequirementEvaluation:
 
 
 def _option(
-    route: TurnRoute, *, reply_has_tools: bool = True, step_fits: bool = True
+    route: TurnRoute,
+    *,
+    reply_has_tools: bool = True,
+    step_fits: bool = True,
+    drops_default_reply_tools: bool = False,
 ) -> RouteOption:
+    """As the route options give it: where the default reply tools come off, the replies'
+    fit is without them."""
     reply = TurnFit(
         step_key=None,
         evaluations=(_evaluation("text", met=True), _evaluation("tools", met=reply_has_tools)),
@@ -71,6 +77,7 @@ def _option(
         route=route,
         capabilities=cast("RouteCapabilities", SimpleNamespace(available=True)),
         fits=(reply, step),
+        drops_default_reply_tools=drops_default_reply_tools,
     )
 
 
@@ -96,6 +103,7 @@ def _hosting(
     listings: Mapping[ConnectorId, RouteOptionListing],
     *,
     last: LastHost | None = None,
+    last_pc: ConnectorId | None = None,
     settings: ThreadSettings | None = None,
 ) -> AutomaticHosting:
     current = settings if settings is not None else _settings()
@@ -108,6 +116,10 @@ def _hosting(
         assert user_id == PERSON
         return last
 
+    async def find_pc(user_id: UserId) -> ConnectorId | None:
+        assert user_id == PERSON
+        return last_pc
+
     async def for_thread(
         thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
     ) -> RouteOptionListing:
@@ -116,7 +128,7 @@ def _hosting(
 
     context = SimpleNamespace(
         runner=SimpleNamespace(load=load),
-        storage=SimpleNamespace(last_hosts=SimpleNamespace(find=find)),
+        storage=SimpleNamespace(last_hosts=SimpleNamespace(find=find, find_pc=find_pc)),
         presence=SimpleNamespace(
             online_of=lambda _: [SimpleNamespace(connector_id=c) for c in listings]
         ),
@@ -197,19 +209,65 @@ async def test_a_last_host_that_no_longer_fits_leaves_the_only_ready_route() -> 
 
 
 @pytest.mark.asyncio
-async def test_a_route_without_tools_fits_only_when_the_reply_tools_are_the_defaults() -> None:
-    listing = _listing(_option(TEXT_ONLY, reply_has_tools=False))
+async def test_the_default_reply_tools_come_off_where_the_route_options_say() -> None:
+    """Spec: Sol round 3 R3: whether a route fits, the default reply tools included, is the
+    route options' answer alone; hosting takes the tools off where they say so."""
+    drops = _listing(_option(TEXT_ONLY, drops_default_reply_tools=True))
+    lacks = _listing(_option(TEXT_ONLY, reply_has_tools=False))
+    defaults = _settings(reply_tools=DEFAULT_TOOLS)
 
-    defaults = await _hosting(
-        {OFFICE_PC: listing}, settings=_settings(reply_tools=DEFAULT_TOOLS)
-    ).for_actor(THREAD, PERSON)
-    own = await _hosting(
-        {OFFICE_PC: listing}, settings=_settings(reply_tools=("search_memories", "own_tool"))
+    dropped = await _hosting({OFFICE_PC: drops}, settings=defaults).for_actor(THREAD, PERSON)
+    refused = await _hosting({OFFICE_PC: lacks}, settings=defaults).for_actor(THREAD, PERSON)
+
+    assert dropped is not None
+    assert dropped.settings.reply_tools.dmw == []
+    assert refused is None, "a reply that lacks tools it keeps blocks the route"
+
+
+@pytest.mark.asyncio
+async def test_with_no_agent_step_left_a_thread_goes_live_on_its_pc_without_a_route() -> None:
+    """Spec: the orchestrator's finding on start-route-choice: tool and person steps run
+    without an LLM, so the PC is the remembered or the only one, whatever LLMs it has (Sol
+    R1 S1); replies still need a route, so one the usual rules find on that PC is kept."""
+    no_agent = RouteOptionListing(
+        options=(), report_received_at=None, overrides_used=(), needs_route=False
+    )
+    with_agent = RouteOptionListing(options=(), report_received_at=None, overrides_used=())
+
+    host = await _hosting({OFFICE_PC: no_agent}).for_actor(THREAD, PERSON)
+    stuck = await _hosting({OFFICE_PC: with_agent}).for_actor(THREAD, PERSON)
+    fits = await _hosting(
+        {
+            OFFICE_PC: RouteOptionListing(
+                options=(_option(FITS),),
+                report_received_at=None,
+                overrides_used=(),
+                needs_route=False,
+            )
+        }
     ).for_actor(THREAD, PERSON)
 
-    assert defaults is not None
-    assert defaults.settings.reply_tools.dmw == []
-    assert own is None
+    assert host is not None
+    assert (host.connector_id, host.route, host.settings.route) == (OFFICE_PC, None, None)
+    assert stuck is None
+    assert fits is not None
+    assert fits.route == FITS
+
+    elsewhere = RouteOptionListing(
+        options=(_option(FITS),), report_received_at=None, overrides_used=(), needs_route=False
+    )
+    remembered = await _hosting({OFFICE_PC: elsewhere, LAPTOP: no_agent}, last_pc=LAPTOP).for_actor(
+        THREAD, PERSON
+    )
+    assert remembered is not None
+    assert (remembered.connector_id, remembered.route) == (LAPTOP, None)
+
+    # Its agent steps done on the office PC, the Thread keeps that route as its setting; a PC
+    # without that LLM still runs its tool steps (Sol R2 S5).
+    kept_route = _settings().model_copy(update={"route": FITS})
+    away = await _hosting({LAPTOP: no_agent}, settings=kept_route).for_actor(THREAD, PERSON)
+    assert away is not None
+    assert (away.connector_id, away.route, away.settings.route) == (LAPTOP, None, FITS)
 
 
 @pytest.mark.asyncio

@@ -1,11 +1,16 @@
-"""`threads_last_hosts`: where each person last ran a Thread they host (F55), one record per
-person, so the automatic host is decided on the server for every browser alike (BA12-02).
+"""Where each person last ran a Thread they host (F55), so the automatic host is decided on the
+server for every browser alike (BA12-02). Two records per person, kept apart so a run without
+an LLM is remembered without erasing the LLM (Sol R3 S3):
 
-Written from the Thread log (`LastHostRecorder`): the connector the Thread went live on, its
-route and its permission profile, as they were at the entry that chose them. A write sets the
-whole record, and only over one from an earlier entry (`_earlier`): by the entries' times, and
-where the clock gave two entries the same millisecond, by Thread and entry number, so the later
-entry of one Thread wins and two Threads tie the same way every time (BA14-01).
+- `threads_last_hosts`, the last LLM: the connector a Thread went live on with a route, the
+  route and its permission profile;
+- `threads_last_pcs`, the last PC: the connector a Thread went live on, with a route or none.
+
+Written from the Thread log (`LastHostRecorder`), as they were at the entry that chose them. A
+write sets the whole record, and only over one from an earlier entry (`_earlier`): by the
+entries' times, and where the clock gave two entries the same millisecond, by Thread and entry
+number, so the later entry of one Thread wins and two Threads tie the same way every time
+(BA14-01).
 """
 
 from __future__ import annotations
@@ -28,6 +33,7 @@ if TYPE_CHECKING:
     from dmw.kernel.refs import ThreadEntryRef
 
 LAST_HOSTS_COLLECTION_NAME: Final = "threads_last_hosts"
+LAST_PCS_COLLECTION_NAME: Final = "threads_last_pcs"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -37,6 +43,15 @@ class LastHost:
     connector_id: ConnectorId
     route: TurnRoute
     permission_profile: str
+
+
+class StoredLastPc(StoredDocument):
+    user_id: uuid.UUID = Field(alias="_id")
+    connector_id: uuid.UUID
+    at: datetime
+    """When the entry that made it the last PC was appended."""
+    thread_id: uuid.UUID
+    entry_number: int
 
 
 class StoredLastHost(StoredDocument):
@@ -66,15 +81,36 @@ def _earlier(user_id: UserId, at: datetime, entry: ThreadEntryRef) -> Document:
 
 @final
 class LastHostRepository:
-    __slots__ = ("_collection",)
+    __slots__ = ("_collection", "_pcs")
 
     def __init__(self, connection: DatabaseConnection) -> None:
         self._collection: DocumentCollection = connection.document_collection(
             LAST_HOSTS_COLLECTION_NAME
         )
+        self._pcs: DocumentCollection = connection.document_collection(LAST_PCS_COLLECTION_NAME)
 
     async def ensure_indexes(self) -> None:
-        """Keyed by the person's ID alone; no index of its own."""
+        """Both keyed by the person's ID alone; no index of their own."""
+
+    async def find_pc(self, user_id: UserId) -> ConnectorId | None:
+        """The connector the person last ran a Thread on, with an LLM or without."""
+        found = await self._pcs.find_one({"_id": user_id.value})
+        return (
+            None if found is None else ConnectorId(StoredLastPc.from_document(found).connector_id)
+        )
+
+    async def save_pc(
+        self, user_id: UserId, connector_id: ConnectorId, *, at: datetime, entry: ThreadEntryRef
+    ) -> None:
+        """`connector_id` as the person's last PC, unless the record comes from a later entry."""
+        stored = StoredLastPc(
+            user_id=user_id.value,
+            connector_id=connector_id.value,
+            at=at,
+            thread_id=entry.thread_id.value,
+            entry_number=entry.entry_number,
+        )
+        await _save_latest(self._pcs, user_id, stored.to_document(), at=at, entry=entry)
 
     async def find(self, user_id: UserId) -> LastHost | None:
         found = await self._collection.find_one({"_id": user_id.value})
@@ -101,10 +137,21 @@ class LastHostRepository:
             thread_id=entry.thread_id.value,
             entry_number=entry.entry_number,
         )
-        document = stored.to_document()
-        fields = {name: value for name, value in document.items() if name != "_id"}
-        earlier = _earlier(user_id, at, entry)
-        if await self._collection.update_one(earlier, {"$set": fields}):
-            return
-        if await self._collection.insert_one(document) is InsertOutcome.DUPLICATE_KEY:
-            await self._collection.update_one(earlier, {"$set": fields})
+        await _save_latest(self._collection, user_id, stored.to_document(), at=at, entry=entry)
+
+
+async def _save_latest(
+    collection: DocumentCollection,
+    user_id: UserId,
+    document: Document,
+    *,
+    at: datetime,
+    entry: ThreadEntryRef,
+) -> None:
+    """The person's record set to `document`, unless it already comes from a later entry."""
+    fields = {name: value for name, value in document.items() if name != "_id"}
+    earlier = _earlier(user_id, at, entry)
+    if await collection.update_one(earlier, {"$set": fields}):
+        return
+    if await collection.insert_one(document) is InsertOutcome.DUPLICATE_KEY:
+        await collection.update_one(earlier, {"$set": fields})

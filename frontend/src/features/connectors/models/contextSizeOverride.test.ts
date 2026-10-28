@@ -10,7 +10,7 @@ function option(capabilities: readonly ResolvedCapability[], extra: Partial<Rout
     routeIdentity: "chat-ai.example.invalid",
     capabilities,
     fits: [],
-    runsEveryTurn: true,
+    runsEveryTurn: true, dropsDefaultReplyTools: false,
     ...extra,
   };
 }
