@@ -970,8 +970,10 @@ applied.
   the ACP session config option of category `mode`: Claude Code Manual (`default`), Accept
   edits, Plan, Auto and, where it allows it, Bypass permissions; Codex Read-only, Workspace
   access, Auto review and Full access. The connector keeps the modes each agent's latest
-  session offered and shows them under the agent's names, with its descriptions on hover. No
-  list of them is in code.
+  session offered and shows them under the agent's names, with its descriptions on hover.
+  Beside the agent's mode that never asks, its own description is shown as its warning
+  (Claude Code: "Accepts all permissions"; Codex: "Unrestricted access to the internet and any
+  file on your computer"), as the agents show theirs. No list of them is in code.
 - **One choice per agent, on the PC.** The PC's own page shows **Tool approval** on each
   agent. The choice is `[agents.<id>] permission_mode`, written by the one writer, and only
   a mode the agent offered. Unset: the mode the agent opens with (with profile `user`, the
@@ -987,19 +989,22 @@ applied.
   called is asked once per version. A declined version stays declined at every level.
 - **The one constant.** ACP does not say which mode never asks, so `neverAskingModeOf`
   (`config/agentCatalogue.ts`) names it for the two carried adapters, from the vendors'
-  documentation. An agent without a carried adapter never matches, so its runs ask. The
-  adapters already compute each mode's kind (`full_access`) for one client; offering it to
-  every client upstream would replace the constant.
+  documentation. An agent without a carried adapter never matches, so its runs ask. Accepted
+  as an exception to discovering provider facts (orchestrator, 28 Oct, on Johannes's "Just
+  follow industry leading standards") until the pull requests to `claude-agent-acp` and
+  `codex-acp` land: the adapters already compute each mode's kind (`full_access`) for one
+  client, and the requests have them report it to every client. They are opened after the
+  28 Oct demo; then the connector reads the kind from the session and the constant goes.
 - **Older files** still load: `restrictive_mode` is read as `permission_mode`, and
   `[tool_consent] mode`, `trusted_projects` and `auto_approve` are dropped.
 
 **Honest limits.** In a mode that never asks, a tool version runs on the server's account of
 its review, and a compromised server could name a running agent turn as `called_in`; the
-same agent in that mode already acts on whatever the server's prompt says. This sets aside
-the 21 Oct condition "signed reviews before automatic approval" for runs the person lets
-through by choosing such a mode, after his later words (26 Oct: "autoapprove all, basically
-same rules as for the claude code approvals"; 27 Oct: "Can i set tools zo autoapprove").
-What makes it safe is an operating-system sandbox (research task R6,
+same agent in that mode already acts on whatever the server's prompt says. **Decided**
+(orchestrator, 28 Oct, on Johannes's "Just follow industry leading standards"): the person's
+explicit choice of such a mode governs, as in Claude Code and Codex themselves, with the
+agent's own warning shown beside it; it sets aside the 21 Oct condition "signed reviews
+before automatic approval" for those runs. What makes it safe is an operating-system sandbox (research task R6,
 [sandboxing](../research/tasks/2026-10-21-R6-sandboxing-local-tool-execution.md)); until
 then the runtimes' limits above are defence in depth, not a boundary.
 

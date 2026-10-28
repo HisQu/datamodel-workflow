@@ -187,7 +187,11 @@ function programChoice(agent) {
   ];
 }
 
-/** Tool approval (TA-3): the agent's own permission modes, by its own names; DMW's tools it runs follow the same one. */
+/**
+ * Tool approval (TA-3): the agent's own permission modes, by its own names; DMW's tools it runs
+ * follow the same one. Beside its mode that never asks, the agent's own description of it is
+ * its warning, shown as the agents show theirs.
+ */
 function permissionChoice(agent) {
   const permission = agent.permission;
   if (!permission) return null;
@@ -196,6 +200,7 @@ function permissionChoice(agent) {
     permission.chosen === null ? el("strong", {}, "as " + name + " opens") : null,
     permission.modes.map((mode) => el("div", { title: mode.description || null },
       permission.chosen === mode.value ? el("strong", {}, mode.name + " (in use)") : mode.name, " ",
+      mode.value === permission.never_asks && mode.description ? el("span", { class: "warning" }, mode.description + " ") : null,
       permission.chosen !== mode.value ? el("button", { class: "later", type: "button", onclick: () => act("/api/agents/permission-mode", { agent_id: agent.agent_id, mode: mode.value }, name + ": " + mode.name + " from its next turn.") }, "Use") : null)));
 }
 

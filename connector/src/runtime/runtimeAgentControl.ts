@@ -3,7 +3,7 @@ import { bundledProgramOf, pinnedDownloadOf } from "../agentPrograms/bundledProg
 import type { AgentControl, AgentPageEntry, AgentProgramChoiceEntry } from "../approvalPage/agentControl.js";
 import type { AgentCompatibility } from "../capabilities/agentCompatibility.js";
 import type { CapabilityReporter } from "../capabilities/capabilityReporter.js";
-import { agentProgramOf, builtInAgents, isBuiltInAgent } from "../config/agentCatalogue.js";
+import { agentProgramOf, builtInAgents, isBuiltInAgent, neverAskingModeOf } from "../config/agentCatalogue.js";
 import { ConfigurationWriter } from "../config/configurationWriter.js";
 import { ConfigurationError, loadConfiguration, type ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { Logger } from "../logging/logger.js";
@@ -96,7 +96,8 @@ export class RuntimeAgentControl implements AgentControl {
   /** The agent's own permission modes and the one chosen here, once a session offered them (TA-3). */
   private permissionEntry(agentId: string): AgentPageEntry["permission"] {
     const modes = this.reporter?.agentPermissionModes(agentId) ?? [];
-    return modes.length === 0 ? null : { chosen: this.input.configuration.agents[agentId]?.permission_mode ?? null, modes };
+    const agent = this.input.configuration.agents[agentId];
+    return modes.length === 0 || agent === undefined ? null : { chosen: agent.permission_mode ?? null, modes, never_asks: neverAskingModeOf(agent) };
   }
 
   /** Only a mode the agent itself offered is written: the choice is always one of its own levels. */

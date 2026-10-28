@@ -65,6 +65,7 @@ details dl { margin: .6rem 0 .3rem; }
 .agent-ready { color: var(--approve); font-weight: 600; }
 .agent-not_logged_in, .agent-not_installed, .agent-failed { color: var(--decline); font-weight: 600; }
 .agent-off { font-weight: 600; }
+.warning { color: var(--decline); }
 .notice { border-left: 3px solid var(--approve); padding: .5rem .9rem; background: var(--sheet); margin: 0 0 1.2rem; }
 .notice.problem { border-left-color: var(--decline); }
 .locked { margin-top: 3rem; }

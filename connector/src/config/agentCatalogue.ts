@@ -45,6 +45,10 @@ export const builtInAgents: Readonly<Record<string, BuiltInAgent>> = {
  * session is in come from the agent; ACP does not say which of them asks, so this is the one
  * place that knows. A mode the agent no longer offers under that value simply never matches,
  * and the run is asked.
+ *
+ * An accepted exception to discovering provider facts (28 Oct), until the pull requests to
+ * claude-agent-acp and codex-acp land that have each mode report its kind to every client
+ * (connector.md TA-3): then read that kind from the session and remove this table.
  */
 const neverAskingModes: Readonly<Record<string, string>> = { [claudeAdapter]: "bypassPermissions", [codexAdapter]: "agent-full-access" };
 

@@ -54,10 +54,11 @@ export interface AgentPageEntry {
   readonly program: AgentProgramChoiceEntry | null;
   /**
    * Tool approval (connector.md TA-3): the agent's own permission modes, as its sessions
-   * offered them, and the one chosen here (`null`: the mode it opens with). `null` for an
+   * offered them, the one chosen here (`null`: the mode it opens with), and its mode that
+   * never asks, whose own description the page shows beside it as its warning. `null` for an
    * agent that is off or has offered none yet.
    */
-  readonly permission: { readonly chosen: string | null; readonly modes: readonly PermissionMode[] } | null;
+  readonly permission: { readonly chosen: string | null; readonly modes: readonly PermissionMode[]; readonly never_asks: string | null } | null;
 }
 
 /**

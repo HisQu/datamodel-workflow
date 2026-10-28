@@ -56,7 +56,8 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     expect(configuration.agents["mine"]?.command).toEqual(["my-acp"]);
 
     // Tool approval (TA-3): only one of the agent's own modes is written, and it applies at once.
-    expect(control.entries().find((entry) => entry.agent_id === "codex")?.permission?.chosen).toBeNull();
+    // The page shows the agent's own description of its mode that never asks beside it, as its warning.
+    expect(control.entries().find((entry) => entry.agent_id === "codex")?.permission).toMatchObject({ chosen: null, never_asks: "agent-full-access" });
     expect(control.setPermissionMode("codex", "bypassPermissions")).toBe(false);
     expect(control.setPermissionMode("claude-code", "default")).toBe(false);
     expect(control.setPermissionMode("codex", "agent-full-access")).toBe(true);
