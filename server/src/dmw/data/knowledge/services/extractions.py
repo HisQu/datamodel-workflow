@@ -286,8 +286,10 @@ class Extractions:
         correction of it must be made against. `None` for annotations or while nothing of
         the lineage is accepted."""
         lineage = lineage_of((await self.view(source)).facts)
-        if lineage is None:
-            return None
+        return None if lineage is None else await self._accepted_head_of(lineage)
+
+    async def _accepted_head_of(self, lineage: str) -> ExtractionRecord | None:
+        """The accepted head of the whole lineage: every revision, whatever it names."""
         return accepted_head(await self._context.records.extractions.list_of_lineage(lineage))
 
     async def list_of_project(
@@ -358,20 +360,25 @@ class Extractions:
                 )
             )
         else:
-            # Heads of the document's lineages first, then those on this version.
-            of_document = await records.list_of_document(project_id, document.item_id, limit=None)
-            heads = [
-                head
-                for head in accepted_heads(
-                    [
-                        record
-                        for record in of_document
-                        if record.state is CurationState.ACCEPTED
-                        and record.facts.instance_data is not None
-                    ]
+            # The head of each whole lineage a record of the document belongs to, then those
+            # heads that name this version: a correction that left the document out is the
+            # head, so an older accepted revision that named it is not read (BA15C-01).
+            lineages = {
+                lineage
+                for record in await records.list_of_document(
+                    project_id, document.item_id, limit=None
                 )
-                if str(document) in (head.facts.documents or (head.facts.document,))
-            ]
+                if (lineage := lineage_of(record.facts)) is not None
+                and record.facts.instance_data is not None
+            }
+            heads = []
+            for lineage in sorted(lineages):
+                head = await self._accepted_head_of(lineage)
+                if head is not None and str(document) in (
+                    head.facts.documents or (head.facts.document,)
+                ):
+                    heads.append(head)
+            heads.sort(key=lambda head: str(head.facts.key))
         quads = [
             quad
             for head in heads
