@@ -169,9 +169,8 @@ class Runner:
                     "The runner could not advance a Thread",
                     extra=log_fields(thread_id=str(thread_id), error_code=error.code.identifier),
                 )
-            if not more and (
-                self._server_tools is None or not await self._server_tools.run_queued(thread_id)
-            ):
+            ran = self._server_tools is not None and await self._server_tools.run_queued(thread_id)
+            if not (more or ran):
                 break
         if self._dispatcher is not None:
             await self._dispatcher.dispatch_thread(thread_id)
