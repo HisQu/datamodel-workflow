@@ -8,6 +8,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import ForkIcon from "../../../ui/icons/ForkIcon";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
+import ChooseAgent from "../hosting/ChooseAgent";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeComposer, type ComposerFacts } from "./answeringState";
 import ComposerSuggestionList from "./ComposerSuggestionList";
@@ -156,7 +157,7 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
           ]}
         />
         <p className="app-text-muted min-w-0 flex-1 text-xs" aria-live="polite">
-          {outlook.agentOutlook === null ? null : t(`threads.composer.outlook.${outlook.agentOutlook}`)}
+          {outlook.agentOutlook === null ? null : outlook.agentOutlook === "needsRoute" ? <ChooseAgent /> : t(`threads.composer.outlook.${outlook.agentOutlook}`)}
         </p>
         <LibraryPicker
           projectId={projectId}

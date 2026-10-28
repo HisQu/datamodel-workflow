@@ -100,7 +100,8 @@ const AGENT_OUTLOOKS: Record<AgentOutlook, true> = {
 const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "threads.answering.policies": ["addressed_or_step_due", "every_message"],
   "threads.composer.cannotWrite": ["closed", "savedNotHost"],
-  "threads.composer.outlook": Object.keys(AGENT_OUTLOOKS),
+  // No agent chosen is a button or the host's name (`ChooseAgent`), not an outlook text.
+  "threads.composer.outlook": Object.keys(AGENT_OUTLOOKS).filter((outlook) => outlook !== "needsRoute"),
   "threads.events.hosting": ["went_live", "saved", "closed", "reopened"],
   "threads.events.hostingReasons": [
     "attached",

@@ -23,10 +23,11 @@
       "closed": "Dieser Thread ist geschlossen. Forken Sie ihn, um weiterzumachen.",
       "savedNotHost": "Dieser Thread ist gespeichert: Der Host ist offline, also kann nur er schreiben. Forken Sie ihn, um selbst weiterzumachen."
     },
+    "chooseAgent": "Agenten wählen",
+    "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
-      "needsRoute": "Der Host hat noch keinen Agenten gewählt.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
     "placeholder": "Nachricht schreiben. @ schlägt Personen, Dokumente, Artefakte, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",

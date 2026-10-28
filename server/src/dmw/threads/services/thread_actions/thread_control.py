@@ -32,6 +32,7 @@ from dmw.threads.preparation.preamble import check_preamble_method
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
 from dmw.threads.services.thread_log.log import EntryDraft
+from dmw.threads.services.thread_reads.route_options import automatic_route
 
 if TYPE_CHECKING:
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
@@ -40,21 +41,28 @@ if TYPE_CHECKING:
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_actions.thread_starts import ThreadStarts
+    from dmw.threads.services.thread_reads.route_options import RouteOptions
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
 
 @final
 class Hosting:
-    __slots__ = ("_context", "_starts")
+    __slots__ = ("_context", "_route_options", "_starts")
 
-    def __init__(self, context: ServiceContext, starts: ThreadStarts) -> None:
+    def __init__(
+        self, context: ServiceContext, starts: ThreadStarts, route_options: RouteOptions
+    ) -> None:
         self._context = context
         self._starts = starts
+        self._route_options = route_options
 
     async def attach(
         self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
     ) -> LoadedThread:
-        """Make the Thread live on one of the host's online connectors."""
+        """Make the Thread live on one of the host's online connectors. A Thread without a
+        route takes the connector's only ready one first, as the host's own settings change
+        (F55), so its replies and agent steps can run; with a choice to make, the host
+        makes it."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         if loaded.view.state is ThreadState.LIVE and loaded.view.attached_connector == str(
@@ -69,6 +77,18 @@ class Hosting:
                 details={"connector_id": str(connector_id)},
             )
         THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.ATTACH)
+        if loaded.view.settings.route is None:
+            listing = await self._route_options.for_thread(thread_id, connector_id, actor)
+            route = automatic_route(listing)
+            if route is not None:
+                await self.change_settings(
+                    thread_id,
+                    expected_last_entry=loaded.view.last_number,
+                    settings=loaded.view.settings.model_copy(update={"route": route}),
+                    bindings=loaded.view.bindings,
+                    actor=actor,
+                )
+                loaded = await self._context.runner.load(thread_id)
         await self._hosting_entry(
             loaded, actor, HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id
         )

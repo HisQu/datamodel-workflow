@@ -11,6 +11,7 @@ known to fall short blocks the route, an unknown one is shown as a warning (D17)
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
@@ -131,6 +132,26 @@ class RouteOptions:
             overrides_used=overrides.project_items,
             workspace_file_steps=workspace_file_steps,
         )
+
+
+def automatic_route(listing: RouteOptionListing) -> TurnRoute | None:
+    """The route a Thread goes live on when its host chose none (F55): the connector's only
+    ready route that runs every turn, as an agent with its own default model or an API
+    route that lists one model. With several, or none, the host chooses."""
+    models_per_api_route = Counter(
+        option.route.route_id for option in listing.options if option.route.kind == "api_key"
+    )
+    ready = [
+        option.route
+        for option in listing.options
+        if option.runs_every_turn
+        and (
+            option.route.model_id is None
+            if option.route.kind == "agent"
+            else models_per_api_route[option.route.route_id] == 1
+        )
+    ]
+    return ready[0] if len(ready) == 1 else None
 
 
 def _default_route_requirements(

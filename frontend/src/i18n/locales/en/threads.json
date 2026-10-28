@@ -20,10 +20,11 @@
       "closed": "This Thread is closed. Fork it to continue.",
       "savedNotHost": "This Thread is saved: the host is offline, so only they can write. Fork it to continue on your own."
     },
+    "chooseAgent": "Choose an agent",
+    "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
-      "needsRoute": "The host has not chosen an agent yet.",
       "waitsForHost": "The agent answers once the host's connector is online."
     },
     "placeholder": "Write a message. @ suggests people, documents, artifacts, tools and memories; / suggests skills and prompts.",
