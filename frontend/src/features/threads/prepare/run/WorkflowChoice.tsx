@@ -2,6 +2,7 @@ import { StarIcon as StarredIcon } from "@heroicons/react/20/solid";
 import { StarIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Link } from "react-router";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
 import type { WorkflowListing, WorkflowSummary } from "../../../../api/content/workflowsApi";
@@ -14,8 +15,9 @@ import StatusMessage from "../../../../ui/feedback/StatusMessage";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { changePreferences, useUserPreferences } from "../../../profile/preferences/userPreferences";
+import { classText } from "../../../workflows/inputCards/typeWords";
 import { namesText } from "../../stepPlans/planText";
-import { workflowGroups } from "./workflowGroups";
+import { workflowGroups, type WorkflowGroup } from "./workflowGroups";
 
 interface WorkflowChoiceProps {
   /** The content version's Workflows; `null` before the project's first content version. */
@@ -83,15 +85,16 @@ export default function WorkflowChoice({ listing, workflow, cameWithWorkflow, re
         </StatusMessage>
       ) : null}
       {groups.map((group) => {
-        const title = t(`threads.prepare.run.groups.${group.name}`, { count: group.workflows.length });
+        const title = groupTitle(group, t);
+        const key = `${group.name}:${group.kind?.key ?? ""}`;
         const cards = group.workflows.map((candidate) => card(candidate, group.marksOrigin));
         return group.folded ? (
-          <details key={group.name} open={group.workflows.some((candidate) => candidate.reference === workflow?.reference)}>
+          <details key={key} open={group.workflows.some((candidate) => candidate.reference === workflow?.reference)}>
             <summary className="app-title cursor-pointer text-xs font-semibold">{title}</summary>
             <div className="mt-2 space-y-2">{cards}</div>
           </details>
         ) : (
-          <section key={group.name} className="space-y-2" aria-label={title}>
+          <section key={key} className="space-y-2" aria-label={title}>
             <h4 className="app-title text-xs font-semibold">{title}</h4>
             {cards}
           </section>
@@ -113,6 +116,19 @@ export default function WorkflowChoice({ listing, workflow, cameWithWorkflow, re
       ) : null}
     </FieldGroup>
   );
+}
+
+/** A group's heading: its origin's, and for a kind group the kind in the server's words, the
+ * general Workflow's name or its class's words (`classText`, processes.md P-19). */
+function groupTitle(group: WorkflowGroup, t: TFunction): string {
+  const origin = t(`threads.prepare.run.groups.${group.name}`, { count: group.workflows.length });
+  if (group.kind === null) {
+    return origin;
+  }
+  const kind = "general" in group.kind
+    ? group.kind.general.name ?? group.kind.general.reference
+    : classText(group.kind.classIri, t);
+  return t("threads.prepare.run.groups.kind", { origin, kind });
 }
 
 interface WorkflowCardProps {

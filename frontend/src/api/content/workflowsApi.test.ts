@@ -91,9 +91,16 @@ describe("decodeWorkflowListing", () => {
           inputs: [],
           outputs: [{ name: "release", produces: [{ type: `${P}Release` }] }, { name: "page", produces: [{ type: `${P}HtmlPage`, many: true }] }, { name: "summary", produces: [{ type: STRING }] }],
           purpose: null,
+          kind_class: `${P}Workflow`,
+          kind_of: { reference: "0192f0e2-aaaa-7000-8000-00000000000d@b10b0004", name: "Publish a dataset" },
         },
       ],
     });
     expect(listing.workflows[0]?.outputTypes.map((reference) => reference.type)).toEqual([processTerm("Release"), processTerm("HtmlPage"), STRING]);
+    // Spec: P-19, its class and the general Workflow it is a kind of.
+    expect([listing.workflows[0]?.kindClass, listing.workflows[0]?.kindOf]).toEqual([
+      processTerm("Workflow"),
+      { reference: "0192f0e2-aaaa-7000-8000-00000000000d@b10b0004", name: "Publish a dataset" },
+    ]);
   });
 });

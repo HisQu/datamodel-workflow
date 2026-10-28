@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { WorkflowListing } from "../../../api/content/workflowsApi";
 import type { ForkPreview } from "../../../api/threads/threadsApi";
 import { boundCorpusId, changesVersions, forkOntoNewest, keptNotesOf, otherCorpusVersion, previewStepName, stepOutcome, type ForkVersions } from "./forkVersions";
+import { processTerm } from "../../../api/content/processTerms";
 
 const MODELLING = "0192f0e2-aaaa-7000-8000-000000000001";
 const OTHER = "0192f0e2-aaaa-7000-8000-000000000002";
@@ -18,8 +19,8 @@ const CURRENT: ForkVersions = {
 const LATEST: WorkflowListing = {
   version: "0192f0e2-cccc-7000-8000-000000000001@c0ffee2",
   workflows: [
-    { reference: `${OTHER}@0007`, name: "Other", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [] },
-    { reference: `${MODELLING}@0002`, name: "Modelling", description: "", stepCount: 6, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [] },
+    { reference: `${OTHER}@0007`, name: "Other", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null },
+    { reference: `${MODELLING}@0002`, name: "Modelling", description: "", stepCount: 6, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [], kindClass: processTerm("Workflow"), kindOf: null },
   ],
 };
 

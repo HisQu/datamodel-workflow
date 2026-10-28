@@ -546,6 +546,7 @@
       "groups": {
         "basis": "DMW basis",
         "favourites": "Favourites",
+        "kind": "{{origin}} · {{kind}}",
         "parts_one": "{{count}} part of other Workflows",
         "parts_other": "{{count}} parts of other Workflows",
         "project": "This project"
