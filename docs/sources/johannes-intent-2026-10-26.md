@@ -1248,3 +1248,13 @@ On releasing the DMW process ontology as 1.1.0 with tonight's build (option A), 
 > I choose A for the 1.1.0 it makes the most sense to me
 > Can we though add the publishing route too?
 > So the DMW release workflow used for it to test it i mean
+
+On publishing an ontology release with its competency questions and its reasoning results (base, full and simple
+releases as the OBO Foundry and ODK publish them; CQs, shapes and a gate report beside the ontology):
+
+> Ok we should follow industry standards here!
+> And as you explained also on all the other parts, then i give you teh go and go ahead ;)
+
+On publishing the test release as a draft pull request on `HisQu/hisqu.github.io`:
+
+> Yes and the adding, let me know what i need to do, is it enough to add the repo in the secret?
