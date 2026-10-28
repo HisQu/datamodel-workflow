@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING, Final
 from dmw.seeding.failures import SeedingFailedError
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from dmw.seeding.api_client import DmwApiClient
 
 LOADER_TITLE_PREFIX: Final = "Seed "
@@ -16,6 +18,19 @@ LOADER_TITLE_PREFIX: Final = "Seed "
 def change_set_title(seed_name: str, layer_name: str) -> str:
     """The title of a layer's change set; an open one left by an earlier run is merged."""
     return f"{LOADER_TITLE_PREFIX}{seed_name}: {layer_name}"
+
+
+def pin_title(seed_name: str, libraries: Sequence[str], *, as_recorded: bool) -> str:
+    """The title of a change set that pins the seed's libraries at their latest versions,
+    or `as_recorded` before a replay, written for people: names, never a version's ID."""
+    if not libraries:
+        return change_set_title(seed_name, "pin no library")
+    names = ", ".join(libraries[:-1]) + " and " if len(libraries) > 1 else ""
+    if as_recorded:
+        pinned = f"pin the {names}{libraries[-1]} as the next recorded change set had them"
+    else:
+        pinned = f"pin the latest {names}{libraries[-1]}"
+    return change_set_title(seed_name, pinned)
 
 
 def merge_loader_change_set(api: DmwApiClient, change_set_id: str, reason: str) -> str:

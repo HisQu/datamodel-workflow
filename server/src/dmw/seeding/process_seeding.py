@@ -22,7 +22,11 @@ from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleK
 from dmw.content.public.project import read_item_file
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.library_pins import ProjectPins
-from dmw.seeding.loader_change_sets import change_set_title, merge_loader_change_set
+from dmw.seeding.loader_change_sets import (
+    change_set_title,
+    merge_loader_change_set,
+    pin_title,
+)
 from dmw.seeding.process_seed import ExistingItemPolicy, read_process_seed
 from dmw.seeding.saved_run_seeding import SavedRunReport, replay_history, seed_saved_runs
 
@@ -481,6 +485,6 @@ def pin_libraries(api: DmwApiClient, project_id: str, seed: ProcessSeed) -> tupl
         latest = api.project_content(library.id).latest_version
         libraries[library.id] = latest
         pins.append(f"{library_seed.project} at {latest}")
-    title = change_set_title(seed.name, f"pin {', '.join(pins)}")
-    target.write(api, project_id, libraries, title=title)
+    names = [library_seed.project for library_seed in seed.libraries]
+    target.write(api, project_id, libraries, title=pin_title(seed.name, names, as_recorded=False))
     return tuple(pins)
