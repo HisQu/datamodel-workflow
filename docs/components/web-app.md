@@ -394,7 +394,8 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   page reads the pinned closure's whole view (`ClosureView.WHOLE`): the module list shows the
   project's own modules first, where "All" means them, then each pinned library's as a group,
   the one holding the version's DMW process ontology (the closure's core, as the server marks
-  it) named **DMW basis**, read-only: a term only an inherited module declares offers no edit.
+  it) named **DMW basis**, read-only: an edit goes into one of the project's own modules,
+  statement by statement, so what only an inherited module holds offers none.
   A term picked in the search opens in the inherited module that declares it. A project
   without a module of its own says so and still lists what it inherits.
 - **Address.** The main pane is the address. The second pane is `split`, as in WA-2, written
