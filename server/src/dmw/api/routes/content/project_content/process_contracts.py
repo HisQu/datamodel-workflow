@@ -13,10 +13,12 @@ No `from __future__ import annotations`: FastAPI reads route annotations at runt
 
 from typing import Annotated, Literal, Self
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from pydantic import Field, JsonValue
 
 from dmw.accounts import Action
+from dmw.api.dmw_library import installed_dmw_library
+from dmw.api.resources import resources_of
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
 from dmw.api.routes.content.project_content.declaration_bodies import (
     AskedInputBody,
@@ -88,11 +90,31 @@ class StepListingBody(Body):
         )
 
 
+class ParentWorkflowBody(Body):
+    reference: str
+    name: str
+
+
 class WorkflowListingEntryBody(Body):
     reference: str
     name: str
     description: str
     step_count: int
+    library: str | None = Field(
+        default=None,
+        description="The library project the Workflow comes from; `null` for the project's own.",
+    )
+    from_basis: bool = Field(
+        default=False,
+        description="It comes from the DMW library the server installs, the DMW basis every "
+        "project inherits (F63, F97); otherwise it is the project's, its own or a library's it "
+        "pins.",
+    )
+    part_of: list[ParentWorkflowBody] = Field(
+        default_factory=list,
+        description="The listed Workflows with a step that runs this one: it is a part of them "
+        "(F97).",
+    )
     reads_source_version: bool = Field(
         description="A step reads the Thread's bound source version: the Workflow can "
         "update a corpus from a hosted source."
@@ -114,12 +136,18 @@ class WorkflowListingEntryBody(Body):
     )
 
     @classmethod
-    def of(cls, entry: WorkflowListingEntry) -> Self:
+    def of(cls, entry: WorkflowListingEntry, basis: ProjectId | None) -> Self:
         return cls(
             reference=str(entry.reference),
             name=entry.name,
             description=entry.description,
             step_count=entry.step_count,
+            library=None if entry.library is None else str(entry.library),
+            from_basis=basis is not None and entry.library == basis,
+            part_of=[
+                ParentWorkflowBody(reference=str(parent.reference), name=parent.name)
+                for parent in entry.part_of
+            ],
             reads_source_version=entry.reads_source_version,
             runs_in_project=entry.runs_in_project,
             inputs=[
@@ -135,10 +163,11 @@ class WorkflowListingBody(Body):
     workflows: list[WorkflowListingEntryBody]
 
     @classmethod
-    def of(cls, listing: WorkflowListing) -> Self:
+    def of(cls, listing: WorkflowListing, basis: ProjectId | None) -> Self:
+        """`basis`: the installed DMW library's project, `None` while it loads."""
         return cls(
             version=str(listing.version),
-            workflows=[WorkflowListingEntryBody.of(entry) for entry in listing.workflows],
+            workflows=[WorkflowListingEntryBody.of(entry, basis) for entry in listing.workflows],
         )
 
 
@@ -247,7 +276,11 @@ class PreparationBody(Body):
     responses=CONTENT_READ_RESPONSES,
 )
 async def list_workflows(
-    project_id: str, caller: Caller, version: VersionQuery = None, query: TextQuery = None
+    project_id: str,
+    caller: Caller,
+    request: Request,
+    version: VersionQuery = None,
+    query: TextQuery = None,
 ) -> WorkflowListingBody:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
@@ -255,7 +288,7 @@ async def list_workflows(
     listing = await caller.content.process_contracts.list_workflows(
         model_version, text_filter=query
     )
-    return WorkflowListingBody.of(listing)
+    return WorkflowListingBody.of(listing, installed_dmw_library(resources_of(request)))
 
 
 @process_contracts_router.get(

@@ -73,7 +73,7 @@ export function loadPreferences(userId: string): void {
 /** Shows the change at once; the server's answer replaces it, or a refusal undoes it. */
 export async function changePreferences(change: UserPreferencesChange): Promise<void> {
   const before = snapshot;
-  update({ ...snapshot, preferences: { ...snapshot.preferences, ...change }, saving: true });
+  update({ ...snapshot, preferences: changed(snapshot.preferences, change), saving: true });
   try {
     const saved = await changeUserPreferences(change);
     if (snapshot.userId === before.userId) {
@@ -84,6 +84,16 @@ export async function changePreferences(change: UserPreferencesChange): Promise<
       update({ ...snapshot, preferences: before.preferences, saving: false, error: toUiError(caught) });
     }
   }
+}
+
+/** The settings as they read once `change` is kept: a star is added to or taken from the others. */
+function changed(preferences: UserPreferences, change: UserPreferencesChange): UserPreferences {
+  const { favouriteWorkflow, ...settings } = change;
+  if (favouriteWorkflow === undefined) return { ...preferences, ...settings };
+  const favouriteWorkflows = new Set(preferences.favouriteWorkflows);
+  if (favouriteWorkflow.favourite) favouriteWorkflows.add(favouriteWorkflow.workflow);
+  else favouriteWorkflows.delete(favouriteWorkflow.workflow);
+  return { ...preferences, ...settings, favouriteWorkflows };
 }
 
 /** The signed-in user's settings, read when first needed. */

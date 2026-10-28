@@ -9,6 +9,7 @@ from pydantic import Field
 
 from dmw.accounts import (
     AutoSettleAfter,
+    FavouriteWorkflowChange,
     PersonalMemoryPolicy,
     UserPreferences,
     UserPreferencesChange,
@@ -22,6 +23,7 @@ from dmw.api.routes.accounts.dependencies import (
 )
 from dmw.api.routes.accounts.requests import RequestBody
 from dmw.api.routes.accounts.responses import ResponseBody
+from dmw.kernel.ids import ItemId
 
 preferences_router = APIRouter(prefix="/accounts/users/me/preferences", tags=["accounts"])
 
@@ -37,6 +39,9 @@ class UserPreferencesBody(ResponseBody):
     auto_settle_after: AutoSettleAfter = Field(
         description="After how long without activity a Thread settles itself in your list."
     )
+    favourite_workflows: list[str] = Field(
+        description="The Workflows you starred, by item ID: every version of each (F97)."
+    )
 
     @classmethod
     def of(cls, preferences: UserPreferences) -> "UserPreferencesBody":
@@ -46,7 +51,13 @@ class UserPreferencesBody(ResponseBody):
             workflow_graph_layout=preferences.workflow_graph_layout,
             open_help_in_new_tab=preferences.open_help_in_new_tab,
             auto_settle_after=preferences.auto_settle_after,
+            favourite_workflows=sorted(preferences.favourite_workflows),
         )
+
+
+class FavouriteWorkflowChangeBody(RequestBody):
+    workflow: str = Field(description="The Workflow's item ID.")
+    favourite: bool = Field(description="`true` stars it, `false` unstars it.")
 
 
 class UserPreferencesChangeBody(RequestBody):
@@ -57,6 +68,9 @@ class UserPreferencesChangeBody(RequestBody):
     workflow_graph_layout: WorkflowGraphLayout | None = None
     open_help_in_new_tab: bool | None = None
     auto_settle_after: AutoSettleAfter | None = None
+    favourite_workflow: FavouriteWorkflowChangeBody | None = Field(
+        default=None, description="Star or unstar one Workflow; the others stay as they are."
+    )
 
 
 @preferences_router.get("", summary="Your own settings", responses=AUTHENTICATED_ROUTE_RESPONSES)
@@ -76,5 +90,13 @@ async def change_preferences(
         workflow_graph_layout=body.workflow_graph_layout,
         open_help_in_new_tab=body.open_help_in_new_tab,
         auto_settle_after=body.auto_settle_after,
+        favourite_workflow=(
+            None
+            if body.favourite_workflow is None
+            else FavouriteWorkflowChange(
+                workflow=ItemId.parse(body.favourite_workflow.workflow),
+                favourite=body.favourite_workflow.favourite,
+            )
+        ),
     )
     return UserPreferencesBody.of(await accounts.preferences.change(principal, change))

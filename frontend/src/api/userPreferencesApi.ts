@@ -1,5 +1,6 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
+import { readStringList } from "./content/contentDecoders";
 import { readBoolean, readObject, readOneOf } from "./http/jsonDecoding";
 
 /**
@@ -34,12 +35,21 @@ export interface UserPreferences {
   readonly openHelpInNewTab: boolean;
   /** After how long without activity a Thread settles itself in the person's list (F69). */
   readonly autoSettleAfter: AutoSettleAfter;
+  /** The Workflows the person starred, by item ID: every version of each (F97). */
+  readonly favouriteWorkflows: ReadonlySet<string>;
 }
 
-export type UserPreferencesChange = Partial<UserPreferences>;
+/** Star or unstar one Workflow, by item ID; the other stars stay. */
+export interface FavouriteWorkflowChange {
+  readonly workflow: string;
+  readonly favourite: boolean;
+}
+
+/** The settings to change; stars change one Workflow at a time, so two devices never undo each other's. */
+export type UserPreferencesChange = Partial<Omit<UserPreferences, "favouriteWorkflows">> & { readonly favouriteWorkflow?: FavouriteWorkflowChange };
 
 /** What an account without stored settings reads as; the server's defaults. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep", openHelpInNewTab: true, autoSettleAfter: "off" };
+export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep", openHelpInNewTab: true, autoSettleAfter: "off", favouriteWorkflows: new Set() };
 
 const PATH = "/accounts/users/me/preferences";
 
@@ -51,6 +61,7 @@ function decodePreferences(body: unknown): UserPreferences {
     workflowGraphLayout: readOneOf(preferences, "workflow_graph_layout", WORKFLOW_GRAPH_LAYOUTS),
     openHelpInNewTab: readBoolean(preferences, "open_help_in_new_tab"),
     autoSettleAfter: readOneOf(preferences, "auto_settle_after", AUTO_SETTLE_CHOICES),
+    favouriteWorkflows: new Set(readStringList(preferences, "favourite_workflows")),
   };
 }
 
@@ -65,6 +76,7 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.workflowGraphLayout === undefined ? {} : { workflow_graph_layout: change.workflowGraphLayout }),
     ...(change.openHelpInNewTab === undefined ? {} : { open_help_in_new_tab: change.openHelpInNewTab }),
     ...(change.autoSettleAfter === undefined ? {} : { auto_settle_after: change.autoSettleAfter }),
+    ...(change.favouriteWorkflow === undefined ? {} : { favourite_workflow: change.favouriteWorkflow }),
   };
   return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodePreferences });
 }
