@@ -1096,3 +1096,13 @@ On "VR-8: Release 3.0.0, CC BY 4.0, publisher hisqu.de, in FCO's style, with a g
 On "Risk, as the review names it: a project still on an older DMW basis sees an older vocabulary than the server writes. The deprecation links from VR-9 and a notice on the page cover that.":
 
 > Thats why the upgrade needs to be done now and in full, not later else it becomes even worse!
+
+## The Data model page (F77), relayed by the orchestrator (28 Oct, about 01:30 Berlin)
+
+Said to the orchestrator, with the DMW project selected; relayed verbatim to the companion as the
+owner of F-items. The bracketed notes are the orchestrator's.
+
+> This view the Datamodel view seems to also have deteriorated, i see many things that are redundant liek why i have these up here at all: [the tabs Model / Instances / Checks / Regests (prototype) / Releases]
+> and i think we had a pretty good view for this in the v1 already, i am unsure though waht Values and Individuals inthe model means, what would we expect to see there, and how do these subviews work?
+> And why does the page not scale and whats that;: why is there a redundant heading on the left card with a huge left indent? [the "Individuals" row]
+> And what does that mean here? ["Latest · Seed library: retire the items it no longer ships · Oct 27, 2026, 9:51 PM"]

@@ -1879,6 +1879,38 @@ Supersedes OW-02's proposal to remove the switch from the toolbar.
 
 **Passed on.** No.
 
+## F77 · The Data model page: one level, v1's layout, real versions
+
+**At stake (the orchestrator's reading of the code, `frontend/src/features/ontology/page/dataModelTabs.ts`).**
+Two navigation rows: five parts for every project (Model, Instances, Checks, "Regests (prototype)",
+Releases), and within Model six term kinds (Classes = OWL classes; Relations = object properties;
+Values = data properties; Annotations = annotation properties; Individuals in the model = named
+individuals the ontology declares, such as fixed values; Relation map = a graph of how classes
+connect). The DMW project has no data model (F73), so each tree shows only OWL's empty roots
+(`owl:Thing`, `owl:topDataProperty`) instead of saying so. The version label is a Git commit
+message ("Seed library: retire the items it no longer ships"), from the library installer. The tree
+card has a fixed height, does not fill the page, and repeats the kind as a heading row with a root
+indent. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-data-model-page-f77-relayed-by-the-orchestrator-28-oct-about-0130-berlin)
+
+**v1 for comparison** (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/viewer/OntologyViewer.tsx`
+and `OntologyViewerPage.tsx` on `dev`): one header with the title and its source (branch and
+version), a Structured / Raw (Turtle) switch at the top right, **one** row of term kinds (classes,
+object properties, data properties, annotation properties, relations), and a resizable split: the
+tree on the left, the selected term's details on the right. Versions were release tags chosen in a
+version selector, and an upload bumped major, minor or patch with a changelog.
+
+**Proposal (not yet accepted; the orchestrator's, checked against v1):**
+- One navigation level, as in v1. Instances, checks and releases are reached from where they belong
+  (the regest view is on Documents, F64; releases as a Workflow; checks with the change), not as a
+  second tab row.
+- Plain names for the term kinds with a one-line hint each.
+- A real empty state when a project has no data model.
+- Versions labelled by release (F29), falling back to the date; never a commit message.
+- The tree fills the page's height, without the repeated heading or root indent; v1's resizable
+  tree and details split.
+
+**Passed on.** No.
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
