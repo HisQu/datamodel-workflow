@@ -344,22 +344,32 @@ def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: Instan
             _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             _proposals(triples, subject, definition.output)
         case HumanStepDefinition():
-            _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
-            response = definition.response
-            reviewed = (
-                definition.inputs.get(response.input)
-                if isinstance(response, ReviewOutputResponse)
-                else None
-            )
-            if reviewed is not None and set(reviewed.accepts) == {ValueKind.INSTANCE_DATA}:
-                # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
-                triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
-            if isinstance(response, ReviewOutputResponse) and response.talk is not None:
-                _pin(triples, subject, "offersTalk", response.talk, iris)
+            _human_step(triples, subject, definition, declared_outputs, iris)
         case ToolStepDefinition():
             _tool_step(triples, subject, definition, iris)
         case TalkStepDefinition():
             _pin(triples, subject, "usesPrompt", definition.prompt, iris)
+
+
+def _human_step(
+    triples: VersionTriples,
+    subject: Iri,
+    definition: HumanStepDefinition,
+    declared_outputs: AbstractSet[str],
+    iris: InstanceIris,
+) -> None:
+    _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
+    response = definition.response
+    reviewed = (
+        definition.inputs.get(response.input)
+        if isinstance(response, ReviewOutputResponse)
+        else None
+    )
+    if reviewed is not None and set(reviewed.accepts) == {ValueKind.INSTANCE_DATA}:
+        # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
+        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
+    if isinstance(response, ReviewOutputResponse) and response.talk is not None:
+        _pin(triples, subject, "offersTalk", response.talk, iris)
 
 
 def _tool_step(
