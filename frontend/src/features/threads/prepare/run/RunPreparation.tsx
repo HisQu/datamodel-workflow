@@ -5,7 +5,7 @@ import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { listContentVersions, listWorkflows, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
-import { formatCollectionVersionRef, type CollectionVersionRef } from "../../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, parseCollectionVersionRef, type CollectionVersionRef } from "../../../../shared/references/contentReferences";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
@@ -32,6 +32,12 @@ const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
 const FREE_THREAD = "";
 const NO_VALUES: Readonly<Record<string, unknown>> = {};
 const NO_ENTRIES: readonly ThreadSubject[] = [];
+
+/** The entries and the corpus version that holds them; the corpus is `null` exactly when there are no entries. */
+interface EntrySelection {
+  readonly entries: readonly ThreadSubject[];
+  readonly corpus: CollectionVersionRef | null;
+}
 /** The first field a person can fill among a Workflow's inputs. */
 const FIRST_FIELD = "input:not([disabled]):not([type=hidden]), textarea:not([disabled]), select:not([disabled])";
 
@@ -54,9 +60,9 @@ export default function RunPreparation({ intent, requestKey, onStarted }: Prepar
   // The version the intent names, if any (a page's model version); otherwise the newest.
   const [chosenVersion, setChosenVersion] = useState<string | null>(intent.contentVersion ?? null);
   // The documents and the Workflow (by item) belong to this preparation; another content version keeps them.
-  const [entries, setEntries] = useState<readonly ThreadSubject[]>(intent.entries);
-  // The corpus version picked entries are in; `null`: the corpus worked in, as for entries the intent brought.
-  const [entryCorpus, setEntryCorpus] = useState<CollectionVersionRef | null>(null);
+  // The entries with the corpus version that holds them, one value (BA16-07): the action that brought
+  // them named it, a pick sets it, and corpus browsing elsewhere never rebinds it.
+  const [selection, setSelection] = useState<EntrySelection>(() => ({ entries: intent.entries, corpus: intent.corpusVersion === null ? null : parseCollectionVersionRef(intent.corpusVersion) }));
   const [pickedItem, setPickedItem] = useState<string | null>(intent.workflow === null ? null : itemIdOf(intent.workflow));
 
   if (versions.status !== "loaded") return <LoadStatus state={versions} loadingLabel={t("threads.prepare.run.loadingVersions")} onRetry={reload} />;
@@ -70,9 +76,9 @@ export default function RunPreparation({ intent, requestKey, onStarted }: Prepar
       versions={versions.value}
       version={version}
       onVersionChange={setChosenVersion}
-      entries={entries}
-      entryCorpus={entryCorpus}
-      onEntriesChange={(changed, picked) => { setEntries(changed); if (picked !== null) setEntryCorpus(picked); }}
+      entries={selection.entries}
+      entryCorpus={selection.corpus}
+      onEntriesChange={(changed, picked) => { setSelection((held) => ({ entries: changed, corpus: changed.length === 0 ? null : (picked ?? held.corpus) })); }}
       pickedItem={pickedItem}
       onPick={setPickedItem}
     />
@@ -85,7 +91,7 @@ interface RunSetupProps extends PreparationViewProps<RunIntent> {
   version: CollectionVersionSummary | null;
   onVersionChange: (reference: string) => void;
   entries: readonly ThreadSubject[];
-  /** The corpus version the entries were picked in; `null` for the corpus worked in. */
+  /** The corpus version that holds the entries; `null` while there are none. */
   entryCorpus: CollectionVersionRef | null;
   /** `picked`: the corpus version of an added entry; `null` when one was removed. */
   onEntriesChange: (entries: readonly ThreadSubject[], picked: CollectionVersionRef | null) => void;
@@ -120,8 +126,8 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const workflows = listing.status === "loaded" ? (listing.value?.workflows ?? []).filter((candidate) => candidate.purpose === null || itemIdOf(candidate.reference) === askedFor) : [];
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   const contentVersion = listing.status === "loaded" ? (listing.value?.version ?? null) : null;
-  // The Thread binds the corpus its entries are in; without entries, the corpus worked in.
-  const runCorpus = entries.length > 0 && entryCorpus !== null ? entryCorpus : (selectedCorpus?.latestVersion ?? null);
+  // The Thread binds the corpus its entries are in; only without entries, the corpus worked in.
+  const runCorpus = entryCorpus ?? selectedCorpus?.latestVersion ?? null;
   const corpusVersion = runCorpus === null ? null : formatCollectionVersionRef(runCorpus);
   const bindings = useMemo(
     () => (contentVersion === null ? null : { content_version: contentVersion, corpus_version: corpusVersion, ...entryBindings(entries) }),

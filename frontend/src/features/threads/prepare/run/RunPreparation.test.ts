@@ -23,8 +23,10 @@ const COMMIT = "c".repeat(40);
 const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {} });
 const LETTERS = corpus("letters", "Fictional letters");
 const CHARTERS = corpus("charters", "Fictional charters");
+// The corpus worked in, which another tab may change while a preparation stays open.
+const workedIn = vi.hoisted(() => ({ corpusId: "letters" }));
 vi.mock("../../../sources/corpus/corpusSelectionContext", () => ({
-  useCorpusSelection: () => ({ corpora: { status: "loaded", value: [LETTERS, CHARTERS] }, selectedCorpus: LETTERS, hiddenCorpusIds: new Set() }),
+  useCorpusSelection: () => ({ corpora: { status: "loaded", value: [LETTERS, CHARTERS] }, selectedCorpus: workedIn.corpusId === "letters" ? LETTERS : CHARTERS, hiddenCorpusIds: new Set() }),
 }));
 vi.mock("../../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ reference: "project@model", commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
@@ -90,6 +92,7 @@ beforeEach(async () => {
   stars.status = "loaded";
   stars.saving = false;
   agentStep.runsWith = false;
+  workedIn.corpusId = "letters";
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [HIT] });
   container = document.createElement("div");
@@ -97,7 +100,7 @@ beforeEach(async () => {
   root = createRoot(container);
   await act(async () => {
     root.render(createElement(MemoryRouter, null, createElement(RunPreparation, {
-      intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [] },
+      intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null },
       requestKey: "request-1",
       onStarted: vi.fn(),
     })));
@@ -224,8 +227,31 @@ it("groups the Workflows: favourites first, then the project's, the DMW basis, a
 
 it("holds the stars while a star is saving (Sol F97 S1)", async () => {
   stars.saving = true;
-  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(RunPreparation, { intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [] }, requestKey: "request-2", onStarted: vi.fn() }))); await settle(0); });
+  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(RunPreparation, { intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [], corpusVersion: null }, requestKey: "request-2", onStarted: vi.fn() }))); await settle(0); });
   const buttons = [...(container.querySelector("fieldset")?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])];
   expect(buttons.length).toBeGreaterThan(0);
   expect(buttons.every((button) => button.disabled)).toBe(true);
+});
+
+it("starts a document's entry on the corpus it came with, whatever corpus is chosen later (BA16-07)", async () => {
+  workedIn.corpusId = "charters";
+  const prepareFromDocument = async () => {
+    await act(async () => {
+      root.render(createElement(MemoryRouter, null, createElement(RunPreparation, {
+        key: "request-3",
+        intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [{ document: HIT.document, label: "Charter 7" }], corpusVersion: `charters@${COMMIT}` },
+        requestKey: "request-3",
+        onStarted: vi.fn(),
+      })));
+      await settle();
+    });
+  };
+  await prepareFromDocument();
+  // Another tab chooses another corpus to work in; this preparation renders again with it.
+  workedIn.corpusId = "letters";
+  await prepareFromDocument();
+  await act(async () => { startButton().click(); await settle(0); });
+  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    bindings: expect.objectContaining({ subject: `charter-7@${"b".repeat(40)}`, corpus_version: `charters@${COMMIT}` }) as unknown,
+  }));
 });

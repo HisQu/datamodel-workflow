@@ -50,6 +50,7 @@ it("runs the Workflow by preparing a run of this exact version, beside this page
     returnTo: `/workflows/${REFERENCE}`,
     workflow: REFERENCE,
     entries: [],
+    corpusVersion: null,
   });
 });
 

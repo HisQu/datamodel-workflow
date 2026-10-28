@@ -5,6 +5,8 @@ import { chosenProjectPermits, useProjects } from "../../../projects/projectCont
 import type { DocumentVersionRef } from "../../../shared/references/contentReferences";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { useThreadPreparation } from "../../threads/prepare";
+import { formatCollectionVersionRef } from "../../../shared/references/contentReferences";
+import { useCorpusSelection } from "../corpus/corpusSelectionContext";
 import { appPaths } from "../../../shared/routing/appPaths";
 import DocumentHeader from "./DocumentHeader";
 import DocumentView from "./DocumentView";
@@ -28,6 +30,8 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   const projects = useProjects();
   const projectId = projects.selectedProjectId;
   const preparation = useThreadPreparation();
+  // The corpus this document is read in, captured when work starts: the preparation binds it (BA16-07).
+  const { selectedCorpus } = useCorpusSelection();
   const { documentId } = reference;
   const { state: document, reload } = useSourceDocument(reference);
 
@@ -46,13 +50,14 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
         reference={reference}
         documentKey={documentKey}
         segmentFocused={segmentPath !== null}
-        onStartThread={projectId === null || !chosenProjectPermits(projects, "propose_change") ? null : () => {
+        onStartThread={projectId === null || selectedCorpus === null || !chosenProjectPermits(projects, "propose_change") ? null : () => {
           preparation.prepare({
             kind: "run",
             projectId,
             returnTo: appPaths.sourceDocument(reference, segmentPath),
             workflow: null,
             entries: [{ document: reference, label: documentKey ?? documentId, ...(segmentPath === null ? {} : { segmentPath }) }],
+            corpusVersion: formatCollectionVersionRef(selectedCorpus.latestVersion),
           });
         }}
       />
