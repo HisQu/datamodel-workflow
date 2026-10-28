@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listDocumentAnnotationSets } from "../../../../api/content/documentAnnotationsApi";
-import { listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
+import type { DocumentSegment } from "../../../../api/content/sourcesApi";
+import { listAcceptedStatements, listDocumentResults } from "../../../../api/knowledgeData/knowledgeDataApi";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { formatDocumentVersionRef, type DocumentVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
@@ -16,31 +17,39 @@ import CurationStateBadge from "../../../knowledgeData/extractions/CurationState
 import { proposalPath } from "../../../knowledgeData/extractions/proposalPath";
 import OpenReview from "../../../knowledgeData/results/OpenReview";
 import DocumentVersionName from "../DocumentVersionName";
-import DocumentPresentation from "../presentation/DocumentPresentation";
-import { documentActivity, loadPresentation } from "../presentation/presentationWorkflow";
+import DocumentRegest from "../regest/DocumentRegest";
 import { THREAD_LIST_LIMIT } from "../../../../api/threads/threadsApi";
 import { useLiveProject } from "../../../threads/live/threadLiveContext";
 import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStatements, type AddedTarget } from "./addedItems";
+import { documentActivity } from "./documentActivity";
+
+interface AddedToDocumentSectionProps {
+  projectId: string;
+  document: DocumentVersionRef;
+  /** The version's parts, which the regest's statements are placed in. */
+  segments: readonly DocumentSegment[];
+}
 
 /**
  * "Added to this document" (F84 D-02, §9), the Documents lens on the data: annotations
- * first, through the one span view the Threads use, then statements, each in its state;
- * a project that presents its documents shows its page with them (K-07).
+ * first, through the one span view the Threads use, then the statements accepted on this
+ * version, shown directly as the regest (F94), each other result in its state.
  * What is accepted shows; proposals and closed results wait behind one toggle. A statement
  * opens its result's one view beside the document. Nothing is decided here: a proposal is
  * accepted in its review step.
  */
-export default function AddedToDocumentSection({ projectId, document }: { projectId: string; document: DocumentVersionRef }) {
+export default function AddedToDocumentSection({ projectId, document, segments }: AddedToDocumentSectionProps) {
   const { t } = useTranslation();
   const { documentId } = document;
+  const shown = formatDocumentVersionRef(document);
   const load = useCallback(async (signal: AbortSignal) => {
-    const [sets, results, presentation] = await Promise.all([
+    const [sets, results, accepted] = await Promise.all([
       listDocumentAnnotationSets(projectId, documentId, signal),
       listDocumentResults(projectId, documentId, signal),
-      loadPresentation(projectId, documentId, signal),
+      listAcceptedStatements(projectId, shown, signal),
     ]);
-    return { ...addedToDocument(sets, results), presentation, results };
-  }, [projectId, documentId]);
+    return { ...addedToDocument(sets, results), accepted };
+  }, [projectId, documentId, shown]);
   const { state, reload, refresh } = useLoad(load);
   // A Thread about this document moved (a render, an acceptance): read what it shows again.
   const activity = documentActivity(useLiveProject(projectId, THREAD_LIST_LIMIT)?.threads ?? null, documentId);
@@ -54,11 +63,13 @@ export default function AddedToDocumentSection({ projectId, document }: { projec
   if (state.status !== "loaded") {
     return <LoadStatus state={state} loadingLabel={t("sources.document.added.loading")} onRetry={reload} />;
   }
-  const { annotations, statements, presentation, results } = state.value;
+  const { annotations, accepted } = state.value;
+  // A result accepted on this version shows as the regest, not again as a line.
+  const inRegest = new Set(accepted.map((result) => result.source));
+  const statements = state.value.statements.filter((item) => !inRegest.has(item.source));
   const waiting = [...annotations, ...statements].filter((item) => !isShownFirst(item.state)).length;
   const shownAnnotations = showAll ? annotations : annotations.filter((item) => isShownFirst(item.state));
   const shownStatements = showAll ? statements : statements.filter((item) => isShownFirst(item.state));
-  const shown = formatDocumentVersionRef(document);
   return (
     <section className="space-y-3" aria-labelledby="added-to-document">
       <div className="flex flex-wrap items-center gap-2 px-4 sm:px-0">
@@ -69,7 +80,7 @@ export default function AddedToDocumentSection({ projectId, document }: { projec
           </AppButton>
         )}
       </div>
-      {shownAnnotations.length === 0 && shownStatements.length === 0 && presentation?.page == null ? (
+      {shownAnnotations.length === 0 && shownStatements.length === 0 && accepted.length === 0 ? (
         <EmptyState className="px-4 sm:px-0">{t(waiting === 0 ? "sources.document.added.none" : "sources.document.added.noneAccepted")}</EmptyState>
       ) : null}
       {shownAnnotations.length === 0 ? null : (
@@ -78,13 +89,15 @@ export default function AddedToDocumentSection({ projectId, document }: { projec
           {shownAnnotations.map((item) => <AnnotationItem key={item.key} item={item} shown={shown} />)}
         </div>
       )}
-      {presentation === null ? null : <DocumentPresentation projectId={projectId} document={shown} presentation={presentation} results={results} />}
-      {shownStatements.length === 0 ? null : (
+      {accepted.length === 0 && shownStatements.length === 0 ? null : (
         <div className="space-y-2">
           <h4 className="app-label text-xs">{t("sources.document.added.statements")}</h4>
-          <ul className="space-y-1">
-            {shownStatements.map((item) => <StatementsItem key={item.source} item={item} shown={shown} />)}
-          </ul>
+          {accepted.length === 0 ? null : <DocumentRegest document={document} segments={segments} results={accepted} />}
+          {shownStatements.length === 0 ? null : (
+            <ul className="space-y-1">
+              {shownStatements.map((item) => <StatementsItem key={item.source} item={item} shown={shown} />)}
+            </ul>
+          )}
         </div>
       )}
     </section>

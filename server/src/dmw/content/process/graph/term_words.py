@@ -2,7 +2,9 @@
 Pure.
 
 Each `dmwp:` term and each literal type the core lists (`dmwp:literalType`) with its labels
-(`rdfs:label`) and definitions (`obo:IAO_0000115`) in every language the core gives; the
+and definitions (`obo:IAO_0000115`) in every language the core gives. A term's label is its
+`skos:prefLabel` where it has one (the word a view shows, such as "agent step"), else its
+`rdfs:label` (the class's exact name, such as "agent step definition"; F95, W-09). The
 literal types' labels are the core's declarations of those external terms (light MIREOT).
 The web app shows them in its language and keeps no copy. Also the class of each item kind
 and step kind, so a view that knows only a kind names it by its class.
@@ -34,6 +36,7 @@ if TYPE_CHECKING:
     from dmw.content.project.item_kinds import ProjectItemKind
 
 _LABEL: Final = f"{RDFS_NAMESPACE}label"
+_PREFERRED_LABEL: Final = "http://www.w3.org/2004/02/skos/core#prefLabel"
 _DEFINITION: Final = "http://purl.obolibrary.org/obo/IAO_0000115"
 _MAXIMUM_TRIPLES: Final = 10_000
 
@@ -61,6 +64,7 @@ def term_words(core: OntologyCore) -> CoreTermWords:
     named = {vocabulary.term(name).value for name in vocabulary.declared}
     named.update(vocabulary.literal_types)
     labels: defaultdict[str, set[ReferenceText]] = defaultdict(set)
+    preferred: defaultdict[str, set[ReferenceText]] = defaultdict(set)
     definitions: defaultdict[str, set[ReferenceText]] = defaultdict(set)
     parsed = OxigraphRdfSyntax().parse_turtle(vocabulary.turtle, maximum_triples=_MAXIMUM_TRIPLES)
     for triple in parsed.triples:
@@ -72,12 +76,18 @@ def term_words(core: OntologyCore) -> CoreTermWords:
         text = ReferenceText(text=object_.lexical_form, language=object_.language)
         if triple.predicate.value == _LABEL:
             labels[subject.value].add(text)
+        elif triple.predicate.value == _PREFERRED_LABEL:
+            preferred[subject.value].add(text)
         elif triple.predicate.value == _DEFINITION:
             definitions[subject.value].add(text)
     return CoreTermWords(
         core=core.reference,
         terms=tuple(
-            TermWords(iri=iri, labels=_ordered(labels[iri]), definitions=_ordered(definitions[iri]))
+            TermWords(
+                iri=iri,
+                labels=_ordered(preferred[iri] or labels[iri]),
+                definitions=_ordered(definitions[iri]),
+            )
             for iri in sorted(named)
         ),
         item_kinds={kind: iri.value for kind, iri in KIND_CLASSES.items()},

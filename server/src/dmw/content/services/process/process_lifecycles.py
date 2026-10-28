@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, final
 from dmw.content.process.definition_files import lifecycle_field, parse_definition
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState, lifecycle_of
 from dmw.content.process.steps import AgentStepDefinition
+from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.project.item_kinds import ProjectItemKind, item_paths
 from dmw.content.services.context import in_worker_thread
@@ -74,6 +75,8 @@ def run_pins(
         case ToolStepDefinition() as tool_step:
             if isinstance(tool_step.tool_reference, VersionRef):
                 pins.append((ProjectItemKind.TOOL, tool_step.tool_reference))
+        case TalkStepDefinition() as talk_step:
+            pins.append((ProjectItemKind.PROMPT, VersionRef.parse(talk_step.prompt)))
         case _:
             pass
     return tuple(pins)

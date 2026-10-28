@@ -17,12 +17,15 @@ import weakref
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Final, final
 
+from dmw.content.search.attached import ExceptDocuments, OnlyDocuments
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
 
+    from dmw.content.search.attached import DocumentRestriction
     from dmw.kernel.ids import CollectionId
 
 _BUSY_TIMEOUT_MILLISECONDS: Final = 30_000
@@ -129,6 +132,23 @@ def prepare_tables(
         # Recheck after acquiring the write lock: another request may have migrated it.
         if not current(connection):
             create(connection)
+
+
+def restriction_condition(
+    item_id_column: str, restriction: DocumentRestriction | None
+) -> tuple[str, tuple[str, ...]]:
+    """An SQL condition (with its one parameter) that keeps the documents `restriction`
+    leaves: `" AND …"`, or nothing without one. The item IDs travel as one JSON array."""
+    match restriction:
+        case None:
+            return "", ()
+        case OnlyDocuments(item_ids=item_ids):
+            operator = "IN"
+        case ExceptDocuments(item_ids=item_ids):
+            operator = "NOT IN"
+    listed = compact_json_text(sorted(str(item_id) for item_id in item_ids))
+    condition = f" AND {item_id_column} {operator} (SELECT value FROM json_each(?))"  # noqa: S608 - fixed column and operator; the IDs are a parameter
+    return condition, (listed,)
 
 
 def table_names(connection: sqlite3.Connection) -> set[str]:

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from dmw.content.corpus.corpus_repository import indexed_documents, read_document_version
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
+from dmw.content.search.attached import OnlyDocuments
 from dmw.content.search.matching import locate_hit
 from dmw.content.search.ports import SearchedCorpus, SearchFeature
 from dmw.content.search.query import parse_search_query
@@ -25,15 +26,18 @@ from dmw.kernel.refs import SegmentRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.content.search.attached import AttachedFilter
     from dmw.content.search.ports import DocumentMatch, SearchEngineDescription
     from dmw.content.search.query import SearchQuery
     from dmw.content.services.context import ContentContext
+    from dmw.content.services.corpus.document_attachments import DocumentAttachmentsService
     from dmw.kernel.refs import CollectionVersionRef
 
 
 class CorpusSearchService:
-    def __init__(self, context: ContentContext) -> None:
+    def __init__(self, context: ContentContext, attachments: DocumentAttachmentsService) -> None:
         self._context = context
+        self._attachments = attachments
 
     @property
     def engine(self) -> SearchEngineDescription:
@@ -47,9 +51,11 @@ class CorpusSearchService:
         *,
         segment_type: str | None,
         limit: int,
+        attached: AttachedFilter | None = None,
     ) -> CorpusSearchResult:
         """Documents of the corpus versions that match `query`, best first, each with the
-        segment where it matches most and a snippet with the matches in `[` `]`."""
+        segment where it matches most, a snippet with the matches in `[` `]` and what is
+        attached to it. With `attached`, only the documents that filter leaves."""
         parsed = self._checked_query(query)
         versions = tuple(dict.fromkeys(corpus_versions))
         if not versions:
@@ -59,16 +65,31 @@ class CorpusSearchService:
                 details={"field": "corpora"},
             )
         page_size = self._context.checked_page_size(limit)
-        for version in versions:
-            await self._context.collection(version.collection_id, CollectionKind.CORPUS)
+        projects = {
+            (
+                await self._context.collection(version.collection_id, CollectionKind.CORPUS)
+            ).project_id
+            for version in versions
+        }
+        restriction, attachments = await self._attachments.across(projects, attached)
+        if isinstance(restriction, OnlyDocuments) and not restriction.item_ids:
+            return CorpusSearchResult(corpus_versions=versions, hits=(), attachments={})
         corpora = await in_worker_thread(lambda: [self._searched(version) for version in versions])
         matches = await self._context.corpus_search.search(
-            corpora, parsed, segment_type=segment_type, limit=page_size
+            corpora, parsed, segment_type=segment_type, limit=page_size, restriction=restriction
         )
         hits = await in_worker_thread(
             lambda: [self._hit(match, parsed, segment_type) for match in matches]
         )
-        return CorpusSearchResult(corpus_versions=versions, hits=tuple(hits))
+        return CorpusSearchResult(
+            corpus_versions=versions,
+            hits=tuple(hits),
+            attachments={
+                hit.document.item_id: attachments[hit.document.item_id]
+                for hit in hits
+                if hit.document.item_id in attachments
+            },
+        )
 
     def _checked_query(self, query: str) -> SearchQuery:
         maximum = self._context.maximum_search_query_characters

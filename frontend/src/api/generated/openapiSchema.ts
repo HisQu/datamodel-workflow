@@ -1971,7 +1971,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One page of the documents in a corpus version, in creation order */
+        /** One page of the documents in a corpus version, with what is attached to each */
         get: operations["list_documents_api_corpora__corpus_id__versions__commit__documents_get"];
         put?: never;
         post?: never;
@@ -2324,6 +2324,23 @@ export interface paths {
         };
         /** A project and what the caller may do in it */
         get: operations["read_project_api_projects__project_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/attached-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the attached-data filters can name in the project, with document counts */
+        get: operations["read_attached_choices_api_projects__project_id__attached_data_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3010,6 +3027,23 @@ export interface paths {
         put?: never;
         /** Open an issue on a subject */
         post: operations["open_issue_api_projects__project_id__issues_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/knowledge-data/document-versions/{document}/accepted-statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What is accepted on one exact document version: each accepted instance-data result with the statements said on it (F94) */
+        get: operations["list_accepted_statements_api_projects__project_id__knowledge_data_document_versions__document__accepted_statements_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4192,6 +4226,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/talks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Talk with the agent of the waiting review, in its own session */
+        post: operations["talk_with_agent_api_threads__thread_id__talks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/title": {
         parameters: {
             query?: never;
@@ -4429,6 +4480,35 @@ export interface components {
         AcceptedInvitationBody: {
             membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
             user: components["schemas"]["UserBody"];
+        };
+        /**
+         * AcceptedResultBody
+         * @description One accepted instance-data result on a document version, as its page shows it.
+         */
+        AcceptedResultBody: {
+            /**
+             * Model
+             * @description The model version the data was written against.
+             */
+            model: string;
+            /**
+             * Source
+             * @description The result key, which opens the result's own page.
+             */
+            source: string;
+            /**
+             * Statements
+             * @description Those said on the version, by their numbers in the result.
+             */
+            statements: components["schemas"]["InstanceStatementBody"][];
+        };
+        /** AcceptedResultListBody */
+        AcceptedResultListBody: {
+            /**
+             * Items
+             * @description By result key.
+             */
+            items: components["schemas"]["AcceptedResultBody"][];
         };
         /**
          * AccessSetting
@@ -4713,12 +4793,20 @@ export interface components {
          * AgentSessionMode
          * @enum {string}
          */
-        AgentSessionMode: "continue" | "fresh" | "isolated";
+        AgentSessionMode: "continue" | "fresh" | "isolated" | "resume";
         /** AgentSessionRequest */
         AgentSessionRequest: {
             /** Key */
             key: string;
             mode: components["schemas"]["AgentSessionMode"];
+            /**
+             * Resumes
+             * @description `resume` only: the earlier session key whose conversation the agent continues. The
+             *     connector knows the agent's own ID for it; without it, or if the agent offers neither
+             *     `session/resume` nor `session/load`, it rejects the turn `agent_session_unavailable`
+             *     before any provider contact.
+             */
+            resumes?: string | null;
         };
         /**
          * AgentSetupKind
@@ -4764,6 +4852,8 @@ export interface components {
              * @enum {string}
              */
             kind: "agent";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             limits: components["schemas"]["StepLimits"] | null;
             name: components["schemas"]["ItemName"];
@@ -4940,6 +5030,8 @@ export interface components {
              * @enum {string}
              */
             kind: "artifact";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             media_type: components["schemas"]["ArtifactMediaType"];
             name: components["schemas"]["ItemName"];
@@ -5024,6 +5116,68 @@ export interface components {
         AttachBody: {
             /** Connector Id */
             connector_id: string;
+        };
+        /** AttachedChoicesBody */
+        AttachedChoicesBody: {
+            /**
+             * Kinds
+             * @description The most developed first.
+             */
+            kinds: components["schemas"]["AttachedKindCountBody"][];
+            /** Labels */
+            labels: components["schemas"]["AttachedLabelCountBody"][];
+            /** Terms */
+            terms: components["schemas"]["AttachedTermCountBody"][];
+        };
+        /** AttachedFormBody */
+        AttachedFormBody: {
+            /**
+             * Kind
+             * @description The data's class in the DMW process ontology.
+             */
+            kind: string;
+            /**
+             * State
+             * @description Its `dmwp:AttachmentState`: accepted or proposed.
+             */
+            state: string;
+        };
+        /** AttachedKindCountBody */
+        AttachedKindCountBody: {
+            /**
+             * Documents
+             * @description Documents with it attached.
+             */
+            documents: number;
+            /** Kind */
+            kind: string;
+        };
+        /** AttachedLabelCountBody */
+        AttachedLabelCountBody: {
+            /** Documents */
+            documents: number;
+            /** Key */
+            key: string;
+            /**
+             * Label
+             * @description `<label list item ID>#<key>`, as the `label` filter takes it.
+             */
+            label: string;
+            /**
+             * Label List
+             * @description A version (`<item>@<blob>`) of its label list, to name the label by.
+             */
+            label_list: string;
+        };
+        /** AttachedTermCountBody */
+        AttachedTermCountBody: {
+            /** Documents */
+            documents: number;
+            /**
+             * Term
+             * @description The model term's IRI.
+             */
+            term: string;
         };
         Author: components["schemas"]["UserAuthor"] | components["schemas"]["AgentAuthor"] | components["schemas"]["SystemAuthor"];
         /** AuthorizationBody */
@@ -6734,6 +6888,11 @@ export interface components {
         };
         /** CorpusSearchHitBody */
         CorpusSearchHitBody: {
+            /**
+             * Attached
+             * @description Data attached to the document, the most developed first; empty if raw.
+             */
+            attached: components["schemas"]["AttachedFormBody"][];
             /** Corpus Version */
             corpus_version: string;
             /** Document */
@@ -7468,6 +7627,11 @@ export interface components {
         };
         /** DocumentListingEntryBody */
         DocumentListingEntryBody: {
+            /**
+             * Attached
+             * @description Data attached to the document, the most developed first; empty if raw.
+             */
+            attached: components["schemas"]["AttachedFormBody"][];
             /** Key */
             key: string;
             /** Reference */
@@ -7608,6 +7772,12 @@ export interface components {
              */
             kind: "entry";
         };
+        /**
+         * EntryOrder
+         * @description How a page of entries is ordered.
+         * @enum {string}
+         */
+        EntryOrder: "creation" | "key";
         EntryPayload: components["schemas"]["ThreadStartedPayload"] | components["schemas"]["ForkOriginPayload"] | components["schemas"]["MessagePayload"] | components["schemas"]["TurnRequestedPayload"] | components["schemas"]["ToolCallPayload"] | components["schemas"]["StepOutputPayload"] | components["schemas"]["TurnFinishedPayload"] | components["schemas"]["ToolTurnRequestedPayload"] | components["schemas"]["ToolTurnFinishedPayload"] | components["schemas"]["HumanStepRequestedPayload"] | components["schemas"]["HumanInputPayload"] | components["schemas"]["SettingsChangedPayload"] | components["schemas"]["TitleChangedPayload"] | components["schemas"]["WorkflowEventPayload"] | components["schemas"]["HostChangedPayload"] | components["schemas"]["HostingChangedPayload"] | components["schemas"]["ForkOfferedPayload"] | components["schemas"]["ProblemPayload"] | components["schemas"]["OutcomeNoticePayload"];
         /** EnumParameter */
         EnumParameter: {
@@ -7939,6 +8109,19 @@ export interface components {
             route_kind: components["schemas"]["RouteKind"];
         };
         FactValue: boolean | number | string;
+        /** FavouriteWorkflowChangeBody */
+        FavouriteWorkflowChangeBody: {
+            /**
+             * Favourite
+             * @description `true` stars it, `false` unstars it.
+             */
+            favourite: boolean;
+            /**
+             * Workflow
+             * @description The Workflow's item ID.
+             */
+            workflow: string;
+        };
         /**
          * FewShotExampleContent
          * @description An input text and the output a step should give for it (reviews.md R-6).
@@ -8248,6 +8431,19 @@ export interface components {
             text_sha256: string;
             /** Unit */
             unit: string;
+        };
+        /** GeneralItemBody */
+        GeneralItemBody: {
+            /**
+             * Name
+             * @description Its name at that version; none where the pin does not resolve.
+             */
+            name: string | null;
+            /**
+             * Reference
+             * @description The exact version of the more general item.
+             */
+            reference: string;
         };
         Generation: components["schemas"]["AgentGeneration"] | components["schemas"]["HumanGeneration"] | components["schemas"]["CarriedForwardGeneration"];
         /** GitTokenBody */
@@ -8750,6 +8946,8 @@ export interface components {
              * @enum {string}
              */
             kind: "human";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
             response: components["schemas"]["HumanResponse"];
@@ -9847,6 +10045,8 @@ export interface components {
              * @enum {string}
              */
             kind: "label_list";
+            /** Kind Of */
+            kind_of?: string | null;
             /** Labels */
             labels: components["schemas"]["Label"][];
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
@@ -10716,6 +10916,13 @@ export interface components {
          * @enum {string}
          */
         PageSection: "agents" | "approvals";
+        /** ParentWorkflowBody */
+        ParentWorkflowBody: {
+            /** Name */
+            name: string;
+            /** Reference */
+            reference: string;
+        };
         /** PasswordResetConfirmationBody */
         PasswordResetConfirmationBody: {
             /**
@@ -11690,6 +11897,8 @@ export interface components {
              * @enum {string}
              */
             kind: "prompt";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
             /** Text */
@@ -12853,6 +13062,8 @@ export interface components {
              * @enum {string}
              */
             kind: "review_output";
+            /** Talk */
+            talk?: string | null;
         };
         /** ReviewRequestBody */
         ReviewRequestBody: {
@@ -13518,7 +13729,7 @@ export interface components {
          * SessionUse
          * @enum {string}
          */
-        SessionUse: "continued" | "fresh" | "isolated";
+        SessionUse: "continued" | "fresh" | "isolated" | "resumed";
         /**
          * SettingsChangedPayload
          * @description The complete new settings and bindings, by the host.
@@ -13582,6 +13793,8 @@ export interface components {
              * @enum {string}
              */
             kind: "skill";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             /** Name */
             name: string;
@@ -13904,8 +14117,8 @@ export interface components {
         /**
          * StepContent
          * @description A step item: its definition, told apart from other item kinds by `kind: "step"`.
-         *     The file holds the definition's fields, whose own `kind` is `agent`, `human` or
-         *     `tool`.
+         *     The file holds the definition's fields, whose own `kind` is `agent`, `human`, `tool`
+         *     or `talk`.
          */
         StepContent: {
             definition: components["schemas"]["StepDefinition"];
@@ -13915,7 +14128,9 @@ export interface components {
              */
             kind: "step";
         };
-        StepDefinition: components["schemas"]["AgentStepDefinition"] | components["schemas"]["HumanStepDefinition"] | components["schemas"]["ToolStepDefinition"];
+        StepDefinition: components["schemas"]["AgentStepDefinition"] | components["schemas"]["HumanStepDefinition"] | components["schemas"]["ToolStepDefinition"] | components["schemas"]["TalkStepDefinition"];
+        /** @enum {string} */
+        StepKind: "agent" | "human" | "tool" | "talk";
         /** StepLimits */
         StepLimits: {
             /** Maximum Tool Rounds */
@@ -13949,11 +14164,7 @@ export interface components {
             outputs: components["schemas"]["DeclaredOutputBody"][];
             /** Reference */
             reference: string;
-            /**
-             * Step Kind
-             * @enum {string}
-             */
-            step_kind: "agent" | "human" | "tool";
+            step_kind: components["schemas"]["StepKind"];
         };
         /**
          * StepOutputPayload
@@ -14001,11 +14212,7 @@ export interface components {
             reasons: components["schemas"]["DisabledReasonBody"][];
             /** Step Key */
             step_key: string;
-            /**
-             * Step Kind
-             * @enum {string}
-             */
-            step_kind: "agent" | "human" | "tool";
+            step_kind: components["schemas"]["StepKind"];
             /**
              * Waits For
              * @description The earlier steps that fill its pending inputs when they run, in order.
@@ -14185,6 +14392,80 @@ export interface components {
             language: string | null;
             /** Text */
             text: string;
+        };
+        /**
+         * TalkBody
+         * @description A talk with the agent of a waiting review (F105): the person's edited result and
+         *     their request, sent to that agent's own session.
+         */
+        TalkBody: {
+            /** Client Request Id */
+            client_request_id: string;
+            /** Request */
+            request: string;
+            result?: components["schemas"]["StructuredOutput"] | null;
+            /** Review Entry */
+            review_entry: number;
+        };
+        /**
+         * TalkContinuation
+         * @description How a talk continues the reviewed step's agent session (F105).
+         * @enum {string}
+         */
+        TalkContinuation: "thread" | "resumed" | "rebuilt";
+        /** TalkStepDefinition */
+        TalkStepDefinition: {
+            /** Declared Inputs */
+            declared_inputs?: components["schemas"]["InputDeclaration"][] | null;
+            /** Declared Outputs */
+            declared_outputs?: components["schemas"]["OutputDeclaration"][] | null;
+            /** Description */
+            description: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "talk";
+            /** Kind Of */
+            kind_of?: string | null;
+            lifecycle?: components["schemas"]["ItemLifecycle"] | null;
+            name: components["schemas"]["ItemName"];
+            /** Prompt */
+            prompt: string;
+            /** Types */
+            types?: string[] | null;
+        };
+        /**
+         * TalkUse
+         * @description What a talk sends, and to which earlier turn (F105).
+         */
+        TalkUse: {
+            continuation: components["schemas"]["TalkContinuation"];
+            /**
+             * Earlier Request
+             * @description The agent turn whose output the review showed; the talk continues its session.
+             */
+            earlier_request: number;
+            /**
+             * Request
+             * @description What the person asks the agent to do.
+             */
+            request: string;
+            /**
+             * Review Entry
+             * @description The review step's request the talk answers instead of a confirmation.
+             */
+            review_entry: number;
+            /**
+             * @description The reviewer's edited result the changes were rendered from; `None` when they
+             *     changed nothing.
+             */
+            reviewed: components["schemas"]["StructuredOutput"] | null;
+            /**
+             * Talk Step
+             * @description The talk step the review offers, pinned: its prompt frames the follow-up.
+             */
+            talk_step: string;
         };
         /** TermAlignmentBody */
         TermAlignmentBody: {
@@ -14602,6 +14883,8 @@ export interface components {
             workflow_progress: {
                 [key: string]: components["schemas"]["StepProgressState"];
             };
+            /** Workflow Run To */
+            workflow_run_to?: string | null;
         };
         /**
          * ThreadEntry
@@ -14905,6 +15188,8 @@ export interface components {
              * @enum {string}
              */
             kind: "tool";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             limits: components["schemas"]["ToolLimits"];
             model?: components["schemas"]["ToolModel"] | null;
@@ -15199,6 +15484,8 @@ export interface components {
              * @enum {string}
              */
             kind: "tool";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             limits: components["schemas"]["ToolStepLimits"] | null;
             name: components["schemas"]["ItemName"];
@@ -15631,6 +15918,11 @@ export interface components {
              *     alone; absent for other requests.
              */
             supersedes?: number | null;
+            /**
+             * @description A person's talk with the agent of a reviewed step (F105): this turn is a run of that
+             *     agent step, in its own session. Absent for every other turn.
+             */
+            talk?: components["schemas"]["TalkUse"] | null;
             tools: components["schemas"]["TurnTools"];
             /** Turn Id */
             turn_id: string;
@@ -15922,6 +16214,11 @@ export interface components {
         UserPreferencesBody: {
             /** @description After how long without activity a Thread settles itself in your list. */
             auto_settle_after: components["schemas"]["AutoSettleAfter"];
+            /**
+             * Favourite Workflows
+             * @description The Workflows you starred, by item ID: every version of each (F97).
+             */
+            favourite_workflows: string[];
             /** Open Help In New Tab */
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
@@ -15935,6 +16232,8 @@ export interface components {
          */
         UserPreferencesChangeBody: {
             auto_settle_after?: components["schemas"]["AutoSettleAfter"] | null;
+            /** @description Star or unstar one Workflow; the others stay as they are. */
+            favourite_workflow?: components["schemas"]["FavouriteWorkflowChangeBody"] | null;
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
@@ -16103,7 +16402,7 @@ export interface components {
              * Event
              * @enum {string}
              */
-            event: "skipped" | "left" | "resumed" | "started";
+            event: "skipped" | "left" | "resumed" | "started" | "run_to";
             /** Expected Last Entry Number */
             expected_last_entry_number: number;
             /** Step Key */
@@ -16128,6 +16427,8 @@ export interface components {
              * @enum {string}
              */
             kind: "workflow";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
@@ -16165,7 +16466,7 @@ export interface components {
          * WorkflowEventKind
          * @enum {string}
          */
-        WorkflowEventKind: "started" | "skipped" | "left" | "resumed" | "completed";
+        WorkflowEventKind: "started" | "skipped" | "left" | "resumed" | "completed" | "run_to";
         /** WorkflowEventPayload */
         WorkflowEventPayload: {
             event: components["schemas"]["WorkflowEventKind"];
@@ -16219,10 +16520,28 @@ export interface components {
             /** Description */
             description: string;
             /**
+             * From Basis
+             * @description It comes from the DMW library the server installs, the DMW basis every project inherits (F63, F97); otherwise it is the project's, its own or a library's it pins.
+             * @default false
+             */
+            from_basis: boolean;
+            /**
              * Inputs
              * @description What it takes to start: declared, or derived from its steps.
              */
             inputs: components["schemas"]["DeclaredWorkflowInputBody"][];
+            /**
+             * Kind Class
+             * @description The IRI of its most specific DMW class: `dmwp:Workflow`, or the class of its purpose (`dmwp:EditItemWorkflow` …). The process terms name it (processes.md P-19).
+             */
+            kind_class: string;
+            /** @description The more general Workflow it is a more specific kind of (`kind_of`, processes.md P-19); none for none. */
+            kind_of?: components["schemas"]["GeneralItemBody"] | null;
+            /**
+             * Library
+             * @description The library project the Workflow comes from; `null` for the project's own.
+             */
+            library?: string | null;
             /** Name */
             name: string;
             /**
@@ -16230,6 +16549,11 @@ export interface components {
              * @description Its exports.
              */
             outputs: components["schemas"]["DeclaredOutputBody"][];
+            /**
+             * Part Of
+             * @description The listed Workflows with a step that runs this one: it is a part of them (F97).
+             */
+            part_of?: components["schemas"]["ParentWorkflowBody"][];
             /** @description The job a shipped Workflow does, so the web app finds it without its name or ID: `edit_item`, `keep_memory`, `review_memories`, `draft_questions`, `accept_results` or `present_documents` (ADR-0031 D3, built provisionally); none for every other Workflow. */
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
             /**
@@ -25974,9 +26298,20 @@ export interface operations {
     list_documents_api_corpora__corpus_id__versions__commit__documents_get: {
         parameters: {
             query?: {
+                /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached. */
+                attached?: string[];
+                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use. */
+                label?: string[];
+                /** @description IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for. */
+                term?: string[];
+                /** @description Count only accepted data. */
+                accepted_only?: boolean;
                 offset?: number;
                 limit?: number;
+                /** @description Words in the entries' keys or titles. */
                 query?: string | null;
+                /** @description `creation` (the corpus's order) or `key`. */
+                order?: components["schemas"]["EntryOrder"];
             };
             header?: never;
             path: {
@@ -27757,6 +28092,87 @@ export interface operations {
                 };
             };
             /** @description `resource_not_found`: project, account or member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_attached_choices_api_projects__project_id__attached_data_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachedChoicesBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: corpus, version or document. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -31875,6 +32291,88 @@ export interface operations {
             };
         };
     };
+    list_accepted_statements_api_projects__project_id__knowledge_data_document_versions__document__accepted_statements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedResultListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_document_extractions_api_projects__project_id__knowledge_data_documents__document_id__extractions_get: {
         parameters: {
             query?: never;
@@ -34011,6 +34509,14 @@ export interface operations {
     search_corpora_api_projects__project_id__search_get: {
         parameters: {
             query: {
+                /** @description IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached. */
+                attached?: string[];
+                /** @description Labels (`<label list item ID>#<key>`) each document's annotations must use. */
+                label?: string[];
+                /** @description IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for. */
+                term?: string[];
+                /** @description Count only accepted data. */
+                accepted_only?: boolean;
                 /** @description Words, all required; `"…"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it. */
                 query: string;
                 /** @description Corpus IDs to search at their latest versions; all of the project's corpora if neither this nor `version` names one. */
@@ -38772,6 +39278,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    talk_with_agent_api_threads__thread_id__talks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TalkBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadEntry"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

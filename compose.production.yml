@@ -73,9 +73,8 @@ services:
       - ${DEPLOY_DIRECTORY:-./.local/deploy}/mongo.env:/run/secrets/mongo.env:ro
 
   mongot:
-    env_file: !override
-      - path: ${DEPLOY_DIRECTORY:-./.local/deploy}/mongot.env
-        required: true
+    volumes:
+      - ${DEPLOY_DIRECTORY:-./.local/deploy}/mongot.env:/run/secrets/mongot.env:ro
     restart: unless-stopped
 
 volumes:

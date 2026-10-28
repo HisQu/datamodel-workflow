@@ -1,3 +1,4 @@
+import { parseNTriple, RDF_TYPE, type RdfTerm } from "../rdf/nTriples";
 import { iriLocalName } from "../references/shortReferences";
 
 /** `<http://x/y#Person>` as `Person`; literals and anything else as written. */
@@ -6,10 +7,21 @@ export function shortTerm(term: string): string {
   return iri?.[1] === undefined ? term : iriLocalName(iri[1]);
 }
 
-/** One N-Triples line as `subject predicate object`, each term shortened. */
+/** One N-Triples line as `subject predicate object`, each term shortened; `rdf:type` by its IRI as `a`. */
 export function readableTriple(line: string): string {
-  const terms = /^(<[^>]*>)\s+(<[^>]*>)\s+(.*?)\s*\.$/.exec(line);
-  if (terms?.[1] === undefined || terms[2] === undefined || terms[3] === undefined) return line;
-  const predicate = shortTerm(terms[2]);
-  return `${shortTerm(terms[1])} ${predicate === "type" ? "a" : predicate} ${shortTerm(terms[3])}`;
+  const triple = parseNTriple(line);
+  if (triple === null) return line;
+  const predicate = triple.predicate === RDF_TYPE ? "a" : iriLocalName(triple.predicate);
+  return `${shortened(triple.subject)} ${predicate} ${shortened(triple.object)}`;
+}
+
+function shortened(term: RdfTerm): string {
+  switch (term.kind) {
+    case "iri":
+      return iriLocalName(term.iri);
+    case "blank":
+      return term.label;
+    case "literal":
+      return JSON.stringify(term.text) + (term.language === null ? "" : `@${term.language}`);
+  }
 }

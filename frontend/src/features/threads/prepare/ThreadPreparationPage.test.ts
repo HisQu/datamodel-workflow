@@ -18,7 +18,7 @@ vi.mock("../../../shell/workspace", () => ({
 vi.mock("../../sources/corpus/corpusSelectionContext", () => ({ useCorpusSelection: () => ({ selectedCorpus: null }) }));
 vi.mock("../../../api/content/workflowsApi", () => ({
   listContentVersions: vi.fn().mockResolvedValue([{ commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
-  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null }] }),
+  listWorkflows: vi.fn().mockResolvedValue({ version: "project@model", workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [] }] }),
   openProjectContent: vi.fn(),
 }));
 vi.mock("../../../api/threads/threadsApi", async () => ({
@@ -32,6 +32,10 @@ vi.mock("../../../api/threads/threadsApi", async () => ({
   forkThread: vi.fn(),
 }));
 vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+vi.mock("../../profile/preferences/userPreferences", async () => {
+  const { DEFAULT_USER_PREFERENCES } = await import("../../../api/userPreferencesApi");
+  return { useUserPreferences: () => ({ status: "loaded", saving: false, preferences: DEFAULT_USER_PREFERENCES }), changePreferences: vi.fn() };
+});
 
 let container: HTMLDivElement;
 let root: Root;
@@ -93,7 +97,7 @@ it("starts on the model version the intent names, not the newest", async () => {
   vi.mocked(listContentVersions).mockResolvedValueOnce(versions as unknown as Awaited<ReturnType<typeof listContentVersions>>);
   vi.mocked(listWorkflows).mockImplementation((_project, commit) => Promise.resolve({
     version: `project@${String(commit)}`,
-    workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null }],
+    workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [] }],
   }));
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], contentVersion: "project@older" });
   const start = await preparedStart();
@@ -136,7 +140,7 @@ it("a second preparation in the same pane starts from its own intent, not the fi
 it("edits by hand in a Thread of the listed \"Edit an item\", from the listing it has, never the bare form (ADR-0031 D2)", async () => {
   vi.mocked(listWorkflows).mockResolvedValueOnce({
     version: "project@model",
-    workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: "edit_item" }],
+    workflows: [{ reference: "edit@1", name: "Edit an item", description: "", stepCount: 3, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: "edit_item", library: null, fromBasis: false, partOf: [] }],
   });
   vi.mocked(startThread).mockResolvedValueOnce({ threadId: "thread-2", workflowProgress: { edit: "due", review: "pending" } } as never);
   await show({ kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@a", itemKind: "step", item: "step-1@a", name: "Annotate" });

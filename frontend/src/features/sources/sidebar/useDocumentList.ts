@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
+import type { AttachedFilter } from "../../../api/content/searchApi";
 import {
   listSourceDocuments,
+  type DocumentOrder,
   type SourceDocumentListPage,
   type SourceDocumentSummary,
 } from "../../../api/content/sourcesApi";
@@ -21,21 +23,26 @@ export interface DocumentListHandle {
 
 const PAGE_SIZE = 100;
 
-/** The documents of one corpus version, a page at a time ("Load more"), in creation order. */
-export function useDocumentList(corpusVersion: CollectionVersionRef): DocumentListHandle {
+/**
+ * The documents of one corpus version that `attached` keeps, in `order`, a page at a time
+ * ("Load more"), each with what is attached to it (F88). The server filters; the list never
+ * narrows a page itself (W-02).
+ */
+export function useDocumentList(corpusVersion: CollectionVersionRef, attached: AttachedFilter, order: DocumentOrder): DocumentListHandle {
   const { collectionId, commit } = corpusVersion;
   const loadFirstPage = useCallback(
     (signal: AbortSignal) =>
-      listSourceDocuments({ corpusVersion: { collectionId, commit }, offset: 0, limit: PAGE_SIZE }, signal),
-    [collectionId, commit],
+      listSourceDocuments({ corpusVersion: { collectionId, commit }, attached, order, offset: 0, limit: PAGE_SIZE }, signal),
+    [collectionId, commit, attached, order],
   );
   const { state: firstPage, reload: reloadFirstPage } = useLoad(loadFirstPage);
-  const [furtherPages, setFurtherPages] = useState<{ readonly commit: string; readonly documents: readonly SourceDocumentSummary[] } | null>(null);
+  // Pages belong to one version, filter and order; any change starts the list again.
+  const listing = `${commit} ${order} ${JSON.stringify(attached)}`;
+  const [furtherPages, setFurtherPages] = useState<{ readonly listing: string; readonly documents: readonly SourceDocumentSummary[] } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<UiError | null>(null);
 
-  // Pages loaded for an older version of the corpus do not belong to this list.
-  const laterDocuments = furtherPages?.commit === commit ? furtherPages.documents : [];
+  const laterDocuments = furtherPages?.listing === listing ? furtherPages.documents : [];
   const documents = firstPage.status === "loaded" ? [...firstPage.value.documents, ...laterDocuments] : [];
   const totalDocumentCount = firstPage.status === "loaded" ? firstPage.value.totalDocumentCount : 0;
   const hasMore = documents.length < totalDocumentCount;
@@ -46,11 +53,11 @@ export function useDocumentList(corpusVersion: CollectionVersionRef): DocumentLi
     }
     setLoadingMore(true);
     setLoadMoreError(null);
-    listSourceDocuments({ corpusVersion: { collectionId, commit }, offset: documents.length, limit: PAGE_SIZE }).then(
+    listSourceDocuments({ corpusVersion: { collectionId, commit }, attached, order, offset: documents.length, limit: PAGE_SIZE }).then(
       (page) => {
         setFurtherPages((previous) => ({
-          commit,
-          documents: [...(previous?.commit === commit ? previous.documents : []), ...page.documents],
+          listing,
+          documents: [...(previous?.listing === listing ? previous.documents : []), ...page.documents],
         }));
         setLoadingMore(false);
       },
@@ -61,7 +68,7 @@ export function useDocumentList(corpusVersion: CollectionVersionRef): DocumentLi
         setLoadingMore(false);
       },
     );
-  }, [collectionId, commit, documents.length, hasMore, loadingMore]);
+  }, [collectionId, commit, attached, order, listing, documents.length, hasMore, loadingMore]);
 
   const reload = useCallback(() => {
     setFurtherPages(null);

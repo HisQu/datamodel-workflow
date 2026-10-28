@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import AfterValidator, Field, StringConstraints
 
-from dmw.content.process.definition_values import is_unset
+from dmw.content.process.definition_values import VersionRefText, is_unset
 from dmw.content.process.graph.item_classes import STEP_KIND_CLASSES
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.rdf.terms import OWL_NAMESPACE, RDF_TYPE, RDFS_NAMESPACE, Iri
@@ -80,6 +80,13 @@ DerivationSources = Annotated[
     AfterValidator(_distinct),
 ]
 """A Workflow's `derived_from` as a list: exact Workflow versions and Thread entries."""
+
+KIND_OF_FIELD: Final = "kind_of"
+"""The field, and the header key of Markdown items and tools."""
+KindOf = Annotated[VersionRefText | None, Field(exclude_if=is_unset)]
+"""`kind_of`: the exact version of the more general item this one is a more specific kind of
+(processes.md P-19). The process graph states it on the item, `rdfs:subClassOf` the general
+item; `None` is left out of the file."""
 
 
 def no_model_classes() -> ClassParents:

@@ -30,6 +30,7 @@ from dmw.api.problem_responses import (
     problem_response_documentation,
     register_framework_error_handlers,
 )
+from dmw.api.recorded_results import KnowledgeRecordedResults
 from dmw.api.release_sources import ContentReleaseSources
 from dmw.api.request_context import RequestContextMiddleware
 from dmw.api.researchspace_rules import connect_publishing_rules
@@ -195,6 +196,8 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 events=events,
                 upstream_credentials=AccountsUpstreamCredentials(accounts),
                 required_libraries=RequiredDmwLibrary(accounts),
+                # The search's attached-data filters count D's results (F88).
+                recorded_results=KnowledgeRecordedResults(data.knowledge),
             )
             # Releases carry the model and source graphs B holds (knowledge-data.md K-10).
             data.knowledge.release_sources.attach(ContentReleaseSources(content))
@@ -237,7 +240,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 # Module C hands Thread outputs that are data to D (K-2).
                 knowledge=data.knowledge.extractions,
                 # Tool steps read D's accepted instance data (`accepted_instance_data@1`).
-                accepted_instance_data=data.knowledge.extractions,
+                accepted_instance_data=data.knowledge.accepted_data,
                 now=clock.now,
                 server_version=version(DISTRIBUTION_NAME),
             )

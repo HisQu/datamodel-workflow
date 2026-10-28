@@ -64,7 +64,7 @@
       "type": "object"
     },
     "AgentSessionMode": {
-      "enum": ["continue", "fresh", "isolated"],
+      "enum": ["continue", "fresh", "isolated", "resume"],
       "title": "AgentSessionMode",
       "type": "string"
     },
@@ -75,7 +75,19 @@
           "title": "Key",
           "type": "string"
         },
-        "mode": {"$ref": "#/$defs/AgentSessionMode"}
+        "mode": {"$ref": "#/$defs/AgentSessionMode"},
+        "resumes": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "`resume` only: the earlier session key whose conversation the agent continues. The\nconnector knows the agent's own ID for it; without it, or if the agent offers neither\n`session/resume` nor `session/load`, it rejects the turn `agent_session_unavailable`\nbefore any provider contact.",
+          "title": "Resumes"
+        }
       },
       "required": ["mode", "key"],
       "title": "AgentSessionRequest",
@@ -1512,7 +1524,7 @@
       "type": "string"
     },
     "SessionUse": {
-      "enum": ["continued", "fresh", "isolated"],
+      "enum": ["continued", "fresh", "isolated", "resumed"],
       "title": "SessionUse",
       "type": "string"
     },
@@ -1573,6 +1585,58 @@
       },
       "required": ["kind"],
       "title": "SystemAuthor",
+      "type": "object"
+    },
+    "TalkContinuation": {
+      "description": "How a talk continues the reviewed step's agent session (F105).",
+      "enum": ["thread", "resumed", "rebuilt"],
+      "title": "TalkContinuation",
+      "type": "string"
+    },
+    "TalkUse": {
+      "additionalProperties": false,
+      "description": "What a talk sends, and to which earlier turn (F105).",
+      "properties": {
+        "continuation": {"$ref": "#/$defs/TalkContinuation"},
+        "earlier_request": {
+          "description": "The agent turn whose output the review showed; the talk continues its session.",
+          "minimum": 1,
+          "title": "Earlier Request",
+          "type": "integer"
+        },
+        "request": {
+          "description": "What the person asks the agent to do.",
+          "title": "Request",
+          "type": "string"
+        },
+        "review_entry": {
+          "description": "The review step's request the talk answers instead of a confirmation.",
+          "minimum": 1,
+          "title": "Review Entry",
+          "type": "integer"
+        },
+        "reviewed": {
+          "anyOf": [
+            {"$ref": "#/$defs/StructuredOutput"},
+            {"type": "null"}
+          ],
+          "description": "The reviewer's edited result the changes were rendered from; `None` when they\nchanged nothing."
+        },
+        "talk_step": {
+          "description": "The talk step the review offers, pinned: its prompt frames the follow-up.",
+          "title": "Talk Step",
+          "type": "string"
+        }
+      },
+      "required": [
+        "talk_step",
+        "review_entry",
+        "earlier_request",
+        "reviewed",
+        "request",
+        "continuation"
+      ],
+      "title": "TalkUse",
       "type": "object"
     },
     "ThreadBindings": {
@@ -1935,6 +1999,15 @@
           "additionalProperties": {"$ref": "#/$defs/StepProgressState"},
           "title": "Workflow Progress",
           "type": "object"
+        },
+        "workflow_run_to": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The step the host runs the Workflow to (F100), until it is done or skipped.",
+          "title": "Workflow Run To"
         }
       },
       "required": [
@@ -2937,6 +3010,14 @@
           "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.",
           "title": "Supersedes"
         },
+        "talk": {
+          "anyOf": [
+            {"$ref": "#/$defs/TalkUse"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "A person's talk with the agent of a reviewed step (F105): this turn is a run of that\nagent step, in its own session. Absent for every other turn."
+        },
         "tools": {"$ref": "#/$defs/TurnTools"},
         "turn_id": {"title": "Turn Id", "type": "string"},
         "turn_kind": {"$ref": "#/$defs/TurnKind"},
@@ -3395,7 +3476,7 @@
       "type": "object"
     },
     "WorkflowEventKind": {
-      "enum": ["started", "skipped", "left", "resumed", "completed"],
+      "enum": ["started", "skipped", "left", "resumed", "completed", "run_to"],
       "title": "WorkflowEventKind",
       "type": "string"
     },

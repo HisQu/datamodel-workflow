@@ -88,7 +88,7 @@ export default function ThreadEntryView({ entry, turnStep, agentTurn = null, rev
           tone="agent"
           agentTurn={agentTurn}
         >
-          <StepOutputBody payload={payload} />
+          <StepOutputBody payload={payload} entry={entry.number} />
         </EntryFrame>
       );
     case "problem":

@@ -5,6 +5,12 @@
       "produces": [
         {"type": "https://w3id.org/hisqu/dmw/process#OntologySlice"}
       ]
+    },
+    {
+      "name": "terms",
+      "produces": [
+        {"many": true, "type": "https://w3id.org/hisqu/dmw/process#TermCard"}
+      ]
     }
   ],
   "description": "Select the part of the bound model this entry needs: the terms its words, trigger forms, reviewed annotations and similar examples name, their parents and the properties around them, each with why.",

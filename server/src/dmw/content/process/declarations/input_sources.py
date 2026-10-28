@@ -62,7 +62,7 @@ if TYPE_CHECKING:
     from dmw.content.process.steps import StepDefinition
     from dmw.content.project.item_kinds import ProjectItemKind
 
-type StepKind = Literal["agent", "human", "tool"]
+type StepKind = Literal["agent", "human", "tool", "talk"]
 type Wire = tuple[str, str]
 """(flat key of the earlier step, its output part)."""
 

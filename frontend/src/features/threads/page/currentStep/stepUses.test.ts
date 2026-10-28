@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { ANNOTATE_AND_MODEL, fixtureCatalogue, fixtureWorkflow, PREPARE_SUBJECT } from "../../../workflows/model/processFixtures";
+import { ANNOTATE_AND_MODEL, CORPUS_DESCRIPTION, fixtureCatalogue, fixtureWorkflow, GUIDELINE, LABEL_LIST, PREPARE_SUBJECT } from "../../../workflows/model/processFixtures";
 import { stepsInWorkflow } from "./stepUses";
 
 const steps = stepsInWorkflow({ workflow: fixtureWorkflow(ANNOTATE_AND_MODEL), catalogue: fixtureCatalogue() });
@@ -17,4 +17,14 @@ it("resolves a slot fed through a sub-workflow's export to the step inside that 
     annotations: { fromStep: "annotate", part: "result" },
     decision: { fromStep: "review_annotations", part: "result" },
   });
+});
+
+it("lists what a step reads from the project, with the role the project's bindings fill it through (F103)", () => {
+  expect(steps.get("annotate")?.reads).toEqual(
+    expect.arrayContaining([
+      { slot: "guideline", name: GUIDELINE.name, reference: GUIDELINE.reference, role: null },
+      { slot: "corpus", name: CORPUS_DESCRIPTION.name, reference: CORPUS_DESCRIPTION.reference, role: "corpus_description" },
+      { slot: "labels", name: LABEL_LIST.name, reference: LABEL_LIST.reference, role: "label_list" },
+    ]),
+  );
 });

@@ -8,7 +8,9 @@ const listing = new Map<string, ListedItem>([
 ]);
 
 const readItemListing = vi.fn(() => Promise.resolve(listing));
-const readRoleBindings = vi.fn((artifacts: readonly string[]) => Promise.resolve(new Map(artifacts.map((artifact) => ["corpus_description", artifact.split("@")[0] ?? ""]))));
+const readRoleBindings = vi.fn((artifacts: readonly string[]) =>
+  Promise.resolve({ reference: artifacts[0] ?? null, roles: new Map(artifacts.map((artifact) => ["corpus_description", artifact.split("@")[0] ?? ""])) }),
+);
 
 vi.mock("../../../api/content/processItemsApi", () => ({ readItemListing, readRoleBindings, readProcessItem: vi.fn() }));
 vi.mock("../../../api/content/workflowsApi", () => ({ listWorkflows: vi.fn() }));
@@ -30,7 +32,7 @@ describe("projectProcessReader", () => {
     expect([...latest.keys()]).toEqual(["0192f0e2-bbbb-7000-8000-000000000011"]);
     // Only artifacts can be the bindings.
     expect(readRoleBindings).toHaveBeenCalledWith(["0192f0e2-bbbb-7000-8000-000000000010@d00d002"], expect.anything());
-    expect(roles.get("corpus_description")).toBe("0192f0e2-bbbb-7000-8000-000000000010");
+    expect(roles.roles.get("corpus_description")).toBe("0192f0e2-bbbb-7000-8000-000000000010");
     expect(counts.get("competency_question")).toBe(1);
     expect(readItemListing).toHaveBeenCalledTimes(1);
   });

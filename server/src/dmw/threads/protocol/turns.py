@@ -48,6 +48,19 @@ class AgentSessionMode(StrEnum):
     CONTINUE = "continue"
     FRESH = "fresh"
     ISOLATED = "isolated"
+    RESUME = "resume"
+    """A new session key that continues the agent's own conversation of an earlier,
+    closed session (`resumes`), through the agent's ACP `session/resume` or `session/load`;
+    closed after the turn like an isolated one (F105)."""
+
+    @property
+    def opens_session(self) -> bool:
+        """Whether the turn opens its own session, with its own MCP token."""
+        return self is not AgentSessionMode.CONTINUE
+
+    @property
+    def closes_after_turn(self) -> bool:
+        return self in {AgentSessionMode.ISOLATED, AgentSessionMode.RESUME}
 
 
 class InputPurpose(StrEnum):
@@ -83,6 +96,18 @@ TurnRoute = Annotated[AgentRoute | ApiKeyRoute, Field(discriminator="kind")]
 class AgentSessionRequest(ProtocolModel):
     mode: AgentSessionMode
     key: UuidV7
+    resumes: UuidV7 | None = Field(default=None, exclude_if=lambda key: key is None)
+    """`resume` only: the earlier session key whose conversation the agent continues. The
+    connector knows the agent's own ID for it; without it, or if the agent offers neither
+    `session/resume` nor `session/load`, it rejects the turn `agent_session_unavailable`
+    before any provider contact."""
+
+    @model_validator(mode="after")
+    def _resumes_only_a_resume(self) -> Self:
+        if (self.mode is AgentSessionMode.RESUME) != (self.resumes is not None):
+            message = "`resumes` names the earlier session of a `resume` request, and only then"
+            raise ValueError(message)
+        return self
 
 
 class InputBlock(ProtocolModel):
@@ -243,6 +268,8 @@ class SessionUse(StrEnum):
     CONTINUED = "continued"
     FRESH = "fresh"
     ISOLATED = "isolated"
+    RESUMED = "resumed"
+    """The agent continued an earlier, closed session of its own (F105)."""
 
 
 class ProviderContact(StrEnum):

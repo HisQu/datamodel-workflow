@@ -24,10 +24,10 @@ from dmw.content.services.change_sets.change_set_heads import displayed_head_of
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
     from pydantic import JsonValue
 
@@ -73,6 +73,15 @@ class DocumentAnnotationSets:
     ) -> list[DocumentAnnotationSet]:
         """The merged sets first, then the proposed ones, newest change set first. A project
         without content yet has none."""
+        return [
+            found
+            for found in await self.of_project(project_id)
+            if _names_document(found.content, document_id)
+        ]
+
+    async def of_project(self, project_id: ProjectId) -> list[DocumentAnnotationSet]:
+        """Every set in the project, merged first, then proposed, newest change set first:
+        what is attached to its documents (`attached.py`)."""
         context = self._context
         collection = await self._project_content.find_project_content(project_id)
         if collection is None:
@@ -95,11 +104,7 @@ class DocumentAnnotationSets:
                 for record in open_change_sets
                 for stored in _changed_artifacts(store, record)
             ]
-            return [
-                found
-                for found in (*merged, *proposed)
-                if found is not None and _names_document(found.content, document_id)
-            ]
+            return [found for found in (*merged, *proposed) if found is not None]
 
         return await in_worker_thread(read)
 
@@ -171,11 +176,55 @@ def _annotation_set(
     )
 
 
-def _names_document(content: JsonValue, document_id: ItemId) -> bool:
-    """Whether the set annotates a version of the document, alone or in a batch."""
+@dataclass(frozen=True, slots=True)
+class AnnotatedDocuments:
+    """What a set's content says it annotates. The content is the Thread's set as it was
+    proposed; B stores it unchecked, so what is not a reference is left out."""
+
+    labels: Mapping[ItemId, frozenset[str]]
+    """Each document of the versions it annotates, alone or in a batch, with the label keys
+    of its annotations on that document."""
+    label_list: VersionRef | None
+
+
+def annotated_documents(content: JsonValue) -> AnnotatedDocuments:
     if not isinstance(content, dict):
-        return False
-    documents = content.get("documents")
-    named = [content.get("document"), *(documents if isinstance(documents, list) else [])]
-    prefix = f"{document_id}@"
-    return any(isinstance(reference, str) and reference.startswith(prefix) for reference in named)
+        return AnnotatedDocuments({}, None)
+    listed = content.get("documents")
+    named = [content.get("document"), *(listed if isinstance(listed, list) else [])]
+    labels: dict[ItemId, set[str]] = {
+        reference.item_id: set() for reference in map(_version_ref, named) if reference is not None
+    }
+    annotations = content.get("annotations")
+    for annotation in annotations if isinstance(annotations, list) else []:
+        if not isinstance(annotation, dict):
+            continue
+        label, segment = annotation.get("label"), _segment_ref(annotation.get("segment"))
+        if isinstance(label, str) and segment is not None and segment.document.item_id in labels:
+            labels[segment.document.item_id].add(label)
+    return AnnotatedDocuments(
+        labels={document: frozenset(keys) for document, keys in labels.items()},
+        label_list=_version_ref(content.get("label_list")),
+    )
+
+
+def _names_document(content: JsonValue, document_id: ItemId) -> bool:
+    return document_id in annotated_documents(content).labels
+
+
+def _segment_ref(value: JsonValue) -> SegmentRef | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return SegmentRef.parse(value)
+    except DmwError:
+        return None
+
+
+def _version_ref(value: JsonValue) -> VersionRef | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return VersionRef.parse(value)
+    except DmwError:
+        return None

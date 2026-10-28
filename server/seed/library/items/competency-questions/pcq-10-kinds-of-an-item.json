@@ -1,0 +1,11 @@
+{
+  "example_answer": "Each item with every more general item it is a kind of, directly or through others: what a change to the general item's contract reaches, and which items stand in where it is asked for.",
+  "expected_result": null,
+  "format": "dmw-competency-question/1",
+  "graph": "process",
+  "inference": "owl_2_rl",
+  "item_id": "01a183a0-9611-776d-b438-92a9e6bb2415",
+  "question": "PCQ-10: Which items are a more specific kind of another item?",
+  "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\nSELECT DISTINCT ?general ?item WHERE {\n  ?item a dmwp:Item ;\n    rdfs:subClassOf ?general .\n  ?general a dmwp:Item .\n  FILTER(?item != ?general)\n}\n",
+  "tags": ["kinds", "process"]
+}

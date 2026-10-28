@@ -43,7 +43,7 @@ export type ProcessItem =
   | { readonly kind: "artifact"; readonly artifact: ArtifactSummary }
   | { readonly kind: "other"; readonly item: NamedItem };
 
-export const STEP_KINDS = enumMembers<StepKind>({ agent: true, human: true, tool: true });
+export const STEP_KINDS = enumMembers<StepKind>({ agent: true, human: true, tool: true, talk: true });
 const ROLES = enumMembers<WorkflowStepRole>({ main: true, input: true });
 const STARTS = enumMembers<WorkflowStepStart>({ automatic: true, on_request: true });
 
@@ -74,19 +74,30 @@ const BINDINGS_READ_BATCH = 8;
  * given artifacts (`VersionRef`s, from the project's listing) a batch at a time until it
  * finds it; empty if the project has none.
  */
-export async function readRoleBindings(artifacts: readonly string[], signal?: AbortSignal): Promise<ReadonlyMap<string, string>> {
+export async function readRoleBindings(artifacts: readonly string[], signal?: AbortSignal): Promise<RoleBindings> {
   for (let start = 0; start < artifacts.length; start += BINDINGS_READ_BATCH) {
     const batch = artifacts.slice(start, start + BINDINGS_READ_BATCH);
     const roles = await Promise.all(
       batch.map((reference) => requestJson({ method: "GET", path: itemPath(reference), signal, decodeResponse: decodeRoleBindings })),
     );
-    const found = roles.find((candidate) => candidate !== null);
-    if (found !== undefined) {
-      return found;
+    const index = roles.findIndex((candidate) => candidate !== null);
+    const found = roles[index];
+    const reference = batch[index];
+    if (found !== undefined && found !== null && reference !== undefined) {
+      return { reference, roles: found };
     }
   }
-  return new Map();
+  return NO_ROLE_BINDINGS;
 }
+
+/** The project's bindings: the artifact version that holds them, and role name → item ID. */
+export interface RoleBindings {
+  /** `VersionRef` of the bindings artifact; `null` when the project has none. */
+  readonly reference: string | null;
+  readonly roles: ReadonlyMap<string, string>;
+}
+
+export const NO_ROLE_BINDINGS: RoleBindings = { reference: null, roles: new Map() };
 
 /** The roles of a bindings artifact; `null` for any other item. */
 function decodeRoleBindings(body: unknown): ReadonlyMap<string, string> | null {
@@ -101,10 +112,10 @@ function decodeRoleBindings(body: unknown): ReadonlyMap<string, string> | null {
   return new Map(Object.entries(roles).flatMap(([role, item]) => (typeof item === "string" ? [[role, item] as const] : [])));
 }
 
-/** Every item of the project's latest content version, by item ID: the whole listing, page by page. */
-export async function readItemListing(projectId: string, signal?: AbortSignal): Promise<ReadonlyMap<string, ListedItem>> {
+/** Every item of the project's content version `commit` (`null`: the latest), by item ID: the whole listing, page by page. */
+export async function readItemListing(projectId: string, signal?: AbortSignal, commit: string | null = null): Promise<ReadonlyMap<string, ListedItem>> {
   const items = new Map<string, ListedItem>();
-  await readListing(projectId, signal, (itemId, item) => {
+  await readListing(projectId, commit, signal, (itemId, item) => {
     items.set(itemId, item);
     return true;
   });
@@ -112,12 +123,12 @@ export async function readItemListing(projectId: string, signal?: AbortSignal): 
 }
 
 /** Calls `visit` for each listed item, page by page, until it returns `false` or the listing ends. */
-async function readListing(projectId: string, signal: AbortSignal | undefined, visit: (itemId: string, item: ListedItem) => boolean): Promise<void> {
+async function readListing(projectId: string, commit: string | null, signal: AbortSignal | undefined, visit: (itemId: string, item: ListedItem) => boolean): Promise<void> {
   let offset = 0;
   for (;;) {
     const page = await requestJson({
       method: "GET",
-      path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items`, { offset }),
+      path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items`, { version: commit, offset }),
       signal,
       decodeResponse: (body) => {
         const listing = readObject(body, "item listing");
@@ -292,7 +303,7 @@ function decodeMadeBy(value: unknown): ArtifactSummary["madeBy"] {
 /** How many items of each kind the project's latest content version holds. */
 export async function countItemsByKind(projectId: string, signal?: AbortSignal): Promise<ReadonlyMap<string, number>> {
   const counts = new Map<string, number>();
-  await readListing(projectId, signal, (_itemId, item) => {
+  await readListing(projectId, null, signal, (_itemId, item) => {
     counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
     return true;
   });

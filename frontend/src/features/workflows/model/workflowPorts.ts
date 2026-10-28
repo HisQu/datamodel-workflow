@@ -51,6 +51,10 @@ export function stepPorts(step: StepDefinition, toolOutputs: Readonly<Record<str
       }
       return { inputs: step.input_slots, outputs };
     }
+    case "talk":
+      // A review step offers a talk step; a Workflow never places one (F105). Ratchet: this
+      // switch retypes the server's ports and goes with CP-04 (F102 sweep, X-02).
+      return { inputs: {}, outputs: {} };
   }
 }
 

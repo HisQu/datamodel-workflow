@@ -63,17 +63,6 @@ async def check_human_output(
             prefixes="",
             statements=["\n".join(statement.triples) for statement in result.statements],
         )
-        if checked.report is not None and any(
-            check.cannot_run_reason is not None and check.cannot_run_reason.is_transient
-            for check in checked.report.results
-        ):
-            # A transient engine stop says nothing about the answer: the person, or the
-            # companion delivery sweep, tries again. Any other reason that a check could
-            # not run is one of B's problems below and refuses the answer.
-            raise DmwError(
-                ErrorCode.DEPENDENCY_UNAVAILABLE,
-                "The data model checks could not run; nothing was recorded. Try again.",
-            )
         problems.extend(model_problems(checked))
         result = result.model_copy(
             update={

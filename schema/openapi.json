@@ -122,6 +122,45 @@
         "title": "AcceptedInvitationBody",
         "type": "object"
       },
+      "AcceptedResultBody": {
+        "additionalProperties": false,
+        "description": "One accepted instance-data result on a document version, as its page shows it.",
+        "properties": {
+          "model": {
+            "description": "The model version the data was written against.",
+            "title": "Model",
+            "type": "string"
+          },
+          "source": {
+            "description": "The result key, which opens the result's own page.",
+            "title": "Source",
+            "type": "string"
+          },
+          "statements": {
+            "description": "Those said on the version, by their numbers in the result.",
+            "items": {"$ref": "#/components/schemas/InstanceStatementBody"},
+            "title": "Statements",
+            "type": "array"
+          }
+        },
+        "required": ["source", "model", "statements"],
+        "title": "AcceptedResultBody",
+        "type": "object"
+      },
+      "AcceptedResultListBody": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "By result key.",
+            "items": {"$ref": "#/components/schemas/AcceptedResultBody"},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": ["items"],
+        "title": "AcceptedResultListBody",
+        "type": "object"
+      },
       "AccessSetting": {
         "enum": ["allow", "deny"],
         "title": "AccessSetting",
@@ -611,7 +650,7 @@
         "type": "string"
       },
       "AgentSessionMode": {
-        "enum": ["continue", "fresh", "isolated"],
+        "enum": ["continue", "fresh", "isolated", "resume"],
         "title": "AgentSessionMode",
         "type": "string"
       },
@@ -622,7 +661,18 @@
             "title": "Key",
             "type": "string"
           },
-          "mode": {"$ref": "#/components/schemas/AgentSessionMode"}
+          "mode": {"$ref": "#/components/schemas/AgentSessionMode"},
+          "resumes": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {"type": "null"}
+            ],
+            "description": "`resume` only: the earlier session key whose conversation the agent continues. The\nconnector knows the agent's own ID for it; without it, or if the agent offers neither\n`session/resume` nor `session/load`, it rejects the turn `agent_session_unavailable`\nbefore any provider contact.",
+            "title": "Resumes"
+          }
         },
         "required": ["mode", "key"],
         "title": "AgentSessionRequest",
@@ -698,6 +748,13 @@
             "type": "object"
           },
           "kind": {"const": "agent", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -987,6 +1044,13 @@
             "title": "Description"
           },
           "kind": {"const": "artifact", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -1123,6 +1187,92 @@
         },
         "required": ["connector_id"],
         "title": "AttachBody",
+        "type": "object"
+      },
+      "AttachedChoicesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "kinds": {
+            "description": "The most developed first.",
+            "items": {"$ref": "#/components/schemas/AttachedKindCountBody"},
+            "title": "Kinds",
+            "type": "array"
+          },
+          "labels": {
+            "items": {"$ref": "#/components/schemas/AttachedLabelCountBody"},
+            "title": "Labels",
+            "type": "array"
+          },
+          "terms": {
+            "items": {"$ref": "#/components/schemas/AttachedTermCountBody"},
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": ["kinds", "labels", "terms"],
+        "title": "AttachedChoicesBody",
+        "type": "object"
+      },
+      "AttachedFormBody": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "The data's class in the DMW process ontology.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "state": {
+            "description": "Its `dmwp:AttachmentState`: accepted or proposed.",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": ["kind", "state"],
+        "title": "AttachedFormBody",
+        "type": "object"
+      },
+      "AttachedKindCountBody": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {
+            "description": "Documents with it attached.",
+            "title": "Documents",
+            "type": "integer"
+          },
+          "kind": {"title": "Kind", "type": "string"}
+        },
+        "required": ["kind", "documents"],
+        "title": "AttachedKindCountBody",
+        "type": "object"
+      },
+      "AttachedLabelCountBody": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {"title": "Documents", "type": "integer"},
+          "key": {"title": "Key", "type": "string"},
+          "label": {
+            "description": "`<label list item ID>#<key>`, as the `label` filter takes it.",
+            "title": "Label",
+            "type": "string"
+          },
+          "label_list": {
+            "description": "A version (`<item>@<blob>`) of its label list, to name the label by.",
+            "title": "Label List",
+            "type": "string"
+          }
+        },
+        "required": ["label", "label_list", "key", "documents"],
+        "title": "AttachedLabelCountBody",
+        "type": "object"
+      },
+      "AttachedTermCountBody": {
+        "additionalProperties": false,
+        "properties": {
+          "documents": {"title": "Documents", "type": "integer"},
+          "term": {"description": "The model term's IRI.", "title": "Term", "type": "string"}
+        },
+        "required": ["term", "documents"],
+        "title": "AttachedTermCountBody",
         "type": "object"
       },
       "Author": {
@@ -4089,6 +4239,12 @@
       "CorpusSearchHitBody": {
         "additionalProperties": false,
         "properties": {
+          "attached": {
+            "description": "Data attached to the document, the most developed first; empty if raw.",
+            "items": {"$ref": "#/components/schemas/AttachedFormBody"},
+            "title": "Attached",
+            "type": "array"
+          },
           "corpus_version": {"title": "Corpus Version", "type": "string"},
           "document": {"title": "Document", "type": "string"},
           "document_key": {"title": "Document Key", "type": "string"},
@@ -4102,7 +4258,15 @@
           },
           "snippet": {"title": "Snippet", "type": "string"}
         },
-        "required": ["corpus_version", "document", "segment", "document_key", "snippet", "score"],
+        "required": [
+          "corpus_version",
+          "document",
+          "segment",
+          "document_key",
+          "snippet",
+          "score",
+          "attached"
+        ],
         "title": "CorpusSearchHitBody",
         "type": "object"
       },
@@ -5143,10 +5307,16 @@
       "DocumentListingEntryBody": {
         "additionalProperties": false,
         "properties": {
+          "attached": {
+            "description": "Data attached to the document, the most developed first; empty if raw.",
+            "items": {"$ref": "#/components/schemas/AttachedFormBody"},
+            "title": "Attached",
+            "type": "array"
+          },
           "key": {"title": "Key", "type": "string"},
           "reference": {"title": "Reference", "type": "string"}
         },
-        "required": ["key", "reference"],
+        "required": ["key", "reference", "attached"],
         "title": "DocumentListingEntryBody",
         "type": "object"
       },
@@ -5349,6 +5519,12 @@
         "required": ["kind", "entry"],
         "title": "EntryMention",
         "type": "object"
+      },
+      "EntryOrder": {
+        "description": "How a page of entries is ordered.",
+        "enum": ["creation", "key"],
+        "title": "EntryOrder",
+        "type": "string"
       },
       "EntryPayload": {
         "discriminator": {
@@ -5941,6 +6117,24 @@
           {"maxLength": 200, "minLength": 1, "type": "string"}
         ]
       },
+      "FavouriteWorkflowChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "favourite": {
+            "description": "`true` stars it, `false` unstars it.",
+            "title": "Favourite",
+            "type": "boolean"
+          },
+          "workflow": {
+            "description": "The Workflow's item ID.",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": ["workflow", "favourite"],
+        "title": "FavouriteWorkflowChangeBody",
+        "type": "object"
+      },
       "FewShotExampleContent": {
         "additionalProperties": false,
         "description": "An input text and the output a step should give for it (reviews.md R-6).",
@@ -6421,6 +6615,27 @@
         },
         "required": ["unit", "kind", "text_sha256", "size_bytes"],
         "title": "FrozenUnit",
+        "type": "object"
+      },
+      "GeneralItemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its name at that version; none where the pin does not resolve.",
+            "title": "Name"
+          },
+          "reference": {
+            "description": "The exact version of the more general item.",
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": ["reference", "name"],
+        "title": "GeneralItemBody",
         "type": "object"
       },
       "Generation": {
@@ -7244,6 +7459,13 @@
           },
           "instructions": {"maxLength": 20000, "title": "Instructions", "type": "string"},
           "kind": {"const": "human", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -8988,6 +9210,13 @@
         "properties": {
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "kind": {"const": "label_list", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "labels": {
             "items": {"$ref": "#/components/schemas/Label"},
             "minItems": 1,
@@ -10348,6 +10577,16 @@
         "enum": ["agents", "approvals"],
         "title": "PageSection",
         "type": "string"
+      },
+      "ParentWorkflowBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {"title": "Name", "type": "string"},
+          "reference": {"title": "Reference", "type": "string"}
+        },
+        "required": ["reference", "name"],
+        "title": "ParentWorkflowBody",
+        "type": "object"
       },
       "PasswordResetConfirmationBody": {
         "additionalProperties": false,
@@ -12018,6 +12257,13 @@
             "title": "Description"
           },
           "kind": {"const": "prompt", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -13746,7 +13992,14 @@
         "properties": {
           "comment": {"$ref": "#/components/schemas/CommentRule"},
           "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
-          "kind": {"const": "review_output", "title": "Kind", "type": "string"}
+          "kind": {"const": "review_output", "title": "Kind", "type": "string"},
+          "talk": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Talk"
+          }
         },
         "required": ["kind", "input", "comment"],
         "title": "ReviewOutputResponse",
@@ -14892,7 +15145,7 @@
         "type": "string"
       },
       "SessionUse": {
-        "enum": ["continued", "fresh", "isolated"],
+        "enum": ["continued", "fresh", "isolated", "resumed"],
         "title": "SessionUse",
         "type": "string"
       },
@@ -14967,6 +15220,13 @@
             "type": "array"
           },
           "kind": {"const": "skill", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -15495,7 +15755,7 @@
       },
       "StepContent": {
         "additionalProperties": false,
-        "description": "A step item: its definition, told apart from other item kinds by `kind: \"step\"`.\nThe file holds the definition's fields, whose own `kind` is `agent`, `human` or\n`tool`.",
+        "description": "A step item: its definition, told apart from other item kinds by `kind: \"step\"`.\nThe file holds the definition's fields, whose own `kind` is `agent`, `human`, `tool`\nor `talk`.",
         "properties": {
           "definition": {"$ref": "#/components/schemas/StepDefinition"},
           "kind": {"const": "step", "title": "Kind", "type": "string"}
@@ -15509,6 +15769,7 @@
           "mapping": {
             "agent": "#/components/schemas/AgentStepDefinition",
             "human": "#/components/schemas/HumanStepDefinition",
+            "talk": "#/components/schemas/TalkStepDefinition",
             "tool": "#/components/schemas/ToolStepDefinition"
           },
           "propertyName": "kind"
@@ -15516,8 +15777,13 @@
         "oneOf": [
           {"$ref": "#/components/schemas/AgentStepDefinition"},
           {"$ref": "#/components/schemas/HumanStepDefinition"},
-          {"$ref": "#/components/schemas/ToolStepDefinition"}
+          {"$ref": "#/components/schemas/ToolStepDefinition"},
+          {"$ref": "#/components/schemas/TalkStepDefinition"}
         ]
+      },
+      "StepKind": {
+        "enum": ["agent", "human", "tool", "talk"],
+        "type": "string"
       },
       "StepLimits": {
         "additionalProperties": false,
@@ -15568,11 +15834,7 @@
             "type": "array"
           },
           "reference": {"title": "Reference", "type": "string"},
-          "step_kind": {
-            "enum": ["agent", "human", "tool"],
-            "title": "Step Kind",
-            "type": "string"
-          }
+          "step_kind": {"$ref": "#/components/schemas/StepKind"}
         },
         "required": [
           "reference",
@@ -15634,11 +15896,7 @@
             "type": "array"
           },
           "step_key": {"title": "Step Key", "type": "string"},
-          "step_kind": {
-            "enum": ["agent", "human", "tool"],
-            "title": "Step Kind",
-            "type": "string"
-          },
+          "step_kind": {"$ref": "#/components/schemas/StepKind"},
           "waits_for": {
             "description": "The earlier steps that fill its pending inputs when they run, in order.",
             "items": {"type": "string"},
@@ -15937,6 +16195,142 @@
         },
         "required": ["text", "language"],
         "title": "TaggedTextBody",
+        "type": "object"
+      },
+      "TalkBody": {
+        "additionalProperties": false,
+        "description": "A talk with the agent of a waiting review (F105): the person's edited result and\ntheir request, sent to that agent's own session.",
+        "properties": {
+          "client_request_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,100}$",
+            "title": "Client Request Id",
+            "type": "string"
+          },
+          "request": {"title": "Request", "type": "string"},
+          "result": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StructuredOutput"},
+              {"type": "null"}
+            ]
+          },
+          "review_entry": {"title": "Review Entry", "type": "integer"}
+        },
+        "required": ["review_entry", "request", "client_request_id"],
+        "title": "TalkBody",
+        "type": "object"
+      },
+      "TalkContinuation": {
+        "description": "How a talk continues the reviewed step's agent session (F105).",
+        "enum": ["thread", "resumed", "rebuilt"],
+        "title": "TalkContinuation",
+        "type": "string"
+      },
+      "TalkStepDefinition": {
+        "additionalProperties": false,
+        "properties": {
+          "declared_inputs": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/InputDeclaration"},
+                "maxItems": 60,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Declared Inputs"
+          },
+          "declared_outputs": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/OutputDeclaration"},
+                "maxItems": 50,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Declared Outputs"
+          },
+          "description": {"maxLength": 20000, "title": "Description", "type": "string"},
+          "kind": {"const": "talk", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/ItemLifecycle"},
+              {"type": "null"}
+            ]
+          },
+          "name": {"$ref": "#/components/schemas/ItemName"},
+          "prompt": {"title": "Prompt", "type": "string"},
+          "types": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "title": "Types"
+          }
+        },
+        "required": ["kind", "name", "description", "prompt"],
+        "title": "TalkStepDefinition",
+        "type": "object"
+      },
+      "TalkUse": {
+        "additionalProperties": false,
+        "description": "What a talk sends, and to which earlier turn (F105).",
+        "properties": {
+          "continuation": {"$ref": "#/components/schemas/TalkContinuation"},
+          "earlier_request": {
+            "description": "The agent turn whose output the review showed; the talk continues its session.",
+            "minimum": 1,
+            "title": "Earlier Request",
+            "type": "integer"
+          },
+          "request": {
+            "description": "What the person asks the agent to do.",
+            "title": "Request",
+            "type": "string"
+          },
+          "review_entry": {
+            "description": "The review step's request the talk answers instead of a confirmation.",
+            "minimum": 1,
+            "title": "Review Entry",
+            "type": "integer"
+          },
+          "reviewed": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StructuredOutput"},
+              {"type": "null"}
+            ],
+            "description": "The reviewer's edited result the changes were rendered from; `None` when they\nchanged nothing."
+          },
+          "talk_step": {
+            "description": "The talk step the review offers, pinned: its prompt frames the follow-up.",
+            "title": "Talk Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "talk_step",
+          "review_entry",
+          "earlier_request",
+          "reviewed",
+          "request",
+          "continuation"
+        ],
+        "title": "TalkUse",
         "type": "object"
       },
       "TermAlignmentBody": {
@@ -16666,6 +17060,13 @@
             "additionalProperties": {"$ref": "#/components/schemas/StepProgressState"},
             "title": "Workflow Progress",
             "type": "object"
+          },
+          "workflow_run_to": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow Run To"
           }
         },
         "required": [
@@ -17168,6 +17569,13 @@
             "type": "object"
           },
           "kind": {"const": "tool", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -17697,6 +18105,13 @@
             "type": "object"
           },
           "kind": {"const": "tool", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -18500,6 +18915,13 @@
             "description": "A rerun's withdrawal of the waiting human step request after its step: that request\nshowed an older output (RF-03). One entry with the rerun, so neither takes effect\nalone; absent for other requests.",
             "title": "Supersedes"
           },
+          "talk": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/TalkUse"},
+              {"type": "null"}
+            ],
+            "description": "A person's talk with the agent of a reviewed step (F105): this turn is a run of that\nagent step, in its own session. Absent for every other turn."
+          },
           "tools": {"$ref": "#/components/schemas/TurnTools"},
           "turn_id": {"title": "Turn Id", "type": "string"},
           "turn_kind": {"$ref": "#/components/schemas/TurnKind"},
@@ -19060,6 +19482,12 @@
             "$ref": "#/components/schemas/AutoSettleAfter",
             "description": "After how long without activity a Thread settles itself in your list."
           },
+          "favourite_workflows": {
+            "description": "The Workflows you starred, by item ID: every version of each (F97).",
+            "items": {"type": "string"},
+            "title": "Favourite Workflows",
+            "type": "array"
+          },
           "open_help_in_new_tab": {"title": "Open Help In New Tab", "type": "boolean"},
           "personal_memory_policy": {
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
@@ -19073,7 +19501,8 @@
           "personal_memory_policy",
           "workflow_graph_layout",
           "open_help_in_new_tab",
-          "auto_settle_after"
+          "auto_settle_after",
+          "favourite_workflows"
         ],
         "title": "UserPreferencesBody",
         "type": "object"
@@ -19087,6 +19516,13 @@
               {"$ref": "#/components/schemas/AutoSettleAfter"},
               {"type": "null"}
             ]
+          },
+          "favourite_workflow": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/FavouriteWorkflowChangeBody"},
+              {"type": "null"}
+            ],
+            "description": "Star or unstar one Workflow; the others stay as they are."
           },
           "open_help_in_new_tab": {
             "anyOf": [
@@ -19416,7 +19852,7 @@
         "additionalProperties": false,
         "properties": {
           "event": {
-            "enum": ["skipped", "left", "resumed", "started"],
+            "enum": ["skipped", "left", "resumed", "started", "run_to"],
             "title": "Event",
             "type": "string"
           },
@@ -19477,6 +19913,13 @@
             "type": "object"
           },
           "kind": {"const": "workflow", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -19577,7 +20020,7 @@
         "type": "object"
       },
       "WorkflowEventKind": {
-        "enum": ["started", "skipped", "left", "resumed", "completed"],
+        "enum": ["started", "skipped", "left", "resumed", "completed", "run_to"],
         "title": "WorkflowEventKind",
         "type": "string"
       },
@@ -19667,17 +20110,49 @@
         "additionalProperties": false,
         "properties": {
           "description": {"title": "Description", "type": "string"},
+          "from_basis": {
+            "default": false,
+            "description": "It comes from the DMW library the server installs, the DMW basis every project inherits (F63, F97); otherwise it is the project's, its own or a library's it pins.",
+            "title": "From Basis",
+            "type": "boolean"
+          },
           "inputs": {
             "description": "What it takes to start: declared, or derived from its steps.",
             "items": {"$ref": "#/components/schemas/DeclaredWorkflowInputBody"},
             "title": "Inputs",
             "type": "array"
           },
+          "kind_class": {
+            "description": "The IRI of its most specific DMW class: `dmwp:Workflow`, or the class of its purpose (`dmwp:EditItemWorkflow` …). The process terms name it (processes.md P-19).",
+            "title": "Kind Class",
+            "type": "string"
+          },
+          "kind_of": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/GeneralItemBody"},
+              {"type": "null"}
+            ],
+            "description": "The more general Workflow it is a more specific kind of (`kind_of`, processes.md P-19); none for none."
+          },
+          "library": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The library project the Workflow comes from; `null` for the project's own.",
+            "title": "Library"
+          },
           "name": {"title": "Name", "type": "string"},
           "outputs": {
             "description": "Its exports.",
             "items": {"$ref": "#/components/schemas/DeclaredOutputBody"},
             "title": "Outputs",
+            "type": "array"
+          },
+          "part_of": {
+            "description": "The listed Workflows with a step that runs this one: it is a part of them (F97).",
+            "items": {"$ref": "#/components/schemas/ParentWorkflowBody"},
+            "title": "Part Of",
             "type": "array"
           },
           "purpose": {
@@ -19708,7 +20183,8 @@
           "reads_source_version",
           "runs_in_project",
           "inputs",
-          "outputs"
+          "outputs",
+          "kind_class"
         ],
         "title": "WorkflowListingEntryBody",
         "type": "object"
@@ -29483,6 +29959,54 @@
             "schema": {"title": "Commit", "type": "string"}
           },
           {
+            "description": "IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached.",
+            "in": "query",
+            "name": "attached",
+            "required": false,
+            "schema": {
+              "description": "IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached.",
+              "items": {"type": "string"},
+              "title": "Attached",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+              "items": {"type": "string"},
+              "title": "Label",
+              "type": "array"
+            }
+          },
+          {
+            "description": "IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for.",
+            "in": "query",
+            "name": "term",
+            "required": false,
+            "schema": {
+              "description": "IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for.",
+              "items": {"type": "string"},
+              "title": "Term",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Count only accepted data.",
+            "in": "query",
+            "name": "accepted_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Count only accepted data.",
+              "title": "Accepted Only",
+              "type": "boolean"
+            }
+          },
+          {
             "in": "query",
             "name": "offset",
             "required": false,
@@ -29495,6 +30019,7 @@
             "schema": {"default": 50, "minimum": 1, "title": "Limit", "type": "integer"}
           },
           {
+            "description": "Words in the entries' keys or titles.",
             "in": "query",
             "name": "query",
             "required": false,
@@ -29503,7 +30028,19 @@
                 {"type": "string"},
                 {"type": "null"}
               ],
+              "description": "Words in the entries' keys or titles.",
               "title": "Query"
+            }
+          },
+          {
+            "description": "`creation` (the corpus's order) or `key`.",
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/EntryOrder",
+              "default": "creation",
+              "description": "`creation` (the corpus's order) or `key`."
             }
           }
         ],
@@ -29570,7 +30107,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "One page of the documents in a corpus version, in creation order",
+        "summary": "One page of the documents in a corpus version, with what is attached to each",
         "tags": ["corpora"]
       }
     },
@@ -31281,6 +31818,84 @@
         },
         "summary": "A project and what the caller may do in it",
         "tags": ["projects"]
+      }
+    },
+    "/api/projects/{project_id}/attached-data": {
+      "get": {
+        "operationId": "read_attached_choices_api_projects__project_id__attached_data_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AttachedChoicesBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: corpus, version or document."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What the attached-data filters can name in the project, with document counts",
+        "tags": ["project content"]
       }
     },
     "/api/projects/{project_id}/batches": {
@@ -35722,6 +36337,90 @@
         "tags": ["discussions"]
       }
     },
+    "/api/projects/{project_id}/knowledge-data/document-versions/{document}/accepted-statements": {
+      "get": {
+        "operationId": "list_accepted_statements_api_projects__project_id__knowledge_data_document_versions__document__accepted_statements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "in": "path",
+            "name": "document",
+            "required": true,
+            "schema": {"title": "Document", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AcceptedResultListBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`invalid_identifier` or `invalid_version_reference`."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: extraction, dataset, dataset_version, export or export_target."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "What is accepted on one exact document version: each accepted instance-data result with the statements said on it (F94)",
+        "tags": ["knowledge data"]
+      }
+    },
     "/api/projects/{project_id}/knowledge-data/documents/{document_id}/extractions": {
       "get": {
         "operationId": "list_document_extractions_api_projects__project_id__knowledge_data_documents__document_id__extractions_get",
@@ -37972,6 +38671,54 @@
             "name": "project_id",
             "required": true,
             "schema": {"title": "Project Id", "type": "string"}
+          },
+          {
+            "description": "IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached.",
+            "in": "query",
+            "name": "attached",
+            "required": false,
+            "schema": {
+              "description": "IRIs of DMW process ontology data classes (`dmwp:Annotation`, `dmwp:ExtractionResult`) each document must have attached; or `none` alone, for documents with nothing attached.",
+              "items": {"type": "string"},
+              "title": "Attached",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+            "in": "query",
+            "name": "label",
+            "required": false,
+            "schema": {
+              "description": "Labels (`<label list item ID>#<key>`) each document's annotations must use.",
+              "items": {"type": "string"},
+              "title": "Label",
+              "type": "array"
+            }
+          },
+          {
+            "description": "IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for.",
+            "in": "query",
+            "name": "term",
+            "required": false,
+            "schema": {
+              "description": "IRIs of model terms each document's attached data must use: its statements' classes and properties, or the terms its labels stand for.",
+              "items": {"type": "string"},
+              "title": "Term",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Count only accepted data.",
+            "in": "query",
+            "name": "accepted_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Count only accepted data.",
+              "title": "Accepted Only",
+              "type": "boolean"
+            }
           },
           {
             "description": "Words, all required; `\"…\"` a phrase within one segment; `OR` between alternatives; `word~1` or `word~2` fuzzy, where the engine has it.",
@@ -42825,6 +43572,102 @@
           }
         },
         "summary": "Each step of the Thread's Workflow with what has run, and a run's values for one step if given: where each input's value comes from, which steps it waits for, and what it asks for on their behalf; writes nothing",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/talks": {
+      "post": {
+        "operationId": "talk_with_agent_api_threads__thread_id__talks_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/TalkBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ThreadEntry"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Talk with the agent of the waiting review, in its own session",
         "tags": ["threads"]
       }
     },

@@ -1,6 +1,7 @@
 import type { PromptResponse, RequestPermissionRequest, RequestPermissionResponse } from "@agentclientprotocol/sdk";
 
 import type { AgentObservations } from "../../capabilities/agentObservations.js";
+import type { JournaledAgentSession } from "../../journal/turnJournal.js";
 import type { TurnWindow } from "./contextWindows.js";
 import { defaultPermissionProfile } from "../../config/builtInProfiles.js";
 import type { ConnectorConfiguration } from "../../config/loadConfiguration.js";
@@ -18,6 +19,7 @@ import {
   modelConfigOption,
   openAcpSession,
   selectOptionsOf,
+  SessionNotReopenedError,
   type AcpSessionOpenerDependencies,
 } from "./acpSessionOpener.js";
 import type { AcpLiveSession, AcpSessionRegistry } from "./acpSessionRegistry.js";
@@ -27,6 +29,8 @@ import { applySessionUpdate, costDifference, newUpdateMappingState, toolCallObse
 export interface AcpTurnRouteDependencies extends AcpSessionOpenerDependencies {
   readonly configuration: ConnectorConfiguration;
   readonly registry: AcpSessionRegistry;
+  /** Where each session key's conversation lives, for `resume` turns (the turn journal, E-2). */
+  readonly agentSessions: { agentSessionOf(sessionKey: string): JournaledAgentSession | undefined };
   readonly agentObservations: AgentObservations;
   readonly logger: Logger;
 }
@@ -42,6 +46,7 @@ export class AcpTurnRoute implements TurnRoute {
     const prepared = await this.prepareSession(execution, route);
     if (prepared.kind === "concluded") return;
     const { session } = prepared;
+    execution.events.agentSessionOpened(session.acpSessionId);
     session.busy = true;
     try {
       if (!(await this.selectModelAndMode(execution, session, route))) return;
@@ -49,7 +54,8 @@ export class AcpTurnRoute implements TurnRoute {
     } finally {
       session.connection.detachSessionHandlers(session.acpSessionId);
       session.busy = false;
-      if (execution.turn.agent_session.mode === "isolated") await this.dependencies.registry.close(session.key);
+      const mode = execution.turn.agent_session.mode;
+      if (mode === "isolated" || mode === "resume") await this.dependencies.registry.close(session.key);
     }
   }
 
@@ -61,8 +67,14 @@ export class AcpTurnRoute implements TurnRoute {
       this.fail(execution, "agent_session_unavailable", "The agent session ended before the turn started.");
       return { kind: "concluded" };
     }
+    const reopen = turn.agent_session.mode === "resume" ? this.journaledSession(turn.agent_session.resumes, route.agent_id) : null;
+    if (reopen === undefined) {
+      this.fail(execution, "agent_session_unavailable", "This PC has no session of this agent to resume.");
+      result.raiseProviderContact("none");
+      return { kind: "concluded" };
+    }
     try {
-      const session = await openAcpSession(turn, route.agent_id, this.dependencies);
+      const session = await openAcpSession(turn, route.agent_id, this.dependencies, reopen);
       this.dependencies.registry.add(session);
       return { kind: "ready", session };
     } catch (error) {
@@ -72,7 +84,7 @@ export class AcpTurnRoute implements TurnRoute {
       } else if (error instanceof AgentNotInstalledError) {
         this.dependencies.agentObservations.observeStatus(route.agent_id, "not_installed", error.message);
         this.fail(execution, "agent_unavailable", "The agent adapter is not installed.");
-      } else if (error instanceof WorkingFolderInUseError) {
+      } else if (error instanceof WorkingFolderInUseError || error instanceof SessionNotReopenedError) {
         this.fail(execution, "agent_session_unavailable", error.message);
       } else {
         this.dependencies.logger.log("warn", "acp_session_open_failed", { turn_id: turn.turn_id, agent_id: route.agent_id });
@@ -81,6 +93,12 @@ export class AcpTurnRoute implements TurnRoute {
       result.raiseProviderContact("none");
       return { kind: "concluded" };
     }
+  }
+
+  /** The agent's own ID of the session a `resume` turn continues; `undefined` when this PC never ran it with this agent. */
+  private journaledSession(sessionKey: string | null | undefined, agentId: string): string | undefined {
+    const journaled = sessionKey === null || sessionKey === undefined ? undefined : this.dependencies.agentSessions.agentSessionOf(sessionKey);
+    return journaled?.agentId === agentId ? journaled.agentSessionId : undefined;
   }
 
   /** CN-5 step 4: select the requested model and the PC owner's permission mode (TA-3), before any prompt. */

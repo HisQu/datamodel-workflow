@@ -8,6 +8,8 @@ import ModuleTurtle from "./browse/ModuleTurtle";
 import TermSearch from "./browse/TermSearch";
 import type { OntologySelection } from "./ontologySelection";
 import TermDetailCard from "./term/TermDetailCard";
+import SliceBar from "./slice/SliceBar";
+import type { SliceLens } from "./slice/sliceLens";
 import { buildOntologyViewerModel, entityTypeOfKind } from "./viewer/ontologyModel";
 import OntologyViewer from "./viewer/OntologyViewer";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -23,6 +25,8 @@ interface OntologyVersionViewProps {
   onSelectionChange: (next: OntologySelection) => void;
   /** Terms a failing check of the version names; `null` until its checks have run. */
   failingTerms: ReadonlySet<string> | null;
+  /** A Thread's ontology slice: only its terms show, at this version (F95); `null` for the whole model. */
+  slice: SliceLens | null;
 }
 
 interface VersionTerms {
@@ -44,12 +48,17 @@ async function readVersionTerms(projectId: string, commit: string, moduleId: str
  * project's own modules show first; what it inherits, such as the DMW basis, is a group of
  * modules to choose (H-09). A version without an ontology module of its own says so, rather
  * than showing OWL's empty roots (F77). Terms a failing check names carry a marker. */
-export default function OntologyVersionView({ projectId, commit, isLatest, selection, onSelectionChange, failingTerms }: OntologyVersionViewProps) {
+export default function OntologyVersionView({ projectId, commit, isLatest, selection, onSelectionChange, failingTerms, slice }: OntologyVersionViewProps) {
   const { t, i18n } = useTranslation();
   const moduleId = selection.module;
   const load = useCallback((signal: AbortSignal) => readVersionTerms(projectId, commit, moduleId, signal), [projectId, commit, moduleId]);
   const { state, reload } = useLoad(load);
-  const shown = state.status === "loaded" ? state.value.shown : null;
+  const loaded = state.status === "loaded" ? state.value : null;
+  // A slice shows its own terms from every module the version sees, the DMW basis included.
+  const shown = useMemo(
+    () => (loaded === null ? null : slice === null ? loaded.shown : { ...loaded.whole, terms: loaded.whole.terms.filter((term) => slice.iris.has(term.iri)) }),
+    [loaded, slice],
+  );
   const model = useMemo(() => (shown === null ? null : buildOntologyViewerModel(shown, i18n.language)), [shown, i18n.language]);
 
   if (state.status !== "loaded") return <LoadStatus state={state} loadingLabel={t("ontologyViewer.loading")} loadingClassName="py-10" onRetry={reload} />;
@@ -76,6 +85,7 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {slice === null ? null : <SliceBar slice={slice} commit={commit} />}
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
         <TermSearch
           projectId={projectId}

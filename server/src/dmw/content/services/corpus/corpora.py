@@ -27,6 +27,7 @@ from dmw.content.corpus.import_planning import CorpusImportRequest, plan_corpus_
 from dmw.content.domain.collections import CollectionKind, CollectionRecord, CorpusImportResult
 from dmw.content.domain.documents import SegmentVersion
 from dmw.content.domain.segmentation import SegmentationConfiguration, check_segmentation_limits
+from dmw.content.search.ports import EntryOrder
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.corpus.entry_index import prepare_entry_index
 from dmw.content.versioning.ports import CommitDescription
@@ -40,6 +41,7 @@ if TYPE_CHECKING:
     from dmw.content.corpus.import_input import CorpusImportRecord
     from dmw.content.corpus.import_planning import CorpusImportPlan
     from dmw.content.domain.documents import DocumentListing, DocumentVersion
+    from dmw.content.search.attached import DocumentRestriction
     from dmw.content.services.context import ContentContext
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ProjectId, UserId
@@ -284,10 +286,18 @@ class CorpusService:
             )
         )
 
-    async def search_entries(
-        self, corpus_version: CollectionVersionRef, query: str, *, offset: int, limit: int
+    async def search_entries(  # noqa: PLR0913 - one version and the page's terms
+        self,
+        corpus_version: CollectionVersionRef,
+        query: str,
+        *,
+        offset: int,
+        limit: int,
+        restriction: DocumentRestriction | None = None,
+        order: EntryOrder = EntryOrder.CREATION,
     ) -> DocumentListing:
-        """Entry keys/titles from the persistent summaries of this exact version."""
+        """Entry keys/titles from the persistent summaries of this exact version; a blank
+        `query` lists every entry `restriction` leaves."""
         await self._context.collection(corpus_version.collection_id, CollectionKind.CORPUS)
         page_size = self._context.checked_page_size(limit)
         if len(query) > self._context.maximum_search_query_characters:
@@ -303,6 +313,8 @@ class CorpusService:
                 query=query,
                 offset=max(offset, 0),
                 limit=page_size,
+                restriction=restriction,
+                order=order,
             )
 
         return await in_worker_thread(search)

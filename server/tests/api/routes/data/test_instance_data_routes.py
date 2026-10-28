@@ -221,9 +221,20 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
     entity_path = f"/id/extractions/{thread_id}/{entry}/entities/ortwin"
     assert client.get(entity_path, headers=world.headers).status_code == 200
 
+    # The document's page shows what is accepted on its version, and nothing proposed (F94).
+    accepted_path = (
+        f"/api/projects/{world.project_id}/knowledge-data/document-versions/"
+        f"{at(extraction, 'facts', 'document')}/accepted-statements"
+    )
+    assert each(_ok(client.get(accepted_path, headers=world.headers)), "items") == []
+
     add_acceptance_workflow(client, world.headers, world.project_id, administrator)
     decide_in_review(client, world.headers, str(at(summary, "source")))
     assert at(_ok(client.get(path, headers=world.headers)), "state") == "accepted"
+    (accepted,) = each(_ok(client.get(accepted_path, headers=world.headers)), "items")
+    assert at(accepted, "source") == at(summary, "source")
+    assert at(accepted, "model") == at(extraction, "facts", "instance_data", "model")
+    assert each(accepted, "statements") == each(extraction, "instance_statements")
 
 
 def _ok_list(response: Response) -> list[JsonValue]:

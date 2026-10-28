@@ -27,6 +27,7 @@ from dmw.content.process.lifecycle import (
     OptionalLifecycle,
     lifecycle_from_header,
 )
+from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -42,7 +43,7 @@ _ESCAPED_PLACEHOLDER: Final = re.compile(r"\{\{(" + PLACEHOLDER_NAME_PATTERN + r
 _ESCAPED_OPENING_BRACE: Final = "{{"
 _HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
 _REQUIRED_HEADER_KEYS: Final = ("item_id", "name")
-_OPTIONAL_HEADER_KEYS: Final = ("description", *LIFECYCLE_HEADER_KEYS)
+_OPTIONAL_HEADER_KEYS: Final = ("description", *LIFECYCLE_HEADER_KEYS, KIND_OF_FIELD)
 """After the required lines, in this order; files written before them keep their bytes."""
 _COMMENT_END: Final = "-->"
 
@@ -56,6 +57,8 @@ class PromptContent(DefinitionModel):
     """What the prompt is for, in one sentence (PS-1)."""
     lifecycle: OptionalLifecycle = None
     """`None` is active (process-governance.md PG-6)."""
+    kind_of: KindOf = None
+    """The more general item this one is a kind of (processes.md P-19); `None` for none."""
 
     @field_validator("name", "description", mode="after")
     @classmethod
@@ -142,6 +145,7 @@ def serialise_prompt(item_id: ItemId, content: PromptContent) -> bytes:
     optional = [
         *(() if content.description is None else (("description", content.description),)),
         *(content.lifecycle.header_lines() if content.lifecycle is not None else ()),
+        *(() if content.kind_of is None else ((KIND_OF_FIELD, content.kind_of),)),
     ]
     lines = [
         f"<!-- {PROMPT_FORMAT} -->",
@@ -181,6 +185,7 @@ def parse_prompt(content: bytes) -> StoredPrompt:
                 "text": body,
                 "description": fields.get("description"),
                 "lifecycle": lifecycle_from_header(fields),
+                KIND_OF_FIELD: fields.get(KIND_OF_FIELD),
             }
         )
     except (KeyError, ValueError, DmwError) as error:

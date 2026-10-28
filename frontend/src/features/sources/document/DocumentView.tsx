@@ -17,7 +17,7 @@ export default function DocumentView({ document, focusedSegmentPath, projectId }
     <article className="flex-1 space-y-8 p-4">
       <DocumentMetadata metadata={document.metadata} />
       <DocumentText text={document.fullText} />
-      {projectId === null ? null : <AddedToDocumentSection key={projectId} projectId={projectId} document={document.ref} />}
+      {projectId === null ? null : <AddedToDocumentSection key={projectId} projectId={projectId} document={document.ref} segments={document.segments} />}
       <DocumentSegments document={document.ref} segments={document.segments} focusedSegmentPath={focusedSegmentPath} metadata={document.metadata} />
     </article>
   );

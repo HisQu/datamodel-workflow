@@ -274,7 +274,14 @@ export type InReplyTo7 = string | null;
 export type MessageId7 = string;
 export type Payload = TurnStart | ToolTurnStart;
 export type Key = string;
-export type AgentSessionMode = "continue" | "fresh" | "isolated";
+export type AgentSessionMode = "continue" | "fresh" | "isolated" | "resume";
+/**
+ * `resume` only: the earlier session key whose conversation the agent continues. The
+ * connector knows the agent's own ID for it; without it, or if the agent offers neither
+ * `session/resume` nor `session/load`, it rejects the turn `agent_session_unavailable`
+ * before any provider contact.
+ */
+export type Resumes = string | null;
 /**
  * `dmw_only` when the turn must not use the user's own setup (AP-6): evaluation and
  * batch steps, the Thread setting, or "Try with DMW only". `extend` runs with the
@@ -776,6 +783,7 @@ export interface TurnStart {
 export interface AgentSessionRequest {
   key: Key;
   mode: AgentSessionMode;
+  resumes?: Resumes;
 }
 export interface InputBlock {
   purpose: InputPurpose;

@@ -1408,7 +1408,7 @@ export const connectorToServerSchema: object = {
       "type": "string"
     },
     "SessionUse": {
-      "enum": ["continued", "fresh", "isolated"],
+      "enum": ["continued", "fresh", "isolated", "resumed"],
       "title": "SessionUse",
       "type": "string"
     },

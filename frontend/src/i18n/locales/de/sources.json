@@ -36,7 +36,7 @@
       "annotations": "Annotationen",
       "hideOthers": "Vorschläge und abgeschlossene Ergebnisse ausblenden",
       "loading": "Hinzugefügtes wird geladen …",
-      "none": "Zu diesem Dokument wurde noch nichts hinzugefügt.",
+      "none": "Zu diesem Dokument wurde noch nichts hinzugefügt. Starten Sie einen Thread damit, um es zu annotieren oder Daten daraus zu gewinnen.",
       "noneAccepted": "Noch nichts ist angenommen.",
       "openItem": "Öffnen",
       "openResult": "Öffnen",
@@ -56,11 +56,10 @@
     "metadata": "Metadaten",
     "noFullText": "Dieses Dokument hat keinen Volltext.",
     "noSegments": "Dieses Dokument ist nicht in Segmente geteilt.",
-    "presentation": {
-      "frameTitle": "Darstellung des Dokuments: {{title}}",
-      "openThread": "Thread öffnen",
-      "render": "Rendern",
-      "rendered": "Gerendert {{when}}"
+    "regest": {
+      "numberedPart": "{{name}} {{number}}",
+      "unnamed": "Nicht benannt",
+      "wholeDocument": "Ganzes Dokument"
     },
     "segment": "Abschnitt {{segmentPath}}",
     "segments": "Abschnitte",
@@ -199,6 +198,9 @@
   "list": {
     "empty": "Diese Korpusversion enthält keine Dokumente.",
     "loadMore": "Mehr laden",
+    "noneFiltered": "Kein Dokument in diesem Korpus passt zu den Filtern.",
+    "order": "Reihenfolge",
+    "orders": {"creation": "Wie importiert", "key": "Nach Schlüssel"},
     "title": "Dokumente",
     "titleWithCount_one": "{{count}} Dokument",
     "titleWithCount_other": "{{count}} Dokumente"

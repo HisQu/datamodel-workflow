@@ -13,6 +13,8 @@ from fastapi import APIRouter, Query
 from dmw.accounts import Action
 from dmw.api.routes.data.bodies import (
     AcceptanceStepBody,
+    AcceptedResultBody,
+    AcceptedResultListBody,
     DocumentResultBody,
     DocumentResultListBody,
     ExtractionBody,
@@ -35,6 +37,7 @@ from dmw.data import CurationState, ExtractionRecord, HumanGeneration, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId
 from dmw.kernel.rdf import Iri
+from dmw.kernel.refs import VersionRef
 
 extractions_router = APIRouter(tags=["knowledge data"])
 
@@ -71,6 +74,25 @@ async def list_document_extractions(
     iris = caller.knowledge.iris
     return DocumentResultListBody(
         items=[DocumentResultBody.of_document(record, iris) for record in records]
+    )
+
+
+@extractions_router.get(
+    "/projects/{project_id}/knowledge-data/document-versions/{document}/accepted-statements",
+    summary="What is accepted on one exact document version: each accepted instance-data "
+    "result with the statements said on it (F94)",
+    responses=DATA_READ_RESPONSES,
+)
+async def list_accepted_statements(
+    project_id: str, document: str, caller: Caller
+) -> AcceptedResultListBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    version = VersionRef.parse(document)
+    heads = await caller.knowledge.accepted_data.accepted_on_document(project, version)
+    iris = caller.knowledge.iris
+    return AcceptedResultListBody(
+        items=[AcceptedResultBody.of_document(head, iris, version) for head in heads]
     )
 
 

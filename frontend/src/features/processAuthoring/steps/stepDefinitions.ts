@@ -74,6 +74,8 @@ export function newStepDefinition(kind: StepKind, name = "", description = ""): 
         requirements: [{ capability: "text", equals: true }],
         limits: null,
       };
+    case "talk":
+      return { kind, name, description, prompt: "" };
   }
 }
 

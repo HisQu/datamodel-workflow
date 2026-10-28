@@ -14,6 +14,7 @@ function of facts and IRIs.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dmw.data.knowledge.graphs.ntriples import read_ntriples
@@ -33,7 +34,57 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.domain.facts import ExtractionFacts, InstanceDataFacts
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
+    from dmw.kernel.ids import ItemId
     from dmw.kernel.rdf import Term
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentUse:
+    """What a result says on one of its documents (F88's filters)."""
+
+    labels: frozenset[str]
+    """The label keys of its annotations on the document."""
+    terms: frozenset[Iri]
+    """The model terms it uses there: the classes and properties of the statements whose
+    evidence is on the document, or the terms the labels used there stand for."""
+
+
+def uses_by_document(facts: ExtractionFacts) -> dict[ItemId, DocumentUse]:
+    """Each document the result names, with what it says on that document alone: a batch's
+    labels and statements count only where their spans are. A document without one keeps
+    an empty use."""
+    named = {
+        VersionRef.parse(document).item_id for document in facts.documents or (facts.document,)
+    }
+    labels: dict[ItemId, set[str]] = {document: set() for document in named}
+    terms: dict[ItemId, set[Iri]] = {document: set() for document in named}
+    if facts.instance_data is None:
+        label_terms = {label.key: label.ontology_terms for label in facts.labels}
+        for annotation in facts.annotations:
+            document = SegmentRef.parse(annotation.segment).document.item_id
+            labels[document].add(annotation.label)
+            terms[document].update(Iri(term) for term in label_terms.get(annotation.label, ()))
+    else:
+        for statement in facts.instance_data.statements:
+            used = set(_statement_terms(statement.triples))
+            for evidence in statement.evidence:
+                terms[SegmentRef.parse(evidence.segment).document.item_id].update(used)
+    return {
+        document: DocumentUse(frozenset(labels[document]), frozenset(terms[document]))
+        for document in named
+    }
+
+
+def _statement_terms(triples: tuple[str, ...]) -> list[Iri]:
+    """The classes individuals are typed with, and the other properties."""
+    found: list[Iri] = []
+    for line in triples:
+        _, predicate, value = read_ntriples(line)
+        if predicate != RDF_TYPE:
+            found.append(predicate)
+        elif isinstance(value, Iri):
+            found.append(value)
+    return found
 
 
 def named_triples(facts: ExtractionFacts, iris: KnowledgeIris) -> list[list[tuple[Iri, Iri, Term]]]:

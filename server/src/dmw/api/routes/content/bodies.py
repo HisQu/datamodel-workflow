@@ -11,10 +11,11 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, Field, Json
 
+from dmw.api.routes.content.attached_bodies import AttachedFormBody, attached_forms
 from dmw.content.public.corpus import CorpusImportRecord, ImportMode, SegmentationConfiguration
 
 if TYPE_CHECKING:
-    from dmw.content.public.corpus import DocumentListing, DocumentVersion, Segment, SegmentVersion
+    from dmw.content.public.corpus import AttachedListing, DocumentVersion, Segment, SegmentVersion
     from dmw.content.public.services import CorpusOverview, LatestDocumentVersion
     from dmw.content.public.versioning import CollectionVersion, CorpusImportResult
     from dmw.kernel.refs import SegmentStep
@@ -133,6 +134,9 @@ class CorpusImportResultBody(_Body):
 class DocumentListingEntryBody(_Body):
     key: str
     reference: str
+    attached: list[AttachedFormBody] = Field(
+        description="Data attached to the document, the most developed first; empty if raw."
+    )
 
 
 class DocumentListingBody(_Body):
@@ -141,12 +145,17 @@ class DocumentListingBody(_Body):
     documents: list[DocumentListingEntryBody]
 
     @classmethod
-    def of(cls, listing: DocumentListing) -> Self:
+    def of(cls, attached: AttachedListing) -> Self:
+        listing = attached.listing
         return cls(
             corpus_version=str(listing.corpus_version),
             total_document_count=listing.total_document_count,
             documents=[
-                DocumentListingEntryBody(key=entry.key, reference=str(entry.reference))
+                DocumentListingEntryBody(
+                    key=entry.key,
+                    reference=str(entry.reference),
+                    attached=attached_forms(attached.attachments.get(entry.reference.item_id)),
+                )
                 for entry in listing.documents
             ],
         )

@@ -138,7 +138,7 @@ class ResultDecisions(Protocol):
 
 
 class AcceptedInstanceDataReads(Protocol):
-    """Module D's accepted instance data (`KnowledgeData.extractions`), statement by statement
+    """Module D's accepted instance data (`KnowledgeData.accepted_data`), statement by statement
     (K-9): what a tool's `accepted_instance_data` input is frozen as, and each statement's
     body again when the running tool's connector reads it."""
 

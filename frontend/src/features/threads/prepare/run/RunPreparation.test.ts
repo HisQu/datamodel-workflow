@@ -29,8 +29,9 @@ vi.mock("../../../../api/content/workflowsApi", () => ({
   listWorkflows: vi.fn().mockResolvedValue({
     version: "project@model",
     workflows: [
-      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null },
-      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null },
+      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: false, partOf: [] },
+      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [] },
+      { reference: "expand@1", name: "Fictional expansion", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null, library: null, fromBasis: true, partOf: [{ reference: "annotate@1", name: "Fictional annotation" }] },
     ],
   }),
   openProjectContent: vi.fn(),
@@ -44,6 +45,12 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
   prepareStart: vi.fn(),
 }));
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+const starred = vi.hoisted(() => new Set<string>());
+const stars = vi.hoisted(() => ({ status: "loaded", saving: false }));
+vi.mock("../../../profile/preferences/userPreferences", async () => {
+  const { DEFAULT_USER_PREFERENCES } = await import("../../../../api/userPreferencesApi");
+  return { useUserPreferences: () => ({ ...stars, preferences: { ...DEFAULT_USER_PREFERENCES, favouriteWorkflows: starred } }), changePreferences: vi.fn() };
+});
 
 const SUBJECT_INPUT: Omit<ExposedInput, "source" | "binding"> = { name: "subject", label: "Subject", description: "", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true, value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], destination: "expand.subject" };
 /** The prepared annotation Workflow: it reads the entry; without one the server names it missing. */
@@ -60,7 +67,7 @@ function annotation(subject: string | null): PreparedWorkflow {
 /** The prepared guideline Workflow: it reads no entry. */
 const GUIDELINE: PreparedWorkflow = { reference: "guideline@1", ready: true, reasons: [], inputs: [], steps: [], asked: [] };
 /** A charter the one search finds by its text, in a corpus other than the one worked in. */
-const HIT = { corpusVersion: { collectionId: "charters", commit: COMMIT }, document: { documentId: "charter-7", version: "b".repeat(40) }, segmentPath: "body.1", documentKey: "Charter 7", snippet: "the toll of the [harbour]" };
+const HIT = { corpusVersion: { collectionId: "charters", commit: COMMIT }, document: { documentId: "charter-7", version: "b".repeat(40) }, segmentPath: "body.1", documentKey: "Charter 7", snippet: "the toll of the [harbour]", attached: [] };
 
 let container: HTMLDivElement;
 let root: Root;
@@ -69,6 +76,10 @@ const settle = (milliseconds = 400) => new Promise((resolve) => { setTimeout(res
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
+  starred.clear();
+  starred.add("guideline");
+  stars.status = "loaded";
+  stars.saving = false;
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [HIT] });
   container = document.createElement("div");
@@ -146,4 +157,28 @@ it("asks for no documents where the Workflow reads none", async () => {
   expect(container.textContent).not.toContain("threads.prepare.run.worksOn");
   expect(container.querySelector('input[type="search"]')).toBeNull();
   expect(startButton().disabled).toBe(false);
+});
+
+it("groups the Workflows: favourites first, then the project's, the DMW basis, and the parts folded away (F97)", () => {
+  const chooser = container.querySelector("fieldset");
+  const headings = [...(chooser?.querySelectorAll("h4, summary") ?? [])].map((heading) => heading.textContent);
+  expect(headings).toEqual(["threads.prepare.run.groups.favourites", "threads.prepare.run.groups.project", "threads.prepare.run.groups.parts"]);
+  const parts = chooser?.querySelector("details");
+  expect(parts?.open).toBe(false);
+  expect(parts?.textContent).toContain("Fictional expansion");
+  expect(parts?.textContent).toContain("threads.prepare.run.partOf");
+  // A part says where it comes from, as its heading doesn't.
+  expect(parts?.textContent).toContain("threads.prepare.run.groups.basis");
+  // Stars wait while a change saves: each answer replaces the settings shown (Sol F97 S1).
+  const star = () => chooser?.querySelector<HTMLButtonElement>('button[aria-label="threads.prepare.run.star"]');
+  expect(star()?.disabled).toBe(false);
+  // The star's click itself is checked in a browser (the capture): happy-dom activates a label's radio for a button inside it.
+});
+
+it("holds the stars while a star is saving (Sol F97 S1)", async () => {
+  stars.saving = true;
+  await act(async () => { root.render(createElement(MemoryRouter, null, createElement(RunPreparation, { intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [] }, requestKey: "request-2", onStarted: vi.fn() }))); await settle(0); });
+  const buttons = [...(container.querySelector("fieldset")?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])];
+  expect(buttons.length).toBeGreaterThan(0);
+  expect(buttons.every((button) => button.disabled)).toBe(true);
 });

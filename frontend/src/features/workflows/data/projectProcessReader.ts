@@ -7,15 +7,16 @@ import type { ProcessReader } from "./processCatalogue";
 
 /**
  * How the Workflow page and a Thread read a Workflow: floating selectors and roles resolve
- * to the latest version in `projectId`; without a project they stay unresolved. The
+ * to the latest version in `projectId`, or in its content version `commit`, the one a
+ * Thread runs at (F103); without a project they stay unresolved. The
  * project's item listing is read once per load, for the latest versions, the role
  * bindings and the counts alike, and so is the step catalogue, for the built-in tools and
  * the selectors' value kinds.
  */
-export function projectProcessReader(projectId: string | null, signal: AbortSignal): ProcessReader {
+export function projectProcessReader(projectId: string | null, signal: AbortSignal, commit: string | null = null): ProcessReader {
   let listing: Promise<ReadonlyMap<string, ListedItem>> | null = null;
   const listed = () => {
-    listing ??= projectId === null ? Promise.resolve(new Map()) : readItemListing(projectId, signal);
+    listing ??= projectId === null ? Promise.resolve(new Map()) : readItemListing(projectId, signal, commit);
     return listing;
   };
   let catalogue: Promise<StepCatalogue | null> | null = null;
@@ -27,7 +28,7 @@ export function projectProcessReader(projectId: string | null, signal: AbortSign
     readItem: (item) => readProcessItem(item, signal),
     findLatestItems: async (itemIds) => new Map([...(await listed())].filter(([itemId]) => itemIds.has(itemId))),
     findRoleBindings: async () => readRoleBindings([...(await listed()).values()].filter((item) => item.kind === "artifact").map((item) => item.reference), signal),
-    listWorkflows: async () => (projectId === null ? [] : (await listWorkflows(projectId, null, signal)).workflows.map((workflow) => workflow.reference)),
+    listWorkflows: async () => (projectId === null ? [] : (await listWorkflows(projectId, commit, signal)).workflows.map((workflow) => workflow.reference)),
     readBuiltInTools: async () => {
       const read = await stepCatalogue();
       return new Map(

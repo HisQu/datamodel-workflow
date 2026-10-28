@@ -36,7 +36,7 @@
       "annotations": "Annotations",
       "hideOthers": "Hide proposals and closed results",
       "loading": "Loading what was added…",
-      "none": "Nothing has been added to this document yet.",
+      "none": "Nothing has been added to this document yet. Start a Thread with it to annotate it or extract data from it.",
       "noneAccepted": "Nothing has been accepted yet.",
       "openItem": "Open",
       "openResult": "Open",
@@ -56,11 +56,10 @@
     "metadata": "Metadata",
     "noFullText": "This document has no full text.",
     "noSegments": "This document is not split into segments.",
-    "presentation": {
-      "frameTitle": "Presentation of the document: {{title}}",
-      "openThread": "Open its Thread",
-      "render": "Render",
-      "rendered": "Rendered {{when}}"
+    "regest": {
+      "numberedPart": "{{name}} {{number}}",
+      "unnamed": "Not named",
+      "wholeDocument": "Whole document"
     },
     "segment": "Segment {{segmentPath}}",
     "segments": "Segments",
@@ -199,6 +198,9 @@
   "list": {
     "empty": "This corpus version has no documents.",
     "loadMore": "Load more",
+    "noneFiltered": "No document in this corpus matches the filters.",
+    "order": "Order",
+    "orders": {"creation": "As imported", "key": "By key"},
     "title": "Documents",
     "titleWithCount_one": "{{count}} document",
     "titleWithCount_other": "{{count}} documents"

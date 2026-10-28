@@ -1224,3 +1224,56 @@ version. The executor uses that version and rejects requests naming a different 
 version, reporting both references. Earlier plans without the optional field retain the
 request's exact corpus version. The existing batch read route exposes vita manifests;
 the assemblies list links to each vita's combined ABox view and its part results.
+
+## As built: talk with the agent (F105; 2026-10-28)
+
+Built provisionally, awaiting acceptance. Johannes's decision (F105 as corrected,
+[his words](../sources/johannes-intent-2026-10-27-frontend.md#talk-with-the-agent-after-any-review-step-f105)):
+a general step that attaches to an earlier agent step and its review, feeds the review's
+changes and a prompt back to the same agent thread, and asks for a new output for the
+reviewed item, after any review step.
+
+- **TA-1 · The talk step kind.** `dmw-step/2` gains `kind: "talk"`
+  (`content/process/talk_steps.py`; `dmwp:TalkStepDefinition`): name, description and a
+  pinned prompt whose placeholders are exactly `changes` and `request`, its declared inputs
+  (both text). It gives no output of its own and pins no tools: those of the reviewed agent
+  step apply, so one talk step fits any review. The library ships "Talk with the agent".
+- **TA-2 · Attachment.** A `review_output` response may name a talk step (`talk`,
+  `dmwp:offersTalk`). The agent step it talks with is the one whose output the review's
+  reviewed input is wired to. A talk step is never placed in a Workflow (a definition rule;
+  the placeable-step listing leaves it out): a sequence step would hold the Workflow until
+  skipped, and the talk is wanted instead of confirming. The library's reviews of agent
+  output (annotations, extraction, instance data) offer it. A review request offers its talk
+  only when an agent step made what it reviews (a fork point's result is no agent's).
+- **TA-3 · The run.** While the review waits, the person sends their edited result and a
+  request (`POST /threads/{id}/talks`). The talk is a run of the reviewed agent step: the
+  waiting review is withdrawn (RF-03), the step's output updates, and the review asks again
+  with it (D22 (1)). The turn records `talk` (`TalkUse`): the talk step, the review, the
+  earlier turn, the reviewer's edit, the request and how the session continued. Its tools,
+  output contract, skills, limits and agent setup are the earlier turn's; its prompt is the
+  talk step's, filled with what the review changed (`threads/preparation/review_changes.py`:
+  annotations by span, instance data by statement, other outputs whole; deterministic, no
+  model summary, E-3) and the request.
+- **TA-4 · The session.** It follows the earlier turn's:
+  - a step in the Thread's session talks in that session, chosen as for any step (T-5);
+  - an isolated step's own session is **resumed**: `{mode: "resume", key, resumes}` names
+    the earlier session key, when the same agent ran it on the PC the Thread is attached to.
+    The connector journals each session key's agent session ID (processes.md E-2) and
+    reopens it in the same working folder with ACP `session/resume`, or `session/load`
+    (its replay reaches no turn), as that adapter's `initialize` advertises. Claude Code's
+    adapter 0.93.0 and Codex's 2.2.2 both advertise both (28 Oct). The session closes after
+    the turn, as an isolated one does;
+  - otherwise it is **rebuilt**: a new isolated session gets the earlier exchange (each
+    earlier turn's own prompt, answer and result, `earlier_exchange@1`), then the talk. A
+    resume the connector refuses before any provider contact (`agent_session_unavailable`:
+    no journal entry, an agent that offers neither, or one that refuses the ID) comes back
+    once as the same talk, rebuilt (the T-5 retry, carrying the talk). API-key routes keep
+    no session after an isolated turn, so they are rebuilt at once.
+  The log says which: "In the agent's own session", "In the Thread's session", or "The
+  agent's session couldn't be continued; it was given the earlier exchange instead."
+- **TA-5 · Batches.** Each item runs in its own child Thread with its own isolated session
+  key, so a talk on an item resumes that item's session; no adapter process is held while
+  items wait for review.
+- **Rejected:** keeping isolated sessions alive for a later talk (one adapter process per
+  waiting item, lost on a connector restart; E-5 says isolated steps reuse processes, never
+  sessions), and "Run again with a note" (his "No", F105).

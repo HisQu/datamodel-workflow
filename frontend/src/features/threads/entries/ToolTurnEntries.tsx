@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import SliceLink from "./SliceLink";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { builtInToolName } from "../../../api/content/processDefinitions";
@@ -166,7 +167,7 @@ function RankedResultList({ results, more }: { results: readonly RankedResult[];
 }
 
 /** One output of a tool run: its name and kind, a short view, and the value as JSON. */
-export function ToolValueBody({ part, output }: { part: string; output: ToolValueOutput }) {
+export function ToolValueBody({ part, output, entry }: { part: string; output: ToolValueOutput; entry?: number }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-1 text-sm">
@@ -174,7 +175,7 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
         {t("threads.toolTurn.output", { part })}{" "}
         <Chip size="compact">{t(`threads.toolTurn.valueKinds.${output.value_kind}`)}</Chip>
       </p>
-      <ToolValuePreview output={output} />
+      <ToolValuePreview output={output} entry={entry} />
       <details>
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.toolTurn.value")}</summary>
         <SourceView label={t("threads.toolTurn.value")} language="json" value={readableJsonText(output.value, { sortKeys: false })} className="mt-1" />
@@ -186,9 +187,10 @@ export function ToolValueBody({ part, output }: { part: string; output: ToolValu
 
 /**
  * A value at a glance. In a step's summary (`summary`), a check report reads as counts and
- * the checks that didn't pass; the output entry lists every check.
+ * the checks that didn't pass; the output entry lists every check. Ontology terms recorded as
+ * the output `entry` open as a lens on the Data model.
  */
-export function ToolValuePreview({ output, summary = false }: { output: ToolValueOutput; summary?: boolean }) {
+export function ToolValuePreview({ output, summary = false, entry }: { output: ToolValueOutput; summary?: boolean; entry?: number }) {
   const { t } = useTranslation();
   const preview = valuePreview(output.value_kind, output.value);
   return (
@@ -197,6 +199,7 @@ export function ToolValuePreview({ output, summary = false }: { output: ToolValu
       {preview.kind === "text" && output.value_kind !== "text" ? <p className="whitespace-pre-wrap text-xs">{preview.text}</p> : null}
       {preview.kind === "documents" ? <p className="text-xs">{t("threads.toolTurn.documents", { count: preview.count })}</p> : null}
       {output.value_kind === "release" ? <ReleaseMade value={output.value} /> : null}
+      {output.value_kind === "term_cards" && entry !== undefined ? <SliceLink value={output.value} entry={entry} /> : null}
       {preview.kind === "units" ? (
         <ul className="space-y-0.5 text-xs">
           {preview.units.map((unit) => (

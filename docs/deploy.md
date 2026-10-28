@@ -137,7 +137,7 @@ administrator's email (they ask for the password):
 just origin=https://dmw.example.org seed-rg-full admin@example.org
 ```
 
-`seed-rg-full` loads all 72,070 RG entries (F92): it needs the RG data as in the root README's
+`seed-rg-full` loads all 72,696 RG entries (F92): it needs the RG data as in the root README's
 RG step (`RG_DATA_DIRECTORY`, default `../components/RG_data`). It took about 37 minutes against
 a local server; over the internet expect longer. `seed-rg` loads the 40-per-volume sample
 instead. Other projects load the same way (`seed-text-corpus`, `seed-dmw-process-ontology`, or
@@ -183,7 +183,8 @@ just deploy-restore .local/deploy/backups/<time>
 ```
 
 A backup stops the server for its few minutes, so the database and the server's files
-(content repositories, the knowledge store) are one state. It does not copy the installation's
+(content repositories, the knowledge store) are one state. A restore first drops the DMW
+database, so nothing made after the backup survives it. It does not copy the installation's
 folder: keep that offline copy from D-4. mongot's index rebuilds itself from the database.
 Copy the backups off the server; run `deploy-backup` from cron for a schedule. Because the
 server is stopped, a backup never catches a Git-host mirror's state file half written: those
@@ -238,16 +239,34 @@ just deploy-rehearse-stop dmw-rehearse-<commit>
 
 It submits one fleet hold job (`scripts/deploy_rehearse.py`). The fleet checks the commit out
 and starts this production stack there for `localhost` with Caddy's own CA on
-`https://localhost:18443` (ports that clash with no developer server), every container
-labelled with the job. Once all are healthy, `.local/rehearsals/<name>/ready.json` names the
+`https://localhost:18443` (ports that clash with no developer server, on loopback only), every
+container labelled with the job. Once all are healthy, `.local/rehearsals/<name>/ready.json` names the
 origin, Caddy's root certificate and the installation's folder (`DEPLOY_DIRECTORY` for the
 `deploy-*` recipes). It samples memory every 30 s and takes the stack down at the deadline,
 on `deploy-rehearse-stop`, or when the PC runs short of memory: with its volumes and built
 images, or with `--keep` only its containers. `result.json` then lists each container's peak.
 
-Clients of a rehearsal must trust Caddy's root certificate: browsers by flag, Node by
-`NODE_EXTRA_CA_CERTS`, Python by `SSL_CERT_FILE`, and Git by `GIT_SSL_CAINFO` (the seed loaders
-push and connectors fetch workspaces with Git). A real certificate needs none of these.
+**A certificate no public authority signed** (a rehearsal's, or any self-signed or internal
+CA) must be trusted by every client, or agents run without DMW's tools: they reach
+`/api/mcp` themselves, and Codex's `mcp__dmw__startup` fails. A Let's Encrypt certificate
+needs none of this. Set these where the connector runs (`dmw-connector run`); it passes the
+first two on to agents:
+
+- `SSL_CERT_FILE`: a bundle of the public roots **and** the CA, never the CA alone, which
+  would replace the roots and cut agents off from their providers ("invalid peer certificate:
+  UnknownIssuer"). Codex and Python (the seed loaders) read it. In PowerShell:
+
+  ```powershell
+  Get-Content "C:/Program Files/Git/usr/ssl/certs/ca-bundle.crt", "caddy-root.crt" |
+      Set-Content -Encoding ascii bundle.pem
+  ```
+
+  In a POSIX shell: `cat <public roots> caddy-root.crt > bundle.pem`.
+- `NODE_EXTRA_CA_CERTS`: the CA alone; Node adds it to its roots (the connector, Claude Code).
+- `GIT_SSL_CAINFO`: the bundle, for workspace sync and the seed loaders' pushes.
+
+Browsers trust it by flag or import. Rehearsed on 28 Oct: with these, a Codex turn called
+`mcp.dmw.search_memories` and finished in 15 s.
 
 ## Guide for historians
 

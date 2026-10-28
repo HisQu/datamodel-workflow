@@ -131,14 +131,12 @@ services:
     # MongoDB Search (content.md D-16), DMW's default search engine. It runs on Java: Johannes
     # chose it over rule:native-low-memory for this one component (docs/decisions-frontend.md
     # F31). No port on the host; only mongod reaches it, at mongot:27028. Its start writes the
-    # password file from mongot.env (scripts/mongo_search.py, MONGOT_START).
+    # password file from mongot.env, a read-only file here, never the container's environment,
+    # so `docker inspect` shows no secret (scripts/mongo_search.py, MONGOT_START).
     entrypoint:
       - bash
       - -c
-      - printf %s "$$MONGOT_PASSWORD" > /run/mongot/passwordFile && chmod 400 /run/mongot/passwordFile && unset MONGOT_PASSWORD && exec /mongot-community/mongot --config /etc/mongot/mongot.yml
-    env_file:
-      - path: .local/dmw/mongot.env
-        required: true
+      - if [ -r /run/secrets/mongot.env ]; then sed -n "s/^MONGOT_PASSWORD=//p" /run/secrets/mongot.env | tr -d "\r\n"; else printf %s "$$MONGOT_PASSWORD"; fi > /run/mongot/passwordFile && chmod 400 /run/mongot/passwordFile && unset MONGOT_PASSWORD && exec /mongot-community/mongot --config /etc/mongot/mongot.yml
     labels:
       dmw.owner: compose
     mem_limit: 1g
@@ -149,6 +147,7 @@ services:
       - /run/mongot
     volumes:
       - ./scripts/mongo/mongot.yml:/etc/mongot/mongot.yml:ro
+      - ./.local/dmw/mongot.env:/run/secrets/mongot.env:ro
       - mongot-data:/data/mongot
     healthcheck:
       test: ["CMD", "curl", "--silent", "--fail", "localhost:8080/health"]

@@ -1,5 +1,6 @@
 // Live check (fictional data): one real turn per agent through the connector's ACP route,
-// against a local fictional MCP server with one tool.
+// against a local fictional MCP server with one tool, then a turn that resumes that turn's
+// closed session (F105, processes.md E-2) and must remember its answer without the tool.
 // Usage: node .claude/skills/verify/live_acp_turn.mjs connector <claude-code|codex> [connector.toml]
 // A dedicated profile's login comes from DMW_CONNECTOR_DATA_DIRECTORY, else from the shared
 // checkout's connector data: a package worktree has none of its own. It is linked, never copied.
@@ -112,6 +113,41 @@ const httpServer = http.createServer(async (request, response) => {
 });
 let timer;
 let dataDirectory;
+/** The journal's part a `resume` turn reads: each session key's agent and own session ID (E-2). */
+const journaled = new Map();
+
+async function runTurn(route, payload) {
+  const result = new TurnResultBuilder(payload);
+  const stop = new AbortController();
+  timer = setTimeout(() => stop.abort("timeout"), 240_000);
+  await route.run({
+    turn: payload,
+    startMessageId: newMessageId(),
+    result,
+    stopSignal: stop.signal,
+    events: {
+      progress: () => undefined,
+      beforeProviderContact: () => Promise.resolve(),
+      providerOutputArrived: () => result.raiseProviderContact("confirmed"),
+      agentSessionOpened: (agentSessionId) => { journaled.set(payload.agent_session.key, { agentId, agentSessionId }); },
+    },
+  });
+  clearTimeout(timer);
+  return result.build();
+}
+
+function summary(finished) {
+  return {
+    outcome: finished.outcome,
+    stop_reason: finished.stop_reason,
+    problem: finished.problem?.code ?? null,
+    session_use: finished.session_use,
+    agent_ran: finished.agent,
+    answer: finished.agent_messages.at(-1) ?? null,
+    mcp_tool_calls: toolCalls.length,
+    usage_records: finished.usage.records.length,
+  };
+}
 try {
   await new Promise((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
   const mcpUrl = `http://127.0.0.1:${httpServer.address().port}/mcp`;
@@ -128,6 +164,7 @@ try {
     mcpBridge: { command: process.execPath, args: [path.join(connectorDirectory, "dist", "cli", "main.js"), "mcp-bridge"] },
     skillServerKeys: new OsKeychainSecretStore("dmw-connector-live-check-unused"),
     registry: new AcpSessionRegistry(() => undefined),
+    agentSessions: { agentSessionOf: (key) => journaled.get(key) },
     agentObservations: silentAgentObservations,
     logger: silentLogger,
   });
@@ -152,35 +189,36 @@ try {
     limits: { timeout_seconds: 240, maximum_tool_rounds: 5 },
     mcp: { url: mcpUrl, token, expires_at: new Date(Date.now() + 3600_000).toISOString() },
   };
-  const result = new TurnResultBuilder(payload);
-  const stop = new AbortController();
-  timer = setTimeout(() => stop.abort("timeout"), 240_000);
-  await route.run({
-    turn: payload,
-    startMessageId: newMessageId(),
-    result,
-    stopSignal: stop.signal,
-    events: { progress: () => undefined, beforeProviderContact: () => Promise.resolve(), providerOutputArrived: () => result.raiseProviderContact("confirmed") },
-  });
-  clearTimeout(timer);
-  const finished = result.build();
-  console.log(JSON.stringify({
-    agent: agentId,
-    outcome: finished.outcome,
-    stop_reason: finished.stop_reason,
-    problem: finished.problem?.code ?? null,
-    agent_ran: finished.agent,
-    answer: finished.agent_messages.at(-1) ?? null,
-    mcp_tool_calls: toolCalls,
-    usage_records: finished.usage.records.length,
-  }, null, 1));
-  const passed = finished.outcome === "completed"
+  const finished = await runTurn(route, payload);
+  const first = summary(finished);
+  const firstPassed = finished.outcome === "completed"
     && toolCalls.length === 1 && toolCalls[0] === "doc-1"
     && JSON.stringify(finished.agent_messages.at(-1) ?? null).includes("Sonstwo");
-  if (finished.problem?.code === "agent_unavailable") {
-    console.error(`${agentId}: ${finished.problem.detail} If it lacks its login, ${loginFix}.`);
+  // The isolated session closed after its turn; this one reopens it, as a talk does.
+  const resumeInput = [
+    { purpose: "step_prompt", text: "Do not call any tool. In one short sentence: which place did your previous answer name?" },
+  ];
+  const resumed = firstPassed
+    ? await runTurn(route, {
+      ...payload,
+      turn_id: "0192f0d0-2222-7000-8000-0000resume01",
+      request_entry_number: 4,
+      based_on_entry_number: 3,
+      agent_session: { mode: "resume", key: "0192f0d0-5555-7000-8000-0000resume01", resumes: payload.agent_session.key },
+      input: resumeInput,
+      input_digest: turnInputDigest(resumeInput),
+    })
+    : null;
+  console.log(JSON.stringify({ agent: agentId, first, resumed: resumed === null ? null : summary(resumed) }, null, 1));
+  const resumePassed = resumed !== null
+    && resumed.outcome === "completed"
+    && resumed.session_use === "resumed"
+    && toolCalls.length === 1
+    && JSON.stringify(resumed.agent_messages.at(-1) ?? null).includes("Sonstwo");
+  for (const turn of [finished, resumed]) {
+    if (turn?.problem?.code === "agent_unavailable") console.error(`${agentId}: ${turn.problem.detail} If it lacks its login, ${loginFix}.`);
   }
-  process.exitCode = passed ? 0 : 1;
+  process.exitCode = firstPassed && resumePassed ? 0 : 1;
 } finally {
   clearTimeout(timer);
   httpServer.close();

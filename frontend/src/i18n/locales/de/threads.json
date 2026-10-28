@@ -62,10 +62,8 @@
       "required": "erforderlich",
       "reset": "Zurücksetzen"
     },
-    "kinds": {"agent": "Agentenschritt", "human": "Personenschritt", "tool": "Werkzeugschritt"},
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt…",
-    "position": "Schritt {{position}} von {{total}} · {{workflow}}",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden…",
     "run": "Ausführen",
     "runAgain": "Erneut ausführen ab …",
@@ -73,18 +71,7 @@
     "skip": "Überspringen",
     "states": {"failed": "Fehlgeschlagen", "running": "Läuft", "waitingForYou": "Eingabe"},
     "swap": "Gegen einen anderen Schritt tauschen…",
-    "tryAgain": "Erneut versuchen",
-    "upcoming": {
-      "all": "Alle {{count}} kommenden zeigen",
-      "fewer": "Weniger zeigen",
-      "label": "Kommende Schritte",
-      "next": "Als Nächstes:",
-      "starts": {
-        "automatic": "startet automatisch",
-        "on_request": "startet, wenn Sie ihn ausführen"
-      },
-      "then": "Danach:"
-    }
+    "tryAgain": "Erneut versuchen"
   },
   "editStep": {"noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."},
   "entry": {
@@ -334,6 +321,7 @@
     "confirm": "Bestätigen",
     "confirmedResult": "hat das geprüfte Ergebnis bestätigt",
     "editedResult": "hat das geprüfte Ergebnis bearbeitet",
+    "inCurrentStep": "Die Eingaben stehen im aktuellen Schritt.",
     "input": "Eingabe {{slot}}",
     "requested": "Schritt {{step}} fragt eine beteiligte Person:",
     "reviewAnnotationsHint": "Markieren Sie Text, um eine Annotation hinzuzufügen, oder wählen Sie eine Annotation im Text, um ihr Label zu ändern oder sie zu entfernen. Um eine Spanne zu ändern, entfernen Sie sie und markieren Sie den richtigen Text. Bestätigen Sie die Annotationen unverändert oder senden Sie Ihre Änderungen.",
@@ -539,6 +527,13 @@
       "free": "Kein Workflow",
       "freeHint": "Ein freies Gespräch. Schritte können Sie später trotzdem ausführen.",
       "freeTitle": "Neuer Thread",
+      "groups": {
+        "basis": "DMW-Basis",
+        "favourites": "Favoriten",
+        "parts_one": "{{count}} Teil anderer Workflows",
+        "parts_other": "{{count}} Teile anderer Workflows",
+        "project": "Dieses Projekt"
+      },
       "hostHint": "Sie sind der Host: Der Thread läuft auf Ihrem PC, sobald er startet.",
       "loadingVersions": "Inhaltsversionen werden geladen…",
       "loadingWorkflows": "Workflows werden geladen…",
@@ -551,14 +546,17 @@
       "noCorpus": "In Dokumente ist kein Korpus gewählt.",
       "noWorkflows": "Diese Inhaltsversion hat keine Workflows.",
       "openWorkflow": "Öffnen",
+      "partOf": "Teil von {{workflows}}",
       "preparing": "Was die Schritte des Workflows brauchen, wird geprüft…",
       "quoted": "„{{input}}“",
+      "star": "{{workflow}} zu den Favoriten hinzufügen",
       "start": "Starten",
       "steps_one": "{{count}} Schritt",
       "steps_other": "{{count}} Schritte",
       "title": "Titel: {{title}}.",
       "titleOnDocument": "{{name}} · {{document}}",
       "titleOnEntries": "{{name}} auf {{count}} Dokumenten",
+      "unstar": "{{workflow}} aus den Favoriten entfernen",
       "versions": "Versionen",
       "workflow": "Workflow",
       "worksOn": "Arbeitet mit"
@@ -617,10 +615,31 @@
     },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
   },
+  "steps": {
+    "before_one": "{{count}} Schritt davor",
+    "before_other": "{{count}} Schritte davor",
+    "bindingsName": "Projektbindungen",
+    "boundBy": "{{slot}}: {{role}} des Projekts",
+    "changeBound": "Ändern",
+    "changeBoundHint": "Andere Elemente für {{items}} in den Bindungen des Projekts wählen",
+    "label": "Workflow-Schritte",
+    "openRun": "Diesen Lauf neben dem Thread öffnen",
+    "reads": "Liest",
+    "runAll": "Alle ausführen",
+    "runToHere": "Bis hier ausführen",
+    "runningTo": "Läuft bis {{step}}",
+    "stop": "Anhalten"
+  },
   "takeOver": {
     "ask": "{{host}} fragen",
     "explanation": "{{host}} bestätigt mit einem Klick. Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Thread.",
     "title": "Von {{host}} übernehmen?"
+  },
+  "talk": {
+    "cancel": "Abbrechen",
+    "open": "Mit dem Agenten sprechen",
+    "request": "Was soll der Agent ändern?",
+    "send": "An den Agenten senden"
   },
   "toolApproval": {
     "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben (n lehnt ab, Enter entscheidet später). Die Freigabe startet den Schritt nicht neu. Wenn ein Werkzeug mit einem Seed importiert wurde, ist sein Prüfverlauf in diesem Projekt möglicherweise nicht erfasst. Die lokale Freigabe ist weiterhin erforderlich.",
@@ -664,6 +683,7 @@
     "running": "running…"
   },
   "toolTurn": {
+    "browseTerms": "Im Datenmodell ansehen",
     "documents_one": "{{count}} Dokument für das Korpus des Threads, hochgeladen",
     "documents_other": "{{count}} Dokumente für das Korpus des Threads, hochgeladen",
     "duration": "Dauer",
@@ -682,6 +702,8 @@
     "requestedWithoutStep": "Werkzeuglauf angefordert, {{route}}:",
     "score": "Wert {{score}}",
     "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} Dateien, {{bytes}} Bytes",
+    "terms_one": "{{count}} Ontologiebegriff.",
+    "terms_other": "{{count}} Ontologiebegriffe.",
     "title": "Werkzeuglauf",
     "value": "Wert anzeigen",
     "valueKinds": {
@@ -757,7 +779,18 @@
     "reply": "eine Antwort",
     "route": "Läuft auf",
     "session": "Sitzung",
-    "sessionModes": {"continue": "fortgesetzt", "fresh": "neu", "isolated": "isoliert"},
+    "sessionModes": {
+      "continue": "fortgesetzt",
+      "fresh": "neu",
+      "isolated": "isoliert",
+      "resume": "wieder aufgenommen"
+    },
+    "talkContinuations": {
+      "rebuilt": "Die Sitzung des Agenten ließ sich nicht fortsetzen; er bekam stattdessen den früheren Austausch.",
+      "resumed": "In der eigenen Sitzung des Agenten.",
+      "thread": "In der Sitzung des Threads."
+    },
+    "talked": "Mit dem Agenten von {{what}} gesprochen",
     "tools": "Werkzeuge"
   },
   "turnActivity": {"toolRunning": "Werkzeug läuft", "workDone": "{{done}} von {{total}}"},

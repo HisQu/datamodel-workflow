@@ -25,7 +25,9 @@ from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSIO
 from dmw.content.process.lifecycle import ItemLifecycle, LifecycleState
 from dmw.content.process.selectors import ItemValueSelector
 from dmw.content.process.step_inputs import SelectorSource
-from dmw.content.process.steps import ChangeSetOutput, StepContent
+from dmw.content.process.step_responses import ReviewOutputResponse
+from dmw.content.process.steps import ChangeSetOutput, HumanStepDefinition, StepContent
+from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
 from dmw.content.process.workflows import WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -148,7 +150,45 @@ def fictional_versions() -> list[ProcessItemVersion]:
             ("f", _annotation_set()),
         )
     )
+    versions.extend(_talk(seed))
     return versions
+
+
+def _talk(seed: list[ProcessItemVersion]) -> list[ProcessItemVersion]:
+    """A talk step, and a seed review step that offers it (F105)."""
+    prompt = next(version for version in seed if version.kind is ProjectItemKind.PROMPT)
+    talk = ProcessItemVersion(
+        reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId("b" * 40)),
+        content=StepContent(
+            kind="step",
+            definition=TalkStepDefinition(
+                kind="talk",
+                name="Talk with the agent",
+                description="Fictional.",
+                prompt=str(prompt.reference),
+            ),
+        ),
+    )
+    review = next(
+        version
+        for version in seed
+        if isinstance(version.content, StepContent)
+        and isinstance(version.content.definition, HumanStepDefinition)
+        and isinstance(version.content.definition.response, ReviewOutputResponse)
+    )
+    assert isinstance(review.content, StepContent)
+    assert isinstance(review.content.definition, HumanStepDefinition)
+    response = review.content.definition.response.model_copy(update={"talk": str(talk.reference)})
+    offering = review.content.model_copy(
+        update={"definition": review.content.definition.model_copy(update={"response": response})}
+    )
+    return [
+        talk,
+        ProcessItemVersion(
+            reference=VersionRef(item_id=ItemId.generate(), version=GitObjectId("c" * 40)),
+            content=offering,
+        ),
+    ]
 
 
 def _annotation_set() -> ArtifactContent:

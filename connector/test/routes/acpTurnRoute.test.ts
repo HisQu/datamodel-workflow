@@ -9,6 +9,7 @@ import type { ProgressEvent, TurnStart } from "../../src/protocol/messages.js";
 import { currentModelIdOf } from "../../src/routes/acp/acpSessionOpener.js";
 import { AcpSessionRegistry } from "../../src/routes/acp/acpSessionRegistry.js";
 import { AcpTurnRoute } from "../../src/routes/acp/acpTurnRoute.js";
+import type { JournaledAgentSession } from "../../src/journal/turnJournal.js";
 import { TurnResultBuilder } from "../../src/routes/turnResultBuilder.js";
 import { eventually, isProcessAlive, required, temporaryDirectory, testConfiguration, turnStartMessage, useFakeAgent } from "../support/fixtures.js";
 import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
@@ -16,6 +17,8 @@ import { InMemorySecretStore } from "../support/inMemorySecretStore.js";
 interface FakeAgentRecord {
   initialize?: { clientCapabilities: { fs: { readTextFile: boolean; writeTextFile: boolean }; terminal: boolean } };
   newSession?: { cwd: string; mcpServers: { name: string; type?: string; headers?: { name: string; value: string }[]; env?: { name: string; value: string }[] }[] };
+  resumeSession?: { sessionId: string; cwd: string; mcpServers: { name: string }[] };
+  loadSession?: { sessionId: string; cwd: string; mcpServers: { name: string }[] };
   setConfigOption?: { configId: string; value: string };
   prompt?: { type: string; text: string }[];
   permissionAnswers?: Record<string, { outcome: { outcome: string; optionId?: string } }>;
@@ -59,6 +62,8 @@ fetch = "deny"
       this.contextWindows.push(`${agentId} ${modelId} ${String(observation.tokens)}${observation.authoritative ? " authoritative" : ""}`);
     },
   };
+  /** The journal's part a `resume` turn reads: each session key's agent and own session ID (E-2). */
+  const journaled = new Map<string, JournaledAgentSession>();
   const route = new AcpTurnRoute({
     configuration,
     dataDirectory: path.join(directory, "data"),
@@ -66,9 +71,13 @@ fetch = "deny"
     mcpBridge: { command: process.execPath, args: ["bridge.js", "mcp-bridge"] },
     skillServerKeys: new InMemorySecretStore(),
     registry,
+    agentSessions: { agentSessionOf: (key) => journaled.get(key) },
     agentObservations: observations,
     logger: silentLogger,
   });
+  const journal = (turn: TurnStart) => (agentSessionId: string) => {
+    if (turn.route.kind === "agent") journaled.set(turn.agent_session.key, { agentId: turn.route.agent_id, agentSessionId });
+  };
   const message = turnStartMessage({ permission_profile: "notes-read", ...routeOverrides });
   const result = new TurnResultBuilder(message.payload);
   const progress: ProgressEvent[] = [];
@@ -90,6 +99,7 @@ fetch = "deny"
           contact.outputCalls += 1;
           result.raiseProviderContact("confirmed");
         },
+        agentSessionOpened: journal(message.payload),
       },
     });
   /** Another turn through the same route and sessions, such as one that continues a session. */
@@ -105,6 +115,7 @@ fetch = "deny"
         progress: () => undefined,
         beforeProviderContact: () => Promise.resolve(),
         providerOutputArrived: () => { nextResult.raiseProviderContact("confirmed"); },
+        agentSessionOpened: journal(next.payload),
       },
     });
     return nextResult;
@@ -225,6 +236,46 @@ describe("the ACP route against a scripted fake agent", () => {
     expect(continued.build()).toMatchObject({ outcome: "completed", agent: { model_id: "fake-model-b" } });
     expect(test.observations.contextWindows).toEqual(["fake fake-model-a 200000", "fake fake-model-b 200000"]);
     await test.registry.close(session.key);
+  });
+
+  // F105: a talk continues the isolated step's own session, which closed after its turn.
+  const earlier = { mode: "isolated" as const, key: "0192f0d0-5555-7000-8000-0000000c0de3" };
+  const talk = { mode: "resume" as const, key: "0192f0d0-5555-7000-8000-0000000c0de4", resumes: earlier.key };
+
+  it("resumes the agent's own session with session/resume, in the same folder, and closes it after the turn", async () => {
+    const test = setUp("resumable", { agent_session: earlier });
+    await test.run();
+    expect(test.registry.get(earlier.key)).toBeUndefined();
+    const folder = required(test.readRecord().newSession).cwd;
+
+    const resumed = await test.runNext({ agent_session: talk });
+    const record = test.readRecord();
+    expect(record.resumeSession).toMatchObject({ sessionId: "fake-session-1", cwd: folder });
+    expect(record.resumeSession?.mcpServers.map((server) => server.name)).toEqual(["dmw"]);
+    expect(resumed.build()).toMatchObject({ outcome: "completed", session_use: "resumed" });
+    expect(test.registry.get(talk.key)).toBeUndefined();
+  });
+
+  it("loads the session where the agent offers only session/load, and its replay reaches no turn", async () => {
+    const test = setUp("loadable", { agent_session: earlier });
+    await test.run();
+
+    const loaded = (await test.runNext({ agent_session: talk })).build();
+    expect(test.readRecord().loadSession).toMatchObject({ sessionId: "fake-session-1" });
+    expect(loaded).toMatchObject({ outcome: "completed", session_use: "resumed" });
+    expect(loaded.agent_messages).not.toContain("replayed earlier answer");
+  });
+
+  it("refuses a resume before any provider contact when the agent offers neither or the PC never ran the session", async () => {
+    const neither = setUp("complete", { agent_session: earlier });
+    await neither.run();
+    const refused = (await neither.runNext({ agent_session: talk })).build();
+    expect(refused).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_session_unavailable" } });
+
+    const unknown = setUp("resumable");
+    const unknownResult = (await unknown.runNext({ agent_session: talk })).build();
+    expect(unknownResult).toMatchObject({ outcome: "failed", provider_contact: "none", problem: { code: "agent_session_unavailable" } });
+    expect(unknown.readRecord().initialize).toBeUndefined();
   });
 
   it("selects the requested model, and fails before any prompt when it is not offered", async () => {

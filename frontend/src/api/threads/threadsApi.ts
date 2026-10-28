@@ -375,6 +375,26 @@ export function answerHumanStep(threadId: string, request: HumanInputRequest): P
   return requestJson({ method: "POST", path: threadPath(threadId, "/human-inputs"), body: jsonBody(body), decodeResponse: readThreadEntry });
 }
 
+export interface TalkRequest {
+  /** The waiting review step's request. */
+  readonly reviewEntry: number;
+  readonly request: string;
+  /** The result as the review form holds it, edits included; `null` when unchanged. */
+  readonly result: HumanInputRequest["result"];
+  readonly clientRequestId: string;
+}
+
+/** Talk with the agent of the waiting review, in its own session (F105). */
+export function talkWithAgent(threadId: string, talk: TalkRequest): Promise<ThreadEntry> {
+  const body = {
+    review_entry: talk.reviewEntry,
+    request: talk.request,
+    result: talk.result,
+    client_request_id: talk.clientRequestId,
+  } satisfies ApiSchema<"TalkBody">;
+  return requestJson({ method: "POST", path: threadPath(threadId, "/talks"), body: jsonBody(body), decodeResponse: readThreadEntry });
+}
+
 /** Replace settings, conditional on the last entry the host saw (host only). */
 /** Rename the Thread, conditional on the last entry seen (host only, F68). */
 export function renameThread(threadId: string, expectedLastEntryNumber: number, title: string): Promise<ThreadEntry> {

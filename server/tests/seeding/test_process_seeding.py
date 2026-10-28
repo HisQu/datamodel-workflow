@@ -73,6 +73,9 @@ def test_the_seed_lands_as_one_merged_change_set_and_a_second_run_changes_nothin
     )
     assert library.status_code == 200, library.text
     assert len(library.json()["workflows"]) == len(list(SEED_DIRECTORY.glob("items/workflows/*")))
+    assert {entry["kind_class"] for entry in library.json()["workflows"]} == {
+        "https://w3id.org/hisqu/dmw/process#Workflow"
+    }, "no seed Workflow has a purpose; each is named by its DMW class (P-19)"
 
     second = seed_processes(api, seed, project_name=PROJECT_NAME, user=user)
 

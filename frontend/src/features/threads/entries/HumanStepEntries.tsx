@@ -22,7 +22,9 @@ import { mayRelease } from "../../knowledgeData/releases/releasePermission";
 import ReleasePartAnswer from "../../knowledgeData/releases/ReleasePartAnswer";
 import { readReleaseRequest, type ReleasePart } from "../../knowledgeData/releases/releaseRequest";
 import ReleaseRequestSummary from "../../knowledgeData/releases/ReleaseRequestSummary";
+import { showCurrentStep } from "../page/currentStep/currentStepElement";
 import { useThreadContext } from "../page/threadPageContext";
+import TalkWithAgent from "../talk/TalkWithAgent";
 import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./humanStepResponse";
 
 /**
@@ -34,23 +36,31 @@ import { responseDefinition, reviewedInputOf, type HumanStepInput } from "./huma
  */
 export function HumanStepRequestedBody({ entry, payload }: { entry: ThreadEntry; payload: HumanStepRequestedPayload }) {
   const { t } = useTranslation();
-  const { openHumanStepEntry, supersededRequests, mayWrite } = useThreadContext();
+  const { openHumanStepEntry, requestInStep, supersededRequests, mayWrite } = useThreadContext();
   const open = openHumanStepEntry === entry.number;
+  // The current step shows this request's inputs where it is answered: shown once (F104).
+  const inStep = requestInStep === entry.number;
   const superseded = supersededRequests.has(entry.number);
   return (
     <div className="space-y-2">
       <p className="app-text-muted text-xs">{t("threads.humanStep.requested", { step: payload.step_key })}</p>
       <MarkdownRenderer content={payload.instructions} className="app-markdown text-sm" />
       {superseded ? <p className="app-text-muted text-xs">{t("threads.humanStep.superseded")}</p> : null}
-      <HumanStepInputs inputs={payload.inputs} />
-      {open && mayWrite ? <p className="app-text-muted text-xs">{t("threads.humanStep.answerInCurrentStep")}</p> : null}
+      {inStep ? (
+        <button type="button" className="app-link text-xs underline" onClick={showCurrentStep}>
+          {t(mayWrite ? "threads.humanStep.answerInCurrentStep" : "threads.humanStep.inCurrentStep")}
+        </button>
+      ) : (
+        <HumanStepInputs inputs={payload.inputs} />
+      )}
+      {open && !inStep && mayWrite ? <p className="app-text-muted text-xs">{t("threads.humanStep.answerInCurrentStep")}</p> : null}
       {open && !mayWrite ? <p className="app-text-muted text-xs">{t("threads.humanStep.cannotAnswer")}</p> : null}
     </div>
   );
 }
 
 /** Each input, folded unless it is the only one; `edited` draws one slot's input in its place. */
-function HumanStepInputs({ inputs, edited }: { inputs: readonly HumanStepInput[]; edited?: { slot: string; view: ReactNode } }) {
+export function HumanStepInputs({ inputs, edited }: { inputs: readonly HumanStepInput[]; edited?: { slot: string; view: ReactNode } }) {
   const { t } = useTranslation();
   return inputs.map((input) => (
     <details key={input.slot} open={inputs.length === 1 || input.slot === edited?.slot}>
@@ -191,6 +201,9 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         <AppButton variant="primary" size="sm" disabled={!ready || settled} onClick={send}>
           {definition.kind !== "review_output" ? t("threads.humanStep.send") : review?.changed === true ? t("threads.humanStep.submitEdited") : t("threads.humanStep.confirm")}
         </AppButton>
+        {definition.kind === "review_output" && definition.talk ? (
+          <TalkWithAgent threadId={threadId} reviewEntry={entry.number} result={review?.changed === true && result !== null ? sentResult(result) : null} disabled={settled} />
+        ) : null}
       </div>
     </>
   );

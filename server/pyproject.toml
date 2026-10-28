@@ -319,6 +319,7 @@ layers = [
     "change_sets",
     "content_reads | corpora | git_host | project_content | references",
     "bodies | dependencies",
+    "attached_bodies",
 ]
 
 [[tool.importlinter.contracts]]

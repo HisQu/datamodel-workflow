@@ -5,7 +5,8 @@ to the latest output of its step key on the path (or to the entries a user picke
 ad-hoc run), render the placeholders, apply the step's compaction, assemble the blocks
 and hash them. A `reply` turn's input is the pending messages. A `fresh` session adds the
 Thread's agent instructions and a history preamble; an `isolated` one gets exactly the
-step's input.
+step's input. A talk (`talk_turns.py`, F105) runs the reviewed agent step with the talk
+step's prompt, in the session that step's turn ran in.
 
 Anything that keeps a turn from being requested raises a `DmwError`: the runner records
 it as a `problem` entry and the step stays due (NFR-5).
@@ -29,8 +30,6 @@ from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from dmw.threads.capabilities.route_status import choose_route
 from dmw.threads.domain.turn_entries import (
-    ExpectedOutput,
-    OutputKind,
     PlaceholderUse,
     TurnRequestedPayload,
     TurnSkill,
@@ -41,6 +40,8 @@ from dmw.threads.preparation.few_shot_examples import ranking_for
 from dmw.threads.preparation.given_tools import GivenTool, step_item_tools, turn_item_tools
 from dmw.threads.preparation.preamble import history_preamble, pending_messages_block
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
+from dmw.threads.preparation.talk_turns import EARLIER_EXCHANGE, talk_body
+from dmw.threads.preparation.turn_bodies import TurnBody, reply_turn_body
 from dmw.threads.preparation.turn_inputs import (
     InputContext,
     expected_output,
@@ -78,8 +79,8 @@ if TYPE_CHECKING:
     from dmw.threads.domain.answering import UncoveredMessage
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView, WorkflowOutline
-    from dmw.threads.domain.turn_entries import CompactionReport
     from dmw.threads.preparation.selector_reads import SelectorReader, Subject
+    from dmw.threads.preparation.talk_turns import TalkPlan
     from dmw.threads.preparation.turn_policy import MemoryIndex, PreparationPolicy
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.protocol.turns import TurnRoute
@@ -109,6 +110,8 @@ class TurnPlan:
     input_values: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
     """Values for the step's declared inputs (ADR-0032 D7), checked against them; each
     fills the slot a placeholder reads."""
+    talk: TalkPlan | None = None
+    """A person's talk with the agent of the reviewed step `step_key` (F105)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,28 +126,6 @@ class _Placeholders:
     uses: dict[str, PlaceholderUse]
     label_lists: dict[str, VersionRef]
     input_entries: tuple[int, ...]
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class _TurnBody:
-    """What the step (or the reply) contributes to a turn."""
-
-    prompt_block: InputBlock | None
-    step: VersionRef | None
-    prompt: VersionRef | None
-    placeholder_uses: tuple[PlaceholderUse, ...]
-    input_entries: tuple[int, ...]
-    compaction: CompactionReport | None
-    tools: TurnTools
-    skills: tuple[TurnSkill, ...]
-    expected: ExpectedOutput
-    limits: TurnLimits
-    requirements: tuple[CapabilityRequirement, ...]
-    isolated: bool
-    item_tools: tuple[VersionRef, ...] = ()
-    """The tool versions the step itself lets its agent run (W2-6)."""
-    input_values: Mapping[str, JsonValue] = field(default_factory=lambda: MappingProxyType({}))
-    """The values module B resolved for the step's slots, rendered in the prompt."""
 
 
 @final
@@ -177,23 +158,28 @@ class TurnBuilder:
         settings = view.settings
         choice = choose_route(settings.routes_for(plan.step_key), report)
         route = choice.route
-        body = (
-            await self._step_body(view, outline, path, plan)
-            if plan.turn_kind is TurnKind.STEP
-            else self._reply_body(view)
-        )
+        if plan.talk is not None:
+            body = await talk_body(
+                self._content, path, plan.talk, route=route, attached=view.attached_connector
+            )
+        elif plan.turn_kind is TurnKind.STEP:
+            body = await self._step_body(view, outline, path, plan)
+        else:
+            body = reply_turn_body(view, self._policy)
         tools, given = await turn_item_tools(self._content, body.tools, body.item_tools, path, plan)
         if plan.turn_kind is not TurnKind.STEP:  # a reply needs tools once it may run one
             body = replace(body, requirements=reply_requirements(tools))
         body = replace(body, tools=tools)
-        agent_setup = turn_agent_setup(settings.agent_setup, plan.agent_setup)
-        session = await plan.choose_session(
+        agent_setup = body.agent_setup or turn_agent_setup(settings.agent_setup, plan.agent_setup)
+        session = body.session or await plan.choose_session(
             body.isolated, route, tuple(body.tools.skill_servers), agent_setup
         )
         fresh = session.mode is AgentSessionMode.FRESH
         blocks: list[InputBlock] = []
         if fresh:
             blocks.extend(await self._fresh_session_blocks(view, path, plan, names))
+        if body.history is not None:
+            blocks.append(body.history)
         if body.prompt_block is not None:
             blocks.append(body.prompt_block)
         # A curator's send-back comment is input to the step it sent back to (ADR-0026 Q6).
@@ -232,7 +218,13 @@ class TurnBuilder:
                 placeholders=body.placeholder_uses,
                 input_entries=body.input_entries,
                 agent_instructions=settings.agent_instructions if fresh else None,
-                history_preamble=settings.history_preamble if fresh else None,
+                history_preamble=(
+                    settings.history_preamble
+                    if fresh
+                    else EARLIER_EXCHANGE
+                    if body.history is not None
+                    else None
+                ),
                 compaction=body.compaction,
                 server_version=self._policy.server_version,
             ),
@@ -248,6 +240,7 @@ class TurnBuilder:
             agent_setup=agent_setup,
             input_values=dict(body.input_values),
             item_tools=tuple(str(tool.reference) for tool in given),
+            talk=body.talk,
         )
         requirements = (
             body.requirements
@@ -261,7 +254,7 @@ class TurnBuilder:
 
     # ------------------------------------------------------------ parts
 
-    async def _turn_note(self, view: PathView, body: _TurnBody, given: Sequence[GivenTool]) -> str:
+    async def _turn_note(self, view: PathView, body: TurnBody, given: Sequence[GivenTool]) -> str:
         """The tools and skills, and the memory index when the turn may read memories."""
         note = turn_note(body.tools, body.skills, given)
         if self._memories is None or READ_MEMORIES_TOOL not in body.tools.dmw:
@@ -279,7 +272,7 @@ class TurnBuilder:
         outline: WorkflowOutline | None,
         path: Sequence[ThreadEntry],
         plan: TurnPlan,
-    ) -> _TurnBody:
+    ) -> TurnBody:
         step_reference = self._step_reference(outline, plan)
         step = await self._agent_step(step_reference)
         values = await fitted_values(
@@ -301,7 +294,7 @@ class TurnBuilder:
             characters_per_token=self._policy.characters_per_token,
         )
         limits = step.limits
-        return _TurnBody(
+        return TurnBody(
             prompt_block=InputBlock(
                 purpose=InputPurpose.STEP_PROMPT,
                 text=render_template(template, placeholders.texts, levels),
@@ -337,32 +330,6 @@ class TurnBuilder:
             requirements=tuple(step.requirements),
             isolated=step.session.mode is SessionMode.ISOLATED,
             input_values=values,
-        )
-
-    def _reply_body(self, view: PathView) -> _TurnBody:
-        tools = view.settings.reply_tools
-        return _TurnBody(
-            prompt_block=None,
-            step=None,
-            prompt=None,
-            placeholder_uses=(),
-            input_entries=(),
-            compaction=None,
-            tools=tools,
-            skills=(),
-            expected=ExpectedOutput(
-                kind=OutputKind.TEXT,
-                required=False,
-                label_list=None,
-                document=None,
-                allowed_item_kinds=view.settings.reply_item_kinds,
-            ),
-            limits=TurnLimits(
-                timeout_seconds=self._policy.default_timeout_seconds,
-                maximum_tool_rounds=self._policy.default_maximum_tool_rounds,
-            ),
-            requirements=reply_requirements(tools),
-            isolated=False,
         )
 
     async def _fresh_session_blocks(

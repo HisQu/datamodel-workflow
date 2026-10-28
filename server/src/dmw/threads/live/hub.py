@@ -345,6 +345,7 @@ class LiveHub:
             ),
             workflow_progress={key: progress.state for key, progress in view.step_progress.items()},
             last_entry_number=view.last_number,
+            workflow_run_to=view.run_to,
         )
 
     async def _send_snapshot(self, connection: LiveConnection, thread_id: ThreadId) -> None:

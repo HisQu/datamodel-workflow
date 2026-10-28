@@ -30,6 +30,7 @@ from dmw.threads import (
     StepProgressState,
     StoredHostOffer,
     StructuredOutput,
+    TalkRequest,
     ThreadBindings,
     ThreadEntry,
     ThreadOverview,
@@ -137,6 +138,23 @@ class RequestTurnBody(_Body):
     agent-profiles.md AP-6)."""
 
 
+class TalkBody(_Body):
+    """A talk with the agent of a waiting review (F105): the person's edited result and
+    their request, sent to that agent's own session."""
+
+    review_entry: int
+    """The waiting review step's request."""
+    request: str
+    result: StructuredOutput | None = None
+    """The edited result as the review form holds it; `None` when nothing was changed."""
+    client_request_id: ClientKey
+
+    def talk(self) -> TalkRequest:
+        return TalkRequest(
+            review_entry=self.review_entry, request=self.request, reviewed=self.result
+        )
+
+
 class ReviewAnswerBody(_Body):
     """A curator's answer to a `review_change_set` step (ADR-0026-D2)."""
 
@@ -192,6 +210,7 @@ class WorkflowActionBody(_Body):
         WorkflowEventKind.LEFT,
         WorkflowEventKind.RESUMED,
         WorkflowEventKind.STARTED,
+        WorkflowEventKind.RUN_TO,
     ]
     step_key: str | None = None
     workflow: VersionRefText | None = None
@@ -262,6 +281,8 @@ class ThreadBody(_Body):
     workflow_active: bool
     workflow_completed: bool
     workflow_progress: dict[str, StepProgressState]
+    workflow_run_to: str | None = None
+    """The step the host runs the Workflow to (F100), until it is done or skipped."""
     settings: ThreadSettings
     bindings: ThreadBindings
     last_entry_number: int
@@ -302,6 +323,7 @@ class ThreadBody(_Body):
             workflow_active=view.workflow_active,
             workflow_completed=view.workflow_completed,
             workflow_progress={key: p.state for key, p in view.step_progress.items()},
+            workflow_run_to=view.run_to,
             settings=view.settings,
             bindings=view.bindings,
             last_entry_number=view.last_number,

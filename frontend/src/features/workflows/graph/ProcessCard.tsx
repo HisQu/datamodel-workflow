@@ -10,6 +10,7 @@ import type { ProcessFlowNode } from "./flowElements";
 import { ArtifactLinksOf, CardChevron, EditButton, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "./NodeControls";
 import { FramePorts, NodePorts, ThenHandles } from "./NodePorts";
 import { stepKindOf } from "./stepKind";
+import StepKindMark from "./StepKindMark";
 import { CardMetaLine, CardTypeLabel } from "../inputCards/CardParts";
 
 // The settings block loads with the first card opened.
@@ -33,10 +34,15 @@ function CardHeader({ data, lines }: { data: ProcessFlowNode["data"]; lines: 1 |
   const { t } = useTranslation();
   const { node, state, text, open, interaction } = data;
   const { marks } = interaction;
+  const definitionKind = node.kind === "step" && node.step !== null ? node.step.definition.kind : null;
   const kind = (
     <>
       {text.number === null ? null : <StepNumber number={text.number} />}
-      <CardTypeLabel type={text.kind} className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" />
+      {definitionKind === null ? (
+        <CardTypeLabel type={text.kind} className="app-flow-card-kind app-text-muted min-w-0 flex-1 truncate text-xs" />
+      ) : (
+        <StepKindMark kind={definitionKind} className="app-flow-card-kind min-w-0 flex-1" />
+      )}
     </>
   );
   const chips = (

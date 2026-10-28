@@ -16,7 +16,8 @@ import { StepOutputBody } from "./TurnEntries";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
 vi.mock("../../../api/content/authoring/processAuthoringApi", () => ({ readAuthoredItem: vi.fn() }));
-vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ openHumanStepEntry: null, supersededRequests: new Set<number>(), mayWrite: false }) }));
+const threadContext = vi.hoisted(() => ({ openHumanStepEntry: null as number | null, requestInStep: null as number | null, supersededRequests: new Set<number>(), mayWrite: false }));
+vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => threadContext }));
 
 const documentRef = "0d0c0000-0000-4000-8000-000000000001@a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
 const labelListRef = "1abe1000-0000-4000-8000-000000000002@b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3";
@@ -65,6 +66,8 @@ beforeEach(async () => {
       { key: "diocese", name: "Diözese", description: "", guidelines: "", examples: [], ontology_terms: [] },
     ] } },
   });
+  threadContext.openHumanStepEntry = null;
+  threadContext.requestInStep = null;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -99,6 +102,15 @@ describe("Thread annotation entries", () => {
     expect(visible).not.toContain(documentRef);
     expect(visible).not.toContain(labelListRef);
     expect(host.querySelector("details")?.textContent).toContain(documentRef);
+  });
+
+  it("leaves the open review's annotations to the current step that shows them, and points there (F104)", async () => {
+    threadContext.openHumanStepEntry = 5;
+    threadContext.requestInStep = 5;
+    await render(createElement(HumanStepRequestedBody, { entry: { number: 5 } as ThreadEntry, payload }));
+    expect(host.querySelectorAll("ul[aria-label^='Annotations in']")).toHaveLength(0);
+    expect(readSourceDocument).not.toHaveBeenCalled();
+    expect(host.querySelector("button")?.textContent).toBe(i18n.t("threads.humanStep.inCurrentStep"));
   });
 
   it("reads a document version once for a result and the review that shows it again", async () => {

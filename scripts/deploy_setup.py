@@ -330,6 +330,16 @@ _MONGO_TOOL: Final = (
     + " --authenticationDatabase admin --archive --gzip --quiet {options}"
     "; status=$?; rm -f /run/mongo/tool.yaml; exit $status"
 )
+# Before a restore: the DMW database goes whole, so a collection made after the backup does
+# not survive it (mongorestore --drop drops only the collections the archive holds). Users
+# live in admin and stay.
+_DROP_DATABASE: Final = (
+    "mongosh mongodb://localhost:27017/admin --quiet --eval '"
+    f'db.auth("{MONGO_ROOT_USERNAME}",'
+    ' require("fs").readFileSync("/run/mongo/root-password", "utf8").trim());'
+    f' db.getSiblingDB("{DATABASE_NAME}").dropDatabase()'
+    "'"
+)
 
 
 def _server_data_volume(installation: Installation) -> str:
@@ -371,10 +381,12 @@ def restore(installation: Installation, source: Path) -> int:
     if compose(installation, ["stop", *SERVICES_WITH_DATA]) != 0:
         return 1
     try:
+        exec_mongo = [*installation.compose(), "exec", "-T", "mongo", "sh", "-c"]
+        if subprocess.run([*exec_mongo, _DROP_DATABASE], check=False).returncode != 0:
+            return 1
         with archives[0].open("rb") as archive:
             load = _MONGO_TOOL.format(tool="mongorestore", options="--drop")
-            exec_mongo = [*installation.compose(), "exec", "-T", "mongo", "sh", "-c", load]
-            if subprocess.run(exec_mongo, stdin=archive, check=False).returncode != 0:
+            if subprocess.run([*exec_mongo, load], stdin=archive, check=False).returncode != 0:
                 return 1
         with archives[1].open("rb") as archive:
             volume = f"{_server_data_volume(installation)}:/data"

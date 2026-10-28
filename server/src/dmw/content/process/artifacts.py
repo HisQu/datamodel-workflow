@@ -59,6 +59,7 @@ from dmw.content.process.reference_vocabularies import (
     ReferenceVocabularies,
 )
 from dmw.content.process.term_properties import TERM_PROPERTIES_SCHEMA, TermProperties
+from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -75,7 +76,7 @@ ARTIFACT_TEXT_FILE_START: Final = f"<!-- {ARTIFACT_FORMAT} -->\n".encode()
 MAXIMUM_DERIVED_FROM: Final = 50
 _COMMENT_END: Final = "-->"
 _HEADER_LINE: Final = re.compile(r"<!-- (?P<key>[a-z_]+): (?P<value>.*) -->")
-_SINGLE_KEYS: Final = ("item_id", "name", "description", "media_type", "schema")
+_SINGLE_KEYS: Final = ("item_id", "name", "description", "media_type", "schema", KIND_OF_FIELD)
 
 ARTIFACT_CONTENT_MODELS: Final[Mapping[str, type[DefinitionModel]]] = MappingProxyType(
     {
@@ -126,6 +127,8 @@ class ArtifactContent(DefinitionModel):
     """What the artifact is for, in one sentence (PS-1)."""
     lifecycle: OptionalLifecycle = None
     """`None` is active (process-governance.md PG-6)."""
+    kind_of: KindOf = None
+    """The more general item this one is a kind of (processes.md P-19); `None` for none."""
 
     model_config = DefinitionModel.model_config | {"populate_by_name": True}
 
@@ -215,6 +218,11 @@ def serialise_artifact(item_id: ItemId, artifact: ArtifactContent) -> bytes:
             *(
                 f"<!-- {key}: {value} -->"
                 for key, value in (artifact.lifecycle.header_lines() if artifact.lifecycle else ())
+            ),
+            *(
+                ()
+                if artifact.kind_of is None
+                else (f"<!-- {KIND_OF_FIELD}: {artifact.kind_of} -->",)
             ),
         ]
         assert isinstance(artifact.content, str)  # noqa: S101 - the model validator holds

@@ -1,5 +1,7 @@
 """Runs `builtin:select_ontology_slice@1`: reads the turn's inputs as the slice's evidence and
-asks module B for the slice at the turn's bound model version (content D-19)."""
+asks module B for the slice at the turn's bound model version (content D-19). It gives the
+slice as a prompt reads it, and its terms as cards, so the Data model view can browse
+exactly them (F95)."""
 
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ from dmw.threads.preparation.step_catalogue.ontology_slice_catalogue import (
     EXAMPLES_INPUT,
     EXPANDED_INPUT,
     SLICE_OUTPUT,
+    TERMS_OUTPUT,
     TEXT_INPUT,
 )
 from dmw.threads.protocol.tool_turns import ToolValue, tool_value_digest
@@ -47,10 +50,20 @@ async def ontology_slice_outputs(
     )
     triggers = await content.term_alignments.trigger_properties(version)
     entry = await content.ontology.select_slice(version, slice_request, triggers)
+    cards: JsonValue = list(
+        (
+            await content.ontology.term_cards(
+                version, entry.selected.iris(), annotation_properties=()
+            )
+        ).cards
+    )
     return {
         SLICE_OUTPUT: ToolValue(
             kind=ValueKind.TEXT, value=entry.text, digest=tool_value_digest(entry.text)
-        )
+        ),
+        TERMS_OUTPUT: ToolValue(
+            kind=ValueKind.TERM_CARDS, value=cards, digest=tool_value_digest(cards)
+        ),
     }
 
 

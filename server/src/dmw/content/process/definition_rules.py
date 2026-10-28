@@ -57,13 +57,16 @@ from dmw.content.process.selectors import (
 )
 from dmw.content.process.skills import BundledTool, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
+from dmw.content.process.step_responses import ReviewOutputResponse
 from dmw.content.process.steps import (
     AgentStepDefinition,
     AnnotationsOutput,
     ChangeSetOutput,
+    HumanStepDefinition,
     InstanceDataOutput,
     StepContent,
 )
+from dmw.content.process.talk_steps import TALK_PLACEHOLDERS, TalkStepDefinition
 from dmw.content.process.tool_step_checks import tool_step_problems
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.value_kinds import ValueKind
@@ -168,12 +171,16 @@ def definition_problems(
     ]
 
 
-def _kind_problems(
+def _kind_problems(  # noqa: PLR0911 - one case per item kind
     content: ProcessContent, path: str, context: DefinitionContext
 ) -> list[DefinitionProblem]:
     match content:
         case StepContent(definition=AgentStepDefinition() as agent):
             return _agent_step_problems(agent, f"{path}.definition", context)
+        case StepContent(definition=TalkStepDefinition() as talk):
+            return _talk_step_problems(talk, f"{path}.definition", context)
+        case StepContent(definition=HumanStepDefinition(response=ReviewOutputResponse() as review)):
+            return _offered_talk_problems(review, f"{path}.definition.response.talk", context)
         case StepContent(definition=ToolStepDefinition() as tool):
             return tool_step_problems(
                 tool,
@@ -194,6 +201,39 @@ def _kind_problems(
             ]
         case _:
             return _bindings_problems(content, path, context)
+
+
+def _talk_step_problems(
+    step: TalkStepDefinition, path: str, context: DefinitionContext
+) -> list[DefinitionProblem]:
+    """Its prompt is pinned and has exactly the placeholders `changes` and `request`."""
+    problems: list[DefinitionProblem] = []
+    prompt = pinned(step.prompt, f"{path}.prompt", ProjectItemKind.PROMPT, context, problems)
+    if prompt is not None and isinstance(prompt.definition, PromptContent):
+        in_prompt = prompt.definition.template().placeholder_names
+        if in_prompt != TALK_PLACEHOLDERS:
+            names = ", ".join(f"{{{name}}}" for name in sorted(TALK_PLACEHOLDERS))
+            problems.append(
+                DefinitionProblem(f"{path}.prompt", f"A talk step's prompt has exactly {names}.")
+            )
+    return problems
+
+
+def _offered_talk_problems(
+    review: ReviewOutputResponse, path: str, context: DefinitionContext
+) -> list[DefinitionProblem]:
+    """A review's `talk` pins a talk step."""
+    if review.talk is None:
+        return []
+    problems: list[DefinitionProblem] = []
+    talk = pinned(review.talk, path, ProjectItemKind.STEP, context, problems)
+    if (
+        talk is not None
+        and isinstance(talk.definition, StepContent)
+        and not isinstance(talk.definition.definition, TalkStepDefinition)
+    ):
+        problems.append(DefinitionProblem(path, "The reference names no talk step."))
+    return problems
 
 
 def _agent_step_problems(

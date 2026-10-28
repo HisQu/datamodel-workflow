@@ -92,6 +92,7 @@ ASKED_ON_DEMAND: Final = frozenset(
         "pcq-6-workflows-reading-an-artifact",
         "pcq-7-tools-that-call-a-model",
         "pcq-9-results-of-withdrawn-items",
+        "pcq-10-kinds-of-an-item",
     }
 )
 """PG-4's questions with no expected result: asked on demand and in review, never checked."""

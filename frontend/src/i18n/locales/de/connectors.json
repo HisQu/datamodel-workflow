@@ -200,9 +200,7 @@
     "followCurrent": "Zum aktuellen Schritt",
     "later": "Später erledigen",
     "orCommand": "Oder mit einem Befehl:",
-    "pair": {
-      "waiting": "Warte auf Ihren Connector …"
-    },
+    "pair": {"waiting": "Warte auf Ihren Connector …"},
     "serverAddress": {
       "administrator": "Setzen Sie threads.connector_hub.public_origin auf die öffentliche Adresse dieses Servers und starten Sie den Server neu. Connectoren koppeln sich mit dieser Adresse.",
       "member": "Ihre Administration muss erst die Serveradresse festlegen."

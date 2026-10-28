@@ -94,6 +94,9 @@ export function stepContext(step: StepDefinition, bindings: Readonly<Record<stri
         agent: null,
         tool: null,
       };
+    case "talk":
+      // A review step offers a talk step; a Workflow never places one (F105).
+      return { reads: [], writes: [], agent: null, tool: null };
   }
 }
 

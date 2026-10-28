@@ -6,8 +6,8 @@ export interface StepRunner {
   readonly state: SubmissionState;
   /** Run or rerun a step now (FR-WF-4), with values changed for this run (ADR-0032, provisional). */
   readonly run: (stepKey: string, inputValues?: Readonly<Record<string, unknown>>) => void;
-  /** Skip a step, or leave or resume the Workflow. */
-  readonly act: (event: "skipped" | "left" | "resumed", stepKey: string | null) => void;
+  /** Skip a step, leave or resume the Workflow, or run it to a step (`run_to`; no step stops that run, F100). */
+  readonly act: (event: "skipped" | "left" | "resumed" | "run_to", stepKey: string | null) => void;
 }
 
 /** Running a Workflow's steps from the Thread page, with one idempotency key per step and attempt. */

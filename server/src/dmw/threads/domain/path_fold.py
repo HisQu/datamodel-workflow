@@ -81,6 +81,8 @@ class _Fold:
     """Turn ID -> part -> its latest `step_output` (entry number, output)."""
     required_outputs: dict[int, bool] = field(default_factory=dict)
     """Request entry → whether its turn must submit a structured output."""
+    talks: set[int] = field(default_factory=set)
+    """Request entries of talks (F105)."""
     uncovered: dict[int, UncoveredMessage] = field(default_factory=dict)
     covers_of_open_turn: tuple[UncoveredMessage, ...] = ()
     blocked: set[str] = field(default_factory=set)
@@ -164,7 +166,7 @@ class _Fold:
                 self.latest_outcome = payload
             case _:
                 pass
-        self.header.last_number = entry.number
+        self._entry_applied(entry.number)
 
     # ------------------------------------------------------------ per kind
 
@@ -217,6 +219,7 @@ class _Fold:
         header.bindings = payload.bindings
         header.workflow = payload.workflow
         header.workflow_active = payload.workflow is not None
+        header.run_to = None  # a branch starts nothing by itself
         if not same_workflow:
             header.start_values = MappingProxyType({})
         if payload.retained_steps is not None:
@@ -315,7 +318,8 @@ class _Fold:
             and payload.outcome is TurnOutcome.FAILED
             and session_was_gone(payload.provider_contact, payload.problem)
         ):
-            self.progress.retry_fresh(key)
+            talk = payload.request_entry if payload.request_entry in self.talks else None
+            self.progress.retry_fresh(key, talk=talk)
 
     def _tool_turn_finished(self, payload: ToolTurnFinishedPayload, *, own: bool) -> None:
         if self.called_runs.pop(payload.turn_id, None) is not None:
@@ -428,6 +432,9 @@ class _Fold:
                 self.progress.settled(payload.step_key, StepProgressEvent.SKIP, own=own)
             case WorkflowEventKind.LEFT:
                 header.workflow_active = False
+                header.run_to = None
+            case WorkflowEventKind.RUN_TO:
+                header.run_to = payload.step_key
             case WorkflowEventKind.RESUMED:
                 header.workflow_active = True
             case WorkflowEventKind.COMPLETED:
@@ -436,10 +443,16 @@ class _Fold:
                 header.workflow = payload.workflow
                 header.workflow_active = True
                 header.start_values = MappingProxyType({})
+                header.run_to = None
                 self.progress.reset(payload.workflow)
                 self.progress.start(own=own)
             case _:
                 raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A workflow event lacks its step key.")
+
+    def _entry_applied(self, number: int) -> None:
+        self.header.last_number = number
+        if self.header.spend_run_to(self.progress.steps):  # stops there, as a notebook (F100)
+            self.progress.nothing_starts_by_itself()
 
     def _superseded(self, request_entry: int) -> None:
         """The rerun withdraws the waiting request: the step is not due until the rerun
@@ -486,4 +499,5 @@ class _Fold:
             latest_outcome=self.latest_outcome,
             sent_back_comments=MappingProxyType(dict(self.sent_back)),
             open_called_runs=MappingProxyType(dict(self.called_runs)),
+            run_to=header.run_to,
         )

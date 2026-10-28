@@ -1,4 +1,20 @@
 {
+  "attached": {
+    "acceptedOnly": "Accepted data only",
+    "anyKind": "Any",
+    "chosen": "Chosen labels and terms",
+    "clear": "Clear filters",
+    "facets": "Labels and terms",
+    "facetsPlaceholder": "Find a label or term",
+    "filters": "Filters",
+    "inState": "{{kind}}, {{state}}",
+    "kind": "Data attached",
+    "label": "label",
+    "noFacets": "No label or term by that name.",
+    "nothing": "Nothing attached",
+    "remove": "Remove {{name}}",
+    "term": "term"
+  },
   "corpora": {
     "all": "All corpora are searched. Untick one to leave it out.",
     "field": "Search the documents",
