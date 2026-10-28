@@ -9,7 +9,6 @@ import { useSession } from "../../session/sessionContext";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import DefinitionListItem from "../../ui/layout/DefinitionListItem";
-import SignUpNotifications from "./SignUpNotifications";
 import PersonalPreferences from "./preferences/PersonalPreferences";
 import Chip from "../../ui/feedback/Chip";
 import AvatarSettings from "./avatar/AvatarSettings";
@@ -87,7 +86,6 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
           </Chip>
         </DefinitionListItem>
       </dl>
-      {account.accountRole === "administrator" ? <SignUpNotifications /> : null}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeMemory, type Memory } from "../../api/threads/memoriesApi";
-import { memoryActions, passagePreview, reviewedInItsThread } from "./memoryActions";
+import { memoryActions, passagePreview } from "./memoryActions";
 
 const fictional: Memory = {
   memoryId: "01a15d66-5dbb-777c-925f-79bdd2ffe997",
@@ -19,15 +19,6 @@ const fictional: Memory = {
   keptIn: null,
   attachedTo: null,
 };
-
-describe("a memory waiting in its own Thread's review step (OW-07)", () => {
-  it("is decided there alone; a memory with no Thread of its own keeps its card's decision", () => {
-    const thread = "01a15d66-5e00-7000-8000-000000000001";
-    expect(reviewedInItsThread({ ...fictional, state: "proposed", keptIn: thread })).toBe(true);
-    expect(reviewedInItsThread({ ...fictional, state: "proposed", keptIn: null })).toBe(false);
-    expect(reviewedInItsThread({ ...fictional, state: "active", keptIn: thread })).toBe(false);
-  });
-});
 
 describe("memoryActions", () => {
   it("offers what the state allows and the caller may do", () => {

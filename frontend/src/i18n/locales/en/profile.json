@@ -52,7 +52,6 @@
     "personalPolicy": "Memories agents save for you",
     "policies": {"confirm": "Ask me first", "keep": "Keep them at once", "off": "Off"}
   },
-  "notifySignUps": "Email me when someone signs up (when enabled for this installation)",
   "pages": {
     "account": "Account",
     "connectors": "Connectors",
@@ -65,6 +64,12 @@
     "activePane": "Only the page you work in",
     "eachPane": "On each page",
     "legend": "Sidebars in split view"
+  },
+  "signUpEmails": {
+    "hint": "An email for each new sign-up, when this installation sends email.",
+    "label": "Emails about sign-ups",
+    "off": "Don't send",
+    "on": "Send them"
   },
   "threadView": {
     "condensed": "Condensed",

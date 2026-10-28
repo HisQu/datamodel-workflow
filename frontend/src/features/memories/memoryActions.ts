@@ -23,15 +23,6 @@ export function memoryActions(memory: Memory): readonly MemoryAction[] {
   }
 }
 
-/**
- * Whether the memory waits in the review step of its own Thread (F23). That step is then the
- * one place to word, confirm or discard it (OW-07); every other card only shows it and links
- * to its Thread.
- */
-export function reviewedInItsThread(memory: Memory): boolean {
-  return memory.state === "proposed" && memory.keptIn !== null;
-}
-
 /** The first characters of a passage, for a catalogue row. */
 export function passagePreview(text: string, limit = 200): string {
   return text.length <= limit ? text : `${text.slice(0, limit - 1).trimEnd()}…`;

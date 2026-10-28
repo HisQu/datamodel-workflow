@@ -6,16 +6,16 @@ import ErrorNotice from "../../errors/ErrorNotice";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import { memoryActions, passagePreview, reviewedInItsThread } from "./memoryActions";
+import { memoryActions, passagePreview } from "./memoryActions";
 import { notifyMemoriesChanged } from "./memoryEvents";
 import MemoryWording from "./steps/MemoryWording";
 
 /**
  * One memory: its wording (editable where the reader may), who kept it, its passages, its own
- * Thread, and what the reader may do. In a Thread's memories and in "My memories". While its
- * own Thread's review step waits, that step decides: the card only shows it (OW-07).
+ * Thread, and what the reader may do. In a Thread's memories and in "My memories".
+ * `underReview`: the review step waiting beside it decides; the card only shows it (OW-07).
  */
-export default function MemoryRow({ projectId, memory, onChanged }: { projectId: string; memory: Memory; onChanged: () => void }) {
+export default function MemoryRow({ projectId, memory, onChanged, underReview = false }: { projectId: string; memory: Memory; onChanged: () => void; underReview?: boolean }) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
   const busy = state.status === "submitting";
@@ -33,7 +33,6 @@ export default function MemoryRow({ projectId, memory, onChanged }: { projectId:
       notifyMemoriesChanged();
     });
   };
-  const underReview = reviewedInItsThread(memory);
   const lastUsed = memory.lastUsedAt === null ? t("memories.neverUsed") : t("memories.lastUsed", { at: formatDateTime(memory.lastUsedAt, i18n.language) });
 
   return (

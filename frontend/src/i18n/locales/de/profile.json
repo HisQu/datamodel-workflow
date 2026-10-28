@@ -56,7 +56,6 @@
     "personalPolicy": "Erinnerungen, die Agenten für Sie speichern",
     "policies": {"confirm": "Erst mich fragen", "keep": "Sofort behalten", "off": "Aus"}
   },
-  "notifySignUps": "E-Mail bei neuen Registrierungen (wenn für diese Installation aktiviert)",
   "pages": {
     "account": "Konto",
     "connectors": "Connectors",
@@ -69,6 +68,12 @@
     "activePane": "Nur die Seite, an der Sie arbeiten",
     "eachPane": "Auf jeder Seite",
     "legend": "Seitenleisten in der geteilten Ansicht"
+  },
+  "signUpEmails": {
+    "hint": "Eine E-Mail für jede neue Registrierung, wenn diese Installation E-Mails versendet.",
+    "label": "E-Mails zu Registrierungen",
+    "off": "Nicht senden",
+    "on": "Senden"
   },
   "threadView": {
     "condensed": "Kompakt",

@@ -4,27 +4,33 @@ import { readSignUpNotifications, setSignUpNotifications } from "../../api/accou
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
-import OptionLabel from "../../ui/forms/OptionLabel";
+import OptionCard from "../../ui/forms/OptionCard";
 
+const SIGN_UP_EMAILS = ["on", "off"] as const;
+
+/** An administrator's own setting: an email for each new sign-up, as an option card among the
+ * Personal preferences (F71). */
 export default function SignUpNotifications() {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readSignUpNotifications(signal), []);
   const { state, reload } = useLoad(load);
   const submission = useSubmission();
   return (
-    <div className="mt-4">
+    <>
       {state.status === "loaded" ? (
-        <OptionLabel>
-          <input type="checkbox" checked={state.value} disabled={submission.state.status === "submitting"}
-            onChange={(event) => {
-              const enabled = event.target.checked;
-              submission.submit(async () => { await setSignUpNotifications(enabled); reload(); });
-            }} />
-          {t("profile.notifySignUps")}
-        </OptionLabel>
+        <OptionCard
+          label={t("profile.signUpEmails.label")}
+          title={t("profile.signUpEmails.hint")}
+          value={state.value ? "on" : "off"}
+          options={SIGN_UP_EMAILS.map((choice) => ({ value: choice, label: t(`profile.signUpEmails.${choice}`) }))}
+          disabled={submission.state.status === "submitting"}
+          onChange={(choice) => {
+            submission.submit(async () => { await setSignUpNotifications(choice === "on"); reload(); });
+          }}
+        />
       ) : null}
       {state.status === "failed" ? <ErrorNotice error={state.error} onRetry={reload} /> : null}
       {submission.state.status === "failed" ? <ErrorNotice error={submission.state.error} /> : null}
-    </div>
+    </>
   );
 }

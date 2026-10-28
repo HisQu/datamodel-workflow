@@ -9,7 +9,7 @@ import TopbarControl from "../../ui/buttons/TopbarControl";
 import DropdownChevron from "../../ui/overlays/DropdownChevron";
 import MenuButton, { type MenuSection } from "../../ui/overlays/MenuButton";
 import NewProjectDialog from "../create/NewProjectDialog";
-import { mayChooseProject, useProjects } from "../projectContext";
+import { useProjects } from "../projectContext";
 
 /**
  * The project menu in the top bar (web-app.md WA-5), as Linear's and Vercel's: the current
@@ -21,15 +21,14 @@ export default function ProjectMenu({ className }: { className?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { session } = useSession();
-  const { projects, selectedProjectId, selectProject } = useProjects();
+  const { projects, selectedProjectId, selectProject, mayChoose } = useProjects();
   const [creating, setCreating] = useState(false);
 
   if (projects.status !== "loaded") {
     return null;
   }
   const current = projects.value.find((project) => project.projectId === selectedProjectId) ?? null;
-  const mayOpenCore = sessionPermits(session, "manage_installation");
-  const others = projects.value.filter((project) => project.projectId !== selectedProjectId && mayChooseProject(project, mayOpenCore));
+  const others = projects.value.filter((project) => project.projectId !== selectedProjectId && mayChoose(project));
   const settingsOf = (projectId: string) => () => { void navigate(appPaths.projectSettings(projectId)); };
   const gear = <Cog6ToothIcon className="h-4 w-4" />;
 

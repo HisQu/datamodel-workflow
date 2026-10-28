@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { PERSONAL_MEMORY_POLICIES, WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS } from "../../../api/userPreferencesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
+import { useSession } from "../../../session/sessionContext";
 import { setSidebarLayout, SIDEBAR_LAYOUTS, useSidebarLayout } from "../../../shell/workspace";
 import LanguageThemeControls from "../../../ui/controls/LanguageThemeControls";
 import OptionCard from "../../../ui/forms/OptionCard";
 import { setToolCallDisplay, TOOL_CALL_DISPLAYS, useToolCallDisplay } from "../../threads/preferences/toolCallDisplay";
+import SignUpNotifications from "../SignUpNotifications";
 import { changePreferences, useUserPreferences } from "./userPreferences";
 
 const HELP_OPENINGS = ["newTab", "samePage"] as const;
@@ -21,6 +23,8 @@ export default function PersonalPreferences() {
   const toolCallDisplay = useToolCallDisplay();
   const { preferences, saving, status, error } = useUserPreferences();
   const busy = saving || status === "loading";
+  const { session } = useSession();
+  const administrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
   return (
     <>
       <div className="app-option-cards app-option-cards-grid mt-3">
@@ -67,6 +71,7 @@ export default function PersonalPreferences() {
           onChange={(opening) => void changePreferences({ openHelpInNewTab: opening === "newTab" })}
           disabled={busy}
         />
+        {administrator ? <SignUpNotifications /> : null}
       </div>
       {error === null ? null : <ErrorNotice error={error} compact={true} className="mt-3" />}
     </>

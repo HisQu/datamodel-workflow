@@ -11,7 +11,7 @@ import EmptyState from "../../ui/feedback/EmptyState";
 import LoadStatus from "../../ui/feedback/LoadStatus";
 import { classNames } from "../../ui/styles/classNames";
 import NewProjectDialog from "../create/NewProjectDialog";
-import { mayChooseProject, useProjects } from "../projectContext";
+import { useProjects } from "../projectContext";
 import ProjectBasis from "./ProjectBasis";
 
 /**
@@ -24,11 +24,10 @@ import ProjectBasis from "./ProjectBasis";
 export default function AllProjectsPage() {
   const { t } = useTranslation();
   const { session } = useSession();
-  const { projects, selectedProjectId, selectProject, reloadProjects } = useProjects();
+  const { projects, selectedProjectId, selectProject, mayChoose, reloadProjects } = useProjects();
   const [creating, setCreating] = useState(false);
   const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
   const mayCreateProjects = sessionPermits(session, "create_project");
-  const mayOpenCore = sessionPermits(session, "manage_installation");
 
   return (
     <div className="max-w-2xl space-y-6 p-4">
@@ -46,7 +45,7 @@ export default function AllProjectsPage() {
         <ul className="space-y-1">
           {projects.value.map((project) => {
             const chosen = project.projectId === selectedProjectId;
-            const choosable = mayChooseProject(project, mayOpenCore);
+            const choosable = mayChoose(project);
             return (
               <li key={project.projectId} className={classNames("flex items-center gap-1", project.installationOwned && "opacity-60")}>
                 <button
