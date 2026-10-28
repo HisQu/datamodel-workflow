@@ -881,6 +881,8 @@ dmwp:Module a owl:Class ;
         "Die Prozesselemente eines Projekts, als Einheit, von der andere Projekte abhängen können."@de ;
     obo:IAO_0000112 "ex:anna a dmwp:Project . Anna's project is a module."@en ,
         "ex:anna a dmwp:Project . Annas Projekt ist ein Modul."@de ;
+    skos:scopeNote "Not an ontology module (dmwp:OntologyModule), an item of a project's data model, and not a module of DMW's own architecture."@en ,
+        "Kein Ontologiemodul (dmwp:OntologyModule), ein Element des Datenmodells eines Projekts, und kein Modul der Architektur von DMW."@de ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
@@ -1440,6 +1442,8 @@ dmwp:AgentStepDefinition skos:prefLabel "agent step"@en , "Agentenschritt"@de .
 dmwp:HumanStepDefinition skos:prefLabel "person step"@en , "Personenschritt"@de .
 
 dmwp:ToolStepDefinition skos:prefLabel "tool step"@en , "Werkzeugschritt"@de .
+
+dmwp:Module skos:prefLabel "project or library"@en , "Projekt oder Bibliothek"@de .
 
 # ---------------------------------------------------------------- talk with the agent (F105)
 

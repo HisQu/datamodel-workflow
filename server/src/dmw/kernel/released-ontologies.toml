@@ -10,7 +10,7 @@
 file = "content/process/graph/dmw-process.ttl"
 name = "DMW process ontology"
 version = "1.1.0"
-sha256 = "faca206b296f14e23c7793fb8ec31657f68823e832d510a0a2cca1137270f327"
+sha256 = "251ab2ab6322107bcb10e0157c49a3ede41eabcdd7bfd06db393abb96cf420a2"
 released_from = "1.1.0, batch 16's terms on 1.0.0, authorised by Johannes on 28 Oct 2026 (1.1.0 as it is)."
 
 [dmw-terms]
