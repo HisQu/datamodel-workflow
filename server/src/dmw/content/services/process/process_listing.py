@@ -21,6 +21,7 @@ from dmw.content.process.declarations.workflow_declarations import (
 )
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
+from dmw.content.process.graph.item_triples import version_class
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.workflows import WorkflowContent
@@ -68,6 +69,15 @@ class ListingScope:
 
 
 @dataclass(frozen=True, slots=True)
+class GeneralItem:
+    """The more general item a listed item is a kind of (processes.md P-19)."""
+
+    reference: VersionRef
+    name: str | None
+    """Its name at the pinned version; `None` where the pin does not resolve here."""
+
+
+@dataclass(frozen=True, slots=True)
 class WorkflowListingEntry:
     reference: VersionRef
     name: str
@@ -82,6 +92,8 @@ class WorkflowListingEntry:
     workflow_defaults: Mapping[str, JsonValue]
     """The Workflow default of each destination that has one, nested Workflows included
     (`workflow_defaults_by_destination`): what `prepare` takes, as a run does."""
+    kind_class: str
+    """The IRI of its most specific DMW class: `dmwp:Workflow`, or its purpose's class."""
     library: ProjectId | None = None
     """The library project the Workflow comes from; `None` for the project's own (PG-5)."""
     reads_source_version: bool = False
@@ -92,6 +104,8 @@ class WorkflowListingEntry:
     (`workflows`, PG-5). Other library Workflows can run too; pickers offer these first."""
     purpose: WorkflowPurpose | None = None
     """The job it does for the web app's entry points (ADR-0031 D3), as its file says."""
+    kind_of: GeneralItem | None = None
+    """The more general Workflow it is a kind of (`kind_of`, P-19); `None` for none."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,7 +207,17 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         and any(reads_source_version(step.definition) for step in plan.steps),
         runs_in_project=runs_in_project,
         purpose=workflow.purpose,
+        kind_class=version_class(workflow).value,
+        kind_of=_general_item(workflow.kind_of, read),
     )
+
+
+def _general_item(kind_of: str | None, read: DefinitionReader) -> GeneralItem | None:
+    if kind_of is None:
+        return None
+    reference = VersionRef.parse(kind_of)
+    general = read(reference)
+    return GeneralItem(reference=reference, name=None if general is None else general.name)
 
 
 def step_entries(

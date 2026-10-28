@@ -4764,6 +4764,8 @@ export interface components {
              * @enum {string}
              */
             kind: "agent";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             limits: components["schemas"]["StepLimits"] | null;
             name: components["schemas"]["ItemName"];
@@ -4940,6 +4942,8 @@ export interface components {
              * @enum {string}
              */
             kind: "artifact";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             media_type: components["schemas"]["ArtifactMediaType"];
             name: components["schemas"]["ItemName"];
@@ -8249,6 +8253,19 @@ export interface components {
             /** Unit */
             unit: string;
         };
+        /** GeneralItemBody */
+        GeneralItemBody: {
+            /**
+             * Name
+             * @description Its name at that version; none where the pin does not resolve.
+             */
+            name: string | null;
+            /**
+             * Reference
+             * @description The exact version of the more general item.
+             */
+            reference: string;
+        };
         Generation: components["schemas"]["AgentGeneration"] | components["schemas"]["HumanGeneration"] | components["schemas"]["CarriedForwardGeneration"];
         /** GitTokenBody */
         GitTokenBody: {
@@ -8750,6 +8767,8 @@ export interface components {
              * @enum {string}
              */
             kind: "human";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
             response: components["schemas"]["HumanResponse"];
@@ -9847,6 +9866,8 @@ export interface components {
              * @enum {string}
              */
             kind: "label_list";
+            /** Kind Of */
+            kind_of?: string | null;
             /** Labels */
             labels: components["schemas"]["Label"][];
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
@@ -11690,6 +11711,8 @@ export interface components {
              * @enum {string}
              */
             kind: "prompt";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
             /** Text */
@@ -13582,6 +13605,8 @@ export interface components {
              * @enum {string}
              */
             kind: "skill";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             /** Name */
             name: string;
@@ -14905,6 +14930,8 @@ export interface components {
              * @enum {string}
              */
             kind: "tool";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             limits: components["schemas"]["ToolLimits"];
             model?: components["schemas"]["ToolModel"] | null;
@@ -15199,6 +15226,8 @@ export interface components {
              * @enum {string}
              */
             kind: "tool";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             limits: components["schemas"]["ToolStepLimits"] | null;
             name: components["schemas"]["ItemName"];
@@ -16128,6 +16157,8 @@ export interface components {
              * @enum {string}
              */
             kind: "workflow";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
             purpose?: components["schemas"]["WorkflowPurpose"] | null;
@@ -16223,6 +16254,13 @@ export interface components {
              * @description What it takes to start: declared, or derived from its steps.
              */
             inputs: components["schemas"]["DeclaredWorkflowInputBody"][];
+            /**
+             * Kind Class
+             * @description The IRI of its most specific DMW class: `dmwp:Workflow`, or the class of its purpose (`dmwp:EditItemWorkflow` …). The process terms name it (processes.md P-19).
+             */
+            kind_class: string;
+            /** @description The more general Workflow it is a more specific kind of (`kind_of`, processes.md P-19); none for none. */
+            kind_of?: components["schemas"]["GeneralItemBody"] | null;
             /** Name */
             name: string;
             /**

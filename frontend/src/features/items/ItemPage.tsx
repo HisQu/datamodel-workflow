@@ -7,6 +7,7 @@ import { useLoad } from "../../shared/loading/useLoad";
 import CopyReference from "../../ui/content/CopyReference";
 import DiscussionPanel from "../discussion/DiscussionPanel";
 import ItemLifecycleBadge from "./ItemLifecycleBadge";
+import KindOfLine from "./KindOfLine";
 import ArtifactDetails from "./artifact/ArtifactDetails";
 import ProcessItemActions from "./ProcessItemActions";
 import Chip from "../../ui/feedback/Chip";
@@ -36,6 +37,7 @@ export default function ItemPage() {
           <Chip>{itemKindText(item.kind, t)}</Chip>
           <CopyReference value={item.reference} />
         </div>
+        <KindOfLine definition={item.definition} />
         <ItemLifecycleBadge projectId={projectId} definition={item.definition} />
         {projectId === null ? null : <ProcessItemActions projectId={projectId} kind={item.kind} name={item.name} reference={item.reference} />}
       </header>
