@@ -23,13 +23,12 @@ import { addedToDocument, isShownFirst, type AddedAnnotations, type AddedStateme
 /**
  * "Added to this document" (F84 D-02, §9), the Documents lens on the data: annotations
  * first, through the one span view the Threads use, then statements, each in its state;
- * a project that presents its documents shows its page instead of
- * the statement rows (K-07).
+ * a project that presents its documents shows its page with them (K-07).
  * What is accepted shows; proposals and closed results wait behind one toggle. A statement
  * opens its result's one view beside the document. Nothing is decided here: a proposal is
  * accepted in its review step.
  */
-export default function AddedToDocumentSection({ projectId, document, label }: { projectId: string; document: DocumentVersionRef; label: string }) {
+export default function AddedToDocumentSection({ projectId, document }: { projectId: string; document: DocumentVersionRef }) {
   const { t } = useTranslation();
   const { documentId } = document;
   const load = useCallback(async (signal: AbortSignal) => {
@@ -60,7 +59,7 @@ export default function AddedToDocumentSection({ projectId, document, label }: {
           </AppButton>
         )}
       </div>
-      {shownAnnotations.length === 0 && shownStatements.length === 0 && presentation === null ? (
+      {shownAnnotations.length === 0 && shownStatements.length === 0 && presentation?.page == null ? (
         <EmptyState className="px-4 sm:px-0">{t(waiting === 0 ? "sources.document.added.none" : "sources.document.added.noneAccepted")}</EmptyState>
       ) : null}
       {shownAnnotations.length === 0 ? null : (
@@ -69,9 +68,8 @@ export default function AddedToDocumentSection({ projectId, document, label }: {
           {shownAnnotations.map((item) => <AnnotationItem key={item.key} item={item} shown={shown} />)}
         </div>
       )}
-      {presentation !== null ? (
-        <DocumentPresentation projectId={projectId} document={document} label={label} presentation={presentation} />
-      ) : shownStatements.length === 0 ? null : (
+      {presentation === null ? null : <DocumentPresentation presentation={presentation} />}
+      {shownStatements.length === 0 ? null : (
         <div className="space-y-2">
           <h4 className="app-label text-xs">{t("sources.document.added.statements")}</h4>
           <ul className="space-y-1">

@@ -16,12 +16,13 @@ from typing import TYPE_CHECKING, Final, final
 
 from dmw.data import CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.ids import ThreadId
 from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
 
 if TYPE_CHECKING:
     from dmw.data import AcceptanceSubject, ExtractionRecord
-    from dmw.kernel.ids import ThreadId, UserId
+    from dmw.kernel.ids import UserId
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.ports import ResultCuration, ResultDecisions
     from dmw.threads.services.dependencies import ServiceContext
@@ -34,14 +35,16 @@ DECISIONS: Final = {
 """What a curator answers: accept, or reject with a reason."""
 
 
-def decided_result(thread_id: ThreadId, request: HumanStepRequestedPayload) -> ResultKey:
-    """The result a `decide_results` request decides: the reviewed output of this Thread's
-    step before it, recorded at the entry that answered it, or the key a run was given."""
+def decided_result(loaded: LoadedThread, request: HumanStepRequestedPayload) -> ResultKey:
+    """The result a `decide_results` request decides: the reviewed output of the step before
+    it, recorded at the entry that answered it, in the Thread that entry belongs to (a
+    fork's path holds its parent's entries), or the key a run was given."""
     reviewed = request.reviewed_input()
     value = reviewed.value if reviewed is not None else None
     if reviewed is not None and isinstance(value, AnnotationSet | InstanceDataSet):
-        if reviewed.from_entry is not None:
-            return ResultKey(thread_id, reviewed.from_entry, 0)
+        entry = next((item for item in loaded.path if item.number == reviewed.from_entry), None)
+        if entry is not None:
+            return ResultKey(ThreadId.parse(entry.thread_id), entry.number, 0)
     elif reviewed is not None:
         text = value.value if isinstance(value, ToolValueOutput) else reviewed.text
         try:
@@ -78,7 +81,7 @@ class ResultAcceptances:
         ):
             return
         try:
-            source = decided_result(event.thread_id, payload)
+            source = decided_result(await self._context.runner.load(event.thread_id), payload)
             await self._knowledge.claim_acceptance(
                 source, thread_id=event.thread_id, step_key=payload.step_key
             )
@@ -105,7 +108,7 @@ class ResultAcceptances:
                 "Accept the result, or reject it with a reason.",
                 details={"field": "choice"},
             )
-        source = decided_result(thread.thread_id, request)
+        source = decided_result(loaded, request)
         record = await self._knowledge.view(source)
         if record.facts.project_id != str(thread.project_id):
             raise DmwError(

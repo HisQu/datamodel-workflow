@@ -47,6 +47,10 @@ def build_knowledge_recording(  # noqa: PLR0913 - the parts, by keyword
         handoff=handoff,
         acceptances=acceptances,
         acceptance_threads=AcceptanceThreads(
-            content=content, knowledge=knowledge, acceptances=acceptances, starts=starts
+            content=content,
+            knowledge=knowledge,
+            acceptances=acceptances,
+            starts=starts,
+            runner=context.runner,
         ),
     )

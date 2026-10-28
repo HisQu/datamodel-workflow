@@ -1025,7 +1025,11 @@ a result through one rule (`principal_curates`), the same for the routes and the
 - A result no Workflow's step decides (an older Workflow version, a carried revision, a
   recording through the API) gets a run of the Workflow whose `purpose` is `accept_results`,
   given the result's key, started by the curator who opens its review:
-  `POST /knowledge-data/extractions/{t}/{e}/review` answers with its Thread and step.
+  `POST /knowledge-data/extractions/{t}/{e}/review` answers with its Thread and step. An
+  agent's output that a review step of its own Workflow reviews gets none: the reviewed
+  result is accepted after that review, in its Thread (ADR-0026 D2 and the gap at :52).
+- In a fork, a request's reviewed output is the result of the Thread that entry belongs to.
+  An answer keeps its key across retries, so a decision D already made is recorded once.
 - **Removed:** `POST /knowledge-data/extractions/{t}/{e}/decisions`, the free curation route
   (ADR-0026 Q8, Johannes: no deprecated route beside the steps).
 - A decided result with no subject (decided before this) stays history: nothing opens for it.
@@ -1044,8 +1048,9 @@ former curation block).
 **A project's presentation of a document (F84 K-07, D-07, H-11, D-15, P-07).** Documents
 owns the slot; a project fills it with the Workflow whose `purpose` is `present_documents`,
 found by purpose, never by item ID. Documents frames its newest `page` at the latest model
-version, sandboxed, with its date and Thread and "Render…", in place of the generic
-statement rows; annotations stay. The frame tells the page DMW's language and colours, and a
+version, sandboxed, with its date and Thread, beside the annotations and statement rows,
+which keep their states and review links. It offers no "Render…": the run binds the hosted
+source the Workflow reads, and a start from Documents cannot bind one yet. The frame tells the page DMW's language and colours, and a
 term link opens the term on the Data model beside. RG fills it with "Render the regests":
 Daniel's viewer at `4afd98e0`, pinned by SHA-256 of its LF bytes, its seam extended as
 `term_link(self, node, content, *args, **kwargs)` around the viewer's own (its hover

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { getExtraction } from "../../../api/knowledgeData/knowledgeDataApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../api/threads/liveMessages";
-import { answerHumanStep, newClientKey } from "../../../api/threads/threadsApi";
+import { answerHumanStep } from "../../../api/threads/threadsApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { formatTimeAgo } from "../../../shared/formatting/relativeTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -35,7 +35,7 @@ interface AcceptResultStepProps {
  */
 export default function AcceptResultStep({ threadId, entry, payload }: AcceptResultStepProps) {
   const { t } = useTranslation();
-  const source = decidedResultOf(threadId, payload);
+  const source = decidedResultOf(entry.thread_id, payload);
   const load = useCallback((signal: AbortSignal) => (source === null ? Promise.resolve(null) : getExtraction(source, signal)), [source]);
   const { state, reload } = useLoad(load);
   if (source === null) return <p className={FORM_HELP_TEXT_CLASS}>{t("data.review.noResult")}</p>;
@@ -51,7 +51,8 @@ function AcceptResultForm({ threadId, entry, extraction }: { threadId: string; e
   const busy = submission.state.status === "submitting" || submission.state.status === "succeeded";
   const decide = (choice: ResultDecision) => {
     submission.submit(async () => {
-      await answerHumanStep(threadId, { answersEntry: entry.number, comment: comment.trim() === "" ? null : comment.trim(), choice, result: null, clientRequestId: newClientKey() });
+      // One key per request and decision, so a retry replays a decision the server already made.
+      await answerHumanStep(threadId, { answersEntry: entry.number, comment: comment.trim() === "" ? null : comment.trim(), choice, result: null, clientRequestId: `result-${String(entry.number)}-${choice}` });
     });
   };
 

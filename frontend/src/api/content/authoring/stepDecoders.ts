@@ -162,7 +162,7 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
     decoded = { kind, input: readString(response, "input"), comment: readOneOf(response, "comment", COMMENT_RULES) };
   } else if (kind === "workspace_file") {
     decoded = { kind, suffixes: readStrings(response["suffixes"], "file suffixes") };
-  } else if (kind === "review_change_set") {
+  } else if (kind === "review_change_set" || kind === "decide_results") {
     decoded = { kind, input: readString(response, "input") };
   } else if (kind === "propose_change") {
     decoded = { kind };
@@ -174,7 +174,7 @@ function decodeHumanStep(step: JsonObject): HumanStepDefinition {
   } else if (kind === "review_memory") {
     decoded = { kind, input: readString(response, "input") };
   } else {
-    throw new JsonContractError('Expected "response.kind" to be text, choice, review_output, workspace_file, review_change_set, propose_change, release_part, keep_memory or review_memory.');
+    throw new JsonContractError('Expected "response.kind" to be text, choice, review_output, workspace_file, review_change_set, decide_results, propose_change, release_part, keep_memory or review_memory.');
   }
   return {
     kind: "human",

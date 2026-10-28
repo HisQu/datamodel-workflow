@@ -11,10 +11,16 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from dmw.content.public.process import StepContent, WorkflowInputDeclaration, WorkflowPurpose
+from dmw.content.public.process import (
+    StepContent,
+    StepUse,
+    WorkflowInputDeclaration,
+    WorkflowPurpose,
+)
 from dmw.data import AcceptanceSubject, CurationDecisionKind, ResultKey
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
+from dmw.kernel.refs import VersionRef
 from tests.data.knowledge import fictional_facts as fictional
 from tests.threads.process_support import Proposal, use, workflow
 
@@ -62,10 +68,34 @@ async def _accept_workflow(world: World) -> None:
     await proposal.merge()
 
 
-def _result(world: World) -> ResultKey:
-    """A fictional result of the World's project that no Workflow's step decides."""
-    facts = fictional.agent_facts(output_entry=7).model_copy(
-        update={"project_id": str(world.project_id)}
+async def _thread(world: World, workflow: VersionRef, version: str | None = None) -> str:
+    started = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="A fictional run",
+        workflow=workflow,
+        bindings=world.bindings
+        if version is None
+        else world.bindings.model_copy(update={"content_version": version}),
+        settings=world.settings(),
+        actor=world.host,
+        client_key=f"run-{str(workflow.version)[:8]}",
+    )
+    return str(started.thread.thread_id)
+
+
+async def _result(
+    world: World, *, workflow: VersionRef | None = None, version: str | None = None
+) -> ResultKey:
+    """A fictional agent output of a run of the World's project; the World's own Workflow
+    has no review step, so no step of its own decides the output."""
+    facts = fictional.agent_facts(output_entry=7)
+    generation = facts.generation.model_copy(update={"step_key": "annotate"})
+    facts = facts.model_copy(
+        update={
+            "project_id": str(world.project_id),
+            "thread_id": await _thread(world, workflow or world.workflow, version),
+            "generation": generation,
+        }
     )
     world.knowledge.recorded.append(facts)
     return facts.key
@@ -105,7 +135,7 @@ async def test_a_result_no_workflow_decides_is_accepted_in_the_run_a_curator_ope
 ) -> None:
     await _accept_workflow(world)
     world.curation.curators.add(CURATOR)
-    source = _result(world)
+    source = await _result(world)
     acceptances = world.threads.knowledge.acceptance_threads
 
     step = await acceptances.ensure(source, CURATOR)
@@ -129,7 +159,7 @@ async def test_a_result_no_workflow_decides_is_accepted_in_the_run_a_curator_ope
 async def test_an_acceptance_step_in_another_thread_is_read_only(world: World) -> None:
     await _accept_workflow(world)
     world.curation.curators.add(CURATOR)
-    source = _result(world)
+    source = await _result(world)
     step = await world.threads.knowledge.acceptance_threads.ensure(source, CURATOR)
     request = await _waiting_request(world, step)
     # Another Thread's step claimed the result first, as a fork's would find it claimed.
@@ -147,7 +177,7 @@ async def test_an_acceptance_step_in_another_thread_is_read_only(world: World) -
 async def test_an_answer_that_is_neither_accept_nor_reject_decides_nothing(world: World) -> None:
     await _accept_workflow(world)
     world.curation.curators.add(CURATOR)
-    source = _result(world)
+    source = await _result(world)
     step = await world.threads.knowledge.acceptance_threads.ensure(source, CURATOR)
     request = await _waiting_request(world, step)
 
@@ -156,3 +186,50 @@ async def test_an_answer_that_is_neither_accept_nor_reject_decides_nothing(world
 
     assert refused.value.code is ErrorCode.OUTPUT_INVALID
     assert str(source) not in world.knowledge.decided
+
+
+async def test_an_output_its_own_workflow_reviews_is_accepted_only_after_that_review(
+    world: World,
+) -> None:
+    """Spec: ADR-0026 D2 and its gap at :52: the participant's review decides what is
+    proposed; no curator accepts the raw output beside it."""
+    await _accept_workflow(world)
+    world.curation.curators.add(CURATOR)
+    agent = (await world.content.process_items.open_workflow(world.workflow)).steps[0]
+    assert isinstance(agent, StepUse)
+    proposal = Proposal(world)
+    review = await proposal.add(
+        StepContent.model_validate(
+            {
+                "kind": "step",
+                "definition": {
+                    "kind": "human",
+                    "name": "Review the annotations",
+                    "description": "A participant confirms the annotations.",
+                    "instructions": "Confirm or correct them.",
+                    "inputs": {"annotations": {"accepts": ["annotations"], "required": True}},
+                    "response": {
+                        "kind": "review_output",
+                        "input": "annotations",
+                        "comment": "optional",
+                    },
+                },
+            }
+        )
+    )
+    pipeline = await proposal.add(
+        workflow(
+            [
+                use("annotate", str(agent.step)),
+                use("review", review, {"annotations": {"from_step": "annotate", "part": "result"}}),
+            ]
+        )
+    )
+    version = str(await proposal.merge())
+    source = await _result(world, workflow=VersionRef.parse(pipeline), version=version)
+
+    with pytest.raises(DmwError) as refused:
+        await world.threads.knowledge.acceptance_threads.ensure(source, CURATOR)
+
+    assert refused.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+    assert str(source) not in world.knowledge.subjects

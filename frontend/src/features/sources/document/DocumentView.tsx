@@ -1,6 +1,5 @@
 import type { SourceDocument } from "../../../api/content/sourcesApi";
 import AddedToDocumentSection from "./added/AddedToDocumentSection";
-import { documentDisplayName } from "./documentNames";
 import DocumentMetadata from "./DocumentMetadata";
 import DocumentSegments from "./DocumentSegments";
 import DocumentText from "./DocumentText";
@@ -18,7 +17,7 @@ export default function DocumentView({ document, focusedSegmentPath, projectId }
     <article className="flex-1 space-y-8 p-4">
       <DocumentMetadata metadata={document.metadata} />
       <DocumentText text={document.fullText} />
-      {projectId === null ? null : <AddedToDocumentSection key={projectId} projectId={projectId} document={document.ref} label={documentDisplayName(document)} />}
+      {projectId === null ? null : <AddedToDocumentSection key={projectId} projectId={projectId} document={document.ref} />}
       <DocumentSegments document={document.ref} segments={document.segments} focusedSegmentPath={focusedSegmentPath} metadata={document.metadata} />
     </article>
   );

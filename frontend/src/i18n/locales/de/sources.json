@@ -57,9 +57,7 @@
     "noSegments": "Dieses Dokument ist nicht in Segmente geteilt.",
     "presentation": {
       "frameTitle": "Darstellung des Dokuments: {{title}}",
-      "none": "Noch keine Seite gerendert.",
       "openThread": "Thread öffnen",
-      "render": "Rendern …",
       "rendered": "Gerendert {{when}}"
     },
     "segment": "Abschnitt {{segmentPath}}",

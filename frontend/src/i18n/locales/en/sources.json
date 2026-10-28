@@ -57,9 +57,7 @@
     "noSegments": "This document is not split into segments.",
     "presentation": {
       "frameTitle": "Presentation of the document: {{title}}",
-      "none": "No page has been rendered yet.",
       "openThread": "Open its Thread",
-      "render": "Render…",
       "rendered": "Rendered {{when}}"
     },
     "segment": "Segment {{segmentPath}}",

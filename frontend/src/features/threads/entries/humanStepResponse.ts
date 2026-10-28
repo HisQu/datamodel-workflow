@@ -69,15 +69,16 @@ export function reviewedChangeSetOf(payload: HumanStepRequestedPayload): string 
 
 /**
  * The result an acceptance step decides (ADR-0026 slice 3a), as its request froze it: the
- * reviewed output of the step before, recorded at the entry that answered it, or the key a
- * run was given. `null` for any other step.
+ * reviewed output of the step before, recorded at the entry that answered it in the Thread
+ * the request belongs to (a fork shows its parent's request), or the key a run was given.
+ * `null` for any other step.
  */
-export function decidedResultOf(threadId: string, payload: HumanStepRequestedPayload): string | null {
+export function decidedResultOf(requestThreadId: string, payload: HumanStepRequestedPayload): string | null {
   const definition = responseDefinition(payload.response);
   if (definition.kind !== "decide_results") return null;
   const input = payload.inputs.find((candidate) => candidate.slot === definition.input);
   const kind = input?.value?.output_kind;
-  if ((kind === "annotations" || kind === "instance_data") && input?.from_entry != null) return `${threadId}#${String(input.from_entry)}`;
+  if ((kind === "annotations" || kind === "instance_data") && input?.from_entry != null) return `${requestThreadId}#${String(input.from_entry)}`;
   return inputText(payload, definition.input);
 }
 
