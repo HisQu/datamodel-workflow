@@ -1,0 +1,34 @@
+# dmw-shapes/1
+# item_id: 01a18142-9ee5-76dd-84e5-84bb49120315
+# name: RG claims and provisions
+# inference: owl_2_rl
+
+# What every RG claim must state, after the modelling conventions: a claim names the
+# fragment it comes from, and a provision names who petitioned for it. The shapes see the
+# OWL 2 RL closure, so a regest counts as an fco:Fragment through RGO's classes. The
+# petitioner is a warning: a regest may leave the petitioner out, and then a faithful
+# model does too. "A fictional claim without its source" is the test data that must fail.
+
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix rgs: <https://w3id.org/hisqu/rg-shapes#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+rgs:ClaimSourceShape a sh:NodeShape ;
+    sh:targetClass fco:Factoid ;
+    sh:property [
+        sh:path fco:hasSource ;
+        sh:minCount 1 ;
+        sh:class fco:Fragment ;
+        sh:message "A claim names the fragment it comes from (fco:hasSource)." ;
+    ] .
+
+rgs:ProvisionPetitionerShape a sh:NodeShape ;
+    sh:targetClass rgo:ProvisionEvent ;
+    sh:property [
+        sh:path fco:hasParticipation ;
+        sh:qualifiedValueShape [ sh:path fco:inRole ; sh:hasValue rgo:petitioner ] ;
+        sh:qualifiedMinCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "A provision names who petitioned for it (rgo:petitioner), when the regest does." ;
+    ] .

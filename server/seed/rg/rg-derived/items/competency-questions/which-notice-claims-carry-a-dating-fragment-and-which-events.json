@@ -1,10 +1,26 @@
 {
-  "example_answer": "Illustrative answer from RG 3 58: the dating fragment quotes '15 mart. 1410', accompanied by events asserted by its source-near claim. Current check: six solution rows for this query across the current examples; counts do not mean six distinct notices. The query returns dating evidence on the claim and does not assign that date to every event, particularly a mentioned death. OPTIONAL preserves dated claims even when no event is recorded. Notice-level use requires each Factoid to be sourced to a single notice.",
-  "expected_result": null,
+  "example_answer": "On the fictional test data: each regest's claim reaches its regest's date as written ('3 mai. 1411', '9 iun. 1411') through fco:hasSource, with the provision it asserts. The date stays on the regest and is not copied onto the event; OPTIONAL keeps a dated claim that asserts no event.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://hisqu.de/data/fictional-vita-1-claim>",
+        "\"3 mai. 1411\"",
+        "<https://hisqu.de/data/fictional-vita-1-provision>"
+      ],
+      [
+        "<https://hisqu.de/data/fictional-vita-2-claim>",
+        "\"9 iun. 1411\"",
+        "<https://hisqu.de/data/fictional-vita-2-provision>"
+      ]
+    ],
+    "variables": ["claim", "expression", "event"]
+  },
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a15914-ff9f-767a-9573-ea8f8976952c",
   "question": "Which notice claims carry a dating fragment, and which events do those claims assert?",
-  "sparql": null,
-  "tags": ["dating", "modelling", "provenance", "query-pending"]
+  "sparql": "PREFIX fco: <https://hisqu.de/fco#>\nPREFIX fcx: <https://hisqu.de/fcx#>\nSELECT ?claim ?expression ?event WHERE {\n  ?claim fco:hasSource ?fragment .\n  ?fragment fcx:dateRecord ?date .\n  ?date fcx:originalExpression ?expression .\n  OPTIONAL { ?claim fco:assertsEvent ?event }\n}\n",
+  "tags": ["dating", "modelling", "provenance"],
+  "test_data": "01a18142-9ee4-727e-92ed-e60700401fa0"
 }

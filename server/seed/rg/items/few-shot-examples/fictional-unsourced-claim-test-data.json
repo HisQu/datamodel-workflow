@@ -1,0 +1,16 @@
+{
+  "expected_violations": [
+    {
+      "focus": "<https://hisqu.de/data/fictional-unsourced-claim>",
+      "rule": "sh:MinCountConstraintComponent"
+    }
+  ],
+  "format": "dmw-few-shot-example/1",
+  "input_text": "Ortwinus Fabelmann cler. Nirg. dioc. supplicat de prov.",
+  "item_id": "01a18142-9ee5-76dd-84e5-84badcb2cb99",
+  "name": "A fictional claim without its source (test data that must fail)",
+  "notes": "Invented, never RG text: a claim that names no fragment it comes from. \"RG claims and provisions\" must report exactly that, so the shape is shown to fire.",
+  "output_turtle": "@prefix fco: <https://hisqu.de/fco#> .\n@prefix fcx: <https://hisqu.de/fcx#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix rgd: <https://hisqu.de/data/> .\n@prefix rgo: <https://hisqu.de/rgo#> .\n@prefix time: <http://www.w3.org/2006/time#> .\n\nrgd:fictional-unsourced-claim a fco:Factoid ;\n    fco:assertsEvent rgd:fictional-unsourced-provision .\nrgd:fictional-unsourced-provision a rgo:ProvisionEvent ;\n    fco:hasParticipation rgd:fictional-unsourced-asked .\nrgd:fictional-unsourced-asked a fco:Participation ;\n    fco:inRole rgo:petitioner ;\n    fco:participatingActor rgd:fictional-ortwin-fabelmann .\nrgd:fictional-ortwin-fabelmann a fco:Person ;\n    rdfs:label \"Ortwin Fabelmann (fictional)\"@en .\n",
+  "source": null,
+  "tags": ["fictional", "test-data"]
+}
