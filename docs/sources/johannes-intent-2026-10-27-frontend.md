@@ -1259,3 +1259,19 @@ On "Daniel's ontologies: whether Daniel later gets his own project for FCO and R
 Then:
 
 > The problem offragmenting these all over the projects woudl be, that we can'T all adjsut the thigns on the right ownership level within one project, i would expect that we find changes to multiple ontology modules throughout some runs that we must do, and therefore the multi module files and ontologies basically need to live in one project
+
+On "Daniel's ontologies … The orchestrator will propose how the inheritance and dependencies stay clear inside DMW.":
+
+> I ll ask daniel on it tmr
+>
+> ok should we colelct a few more frontend findigns for the orchestrator to work on?
+
+## The Connectors page, the profile area and UI split brain (F78 to F80)
+
+With three screenshots (Profile › Connectors; its tabs Account, Connectors, My memories; the avatar menu with Profile and account, Personal preferences, Connectors, Administration, Sign out):
+
+> can you explai nthis view?
+> explai nthe choices for what texts are put where and what is explained properly and what isn't
+>
+> like waht even is clickpath stuff what does the YouRPCs mean, i am sitting at my PC why do i need the your PCs thign there, it also doesnt show the PC name it shows other weird metadata and there is [the tabs Account, Connectors, My memories]  those menu, what is memories for here, why does it live here, i don'T get that
+> [the avatar menu] these don'T appear here, i don't get why we have that top bar and its also incnsistant in design to other pages, why are pages seemingly set up all individualyl instead of unified in their design, we need  to make sure we not have repeated all over the place components, that is the split brain problem we REALLY need to work on also in the UI

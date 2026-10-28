@@ -1932,6 +1932,59 @@ labels. No definitions. No parents. No children." for those OWL roots.
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
+## F78 · The Connectors page: text written for developers, test names, a PC list he doesn't need
+
+**At stake (28 Oct, his screenshots).** Profile › Connectors as seen by Cora:
+- Under **Set up my PC**: "This server offers no connector download yet … run npm ci, npm run build
+  and npm link (Node.js 24 LTS)", then "Or, in a terminal on the PC, run this …
+  `dmw-connector pair http://localhost:5173`". Developer instructions and a console, against F47
+  ("no console").
+- **Agents and API keys:** no API-key card shows. The card names mix a technical id ("claude-code",
+  "opencode") with a product name ("Codex"). Each card repeats "Agent" and one line per PC
+  ("Clickpath pc2: Not installed"). "Set up on this PC" while two PCs are listed, and "The PC's
+  own page says how to install it." doesn't say which page (`connectors.json:127`).
+- **Your PCs:** "Clickpath pc1" and "Clickpath pc2" are two demo connectors on this one PC, paired by
+  the demo script with the label 'Clickpath ' + pc (`scripts/demo/pc.mjs:16`). "Clickpath" is the
+  name of the internal click-through test harness. The row shows the system, the connector version
+  and "Online now", not the computer's name.
+**Proposal (pending his sign-off):**
+- A PC's name is the computer's own name by default; the user can rename it. The demo pairs no
+  test-named connectors.
+- With one PC, show one line, "This PC: <name>, connected", as F49 already asked. List PCs only when
+  there are several. System, version and fingerprint go behind Details.
+- Every text on the page tells a historian what to do next. No npm, no terminal, no unexplained
+  "own page".
+- Provider cards use product names (Claude Code, Codex, OpenCode).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
+
+## F79 · The profile area: the menu and the page tabs disagree, and memories sit there unexplained
+
+**At stake.** The avatar menu offers "Profile and account", "Personal preferences" and "Connectors".
+The profile page's tabs are "Account", "Connectors" and "My memories" (`features/profile/ProfileLayout.tsx`).
+Preferences has no tab, and My memories has no menu entry. "My memories" is there because of the
+F23 answer (M-1, option A, PM-6): the memories agents keep about you across all projects, with
+your policy for them, belong to you rather than to a project. ChatGPT and Claude also keep memory
+under the user's settings. Nothing on the page says this.
+**Proposal (pending his sign-off):** one list of the person's own pages, with the same names in the
+menu and the tabs. Memories stay with the person, under a heading that says what they are.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
+
+## F80 · UI split brain: pages built one by one instead of from shared parts
+
+**At stake.** Each page lays itself out on its own. There are twelve hand-written page titles
+(`<h1>`), each with its own classes (`text-xl font-semibold` or `font-bold`; `mb-3`, `mb-4` or
+none), and no shared page frame. Tab-like controls come in at least four kinds: `ui/navigation/PageNav`
+(Profile, Administration, Data model), `ui/navigation/Tabs`, `ui/navigation/SegmentedControl` and
+the `app-page-switcher` class (`ProcessView.tsx:84`, `AuthPageSwitcher`, `DensityControl`). The
+split-brain audit of 27 Oct (SB-01 to SB-19) covered layout and flow duplication, not these visual
+parts.
+**His direction:** "we need to make sure we not have repeated all over the place components, that
+is the split brain problem we REALLY need to work on also in the UI".
+**Proposal:** an Opus audit of the live app and the source for every repeated or diverging UI
+part (page frame, title, page tabs, cards, status badges, help texts, buttons), each with its one
+owner in `frontend/src/ui/`. A consolidation package for the orchestrator follows.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
