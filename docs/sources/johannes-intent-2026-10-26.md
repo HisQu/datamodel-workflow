@@ -1295,3 +1295,20 @@ package `dmw-converter-support` that all three use; (b) keep the copies under a 
 
 > Yes we want exactly that (a)
 > please go through these in the next message and make recommendations that are guided by industry standard ways of dealing with these
+
+On the morning list, answered item by item (1 ADR-0038 items as kinds of items; 2 ADR-0039 work tabs with FlexLayout and
+the rule that each view looks only inside itself; 3 ADR-0023 server-held API keys with the NFR-6 wording; 4 ADR-0035 D10
+the GitHub App writing releases; 5 ADR-0015 guard 2 as "reachable from main with its recorded reviews", signing later;
+6 the NFR-17 amendment; 7 shipping the release Workflow's files the ODK way; 8 view rules in SHACL shapes with DASH
+hints and three DMW terms; 9 each package's provisional choices):
+
+> 1. accept
+> 2. yes use those react modules, i accept recommendation
+> 3. accept
+> 4. accept
+> 5. yes ofc accept
+> 6. The NFR-17 amendment: when HisQu code is reused or moved i mean is this still practical? If this is pracctical we migth need to merge the refactor branches to update the dependant code there
+> 7. yes follow the ODK standards all the way
+> 8. that sounds reasonable, any impacts that might make this difficult? How does this work in practice
+> 9. please make a full draft and proposal here, i agree with the two chocies already, make sure its sound and reviewed
+> What else is there for me to decide?
