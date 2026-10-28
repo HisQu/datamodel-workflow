@@ -3,22 +3,21 @@ import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 
 /**
  * The Data model page has one navigation level, as v1's (F77): the terms of a model version
- * at the page's own address, with their kinds as its one row. The checks of that version,
- * the extraction results ("instances") and the releases are pages of their own, opened from
- * the page's header; the regests are a prototype kept at their address until the regest
- * viewer moves to Documents (F64, F75). The tabs of F11 are gone.
+ * at the page's own address, with their kinds as its one row. The version's checks are its
+ * status in the header, a chip that opens their panel, and its releases a list the header
+ * opens (design pass section 9); one release has a page of its own. The extraction results
+ * ("instances") and the regests are pages the header doesn't open (F64, F75, H-21).
  */
-export type DataModelPage = "terms" | "instances" | "checks" | "regests" | "releases";
+export type DataModelPage = "terms" | "instances" | "regests" | "release";
 
 /** The pages that show one model version, so the header's version picker applies to them. */
-export type VersionedPage = Extract<DataModelPage, "terms" | "checks" | "regests">;
+export type VersionedPage = Extract<DataModelPage, "terms" | "regests">;
 
 /** The pages with a fixed path segment; the terms are the page's own address and a version below it. */
 const FIXED_PAGE_PATTERNS = [
   ["instances", ROUTE_PATTERNS.instances],
-  ["checks", ROUTE_PATTERNS.ontologyChecks],
   ["regests", ROUTE_PATTERNS.regests],
-  ["releases", ROUTE_PATTERNS.releases],
+  ["release", ROUTE_PATTERNS.release],
 ] as const satisfies readonly (readonly [DataModelPage, string])[];
 
 /** The page a path shows. */
@@ -33,21 +32,11 @@ export function namesOneResource(pathname: string): boolean {
 }
 
 export function pageShowsModelVersion(page: DataModelPage): page is VersionedPage {
-  return page === "terms" || page === "checks" || page === "regests";
+  return page === "terms" || page === "regests";
 }
 
-/** Where a page opens: the terms, checks and regests keep the chosen model version, if any. */
-export function dataModelPagePath(page: DataModelPage, version: string | null): string {
-  switch (page) {
-    case "terms":
-      return version === null ? appPaths.ontology() : appPaths.ontology({ version });
-    case "checks":
-      return appPaths.ontologyChecks(version);
-    case "regests":
-      return appPaths.regests(version);
-    case "instances":
-      return appPaths.instances();
-    case "releases":
-      return appPaths.releases();
-  }
+/** Where a page that shows a model version opens, at the chosen one, if any. */
+export function versionedPagePath(page: VersionedPage, version: string | null): string {
+  if (page === "regests") return appPaths.regests(version);
+  return version === null ? appPaths.ontology() : appPaths.ontology({ version });
 }

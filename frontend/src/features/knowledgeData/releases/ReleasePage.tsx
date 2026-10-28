@@ -41,7 +41,7 @@ async function loadRelease(datasetId: string, signal: AbortSignal): Promise<Rele
 }
 
 /**
- * `/data-model/releases/<dataset>`, on the Releases tab (K-12): a release series with its
+ * `/data-model/releases/<dataset>`, opened from the Data model's releases list (K-12): a release series with its
  * metadata and immutable versions. Each version downloads as the same bytes every time and
  * shows its state in ResearchSpace; new releases are made with "Release…" in the page's header.
  */
@@ -62,7 +62,7 @@ export default function ReleasePage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <header className="space-y-1">
-        <Link to={appPaths.releases()} className="app-link text-sm">← {t("ontologyViewer.pages.releases")}</Link>
+        <Link to={appPaths.ontology()} className="app-link text-sm">← {t("ontologyViewer.title")}</Link>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="app-title text-xl font-bold">{dataset.metadata.title}</h2>
           <CopyReference value={dataset.iri} label={t("data.dataset.copyIri")} />

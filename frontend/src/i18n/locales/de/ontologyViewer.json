@@ -1,9 +1,19 @@
 {
   "checks": {
-    "engine": "Geprüft mit {{engine}}",
-    "overall": "Insgesamt: {{status}}",
+    "chip": {
+      "fail_one": "Prüfungen: {{count}} schlägt fehl",
+      "fail_other": "Prüfungen: {{count}} schlagen fehl",
+      "failed": "Prüfungen: nicht ladbar",
+      "hint": "Schlussfolgern, Konsistenz, Shapes und Kompetenzfragen, auf dieser Version ausgeführt",
+      "notRun": "Prüfungen: nicht gelaufen",
+      "pass": "Prüfungen: alle bestanden",
+      "running": "Prüfungen: laufen…"
+    },
+    "close": "Prüfungen schließen",
+    "failsHere": "Hier schlägt eine Prüfung fehl",
+    "process": "Prozessprüfungen",
     "running": "Die Prüfungen laufen…",
-    "title": "Prüfungen von „{{version}}“"
+    "title": "Prüfungen"
   },
   "children": "Untergeordnet",
   "chooseVersion": "Version wählen …",
@@ -16,6 +26,7 @@
   "domain": "Gilt für (Domain)",
   "empty": {
     "body": "Diese Version hat kein Ontologie-Modul. Ihre Begriffe erscheinen hier, sobald ein Änderungssatz eines hinzufügt.",
+    "inherits": "Dieses Projekt hat noch kein eigenes Ontologiemodul.",
     "title": "Noch kein Datenmodell"
   },
   "entityTypeChoice": "Art der Entität",
@@ -45,10 +56,12 @@
   "loadingVersions": "Versionen werden geladen …",
   "modules": {
     "all": "Alle ({{count}})",
-    "allHint": "Die Begriffe aller Module zeigen",
+    "allHint": "Die Begriffe der eigenen Module des Projekts zeigen",
+    "dmwBasis": "DMW-Basis",
+    "library": "Festgelegte Bibliothek",
     "none": "Diese Version hat kein Ontologie-Modul.",
     "title": "Module",
-    "turtleOf": "Turtle des Moduls {{name}}, genaue Version"
+    "turtleOf": "Turtle des Moduls {{name}}"
   },
   "noChildren": "Nichts untergeordnet.",
   "noDefinitions": "Keine Definitionen.",
@@ -68,11 +81,9 @@
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",
   "pages": {
-    "checks": "Prüfungen",
     "instances": "Instanzen",
-    "label": "Seiten des Datenmodells",
     "regests": "Regesten (Prototyp)",
-    "releases": "Veröffentlichungen"
+    "release": "Veröffentlichung"
   },
   "parents": "Übergeordnet",
   "predicates": {
@@ -145,6 +156,11 @@
   "relationProperty": "Relation: {{name}}",
   "relationSource": "von",
   "relationTarget": "zu",
+  "releases": {
+    "count_one": "{{count}} Veröffentlichung",
+    "count_other": "{{count}} Veröffentlichungen",
+    "label": "Veröffentlichungen"
+  },
   "resizePanels": "Hierarchie und Details in der Größe anpassen",
   "restrictions": {
     "axioms": {

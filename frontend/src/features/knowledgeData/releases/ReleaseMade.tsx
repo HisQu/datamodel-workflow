@@ -7,7 +7,7 @@ import { notifyReleasesChanged } from "./releaseChanges";
 
 /**
  * A release the release Workflow's step made (its `release` value), as the Thread shows it: a
- * link to the release. Shown, it tells the Releases tab and the settings' Export section to read
+ * link to the release. Shown, it tells the Data model's releases list and the settings' Export section to read
  * the releases again, as the dialog did when it made one.
  */
 export default function ReleaseMade({ value }: { value: unknown }) {

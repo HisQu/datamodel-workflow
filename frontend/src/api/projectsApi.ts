@@ -1,6 +1,6 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson, requestWithoutContent } from "./http/httpClient";
-import { readArray, readBoolean, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
+import { readArray, readBoolean, readNullableString, readObject, readOneOf, readString, type JsonObject } from "./http/jsonDecoding";
 import { readPermittedActions, type PermittedAction } from "./permittedActions";
 
 /**
@@ -15,6 +15,18 @@ export interface ProjectSummary {
   /** The installation's own project "DMW": the read-only core every project inherits as its
    * DMW basis (ADR-0037 D5, F62). */
   readonly installationOwned: boolean;
+  /** The DMW basis it inherits, as its pins say (F63, H-09); `null` for the DMW project, a
+   * project that pins none, and outside the projects list. */
+  readonly basis: ProjectBasis | null;
+}
+
+export interface ProjectBasis {
+  /** The pinned DMW library version, `<collection id>@<commit>`. */
+  readonly libraryVersion: string;
+  /** The DMW process ontology release it holds, such as `1.0.0`; `null` for an older version. */
+  readonly release: string | null;
+  /** The change set that offers the newer DMW library, if one waits. */
+  readonly updateChangeSetId: string | null;
 }
 
 export interface ProjectOverview {
@@ -59,7 +71,21 @@ export function createProject(name: string): Promise<ProjectSummary> {
 }
 
 function decodeProject(project: JsonObject): ProjectSummary {
-  return { projectId: readString(project, "id"), name: readString(project, "name"), installationOwned: readBoolean(project, "installation_owned") };
+  const basis = project["basis"];
+  return {
+    projectId: readString(project, "id"),
+    name: readString(project, "name"),
+    installationOwned: readBoolean(project, "installation_owned"),
+    basis: basis === null || basis === undefined ? null : decodeBasis(readObject(basis, "project basis")),
+  };
+}
+
+function decodeBasis(basis: JsonObject): ProjectBasis {
+  return {
+    libraryVersion: readString(basis, "library_version"),
+    release: readNullableString(basis, "release"),
+    updateChangeSetId: readNullableString(basis, "update_change_set_id"),
+  };
 }
 
 export type ProjectRole = ApiSchema<"ProjectRole">;

@@ -67,11 +67,13 @@ export const ROUTE_PATTERNS = {
   /** The Instances page: extraction results by curation state (`?state=`), and one result. */
   instances: "/data-model/instances",
   extraction: "/data-model/instances/:threadId/:entry",
-  ontologyChecks: "/data-model/checks",
-  ontologyChecksVersion: "/data-model/checks/:ontologyVersion",
+  /** The Checks page went: a version's checks are its status in the Data model page's header
+   * (design pass section 9); old addresses open the Data model. */
+  formerChecks: "/data-model/checks/*",
   regests: "/data-model/regests",
   regestsVersion: "/data-model/regests/:ontologyVersion",
-  releases: "/data-model/releases",
+  /** The Releases page went: the header opens the releases as a list (design pass section 9). */
+  formerReleases: "/data-model/releases",
   release: "/data-model/releases/:datasetId",
   /** Addresses from before the section was renamed, `/ontology` itself included; they
    * redirect to the Data model. */
@@ -193,9 +195,6 @@ export const appPaths = {
     const versionPath = `${ROUTE_PATTERNS.ontology}/${encodePathSegment(location.version)}`;
     return location.termIri ? `${versionPath}/terms/${encodePathSegment(location.termIri)}` : versionPath;
   },
-  /** The checks of the latest model version, or of the version with this commit (FR-MODEL-4). */
-  ontologyChecks: (version: string | null = null) =>
-    version === null ? ROUTE_PATTERNS.ontologyChecks : `${ROUTE_PATTERNS.ontologyChecks}/${encodePathSegment(version)}`,
   /** The newest regest page rendered at the latest model version, or at this commit (F11, a prototype). */
   regests: (version: string | null = null) =>
     version === null ? ROUTE_PATTERNS.regests : `${ROUTE_PATTERNS.regests}/${encodePathSegment(version)}`,
@@ -264,11 +263,9 @@ export const appPaths = {
   /** An extraction result, named by the Thread entry that holds its output. */
   extraction: (threadId: string, entry: number) =>
     `${ROUTE_PATTERNS.instances}/${encodePathSegment(threadId)}/${String(entry)}`,
-  /** The Data model's Releases page (K-12). */
-  releases: () => ROUTE_PATTERNS.releases,
   /** A release series: its versions, `#version-<n>` for one. */
   release: (datasetId: string, number?: number) =>
-    `${ROUTE_PATTERNS.releases}/${encodePathSegment(datasetId)}${number === undefined ? "" : `#version-${String(number)}`}`,
+    `${ROUTE_PATTERNS.formerReleases}/${encodePathSegment(datasetId)}${number === undefined ? "" : `#version-${String(number)}`}`,
 } as const;
 
 /** The entry number in a Thread page's fragment (`#12`), or `null`. */

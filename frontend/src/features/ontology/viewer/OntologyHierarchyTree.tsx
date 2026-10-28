@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
+import { ChevronDownIcon, ChevronRightIcon, ExclamationTriangleIcon } from "@heroicons/react/20/solid";
 import type {
   OntologyEntity,
   OntologyEntityType,
@@ -19,6 +19,8 @@ interface OntologyHierarchyTreeProps {
   selectedIri: string | null;
   storageKey: string;
   onSelect: (iri: string) => void;
+  /** Terms a failing check names: each gets a marker. */
+  failingIris: ReadonlySet<string> | null;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
@@ -28,6 +30,7 @@ export default function OntologyHierarchyTree({
   selectedIri,
   storageKey,
   onSelect,
+  failingIris,
   t,
 }: OntologyHierarchyTreeProps) {
   const selectedNodeRef = useRef<HTMLButtonElement | null>(null);
@@ -123,7 +126,12 @@ export default function OntologyHierarchyTree({
             title={entity.iri}
             onClick={() => { onSelect(entity.iri); }}
           >
-            <span className="block truncate">{entityDisplayName(entity)}</span>
+            <span className="flex min-w-0 items-center gap-1">
+              <span className="truncate">{entityDisplayName(entity)}</span>
+              {failingIris?.has(entity.iri) === true ? (
+                <ExclamationTriangleIcon className="h-3.5 w-3.5 shrink-0 text-[var(--app-danger)]" aria-label={t("ontologyViewer.checks.failsHere")} role="img" />
+              ) : null}
+            </span>
           </button>
         </div>
         {hasChildren && isExpanded ? (

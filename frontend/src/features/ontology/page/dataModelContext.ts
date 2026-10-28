@@ -13,6 +13,9 @@ export interface DataModelContext {
   readonly chosenVersion: string | null;
   /** A listed version's name for people: its release number, else its date (F77). */
   readonly versionName: (version: ContentVersion) => string;
+  /** The terms a failing check of the shown version names, marked in the trees; `null`
+   * until its checks have run. */
+  readonly failingTerms: ReadonlySet<string> | null;
 }
 
 export function useDataModel(): DataModelContext {
