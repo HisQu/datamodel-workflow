@@ -126,6 +126,7 @@ describe("a memory card's wording handed to its review step", () => {
     await click("Save the wording");
 
     await renderCard(true);
+    expect(container.querySelector("input")).toBeNull();
     await act(async () => { sent.reject(new Error("fictional failure")); await sent.promise.catch(() => undefined); });
     expect(container.querySelector("input")).toBeNull();
     expect(container.querySelector("[role=status]")?.textContent).toContain("Gregorian dates");
