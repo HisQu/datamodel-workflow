@@ -31,6 +31,11 @@ export interface ThreadContextValue {
   readonly onForkAt: ((entryNumber: number) => void) | null;
   /** The human step waiting for an answer. */
   readonly openHumanStepEntry: number | null;
+  /**
+   * The request the current step shows with its inputs, where it is answered (F104): its
+   * entry in the log doesn't show them a second time. `null` while the step card shows none.
+   */
+  readonly requestInStep: number | null;
   /** Human step requests a newer output superseded: asked again, answers settle nothing. */
   readonly supersededRequests: ReadonlySet<number>;
   /** Whether the viewer may append now (T-8). */

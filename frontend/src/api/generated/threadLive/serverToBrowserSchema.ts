@@ -1937,6 +1937,15 @@ export const serverToBrowserSchema: object = {
           "additionalProperties": {"$ref": "#/$defs/StepProgressState"},
           "title": "Workflow Progress",
           "type": "object"
+        },
+        "workflow_run_to": {
+          "anyOf": [
+            {"type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The step the host runs the Workflow to (F100), until it is done or skipped.",
+          "title": "Workflow Run To"
         }
       },
       "required": [
@@ -3397,7 +3406,7 @@ export const serverToBrowserSchema: object = {
       "type": "object"
     },
     "WorkflowEventKind": {
-      "enum": ["started", "skipped", "left", "resumed", "completed"],
+      "enum": ["started", "skipped", "left", "resumed", "completed", "run_to"],
       "title": "WorkflowEventKind",
       "type": "string"
     },

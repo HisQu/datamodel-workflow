@@ -117,6 +117,8 @@ export const PROFILE_PREFERENCES_ANCHOR = "preferences";
 
 /** An exact item version to add to the Workflow editor's local draft. */
 export const WORKFLOW_ADD_PARAMETER = "add";
+/** The Thread whose run of the Workflow the Workflow view shows (F103): each step's state in it. */
+export const WORKFLOW_THREAD_PARAMETER = "thread";
 
 /** A step of the Workflow whose form the editor opens: a graph card's "Edit…". */
 export const WORKFLOW_EDIT_STEP_PARAMETER = "step";
@@ -230,6 +232,9 @@ export const appPaths = {
     query === null ? ROUTE_PATTERNS.newCapabilityOverrides : `${ROUTE_PATTERNS.newCapabilityOverrides}?${query}`,
   /** One Workflow version (`<item id>@<version>`) in the Workflow view (processes.md P-14). */
   workflow: (reference: string) => `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}`,
+  /** A Thread's run of this Workflow version (F103): the Workflow view with the Thread's step states. */
+  workflowRun: (reference: string, threadId: string) =>
+    `${ROUTE_PATTERNS.workflows}/${encodePathSegment(reference)}?${new URLSearchParams({ [WORKFLOW_THREAD_PARAMETER]: threadId }).toString()}`,
   /** Edit this Workflow version, optionally adding an exact step/sub-workflow to the draft. */
   workflowEdit: (reference: string, addReference: string | null = null) => {
     const parameters = new URLSearchParams({ [PROCESS_MODE_PARAMETER]: EDIT_MODE });

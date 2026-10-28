@@ -154,11 +154,11 @@ export function ToolCallBody({ payload, threadId }: { payload: ToolCallPayload; 
   );
 }
 
-export function StepOutputBody({ payload }: { payload: StepOutputPayload }) {
+export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload; entry?: number }) {
   const { t } = useTranslation();
   const output = payload.output;
   if (output.output_kind === "value") {
-    return <ToolValueBody part={payload.part} output={output} />;
+    return <ToolValueBody part={payload.part} output={output} entry={entry} />;
   }
   if (output.output_kind === "change_set") {
     return (

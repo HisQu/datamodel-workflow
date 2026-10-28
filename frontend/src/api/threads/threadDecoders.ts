@@ -97,6 +97,8 @@ export interface ThreadOverview {
   readonly workflowActive: boolean;
   readonly workflowCompleted: boolean;
   readonly workflowProgress: Readonly<Record<string, StepProgressState>>;
+  /** The step the host runs the Workflow to (F100), until it is done or skipped. */
+  readonly workflowRunTo: string | null;
   readonly settings: ThreadSettings;
   readonly bindings: ThreadBindings;
   readonly lastEntryNumber: number;
@@ -227,6 +229,7 @@ export function decodeThreadOverview(body: unknown): ThreadOverview {
     workflowActive: readBoolean(thread, "workflow_active"),
     workflowCompleted: readBoolean(thread, "workflow_completed"),
     workflowProgress: readStepProgress(thread["workflow_progress"]),
+    workflowRunTo: thread["workflow_run_to"] === undefined ? null : readNullableString(thread, "workflow_run_to"),
     settings: readThreadSettings(thread["settings"]),
     bindings: readThreadBindings(thread["bindings"]),
     lastEntryNumber: readInteger(thread, "last_entry_number"),

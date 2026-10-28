@@ -16732,6 +16732,13 @@
             "additionalProperties": {"$ref": "#/components/schemas/StepProgressState"},
             "title": "Workflow Progress",
             "type": "object"
+          },
+          "workflow_run_to": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Workflow Run To"
           }
         },
         "required": [
@@ -19496,7 +19503,7 @@
         "additionalProperties": false,
         "properties": {
           "event": {
-            "enum": ["skipped", "left", "resumed", "started"],
+            "enum": ["skipped", "left", "resumed", "started", "run_to"],
             "title": "Event",
             "type": "string"
           },
@@ -19657,7 +19664,7 @@
         "type": "object"
       },
       "WorkflowEventKind": {
-        "enum": ["started", "skipped", "left", "resumed", "completed"],
+        "enum": ["started", "skipped", "left", "resumed", "completed", "run_to"],
         "title": "WorkflowEventKind",
         "type": "string"
       },

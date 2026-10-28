@@ -333,6 +333,9 @@ class WorkflowEventKind(StrEnum):
     LEFT = "left"
     RESUMED = "resumed"
     COMPLETED = "completed"
+    RUN_TO = "run_to"
+    """The host runs the Workflow up to `step_key` (F100): its steps that start on request
+    start by themselves until that step settles; no `step_key` stops it."""
 
 
 class WorkflowEventPayload(ThreadsModel):

@@ -369,7 +369,7 @@
       "readsSaved": "Liest eine gespeicherte Eingabe",
       "then": "Dann",
       "unused": "Ausgabe später nicht genutzt",
-      "waitsForRun": "Wartet auf Ausführen"
+      "waitsForRun": "Optional, auf Anfrage"
     }
   },
   "library": {
@@ -441,7 +441,7 @@
     "madeBy": "Erstellt von „{{workflow}}“",
     "madeByHand": "Von Hand erstellt",
     "number": "Schritt {{number}}",
-    "onRequest": "Wartet auf Ausführen",
+    "onRequest": "Optional, auf Anfrage",
     "openProducer": "Workflow",
     "openProducerNamed": "Workflow öffnen, der {{name}} erstellt hat",
     "openProducerThread": "Thread",
@@ -507,6 +507,7 @@
     "display": "Ansicht",
     "displays": {"graph": "Graph", "list": "Liste"},
     "expandAll": "Alle Eingaben aufklappen",
+    "inThread": "Im Thread „{{title}}“",
     "loading": "Workflow wird geladen …",
     "run": "Diesen Workflow ausführen…"
   }

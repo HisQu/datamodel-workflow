@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import { NodeControls, NodeTitle, OptionalChip, StepNumber, StepStateChip } from "../graph/NodeControls";
 import { nodeText } from "../graph/nodeText";
+import { stepKindOf } from "../graph/stepKind";
+import StepKindMark from "../graph/StepKindMark";
+import { classNames } from "../../../ui/styles/classNames";
 import { graphLevels, type GraphLevels } from "../model/graphLevels";
 import type { GraphNode, WorkflowGraph } from "../model/workflowGraph";
 
@@ -74,14 +77,16 @@ function OutlineItem({ node, feeds, levels, states, titles }: { node: GraphNode;
   const { t } = useTranslation();
   const text = titles.get(node.id);
   const state = states.get(node.id) ?? null;
+  const stepKind = stepKindOf(node);
+  const definitionKind = node.kind === "step" && node.step !== null ? node.step.definition.kind : null;
   if (text === undefined) {
     return null;
   }
   return (
-    <li className="space-y-0.5 text-sm">
+    <li className={classNames("space-y-0.5 text-sm", stepKind === null ? "" : `app-step-strip app-step-kind-${stepKind} pl-2`, text.optional === null ? "" : "app-step-optional")}>
       <span className="flex flex-wrap items-baseline gap-2">
         {text.number === null ? null : <StepNumber number={text.number} />}
-        <span className="app-text-muted text-xs">{text.kind}</span>
+        {definitionKind === null ? <span className="app-text-muted text-xs">{text.kind}</span> : <StepKindMark kind={definitionKind} className="self-center" />}
         <NodeTitle node={node} title={text.title} className="underline" />
         {text.optional === null ? null : <OptionalChip text={text.optional} />}
         {state === null ? null : <StepStateChip state={state} />}

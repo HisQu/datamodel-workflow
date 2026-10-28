@@ -20,6 +20,8 @@ import {
 } from "../model/processFixtures";
 import { loadProcess, MAXIMUM_PROCESS_READS, type ProcessReader } from "./processCatalogue";
 
+const BINDINGS_REFERENCE = "0192f0e2-bbbb-7000-8000-0000000000b1@b1nd1n9";
+
 interface FixtureOptions {
   readonly guideline?: typeof GUIDELINE;
   readonly roles?: ReadonlyMap<string, string>;
@@ -45,7 +47,7 @@ function fixtureReader(reads: string[], { guideline = GUIDELINE, roles = new Map
       return Promise.resolve(items.get(reference) ?? { kind: "other", item: { reference, name: reference, kind: "other", labelCount: null } });
     },
     findLatestItems: (itemIds) => Promise.resolve(new Map([...listing].filter(([id]) => itemIds.has(id)))),
-    findRoleBindings: () => Promise.resolve(roles),
+    findRoleBindings: () => Promise.resolve({ reference: BINDINGS_REFERENCE, roles }),
     listWorkflows: () => Promise.resolve(WORKFLOWS.map((workflow) => workflow.reference)),
     readBuiltInTools: () => Promise.resolve(new Map(TOOLS.filter((tool) => tool.reference === RUN_CHECKS).map((tool) => [tool.reference, tool]))),
     readSelectorValueKinds: () => Promise.resolve(new Map([["label_list@1", null]])),

@@ -5,7 +5,7 @@ import AcceptResultStep from "../../../knowledgeData/results/AcceptResultStep";
 import KeepMemoryStep from "../../../memories/steps/KeepMemoryStep";
 import ReviewMemoryStep from "../../../memories/steps/ReviewMemoryStep";
 import ReviewWorkspace from "../../../reviews/page/ReviewWorkspace";
-import { HumanStepAnswer } from "../../entries/HumanStepEntries";
+import { HumanStepAnswer, HumanStepInputs } from "../../entries/HumanStepEntries";
 import { responseDefinition, reviewedChangeSetOf } from "../../entries/humanStepResponse";
 import { useThreadContext } from "../threadPageContext";
 import EditStepView from "./EditStepView";
@@ -44,7 +44,15 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
     // Whoever may approve answers, as curators do a change set's review; the memory says who may.
     return <ReviewMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
   }
-  if (!mayWrite) return <p className={FORM_HELP_TEXT_CLASS}>{t("threads.humanStep.cannotAnswer")}</p>;
+  if (!mayWrite) {
+    // Its log entry leaves the inputs to this view (F104), so they show here, to read.
+    return (
+      <>
+        <HumanStepInputs inputs={payload.inputs} />
+        <p className={FORM_HELP_TEXT_CLASS}>{t("threads.humanStep.cannotAnswer")}</p>
+      </>
+    );
+  }
   if (definition.kind === "propose_change") return <EditStepView entry={entry} payload={payload} />;
   if (definition.kind === "keep_memory") return <KeepMemoryStep threadId={threadId} projectId={overview.projectId} entry={entry} payload={payload} />;
   return <HumanStepAnswer entry={entry} payload={payload} />;

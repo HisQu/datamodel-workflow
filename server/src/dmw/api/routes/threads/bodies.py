@@ -192,6 +192,7 @@ class WorkflowActionBody(_Body):
         WorkflowEventKind.LEFT,
         WorkflowEventKind.RESUMED,
         WorkflowEventKind.STARTED,
+        WorkflowEventKind.RUN_TO,
     ]
     step_key: str | None = None
     workflow: VersionRefText | None = None
@@ -262,6 +263,8 @@ class ThreadBody(_Body):
     workflow_active: bool
     workflow_completed: bool
     workflow_progress: dict[str, StepProgressState]
+    workflow_run_to: str | None = None
+    """The step the host runs the Workflow to (F100), until it is done or skipped."""
     settings: ThreadSettings
     bindings: ThreadBindings
     last_entry_number: int
@@ -302,6 +305,7 @@ class ThreadBody(_Body):
             workflow_active=view.workflow_active,
             workflow_completed=view.workflow_completed,
             workflow_progress={key: p.state for key, p in view.step_progress.items()},
+            workflow_run_to=view.run_to,
             settings=view.settings,
             bindings=view.bindings,
             last_entry_number=view.last_number,

@@ -1,5 +1,6 @@
 """`builtin:select_ontology_slice@1` in a Thread: the server runs it on the subject's text at
-the bound model version and records the slice as the step's output (content D-19)."""
+the bound model version and records the slice as the step's output (content D-19), and its
+terms as cards, which the Data model view browses as the slice (F95)."""
 
 from __future__ import annotations
 
@@ -65,19 +66,19 @@ async def test_the_slice_step_selects_the_terms_the_entry_names(processes_world:
         client_key="slice",
     )
 
-    text = None
+    outputs: dict[str, object] = {}
     for _ in range(100):
         entries = await world.threads.reads.entries(loaded.thread.thread_id, after=0, limit=200)
-        outputs = [
-            e.payload.output
+        outputs = {
+            e.payload.part: e.payload.output.value
             for e in entries
             if isinstance(e.payload, StepOutputPayload)
             and isinstance(e.payload.output, ToolValueOutput)
-        ]
-        if outputs:
-            text = outputs[0].value
+        }
+        if {"slice", "terms"} <= outputs.keys():
             break
         await asyncio.sleep(0.05)
+    text, cards = outputs.get("slice"), outputs.get("terms")
 
     # The fictional entry names a cleric, a diocese and a benefice; not a lantern.
     assert isinstance(text, str)
@@ -85,3 +86,8 @@ async def test_the_slice_step_selects_the_terms_the_entry_names(processes_world:
     for term in ("ex:Cleric", "ex:Diocese", "ex:Benefice", "ex:Person", "ex:holdsBenefice"):
         assert term in text, term
     assert "ex:Lantern" not in text
+    # The same terms as cards, by IRI.
+    assert isinstance(cards, list)
+    iris = {card["iri"] for card in cards if isinstance(card, dict)}
+    assert {f"{EX}Cleric", f"{EX}Diocese", f"{EX}Benefice", f"{EX}holdsBenefice"} <= iris
+    assert f"{EX}Lantern" not in iris

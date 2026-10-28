@@ -3,15 +3,15 @@ import type { GraphNode } from "../model/workflowGraph";
 /** The kinds of step a card shows, each with its own slight colour (F61). */
 export type StepKind = "tool" | "agent" | "person";
 
+/** A step definition's `kind`, as the server names it. */
+export type StepDefinitionKind = "agent" | "human" | "tool";
+
+/** A step definition's kind as the cards colour it: a `human` step is a person's. */
+export function stepKindOfDefinition(kind: StepDefinitionKind): StepKind {
+  return kind === "human" ? "person" : kind;
+}
+
 /** A step card's kind; `null` for inputs, sub-workflows and steps that could not be read. */
 export function stepKindOf(node: GraphNode): StepKind | null {
-  if (node.kind !== "step" || node.step === null) return null;
-  switch (node.step.definition.kind) {
-    case "tool":
-      return "tool";
-    case "agent":
-      return "agent";
-    case "human":
-      return "person";
-  }
+  return node.kind !== "step" || node.step === null ? null : stepKindOfDefinition(node.step.definition.kind);
 }
