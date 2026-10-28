@@ -1,7 +1,7 @@
 import { formatCollectionVersionRef, parseCollectionVersionRef, parseContentAddress, type CollectionVersionRef, type DocumentVersionRef } from "../../shared/references/contentReferences";
 import type { ApiSchema } from "../apiSchema";
 import { requestJson, withQuery } from "../http/httpClient";
-import { JsonContractError, readArray, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
+import { JsonContractError, readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { readCollectionVersionRef, readDocumentVersionRef, readStringList } from "./contentDecoders";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 
@@ -143,6 +143,8 @@ export interface CorpusSearchHit {
   readonly documentKey: string;
   readonly snippet: string;
   readonly attached: readonly AttachedForm[];
+  /** The query is this document's key, in full or in a short form its corpus declares; such hits come first. */
+  readonly byKey: boolean;
 }
 
 export interface CorpusSearchResult {
@@ -255,5 +257,6 @@ function decodeHit(hit: JsonObject): CorpusSearchHit {
     documentKey: readString(hit, "document_key"),
     snippet: readString(hit, "snippet"),
     attached: readAttachedForms(hit),
+    byKey: readBoolean(hit, "by_key"),
   };
 }

@@ -64,7 +64,7 @@ it("explains a refused fuzzy query plainly", async () => {
 });
 
 it("searches the ticked corpora and hands a hit to the host", async () => {
-  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", snippet: "the [charter]", attached: [] };
+  const hit = { corpusVersion: { collectionId: "letters", commit: COMMIT }, document: { documentId: "doc-1", version: "b".repeat(40) }, segmentPath: "part.1", documentKey: "Letter 1", snippet: "the [charter]", attached: [], byKey: false };
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [hit.corpusVersion], engine: { engine: "mongodb_search", features: ["fuzzy"] }, hits: [hit] });
   await render("mongodb_search", ["fuzzy"]);
   const charters = [...host.querySelectorAll("label")].find((label) => label.textContent === "Fictional charters")?.querySelector("input");

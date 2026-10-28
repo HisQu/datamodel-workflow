@@ -105,6 +105,8 @@ class CorpusSearchHit:
     """The matching text around the hit, with matches in `[` `]`."""
     score: float
     """Higher is better; comparable within one search only."""
+    by_key: bool = False
+    """The query is this document's key, as the corpus writes it in full or short."""
 
 
 @dataclass(frozen=True, slots=True)

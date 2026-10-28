@@ -34,6 +34,7 @@ from dmw.content.domain.corpus_imports import (
     ImportedSourceFile,
     SourceVersionChange,
 )
+from dmw.content.domain.document_keys import KeyForm
 from dmw.content.domain.documents import (
     AttachedListing,
     CorpusDocument,
@@ -94,6 +95,7 @@ __all__ = [
     "InputSegment",
     "IntersectionScope",
     "ItemsScope",
+    "KeyForm",
     "LabelRef",
     "MetadataScope",
     "NothingAttached",

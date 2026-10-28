@@ -20,6 +20,7 @@ from dmw.content.public.corpus import (
     CorpusImportRequest,
     EntryOrder,
     ImportMode,
+    KeyForm,
     LabelRef,
     NothingAttached,
 )
@@ -380,3 +381,37 @@ def _with(
         terms=frozenset(terms or ()),
         accepted_only=accepted_only,
     )
+
+
+_KEYED_RECORDS: Final = (
+    CorpusImportRecord(key="10300058", text="Hiltrud Ausgedacht, nun.\n1. Asks for a benefice."),
+    CorpusImportRecord(
+        key="10300059", text="Gerold Erdacht, cleric. Mentions 10300058 in passing."
+    ),
+)
+
+
+async def test_a_document_is_found_by_its_key_in_full_or_in_its_corpus_short_form(
+    search_module: ContentModule,
+) -> None:
+    """TR-B5-02, TR-B4-03; v1 accepted both (`regestIdFormatter.ts`): the whole query names a
+    document's key, in full or in a short form its corpus declares, and that document comes first;
+    a key the corpus lacks finds no document by key."""
+    keyed = REGISTER_SEGMENTATION.model_copy(
+        update={"key_forms": (KeyForm(short="{volume}/{entry}", key="1{volume:2}{entry:5}"),)}
+    )
+    register = await _corpus(search_module, _KEYED_RECORDS, keyed)
+
+    async def first(query: str) -> tuple[str, bool] | None:
+        result = await search_module.corpus_search.search(
+            [register], query, segment_type=None, limit=10
+        )
+        return None if not result.hits else (result.hits[0].document_key, result.hits[0].by_key)
+
+    assert await first("10300058") == ("10300058", True)
+    assert await first("3/58") == ("10300058", True)
+    assert await first(" 3 / 59 ") == ("10300059", True)
+    assert await first("10399999") is None
+    assert await first("3/99999") is None
+    # A word that is no key is searched as text only.
+    assert await first("benefice") == ("10300058", False)

@@ -65,7 +65,7 @@ export default function SourcesSidebar() {
     <div className="space-y-4 px-3 py-4">
       <div ref={setNavigationSlot} className="space-y-2 empty:hidden" />
       {/* Without a project the page itself says what to do; nothing to open or search yet (TR-A2-03). */}
-      {projects.selectedProjectId === null ? null : <OpenDocumentForm />}
+      {projects.selectedProjectId === null ? null : <OpenDocumentForm projectId={projects.selectedProjectId} />}
       {projects.selectedProjectId === null ? null : (
         <CorpusSearch
           projectId={projects.selectedProjectId}

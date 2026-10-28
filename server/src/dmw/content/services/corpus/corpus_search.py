@@ -9,15 +9,21 @@ the caller's: the API checks them on each corpus's project.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING
 
-from dmw.content.corpus.corpus_repository import indexed_documents, read_document_version
+from dmw.content.corpus.corpus_repository import (
+    indexed_documents,
+    read_corpus_manifest,
+    read_document_version,
+)
 from dmw.content.domain.collections import CollectionKind
+from dmw.content.domain.document_keys import keys_written
 from dmw.content.domain.documents import CorpusSearchHit, CorpusSearchResult
 from dmw.content.search.attached import OnlyDocuments
 from dmw.content.search.matching import locate_hit
-from dmw.content.search.ports import SearchedCorpus, SearchFeature
+from dmw.content.search.ports import DocumentMatch, SearchedCorpus, SearchFeature
 from dmw.content.search.query import parse_search_query
 from dmw.content.services.context import in_worker_thread
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -26,8 +32,8 @@ from dmw.kernel.refs import SegmentRef
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.content.search.attached import AttachedFilter
-    from dmw.content.search.ports import DocumentMatch, SearchEngineDescription
+    from dmw.content.search.attached import AttachedFilter, DocumentRestriction
+    from dmw.content.search.ports import SearchEngineDescription
     from dmw.content.search.query import SearchQuery
     from dmw.content.services.context import ContentContext
     from dmw.content.services.corpus.document_attachments import DocumentAttachmentsService
@@ -75,11 +81,17 @@ class CorpusSearchService:
         if isinstance(restriction, OnlyDocuments) and not restriction.item_ids:
             return CorpusSearchResult(corpus_versions=versions, hits=(), attachments={})
         corpora = await in_worker_thread(lambda: [self._searched(version) for version in versions])
+        keyed = await in_worker_thread(lambda: self._key_matches(corpora, query, restriction))
         matches = await self._context.corpus_search.search(
             corpora, parsed, segment_type=segment_type, limit=page_size, restriction=restriction
         )
+        named = {match.document for match in keyed}
+        found = [*keyed, *(match for match in matches if match.document not in named)]
         hits = await in_worker_thread(
-            lambda: [self._hit(match, parsed, segment_type) for match in matches]
+            lambda: [
+                replace(self._hit(match, parsed, segment_type), by_key=match.document in named)
+                for match in found[:page_size]
+            ]
         )
         return CorpusSearchResult(
             corpus_versions=versions,
@@ -90,6 +102,34 @@ class CorpusSearchService:
                 if hit.document.item_id in attachments
             },
         )
+
+    def _key_matches(
+        self,
+        corpora: Sequence[SearchedCorpus],
+        query: str,
+        restriction: DocumentRestriction | None,
+    ) -> list[DocumentMatch]:
+        """The documents whose key the whole query is, in full or in a short form its corpus
+        declares (`document_keys.py`; TR-B5-02, TR-B4-03): they come first."""
+        found: list[DocumentMatch] = []
+        for corpus in corpora:
+            store = self._context.open_store(corpus.version.collection_id)
+            forms = read_corpus_manifest(store, corpus.version.commit).segmentation.key_forms
+            for key in keys_written(query, forms):
+                listing = self._context.corpus_entry_index.search_entries(
+                    corpus.version,
+                    corpus.documents,
+                    query=key,
+                    offset=0,
+                    limit=1,
+                    restriction=restriction,
+                )
+                found.extend(
+                    DocumentMatch(corpus.version, entry.reference, entry.key, score=0.0)
+                    for entry in listing.documents
+                    if entry.key == key
+                )
+        return found
 
     def _checked_query(self, query: str) -> SearchQuery:
         maximum = self._context.maximum_search_query_characters

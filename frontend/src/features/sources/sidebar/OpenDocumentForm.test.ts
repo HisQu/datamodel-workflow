@@ -1,0 +1,75 @@
+// @vitest-environment happy-dom
+import { act, createElement, useEffect } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, useLocation } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { searchCorpora, type CorpusSearchHit } from "../../../api/content/searchApi";
+import OpenDocumentForm from "./OpenDocumentForm";
+
+vi.mock("../../../api/content/searchApi", async (original) => ({ ...await original(), searchCorpora: vi.fn() }));
+
+const BLOB = "b".repeat(40);
+const ENTRY = "01a18493-50f0-74d0-babc-ae9d8bf1d34e";
+const hit = (byKey: boolean): CorpusSearchHit => ({
+  corpusVersion: { collectionId: "register", commit: "c".repeat(40) }, document: { documentId: ENTRY, version: BLOB },
+  segmentPath: null, documentKey: "10300058", snippet: "", attached: [], byKey,
+});
+let host: HTMLDivElement;
+let root: Root;
+let shown = "";
+
+function Probe() {
+  const location = useLocation();
+  useEffect(() => { shown = `${location.pathname}${location.hash}`; }, [location.pathname, location.hash]);
+  return null;
+}
+
+async function open(written: string) {
+  await act(async () => {
+    root.render(createElement(MemoryRouter, { initialEntries: ["/documents"] }, createElement(OpenDocumentForm, { projectId: "project" }), createElement(Probe)));
+    await Promise.resolve();
+  });
+  const field = host.querySelector("input");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, written);
+    field?.dispatchEvent(new Event("input", { bubbles: true }));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    host.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await Promise.resolve(); await Promise.resolve();
+  });
+}
+
+beforeEach(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  shown = "";
+});
+afterEach(() => { act(() => { root.unmount(); }); host.remove(); });
+
+// Spec: TR-B4-03 with Johannes's "switch seemless between 10300058 and 3/58": the reference field
+// takes a document's key as the list shows it, in full or short, with a version and a segment, and
+// opens the document the one search names by that key.
+it("opens a document by its short key, and by its full key with a version and a segment", async () => {
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "mongodb_search", features: [] }, hits: [hit(true)] });
+  await open("3/58");
+  expect(vi.mocked(searchCorpora).mock.lastCall?.[1].query).toBe("3/58");
+  expect(shown).toContain(`${ENTRY}@${BLOB}`);
+
+  await open(`10300058@${"d".repeat(40)}#head`);
+  expect(vi.mocked(searchCorpora).mock.lastCall?.[1].query).toBe("10300058");
+  expect(shown).toContain(`${ENTRY}@${"d".repeat(40)}`);
+  expect(shown).toContain("head");
+});
+
+// Spec: what no corpus has as a key opens as a reference, which the server checks.
+it("opens what isn't a key as a reference", async () => {
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [], engine: { engine: "mongodb_search", features: [] }, hits: [hit(false)] });
+  await open(`${ENTRY}@${BLOB}`);
+  expect(shown).toContain(`${ENTRY}@${BLOB}`);
+  await open("10399999");
+  expect(shown).toContain("10399999");
+});
