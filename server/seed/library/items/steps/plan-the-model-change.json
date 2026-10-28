@@ -52,10 +52,19 @@
       },
       "source": "selector"
     },
+    "questions": {
+      "selector": {
+        "include_sparql": true,
+        "kind": "competency_questions",
+        "tags": ["model-gap"],
+        "version": 1
+      },
+      "source": "selector"
+    },
     "review_comment": {"input": "review_comment", "source": "input"},
     "slice": {"input": "slice", "source": "input"}
   },
-  "prompt": "01a15bd9-bbeb-777e-87b8-07771a3d94b3@4d20f288954611ae0b633acdce99a2355064c1cc",
+  "prompt": "01a15bd9-bbeb-777e-87b8-07771a3d94b3@ebc8d17bd4fea75ad863ba6231e7d204ff927860",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},

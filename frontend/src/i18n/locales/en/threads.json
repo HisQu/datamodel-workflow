@@ -150,8 +150,11 @@
       "unnamedStep": "A step",
       "waiting": "waits for its answer, as it did"
     },
+    "questionsTitle": "Questions from {{title}}",
     "submit": "Fork",
-    "title": "Fork at entry #{{entry}}"
+    "title": "Fork at entry #{{entry}}",
+    "toQuestions": "Draft competency questions from these entries",
+    "toQuestionsDetail": "From the annotations reviewed here, on the newest content version."
   },
   "handOff": {
     "copyLink": "Copy link",
@@ -646,6 +649,7 @@
     "checks": {
       "cannotRun": "{{count}} could not run",
       "failed": "{{count}} failed",
+      "notChecked": "{{count}} not checked",
       "passed": "{{count}} passed"
     },
     "code": "Code",

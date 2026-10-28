@@ -387,8 +387,16 @@ Competency questions live in DMW (Q-23). File `dmw-competency-question/1`, canon
 - `expected_result` makes the check pass or fail: `{"kind": "boolean", "value": true}`
   for `ASK`; `{"kind": "at_least_one_solution"}`; or `{"kind": "solutions",
   "variables": [...], "rows": [[...]]}`, the exact multiset of solutions, terms in
-  N-Triples syntax and `null` for unbound. Without one, a check that runs reports "ran,
-  N results" as a pass.
+  N-Triples syntax and `null` for unbound. **As built (H-01, 28 Oct):** without one, or
+  without a query, the question is `not_checked`: it runs if it has a query and reports
+  its count, but never passes. Every question of a version is a check, with a query or not.
+- `test_data` (optional, left out of the file when unset; X-05): the item ID of a few-shot
+  example with `expected_violations`, the test data the question is asked over alone with
+  the model, so its expected answer rests on fixed data. A few-shot example's
+  `expected_violations` (optional, likewise) makes it test data: `[]` means it must conform;
+  each `{"focus": "<iri>", "rule": "sh:…ConstraintComponent"}` is a violation it must
+  trip. Test data is checked alone (checks.md), and test data that must fail never counts
+  as an example a step learns from (`ExampleEligibility`).
 - Tags are sorted, unique and trimmed. The query is not parsed on save: the check engine
   decides what SPARQL it accepts, and an invalid query is reported by the check.
 - Importing the CQ Manager's export once (Q-23) produces these items through a curator-reviewed change set.

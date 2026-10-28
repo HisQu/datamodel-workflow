@@ -21,6 +21,7 @@ from pydantic import (
 from dmw.content.domain.item_values import ContentModel, ItemName
 from dmw.content.process.artifacts import ArtifactContent
 from dmw.content.process.capability_overrides import CapabilityOverridesContent
+from dmw.content.process.definition_values import ItemIdText, is_unset
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.prompts import PromptContent
 from dmw.content.process.skills import SkillContent
@@ -148,7 +149,15 @@ class CompetencyQuestionContent(ContentModel):
         max_length=10_000, description="An answer in words, for people; never compared."
     )
     expected_result: ExpectedResult | None = Field(
-        description="What the query must give for the check to pass; null: it passes if it runs."
+        description="What the query must give for the check to pass; null: the query runs, "
+        "but the question is not checked and never passes (H-01)."
+    )
+    test_data: ItemIdText | None = Field(
+        default=None,
+        exclude_if=is_unset,
+        description="The few-shot example with expected violations, by item ID, that the "
+        "question is asked over, alone with the model (X-05); null: the model with its "
+        "other examples.",
     )
     inference: InferenceMode = Field(
         default=InferenceMode.OWL_2_RL,
@@ -178,6 +187,14 @@ class CompetencyQuestionContent(ContentModel):
         return ProjectItemKind.COMPETENCY_QUESTION
 
 
+class ExpectedViolation(ContentModel):
+    """A violation the shapes must report on test data: the focus node, an IRI in N-Triples
+    syntax, and the SHACL constraint component that finds it."""
+
+    focus: Annotated[str, StringConstraints(pattern=r"^<[^<>\s\"{}|^`\\]+>$")]
+    rule: Annotated[str, StringConstraints(pattern=r"^sh:[A-Za-z]+ConstraintComponent$")]
+
+
 class FewShotExampleContent(ContentModel):
     """An input text and the output a step should give for it (reviews.md R-6)."""
 
@@ -194,6 +211,14 @@ class FewShotExampleContent(ContentModel):
     )
     notes: str = Field(max_length=10_000, description="For people; Markdown, may be empty.")
     tags: tuple[Tag, ...] = Field(max_length=MAXIMUM_TAGS)
+    expected_violations: tuple[ExpectedViolation, ...] | None = Field(
+        default=None,
+        exclude_if=is_unset,
+        max_length=1000,
+        description="Test data (X-05): the example is checked alone with the model, and the "
+        "shapes must report exactly these violations; empty: it must conform. Null: an "
+        "ordinary example, checked with the model and the other examples.",
+    )
 
     @field_validator("tags", mode="after")
     @classmethod

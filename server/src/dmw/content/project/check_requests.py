@@ -2,11 +2,12 @@
 Synchronous.
 
 **Model.** Every ontology module and DMW's terms vocabulary are model; every few-shot
-example's output graph is data (reviews.md R-6); every shapes graph of the model is one
-shapes check, the project's and its pinned libraries' (checks.md TA-2); every competency
-question of the model with a query is one query check; the consistency checks always run.
-The context graphs (the bound reference vocabularies, the change context) come from the
-caller.
+example's output graph is data (reviews.md R-6), except an example with expected violations,
+which is test data checked alone (X-05); every shapes graph of the model is one shapes
+check, the project's and its pinned libraries' (checks.md TA-2); every competency question
+of the model is one check, which without a query or an expected answer is not checked
+(H-01); the consistency checks always run. The context graphs (the bound reference
+vocabularies, the change context) come from the caller.
 
 **Process.** The second request of a change set that touches process items: the process
 graph and the change context are data, the DMW process ontology is model, every shapes
@@ -39,12 +40,18 @@ from dmw.kernel.checks import (
     InferenceMode,
     RdfGraphSource,
     ShapesCheck,
+    ShapeViolation,
+    TestDataCheck,
 )
 from dmw.kernel.dmw_terms import DMW_TERMS_TURTLE, DMW_TERMS_VOCABULARY_NAME
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from dmw.content.project.item_contents import CompetencyQuestionContent
     from dmw.content.versioning.ports import VersionStore
+    from dmw.kernel.ids import ItemId
     from dmw.kernel.refs import GitObjectId
 
 PROCESS_GRAPH_SOURCE: Final = "process graph"
@@ -58,11 +65,64 @@ holds both reports, and reviews key results by ID."""
 
 
 @dataclass(frozen=True, slots=True)
-class _VersionChecks:
+class CheckedItemFile:
+    """One item file of a version that its checks read: its kind, ID, `VersionRef` text and
+    stored bytes."""
+
+    kind: ProjectItemKind
+    item_id: ItemId
+    reference: str
+    content: bytes
+
+
+CHECKED_ITEM_KINDS: Final = frozenset(
+    {
+        ProjectItemKind.ONTOLOGY_MODULE,
+        ProjectItemKind.SHAPES,
+        ProjectItemKind.FEW_SHOT_EXAMPLE,
+        ProjectItemKind.COMPETENCY_QUESTION,
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class VersionChecks:
+    """What a version's checks read and ask, from its item files (`version_checks`)."""
+
     model: tuple[RdfGraphSource, ...]
     data: tuple[RdfGraphSource, ...]
+    test_data: tuple[TestDataCheck, ...]
     shapes_checks: dict[CheckedGraph, list[ShapesCheck]]
     question_checks: dict[CheckedGraph, list[CompetencyQuestionCheck]]
+
+    def graph_checks(self, graph: CheckedGraph) -> GraphChecks:
+        return GraphChecks(
+            shapes_checks=tuple(self.shapes_checks[graph]),
+            competency_question_checks=tuple(self.question_checks[graph]),
+        )
+
+    def model_request(
+        self,
+        *,
+        library_checks: GraphChecks | None = None,
+        context_graphs: tuple[ContextGraph, ...] = (),
+    ) -> CheckRequest:
+        """The model's request: the version's own checks, then its libraries' model checks."""
+        checks = self.graph_checks(CheckedGraph.MODEL)
+        if library_checks is not None:
+            checks = checks + library_checks
+        return CheckRequest(
+            model=(
+                *self.model,
+                RdfGraphSource(name=DMW_TERMS_VOCABULARY_NAME, turtle=DMW_TERMS_TURTLE),
+            ),
+            data=self.data,
+            shapes_checks=checks.shapes_checks,
+            competency_question_checks=checks.competency_question_checks,
+            run_consistency_checks=True,
+            context_graphs=context_graphs,
+            test_data_checks=self.test_data,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,27 +153,15 @@ def check_request_for(
     library_checks: GraphChecks | None = None,
     context_graphs: tuple[ContextGraph, ...] = (),
 ) -> CheckRequest:
-    """The model's request: the version's own checks, then its libraries' model checks."""
-    version = _version_checks(store, commit)
-    checks = _graph_checks(version, CheckedGraph.MODEL)
-    if library_checks is not None:
-        checks = checks + library_checks
-    return CheckRequest(
-        model=(
-            *version.model,
-            RdfGraphSource(name=DMW_TERMS_VOCABULARY_NAME, turtle=DMW_TERMS_TURTLE),
-        ),
-        data=version.data,
-        shapes_checks=checks.shapes_checks,
-        competency_question_checks=checks.competency_question_checks,
-        run_consistency_checks=True,
-        context_graphs=context_graphs,
+    """The model's request at `commit` (`VersionChecks.model_request`)."""
+    return version_checks_at(store, commit).model_request(
+        library_checks=library_checks, context_graphs=context_graphs
     )
 
 
 def checks_for(store: VersionStore, commit: GitObjectId, graph: CheckedGraph) -> GraphChecks:
     """The shapes and questions a version holds for `graph`."""
-    return _graph_checks(_version_checks(store, commit), graph)
+    return version_checks_at(store, commit).graph_checks(graph)
 
 
 def process_check_request(
@@ -159,28 +207,36 @@ def _inference(graph: CheckedGraph, declared: InferenceMode) -> InferenceMode:
     return InferenceMode.OWL_2_RL if graph is CheckedGraph.PROCESS else declared
 
 
-def _graph_checks(version: _VersionChecks, graph: CheckedGraph) -> GraphChecks:
-    return GraphChecks(
-        shapes_checks=tuple(version.shapes_checks[graph]),
-        competency_question_checks=tuple(version.question_checks[graph]),
+def version_checks_at(store: VersionStore, commit: GitObjectId) -> VersionChecks:
+    """The checks of the version at `commit`, reading only the item files they need."""
+    return version_checks(
+        CheckedItemFile(
+            kind=item_file.location.kind,
+            item_id=item_file.location.item_id,
+            reference=str(
+                VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
+            ),
+            content=required_blob(store, item_file.file.blob),
+        )
+        for item_file in list_item_files(store, commit)
+        if item_file.location.kind in CHECKED_ITEM_KINDS
     )
 
 
-def _version_checks(store: VersionStore, commit: GitObjectId) -> _VersionChecks:
+def version_checks(items: Iterable[CheckedItemFile]) -> VersionChecks:
+    """The checks of a version with these item files; files of other kinds are ignored."""
     model: list[RdfGraphSource] = []
     data: list[RdfGraphSource] = []
+    test_data: dict[str, TestDataCheck] = {}
+    """By item ID, so a question finds the test data it names."""
     shapes_checks: dict[CheckedGraph, list[ShapesCheck]] = {graph: [] for graph in CheckedGraph}
-    question_checks: dict[CheckedGraph, list[CompetencyQuestionCheck]] = {
-        graph: [] for graph in CheckedGraph
-    }
-    for item_file in list_item_files(store, commit):
-        reference = str(VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob))
-        match item_file.location.kind:
+    questions: list[tuple[str, CompetencyQuestionContent]] = []
+    for item in items:
+        reference, content = item.reference, item.content
+        match item.kind:
             case ProjectItemKind.ONTOLOGY_MODULE:
-                content = required_blob(store, item_file.file.blob)
                 model.append(RdfGraphSource(name=reference, turtle=content))
             case ProjectItemKind.SHAPES:
-                content = required_blob(store, item_file.file.blob)
                 header = read_rdf_item_header(content)
                 graph = header.graph or CheckedGraph.MODEL
                 shapes_checks[graph].append(
@@ -188,33 +244,60 @@ def _version_checks(store: VersionStore, commit: GitObjectId) -> _VersionChecks:
                         check_id=reference,
                         shapes=RdfGraphSource(name=reference, turtle=content),
                         inference=_inference(graph, header.inference or InferenceMode.NONE),
+                        title=header.name,
                     )
                 )
             case ProjectItemKind.FEW_SHOT_EXAMPLE:
-                content = required_blob(store, item_file.file.blob)
                 example = parse_few_shot_example(content).content
-                data.append(RdfGraphSource(name=reference, turtle=example.output_turtle.encode()))
-            case ProjectItemKind.COMPETENCY_QUESTION:
-                content = required_blob(store, item_file.file.blob)
-                question = parse_competency_question(content).content
-                if question.sparql is not None:
-                    question_checks[question.graph].append(
-                        CompetencyQuestionCheck(
-                            check_id=reference,
-                            query=question.sparql,
-                            expected=(
-                                question.expected_result.to_expected_answer()
-                                if question.expected_result is not None
-                                else None
-                            ),
-                            inference=_inference(question.graph, question.inference),
-                        )
+                source = RdfGraphSource(name=reference, turtle=example.output_turtle.encode())
+                if example.expected_violations is None:
+                    data.append(source)
+                else:
+                    test_data[str(item.item_id)] = TestDataCheck(
+                        check_id=reference,
+                        title=example.name,
+                        data=source,
+                        expected_violations=tuple(
+                            ShapeViolation(focus=violation.focus, rule=violation.rule)
+                            for violation in example.expected_violations
+                        ),
                     )
+            case ProjectItemKind.COMPETENCY_QUESTION:
+                questions.append((reference, parse_competency_question(content).content))
             case _:
                 pass
-    return _VersionChecks(
+    question_checks: dict[CheckedGraph, list[CompetencyQuestionCheck]] = {
+        graph: [] for graph in CheckedGraph
+    }
+    for reference, question in questions:
+        question_checks[question.graph].append(_question_check(reference, question, test_data))
+    return VersionChecks(
         model=tuple(model),
         data=tuple(data),
+        test_data=tuple(test_data.values()),
         shapes_checks=shapes_checks,
         question_checks=question_checks,
+    )
+
+
+def _question_check(
+    reference: str, question: CompetencyQuestionContent, test_data: dict[str, TestDataCheck]
+) -> CompetencyQuestionCheck:
+    """Every question is a check, with a query or not: the engine says it is not checked
+    (H-01). Named test data the version lacks, or an example without expected violations,
+    stays named by its item ID, so the engine reports the question cannot run on it."""
+    named = question.test_data
+    return CompetencyQuestionCheck(
+        check_id=reference,
+        title=question.question,
+        query=question.sparql,
+        expected=(
+            question.expected_result.to_expected_answer()
+            if question.expected_result is not None
+            else None
+        ),
+        inference=_inference(question.graph, question.inference),
+        test_data=(
+            None if named is None else test_data[named].check_id if named in test_data else named
+        ),
     )

@@ -358,6 +358,7 @@ def _result_value(result: CheckResult) -> JsonValue:
         "check_id": result.check_id,
         "kind": result.kind.value,
         "status": result.status.value,
+        "title": result.title,
         "summary": result.summary,
         "cannot_run_reason": (result.cannot_run_reason.value if result.cannot_run_reason else None),
         "finding_count": result.finding_count,

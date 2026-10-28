@@ -10,12 +10,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from dmw.kernel.checks import CannotRunReason, CheckResult, CheckStatus, FindingSeverity
+from dmw.kernel.checks import (
+    CannotRunReason,
+    CheckKind,
+    CheckResult,
+    CheckStatus,
+    FindingSeverity,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from dmw.kernel.checks import CheckFinding, CheckKind
+    from dmw.kernel.checks import CheckFinding
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +69,20 @@ def cannot_run_result(
         status=CheckStatus.CANNOT_RUN,
         summary=message,
         cannot_run_reason=reason,
+        findings=(),
+        finding_count=0,
+        solution_count=None,
+    )
+
+
+def not_checked_result(check_id: str, summary: str) -> CheckResult:
+    """A competency question with nothing to compare (H-01): never a pass."""
+    return CheckResult(
+        check_id=check_id,
+        kind=CheckKind.COMPETENCY_QUESTION,
+        status=CheckStatus.NOT_CHECKED,
+        summary=summary,
+        cannot_run_reason=None,
         findings=(),
         finding_count=0,
         solution_count=None,

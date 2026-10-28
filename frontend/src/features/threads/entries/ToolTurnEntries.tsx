@@ -261,6 +261,7 @@ const CHECK_COUNT_KEYS: Record<CheckStatus, string> = {
   fail: "threads.toolStep.checks.failed",
   cannot_run: "threads.toolStep.checks.cannotRun",
   pass: "threads.toolStep.checks.passed",
+  not_checked: "threads.toolStep.checks.notChecked",
 };
 
 function OpenReviewLink({ changeSetId }: { changeSetId: string }) {

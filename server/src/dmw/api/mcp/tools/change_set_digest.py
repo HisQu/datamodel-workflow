@@ -61,6 +61,8 @@ class NotPassedCheck(McpToolSchema):
     check_id: str
     kind: str
     status: str
+    title: str | None
+    """The question a competency question asks, or the shapes item's or test data's name."""
     summary: str
     finding_count: int
     first_finding: str | None
@@ -346,6 +348,11 @@ def _checks(review: ReviewView) -> CheckSummary | None:
                 check_id=result.check_id,
                 kind=result.kind.value,
                 status=result.status.value,
+                title=(
+                    excerpt(result.title, TEXT_EXCERPT_CHARACTERS)
+                    if result.title is not None
+                    else None
+                ),
                 summary=excerpt(result.summary, TEXT_EXCERPT_CHARACTERS),
                 finding_count=result.finding_count,
                 first_finding=(

@@ -3,13 +3,17 @@
     "method": "fit_to_budget",
     "parameters": {
       "maximum_input_tokens": 40000,
-      "reduce_in_order": ["questions"]
+      "reduce_in_order": ["questions", "evidence"]
     },
     "version": 1
   },
-  "description": "Turn the expert's request into competency questions with SPARQL and propose them as one change set.",
+  "description": "Turn the expert's request and the reviewed entries into competency questions with expected answers and the test data they ask over, proposed as one change set.",
   "format": "dmw-step/2",
   "inputs": {
+    "evidence": {
+      "accepts": ["annotations"],
+      "required": false
+    },
     "request": {
       "accepts": ["text"],
       "required": true
@@ -20,7 +24,7 @@
   "limits": {"maximum_tool_rounds": 24, "maximum_tool_runs": 0, "timeout_seconds": 1200},
   "name": "Draft competency questions",
   "output": {
-    "allowed_item_kinds": ["competency_question"],
+    "allowed_item_kinds": ["competency_question", "few_shot_example"],
     "kind": "change_set",
     "required": true
   },
@@ -33,6 +37,7 @@
       },
       "source": "selector"
     },
+    "evidence": {"input": "evidence", "source": "input"},
     "questions": {
       "selector": {
         "include_sparql": true,
@@ -44,7 +49,7 @@
     },
     "request": {"input": "request", "source": "input"}
   },
-  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@efb992b7b339e3a8fca902168d243a6865c87578",
+  "prompt": "01a15806-d722-75c5-a78e-28ab6e4cccd7@4d64c389194a603cefca95e03d1d0654f0922658",
   "requirements": [
     {"capability": "text", "equals": true},
     {"capability": "reasoning", "equals": true},
@@ -67,6 +72,8 @@
       "find_term_usage",
       "propose_change_set",
       "read_competency_questions",
+      "read_source_text",
+      "read_thread_entries",
       "read_ontology_slice",
       "read_term_cards",
       "run_checks",

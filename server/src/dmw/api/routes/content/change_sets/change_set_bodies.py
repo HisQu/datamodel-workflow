@@ -214,6 +214,11 @@ class CheckResultBody(_Body):
         description="For a consistency or unsatisfiable-classes check that ran: exactly the "
         "rules it ran, so a pass says no more than these rules can show.",
     )
+    title: str | None = Field(
+        default=None,
+        description="What the check is, in words: a competency question's text, a shapes "
+        "item's or test data's name; null for the engine's own checks.",
+    )
 
     @classmethod
     def of(cls, result: CheckResult) -> Self:
@@ -221,6 +226,7 @@ class CheckResultBody(_Body):
             check_id=result.check_id,
             kind=result.kind,
             status=result.status,
+            title=result.title,
             summary=result.summary,
             cannot_run_reason=result.cannot_run_reason,
             finding_count=result.finding_count,

@@ -1,5 +1,9 @@
 """Competency questions as SPARQL on the model and data (FR-MODEL-4).
 
+A question passes only when its query gives the expected answer (H-01). One without a query
+is `not_checked` and runs nothing; one without an expected answer runs, so a query that
+does not parse still shows, and is `not_checked` with its count.
+
 Queries run read-only (`query`, never `update`) on the run's in-memory Oxigraph store.
 Oxigraph would follow `SERVICE` to other servers over HTTP, so a query that names
 `SERVICE`, or hides keywords in `\\u` escapes, is refused before it runs: a check must
@@ -14,7 +18,12 @@ from typing import TYPE_CHECKING, Final
 
 import pyoxigraph
 
-from dmw.data.checks.outcomes import CheckCannotRun, finished_result, plural
+from dmw.data.checks.outcomes import (
+    CheckCannotRun,
+    finished_result,
+    not_checked_result,
+    plural,
+)
 from dmw.data.sparql_guard import federation_problem
 from dmw.kernel.checks import (
     AtLeastOneSolution,
@@ -36,11 +45,14 @@ if TYPE_CHECKING:
 type _Row = tuple[str | None, ...]
 
 _PROBE_SUBJECT: Final = "<urn:dmw:check-run:probe>"
+_NO_EXPECTED_ANSWER: Final = "no expected answer, so nothing is checked."
 
 
 def run_competency_question_check(
     check: CompetencyQuestionCheck, graphs: CheckGraphs, limits: CheckLimits
 ) -> CheckResult:
+    if check.query is None:
+        return not_checked_result(check.check_id, "No query yet, so nothing is checked.")
     _refuse_federated_query(check.query)
     default_graph = graphs.sparql_graphs(check.inference)
     try:
@@ -89,7 +101,9 @@ def _boolean_result(
 ) -> CheckResult:
     expected = check.expected
     if expected is None:
-        return _done(check, f"Ran: the answer is {str(value).lower()}.", [], limits, None)
+        return not_checked_result(
+            check.check_id, f"The answer is {str(value).lower()}; {_NO_EXPECTED_ANSWER}"
+        )
     if not isinstance(expected, BooleanAnswer):
         raise _mismatched(expected, "an ASK query")
     findings = (
@@ -142,7 +156,12 @@ def _solutions_result(
 def _counted_result(check: CompetencyQuestionCheck, count: int, limits: CheckLimits) -> CheckResult:
     expected = check.expected
     if expected is None:
-        return _done(check, f"Ran: {plural(count, 'result')}.", [], limits, count)
+        return replace(
+            not_checked_result(
+                check.check_id, f"Gave {plural(count, 'result')}; {_NO_EXPECTED_ANSWER}"
+            ),
+            solution_count=count,
+        )
     if not isinstance(expected, AtLeastOneSolution):
         raise _mismatched(expected, "a query with solutions")
     findings = [] if count else [_violation("Expected at least one result, got none.")]

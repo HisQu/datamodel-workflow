@@ -161,8 +161,11 @@
       "unnamedStep": "Ein Schritt",
       "waiting": "wartet wie zuvor auf seine Antwort"
     },
+    "questionsTitle": "Fragen aus {{title}}",
     "submit": "Forken",
-    "title": "Bei Eintrag #{{entry}} forken"
+    "title": "Bei Eintrag #{{entry}} forken",
+    "toQuestions": "Kompetenzfragen aus diesen Einträgen entwerfen",
+    "toQuestionsDetail": "Aus den hier geprüften Annotationen, auf der neuesten Inhaltsversion."
   },
   "handOff": {
     "copyLink": "Link kopieren",
@@ -657,6 +660,7 @@
     "checks": {
       "cannotRun": "{{count}} konnten nicht laufen",
       "failed": "{{count}} fehlgeschlagen",
+      "notChecked": "{{count}} nicht geprüft",
       "passed": "{{count}} bestanden"
     },
     "code": "Code",

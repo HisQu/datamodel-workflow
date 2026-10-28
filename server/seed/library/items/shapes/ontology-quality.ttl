@@ -1,0 +1,200 @@
+# dmw-shapes/1
+# item_id: 01a18142-9ee5-76dd-84e5-84bc812f196a
+# name: Ontology quality
+# inference: none
+
+# The standard ontology quality profile (TG #1): labels, definitions, languages, IRIs and
+# deprecation hygiene, after ROBOT's report queries, for every project's model. It reads
+# the model as written. A term is the model's own when an ontology in the model defines it
+# (rdfs:isDefinedBy), or when its IRI lies under an ontology's IRI or preferred namespace;
+# other vocabularies' terms are theirs to keep. A missing or repeated label breaks every
+# view of a term, so it is a violation; the rest are warnings: they ask a curator's look,
+# never block a merge.
+
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix qp: <https://w3id.org/hisqu/dmw/ontology-quality#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+qp:Prefixes a owl:Ontology ;
+    sh:declare [ sh:prefix "dcterms" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
+        [ sh:prefix "obo" ; sh:namespace "http://purl.obolibrary.org/obo/"^^xsd:anyURI ] ,
+        [ sh:prefix "owl" ; sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
+        [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
+        [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
+        [ sh:prefix "vann" ; sh:namespace "http://purl.org/vocab/vann/"^^xsd:anyURI ] .
+
+# Every SPARQL constraint below starts with the same test that $this is one of the model's
+# own terms; SHACL Core has no shared filter, so each repeats it.
+
+qp:TermLabels a sh:NodeShape ;
+    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty ;
+    sh:sparql [
+        sh:message "QP-1: a term of the model has an rdfs:label or skos:prefLabel." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER (isIRI($this))
+                FILTER EXISTS {
+                    { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
+                    UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
+                    UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
+                }
+                FILTER NOT EXISTS { $this rdfs:label|skos:prefLabel ?label }
+            }""" ] ,
+    [
+        sh:message "QP-2: a term of the model has at most one label per language." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                FILTER (isIRI($this))
+                FILTER EXISTS {
+                    { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
+                    UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
+                    UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
+                }
+                $this ?property ?value , ?other .
+                FILTER (?property IN (rdfs:label, skos:prefLabel))
+                FILTER (LANG(?value) = LANG(?other) && STR(?value) < STR(?other))
+            }""" ] .
+
+qp:TermHygiene a sh:NodeShape ;
+    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "QP-3: a current term of the model has a definition (obo:IAO_0000115 or skos:definition)." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER (isIRI($this))
+                FILTER EXISTS {
+                    { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
+                    UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
+                    UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
+                }
+                FILTER NOT EXISTS { $this owl:deprecated true }
+                FILTER NOT EXISTS { $this obo:IAO_0000115|skos:definition ?definition }
+            }""" ] ,
+    [
+        sh:message "QP-4: no two current terms of the model share a label in the same language." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                FILTER (isIRI($this))
+                FILTER EXISTS {
+                    { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
+                    UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
+                    UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
+                }
+                FILTER NOT EXISTS { $this owl:deprecated true }
+                $this rdfs:label ?label .
+                ?value rdfs:label ?same ; a ?kind .
+                FILTER (?value != $this && isIRI(?value) && STR(?label) = STR(?same) && LANG(?label) = LANG(?same))
+                FILTER (?kind IN (owl:Class, owl:ObjectProperty, owl:DatatypeProperty, owl:AnnotationProperty))
+                FILTER NOT EXISTS { ?value owl:deprecated true }
+                FILTER EXISTS {
+                    { ?value rdfs:isDefinedBy ?ontology2 . ?ontology2 a owl:Ontology }
+                    UNION { ?ontology2 a owl:Ontology . FILTER (isIRI(?ontology2) && STRSTARTS(STR(?value), STR(?ontology2))) }
+                    UNION { ?ontology2 vann:preferredNamespaceUri ?namespace2 . FILTER (STRSTARTS(STR(?value), STR(?namespace2))) }
+                }
+            }""" ] ,
+    [
+        sh:message "QP-5: a label or definition of the model's terms has no leading, trailing or doubled space, and a label no line break." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                FILTER (isIRI($this))
+                FILTER EXISTS {
+                    { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
+                    UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
+                    UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
+                }
+                $this ?property ?value .
+                FILTER (?property IN (rdfs:label, skos:prefLabel, obo:IAO_0000115, skos:definition))
+                FILTER (REGEX(STR(?value), "^\\\\s|\\\\s$|  ")
+                    || (?property IN (rdfs:label, skos:prefLabel) && REGEX(STR(?value), "[\\\\r\\\\n]")))
+            }""" ] ,
+    [
+        sh:message "QP-6: a label or definition of the model's terms says its language (a language tag)." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                FILTER (isIRI($this))
+                FILTER EXISTS {
+                    { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
+                    UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
+                    UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
+                }
+                $this ?property ?value .
+                FILTER (?property IN (rdfs:label, skos:prefLabel, obo:IAO_0000115, skos:definition))
+                FILTER (isLiteral(?value) && LANG(?value) = "")
+            }""" ] ,
+    [
+        sh:message "QP-7: a deprecated term of the model names what replaces it (dcterms:isReplacedBy or obo:IAO_0100001), or says in a skos:editorialNote that nothing does." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER (isIRI($this))
+                FILTER EXISTS {
+                    { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
+                    UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
+                    UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
+                }
+                $this owl:deprecated true .
+                FILTER NOT EXISTS { $this dcterms:isReplacedBy|obo:IAO_0100001|skos:editorialNote ?replacement }
+            }""" ] ,
+    [
+        sh:message "QP-8: a current term of the model builds on no deprecated term, and a replacement is not deprecated itself." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                FILTER (isIRI($this))
+                FILTER EXISTS {
+                    { $this rdfs:isDefinedBy ?ontology . ?ontology a owl:Ontology }
+                    UNION { ?ontology a owl:Ontology . FILTER (isIRI(?ontology) && STRSTARTS(STR($this), STR(?ontology))) }
+                    UNION { ?ontology vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace))) }
+                }
+                {
+                    FILTER NOT EXISTS { $this owl:deprecated true }
+                    $this ?axiom ?value .
+                    FILTER (?axiom IN (rdfs:subClassOf, rdfs:subPropertyOf, rdfs:domain, rdfs:range, owl:equivalentClass, owl:equivalentProperty, owl:inverseOf))
+                }
+                UNION { $this dcterms:isReplacedBy|obo:IAO_0100001 ?value . }
+                ?value owl:deprecated true .
+            }""" ] ,
+    [
+        sh:message "QP-9: a term an ontology of the model defines lies under that ontology's IRI or its preferred namespace." ;
+        sh:prefixes qp:Prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                FILTER (isIRI($this))
+                $this rdfs:isDefinedBy ?value . ?value a owl:Ontology .
+                FILTER (isIRI(?value) && !STRSTARTS(STR($this), STR(?value)))
+                FILTER NOT EXISTS {
+                    ?value vann:preferredNamespaceUri ?namespace . FILTER (STRSTARTS(STR($this), STR(?namespace)))
+                }
+            }""" ] .
+
+qp:Ontologies a sh:NodeShape ;
+    sh:targetClass owl:Ontology ;
+    sh:property [
+        sh:path [ sh:alternativePath ( dcterms:title rdfs:label ) ] ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "QP-10: an ontology of the model has a title (dcterms:title or rdfs:label)." ;
+    ] , [
+        sh:path dcterms:license ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "QP-11: an ontology of the model names its licence (dcterms:license)." ;
+    ] , [
+        sh:path [ sh:alternativePath ( owl:versionIRI owl:versionInfo ) ] ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "QP-12: an ontology of the model names its version (owl:versionIRI or owl:versionInfo)." ;
+    ] .

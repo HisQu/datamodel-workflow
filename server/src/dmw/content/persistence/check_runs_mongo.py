@@ -65,6 +65,8 @@ class _ResultDocument(StoredDocument):
     solution_count: int | None
     rule_set: _RuleSetDocument | None = None
     """Absent in runs stored before the engine named its rules."""
+    title: str | None = None
+    """Absent in runs stored before results carried a title (H-01)."""
 
 
 class _ReportDocument(StoredDocument):
@@ -173,6 +175,7 @@ def _report_document(report: CheckReport) -> _ReportDocument:
                     if result.rule_set is not None
                     else None
                 ),
+                title=result.title,
             )
             for result in report.results
         ),
@@ -225,6 +228,7 @@ def _report(stored: _ReportDocument) -> CheckReport:
                     if result.rule_set is not None
                     else None
                 ),
+                title=result.title,
             )
             for result in stored.results
         ),

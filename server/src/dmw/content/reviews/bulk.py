@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.conflicts.model import ConflictLevel
 from dmw.content.reviews.units import UnitKind
-from dmw.kernel.checks import CheckStatus
+from dmw.kernel.checks import OPEN_CHECK_STATUSES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -46,7 +46,7 @@ def bulk_mark_refusals(
     failing_items = {
         result.check_id.split("@", 1)[0]
         for result in check_results
-        if result.status is not CheckStatus.PASSED
+        if result.status in OPEN_CHECK_STATUSES
     }
     refusals: dict[str, BulkRefusal] = {}
     for unit in units:

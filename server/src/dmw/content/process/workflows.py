@@ -47,6 +47,9 @@ class WorkflowPurpose(StrEnum):
     (D5)."""
     REVIEW_MEMORIES = "review_memories"
     """"Review memories": a person confirms or discards a proposed memory (D5)."""
+    DRAFT_QUESTIONS = "draft_questions"
+    """"Draft competency questions": a Thread forked at reviewed annotations drafts questions
+    from those entries (D-05; built provisionally, awaiting acceptance)."""
 
 
 MAXIMUM_STEPS_OF_ANY_WORKFLOW: Final = 1000

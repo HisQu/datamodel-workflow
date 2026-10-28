@@ -220,7 +220,7 @@ class SelectorReader:
     async def _questions(
         self, version: CollectionVersionRef, selector: CompetencyQuestionsSelector
     ) -> RenderedSelector:
-        questions: list[CompetencyQuestionContent] = []
+        questions: list[tuple[str, CompetencyQuestionContent]] = []
         references: list[str] = []
         offset = 0
         while True:
@@ -235,7 +235,7 @@ class SelectorReader:
                     continue
                 if selector.tags and not set(selector.tags) & set(opened.content.tags):
                     continue
-                questions.append(opened.content)
+                questions.append((str(item.reference), opened.content))
                 references.append(str(item.reference))
             offset += len(page.items)
             if not page.items or offset >= page.total_item_count:

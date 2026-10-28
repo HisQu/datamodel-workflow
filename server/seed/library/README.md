@@ -36,6 +36,22 @@ question whose expected result does not hold, is an open finding the merging cur
 acknowledges (reviews.md R-3, Q-40). Warnings never block. PS-3 and PS-9 are definition
 checks in code: the runner needs them, so a commit is refused without them.
 
+## Competency questions along the build-out, and the quality profile
+
+- **Draft competency questions** (purpose `draft_questions`): describe, draft, check, then
+  the curators' review and merge. Forked at a modelling Thread's reviewed annotations
+  ("Draft competency questions from these entries" in the fork dialog), its draft step
+  binds them as evidence (`@fork_point`). Every question gets a query and an expected
+  answer on test data the step proposes with it; one the model cannot answer yet keeps
+  both and is tagged `model-gap` (D-05, H-01).
+- **Modelling mode** works on the selected entries, one or more. Plan and propose read the
+  open `model-gap` questions with their expected answers, give one coverage row per
+  question and remove the tag only when its check passes (H-12, D-05).
+- **Ontology quality** (`shapes/ontology-quality.ttl`, graph `model`): labels, definitions,
+  languages, IRIs and deprecation hygiene of a model's own terms, after ROBOT's report
+  queries, for every project that pins this library. A missing or second label in one
+  language is a violation; the rest are warnings (TG #1).
+
 ## Loading and changing it
 
 The server loads it at every start into the installation's project "DMW", as the

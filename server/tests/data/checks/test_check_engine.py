@@ -111,7 +111,11 @@ def _question(
     query: str, expected: ExpectedAnswer | None, check_id: str = "question"
 ) -> CompetencyQuestionCheck:
     return CompetencyQuestionCheck(
-        check_id=check_id, query=query, expected=expected, inference=InferenceMode.OWL_2_RL
+        check_id=check_id,
+        title=check_id,
+        query=query,
+        expected=expected,
+        inference=InferenceMode.OWL_2_RL,
     )
 
 
@@ -194,7 +198,7 @@ ex:Remote a sh:NodeShape ; sh:targetClass ex:Person ;
 @pytest.mark.parametrize(
     ("expected", "status"),
     [
-        pytest.param(None, CheckStatus.PASSED, id="no expectation: ran"),
+        pytest.param(None, CheckStatus.NOT_CHECKED, id="no expectation: runs, never passes"),
         pytest.param(AtLeastOneSolution(), CheckStatus.PASSED, id="at least one"),
         pytest.param(ExactSolutions(("person",), ((GEROLD,),)), CheckStatus.PASSED, id="exact"),
         pytest.param(ExactSolutions(("person",), ()), CheckStatus.FAILED, id="exact, differs"),
@@ -403,7 +407,11 @@ async def test_checks_not_started_within_the_time_budget_cannot_run() -> None:
     ticks = itertools.count(step=40)
     questions = tuple(
         CompetencyQuestionCheck(
-            check_id=check_id, query=PERSONS_QUERY, expected=None, inference=InferenceMode.NONE
+            check_id=check_id,
+            title=check_id,
+            query=PERSONS_QUERY,
+            expected=ExactSolutions(("person",), ()),
+            inference=InferenceMode.NONE,
         )
         for check_id in ("first", "second")
     )

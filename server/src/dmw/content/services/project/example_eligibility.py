@@ -2,10 +2,10 @@
 owner for every path that lists examples (the frozen source scope and the tagged
 `few_shot_examples@1` source). Q-OS-5, accepted by Johannes, 2026-10-27.
 
-An example does not count when its output uses a term the version marks `owl:deprecated`,
-or when the project's bindings set an `example_cut_off` and the example was last changed
-before the merge of that labelled module version (ADR-0033 labels; v1's
-`min_example_version`).
+An example does not count when it is test data that must fail (X-05: its output is wrong on
+purpose), when its output uses a term the version marks `owl:deprecated`, or when the
+project's bindings set an `example_cut_off` and the example was last changed before the
+merge of that labelled module version (ADR-0033 labels; v1's `min_example_version`).
 """
 
 from __future__ import annotations
@@ -44,6 +44,8 @@ class ExampleEligibility:
     async def eligible(
         self, content_version: CollectionVersionRef, example: FewShotExampleVersion
     ) -> bool:
+        if example.content.expected_violations:
+            return False
         if await self._ontology.retired_terms_in(content_version, example.content.output_turtle):
             return False
         found = await in_worker_thread(lambda: bindings_at(self._context, content_version))

@@ -1,10 +1,21 @@
 {
-  "example_answer": "On the RG 3 58 example: petition https://hisqu.de/data/10300058-petition; petitioner https://hisqu.de/data/10300058-capit-eccl-monast (the chapter); beneficiary https://hisqu.de/data/10300058-henricus-van-buren. The chapter petitions on Henricus's behalf.",
-  "expected_result": null,
+  "example_answer": "On the fictional test data: in regest 1 the chapter of Sonstwo petitions on behalf of Ortwin Fabelmann, who receives the vicarage. In regest 2 Ortwin petitions for himself, so it is not an answer.",
+  "expected_result": {
+    "kind": "solutions",
+    "rows": [
+      [
+        "<https://hisqu.de/data/fictional-vita-1-provision>",
+        "<https://hisqu.de/data/fictional-chapter-of-sonstwo>",
+        "<https://hisqu.de/data/fictional-ortwin-fabelmann>"
+      ]
+    ],
+    "variables": ["provision", "petitioner", "beneficiary"]
+  },
   "format": "dmw-competency-question/1",
   "inference": "owl_2_rl",
   "item_id": "01a158f0-2f76-7784-a947-d46c3eccb8e2",
   "question": "Which petitions were made on behalf of someone other than the petitioner, and by whom?",
-  "sparql": null,
-  "tags": ["modelling", "petition", "query-pending"]
+  "sparql": "PREFIX fco: <https://hisqu.de/fco#>\nPREFIX rgo: <https://hisqu.de/rgo#>\nSELECT ?provision ?petitioner ?beneficiary WHERE {\n  ?claim fco:assertsEvent ?provision .\n  ?provision a rgo:ProvisionEvent ;\n    fco:hasParticipation ?asked , ?granted .\n  ?asked fco:inRole rgo:petitioner ;\n    fco:participatingActor ?petitioner .\n  ?granted fco:inRole ?benefice ;\n    fco:participatingActor ?beneficiary .\n  ?benefice a rgo:Benefice .\n  FILTER (?petitioner != ?beneficiary)\n}\n",
+  "tags": ["modelling", "petition"],
+  "test_data": "01a18142-9ee4-727e-92ed-e60700401fa0"
 }

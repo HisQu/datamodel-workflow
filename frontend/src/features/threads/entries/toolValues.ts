@@ -152,9 +152,9 @@ export function formatDuration(milliseconds: number, language: string | undefine
   return seconds === 0 ? unit(minutes, "minute") : `${unit(minutes, "minute")} ${unit(seconds, "second")}`;
 }
 
-/** How many checks failed, could not run and passed, in that order; kinds with none are left out. */
+/** How many checks failed, could not run, passed and were not checked, in that order; kinds with none are left out. */
 export function checkCounts(results: readonly CheckResult[]): { readonly status: CheckStatus; readonly count: number }[] {
-  const order: readonly CheckStatus[] = ["fail", "cannot_run", "pass"];
+  const order: readonly CheckStatus[] = ["fail", "cannot_run", "pass", "not_checked"];
   return order
     .map((status) => ({ status, count: results.filter((result) => result.status === status).length }))
     .filter(({ count }) => count > 0);

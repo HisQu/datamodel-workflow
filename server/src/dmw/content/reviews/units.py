@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.candidates.statements import statements
 from dmw.content.conflicts.model import ConflictLevel
 from dmw.content.rdf.terms import n_triples_line
-from dmw.kernel.checks import CheckStatus
+from dmw.kernel.checks import OPEN_CHECK_STATUSES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -134,7 +134,7 @@ def review_units(inputs: UnitInputs) -> tuple[ReviewUnit, ...]:
             change=None,
         )
         for result in inputs.check_results
-        if result.status is not CheckStatus.PASSED
+        if result.status in OPEN_CHECK_STATUSES
     )
     return tuple(units)
 
