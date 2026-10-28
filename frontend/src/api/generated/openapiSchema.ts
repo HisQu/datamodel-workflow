@@ -3016,6 +3016,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/knowledge-data/document-versions/{document}/accepted-statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What is accepted on one exact document version: each accepted instance-data result with the statements said on it (F94) */
+        get: operations["list_accepted_statements_api_projects__project_id__knowledge_data_document_versions__document__accepted_statements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/knowledge-data/documents/{document_id}/extractions": {
         parameters: {
             query?: never;
@@ -4429,6 +4446,35 @@ export interface components {
         AcceptedInvitationBody: {
             membership: components["schemas"]["InvitedMembershipResponseBody"] | null;
             user: components["schemas"]["UserBody"];
+        };
+        /**
+         * AcceptedResultBody
+         * @description One accepted instance-data result on a document version, as its page shows it.
+         */
+        AcceptedResultBody: {
+            /**
+             * Model
+             * @description The model version the data was written against.
+             */
+            model: string;
+            /**
+             * Source
+             * @description The result key, which opens the result's own page.
+             */
+            source: string;
+            /**
+             * Statements
+             * @description Those said on the version, by their numbers in the result.
+             */
+            statements: components["schemas"]["InstanceStatementBody"][];
+        };
+        /** AcceptedResultListBody */
+        AcceptedResultListBody: {
+            /**
+             * Items
+             * @description By result key.
+             */
+            items: components["schemas"]["AcceptedResultBody"][];
         };
         /**
          * AccessSetting
@@ -31856,6 +31902,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_accepted_statements_api_projects__project_id__knowledge_data_document_versions__document__accepted_statements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                document: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedResultListBody"];
+                };
+            };
+            /** @description `invalid_identifier` or `invalid_version_reference`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: extraction, dataset, dataset_version, export or export_target. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

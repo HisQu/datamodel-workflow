@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
+import { readableTriple } from "../../../shared/formatting/triples";
+import { describeStatement, groupIndividuals, mostSpecificClasses } from "./aboxViewModel";
+
+// A fictional entry and model; no real person or source.
+const EX = "http://fictional.example.invalid/model#";
+const ENTITY = "http://dmw.example.invalid/id/extractions/t1/4/entities/";
+const TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+const LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
+const line = (subject: string, predicate: string, object: string) => `<${subject}> <${predicate}> ${object} .`;
+const statement = (number: number, triples: string[], quote: string): InstanceStatement => ({
+  number, iri: "", note: "", triples, evidence: [{ segment: "d1@aaa#head", segmentIri: "", start: number * 10, end: number * 10 + quote.length, quote }],
+});
+const statements = [
+  statement(1, [line(`${ENTITY}ortwin`, TYPE, `<${EX}Person>`), line(`${ENTITY}ortwin`, LABEL, '"Ortwin Fabelmann"@de')], "Ortwin Fabelmann"),
+  statement(2, [
+    line(`${ENTITY}petition`, TYPE, `<${EX}Event>`),
+    line(`${ENTITY}petition`, TYPE, `<${EX}Petition>`),
+    line(`${ENTITY}petition`, `${EX}petitioner`, `<${ENTITY}ortwin>`),
+    line(`${ENTITY}petition`, `${EX}beneficeIn`, `<${ENTITY}sonstwo>`),
+    line(`${ENTITY}petition`, `${EX}status`, `<${EX}Granted>`),
+    line(`${ENTITY}petition`, `${EX}outcome`, '"granted"'),
+  ], "Asks for a benefice"),
+  statement(3, [line(`${ENTITY}sonstwo`, TYPE, `<${EX}Place>`)], "Sonstwo"),
+];
+
+describe("instance data named by labels, not IDs (F94)", () => {
+  it("names each individual by its label, and keeps the words that say it", () => {
+    // Spec: F94, his answer: "semantic useful information instead of those arbitrary IDs -> like labels".
+    const names = Object.fromEntries(groupIndividuals(statements, "en").map((individual) => [individual.iri, [individual.name, individual.words]]));
+    expect(names).toEqual({
+      [`<${ENTITY}ortwin>`]: ["Ortwin Fabelmann", "Ortwin Fabelmann"],
+      [`<${ENTITY}petition>`]: [null, "Asks for a benefice"],
+      [`<${ENTITY}sonstwo>`]: [null, "Sonstwo"],
+    });
+  });
+
+  it("describes a statement by its properties: described individuals, model terms and text", () => {
+    // Spec: Daniel's viewer: every field from the triples, the properties under the model's labels.
+    const individuals = groupIndividuals(statements, "en");
+    const [petition] = describeStatement(statements[1] ?? statement(0, [], ""), individuals);
+    expect(petition?.individual.classes).toEqual([`${EX}Event`, `${EX}Petition`]);
+    expect(petition?.rows.map((row) => [row.property, row.values.map((value) => value.kind === "individual" ? value.individual.name ?? value.individual.words : value.kind === "term" ? value.iri : value.text)])).toEqual([
+      [`${EX}petitioner`, ["Ortwin Fabelmann"]],
+      [`${EX}beneficeIn`, ["Sonstwo"]],
+      [`${EX}status`, [`${EX}Granted`]],
+      [`${EX}outcome`, ["granted"]],
+    ]);
+    expect(mostSpecificClasses(petition?.individual.classes ?? [], (iri) => (iri === `${EX}Petition` ? [`${EX}Event`] : []))).toEqual([`${EX}Petition`]);
+  });
+
+  it("reads rdf:type by its IRI, not by a local name 'type'", () => {
+    // Spec: F102 W-07: decide rdf:type by the exact IRI.
+    expect(readableTriple(line(`${ENTITY}a`, TYPE, `<${EX}Person>`))).toBe("a a Person");
+    expect(readableTriple(line(`${ENTITY}a`, `${EX}type`, '"fictional"'))).toBe('a type "fictional"');
+  });
+});

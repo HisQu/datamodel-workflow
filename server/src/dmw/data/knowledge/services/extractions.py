@@ -348,33 +348,14 @@ class Extractions:
         (K-9); with `document`, only the heads recorded on that exact document version and
         what they say there, `@2`'s value. All of them: the listing limit of the pages is no
         limit of what a tool reads, and module C hands them on by reference."""
-        records = self._context.records.extractions
         if document is None:
             heads = accepted_heads(
-                await records.list_of_project(
+                await self._context.records.extractions.list_of_project(
                     project_id, state=CurationState.ACCEPTED, limit=None, instance_data_only=True
                 )
             )
         else:
-            # The head of each whole lineage a record of the document belongs to, then those
-            # heads that name this version: a correction that left the document out is the
-            # head, so an older accepted revision that named it is not read (BA15C-01).
-            lineages = {
-                lineage
-                for record in await records.list_of_document(
-                    project_id, document.item_id, limit=None
-                )
-                if (lineage := lineage_of(record.facts)) is not None
-                and record.facts.instance_data is not None
-            }
-            heads = []
-            for lineage in sorted(lineages):
-                head = await self._accepted_head_of(lineage)
-                if head is not None and str(document) in (
-                    head.facts.documents or (head.facts.document,)
-                ):
-                    heads.append(head)
-            heads.sort(key=lambda head: str(head.facts.key))
+            heads = await self.accepted_on_document(project_id, document)
         statements = tuple(
             AcceptedStatement(
                 reference=str(StatementRef(head.facts.key, number)),
@@ -387,6 +368,31 @@ class Extractions:
         return AcceptedInstanceData(
             results=tuple(str(head.facts.key) for head in heads), statements=statements
         )
+
+    async def accepted_on_document(
+        self, project_id: ProjectId, document: VersionRef
+    ) -> list[ExtractionRecord]:
+        """The accepted instance data on one exact document version: the head of each whole
+        lineage a record of the document belongs to, of those heads the ones that name this
+        version, by result key. A correction that left the document out is the head, so an
+        older accepted revision that named it is not read (BA15C-01). What a tool reads
+        (`accepted_instance_data@2`) and what the document's page shows (F94)."""
+        lineages = {
+            lineage
+            for record in await self._context.records.extractions.list_of_document(
+                project_id, document.item_id, limit=None
+            )
+            if (lineage := lineage_of(record.facts)) is not None
+            and record.facts.instance_data is not None
+        }
+        heads = []
+        for lineage in sorted(lineages):
+            head = await self._accepted_head_of(lineage)
+            if head is not None and str(document) in (
+                head.facts.documents or (head.facts.document,)
+            ):
+                heads.append(head)
+        return sorted(heads, key=lambda head: str(head.facts.key))
 
     async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:
         """One statement of accepted instance data, as `accepted_instance_data` gave it, read

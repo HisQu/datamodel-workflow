@@ -1,3 +1,4 @@
+import { parseNTriple, type RdfTerm } from "../../../shared/rdf/nTriples";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 /**
  * Triples in plain language for the review (FR-VERSION-7, NFR-1): an N-Triples line becomes
@@ -43,54 +44,27 @@ const PREDICATE_KEYS: Readonly<Record<string, string>> = {
   [`${OWL}allValuesFrom`]: "allValuesFrom",
 };
 
-const TERM = /^<([^>]*)>|^(_:\S+)|^"((?:[^"\\]|\\.)*)"(?:@([A-Za-z0-9-]+)|\^\^<[^>]*>)?/;
-
 /** The line's three terms, or `null` if it is not an N-Triples line. */
 export function plainTriple(line: string, labels: Readonly<Record<string, string>>): PlainTriple | null {
-  let rest = line.trim();
-  const terms: PlainTerm[] = [];
-  for (let index = 0; index < 3; index += 1) {
-    const match = TERM.exec(rest);
-    if (match === null) {
-      return null;
-    }
-    terms.push(termOf(match, labels));
-    rest = rest.slice(match[0].length).trimStart();
-  }
-  const [subject, predicate, object] = terms;
-  if (subject === undefined || predicate?.kind !== "term" || object === undefined) {
+  const triple = parseNTriple(line);
+  if (triple === null) {
     return null;
   }
   return {
-    subject,
-    predicateKey: PREDICATE_KEYS[predicate.iri] ?? null,
-    predicateName: predicate.name,
-    object,
+    subject: termOf(triple.subject, labels),
+    predicateKey: PREDICATE_KEYS[triple.predicate] ?? null,
+    predicateName: iriLocalName(triple.predicate),
+    object: termOf(triple.object, labels),
   };
 }
 
-function termOf(match: RegExpExecArray, labels: Readonly<Record<string, string>>): PlainTerm {
-  const [, iri, blankNode, text, language] = match;
-  if (iri !== undefined) {
-    return { kind: "term", iri, name: iriLocalName(iri), label: labels[iri] ?? null };
+function termOf(term: RdfTerm, labels: Readonly<Record<string, string>>): PlainTerm {
+  switch (term.kind) {
+    case "iri":
+      return { kind: "term", iri: term.iri, name: iriLocalName(term.iri), label: labels[term.iri] ?? null };
+    case "blank":
+      return { kind: "axiom", label: term.label };
+    case "literal":
+      return { kind: "text", text: term.text, language: term.language };
   }
-  if (blankNode !== undefined) {
-    return { kind: "axiom", label: blankNode };
-  }
-  return { kind: "text", text: unescaped(text ?? ""), language: language ?? null };
-}
-
-function unescaped(text: string): string {
-  return text.replace(/\\(["\\nrt])/g, (_whole, character: string) => {
-    switch (character) {
-      case "n":
-        return "\n";
-      case "r":
-        return "\r";
-      case "t":
-        return "\t";
-      default:
-        return character;
-    }
-  });
 }

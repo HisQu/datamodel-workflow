@@ -13,6 +13,7 @@ import { evidenceRanges, groupIndividuals } from "./aboxViewModel";
 
 vi.mock("../../../api/content/sourcesApi", () => ({ readSourceDocument: vi.fn() }));
 vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }) }));
+vi.mock("../../../projects/projectContext", () => ({ useProjects: () => ({ selectedProjectId: null }) }));
 const reference = "fictional@version";
 const span = (start: number, end: number) => ({ segment: `${reference}#paragraph.1/words`, segmentIri: "https://example.invalid/segment", start, end, quote: "Ada" });
 const statements: InstanceStatement[] = [
@@ -86,6 +87,6 @@ describe("one instance-data result", () => {
     expect(container.textContent).toBe(source.fullText);
     expect(container.querySelector("span")?.textContent).toBe("Intro \u{1F600}");
     expect(container.querySelector('mark[data-selected="true"]')?.textContent).toBe("Ada");
-    expect(groupIndividuals(statements)).toHaveLength(2);
+    expect(groupIndividuals(statements, "en")).toHaveLength(2);
   });
 });

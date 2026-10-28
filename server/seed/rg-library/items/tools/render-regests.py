@@ -67,7 +67,8 @@ its mention, a legal clause a reading. Nothing else is added: no claim the data 
 
 The page comes in DMW's design (F84 H-11): no brand, no language switch, no entity toggle and
 no vita choice of its own; the app tells it DMW's language and colours; the detail level is its
-one control. A term's click asks the app to open the term on the Data model, a statement's
+one control, without the Technical level, which prints IRIs (F94). Documents shows a regest
+in DMW's own components (F94); this page is the hosted HTML form of the same entry. A term's click asks the app to open the term on the Data model, a statement's
 click to open the statement's result, both beside. Johannes, 27 Oct: "The regest tab may use
 daniels script however we like"; F11 option A."""
 
@@ -76,7 +77,7 @@ import html
 import types
 from pathlib import Path
 
-from rdflib import Graph, Literal, Namespace, URIRef
+from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, RDF, RDFS
 from dmw_tool_sdk import file_reference, output_folder, path_inside, read_request, write_result
 
@@ -92,10 +93,12 @@ POST_STATEMENT = (
 EMBEDDED_STYLE = """<style>
   .bar { position: static; background: transparent; border: 0; padding: 4px 24px; }
   .bar .brand, .bar label, .bar select, .bar .seg[data-key="lang"] { display: none; }
+  .seg[data-key="level"] button[data-v="3"], .lvl3 { display: none !important; }
   body { background: var(--bg); color: var(--ink); }
   [data-dmw-term], [data-dmw-statement] { cursor: pointer; }
 </style>"""
-"""What leaves the viewer's toolbar but its detail level (H-11)."""
+"""What leaves the viewer's toolbar but its detail level (H-11), without the Technical level,
+which prints IRIs where the page shows labels (F94)."""
 DISPLAY_LISTENER = """<script>
 (function () {
   var bars = document.getElementById('entity-bars');
@@ -182,7 +185,9 @@ class Fragment:
 def fragments(viewer, graph, entry, head, regests):
     """The entry as Daniel's vita: its head and regests, each a fragment with its text,
     found in the entry's text in order."""
-    vita = URIRef(f"urn:dmw:entry:{entry['unit']}")
+    # Blank nodes: the page names the entry and its parts by their labels, never by an ID
+    # the tool would make up for them (F94).
+    vita = BNode()
     graph.add((vita, RDF.type, viewer.RGO.PetitionerVita))
     found, cursor = [], 0
     for kind, units in ((viewer.RGO.PetitionerVitaHead, head), (viewer.RGO.Regesta, regests)):
@@ -191,7 +196,7 @@ def fragments(viewer, graph, entry, head, regests):
             if start < 0:
                 raise SystemExit(f"{unit['unit']} is not in the entry's text.")
             cursor = start + len(unit["text"])
-            node = URIRef(f"urn:dmw:segment:{unit['unit']}")
+            node = BNode()
             graph.add((node, RDF.type, kind))
             graph.add((node, RDF.type, viewer.FCO.Fragment))
             graph.add((node, viewer.C4O.hasContent, Literal(unit["text"])))

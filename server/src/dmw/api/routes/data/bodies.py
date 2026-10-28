@@ -247,13 +247,26 @@ class ExtractionBody(DataBody):
 
 
 def _instance_statements(
-    record: ExtractionRecord, iris: KnowledgeIris
+    record: ExtractionRecord, iris: KnowledgeIris, document: VersionRef | None = None
 ) -> list[InstanceStatementBody]:
+    """Its statements by their numbers in the result; with `document`, those said on that
+    version, with only their spans there (as `accepted_instance_data@2` reads them)."""
     instance = record.facts.instance_data
     if instance is None:
         return []
     source = record.facts.key
     named = named_triples(record.facts, iris)
+    statements = [
+        (number, statement, spans)
+        for number, statement in enumerate(instance.statements, start=1)
+        if (
+            spans := [
+                span
+                for span in statement.evidence
+                if document is None or SegmentRef.parse(span.segment).document == document
+            ]
+        )
+    ]
     return [
         InstanceStatementBody(
             number=number,
@@ -271,11 +284,39 @@ def _instance_statements(
                     end=evidence.end,
                     quote=evidence.quote,
                 )
-                for evidence in statement.evidence
+                for evidence in spans
             ],
         )
-        for number, statement in enumerate(instance.statements, start=1)
+        for number, statement, spans in statements
     ]
+
+
+class AcceptedResultBody(DataBody):
+    """One accepted instance-data result on a document version, as its page shows it."""
+
+    source: str = Field(description="The result key, which opens the result's own page.")
+    model: str = Field(description="The model version the data was written against.")
+    statements: list[InstanceStatementBody] = Field(
+        description="Those said on the version, by their numbers in the result."
+    )
+
+    @classmethod
+    def of_document(
+        cls, record: ExtractionRecord, iris: KnowledgeIris, document: VersionRef
+    ) -> Self:
+        instance = record.facts.instance_data
+        if instance is None:
+            message = "only instance data is accepted onto a document's page"
+            raise ValueError(message)
+        return cls(
+            source=str(record.facts.key),
+            model=instance.model,
+            statements=_instance_statements(record, iris, document),
+        )
+
+
+class AcceptedResultListBody(DataBody):
+    items: list[AcceptedResultBody] = Field(description="By result key.")
 
 
 class SparqlRequestBody(DataBody):
