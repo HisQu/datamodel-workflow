@@ -1343,3 +1343,10 @@ the v1 address:
 > And review the package together, see what design patterns are used and if its properly grounded in the DMW ontology and overall codebase
 >
 > and yes keychain postpone i will pick it up myself when it is time, no need to bring it up now until like all is done and dusted. Canc you when its all done so far, all the things we discussed implemented (hope you working on it with opus implementation and design agents that take the overall design patterns, ownership level and abstraction serious, and make sure we have the DMW Ontology being up to date with what the DMW has, like when its all done, then please make sure you backup/save the status of the currently deployed DMW app so it could just be started up again, and replace it with a v2, so i can use the same webaddress for the prototype reviewal and i ll be able to test the connector stuff and all with the next revision. I ll be in the office in like 1-2 hours then i can test it and discuss with DMW Grilling
+
+On where DMW's own methodology is written (Q-D1, design review D, DR-D-01), after option A: a "DMW core" development
+project holds the library's Workflows, steps and prompts as drafts; a library release Workflow checks them and opens a
+draft pull request on the DMW repository, as the ontology release does, reusing one publish step generalised; software
+releases stay the only way changes reach installations; this amends ADR-0037 D7 for the authoring installation only:
+
+> Agree let's do it
