@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Final, final
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 
 from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, UserId
 from dmw.kernel.persistence.documents import (
@@ -76,6 +76,10 @@ class StoredThread(StoredDocument):
     latest_turn_finished_at: datetime | None = None
     latest_person_written_at: datetime | None = None
     """A person's message or answer: T3 Code's "user-authored message" (F44's list order)."""
+    start_intent: dict[str, JsonValue] | None = None
+    """A start's entry 1 (`thread_started`) as the start meant it, written with the record so
+    a start cut off before its first entry is completed as it was meant (BA15D-01); `None`
+    for a fork, or a record from before starts kept it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,6 +228,11 @@ class ThreadRepository:
             limit=None,
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
+
+    async def start_intent(self, thread_id: ThreadId) -> dict[str, JsonValue] | None:
+        """The start the record was written for (`StoredThread.start_intent`)."""
+        found = await self._collection.find_one({"_id": thread_id.value})
+        return StoredThread.from_document(found).start_intent if found is not None else None
 
     async def find_by_creation_key(self, created_by: UserId, key: str) -> ThreadRecord | None:
         found = await self._collection.find_one(

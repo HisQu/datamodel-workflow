@@ -274,9 +274,11 @@ class BatchItems:
 
     async def _start_thread(self, batch: BatchRecord, item: BatchItemRecord) -> ThreadId:
         key = item.attempt_key.thread_creation_key
-        existing = await self._context.storage.threads.find_by_creation_key(batch.created_by, key)
-        if existing is not None:
-            return existing.thread_id
+        # The start owner answers for a Thread made before: complete, or completed as its
+        # start was meant if it was cut off before its first entry (BA15D-01).
+        resumed = await self._starts.resume(batch.created_by, key)
+        if resumed is not None:
+            return resumed.thread.thread_id
         bindings = await PlanExecution(self._context, self._storage).bindings(batch, item)
         if bindings is None:
             raise DmwError(ErrorCode.INVALID_VALUE, "The plan unit cannot start.")
