@@ -1178,3 +1178,13 @@ On "The web pin for standards, as described? I recommend yes." and "Your ORCID: 
 On "The vocabulary as a web page, the way it would be published: docs/index.html. The Turtle file is dmw-process.ttl. Once the orchestrator builds F73, you'll see it in the app, in the DMW project's Data model page.":
 
 > Not as 'a' webpage, it should be the output of the DMW process itself no?
+
+## "(veraltet)" in the labels; an Astra critique (V15)
+
+On the 3.0.0 draft's label `"yes or no (deprecated)"@en , "Ja oder nein (veraltet)"@de` on `dmwp:Boolean`:
+
+> Ja oder nein (veraltet)yes or no (deprecated)
+>
+> What is that lol
+>
+> why we have veraltet or deprecated in the label ,can't we emove them entirely i am anot sure, like whats that about, can you get anotehr review agent on the job of critiquing this in the context of the actual software, in this case it might be good to have an astra reviewer actually

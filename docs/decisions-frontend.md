@@ -2222,4 +2222,9 @@ and the R7/R8/R9 syntheses beside it.
   recorded like every run (V6). The expert's `docs/index.html` is only a preview.
   **Open:** who may start that release run in the read-only DMW project (ADR-0037 D5 allows only the
   installation to write it).
+- **V15, deprecated terms questioned; Astra critique (28 Oct).** He asks why the draft keeps 23
+  deprecated terms with "(deprecated)"/"(veraltet)" in their labels, whether they can go entirely, and
+  for an Astra reviewer to critique the draft in the context of the actual software. Running:
+  `.local/vocab-review/astra-critique.md`. The orchestrator's integration of 3.0.0 should wait for its
+  verdict on the deprecated terms. [His words](sources/johannes-intent-2026-10-27-frontend.md#veraltet-in-the-labels-an-astra-critique-v15)
 
