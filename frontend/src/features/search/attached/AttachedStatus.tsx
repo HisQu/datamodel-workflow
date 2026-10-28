@@ -23,10 +23,13 @@ export default function AttachedStatus({ forms }: { forms: readonly AttachedForm
     <Chip
       size="compact"
       tone={accepted ? "success" : "neutral"}
-      className="shrink-0"
+      // The document's key stays whole beside it; the chip gives way and keeps its full text on hover.
+      className="min-w-0 max-w-[65%] shrink-0"
       title={forms.map((form) => `${name(form.kind)}: ${name(form.state)}`).join("\n")}
     >
-      {accepted ? name(mostDeveloped.kind) : t("search.attached.inState", { kind: name(mostDeveloped.kind), state: name(mostDeveloped.state) })}
+      <span className="truncate">
+        {accepted ? name(mostDeveloped.kind) : t("search.attached.inState", { kind: name(mostDeveloped.kind), state: name(mostDeveloped.state) })}
+      </span>
     </Chip>
   );
 }

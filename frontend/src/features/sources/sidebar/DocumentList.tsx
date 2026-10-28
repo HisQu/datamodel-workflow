@@ -50,7 +50,7 @@ export default function DocumentList({
               aria-current={document.ref.documentId === selectedDocumentId ? "page" : undefined}
               title={document.ref.documentId}
             >
-              <span className="truncate">{document.key}</span>
+              <span className="min-w-0 truncate">{document.key}</span>
               <AttachedStatus forms={document.attached} />
             </Link>
           </li>
