@@ -12,6 +12,10 @@
 # it has none. rdfs:comment carries references only. External terms the file uses are
 # declared with a label and rdfs:isDefinedBy (light MIREOT), never redefined.
 #
+# One label rule (V23, F95): rdfs:label is the standard's own term where one exists, else a
+# plain DMW name for what the term is. Where a view shows another word, skos:prefLabel carries
+# it, in English and German, and the web app shows that (term_words.py).
+#
 # Profile: every axiom is in the overlap of OWL 2 RL and OWL 2 DL. No functional properties
 # (SHACL states "exactly one"), no owl:Class ranges, no unions, no blank nodes.
 # Restrictions on instance data live in dmw-process-shapes.ttl, not here.
@@ -1434,8 +1438,8 @@ dmwp:noReplacement a owl:DatatypeProperty ;
     rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 # ---------------------------------------------------------------- display words (F95, W-09)
-# Where the word a view shows differs from the class name, the term carries a skos:prefLabel;
-# rdfs:label stays the class's exact name. A Workflow card names a step's kind, not its definition.
+# The words views show where they differ from rdfs:label (the label rule in the header). A
+# Workflow card names a step's kind, not its definition.
 
 dmwp:AgentStepDefinition skos:prefLabel "agent step"@en , "Agentenschritt"@de .
 
@@ -1444,6 +1448,8 @@ dmwp:HumanStepDefinition skos:prefLabel "person step"@en , "Personenschritt"@de 
 dmwp:ToolStepDefinition skos:prefLabel "tool step"@en , "Werkzeugschritt"@de .
 
 dmwp:Module skos:prefLabel "project or library"@en , "Projekt oder Bibliothek"@de .
+
+dmwp:modelUse skos:prefLabel "embedding model use"@en , "Embedding-Modell-Nutzung"@de .
 
 # ---------------------------------------------------------------- talk with the agent (F105)
 
