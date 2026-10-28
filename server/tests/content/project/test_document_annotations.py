@@ -8,10 +8,12 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from dmw.content.public.corpus import AttachedKind, AttachedState, LabelRef
 from dmw.content.public.process import ArtifactContent
 from dmw.content.public.project import CreateItem
 from dmw.content.public.services import AnnotationSetState
 from dmw.kernel.ids import ItemId, ProjectId, UserId
+from dmw.kernel.refs import VersionRef
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
@@ -89,6 +91,38 @@ async def test_a_document_lists_its_merged_then_its_proposed_annotation_sets(
         ("Annotations of Bo", AnnotationSetState.PROPOSED, proposed.record.change_set_id),
     ]
     assert found[1].content == _annotation_set(f"{DOCUMENT_ID}@{'9' * 40}", "Bo").content
+
+
+@pytest.mark.asyncio
+async def test_merged_sets_attach_accepted_annotations_and_proposed_sets_proposed_ones(
+    content_module: ContentModule,
+) -> None:
+    """F88: what the attached-data filters count from project content. A label is named by its
+    label list and key; a list that can't be read leaves its labels without model terms."""
+    project_id = ProjectId.generate()
+    merged = await _propose(
+        content_module, project_id, _annotation_set(f"{DOCUMENT_ID}@{'1' * 40}", "Ada")
+    )
+    await content_module.change_sets.merge_change_set(
+        merged.record.change_set_id,
+        reviewed_head=merged.diff.head,
+        actor=AUTHOR,
+        reason="Fictional.",
+    )
+    other = ItemId.generate()
+    await _propose(content_module, project_id, _annotation_set(f"{other}@{'3' * 40}", "Cy"))
+
+    attached = await content_module.document_attachments.attached(project_id)
+
+    person = LabelRef(VersionRef.parse(LABEL_LIST).item_id, "person")
+    assert sorted(
+        ((next(iter(data.documents)), data.state, data.labels, data.terms) for data in attached),
+        key=lambda found: found[1].value,
+    ) == [
+        (DOCUMENT_ID, AttachedState.ACCEPTED, frozenset({person}), frozenset()),
+        (other, AttachedState.PROPOSED, frozenset({person}), frozenset()),
+    ]
+    assert {data.kind for data in attached} == {AttachedKind.ANNOTATION}
 
 
 @pytest.mark.asyncio
