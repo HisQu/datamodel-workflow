@@ -36,8 +36,9 @@ class CheckEngine(Protocol):
 |---|---|
 | `model` | RDF graphs of the data model version: `RdfGraphSource(name, turtle)`; `name` is what the graph is, such as a `VersionRef` |
 | `data` | further RDF graphs to check together with the data model (examples, extracted data); empty in M2 |
-| `shapes_checks` | `ShapesCheck(check_id, shapes, inference)`, one per shapes graph |
-| `competency_question_checks` | `CompetencyQuestionCheck(check_id, query, expected, inference)` |
+| `shapes_checks` | `ShapesCheck(check_id, shapes, inference, title)`, one per shapes graph |
+| `test_data_checks` | `TestDataCheck(check_id, title, data, expected_violations)`: data checked alone with the model (X-05, below) |
+| `competency_question_checks` | `CompetencyQuestionCheck(check_id, title, query, expected, inference, test_data)`; `query` may be `None` |
 | `run_consistency_checks` | whether to add the two consistency checks below |
 
 `inference` is `none` (the graphs as written) or `owl_2_rl` (with the OWL 2 RL closure).
@@ -47,23 +48,43 @@ class CheckEngine(Protocol):
 **Report** (`CheckReport`): the engine's name and versions, the number of asserted triples,
 the number after inference (if inference ran), and exactly one `CheckResult` per
 requested check, in the pipeline's order (F72): the consistency checks, then the shapes
-checks, then the competency questions, each group in request order; unless the run asks for
-more checks than `maximum_checks_per_run`: then none runs and the report has one result of
-kind `run`, `cannot_run` (`too_many_checks`). Its overall status is
-`fail` if any check failed, else `cannot_run` if any could not run, else `pass`.
+checks, then the test data, then the competency questions, each group in request order;
+unless the run asks for more checks than `maximum_checks_per_run`: then none runs and the
+report has one result of kind `run`, `cannot_run` (`too_many_checks`). Its overall status is
+`fail` if any check failed, else `cannot_run` if any could not run, else `pass` if any
+passed or none was asked, else `not_checked`: questions alone never make a pass.
 
-**Result** (`CheckResult`): `check_id`, `kind` (`shapes`, `competency_question`,
-`consistency`, `unsatisfiable_classes`), `status`, a one-line `summary`, for a reasoning
+**Result** (`CheckResult`): `check_id`, `kind` (`shapes`, `test_data`, `competency_question`,
+`consistency`, `unsatisfiable_classes`), `status`, a `title` saying what was checked in
+words (a question's text, a shapes item's or test data's name; `None` for the engine's own
+checks; H-01), a one-line `summary`, for a reasoning
 check that ran the `rule_set` it ran (the engine's name for it and every rule, so a pass
 claims no more than those rules show; D4, 2026-10-26), and:
 
 | Status | Means | Carries |
 |---|---|---|
-| `pass` | the check ran to the end and found nothing | for a query without an expected result: the solution count |
+| `pass` | the check ran to the end and found nothing; a question gave its expected answer | for a question: the solution count |
 | `fail` | the check ran to the end and found problems | findings |
 | `cannot_run` | the check did not run, or not to the end | a `CannotRunReason` and a message |
+| `not_checked` | a competency question with nothing to compare: no query, or no expected answer (H-01) | for a query that ran: the solution count |
 
-A check never passes partly: anything that stops it early is `cannot_run`.
+A check never passes partly: anything that stops it early is `cannot_run`. A question
+passes only by giving its expected answer. One without a query runs nothing; one without
+an expected answer still runs, so a broken query shows, and keeps its count (PG-4's
+on-demand questions). `not_checked` needs no acknowledgement at a merge (reviews.md R-3):
+it asks, it does not check.
+
+**Test data** (X-05). A few-shot example with `expected_violations` (content D-10) is test
+data: checked alone with the model, never with the other examples or other test data, in
+graphs of its own built on first use. Every shapes check of the request runs on it, and
+together they must report exactly its expected violations, each a focus IRI and a SHACL
+constraint component, in any order; none expected: it must conform. Only violations on
+the test data's own IRIs count (a violation of the model itself is the model's shapes
+check's to report); a blank-node or missing focus always counts, so nothing is left out
+to pass. A question may name test data (`test_data`) and is then asked over the model and
+that data only; naming test data the request lacks is `cannot_run` (`invalid_input`). So
+data that must fail shows whether a shape still fires, and a question's expected answer
+rests on fixed data, not on whichever examples the version holds.
 
 `CannotRunReason`: `input_too_large`, `inference_too_large`, `time_limit_exceeded`,
 `result_too_large`, `invalid_input` (a data model or data graph does not parse),

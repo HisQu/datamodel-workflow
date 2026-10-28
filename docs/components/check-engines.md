@@ -17,7 +17,7 @@ SPARQL parsing and rdflib's evaluation of about 950 SHACL-SPARQL queries per RG 
 `data.checks.shacl_engine` picks the engine; `shacl/validators.py` hides it behind
 `ShaclValidator.validate(shapes, graphs, inference)`. Every engine returns pySHACL-shaped
 results graphs, so `shapes.py` builds findings one way. The report's `engine` names the
-choice and the library versions (`dmw-embedded-checks/1 (SHACL engine pyshacl_oxigraph;
+choice and the library versions (`dmw-embedded-checks/2 (SHACL engine pyshacl_oxigraph;
 pyshacl 0.40.1, reasonable …)`); `EmbeddedCheckEngine.cache_identity` adds the limits, for
 callers that store reports.
 

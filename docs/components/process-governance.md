@@ -434,7 +434,10 @@ appears. The first set:
 | PCQ-8 | Which skills apply to LLM M? (needs `applies_to`, SK-3) | none; second set |
 
 Questions with no expected result report their count, so the same machinery gives the
-metrics of PG-8. The MCP tool `item_usages` stays the fast path for single lookups; the
+metrics of PG-8. **As built (H-01, 28 Oct):** they are `not_checked`, with their count: never
+a pass, and no acknowledgement at a merge. PCQ-3 and PCQ-5 state what they must give and
+pass on every seed; the others are asked on demand. An expected answer for them would rest
+on process test data, which the DMW project would hold (dmw-project-module). The MCP tool `item_usages` stays the fast path for single lookups; the
 questions are the reviewed, versioned form.
 
 ### PG-5 · Modules: a library of generic items, projects that bind them by role
