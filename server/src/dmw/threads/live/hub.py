@@ -32,6 +32,7 @@ from dmw.threads.live.messages import (
 )
 from dmw.threads.live.project_feed import ProjectFeed
 from dmw.threads.protocol.turns import MessageDeltaEvent, ToolCallEvent, WorkProgressEvent
+from dmw.threads.services.thread_log.locks import KeyedLocks
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -95,7 +96,7 @@ class LivePolicy:
 
 @final
 class LiveHub:
-    __slots__ = ("_connections", "_feed", "_policy", "_reads", "_snapshots")
+    __slots__ = ("_connections", "_feed", "_policy", "_reads", "_snapshots", "_state_order")
 
     def __init__(self, reads: ThreadReads, policy: LivePolicy) -> None:
         self._reads = reads
@@ -103,6 +104,8 @@ class LiveHub:
         self._connections: set[LiveConnection] = set()
         self._snapshots: dict[str, _TurnSnapshot] = {}
         self._feed = ProjectFeed(reads, self._send)
+        self._state_order = KeyedLocks()
+        """Per Thread: its state is read and sent to every follower in one order (BA10-01)."""
 
     def open(self, socket: BrowserSocket, user_id: UserId) -> LiveConnection:
         connection = LiveConnection(socket=socket, user_id=user_id)
@@ -140,9 +143,7 @@ class LiveHub:
                 return
             if backlog:
                 await self._send_entries(connection, thread_id, subscription, backlog)
-        state = await self._thread_state(thread_id)
-        if state is not None:
-            await self._send(connection, state)
+        await self._send_state(thread_id, [connection])
         await self._send_snapshot(connection, thread_id)
 
     def unsubscribe(self, connection: LiveConnection, thread_id: ThreadId) -> None:
@@ -186,17 +187,18 @@ class LiveHub:
                 )
                 await self._send_entries(connection, event.thread_id, subscription, entries)
             caught_up.append(connection)
-        state = await self._thread_state(event.thread_id)
-        for connection in caught_up:
-            if state is not None:
-                await self._send(connection, state)
+        await self._send_state(event.thread_id, caught_up)
         await self._feed.thread_changed(list(self._connections), event.thread_id, event.project_id)
 
     async def on_state_changed(self, event: ThreadStateChanged) -> None:
-        state = await self._thread_state(event.thread_id)
-        for connection in list(self._connections):
-            if state is not None and event.thread_id in connection.subscriptions:
-                await self._send(connection, state)
+        await self._send_state(
+            event.thread_id,
+            [
+                connection
+                for connection in self._connections
+                if event.thread_id in connection.subscriptions
+            ],
+        )
         if any(connection.projects for connection in self._connections):
             listing = await self._reads.listing(event.thread_id)
             if listing is not None:
@@ -277,6 +279,19 @@ class LiveHub:
             EntriesMessage(type="entries", thread_id=str(thread_id), entries=contiguous),
         )
         subscription.last_sent = contiguous[-1].number
+
+    async def _send_state(self, thread_id: ThreadId, followers: Sequence[LiveConnection]) -> None:
+        """Read the Thread's state once and send it to `followers`, in one order per Thread:
+        each send yields, so without it a newer state could reach a follower before an
+        older one still on its way (BA10-01)."""
+        if not followers:
+            return
+        async with self._state_order.held(thread_id):
+            state = await self._thread_state(thread_id)
+            if state is None:
+                return
+            for connection in followers:
+                await self._send(connection, state)
 
     async def _thread_state(self, thread_id: ThreadId) -> ThreadStateMessage | None:
         """Fold the Thread once for all its followers, and retire the snapshots of its turns
