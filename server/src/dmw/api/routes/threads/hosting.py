@@ -254,7 +254,7 @@ async def list_start_route_options(
         workflow=workflow,
         content_version=body.content_version,
         settings=settings,
-        connector_id=ConnectorId.parse(body.connector_id),
+        connector_id=None if body.connector_id is None else ConnectorId.parse(body.connector_id),
         actor=caller.principal.user_id,
         step_key=body.step_key,
     )

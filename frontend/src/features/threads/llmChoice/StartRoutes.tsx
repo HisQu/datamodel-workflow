@@ -39,7 +39,8 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
   useEffect(() => {
     if (draft !== undefined || host.status === "loading") return;
     const chosen = host.status === "loaded" ? host.value : null;
-    onDraftChange(chosen === null ? null : { connectorId: chosen.connectorId, route: chosen.route, stepRoutes: {} });
+    // A start that asks has an agent step, so hosting's choice carries a route.
+    onDraftChange(chosen === null || chosen.route === null ? null : { connectorId: chosen.connectorId, route: chosen.route, stepRoutes: {} });
   }, [draft, host, onDraftChange]);
   const differ = draft === null || draft === undefined ? 0 : Object.keys(draft.stepRoutes).length;
 
@@ -54,8 +55,6 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
       mayPick={!value.disabled}
       own={false}
       onChoose={(choice) => { if (choice !== null) onDraftChange(draftWithDefault(draft ?? null, choice)); }}
-      // A start's reply tools are the defaults, which come off a route without tools.
-      withoutReplyTools={true}
       busy={false}
       error={state.status === "failed" ? state.error : null}
     />

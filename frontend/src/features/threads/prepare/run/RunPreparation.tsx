@@ -25,7 +25,8 @@ import { usePreparedStart } from "./usePreparedStart";
 import WorkflowChoice from "./WorkflowChoice";
 import { StartRoutes } from "../../llmChoice/StartRoutes";
 import { StartRoutesContext } from "../../llmChoice/startRoutesContext";
-import { needsRoutes, type StartRouteDraft } from "../../llmChoice/startRouteDraft";
+import type { StartRouteDraft } from "../../llmChoice/startRouteDraft";
+import { useStartRouteNeed } from "../../llmChoice/useStartRouteNeed";
 
 /** A project before its first change set: no content version, so no Workflows; a free Thread opens the content. */
 const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
@@ -134,15 +135,17 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     [contentVersion, corpusVersion, entries],
   );
   const prepared = usePreparedStart({ projectId, workflow: workflow?.reference ?? null, bindings, values });
+  const routeNeed = useStartRouteNeed(projectId, workflow?.reference ?? null, contentVersion);
   const plan = prepared.status === "loaded" ? prepared.value : prepared.status === "loading" ? prepared.previous : null;
   // A free Thread may work on documents; a Workflow takes them where it binds a subject (F99).
   const takesEntries = workflow === null || (plan?.inputs.some((input) => input.binding === "subject") ?? false);
   const boundEntries = takesEntries ? entries : NO_ENTRIES;
   const blockers = workflow === null || plan === null ? null : startBlockers(plan, t);
   // Start waits for the server's answer on exactly these bindings and values (F101).
-  // Only a Workflow with an agent step chooses LLMs; its Start waits until the PCs are read, so the first agent step never runs on one nobody saw.
-  const choosesRoutes = workflow !== null && plan !== null && needsRoutes(plan.steps);
-  const ready = workflow === null || (prepared.status === "loaded" && prepared.value.ready && (!choosesRoutes || routeDraft !== undefined));
+  // Whether the start needs an LLM is the server's answer (route options' `needsRoute`), asked before any PC is chosen.
+  // Only then does it choose LLMs; its Start waits until the PCs are read, so the first agent step never runs on one nobody saw.
+  const choosesRoutes = workflow !== null && routeNeed.status === "loaded" && routeNeed.value;
+  const ready = workflow === null || (prepared.status === "loaded" && prepared.value.ready && routeNeed.status === "loaded" && (!choosesRoutes || routeDraft !== undefined));
   const missing = ready ? null : (blockers?.text ?? null);
 
   // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98).
@@ -229,6 +232,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         {t("threads.prepare.run.title", { title })} {corpusName === null ? null : t("threads.prepare.run.corpus", { corpus: corpusName })}
       </p>
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
+      {routeNeed.status === "failed" ? <ErrorNotice error={routeNeed.error} /> : null}
       <StartRoutes />
       <div ref={startRef} className="flex flex-wrap items-center justify-end gap-3">
         {missing === null ? null : <p id={`${requestKey}-missing`} className={FORM_HELP_TEXT_CLASS}>{missing}</p>}
