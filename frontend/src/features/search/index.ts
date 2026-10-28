@@ -9,6 +9,10 @@
  * <CorpusSearch projectId={projectId} onSelectHit={(hit) => { openDocument(hit.document, hit.segmentPath); }} />
  * ```
  *
+ * The search carries the attached-data filters (F88, F91); a host that lists documents too
+ * (the Documents sidebar) holds the filter and passes it in, so its lists follow it, and
+ * shows each document's most developed form with `AttachedStatus`.
+ *
  * `LibraryPicker` searches the library's items in the same syntax, filtered by kind or
  * artifact type, where an item is chosen (F38): it hands the pick to its host:
  *
@@ -16,6 +20,8 @@
  * <LibraryPicker projectId={projectId} kinds={ARTIFACTS} buttonLabel={t("…")} searchLabel={t("…")} onPick={(item) => { use(item.reference); }} />
  * ```
  */
+export { narrowingCount } from "./attached/attachedFilter";
+export { default as AttachedStatus } from "./attached/AttachedStatus";
 export { default as CorpusSearch, type CorpusSearchProps } from "./corpus/CorpusSearch";
 export type { CorpusSearchHit } from "../../api/content/searchApi";
 export type { LibrarySearchItem } from "../../api/content/searchApi";

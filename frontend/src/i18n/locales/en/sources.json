@@ -198,6 +198,9 @@
   "list": {
     "empty": "This corpus version has no documents.",
     "loadMore": "Load more",
+    "noneFiltered": "No document in this corpus matches the filters.",
+    "order": "Order",
+    "orders": {"creation": "As imported", "key": "By key"},
     "title": "Documents",
     "titleWithCount_one": "{{count}} document",
     "titleWithCount_other": "{{count}} documents"

@@ -198,6 +198,9 @@
   "list": {
     "empty": "Diese Korpusversion enthält keine Dokumente.",
     "loadMore": "Mehr laden",
+    "noneFiltered": "Kein Dokument in diesem Korpus passt zu den Filtern.",
+    "order": "Reihenfolge",
+    "orders": {"creation": "Wie importiert", "key": "Nach Schlüssel"},
     "title": "Dokumente",
     "titleWithCount_one": "{{count}} Dokument",
     "titleWithCount_other": "{{count}} Dokumente"

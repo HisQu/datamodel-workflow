@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ALL_CORPORA, searchCorpora, searchLibrary } from "./searchApi";
+import { ALL_CORPORA, ANY_ATTACHED, searchCorpora, searchLibrary } from "./searchApi";
 
 const COMMIT = "c".repeat(40);
 const BLOB = "b".repeat(40);
 const ENGINE = { engine: "sqlite_fts5", features: [] };
 
 function stubFetch(body: unknown) {
-  const fetch = vi.fn().mockResolvedValue(Response.json(body));
+  const fetch = vi.fn((_input: string) => Promise.resolve(Response.json(body)));
   vi.stubGlobal("fetch", fetch);
   return (call = 0) => new URL(String(fetch.mock.calls[call]?.[0]), "https://example.invalid");
 }
@@ -19,6 +19,7 @@ describe("the corpus search request", () => {
       query: '"fictional abbey" OR charter',
       scope: { corpusIds: ["letters", "charters"], versions: [{ collectionId: "rolls", commit: COMMIT }] },
       segmentType: null,
+      attached: ANY_ATTACHED,
       limit: 20,
     });
     const url = urlOf();
@@ -28,6 +29,18 @@ describe("the corpus search request", () => {
     expect(url.searchParams.getAll("version")).toEqual([`rolls@${COMMIT}`]);
     expect(url.searchParams.has("segment_type")).toBe(false);
     expect(url.searchParams.get("limit")).toBe("20");
+    for (const name of ["attached", "label", "term", "accepted_only"]) expect(url.searchParams.has(name)).toBe(false);
+  });
+
+  // Spec: F88, F91: the search carries the attached-data filters, each named as the server takes it.
+  it("sends the attached-data filter, and 'none' alone for nothing attached", async () => {
+    const urlOf = stubFetch({ corpus_versions: [], engine: ENGINE, hits: [] });
+    const annotation = "https://w3id.org/hisqu/dmw/process#Annotation";
+    await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, segmentType: null, attached: { kind: "with", kinds: [annotation], labels: ["list-1#person"], terms: ["https://example.invalid/model#Abbot"], acceptedOnly: true }, limit: 5 });
+    await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, segmentType: null, attached: { kind: "nothing", acceptedOnly: false }, limit: 5 });
+    const named = urlOf(0).searchParams;
+    expect([named.getAll("attached"), named.getAll("label"), named.getAll("term"), named.get("accepted_only")]).toEqual([[annotation], ["list-1#person"], ["https://example.invalid/model#Abbot"], "true"]);
+    expect(urlOf(1).searchParams.getAll("attached")).toEqual(["none"]);
   });
 
   it("names no corpus for all of them, and reads hits with their segment", async () => {
@@ -35,17 +48,18 @@ describe("the corpus search request", () => {
       corpus_versions: [`letters@${COMMIT}`],
       engine: ENGINE,
       hits: [
-        { corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: `doc-1@${BLOB}#part.2`, document_key: "Letter 1", snippet: "a [charter]", score: 1.5 },
-        { corpus_version: `letters@${COMMIT}`, document: `doc-2@${BLOB}`, segment: null, document_key: "Letter 2", snippet: "", score: 0.5 },
+        { corpus_version: `letters@${COMMIT}`, document: `doc-1@${BLOB}`, segment: `doc-1@${BLOB}#part.2`, document_key: "Letter 1", snippet: "a [charter]", score: 1.5, attached: [{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }] },
+        { corpus_version: `letters@${COMMIT}`, document: `doc-2@${BLOB}`, segment: null, document_key: "Letter 2", snippet: "", score: 0.5, attached: [] },
       ],
     });
-    const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, segmentType: "part", limit: 5 });
+    const result = await searchCorpora("project", { query: "charter", scope: ALL_CORPORA, segmentType: "part", attached: ANY_ATTACHED, limit: 5 });
     const url = urlOf();
     expect(url.searchParams.has("corpus")).toBe(false);
     expect(url.searchParams.has("version")).toBe(false);
     expect(url.searchParams.get("segment_type")).toBe("part");
     expect(result.corpusVersions).toEqual([{ collectionId: "letters", commit: COMMIT }]);
     expect(result.hits.map((hit) => [hit.document.documentId, hit.segmentPath])).toEqual([["doc-1", "part.2"], ["doc-2", null]]);
+    expect(result.hits.map((hit) => hit.attached)).toEqual([[{ kind: "dmwp:ExtractionResult", state: "dmwp:Proposed" }], []]);
   });
 });
 

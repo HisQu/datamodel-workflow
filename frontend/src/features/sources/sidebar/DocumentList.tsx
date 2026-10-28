@@ -3,9 +3,13 @@ import { Link } from "react-router";
 import { appPaths } from "../../../shared/routing/appPaths";
 import type { SourceDocumentSummary } from "../../../api/content/sourcesApi";
 import AppButton from "../../../ui/buttons/AppButton";
+import EmptyState from "../../../ui/feedback/EmptyState";
+import { AttachedStatus } from "../../search";
 import { classNames } from "../../../ui/styles/classNames";
 
 interface DocumentListProps {
+  /** The search's attached-data filter narrows the list. */
+  filtered: boolean;
   documents: readonly SourceDocumentSummary[];
   selectedDocumentId: string | null;
   hasMore: boolean;
@@ -15,9 +19,11 @@ interface DocumentListProps {
 
 /**
  * One list of documents (UX-2): no split by processing stage, no delete actions (UX-12).
- * Each links to the exact version listed, so the link opens the same text later (NFR-16).
+ * Each links to the exact version listed, so the link opens the same text later (NFR-16),
+ * and shows its most developed form (F88), as v1's drawer did.
  */
 export default function DocumentList({
+  filtered,
   documents,
   selectedDocumentId,
   hasMore,
@@ -27,7 +33,7 @@ export default function DocumentList({
   const { t } = useTranslation();
 
   if (documents.length === 0) {
-    return <p className="app-text-muted px-2 py-3 text-xs">{t("sources.list.empty")}</p>;
+    return <EmptyState size="small">{t(filtered ? "sources.list.noneFiltered" : "sources.list.empty")}</EmptyState>;
   }
 
   return (
@@ -45,6 +51,7 @@ export default function DocumentList({
               title={document.ref.documentId}
             >
               <span className="truncate">{document.key}</span>
+              <AttachedStatus forms={document.attached} />
             </Link>
           </li>
         ))}
