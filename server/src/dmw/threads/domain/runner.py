@@ -25,7 +25,8 @@ connector; an item tool runs on the host's connector and waits for it.
 
 While the host runs the Workflow to a step (`run_to`, F100), every step up to it starts by
 itself, also one that starts on request or became due outside this Thread's progress; a
-person's step still asks its person, and a failed step still waits to be tried again. Once
+person's step still asks its person, and a failed step on the way ends the run (the fold);
+the host tries it again and runs on. Once
 the step is reached, the run stops there: the next step waits to be run, even one that starts
 by itself (the fold, as a notebook's "run to here"). On the way, a step that starts on request
 runs only if the run needs it (`run_needs`); otherwise the runner records it as skipped

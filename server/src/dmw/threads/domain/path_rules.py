@@ -138,12 +138,20 @@ class FoldHeader:
     def spend_run_to(self, steps: Mapping[str, StepProgress]) -> bool:
         """A run to a step ends once that step is done or skipped (F100): a later rerun of an
         earlier step reopens it, but doesn't start the run again. `True` when this ended it.
-        The run's values go once their step is requested or skipped."""
+        It also ends when a step on the way fails, unless the runner tries that step again by
+        itself (`retry_fresh`): the host tries it again and runs on (Terra TR-B1b-05). The
+        run's values go once their step is requested or skipped."""
         values = steps.get(self.run_values.step_key) if self.run_values is not None else None
         if values is None or values.state is not StepProgressState.DUE:
             self.run_values = None
-        target = steps.get(self.run_to) if self.run_to is not None else None
-        if target is None or target.state not in _RUN_TO_SPENT:
+        if self.run_to is None or self.run_to not in steps:
+            return False
+        keys = list(steps)
+        for key in keys[: keys.index(self.run_to) + 1]:
+            if steps[key].state is StepProgressState.FAILED and not steps[key].retry_fresh:
+                self.end_run_to()
+                return False
+        if steps[self.run_to].state not in _RUN_TO_SPENT:
             return False
         self.run_to = None
         return True

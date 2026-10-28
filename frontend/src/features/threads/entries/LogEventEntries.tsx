@@ -25,6 +25,7 @@ import CopyReference from "../../../ui/content/CopyReference";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import BoundVersions from "../../versions/labels/BoundVersions";
+import { workflowEventKey } from "./workflowEventWords";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeUiError } from "../../../errors/errorDescriptions";
 import ChooseAgent from "../hosting/ChooseAgent";
@@ -85,8 +86,7 @@ export function SettingsChangedBody({ payload }: { payload: SettingsChangedPaylo
 export function WorkflowEventBody({ payload, byRunner }: { payload: WorkflowEventPayload; byRunner: boolean }) {
   const { t } = useTranslation();
   const { stepName } = useThreadContext();
-  const key = payload.event === "skipped" && byRunner ? "skippedOnTheWay" : payload.event === "run_to" && payload.step_key === null ? "runToStopped" : payload.event;
-  return <>{t(`threads.events.workflow.${key}`, { step: payload.step_key === null ? "" : stepName(payload.step_key), workflow: payload.workflow ?? "" })}</>;
+  return <>{t(`threads.events.workflow.${workflowEventKey(payload, byRunner)}`, { step: payload.step_key === null ? "" : stepName(payload.step_key), workflow: payload.workflow ?? "" })}</>;
 }
 
 export function HostChangedBody({ payload }: { payload: HostChangedPayload }) {

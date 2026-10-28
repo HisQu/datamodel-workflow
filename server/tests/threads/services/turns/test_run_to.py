@@ -25,7 +25,7 @@ from dmw.threads.domain.runner import (
     RequestHumanStep,
     decide,
 )
-from dmw.threads.protocol.turns import TurnKind
+from dmw.threads.protocol.turns import TurnKind, TurnOutcome
 from tests.threads.log_builder import OUTLINE, WORKFLOW, LogBuilder
 
 if TYPE_CHECKING:
@@ -250,3 +250,17 @@ def test_a_value_sent_with_the_run_lets_a_step_that_asks_a_person_start() -> Non
     decision = _decide(log, outline)
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "first"
+
+
+def test_a_failed_step_on_the_way_ends_the_run() -> None:
+    """Terra TR-B1b-05: the run no longer says it runs to its step once a step failed."""
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    _run_to(log, "propose")
+    turn = TurnId.generate()
+    log.finished(turn, log.requested(turn, step_key="annotate"), outcome=TurnOutcome.FAILED)
+
+    view = _view(log)
+
+    assert view.step_progress["annotate"].state is StepProgressState.FAILED
+    assert view.run_to is None
