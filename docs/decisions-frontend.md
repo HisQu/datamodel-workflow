@@ -1786,7 +1786,7 @@ tasks with assignees and Camunda's task lists work.
 **Decided (28 Oct).** Yes: "@" inserts context only (documents, artifacts, tools, memories); "/"
 inserts skills and prompts. People are reached through the Workflow: a person step is assigned to
 its curators or a group, shows in their "Input" list, and the Thread shows who answered it, with
-their avatar. No people in free chat. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+their avatar. No people in free chat. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
@@ -1844,7 +1844,7 @@ missing labels went unnoticed.
 **Added (28 Oct).** Accepted ("I assumed that already accepted now"). The point of having the
 vocabulary in the DMW project: a project updates to a newer vocabulary live, with the same update
 button as an upstream ontology. A project setting may replace the inherited vocabulary with its own
-version, to separate things out. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+version, to separate things out. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
@@ -1856,7 +1856,7 @@ named PC (OW-05, OW-06); duplicate decision controls merged on their owner (OW-0
 OW-08 retry, OW-09 hand-over, OW-10 review navigation); "Use as default next time" carries the changed
 values or goes (OW-03); one editor per input in the start form (OW-04); no Close in an embedded editor
 (OW-11); explanations move to Help (OW-12); the composer's recipient switch goes (OW-01, F70). The
-density switch is F76. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+density switch is F76. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 He asked whether they were tested live: no. He wants live checks, and a Lords Command note that
 Terra can do very quick computer-use tasks from a specific prompt, releasing the computer when done
 (passed to the orchestrator).
@@ -1869,7 +1869,7 @@ Terra can do very quick computer-use tasks from a specific prompt, releasing the
 his viewer. Its links to ontology terms open the ontology beside it when the split view is open;
 when it is closed, DMW first offers to open it in the split view, otherwise opens the ontology in
 the same view. A user preference with three options: ask each time (default), always split view,
-never split view. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+never split view. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
@@ -1878,7 +1878,7 @@ never split view. [His words](sources/johannes-intent-2026-10-27-frontend.md#mem
 **Decision (28 Oct).** The density switch (Compact / Standard / Detailed) belongs to the Workflow page
 it sits on and applies to that view only; the user's preferences hold the default for views not yet
 set. Not per card. As project tools do it: GitHub Projects and Linear keep display options per view,
-Gmail's density is a global default. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+Gmail's density is a global default. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 Supersedes OW-02's proposal to remove the switch from the toolbar.
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
@@ -2166,6 +2166,9 @@ memories are something for personal work only, i admit i needed to realize this 
 Memories keep their existing design (`docs/components/memory.md`, module C). There is no library
 kind, no sharing and no reuse in other projects; nothing in F83 is built. V7 (a memory is its own
 type) stays. The F79 note that memories stay with the person, under the profile, holds again.
+**The orchestrator's provisional decision (28 Oct, night, reversible).** Project memories (visible to
+a project's readers) stay as they exist today. She read "personal work only" as never shared beyond
+their project, and no library. He can say in the morning whether project memories should go too.
 [His words](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)
 [His words](sources/johannes-intent-2026-10-26.md#data-model-page-term-names-r1-m6-4-f83-and-reasonable-28-oct-night)
 
@@ -2247,10 +2250,10 @@ orchestrator designs from his intent and these principles.
   there is less code and styling gets easier. This is the code-organisation rule of AGENTS.md
   (files under about 500 lines, subfolders by concern), applied to `frontend/src/ui/`.
   (F80, his addition of 28 Oct.)
-- **P-G, data lives with its owner and is shareable the same way.** Things made in Threads that are
-  reused later (memories) belong in the project's library beside skills and tools, under the same
-  versioning, review and sharing. (F83, F23, V7.)
-  Withdrawn for memories with F83 (28 Oct, night): memories are for personal work only.
+- **P-G, data lives with its owner.** Each kind of data has one owner, and is versioned, reviewed and
+  shared the way that owner does it. **The memory part is withdrawn** (28 Oct, night, with F83):
+  "memories are something for personal work only". Memories stay personal and project data in
+  module C, outside the library, never shared beyond their project. (F23, V7.)
 
 **Companion lessons (mine):**
 - I misstated his words twice: F47's "no console" applies to historians, with the command as the
@@ -2462,13 +2465,13 @@ and the R7/R8/R9 syntheses beside it.
   answer as an activity of its own, with what it used and generated and who did it), P-Plan
   (`p-plan:correspondsToStep` from an execution to its workflow step) and wfprov (part of the
   Thread); status as schema.org action status. Shared as a Workflow Run RO-Crate. No local run
-  classes. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+  classes. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 - **V7, memories: decided (28 Oct).** A memory is not a skill. The vocabulary gets a small `Memory`
-  class of its own, its origin recorded in PROV (derived from the Thread entries). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+  class of its own, its origin recorded in PROV (derived from the Thread entries). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 - **V11, modularity (open, 28 Oct).** He asks how ontology modules with several files and namespaces
   are implemented and thought through, instead of one monolith, and whether Patrick's last v1 dev
   branch, his own branch commits and v1's solutions were looked at. An Opus helper reviews them and
-  the v2 design (`.local/vocab-review/modularity.md`). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+  the v2 design (`.local/vocab-review/modularity.md`). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 - **V12, the vocabulary checked like a project, and fixed thoroughly (decided, 28 Oct).** Reasoning,
   SHACL and competency questions run on the vocabulary itself, exemplarily, and the expert fixes it
   thoroughly so it is sound and ready to publish. [His words](sources/johannes-intent-2026-10-27-frontend.md#reasoning-shacl-and-cqs-on-the-vocabulary-itself-fix-it-thoroughly-v12)
