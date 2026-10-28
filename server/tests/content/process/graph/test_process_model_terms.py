@@ -44,6 +44,7 @@ from dmw.content.process.graph.item_classes import (
     KIND_CLASSES,
     LIFECYCLE_STATES,
     MODULE_CLASSES,
+    PROPOSAL_CLASSES,
     STEP_KIND_CLASSES,
 )
 from dmw.content.process.graph.item_triples import START_MODES, STEP_ROLES
@@ -51,6 +52,7 @@ from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCES
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.process.requirements import CapabilityKey
 from dmw.content.process.steps import StepDefinition
+from dmw.content.process.tool_steps import AnyProposalTarget
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import StepStart, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
@@ -113,6 +115,7 @@ def _projection[Value: str](
 _PROJECTIONS: Final[Mapping[str, Projection]] = {
     _name(ProjectItemKind): _projection(KIND_CLASSES, "ItemVersion"),
     _name(StepDefinition): _projection(STEP_KIND_CLASSES, "StepDefinition"),
+    _name(AnyProposalTarget): _projection(PROPOSAL_CLASSES),
     _name(LifecycleState): _projection(LIFECYCLE_STATES, "LifecycleState"),
     _name(StepStart): _projection(START_MODES, "StartMode"),
     _name(WorkflowRole): _projection(STEP_ROLES, "StepRole"),
@@ -210,13 +213,19 @@ def _concepts() -> dict[str, frozenset[str]]:
 
 
 def _kinds(member: object) -> tuple[str, ...]:
-    """The `kind` a model of a discriminated union is told apart by, if it has one."""
+    """The `kind` values a model of a discriminated union is told apart by, if it has one:
+    a literal or an enum."""
+    if typing.get_origin(member) is typing.Annotated:
+        member = typing.get_args(member)[0]
     if not (isinstance(member, type) and issubclass(member, BaseModel)):
         return ()
     field = member.model_fields.get("kind")
-    if field is None or typing.get_origin(field.annotation) is not typing.Literal:
-        return ()
-    return tuple(str(kind) for kind in typing.get_args(field.annotation))
+    annotation = None if field is None else field.annotation
+    if typing.get_origin(annotation) is typing.Literal:
+        return tuple(str(kind) for kind in typing.get_args(annotation))
+    if isinstance(annotation, type) and issubclass(annotation, enum.Enum):
+        return tuple(str(kind.value) for kind in annotation)
+    return ()
 
 
 def _baseline() -> Baseline:
