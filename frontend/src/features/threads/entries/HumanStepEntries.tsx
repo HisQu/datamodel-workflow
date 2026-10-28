@@ -159,6 +159,7 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
         workspaceFile: definition.kind === "workspace_file" ? workspaceFile.trim() : null,
         clientRequestId,
       });
+      review?.markAnswered();
       clearPreparedAnswer(threadId);
     });
   };
@@ -197,9 +198,16 @@ function ResponseAnswer({ entry, payload }: { entry: ThreadEntry; payload: Human
           )}
         </Field>
         {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-        <AppButton variant="primary" size="sm" disabled={!ready || settled} onClick={send}>
-          {definition.kind !== "review_output" ? t("threads.humanStep.send") : review?.changed === true ? t("threads.humanStep.submitEdited") : t("threads.humanStep.confirm")}
-        </AppButton>
+        <div className="flex flex-wrap gap-2">
+          <AppButton variant="primary" size="sm" disabled={!ready || settled} onClick={send}>
+            {definition.kind !== "review_output" ? t("threads.humanStep.send") : review?.changed === true ? t("threads.humanStep.submitEdited") : t("threads.humanStep.confirm")}
+          </AppButton>
+          {review?.changed === true && !settled ? (
+            <AppButton variant="secondary" size="sm" onClick={review.discard}>
+              {t("editing.discard")}
+            </AppButton>
+          ) : null}
+        </div>
       </div>
     </>
   );

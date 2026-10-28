@@ -17,6 +17,7 @@ import { capabilityLabel, hintText } from "../hosting/routeFitText";
 import { useThreadContext } from "../page/threadPageContext";
 import { AgentSetupSummary, TryWithDmwOnly } from "./AgentSetupView";
 import AnnotationSetView from "../../annotation/AnnotationSetView";
+import { SelectionToChat } from "../../chatReferences";
 import InstanceDataOutput from "./InstanceDataOutput";
 import type { TurnStep } from "./logBlocks";
 import { recordedProblemError } from "./recordedProblems";
@@ -154,7 +155,20 @@ export function ToolCallBody({ payload, threadId }: { payload: ToolCallPayload; 
   );
 }
 
+/** A step's output; selecting text in it asks the agent about it, as the entry `<thread>#n` (F96). */
 export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload; entry?: number }) {
+  const { t } = useTranslation();
+  const { threadId, overview } = useThreadContext();
+  const body = <StepOutputContent payload={payload} entry={entry} />;
+  if (entry === undefined) return body;
+  return (
+    <SelectionToChat projectId={overview.projectId} subject={{ reference: `${threadId}#${String(entry)}`, name: t("chatReferences.entry", { number: entry }) }}>
+      {body}
+    </SelectionToChat>
+  );
+}
+
+function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; entry: number | undefined }) {
   const { t } = useTranslation();
   const output = payload.output;
   if (output.output_kind === "value") {

@@ -1,0 +1,87 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "../../i18n";
+import { useChatReferences } from "./referenceTray";
+import SelectionToChat from "./SelectionToChat";
+
+vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
+
+const SET = { reference: "0192f0c6-8888-7000-8000-000000000001@a1b2c3d4e5f60718293a4b5c6d7e8f9012345678", name: "Annotations" };
+const SEGMENT = { reference: "0192f0c6-2222-7000-8000-000000000001@3b18e512dba79e4c8300dd08aeb37f8e728b8dad#subentry.2", name: "Subentry 2" };
+
+let host: HTMLDivElement;
+let root: Root;
+let tray: readonly unknown[] = [];
+
+function Tray() {
+  tray = useChatReferences("fictional");
+  return null;
+}
+
+/** An annotation set holding one segment, as Documents shows them. */
+function View() {
+  return createElement(
+    SelectionToChat,
+    { projectId: "fictional", subject: SET },
+    createElement("p", null, "Witnesses: "),
+    createElement(SelectionToChat, { projectId: "fictional", subject: SEGMENT }, createElement("p", null, "Abbot Wido of Sonstwo")),
+    createElement(Tray),
+  );
+}
+
+/** Select `text` in the shown view and release the pointer, as a mouse drag does. */
+async function select(text: string) {
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const at = node.textContent?.indexOf(text) ?? -1;
+    if (at < 0) continue;
+    const range = document.createRange();
+    range.setStart(node, at);
+    range.setEnd(node, at + text.length);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+    await act(async () => {
+      document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+    return;
+  }
+  throw new Error(`No text ${text}`);
+}
+
+async function ask() {
+  const button = [...document.querySelectorAll("button")].find((found) => found.textContent === i18n.t("chatReferences.ask"));
+  expect(button).toBeTruthy();
+  await act(async () => { button?.click(); await Promise.resolve(); });
+}
+
+beforeEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await i18n.changeLanguage("en");
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => { root.render(createElement(View)); await Promise.resolve(); });
+});
+afterEach(async () => {
+  window.getSelection()?.removeAllRanges();
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  host.remove();
+  sessionStorage.clear();
+});
+
+describe("selected text sent to the chat (F96)", () => {
+  it("goes as the innermost thing it lies in, quoted: a span in a segment is that segment's", async () => {
+    await select("Abbot Wido");
+    await ask();
+    expect(tray).toEqual([{ ...SEGMENT, quote: "Abbot Wido" }]);
+  });
+
+  it("goes as the outer thing when the selection lies outside the inner one", async () => {
+    await select("Witnesses");
+    await ask();
+    expect(tray).toEqual([{ ...SET, quote: "Witnesses" }]);
+  });
+});

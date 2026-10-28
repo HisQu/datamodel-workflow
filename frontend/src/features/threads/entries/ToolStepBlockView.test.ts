@@ -13,11 +13,16 @@ const STEP_NAMES: Record<string, string> = { check: "Run the checks" };
 const context = vi.hoisted(() => ({ highlightedEntry: null as number | null }));
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
+    threadId: "fictional-thread",
+    overview: { projectId: "fictional-project" },
     highlightedEntry: context.highlightedEntry,
     onForkAt: null,
     stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
   }),
 }));
+
+// A step's output asks the agent about it from a selection (F96), which needs the workspace.
+vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
 
 const render = (entries: readonly ThreadEntry[]) => {
   const block = logView(entries).blocks[0] as ToolStepBlock;

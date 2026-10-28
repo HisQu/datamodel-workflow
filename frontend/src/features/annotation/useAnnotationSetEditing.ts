@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { AnnotationSet } from "../../api/threads/liveMessages";
+import { useUnsavedDraft } from "../processAuthoring/draft/useUnsavedDraft";
 import { sameAnnotations, withAnnotation, withLabel, withoutAnnotation, type NewAnnotation } from "./annotationEditing";
 
 /**
@@ -19,12 +20,17 @@ export interface AnnotationSetEditing {
   /** Whether the edited set differs from the reviewed one. */
   readonly changed: boolean;
   readonly editor: AnnotationSetEditor;
+  /** Back to the reviewed set: every edit dropped (F96, one Discard). */
+  readonly discard: () => void;
+  /** The answer that carried the edits was accepted: leaving no longer asks. */
+  readonly markAnswered: () => void;
 }
 
 /**
  * A reviewed annotation set and the person's edits of it, as v1's review dialog held them;
  * `null` when nothing is reviewed. The reviewed set is frozen in the step's request, so
- * it is read once. `onEdit` runs on each change of the set.
+ * it is read once. `onEdit` runs on each change of the set. While the set differs from the
+ * reviewed one, leaving asks first (`UnsavedDraftGuard`), as for every edit made in place (F96).
  */
 export function useAnnotationSetEditing(reviewed: AnnotationSet | null, onEdit: () => void): AnnotationSetEditing | null {
   const [edited, setEdited] = useState(reviewed);
@@ -54,5 +60,17 @@ export function useAnnotationSetEditing(reviewed: AnnotationSet | null, onEdit: 
     };
   }, [edited, selectedId, onEdit]);
   const changed = useMemo(() => reviewed !== null && edited !== null && !sameAnnotations(reviewed, edited), [reviewed, edited]);
-  return edited === null || editor === null ? null : { edited, changed, editor };
+  const { markSaved } = useUnsavedDraft(changed ? edited : reviewed);
+  if (edited === null || editor === null) return null;
+  return {
+    edited,
+    changed,
+    editor,
+    discard: () => {
+      setSelectedId(null);
+      setEdited(reviewed);
+      onEdit();
+    },
+    markAnswered: markSaved,
+  };
 }
