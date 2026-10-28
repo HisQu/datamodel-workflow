@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.process import Label, StepContent, WorkflowContent
-from dmw.content.public.project import OntologyModuleContent, ProjectItemKind
+from dmw.content.public.project import OntologyModuleContent, ProjectItemKind, ShapesContent
 from dmw.content.versions.item_changes import change_class, version_bump
 from dmw.content.versions.reasons import ChangeReason
 from dmw.content.versions.semantic_versions import VersionBump
@@ -182,6 +182,44 @@ def test_relinking_a_label_to_another_term_is_major_and_a_data_model_change() ->
     after = LABELS.model_copy(update={"labels": (relinked, place)})
     assert _bump(ProjectItemKind.LABEL_LIST, LABELS, after)[0] is VersionBump.MAJOR
     assert _class(ProjectItemKind.LABEL_LIST, LABELS, after) is ChangeKind.DATA_MODEL
+
+
+def _shapes(turtle: str) -> ShapesContent:
+    return ShapesContent(
+        kind="shapes",
+        name="Fictional person shapes",
+        turtle=PREFIXES + "@prefix dash: <http://datashapes.org/dash#> .\n" + turtle,
+    )
+
+
+BASE_SHAPES: Final = (
+    "ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ; sh:property ex:PersonName .\n"
+    "ex:PersonName sh:path rdfs:label ; sh:minCount 1 .\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("added", "change_kind"),
+    [
+        (
+            'ex:PersonName sh:name "Name"@en ; sh:description "As written"@en ; sh:order 1 ;\n'
+            "    sh:group ex:Identity ; dash:viewer dash:LiteralViewer ;\n"
+            "    dash:editor dash:TextFieldEditor .\n"
+            'ex:Identity a sh:PropertyGroup ; rdfs:label "Identity"@en ; sh:order 0 .\n',
+            ChangeKind.EDITORIAL,
+        ),
+        ("ex:PersonName sh:maxCount 1 .\n", ChangeKind.DATA_MODEL),
+        (
+            "ex:PersonName a sh:PropertyGroup ; sh:maxCount 1 .\n",
+            ChangeKind.DATA_MODEL,
+        ),
+    ],
+)
+def test_only_display_hints_make_a_shapes_change_editorial(
+    added: str, change_kind: ChangeKind
+) -> None:
+    before = _shapes(BASE_SHAPES)
+    assert _class(ProjectItemKind.SHAPES, before, _shapes(BASE_SHAPES + added)) is change_kind
 
 
 def test_an_added_or_removed_item_is_never_editorial() -> None:
