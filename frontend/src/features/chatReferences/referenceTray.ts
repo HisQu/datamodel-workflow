@@ -3,13 +3,13 @@ import { sameChatReference, type ChatReference } from "./chatReference";
 
 /**
  * The references a person sent to the chat and hasn't sent to the agent yet (F96), per
- * project. Selecting in one pane fills the composer in the other, as selecting text in T3
+ * project. Selecting in one work tab fills the composer in another, as selecting text in T3
  * fills its message box; a reference picked before any Thread is open waits for the next
- * composer. Kept for this browser tab only: both panes of the split share it (the second
- * is a same-origin frame of the tab), another tab doesn't. The composer owns emptying it.
+ * composer. Kept for this browser tab only: its work tabs share it (F90), another browser
+ * tab doesn't. The composer owns emptying it.
  */
 const KEY_PREFIX = "dmw.chat.references.";
-/** Same-window changes; the `storage` event brings the other pane's. */
+/** Changes, announced to every work tab in this window. */
 const CHANGED = "dmw.chat.references.changed";
 const NONE: readonly ChatReference[] = [];
 
@@ -76,11 +76,7 @@ export function takeFromChat(projectId: string, sent: readonly ChatReference[]):
 
 function subscribe(listener: () => void): () => void {
   window.addEventListener(CHANGED, listener);
-  window.addEventListener("storage", listener);
-  return () => {
-    window.removeEventListener(CHANGED, listener);
-    window.removeEventListener("storage", listener);
-  };
+  return () => { window.removeEventListener(CHANGED, listener); };
 }
 
 /** The project's references waiting for the chat, in the order they were sent. */
