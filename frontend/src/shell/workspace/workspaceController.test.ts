@@ -186,6 +186,28 @@ describe("the workspace owner (F90)", () => {
     expect(address()).toBe("/documents/d-1@v1");
   });
 
+  it("keeps a Back the draft guard lets through, and the entries before and after it", async () => {
+    const { tabRouter, active, address, browser } = start("/threads");
+    const tab = tabRouter(active());
+    await tab.navigate("/documents");
+    await settle();
+    await tab.navigate("/documents/d-1@v1");
+    await settle();
+    tab.getBlocker("draft", () => true);
+    await browser.router.navigate(-1);
+    await settle();
+    tab.state.blockers.get("draft")?.proceed?.();
+    await settle();
+    tab.deleteBlocker("draft");
+    expect([address(), createPath(tab.state.location)]).toEqual(["/documents", "/documents"]);
+    await browser.router.navigate(-1);
+    await settle();
+    expect(address()).toBe("/threads");
+    await browser.router.navigate(2);
+    await settle();
+    expect(address()).toBe("/documents/d-1@v1");
+  });
+
   it("opens a closed tab again as itself, so its earlier entries come back to the same tab", async () => {
     const { controller, active, tabRouter, mountAll, browser } = start("/threads/t-1");
     const first = active();

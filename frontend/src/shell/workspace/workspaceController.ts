@@ -172,11 +172,14 @@ export class WorkspaceController {
     let blocked = false;
     const report = () => {
       const { location, historyAction, navigation, blockers } = router.state;
-      if ([...blockers.values()].some((blocker) => blocker.state === "blocked")) {
+      const states = [...blockers.values()].map((blocker) => blocker.state);
+      if (states.includes("blocked")) {
         blocked = true;
         return;
       }
-      if (blocked && location.key === shownKey) this.tabKeptItsPage(id);
+      // Proceeding, the guard let the step through: the move that follows is reported as usual.
+      // Unblocked without a move, the guard kept the page.
+      if (blocked && !states.includes("proceeding") && location.key === shownKey) this.tabKeptItsPage(id);
       blocked = false;
       if (navigation.state !== "idle" || location.key === shownKey) return;
       shownKey = location.key;
