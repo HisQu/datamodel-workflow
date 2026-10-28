@@ -198,9 +198,7 @@
     "followCurrent": "Go to the current step",
     "later": "Do this later",
     "orCommand": "Or use a command:",
-    "pair": {
-      "waiting": "Waiting for your connector…"
-    },
+    "pair": {"waiting": "Waiting for your connector…"},
     "serverAddress": {
       "administrator": "Set threads.connector_hub.public_origin to this server's public address, then restart the server. Connectors pair with that address.",
       "member": "Waiting for your administrator to set the server address."
