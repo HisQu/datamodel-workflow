@@ -118,7 +118,8 @@ def export_recordings():
         print(f"Exported {kind}: {len(run.thread['entries'])} entries; {run.provenance.model}")
 
 
-def source():
+def source(policy="automatic"):
+    """Connect the RG source; `policy` says how the connection updates the corpus."""
     ids = json.loads((DEMO / "ids.json").read_text())
     project = ids["project"]
     with closing(api()) as client:
@@ -181,7 +182,7 @@ def source():
                 {
                     "corpus_id": ids["corpus"],
                     "workflow": workflow["reference"],
-                    "policy": "automatic",
+                    "policy": policy,
                 },
             )
         )
@@ -193,4 +194,14 @@ def source():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["accounts", "seed", "export_recordings", "source"])
-    globals()[parser.parse_args().stage]()
+    parser.add_argument(
+        "--policy",
+        choices=["automatic", "on_demand"],
+        default="automatic",
+        help="source stage: how the connection updates the corpus",
+    )
+    options = parser.parse_args()
+    if options.stage == "source":
+        source(options.policy)
+    else:
+        globals()[options.stage]()

@@ -1,0 +1,72 @@
+# A negative fixture for the library's exporter shapes (dmw-process-cardinalities.ttl): each
+# block breaks one rule, named in its comment, which no valid item makes the writer break.
+# Fictional; from the 3.0.0 draft's broken.ttl.
+
+@prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
+@prefix ex: <https://dmw.example.org/> .
+@prefix p-plan: <http://purl.org/net/p-plan#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix wfdesc: <http://purl.org/wf4ever/wfdesc#> .
+
+ex:anna a dmwp:Project .
+
+# DescribedItemCardinality: an item the graph describes, without a lifecycle state.
+<https://dmw.example.org/items/wf-b> a dmwp:Item ; dmwp:inModule ex:anna .
+<https://dmw.example.org/items/wf-b/v1> a dmwp:Workflow ;
+    dmwp:versionOf <https://dmw.example.org/items/wf-b> ; schema:name "B" ; dmwp:contentDigest "d1" ;
+    wfdesc:hasInput <https://dmw.example.org/items/wf-b/v1/inputs/x> ;
+    wfdesc:hasOutput <https://dmw.example.org/items/wf-b/v1/outputs/y> .
+
+# ParameterValueTypes: a value type in the process ontology's namespace that it does not have.
+<https://dmw.example.org/items/wf-b/v1/inputs/x> a dmwp:Parameter ; dmwp:key "x" ;
+    dmwp:typeAlternative <https://dmw.example.org/items/wf-b/v1/inputs/x/types/1> ;
+    # ParameterContractCardinality: a contract whose type is no tool parameter type.
+    dmwp:toolParameter <https://dmw.example.org/items/wf-b/v1/inputs/x/parameter> .
+<https://dmw.example.org/items/wf-b/v1/inputs/x/types/1> a dmwp:TypeAlternative ;
+    schema:position 1 ; schema:multipleValues false ; dmwp:valueType dmwp:Town .
+<https://dmw.example.org/items/wf-b/v1/inputs/x/parameter> a schema:PropertyValueSpecification ;
+    sh:datatype <http://www.w3.org/2001/XMLSchema#date> .
+
+# RequiredOnlyOnInputs: schema:valueRequired on an output.
+<https://dmw.example.org/items/wf-b/v1/outputs/y> a dmwp:Parameter ; dmwp:key "y" ;
+    schema:valueRequired true .
+
+# WorkflowStepCardinality: a workflow step that places two definitions.
+<https://dmw.example.org/items/wf-b/v1/steps/s> a dmwp:WorkflowStep ;
+    p-plan:isStepOfPlan <https://dmw.example.org/items/wf-b/v1> ; dmwp:key "s" ; dmwp:stepRole dmwp:MainStep ;
+    dmwp:usesDefinition <https://dmw.example.org/items/wf-b/v1> , <https://dmw.example.org/items/wf-c/v1> .
+<https://dmw.example.org/items/wf-c> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+<https://dmw.example.org/items/wf-c/v1> a dmwp:Workflow ;
+    dmwp:versionOf <https://dmw.example.org/items/wf-c> ; schema:name "C" ; dmwp:contentDigest "d2" ;
+    # WorkflowDerivation: a Workflow derived from a prompt version the graph describes.
+    prov:wasDerivedFrom <https://dmw.example.org/items/prompt-p/v1> .
+<https://dmw.example.org/items/prompt-p> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+<https://dmw.example.org/items/prompt-p/v1> a dmwp:Prompt ;
+    dmwp:versionOf <https://dmw.example.org/items/prompt-p> ; schema:name "P" ; dmwp:contentDigest "d3" .
+
+# EndedItemMirrorsDeprecation: a withdrawn item not mirrored as owl:deprecated.
+<https://dmw.example.org/items/prompt-q> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Withdrawn .
+<https://dmw.example.org/items/prompt-q/v1> a dmwp:Prompt ;
+    dmwp:versionOf <https://dmw.example.org/items/prompt-q> ; schema:name "Q" ; dmwp:contentDigest "d5" .
+
+# RoleBindingCardinality: a project's bindings that fill a role with two items.
+<https://dmw.example.org/items/bindings-r> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+<https://dmw.example.org/items/bindings-r/v1> a dmwp:Bindings ;
+    dmwp:versionOf <https://dmw.example.org/items/bindings-r> ; schema:name "R" ; dmwp:contentDigest "d6" ;
+    dmwp:binds <https://dmw.example.org/items/bindings-r/v1/bindings/guideline> .
+<https://dmw.example.org/items/bindings-r/v1/bindings/guideline> a dmwp:Binding ;
+    dmwp:key "guideline" ; dmwp:selectorKind "role_binding" ; dmwp:selectorVersion 1 ;
+    dmwp:bindsRole <https://dmw.example.org/roles/guideline> ;
+    dmwp:bindsItem <https://dmw.example.org/items/prompt-p> , <https://dmw.example.org/items/wf-c> .
+<https://dmw.example.org/roles/guideline> a dmwp:Role ; dmwp:key "guideline" .
+
+# WorkflowStepCardinality: a workflow step that runs a step definition with no start mode.
+<https://dmw.example.org/items/wf-c/v1/steps/t> a dmwp:WorkflowStep ;
+    p-plan:isStepOfPlan <https://dmw.example.org/items/wf-c/v1> ; dmwp:key "t" ; dmwp:stepRole dmwp:InputStep ;
+    dmwp:usesDefinition <https://dmw.example.org/items/step-u/v1> .
+<https://dmw.example.org/items/step-u> a dmwp:Item ; dmwp:inModule ex:anna ; dmwp:lifecycle dmwp:Active .
+# ToolStepDefinitionTool: a tool step that names no tool.
+<https://dmw.example.org/items/step-u/v1> a dmwp:ToolStepDefinition ;
+    dmwp:versionOf <https://dmw.example.org/items/step-u> ; schema:name "U" ; dmwp:contentDigest "d7" .

@@ -14,7 +14,7 @@ routes (W-6; extraction annotations go to module D through the knowledge handoff
 
 A value kind is a stored short name: slots and tools name what they take and give by it,
 and Thread log values record it. What a step or Workflow input or output can be is an open
-data type of the process vocabulary (ADR-0032 D1); each value kind means one of its base
+data type of the process ontology (ADR-0032 D1); each value kind means one of its base
 types (`datatypes/base_types.py`), and the adapters here check those bases' values.
 """
 
@@ -87,6 +87,9 @@ class ValueKind(StrEnum):
     HTML_PAGE = "html_page"
     """A static HTML page a tool rendered, as an uploaded file the server keeps with the
     output: `{title, page}`. The web app shows it only in a sandboxed frame."""
+    MEMORY = "memory"
+    """A memory, by the ID module C's memories service gave it (ADR-0031 D5): what a keep
+    step gives and a memory review reads (`dmwp:Memory`)."""
 
 
 class OutputDestination(StrEnum):

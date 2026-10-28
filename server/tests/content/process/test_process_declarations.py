@@ -104,7 +104,7 @@ def test_an_old_agent_step_takes_its_subject_and_slots_derived_on_read() -> None
     assert (subject.name, subject.accepts, subject.required) == ("subject", SUBJECT, True)
     assert input_target(step.definition, subject) is InputTarget.BINDING
     assert [(output.name, output.produces) for output in declarations.outputs] == [
-        ("answer", (TypeRef.of_base(BaseType.TEXT),)),
+        ("answer", (TypeRef.of_base(BaseType.STRING),)),
         ("result", (TypeRef.of_base(BaseType.ANNOTATION, many=True),)),
     ]
 
@@ -117,7 +117,7 @@ def test_a_human_step_takes_its_slots_and_gives_what_it_reviews() -> None:
     assert (slot.name, slot.accepts, slot.required) == ("annotations", annotations, True)
     assert input_target(REVIEW_STEP.definition, slot) is InputTarget.SLOT
     assert {output.name: output.produces for output in declarations.outputs} == {
-        "comment": (TypeRef.of_base(BaseType.TEXT),),
+        "comment": (TypeRef.of_base(BaseType.STRING),),
         "result": annotations,
     }
 
@@ -134,7 +134,7 @@ def test_tool_parameters_are_scalar_inputs_with_their_defaults_apart_from_slots(
         3,
         False,
     )
-    assert inputs["mode"].accepts == (TypeRef.of_base(BaseType.TEXT),)
+    assert inputs["mode"].accepts == (TypeRef.of_base(BaseType.STRING),)
     assert (inputs["depth"].default, inputs["depth"].required) == (None, True)
     assert inputs["mode"].default == "quick"
     assert inputs["mode"].parameter == _TOOL.parameters["mode"]
@@ -150,7 +150,7 @@ def test_declared_inputs_and_outputs_are_given_as_stored_and_round_trip() -> Non
             "name": "annotations",
             "accepts": [
                 {"type": "https://w3id.org/hisqu/dmw/process#Annotation", "many": True},
-                {"type": "https://w3id.org/hisqu/dmw/process#Text"},
+                {"type": "http://www.w3.org/2001/XMLSchema#string"},
             ],
             "required": True,
             "label": "Annotations",
@@ -179,7 +179,7 @@ def test_declared_inputs_and_outputs_are_given_as_stored_and_round_trip() -> Non
     assert not declarations.inputs_derived
     assert declarations.inputs[0].accepts == (
         TypeRef.of_base(BaseType.ANNOTATION, many=True),
-        TypeRef.of_base(BaseType.TEXT),
+        TypeRef.of_base(BaseType.STRING),
     )
 
     item_id = ItemId.generate()

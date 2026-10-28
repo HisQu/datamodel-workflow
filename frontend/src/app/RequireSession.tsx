@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router";
+import { loadProcessTerms } from "../api/content/processTermWords";
 import ErrorNotice from "../errors/ErrorNotice";
 import { useSession } from "../session/sessionContext";
 import { sessionAllowsAppAccess } from "../session/sessionMachine";
@@ -11,6 +13,11 @@ export default function RequireSession() {
   const { t } = useTranslation();
   const location = useLocation();
   const { session, retrySessionCheck } = useSession();
+  const signedIn = session.status !== "checking" && session.status !== "checkFailed" && sessionAllowsAppAccess(session);
+  // The ontology's words for its terms, which every view names types and kinds by (V23).
+  useEffect(() => {
+    if (signedIn) void loadProcessTerms();
+  }, [signedIn]);
 
   if (session.status === "checking") {
     return (

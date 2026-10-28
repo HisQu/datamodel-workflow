@@ -1139,6 +1139,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectors/{connector_id}/page/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask your connected connector to open its own page on its PC
+         * @description The connector opens its page in its PC's browser at `section`, signed in with a one-time link it makes itself, and answers what came of it (F85). The server never sees the link. Opening the page approves nothing.
+         */
+        post: operations["open_connector_page_api_connectors__connector_id__page_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/change-sets/{change_set_id}": {
         parameters: {
             query?: never;
@@ -1770,6 +1790,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/content/process-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The labels and definitions of the DMW process ontology's terms */
+        get: operations["read_process_terms_api_content_process_terms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/content/review-requests/{request_id}/decline": {
         parameters: {
             query?: never;
@@ -2024,6 +2061,26 @@ export interface paths {
         put?: never;
         /** Publish the version to ResearchSpace: export, regenerate the project's pages, and make ResearchSpace use them */
         post: operations["publish_to_researchspace_api_datasets__dataset_id__versions__number__researchspace_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dmw-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The DMW library this start installed, once installed
+         * @description The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `null` while it loads (ADR-0037). A seed waits for it, so it pins the release's version, not one still loading.
+         */
+        get: operations["read_dmw_library_api_dmw_library_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3265,6 +3322,26 @@ export interface paths {
         put?: never;
         /** Create a source repository DMW hosts */
         post: operations["create_source_api_projects__project_id__sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a project whose content its creator loaded, such as a seed's
+         * @description For a project made with `start_with_dmw_library` false, once its own content, whose bindings pin the DMW library, is loaded: it starts at its latest version, where its versions begin at 1.0.0, and from then on it is offered the DMW library's newer versions (ADR-0037). A project that has started keeps its start; one the server started with the library answers it. For project administrators.
+         */
+        post: operations["start_project_api_projects__project_id__start_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6307,6 +6384,22 @@ export interface components {
             user_id: string;
         };
         /**
+         * ConnectorPageOpenBody
+         * @description What came of asking a connector to open its page on its PC (F85).
+         */
+        ConnectorPageOpenBody: {
+            /**
+             * Outcome
+             * @description The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked.
+             */
+            outcome: components["schemas"]["PageOpening"] | components["schemas"]["PageOpenUnanswered"];
+        };
+        /** ConnectorPageOpenRequestBody */
+        ConnectorPageOpenRequestBody: {
+            /** @description Where the connector's page opens. */
+            section: components["schemas"]["PageSection"];
+        };
+        /**
          * ConnectorServerAddressBody
          * @description The address connectors pair with and connect to (Q-65).
          */
@@ -7194,6 +7287,14 @@ export interface components {
             /** Skills */
             skills: components["schemas"]["DmwSkillRecord"][];
             skills_offered_by: components["schemas"]["SkillDelivery"];
+        };
+        /** DmwLibraryBody */
+        DmwLibraryBody: {
+            /**
+             * Project Id
+             * @description The DMW project, once this start has installed the library; null while it loads, or if the server ships none.
+             */
+            project_id: string | null;
         };
         /** DmwSkillRecord */
         DmwSkillRecord: {
@@ -10429,6 +10530,23 @@ export interface components {
          * @enum {string}
          */
         PackageFormat: "nquads" | "trig";
+        /**
+         * PageOpenUnanswered
+         * @description Why a connected connector gave no `page.opened` (F85).
+         * @enum {string}
+         */
+        PageOpenUnanswered: "no_answer" | "update_needed";
+        /**
+         * PageOpening
+         * @description What came of a `page.open`, as the connector reports it.
+         * @enum {string}
+         */
+        PageOpening: "opened" | "too_soon" | "browser_never" | "no_browser" | "no_page";
+        /**
+         * PageSection
+         * @enum {string}
+         */
+        PageSection: "agents" | "approvals";
         /** PasswordResetConfirmationBody */
         PasswordResetConfirmationBody: {
             /**
@@ -11089,6 +11207,42 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** ProcessTermWordsBody */
+        ProcessTermWordsBody: {
+            /** Definitions */
+            definitions: components["schemas"]["TaggedTextBody"][];
+            /** Iri */
+            iri: string;
+            /** Labels */
+            labels: components["schemas"]["TaggedTextBody"][];
+        };
+        /** ProcessTermsBody */
+        ProcessTermsBody: {
+            /**
+             * Core
+             * @description The exact DMW process ontology read.
+             */
+            core: string;
+            /**
+             * Item Kinds
+             * @description The class of each item kind.
+             */
+            item_kinds: {
+                [key: string]: string;
+            };
+            /**
+             * Step Kinds
+             * @description The class of each step definition kind (`agent`, `human`, `tool`).
+             */
+            step_kinds: {
+                [key: string]: string;
+            };
+            /**
+             * Terms
+             * @description Each `dmwp:` term and each literal type the ontology lists, by IRI.
+             */
+            terms: components["schemas"]["ProcessTermWordsBody"][];
+        };
         /**
          * ProfileReport
          * @description A permission profile by name and access levels (connector.md CN-8).
@@ -11147,7 +11301,7 @@ export interface components {
             name: string;
             /**
              * Start With Dmw Library
-             * @description Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings says false: they pin the DMW library, or the server pins it into the project at its next start.
+             * @description Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings, which pin the DMW library, says false and starts the project once they are loaded (`POST /projects/{id}/start`).
              * @default true
              */
             start_with_dmw_library: boolean;
@@ -11308,6 +11462,14 @@ export interface components {
             /** Reason */
             reason: string;
             rules: components["schemas"]["ProjectRulesBody"];
+        };
+        /** ProjectStartBody */
+        ProjectStartBody: {
+            /**
+             * Started At
+             * @description The project content version the project started at, `<collection id>@<commit>`: its versions count from here, at 1.0.0.
+             */
+            started_at: string;
         };
         /** PromptCapabilities */
         PromptCapabilities: {
@@ -13731,6 +13893,13 @@ export interface components {
             /** Tags */
             tags: string[];
         };
+        /** TaggedTextBody */
+        TaggedTextBody: {
+            /** Language */
+            language: string | null;
+            /** Text */
+            text: string;
+        };
         /** TermAlignmentBody */
         TermAlignmentBody: {
             /** Mappings */
@@ -15420,7 +15589,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page";
+        ValueKind: "text" | "choice" | "annotations" | "instance_data" | "change_set" | "text_units" | "item" | "item_refs" | "term_cards" | "check_report" | "derived" | "workspace_file" | "corpus_import" | "source_version" | "release_request" | "release" | "html_page" | "memory";
         /**
          * ValueSource
          * @enum {string}
@@ -20662,6 +20831,91 @@ export interface operations {
             };
         };
     };
+    open_connector_page_api_connectors__connector_id__page_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorPageOpenRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorPageOpenBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: no connector of yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `connector_offline`: it is not connected now. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     read_change_set_api_content_change_sets__change_set_id__get: {
         parameters: {
             query?: never;
@@ -24342,6 +24596,56 @@ export interface operations {
             };
         };
     };
+    read_process_terms_api_content_process_terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessTermsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     decline_review_request_api_content_review_requests__request_id__decline_post: {
         parameters: {
             query?: never;
@@ -25846,6 +26150,56 @@ export interface operations {
             };
             /** @description `request_validation_failed`, `invalid_value`, `dataset_member_invalid`, `dataset_checks_failed` (with the release's check report in `details.checks`) or `output_invalid`. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_dmw_library_api_dmw_library_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DmwLibraryBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28873,7 +29227,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Canonical N-Triples in the vocabulary dmw-process@2. */
+            /** @description Canonical N-Triples in the ontology dmw-process 1.0.0. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -33391,6 +33745,87 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    start_project_api_projects__project_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectStartBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: project, account or member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`: the project starts with the DMW library, and the server has not started it yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

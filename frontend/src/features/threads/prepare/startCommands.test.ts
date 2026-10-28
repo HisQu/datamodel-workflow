@@ -5,6 +5,7 @@ import { startEdit, startKeepMemory } from "./startCommands";
 vi.mock("../../../api/threads/threadsApi", () => ({
   startThread: vi.fn().mockResolvedValue({ threadId: "thread-2", workflowProgress: { edit: "due", review: "pending", merge: "pending" } }),
   requestTurn: vi.fn().mockResolvedValue({}),
+  prepareStart: vi.fn().mockResolvedValue({ steps: [{ stepKey: "repair.edit" }] }),
   postMessage: vi.fn(),
   forkThread: vi.fn(),
 }));
@@ -12,10 +13,11 @@ vi.mock("../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() })
 
 beforeEach(() => { vi.clearAllMocks(); });
 
-it("starts an edit Thread and asks its first step with the item, both under the request key (ADR-0031 D2)", async () => {
+it("starts an edit Thread naming the item, and asks its first step with it, both under the request key (ADR-0031 D2, V21)", async () => {
   await startEdit({ projectId: "p", title: "Edit Fictional step", workflow: "edit-item@1", contentVersion: "c1", item: "step-1@v3", requestKey: "key-1" });
-  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: "edit-item@1", clientRequestId: "key-1" }));
-  expect(requestTurn).toHaveBeenCalledExactlyOnceWith("thread-2", { kind: "step", stepKey: "edit", clientRequestId: "key-1-edit", inputValues: { item: "step-1@v3" } });
+  // The first step as the server flattens it: here inside a sub-workflow.
+  expect(startThread).toHaveBeenCalledWith(expect.objectContaining({ workflow: "edit-item@1", clientRequestId: "key-1", inputValues: { "repair.edit.item": "step-1@v3" } }));
+  expect(requestTurn).toHaveBeenCalledExactlyOnceWith("thread-2", { kind: "step", stepKey: "repair.edit", clientRequestId: "key-1-edit", inputValues: { item: "step-1@v3" } });
 });
 
 it("starts a memory's own Thread and asks its keep step with the passages and the origin (ADR-0031 D5)", async () => {

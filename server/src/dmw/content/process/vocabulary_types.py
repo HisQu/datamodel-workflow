@@ -1,9 +1,9 @@
 """Workflows and steps typed with the project's own terms, and Workflow ancestry
 (processes.md P-18, P-16; core-skills.md CSK-3, CSK-4). Pure.
 
-A `types` IRI is a class of the project's model, in the project's namespace, whose
+A `types` IRI is a class of the project's data model, in the project's namespace, whose
 `rdfs:subClassOf` chain reaches the DMW class of the item: `dmwp:Workflow` for a Workflow,
-`dmwp:Step` or the step's own kind class for a step. A Workflow's `derived_from` may list
+`dmwp:StepDefinition` or the step's own kind class for a step. A Workflow's `derived_from` may list
 exact Workflow versions it varies, besides the Thread entry "save as Workflow" records.
 Both fields are optional and left out of the file when unset, so older files keep their
 bytes.
@@ -16,7 +16,8 @@ from typing import TYPE_CHECKING, Annotated, Final
 from pydantic import AfterValidator, Field, StringConstraints
 
 from dmw.content.process.definition_values import is_unset
-from dmw.content.process.graph.vocabulary import PROCESS_NAMESPACE
+from dmw.content.process.graph.item_classes import STEP_KIND_CLASSES
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.rdf.terms import OWL_NAMESPACE, RDF_TYPE, RDFS_NAMESPACE, Iri
 from dmw.kernel.errors import DmwError
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
@@ -30,11 +31,9 @@ MAXIMUM_TYPES: Final = 20
 MAXIMUM_DERIVATION_SOURCES: Final = 20
 DMW_NAMESPACE_ROOT: Final = "https://w3id.org/hisqu/dmw/"
 """Only DMW's repository mints here (identifiers.md ID-1); a project's types never do."""
-WORKFLOW_CLASS: Final = f"{PROCESS_NAMESPACE}Workflow"
-STEP_CLASS: Final = f"{PROCESS_NAMESPACE}Step"
-STEP_KIND_CLASSES: Final = frozenset(
-    f"{PROCESS_NAMESPACE}{name}" for name in ("AgentStep", "HumanStep", "ToolStep")
-)
+WORKFLOW_CLASS: Final = DMWP.term("Workflow").value
+STEP_CLASS: Final = DMWP.term("StepDefinition").value
+_STEP_KIND_CLASSES: Final = frozenset(iri.value for iri in STEP_KIND_CLASSES.values())
 _CLASS_TYPES: Final = frozenset({Iri(f"{OWL_NAMESPACE}Class"), Iri(f"{RDFS_NAMESPACE}Class")})
 _SUBCLASS_OF: Final = Iri(f"{RDFS_NAMESPACE}subClassOf")
 
@@ -120,7 +119,7 @@ def type_problem(iri: str, accepted: frozenset[str], classes: ClassParents) -> s
     if iri not in classes:
         return "No class of the project's model at this version has this IRI."
     reached = ancestors(iri, classes)
-    wrong_kind = sorted((reached & STEP_KIND_CLASSES) - accepted)
+    wrong_kind = sorted((reached & _STEP_KIND_CLASSES) - accepted)
     if wrong_kind:
         return f"The class extends {_curie(wrong_kind[0])}, which is another kind of item."
     if not reached & accepted:

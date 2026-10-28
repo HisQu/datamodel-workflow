@@ -29,17 +29,21 @@ from dmw.content.process.graph.process_graph import (
     ProcessGraphInput,
     process_graph,
 )
-from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.steps import StepContent
 from dmw.content.process.workflows import WorkflowContent
+from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.project.rdf_item_files import read_rdf_item_header
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, FloatingItemSelector
 from dmw.data import build_check_engine
 from dmw.kernel.checks import (
     CheckRequest,
+    CheckStatus,
+    CompetencyQuestionCheck,
     FindingSeverity,
     InferenceMode,
     RdfGraphSource,
@@ -49,6 +53,7 @@ from dmw.kernel.ids import CollectionId, ProjectId, UserId
 from dmw.kernel.instance_iris import InstanceIris
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId
 from dmw.seeding import read_process_seed
+from dmw.threads.preparation.step_catalogue.catalogue import ThreadsStepCatalogue
 from tests.content.conftest import settings_for
 from tests.seed.annual_reports_files import loaded_items
 
@@ -58,6 +63,8 @@ if TYPE_CHECKING:
     from dmw.content.process.definition_values import ItemSelector
     from tests.seed.seed_files import SeedItem
 
+BUILTIN_TOOLS: Final = ThreadsStepCatalogue().listing().builtin_tools
+"""The tools the server ships, which the process graph describes (V22)."""
 SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 LIBRARY: Final = SEEDS / "library"
 RG_LIBRARY: Final = SEEDS / "rg-library"
@@ -67,7 +74,12 @@ BASICS: Final = {
     "review_memories": "Review memories",
 }
 """The Workflows every version of the DMW library ships, by purpose (ADR-0037 D3)."""
-SHAPES: Final = LIBRARY / "items" / "shapes" / "dmw-process-shapes.ttl"
+SHAPES: Final = (
+    LIBRARY / "items" / "shapes" / "dmw-process-shapes.ttl",
+    LIBRARY / "items" / "shapes" / "dmw-process-cardinalities.ttl",
+)
+"""The library's `graph: process` shapes: the process shapes and the exporter's."""
+QUESTIONS: Final = LIBRARY / "items" / "competency-questions"
 CONVERTER_RULES: Final = (
     SEEDS.parents[1] / "tools" / "text-corpus" / "dmw_text_corpus" / "default_rules.json"
 )
@@ -238,6 +250,7 @@ def _graph(versions: tuple[ProcessItemVersion, ...], *, pins_library: bool) -> b
             versions=versions,
             curators=kinds,
             libraries=(library,) if pins_library else (),
+            builtin_tools=BUILTIN_TOOLS,
         ),
         IRIS,
     )
@@ -256,32 +269,67 @@ SEED_GRAPHS: Final = {
 }
 
 
+def _shapes_checks() -> tuple[ShapesCheck, ...]:
+    """Each shapes item as a process check runs it: with the inference its header names."""
+    return tuple(
+        ShapesCheck(
+            path.stem,
+            RdfGraphSource(name=path.stem, turtle=path.read_bytes()),
+            read_rdf_item_header(path.read_bytes()).inference or InferenceMode.NONE,
+        )
+        for path in SHAPES
+    )
+
+
+def _question_checks() -> tuple[CompetencyQuestionCheck, ...]:
+    """The library's process questions that state what they must give."""
+    checks = []
+    for path in sorted(QUESTIONS.glob("*.json")):
+        question = parse_competency_question(path.read_bytes()).content
+        if question.sparql is None or question.expected_result is None:
+            continue
+        checks.append(
+            CompetencyQuestionCheck(
+                check_id=path.stem,
+                query=question.sparql,
+                expected=question.expected_result.to_expected_answer(),
+                inference=question.inference,
+            )
+        )
+    return tuple(checks)
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("seed", sorted(SEED_GRAPHS))
-async def test_the_library_process_shapes_find_no_violation_in_a_seed(
-    tmp_path: Path, seed: str
-) -> None:
+async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, seed: str) -> None:
+    # Spec: PG-3, PG-4: the base shapes, the exporter's and the questions with an expected
+    # answer pass on each seed's process graph, on its OWL 2 RL closure (F72).
     layers, pins_library = SEED_GRAPHS[seed]
     graph = _graph(_versions(*layers), pins_library=pins_library)
-    shapes = RdfGraphSource(name="DMW process shapes", turtle=SHAPES.read_bytes())
     engine = build_check_engine(settings_for(tmp_path).data.checks)
     engine.start()
     try:
         report = await engine.run_checks(
             CheckRequest(
-                model=(RdfGraphSource(name="dmw-process@2", turtle=DMWP.turtle),),
+                model=(RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),),
                 data=(RdfGraphSource(name="process graph", turtle=graph),),
-                shapes_checks=(ShapesCheck("DMW process shapes", shapes, InferenceMode.NONE),),
-                competency_question_checks=(),
+                shapes_checks=_shapes_checks(),
+                competency_question_checks=_question_checks(),
                 run_consistency_checks=False,
             )
         )
     finally:
         await engine.stop()
-    (result,) = report.results
     violations = [
-        f"{finding.message} {finding.focus}"
+        f"{result.check_id}: {finding.message} {finding.focus}"
+        for result in report.results
         for finding in result.findings
         if finding.severity is FindingSeverity.VIOLATION
     ]
+    failed = [
+        f"{result.check_id}: {result.summary}"
+        for result in report.results
+        if result.status is not CheckStatus.PASSED
+    ]
     assert violations == []
+    assert failed == []

@@ -184,6 +184,10 @@ The text is stored once. Segments are half-open spans in Unicode code points, as
   that does not descend from it, and archive refs are never moved or deleted.
 - **Scrap** deletes the branch and creates `refs/dmw/change-sets/<id>/scrapped`; reopen
   recreates the branch from it. Send back keeps the branch.
+- **A project's start** is `refs/dmw/start` in its content repository, written once and
+  never moved (`services/process/project_starts.py`): the first commit of a project started
+  with the DMW library, or the version its creator's own load ended at, such as a seed's
+  (ADR-0037 D2). Version labels count from it (ADR-0033, I-7).
 
 Corpus import commits straight to `main` with the same compare-and-swap (Q-30).
 
@@ -723,8 +727,8 @@ C runs it, `threads/services/tool_turns/ontology_slice_tool.py`) takes the subje
 units, the expanded reading, the reviewed annotation set (each label's `ontology_terms`, from
 its label list) and the similar examples (the terms their output uses,
 `ontology.terms_in`), and gives `slice`. The DMW library's step *Select the ontology slice*
-declares that output as `dmwp:OntologySlice` (a core data type, `rdfs:subClassOf dmwp:Text`,
-ADR-0032 D1). *Modelling mode: annotate and model* runs it after the similar examples and
+declares that output as `dmwp:OntologySlice` (a base data type of its own under `dmwp:Data`,
+held as text; ADR-0032 D1 and its revision of 28 Oct). *Modelling mode: annotate and model* runs it after the similar examples and
 binds it to *Plan the model change* and *Propose the model change*, whose prompts show it
 **beside** the term candidates (Q-OS-3; built provisionally, awaiting acceptance); both steps
 may call `select_ontology_slice` and request the skill *ontology-slice*, which says when to

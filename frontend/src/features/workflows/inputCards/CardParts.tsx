@@ -6,10 +6,10 @@ import type { CSSProperties } from "react";
  * lays the card out itself passes its own classes; the words are the view model's.
  */
 
-/** "Label list", "Artifact", "Agent step": the card's type, whole on hover. */
-export function CardTypeLabel({ type, className = "app-text-muted text-xs" }: { type: string; className?: string }) {
+/** "Label list", "Artifact", "Agent step": the card's type, whole on hover, with its hint where it has one. */
+export function CardTypeLabel({ type, hint = null, className = "app-text-muted text-xs" }: { type: string; hint?: string | null; className?: string }) {
   return (
-    <span className={className} title={type}>
+    <span className={className} title={hint === null ? type : `${type}: ${hint}`}>
       {type}
     </span>
   );

@@ -12,6 +12,7 @@ import ProcessItemActions from "./ProcessItemActions";
 import Chip from "../../ui/feedback/Chip";
 import SourceView from "../../ui/content/source/SourceView";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import { itemKindText } from "../workflows/inputCards/typeWords";
 
 /**
  * `/items/<item id>@<version>`: any project item at one exact version (NFR-16), with its
@@ -32,7 +33,7 @@ export default function ItemPage() {
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="app-title text-xl font-bold">{item.name}</h2>
-          <Chip>{t(`reviews.kinds.${item.kind}`)}</Chip>
+          <Chip>{itemKindText(item.kind, t)}</Chip>
           <CopyReference value={item.reference} />
         </div>
         <ItemLifecycleBadge projectId={projectId} definition={item.definition} />

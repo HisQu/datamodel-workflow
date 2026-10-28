@@ -6,7 +6,7 @@ import { editTarget } from "../graph/editTarget";
 import { sourceItemKind } from "../model/graphSources";
 import type { SourceGraphNode } from "../model/workflowGraph";
 import type { ItemFacts, ItemOrigin } from "./itemFacts";
-import { itemTypeText, typesText } from "./typeWords";
+import { itemTypeText, typesHint, typesText } from "./typeWords";
 import { lineageOf } from "../../../api/content/typeLineage";
 import { resolvePresentation } from "../presentation/resolvePresentation";
 
@@ -21,6 +21,8 @@ import { resolvePresentation } from "../presentation/resolvePresentation";
 export interface InputCardFacts {
   /** Its type in words, such as "Label list" or "Several: Competency question". */
   readonly type: string;
+  /** Its type's hint, such as "A whole number." (`typesHint`); `null` or absent where it has none. */
+  readonly typeHint?: string | null;
   /** Such as `1.2.0`; `null` where the item has none. */
   readonly version: string | null;
   /** "Made by hand" or "Made by ‹Workflow›"; `null` where DMW doesn't record it. */
@@ -45,7 +47,7 @@ export function sourceCardFacts(node: SourceGraphNode, title: string, t: TFuncti
  */
 export function plannedCardFacts(input: PlannedInput, item: ItemFacts | null, t: TFunction): InputCardFacts {
   const shownAs = shownAsText(input, t);
-  if (item === null) return { type: typesText(input.accepts, t), version: null, origin: null, edit: null, shownAs };
+  if (item === null) return { type: typesText(input.accepts, t), typeHint: typesHint(input.accepts, t), version: null, origin: null, edit: null, shownAs };
   const kind = ITEM_KINDS.find((candidate) => candidate === item.kind);
   return {
     type: itemTypeText({ kind: item.kind, many: false }, t),

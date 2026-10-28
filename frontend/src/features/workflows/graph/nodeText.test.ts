@@ -31,7 +31,7 @@ describe("nodeText", () => {
     expect(nodeText(questions([withSparql, withoutSparql]), null, t).fact).toBe('workflows.node.facts.questions{"count":4}');
   });
 
-  it("words a source as an input card (F61): its type in the process vocabulary, then its version and origin", () => {
+  it("words a source as an input card (F61): its type in the DMW process ontology, then its version and origin", () => {
     const english = i18n.getFixedT("en");
     const graph = workflowGraph(fixtureWorkflow(ANNOTATE_AND_MODEL), fixtureCatalogue(), new Set());
     const words = (id: string) => {

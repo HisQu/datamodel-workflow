@@ -17,6 +17,7 @@ export type ServerToConnectorMessage =
   | AgentSessionCloseMessage
   | WorkspaceChangedMessage
   | WorkspaceSourceMovedMessage
+  | PageOpenMessage
   | HeartbeatAckMessage
   | ConnectorRevokedMessage
   | ErrorMessage;
@@ -403,7 +404,8 @@ export type ValueKind =
   | "source_version"
   | "release_request"
   | "release"
-  | "html_page";
+  | "html_page"
+  | "memory";
 /**
  * The heap limit (`--max-old-space-size`).
  */
@@ -575,13 +577,13 @@ export type InReplyTo13 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId13 = string;
-export type ServerTime2 = string;
+export type PageSection = "agents" | "approvals";
 export type Protocol13 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt13 = string;
-export type Type14 = "heartbeat.ack";
+export type Type14 = "page.open";
 /**
  * The message this one answers.
  */
@@ -590,12 +592,13 @@ export type InReplyTo14 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId14 = string;
+export type ServerTime2 = string;
 export type Protocol14 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt14 = string;
-export type Type15 = "connector.revoked";
+export type Type15 = "heartbeat.ack";
 /**
  * The message this one answers.
  */
@@ -609,7 +612,21 @@ export type Protocol15 = "dmw-connector/1";
  * The sender's clock; informational.
  */
 export type SentAt15 = string;
-export type Type16 = "error";
+export type Type16 = "connector.revoked";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo16 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId16 = string;
+export type Protocol16 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt16 = string;
+export type Type17 = "error";
 
 export interface AuthChallengeMessage {
   in_reply_to: InReplyTo;
@@ -1048,13 +1065,27 @@ export interface WorkspaceSourceMoved {
   source_id: SourceId1;
   workspace_id: WorkspaceId1;
 }
-export interface HeartbeatAckMessage {
+/**
+ * Feature `pages/1`. Lossy: answered once with `page.opened`, never repeated.
+ */
+export interface PageOpenMessage {
   in_reply_to: InReplyTo13;
   message_id: MessageId13;
-  payload: HeartbeatAck;
+  payload: PageOpen;
   protocol: Protocol13;
   sent_at: SentAt13;
   type: Type14;
+}
+export interface PageOpen {
+  section: PageSection;
+}
+export interface HeartbeatAckMessage {
+  in_reply_to: InReplyTo14;
+  message_id: MessageId14;
+  payload: HeartbeatAck;
+  protocol: Protocol14;
+  sent_at: SentAt14;
+  type: Type15;
 }
 export interface HeartbeatAck {
   server_time: ServerTime2;
@@ -1063,24 +1094,24 @@ export interface HeartbeatAck {
  * Then close 4403; the connector stops.
  */
 export interface ConnectorRevokedMessage {
-  in_reply_to: InReplyTo14;
-  message_id: MessageId14;
+  in_reply_to: InReplyTo15;
+  message_id: MessageId15;
   payload: EmptyPayload;
-  protocol: Protocol14;
-  sent_at: SentAt14;
-  type: Type15;
+  protocol: Protocol15;
+  sent_at: SentAt15;
+  type: Type16;
 }
 /**
  * A non-fatal problem with the message `in_reply_to`; the connection stays open.
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo15;
-  message_id: MessageId15;
+  in_reply_to: InReplyTo16;
+  message_id: MessageId16;
   payload: ProblemPayload;
-  protocol: Protocol15;
-  sent_at: SentAt15;
-  type: Type16;
+  protocol: Protocol16;
+  sent_at: SentAt16;
+  type: Type17;
 }
 export interface ProblemPayload {
   problem: Problem;

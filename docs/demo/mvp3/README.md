@@ -101,7 +101,7 @@ show those saved runs and their provenance.
 
 ### 1. Workspace and two PCs — PASS in the Cora-hosted scope
 
-Show **Profile → Connectors**: **Clickpath pc1** and **Clickpath pc2** are both
+Show **Profile → Connectors**: **Desk PC** and **Laptop** are both
 online with different fingerprints ([screen](screens/01-connectors.png)). They
 are isolated installations on one PC, not two physical machines. Both belong to
 Cora; the historian-owned hosting scenario remains Q-124/C3.
@@ -197,9 +197,9 @@ model/Workflow versions; it preserves the original document and corpus. Instead:
 2. Click **Start a Thread with this document**. Select **Extraction: extract
    instance data**, keep the newest model, title it **B re-run: changed 10600001**,
    and **Start**. No tailored evidence request or changed process is supplied.
-3. **Go live → Clickpath pc2 → Codex → 6.1 Sol → dmw_tools_only → Put live**.
+3. **Go live → Laptop → Codex → 6.1 Sol → dmw_tools_only → Put live**.
    The normal Workflow expands abbreviations and extracts once. The prepared
-   abbreviation approval on pc2 was sufficient for the video; consent stays ask.
+   abbreviation approval on the Laptop (`pc2`) was sufficient for the video; consent stays ask.
 4. Wait for **Review the instance data**. Inspect every statement against B,
    retain the model gaps as gaps, add a review comment and **Confirm**. This
    confirms the current set; the current form does not edit it or demonstrate

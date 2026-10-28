@@ -1,6 +1,8 @@
 """`search_dmw_vocabulary` and `read_dmw_term` (mcp-endpoint.md, DMW vocabularies): DMW's
-own process vocabulary `dmwp:` and terms vocabulary `dmwt:`, read in parts, so an agent
-finds the class a project term should extend without reading the files whole."""
+process ontology `dmwp:` and terms vocabulary `dmwt:`, read in parts, so an agent finds
+the class a project term should extend without reading the files whole. The process
+ontology is the core of the Thread's pinned closure, as the checks and the type model read
+it (`model_closure.py`)."""
 
 from __future__ import annotations
 
@@ -22,9 +24,11 @@ from dmw.content.public.process import (
     search_dmw_vocabularies,
 )
 from dmw.content.public.reviews import ReferenceSearch, ReferenceTermKind
+from dmw.kernel.refs import CollectionVersionRef
 
 if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
+    from dmw.content.public.process import OntologyCore
     from dmw.threads import ToolCallLine
 
 DEFAULT_TOKEN_BUDGET: Final = 1500
@@ -41,7 +45,13 @@ class DmwVocabulary(McpToolSchema):
     terms: int
 
 
-def _vocabularies() -> list[DmwVocabulary]:
+async def _core(context: ToolContext) -> OntologyCore:
+    """The DMW process ontology of the Thread's pinned closure."""
+    version = CollectionVersionRef.parse(context.loaded.view.bindings.content_version)
+    return await context.content.model_closures.core(version)
+
+
+def _vocabularies(core: OntologyCore) -> list[DmwVocabulary]:
     return [
         DmwVocabulary(
             name=summary.name,
@@ -49,7 +59,7 @@ def _vocabularies() -> list[DmwVocabulary]:
             namespace=summary.namespace,
             terms=summary.terms,
         )
-        for summary in dmw_vocabulary_summaries()
+        for summary in dmw_vocabulary_summaries(core)
     ]
 
 
@@ -80,7 +90,7 @@ class SearchDmwVocabularyOutput(McpToolSchema):
 class SearchDmwVocabulary(TypedTool[SearchDmwVocabularyInput]):
     name: ClassVar[str] = "search_dmw_vocabulary"
     description: ClassVar[str] = (
-        "Search DMW's own vocabularies, the process vocabulary dmwp: and the terms "
+        "Search DMW's own vocabularies, the process ontology dmwp: and the terms "
         "vocabulary dmwt:, by label, local name or definition; compact cards, paged, "
         "within a token budget. Use to find the DMW class a project term extends."
     )
@@ -104,7 +114,9 @@ class SearchDmwVocabulary(TypedTool[SearchDmwVocabularyInput]):
     async def run(self, context: ToolContext, arguments: SearchDmwVocabularyInput) -> ToolResult:
         settings = context.settings
         characters_per_token = context.threads.settings.preparation.estimated_characters_per_token
+        core = await _core(context)
         page = search_dmw_vocabularies(
+            core,
             ReferenceSearch(
                 query=arguments.query,
                 vocabularies=frozenset(arguments.vocabularies) if arguments.vocabularies else None,
@@ -115,9 +127,9 @@ class SearchDmwVocabulary(TypedTool[SearchDmwVocabularyInput]):
                     arguments.token_budget * characters_per_token,
                     settings.maximum_tool_result_characters,
                 ),
-            )
+            ),
         )
-        vocabularies = _vocabularies()
+        vocabularies = _vocabularies(core)
         return ToolResult(
             output=SearchDmwVocabularyOutput(
                 vocabularies=vocabularies,
@@ -184,8 +196,9 @@ class ReadDmwTerm(TypedTool[ReadDmwTermInput]):
 
     @override
     async def run(self, context: ToolContext, arguments: ReadDmwTermInput) -> ToolResult:
-        term = read_dmw_term(arguments.iri)
-        vocabularies = _vocabularies()
+        core = await _core(context)
+        term = read_dmw_term(core, arguments.iri)
+        vocabularies = _vocabularies(core)
         return ToolResult(
             output=ReadDmwTermOutput(vocabularies=vocabularies, term=term),
             recorded_arguments={"iri": arguments.iri},

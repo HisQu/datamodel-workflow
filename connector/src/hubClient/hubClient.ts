@@ -9,6 +9,7 @@ import {
   sourceInputsFeature,
   sourceVersionsFeature,
   workspacesFeature,
+  pagesFeature,
   webSocketSubprotocol,
   type ConnectorPayloadOfType,
   type ConnectorToServerMessage,
@@ -32,7 +33,7 @@ export interface HubSessionDelegate {
   heartbeat(): ConnectorPayloadOfType<"heartbeat">;
   /** After `connector.hello.ack`, and every `result_resend_seconds` while ready. */
   resendPendingResults(): void;
-  /** Turn and session messages, capability refreshes. */
+  /** Turn and session messages, capability refreshes, page openings. */
   handle(message: ServerToConnectorMessage): void;
 }
 
@@ -170,7 +171,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, sourceInputsFeature, sourceVersionsFeature, workspacesFeature],
+            features: [toolRunsFeature, sourceInputsFeature, sourceVersionsFeature, workspacesFeature, pagesFeature],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;
@@ -222,6 +223,7 @@ export class HubClient {
       case "agent_session.close":
       case "workspace.changed":
       case "workspace.source_moved":
+      case "page.open":
         if (this.state === "greeting" || this.state === "ready") this.requireDelegate().handle(message);
         return;
     }

@@ -446,22 +446,7 @@
     "wholeAdded": "New item: open it to read the whole definition.",
     "wholeRemoved": "Removed item: open the earlier version to read it."
   },
-  "kinds": {
-    "artifact": "Artifact",
-    "capability_overrides": "Capability overrides",
-    "competency_question": "Competency question",
-    "corpus": "Corpus",
-    "few_shot_example": "Few-shot example",
-    "knowledge_data": "Knowledge data",
-    "label_list": "Label list",
-    "ontology_module": "Ontology module",
-    "prompt": "Prompt",
-    "shapes": "Shapes",
-    "skill": "Skill",
-    "step": "Step",
-    "tool": "Tool",
-    "workflow": "Workflow"
-  },
+  "kinds": {"corpus": "Corpus", "knowledge_data": "Knowledge data"},
   "levels": {
     "check": "Check",
     "checkExplained_one": "{{count}} relies on something whose meaning changed",

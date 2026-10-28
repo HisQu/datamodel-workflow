@@ -7,7 +7,7 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import FieldGroup from "../../../ui/forms/FieldGroup";
 import OptionLabel from "../../../ui/forms/OptionLabel";
-import { itemKindName } from "../itemKindNames";
+import { itemKindText } from "../../../features/workflows/inputCards/typeWords";
 import { curationChanges, curationSummary } from "./curationSummary";
 
 interface CurationEditorProps {
@@ -61,7 +61,7 @@ export default function CurationEditor({ projectId, member, assignments, curatab
         {curatableKinds.map((kind) => (
           <OptionLabel key={kind}>
             <input type="checkbox" checked={wanted.has(kind)} disabled={pending} onChange={() => { toggle(kind); }} />
-            {itemKindName(t, kind)}
+            {itemKindText(kind, t)}
           </OptionLabel>
         ))}
       </FieldGroup>

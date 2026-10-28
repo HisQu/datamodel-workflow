@@ -5,6 +5,7 @@ import { classNames } from "../../../ui/styles/classNames";
 import { FORM_SELECT_CLASS } from "../../../ui/styles/formStyles";
 import SearchQueryField, { type ComboboxWiring } from "../query/SearchQueryField";
 import type { LibraryFilter, LibrarySearch } from "./useLibrarySearch";
+import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 interface LibrarySearchControlsProps {
   search: LibrarySearch;
@@ -34,7 +35,7 @@ export default function LibrarySearchControls({ search, label, combobox }: Libra
               <option value="">{t("search.library.everything")}</option>
               {offersKinds ? (
                 <optgroup label={t("search.library.kinds")}>
-                  {search.kinds.map((kind) => <option key={kind} value={`kind:${kind}`}>{t(`reviews.kinds.${kind}`)}</option>)}
+                  {search.kinds.map((kind) => <option key={kind} value={`kind:${kind}`}>{itemKindText(kind, t)}</option>)}
                 </optgroup>
               ) : null}
               {offersTypes ? (

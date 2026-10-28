@@ -37,12 +37,13 @@ _PROJECT_MODULE: Final = f"""
 @prefix ex: <{EX}> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 ex:AnnualReport a owl:Class ; rdfs:subClassOf dmwp:Document .
 ex:ReviewWorkflow a owl:Class ; rdfs:subClassOf dmwp:Workflow .
 ex:StrictReview a owl:Class ; rdfs:subClassOf ex:ReviewWorkflow .
 ex:EntityMention a owl:Class ; rdfs:subClassOf dmwp:Annotation .
-ex:Muddle a owl:Class ; rdfs:subClassOf dmwp:Text , dmwp:Number .
+ex:Muddle a owl:Class ; rdfs:subClassOf xsd:string , xsd:decimal .
 ex:Person a owl:Class .
 dmwp:Document a owl:Class ; rdfs:subClassOf ex:Person .
 """.encode()
@@ -68,7 +69,7 @@ def test_the_base_types_are_the_vocabularys_and_each_is_held() -> None:
         and triple.object == SyntaxIri(f"{PROCESS_NAMESPACE}BaseType")
         and isinstance(triple.subject, SyntaxIri)
     }
-    assert declared == {base.value for base in BaseType}
+    assert declared | set(DMWP.literal_types) == {base.value for base in BaseType}
     assert set(REPRESENTATIONS) == set(BaseType)
     for base in BaseType:
         assert core_types().is_data_type(base.value)
@@ -78,7 +79,7 @@ def test_the_base_types_are_the_vocabularys_and_each_is_held() -> None:
 def test_every_stored_short_name_and_parameter_type_means_a_type() -> None:
     assert {kind: stored_type(kind).base for kind in ValueKind}  # total
     assert stored_type(ValueKind.ANNOTATIONS).many
-    assert parameter_base("enum") is BaseType.TEXT
+    assert parameter_base("enum") is BaseType.STRING
 
 
 def test_a_project_defines_types_by_subclassing_and_extends_no_core_term() -> None:
@@ -103,9 +104,9 @@ def test_a_workflow_is_data_and_fills_an_input_of_its_project_type() -> None:
     assert not fills(plain, review, types)
     assert types.is_a(item_class(ProjectItemKind.WORKFLOW), BaseType.ITEM_VERSION.value)
 
-    tool_step = GivenType(types=(f"{PROCESS_NAMESPACE}ToolStep",))
+    tool_step = GivenType(types=(f"{PROCESS_NAMESPACE}ToolStepDefinition",))
     assert fills(tool_step, TypeRef(type=item_class(ProjectItemKind.STEP)), types)
-    assert not fills(tool_step, TypeRef(type=f"{PROCESS_NAMESPACE}AgentStep"), types)
+    assert not fills(tool_step, TypeRef(type=f"{PROCESS_NAMESPACE}AgentStepDefinition"), types)
 
 
 def test_one_value_fills_many_but_many_never_fill_one() -> None:
@@ -152,7 +153,7 @@ def test_only_a_data_type_with_one_base_fills_or_is_filled() -> None:
     types = _project_types()
     for unusable in (f"{EX}Person", f"{EX}Muddle", "https://example.org/unknown#Thing"):
         assert not fills(GivenType(types=(unusable,)), TypeRef(type=unusable), types)
-    assert not fills(GivenType(types=(f"{EX}Muddle",)), TypeRef.of_base(BaseType.TEXT), types)
+    assert not fills(GivenType(types=(f"{EX}Muddle",)), TypeRef.of_base(BaseType.STRING), types)
 
 
 def test_a_port_names_its_types_and_its_cardinality_in_the_vocabulary() -> None:
@@ -160,6 +161,8 @@ def test_a_port_names_its_types_and_its_cardinality_in_the_vocabulary() -> None:
     declaration = _input(TypeRef.of_base(BaseType.CORPUS_ENTRY, many=True))
     statements = set(declaration_statements(subject, (declaration,), ()))
     port = subject.child("inputs", "taken")
-    assert (port, DMWP.term("dataType"), Iri(BaseType.CORPUS_ENTRY.value)) in statements
+    alternative = port.child("types", "1")  # each type alternative has its own cardinality
+    assert (port, DMWP.term("typeAlternative"), alternative) in statements
+    assert (alternative, DMWP.term("valueType"), Iri(BaseType.CORPUS_ENTRY.value)) in statements
     true = Literal("true", Iri("http://www.w3.org/2001/XMLSchema#boolean"))
-    assert (port, SCHEMA["multipleValues"], true) in statements
+    assert (alternative, SCHEMA["multipleValues"], true) in statements

@@ -33,7 +33,7 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 _ITEM_INPUT: Final = WorkflowInputDeclaration.model_validate(
     {
         "name": "item",
-        "accepts": [{"type": "https://w3id.org/hisqu/dmw/process#Text"}],
+        "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
         "required": True,
         "label": "Item",
         "description": "The exact version of the item to edit.",

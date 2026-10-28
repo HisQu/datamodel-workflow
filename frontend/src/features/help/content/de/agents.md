@@ -10,8 +10,10 @@ oder Abonnement dafür.
   App DMW Connector zu jedem: was es ist, wie groß sein Download ist (einige hundert MB) und ob
   sie es mit dem Connector herunterladen soll (**Download**). **Download** ist die erste Wahl.
   Ist eines schon auf Ihrem PC installiert, fragt die App nicht, und DMW nutzt Ihres.
-- **Sie können das später ändern,** für jeden auf der eigenen Seite des PCs (im Menü der App:
-  **Agents › Set up agents on this PC**). Sie zeigt beide nebeneinander:
+- **Sie können das später ändern,** für jeden auf der eigenen Seite des PCs: Drücken Sie auf
+  der Seite **Connectors** auf der Karte des Agenten **Auf ‹PC› einrichten** oder **Auf ‹PC›
+  anmelden**, dann öffnet sie sich auf diesem PC (oder dort im Menü der App: **Agents › Set up
+  agents on this PC**). Sie zeigt beide nebeneinander:
   - **Mitgeliefert**: die Version, mit der der Connector veröffentlicht und getestet wurde.
     Wenn Sie sie wählen, wird sie einmal geladen; die Seite zeigt ihre Größe. Sie ändert sich
     nur mit einem Connector-Update.
@@ -64,7 +66,8 @@ Benutzerordner.
 
 Melden Sie jeden Agenten einmal für DMW an:
 
-- auf der Seite **Connectors** mit **Auf diesem PC anmelden** auf der Karte des Agenten; oder
+- auf der Seite **Connectors** mit **Auf ‹PC› anmelden** auf der Karte des Agenten: Seine
+  Seite öffnet sich auf diesem PC, und die Karte sagt es, wenn das nicht ging; oder
 - in einem Terminal auf dem PC: `dmw-connector agents login claude-code` (oder `codex`,
   `opencode`).
 

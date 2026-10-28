@@ -14,6 +14,7 @@ export type ConnectorToServerMessage =
   | TurnFinishedMessage
   | TurnCancelAckMessage
   | AgentSessionClosedMessage
+  | PageOpenedMessage
   | HeartbeatMessage
   | ErrorMessage;
 /**
@@ -568,7 +569,8 @@ export type ValueKind =
   | "source_version"
   | "release_request"
   | "release"
-  | "html_page";
+  | "html_page"
+  | "memory";
 /**
  * Echoes the request's, so the server checks the memo key it recorded.
  */
@@ -642,14 +644,16 @@ export type InReplyTo10 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId10 = string;
-export type FreeTurnSlots = number;
-export type RunningTurnIds = string[];
+/**
+ * What came of a `page.open`, as the connector reports it.
+ */
+export type PageOpening = "opened" | "too_soon" | "browser_never" | "no_browser" | "no_page";
 export type Protocol10 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt10 = string;
-export type Type11 = "heartbeat";
+export type Type11 = "page.opened";
 /**
  * The message this one answers.
  */
@@ -658,12 +662,28 @@ export type InReplyTo11 = string | null;
  * Unique per sender; logged; the `request_id` of problems about this message.
  */
 export type MessageId11 = string;
+export type FreeTurnSlots = number;
+export type RunningTurnIds = string[];
 export type Protocol11 = "dmw-connector/1";
 /**
  * The sender's clock; informational.
  */
 export type SentAt11 = string;
-export type Type12 = "error";
+export type Type12 = "heartbeat";
+/**
+ * The message this one answers.
+ */
+export type InReplyTo12 = string | null;
+/**
+ * Unique per sender; logged; the `request_id` of problems about this message.
+ */
+export type MessageId12 = string;
+export type Protocol12 = "dmw-connector/1";
+/**
+ * The sender's clock; informational.
+ */
+export type SentAt12 = string;
+export type Type13 = "error";
 
 export interface AuthResponseMessage {
   in_reply_to: InReplyTo;
@@ -1249,15 +1269,29 @@ export interface AgentSessionClosed {
   session_key: SessionKey;
 }
 /**
- * Lossy: never repeated.
+ * Feature `pages/1`: the answer to `page.open`, `in_reply_to` its message ID.
  */
-export interface HeartbeatMessage {
+export interface PageOpenedMessage {
   in_reply_to: InReplyTo10;
   message_id: MessageId10;
-  payload: Heartbeat;
+  payload: PageOpened;
   protocol: Protocol10;
   sent_at: SentAt10;
   type: Type11;
+}
+export interface PageOpened {
+  outcome: PageOpening;
+}
+/**
+ * Lossy: never repeated.
+ */
+export interface HeartbeatMessage {
+  in_reply_to: InReplyTo11;
+  message_id: MessageId11;
+  payload: Heartbeat;
+  protocol: Protocol11;
+  sent_at: SentAt11;
+  type: Type12;
 }
 export interface Heartbeat {
   free_turn_slots: FreeTurnSlots;
@@ -1268,12 +1302,12 @@ export interface Heartbeat {
  * Sent in both directions.
  */
 export interface ErrorMessage {
-  in_reply_to: InReplyTo11;
-  message_id: MessageId11;
+  in_reply_to: InReplyTo12;
+  message_id: MessageId12;
   payload: ProblemPayload;
-  protocol: Protocol11;
-  sent_at: SentAt11;
-  type: Type12;
+  protocol: Protocol12;
+  sent_at: SentAt12;
+  type: Type13;
 }
 export interface ProblemPayload {
   problem: Problem;

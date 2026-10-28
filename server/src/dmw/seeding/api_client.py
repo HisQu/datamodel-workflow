@@ -8,6 +8,7 @@ fields seeding uses; anything else in them is ignored.
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Literal, Protocol
 
@@ -28,6 +29,10 @@ JSON_MEDIA_TYPE: Final = "application/json"
 JSON_LINES_MEDIA_TYPE: Final = "application/x-ndjson"
 _HTTP_NOT_FOUND: Final = 404
 _HTTP_SUCCESS: Final = range(200, 300)
+DMW_LIBRARY_WAIT_SECONDS: Final = 900.0
+"""How long a seed waits for the server to install the DMW library at its start: about
+three minutes on a PC, longer on a busy one."""
+_DMW_LIBRARY_POLL_SECONDS: Final = 5.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +86,14 @@ class ProjectSummary(_Read):
     id: str
     name: str
     installation_owned: bool = False
+
+
+class _ProjectStartRead(_Read):
+    started_at: str
+
+
+class _DmwLibraryRead(_Read):
+    project_id: str | None
 
 
 class CuratorAssignment(_Read):
@@ -228,11 +241,30 @@ class DmwApiClient:
         message = "The server holds no DMW library yet; it loads it at its start."
         raise SeedingFailedError(message)
 
+    def wait_for_dmw_library(self, *, seconds: float = DMW_LIBRARY_WAIT_SECONDS) -> None:
+        """Return once the server has installed the DMW library at this start, so a seed
+        builds on and pins the version the release ships, not one still loading (ADR-0037);
+        `SeedingFailedError` if it has not within `seconds`."""
+        deadline = time.monotonic() + seconds
+        while self._call("GET", "/dmw-library", _DmwLibraryRead).project_id is None:
+            if time.monotonic() >= deadline:
+                message = (
+                    f"The server has not installed the DMW library within {seconds:.0f} s; "
+                    "it installs it at its start. Seed again once it has."
+                )
+                raise SeedingFailedError(message)
+            time.sleep(_DMW_LIBRARY_POLL_SECONDS)
+
     def create_project(self, name: str) -> ProjectSummary:
-        """A new project that starts empty: a seed brings its own bindings, which pin the
-        DMW library, or the server pins it at its next start (ADR-0037 D2)."""
+        """A new project made empty: a seed brings its own bindings, which pin the DMW
+        library, and starts it once loaded (`start_project`, ADR-0037 D2)."""
         body: JsonValue = {"name": name, "start_with_dmw_library": False}
         return self._call("POST", "/projects", ProjectSummary, json_body=body)
+
+    def start_project(self, project_id: str) -> str:
+        """Start the project its seed has loaded, at its latest version, or the version it
+        started at already; that version."""
+        return self._call("POST", f"/projects/{project_id}/start", _ProjectStartRead).started_at
 
     def curator_assignments(self, project_id: str) -> list[CuratorAssignment]:
         return self._call_list("GET", f"/projects/{project_id}/curators", CuratorAssignment)

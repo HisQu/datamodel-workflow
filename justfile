@@ -232,6 +232,10 @@ check: check-except-server-tests check-server-tests
 # Every check of `just check` but the server tests; `just gate` runs those once, against its databases.
 check-except-server-tests: check-core-boundary check-agents-size check-python-size check-one-owner check-json-layout check-distribution check-server-static check-web check-connector check-tools check-generated check-code-map
 
+# Each recipe of check-except-server-tests once, in its order, without stopping at a failure: each one's exit code, then a table; fails if any failed (scripts/check_leaves.py).
+check-leaves:
+    python scripts/check_leaves.py
+
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2.
 # Verify before a commit (.claude/skills/verify/SKILL.md): every check of `just check` but the server suite; the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run); then one live Claude Code and one live Codex turn. The whole server suite runs in `just gate`.
 verify tests="" $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"): check-except-server-tests connector-build
@@ -285,7 +289,7 @@ check-agents-size:
 check-python-size:
     python scripts/check_python_size.py
 
-# Fail if a rule with one owner is written again: a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
+# Fail if a rule with one owner is written again: a process ontology IRI or alignment outside dmw-process.ttl and its loaders (V5), a child environment outside the connector's childProcess/, a second SPARQL SERVICE guard, or a private split view, layout state or work-starting modal in the web app (WA-13; scripts/one_owner_baseline.toml lists today's).
 check-one-owner:
     python scripts/check_one_owner.py
 
@@ -338,9 +342,12 @@ package-connector:
     npm --prefix connector run package
 
 # Lint, types and tests of the reviewed tools in tools/, one recipe each: the gate runs each as a phase of its own.
+# A tool with its own uv.lock syncs its environment first, whatever UV_NO_SYNC says, so a fresh one has its dev tools; none of these environments is one a running server uses.
 check-tools: check-tool-researchspace-config check-tool-rg check-tool-annual-reports check-tool-text-corpus check-tool-nrese-check-ab check-tool-ontology-slice-eval
 
-check-tool-researchspace-config:
+# The server runs this tool from its .venv (scripts/local_setup.py), so its checks sync one of their own, under .local where no source scan looks.
+check-tool-researchspace-config $UV_PROJECT_ENVIRONMENT=(justfile_directory() / ".local" / "check-environments" / "researchspace-config"):
+    uv sync --directory tools/researchspace-config --locked
     uv run --directory tools/researchspace-config ruff check
     uv run --directory tools/researchspace-config ruff format --check
     uv run --directory tools/researchspace-config mypy
@@ -353,12 +360,14 @@ check-tool-rg:
     uv run --directory tools/rg --project ../../server pytest
 
 check-tool-annual-reports:
+    uv sync --directory tools/annual-reports --locked
     uv run --directory tools/annual-reports ruff check
     uv run --directory tools/annual-reports mypy
     uv run --directory tools/annual-reports --project ../../server lint-imports --no-cache
     uv run --directory tools/annual-reports pytest
 
 check-tool-text-corpus:
+    uv sync --directory tools/text-corpus --locked
     uv run --directory tools/text-corpus ruff check
     uv run --directory tools/text-corpus ruff format --check
     uv run --directory tools/text-corpus mypy

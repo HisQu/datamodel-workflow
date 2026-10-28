@@ -12,7 +12,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import { AgentsStep, DoneStep, PairStep, ServerAddressStep, StartStep, WelcomeStep } from "./SetupStepBodies";
 import SetupStepList, { type SetupView } from "./SetupStepList";
 import { currentStepOf } from "./setupProgress";
-import { startsGuideAtOnce, useConnectorSetup, type ConnectorSetupView } from "./useConnectorSetup";
+import { guideStartOf, useConnectorSetup, type ConnectorSetupView } from "./useConnectorSetup";
 
 /**
  * `/get-started`: the guided connector setup (onboarding.md C-A1, Shape A; F32). A page, not a
@@ -38,9 +38,10 @@ function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: 
   const { session } = useSession();
   const isAdministrator = session.status === "signedIn" && session.session.account.accountRole === "administrator";
   const submission = useSubmission();
-  const startedAtOnce = startsGuideAtOnce(useLocation().state);
+  const startedAt = guideStartOf(useLocation().state);
+  const startedAtOnce = startedAt !== null;
   // Whoever has not started it, or put it away, meets the welcome first, unless a button started it.
-  const [chosen, setChosen] = useState<SetupView | null>(() => (view.guide.state === "active" || startedAtOnce ? null : "welcome"));
+  const [chosen, setChosen] = useState<SetupView | null>(() => (startedAt === "pair" ? "pair" : view.guide.state === "active" || startedAtOnce ? null : "welcome"));
   // The end screen follows the facts: a PC revoked meanwhile takes it away again.
   const followed = chosen === "done" && !view.progress.complete ? null : chosen;
   const shown: SetupView = followed ?? currentStepOf(view.progress) ?? "done";
@@ -92,8 +93,8 @@ function SetupGuide({ view, onChanged }: { view: ConnectorSetupView; onChanged: 
           <h2 className="app-title text-base font-semibold">{t(`connectors.setup.steps.${shown}`)}</h2>
           {shown === "welcome" ? <WelcomeStep busy={busy} onStart={start} onNotNow={putAway} /> : null}
           {shown === "server_address" ? <ServerAddressStep isAdministrator={isAdministrator} /> : null}
-          {shown === "pair" ? <PairStep /> : null}
-          {shown === "start" ? <StartStep /> : null}
+          {shown === "pair" ? <PairStep waiting={view.progress.phase === "needs_pairing"} /> : null}
+          {shown === "start" ? <StartStep connectors={view.connectors} /> : null}
           {shown === "agents" ? <AgentsStep connectors={view.connectors} onChecked={onChanged} /> : null}
           {shown === "done" ? <DoneStep /> : null}
         </section>

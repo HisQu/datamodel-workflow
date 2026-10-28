@@ -11,7 +11,7 @@ import pytest
 
 from dmw.content.public.project import ReplaceItem, read_item_file
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
-from dmw.seeding import DmwApiClient, saved_run_seeding
+from dmw.seeding import DmwApiClient, change_set_replay
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.saved_run_seeding import replay_history
@@ -215,7 +215,7 @@ def test_a_commit_after_the_replays_last_write_is_never_merged_under_it(
                 with pytest.raises(SeedingFailedError):
                     replay_history(other, target_project, history)
         edits: list[str] = []
-        original = saved_run_seeding._write_revisions  # noqa: SLF001 - the window under test
+        original = change_set_replay._write_revisions  # noqa: SLF001 - the window under test
 
         def then_someone_commits(
             client_api: DmwApiClient, project_id: str, change_set_id: str, *rest: object
@@ -226,7 +226,7 @@ def test_a_commit_after_the_replays_last_write_is_never_merged_under_it(
             return written
 
         with monkeypatch.context() as patched:
-            patched.setattr(saved_run_seeding, "_write_revisions", then_someone_commits)
+            patched.setattr(change_set_replay, "_write_revisions", then_someone_commits)
             report = replay_history(other, target_project, history)
 
         assert report.edited_replays_left == (recorded.replay_title,)

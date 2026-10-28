@@ -146,6 +146,17 @@ A label's IRI is `<label list version IRI>/labels/<key>`.
   the reviewer, `prov:used` the reviewed output, and the result `prov:wasRevisionOf` the
   reviewed result's assertion graph.
 
+**Runs in standard terms (V6, decided 28 Oct; not built).** A Thread is one `prov:Activity`
+that follows its Workflow version (`prov:hadPlan`). Each step execution, attempt, agent turn,
+tool call and person's answer is an activity of its own, with what it used and generated and
+who did it; a step execution `p-plan:correspondsToStep` its `dmwp:WorkflowStep`, and wfprov
+makes each part of the Thread. Status in an export is schema.org action status; the run is
+shared as a Workflow Run RO-Crate. The DMW process ontology (`dmw-process` 1.0.0,
+[process-governance.md PG-1](process-governance.md#pg-1--an-explicit-meta-model-the-dmw-process-ontology))
+adds no run classes. The step version that an agent turn names as `prov:hadPlan` today is a
+`dmwp:StepDefinition`, a `prov:Plan`
+([decisions](../decisions-frontend.md#vocabulary-rework-dmw-process-v1-to-v6-27-and-28-oct)).
+
 Approval is never inferred from generation (v1: "Activities describe the actual recorded
 action, never approval inferred from generation",
 `legacy/dmw/datamodel-workflow-refactor/src/datamodel_workflow/provenance/recorded_events.py`).
@@ -172,8 +183,8 @@ from Daniel Motz's stack, branch `core` of `HisQu/Ontology-Development`, commit
 `fco:hasSource` and `fco:Fragment`. FCO 0.8.0 widened `fco:hasSource`'s domain from
 `fco:Factoid` to `fco:ExtractedContent`, so an annotation's link to its span no longer
 makes it a factoid (OMF-1). The terms are OMQ-2 (c), built provisionally 2026-10-27,
-awaiting Johannes. This is RG project data, not a platform default. DMW's own extendable vocabularies (`dmwt:` and `dmwp:`) remain independent;
-projects extend them in their own namespaces.
+awaiting Johannes. This is RG project data, not a platform default. DMW's own extendable terms vocabulary (`dmwt:`) and process ontology (`dmwp:`) remain
+independent; projects extend them in their own namespaces.
 
 Dataset versions store the full mapping and IRI base, not a lookup of today's default.
 `dmw-provenance@1` (old core `d9cb1be6`, version IRI

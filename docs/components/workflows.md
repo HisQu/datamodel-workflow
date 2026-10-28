@@ -159,8 +159,10 @@ accepted 2026-10-27, evening).** Slots keep `{accepts, required}` and selectors 
 a step reads bound data. A step version may also store `declared_inputs`
 (`{name, accepts, required, default, label, description}`) and `declared_outputs`
 (`{name, produces}`). `accepts` and `produces` are type references, `{type, many?,
-segment_type?, holds?}`, whose `type` is a class under `dmwp:Data` of the process vocabulary
-or of the project's pinned ontology modules (ADR-0032 D1 as revised on 27 Oct;
+segment_type?, holds?}`, whose `type` is a class under `dmwp:Data` of the DMW process
+ontology or of the project's pinned ontology modules, or a plain value's XML Schema datatype
+the ontology lists (`xsd:string`, `xsd:decimal`, `xsd:integer`, `xsd:boolean`; ADR-0032 D1
+and its [revision of 28 Oct](../adr/0032-typed-inputs-and-outputs.md#revision-28-oct-data-types-and-values-v2-v15);
 `content/process/datatypes/`). An old version gets them derived on read, so its bytes and
 version stay as they are. Each slot is an input with the types its stored value kinds mean
 (`annotations` is `Annotation`, many). A `subject_text` read is the input `subject`: a
@@ -919,7 +921,8 @@ also saved in the cloud database for the user". This replaces the edges and card
   sets it for the Workflow page it sits on, in the address (`?density=`), and the user's
   setting kept with the account ([accounts.md](accounts.md), As built: each user's view
   settings) is the default for a view not yet set. As GitHub Projects and Linear keep display
-  options per view.
+  options per view. Edit mode draws the page's density; the editor in a person step, which
+  has no toolbar of its own, draws the user's default.
 - **Edges meet their ports.** An edge's path comes from the same anchors the card draws its
   ports at (`edgeRoutes.ts`), not from where React Flow measured its handles. React Flow
   measures a handle once and divides by its own zoom only, so in a page its host scales
@@ -1042,7 +1045,7 @@ data through MCP. Human confirmation records a second proposed extraction. Its
 The extraction turn cannot call `propose_change_set` and refuses a data model term declaration.
 The assistant stays due until requested; this test does not run that assistant.
 
-**Defect: PCQ-5 checks unused library Workflows** (resolved 2026-10-21, provisional: bindings may name the library Workflows a project runs, `workflows`, written as `dmwp:runsWorkflow`; PCQ-5 checks only those and the project's own Workflows; the test below now merges cleanly). The library question
+**Defect: PCQ-5 checks unused library Workflows** (resolved 2026-10-21, provisional: bindings may name the library Workflows a project runs, `workflows`, written as `dmwp:bindsWorkflow` (named `runsWorkflow` before `dmw-process` 3.0.0); PCQ-5 checks only those and the project's own Workflows; the test below now merges cleanly). The library question
 `01a158ff-b22d-7758-b3a3-0caf8b575066` (`pcq-5-unbound-roles.json`) starts with any
 `dmwp:Project` and any `dmwp:Workflow` in the process graph. It never joins the Workflow
 to the project's selected roots. A project pinning the library therefore gets missing-role

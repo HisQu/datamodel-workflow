@@ -2,7 +2,7 @@
   "declared_inputs": [
     {
       "accepts": [
-        {"type": "https://w3id.org/hisqu/dmw/process#Text"}
+        {"type": "https://w3id.org/hisqu/dmw/process#Memory"}
       ],
       "default": null,
       "description": "The ID of the proposed memory to review.",
@@ -27,7 +27,7 @@
       "key": "review",
       "role": "main",
       "start": "on_request",
-      "step": "01a17d13-e087-7305-8655-0764b6c33b76@0618de75f7e3453d3b1733241317c1fe71804fa3"
+      "step": "01a17d13-e087-7305-8655-0764b6c33b76@7cedc57222a56ffe38dd4c3a6fe1b8657670e66d"
     }
   ],
   "structure": {"kind": "sequence"}

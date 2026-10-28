@@ -1,14 +1,14 @@
 """One data type as a pinned closure has it (ADR-0032 D9; built provisionally, awaiting
 acceptance): the contract an agent reads before it reuses or extends a type.
 
-Everything comes from the content version the caller names, which a Thread binds: the core
-vocabularies the server holds (in code, ADR-0029 V-c) and the ontology modules of the
-content version and of the library versions it pins (PG-5). The answer names each version
-it read. It reuses the owners of each fact: the type model (`process_contracts.type_model`)
-for the lineage and base, the fit rules (`declarations/fitting.py`) for which ports it
-fits, the listings for the steps and Workflows, and the vocabulary index for labels and
-definitions. `read_dmw_term` answers for the core vocabularies alone; this answers for the
-closure.
+Everything comes from the content version the caller names, which a Thread binds: its
+pinned closure (`model_closure.py`), that is its core, DMW's terms vocabulary and the
+ontology modules of the content version and of the library versions it pins (PG-5). The
+answer names each version it read. It reuses the owners of each fact: the type model
+(`process_contracts.type_model`) for the lineage and base, the fit rules
+(`declarations/fitting.py`) for which ports it fits, the listings for the steps and
+Workflows, and the vocabulary index for labels and definitions. `read_dmw_term` answers
+for DMW's vocabularies alone; this answers for the whole closure.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from dmw.content.process.graph.dmw_vocabularies import (
 )
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.services.context import in_worker_thread
-from dmw.content.services.process.project_libraries import searched_modules
+from dmw.content.services.process.model_closure import model_closure
 from dmw.content.term_alignment.vocabulary_index import vocabulary_index
 from dmw.content.term_alignment.vocabulary_search import concept_read
 
@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 
     from dmw.content.process.datatypes.type_model import TypeLineage, TypeModel
     from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
+    from dmw.content.process.graph.ontology_core import OntologyCore
     from dmw.content.process.steps import StepDefinition
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.process_contracts import ProcessContractService
@@ -103,7 +104,7 @@ class TypeContract:
     version: CollectionVersionRef
     """The content version whose pinned closure was read."""
     core: tuple[str, ...]
-    """The core vocabulary versions read: the server's own files."""
+    """DMW's vocabulary versions read: the closure's core and DMW's terms vocabulary."""
     modules: tuple[VersionRef, ...]
     """The ontology module versions read: the content version's, then its libraries'."""
     iri: str
@@ -150,11 +151,11 @@ class TypeContractService:
         found = sources.declaring(iri)
         return TypeContract(
             version=version,
-            core=tuple(index.reference for index in sources.core),
+            core=tuple(index.reference for index in sources.core_indexes),
             modules=sources.modules,
             iri=iri,
             status=_status(iri, types, declared=found is not None),
-            term=_term(iri, found),
+            term=_term(sources.core, iri, found),
             defined_in=None if found is None else found.reference,
             lineage=lineage,
             labels={item.iri: sources.label(item.iri) for item in lineage.classes},
@@ -167,32 +168,36 @@ class TypeContractService:
 
     def _sources(self, version: CollectionVersionRef) -> _Sources:
         codec = self._context.item_files
-        modules = tuple(searched_modules(self._context, version).ontology_modules())
+        closure = model_closure(self._context, version)
+        modules = tuple(closure.modules())
         return _Sources(
-            core=dmw_vocabulary_indexes(),
+            core=closure.core,
+            core_indexes=dmw_vocabulary_indexes(closure.core),
             module_indexes=tuple(
                 vocabulary_index(
                     _MODULE_INDEX_NAME,
-                    str(reference),
-                    codec.rdf.parse(content).graph.triples,
+                    str(module.reference),
+                    codec.rdf.parse(module.content).graph.triples,
                     (),
                 )
-                for reference, content in modules
+                for module in modules
             ),
-            modules=tuple(reference for reference, _ in modules),
+            modules=tuple(module.reference for module in modules),
         )
 
 
 @dataclass(frozen=True, slots=True)
 class _Sources:
-    core: tuple[VocabularyIndex, ...]
+    core: OntologyCore
+    core_indexes: tuple[VocabularyIndex, ...]
     module_indexes: tuple[VocabularyIndex, ...]
     modules: tuple[VersionRef, ...]
 
     def declaring(self, iri: str) -> VocabularyIndex | None:
-        """The core vocabulary that declares the IRI, else the first module that does."""
+        """DMW's vocabulary that declares the IRI, else the first module that does."""
         return next(
-            (index for index in (*self.core, *self.module_indexes) if iri in index.terms), None
+            (index for index in (*self.core_indexes, *self.module_indexes) if iri in index.terms),
+            None,
         )
 
     def label(self, iri: str) -> str | None:
@@ -206,12 +211,12 @@ def _status(iri: str, types: TypeModel, *, declared: bool) -> TypeStatus:
     return TypeStatus.NOT_A_DATA_TYPE if declared or iri in types.parents else TypeStatus.UNKNOWN
 
 
-def _term(iri: str, found: VocabularyIndex | None) -> JsonValue:
+def _term(core: OntologyCore, iri: str, found: VocabularyIndex | None) -> JsonValue:
     if found is None:
         return None
     if found.name != _MODULE_INDEX_NAME:
-        # The core's own read, with its `abstract` and `reserved_for` marks.
-        return read_dmw_term(iri)
+        # DMW's own read, with its `abstract` and `reserved_for` marks.
+        return read_dmw_term(core, iri)
     return concept_read(found, found.terms[iri])
 
 

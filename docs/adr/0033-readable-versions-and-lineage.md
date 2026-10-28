@@ -113,6 +113,13 @@ Option B, and:
   DMW's proposal stands. Dropping the index and reading again gives the same labels. The
   accepted target reads confirmations from durable trailers. This implementation record does
   not establish that the trailer migration is complete.
+- **From the project's start** (28 Oct, demo-seeds, H-14). Where a project content repository
+  records its start (`refs/dmw/start`, content.md), the fold begins there and reads the start
+  as a first commit, so a seed's project is at 1.0.0 after its seed, whatever history its
+  load replayed; the commits before carry no label. A repository without a start folds from
+  its first commit, as before. So D1's "forever" holds from a project's start: labels read
+  while a seed still loads its project are provisional and change when it starts (open item
+  for Johannes: scope D1 to labels issued from the start).
 - **One owner for the reasons.** `change_reasons` reads both versions of an item once;
   ADR-0028-D2's `change_class` (accepted, not built before) and D3's `version_bump` both judge
   those reasons, so the merge rules and the labels cannot disagree. Steps are judged by the

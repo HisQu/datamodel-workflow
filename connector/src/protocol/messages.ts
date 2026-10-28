@@ -24,6 +24,8 @@ export const sourceInputsFeature = "source_inputs/1";
 export const sourceVersionsFeature = "source_versions/1";
 /** Hosted project workspaces and their source mounts (ADR-0022, M3-11). */
 export const workspacesFeature = "workspaces/1";
+/** Opening the connector's own page on its PC when the person asks in the web app (F85). */
+export const pagesFeature = "pages/1";
 
 /** A tool turn is told apart by its required `tool` field (schema/README-tool-runs.md). */
 export function isToolTurnStart(payload: TurnStartPayload): payload is ToolTurnStart {
@@ -39,6 +41,8 @@ export type AgentSessionClose = ToConnector.AgentSessionClose;
 export type WorkspaceChanged = ToConnector.WorkspaceChanged;
 export type WorkspaceMount = ToConnector.WorkspaceMount;
 export type WorkspaceSourceMoved = ToConnector.WorkspaceSourceMoved;
+/** A part of the connector's own page a request opens it at. */
+export type PageSection = ToConnector.PageSection;
 export type InputBlock = ToConnector.InputBlock;
 export type McpAccess = ToConnector.McpAccess;
 export type AgentRoute = ToConnector.AgentRoute;
@@ -94,5 +98,7 @@ export type ReportedTurnState = ToServer.ReportedTurnState;
 export type CancelAcknowledgement = ToServer.CancelAcknowledgement;
 export type AgentSessionClosedReason = ToServer.AgentSessionClosedReason;
 export type SessionUse = ToServer.SessionUse;
+/** What came of a request to open the connector's page signed in. */
+export type PageOpening = ToServer.PageOpening;
 export type Problem = ToServer.Problem;
 export type ProblemCode = ToServer.Problem["code"];

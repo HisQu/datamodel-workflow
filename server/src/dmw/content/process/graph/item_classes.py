@@ -1,5 +1,7 @@
-"""The classes the process graph gives each item kind and lifecycle state, and the standard
-classes they align with (process-governance.md PG-1)."""
+"""The classes the process graph gives each item kind and lifecycle state
+(process-governance.md PG-1). The standard classes they align with are the ontology's
+`rdfs:subClassOf` statements alone: the graph states only DMW's own class, and a reader
+derives the rest with OWL 2 RL (VR-7)."""
 
 from __future__ import annotations
 
@@ -8,7 +10,6 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.project.item_kinds import ProjectItemKind
-from dmw.kernel.rdf_vocabularies import P_PLAN, PROV, SCHEMA, WFDESC
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -28,13 +29,13 @@ PROCESS_ITEM_KINDS: Final = frozenset(
     }
 )
 """The kinds the process graph describes (process-governance.md, Concepts). Capability
-overrides are configuration, not process; cookbooks have no format yet. Bindings are
+overrides are configuration, not process. Bindings are
 artifacts of schema `dmw-bindings/1`, typed `dmwp:Bindings` as well (PG-5); a run's reviewed
 annotations, schema `dmw-annotation-set/1`, are typed `dmwp:AnnotationSet`."""
 
 KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
     ProjectItemKind.WORKFLOW: DMWP.term("Workflow"),
-    ProjectItemKind.STEP: DMWP.term("Step"),
+    ProjectItemKind.STEP: DMWP.term("StepDefinition"),
     ProjectItemKind.PROMPT: DMWP.term("Prompt"),
     ProjectItemKind.TOOL: DMWP.term("Tool"),
     ProjectItemKind.SKILL: DMWP.term("Skill"),
@@ -47,7 +48,14 @@ KIND_CLASSES: Final[Mapping[ProjectItemKind, Iri]] = {
     ProjectItemKind.CAPABILITY_OVERRIDES: DMWP.term("CapabilityOverrides"),
 }
 """The class of each item kind, as the object of `dmwp:proposes`. A step version is typed by
-its step kind instead (`dmwp:AgentStep` …)."""
+its step kind instead (`STEP_KIND_CLASSES`)."""
+
+STEP_KIND_CLASSES: Final[Mapping[str, Iri]] = {
+    "agent": DMWP.term("AgentStepDefinition"),
+    "human": DMWP.term("HumanStepDefinition"),
+    "tool": DMWP.term("ToolStepDefinition"),
+}
+"""The class of each step definition's `kind`: the class a step version is."""
 
 LIFECYCLE_STATES: Final[Mapping[LifecycleState, Iri]] = {
     LifecycleState.DRAFT: DMWP.term("Draft"),
@@ -55,14 +63,4 @@ LIFECYCLE_STATES: Final[Mapping[LifecycleState, Iri]] = {
     LifecycleState.DEPRECATED: DMWP.term("Deprecated"),
     LifecycleState.RETIRED: DMWP.term("Retired"),
     LifecycleState.WITHDRAWN: DMWP.term("Withdrawn"),
-}
-
-ALIGNED_CLASSES: Final[Mapping[ProjectItemKind, tuple[Iri, ...]]] = {
-    ProjectItemKind.WORKFLOW: (P_PLAN["Plan"], WFDESC["Workflow"]),
-    ProjectItemKind.STEP: (DMWP.term("Step"), PROV["Plan"]),
-    ProjectItemKind.PROMPT: (SCHEMA["CreativeWork"],),
-    ProjectItemKind.TOOL: (SCHEMA["SoftwareSourceCode"], WFDESC["ProcessImplementation"]),
-    ProjectItemKind.SKILL: (SCHEMA["CreativeWork"],),
-    ProjectItemKind.ARTIFACT: (SCHEMA["CreativeWork"],),
-    ProjectItemKind.LABEL_LIST: (SCHEMA["CreativeWork"],),
 }

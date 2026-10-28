@@ -8,7 +8,11 @@ from http import HTTPStatus
 from fastapi import APIRouter, Request
 
 from dmw.accounts import CuratorAssignmentId
-from dmw.api.dmw_library import start_new_project
+from dmw.api.dmw_library import (
+    installed_dmw_library,
+    start_new_project,
+    start_with_own_content,
+)
 from dmw.api.problem_responses import problem_response_documentation
 from dmw.api.resources import resources_of, workspace_notifier_of
 from dmw.api.routes.accounts.dependencies import (
@@ -26,9 +30,11 @@ from dmw.api.routes.accounts.requests import (
 )
 from dmw.api.routes.accounts.responses import (
     AccountSuggestionBody,
+    DmwLibraryBody,
     ProjectBody,
     ProjectMemberBody,
     ProjectOverviewBody,
+    ProjectStartBody,
 )
 from dmw.api.routes.accounts.responses import (
     CuratorAssignmentBody as CuratorAssignmentResponseBody,
@@ -36,6 +42,7 @@ from dmw.api.routes.accounts.responses import (
 from dmw.kernel.ids import ProjectId, UserId
 
 projects_router = APIRouter(prefix="/projects", tags=["projects"])
+dmw_library_router = APIRouter(prefix="/dmw-library", tags=["projects"])
 
 _PROJECT_RESPONSES: dict[int | str, dict[str, object]] = {
     **AUTHENTICATED_ROUTE_RESPONSES,
@@ -94,6 +101,48 @@ async def read_project(
 ) -> ProjectOverviewBody:
     overview = await accounts.projects.get(principal, ProjectId.parse(project_id))
     return ProjectOverviewBody.of(overview)
+
+
+@projects_router.post(
+    "/{project_id}/start",
+    summary="Start a project whose content its creator loaded, such as a seed's",
+    description=(
+        "For a project made with `start_with_dmw_library` false, once its own content, "
+        "whose bindings pin the DMW library, is loaded: it starts at its latest version, "
+        "where its versions begin at 1.0.0, and from then on it is offered the DMW "
+        "library's newer versions (ADR-0037). A project that has started keeps its start; "
+        "one the server started with the library answers it. For project administrators."
+    ),
+    responses={
+        **_PROJECT_RESPONSES,
+        409: problem_response_documentation(
+            "`illegal_state_transition`: the project starts with the DMW library, and the "
+            "server has not started it yet."
+        ),
+    },
+)
+async def start_project(
+    project_id: str, request: Request, principal: CurrentPrincipal
+) -> ProjectStartBody:
+    started = await start_with_own_content(
+        resources_of(request), principal, ProjectId.parse(project_id)
+    )
+    return ProjectStartBody(started_at=str(started))
+
+
+@dmw_library_router.get(
+    "",
+    summary="The DMW library this start installed, once installed",
+    description=(
+        "The DMW project once the server's start has installed the library this release "
+        "ships, which new projects and seeds pin; `null` while it loads (ADR-0037). A seed "
+        "waits for it, so it pins the release's version, not one still loading."
+    ),
+    responses=AUTHENTICATED_ROUTE_RESPONSES,
+)
+async def read_dmw_library(request: Request, _principal: CurrentPrincipal) -> DmwLibraryBody:
+    installed = installed_dmw_library(resources_of(request))
+    return DmwLibraryBody(project_id=None if installed is None else str(installed))
 
 
 @projects_router.get(

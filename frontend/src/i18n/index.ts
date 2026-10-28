@@ -25,6 +25,8 @@ void i18n
     defaultNS: "common",
     ns: ["common"],
     interpolation: { escapeValue: false },
+    // Views re-render when the ontology's words for its terms arrive (`processTermWords.ts`).
+    react: { bindI18nStore: "added" },
     detection: {
       order: ["querystring", "localStorage", "navigator"],
       caches: ["localStorage"],

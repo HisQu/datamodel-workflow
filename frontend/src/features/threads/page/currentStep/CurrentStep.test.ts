@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { literalType, processTerm } from "../../../../api/content/processTerms";
 import type { PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
 import type { ThreadOverview } from "../../../../api/threads/threadDecoders";
 import { ThreadContext, type ThreadContextValue } from "../threadPageContext";
@@ -37,9 +38,9 @@ vi.mock("../../../workflows/inputCards/itemFacts", () => ({
 const changeThreadSettings = vi.fn((..._args: unknown[]) => Promise.resolve());
 vi.mock("../../data/settingsChanges", () => ({ changeThreadSettings: (...args: unknown[]) => changeThreadSettings(...args) }));
 
-const ITEM_VERSION = { type: "https://w3id.org/hisqu/dmw/process#ItemVersion", many: false, segmentType: null, holds: [] };
-const DOCUMENT = { type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] };
-const TEXT = { type: "https://w3id.org/hisqu/dmw/process#Text", many: false, segmentType: null, holds: [] };
+const ITEM_VERSION = { type: processTerm("ItemVersion"), many: false, segmentType: null, holds: [] };
+const DOCUMENT = { type: processTerm("Document"), many: false, segmentType: null, holds: [] };
+const TEXT = { type: literalType("string"), many: false, segmentType: null, holds: [] };
 const GUIDE = `0192f0c6-8888-7000-8000-000000000001@${"d".repeat(40)}`;
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
 const overview = {

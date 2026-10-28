@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from dmw.content.process.graph.ontology_core import PACKAGED_CORE
 from dmw.content.public.process import (
     dmw_vocabulary_summaries,
     read_dmw_term,
@@ -34,12 +35,12 @@ def _search(
         limit=10,
         maximum_characters=20_000,
     )
-    page = search_dmw_vocabularies(search)
+    page = search_dmw_vocabularies(PACKAGED_CORE, search)
     return [card for card in page.cards if isinstance(card, dict)]
 
 
 def test_both_vocabularies_are_read_with_exact_versions() -> None:
-    summaries = {summary.name: summary for summary in dmw_vocabulary_summaries()}
+    summaries = {summary.name: summary for summary in dmw_vocabulary_summaries(PACKAGED_CORE)}
     assert set(summaries) == {"dmw-process", "dmw-terms"}
     assert summaries["dmw-process"].namespace == DMWP
     assert summaries["dmw-terms"].namespace == DMWT
@@ -48,12 +49,16 @@ def test_both_vocabularies_are_read_with_exact_versions() -> None:
 
 
 def test_a_search_ranks_the_local_name_first_and_marks_abstract_terms() -> None:
-    cards = _search("step", kinds=frozenset({ReferenceTermKind.CLASS}))
+    cards = _search("step definition", kinds=frozenset({ReferenceTermKind.CLASS}))
     iris = [card["iri"] for card in cards]
-    assert iris[0] == f"{DMWP}Step", "the whole local name ranks first"
-    assert {f"{DMWP}AgentStep", f"{DMWP}HumanStep", f"{DMWP}ToolStep"} <= set(iris)
-    assert cards[0]["abstract"] is True, "the exporter never types a version dmwp:Step alone"
-    assert "abstract" not in next(card for card in cards if card["iri"] == f"{DMWP}AgentStep")
+    assert iris[0] == f"{DMWP}StepDefinition", "the whole label ranks first"
+    kinds = {f"{DMWP}{kind}StepDefinition" for kind in ("Agent", "Human", "Tool")}
+    assert kinds <= set(iris)
+    assert cards[0]["abstract"] is True, (
+        "the exporter never types a version a step definition alone"
+    )
+    agent = next(card for card in cards if card["iri"] == f"{DMWP}AgentStepDefinition")
+    assert "abstract" not in agent
 
 
 def test_a_search_finds_dmwt_terms_by_label_and_can_be_limited_to_one_vocabulary() -> None:
@@ -64,13 +69,15 @@ def test_a_search_finds_dmwt_terms_by_label_and_can_be_limited_to_one_vocabulary
 
 
 def test_a_term_reads_with_its_neighbourhood_and_an_unknown_iri_is_none() -> None:
-    term = read_dmw_term(f"{DMWP}Workflow")
+    term = read_dmw_term(PACKAGED_CORE, f"{DMWP}Workflow")
     assert isinstance(term, dict)
     parents = term["parents"]
     assert isinstance(parents, list)
-    assert {"iri": f"{DMWP}ItemVersion", "label": "ItemVersion"} in parents
+    assert f"{DMWP}ItemVersion" in {parent["iri"] for parent in parents if isinstance(parent, dict)}
     assert term["vocabulary_version"] == next(
-        summary.reference for summary in dmw_vocabulary_summaries() if summary.name == "dmw-process"
+        summary.reference
+        for summary in dmw_vocabulary_summaries(PACKAGED_CORE)
+        if summary.name == "dmw-process"
     )
-    assert read_dmw_term(f"{DMWP}Unicorn") is None
-    assert read_dmw_term("https://example.invalid/fictional#Workflow") is None
+    assert read_dmw_term(PACKAGED_CORE, f"{DMWP}Unicorn") is None
+    assert read_dmw_term(PACKAGED_CORE, "https://example.invalid/fictional#Workflow") is None

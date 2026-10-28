@@ -44,7 +44,7 @@ pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 _PASSAGES_INPUT: Final = WorkflowInputDeclaration.model_validate(
     {
         "name": "passages",
-        "accepts": [{"type": "https://w3id.org/hisqu/dmw/process#Text"}],
+        "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
         "required": True,
         "label": "Passages",
         "description": "The passages to keep.",
@@ -104,7 +104,7 @@ async def _keep_workflow(world: World) -> tuple[VersionRef, str]:
 _MEMORY_INPUT: Final = WorkflowInputDeclaration.model_validate(
     {
         "name": "memory",
-        "accepts": [{"type": "https://w3id.org/hisqu/dmw/process#Text"}],
+        "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
         "required": True,
         "label": "Memory",
         "description": "The proposed memory to review.",

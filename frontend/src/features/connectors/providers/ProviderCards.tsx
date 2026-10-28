@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
-import ButtonLink from "../../../ui/buttons/ButtonLink";
 import type { ListedConnector } from "../../../api/connectorsApi";
 import EmptyState from "../../../ui/feedback/EmptyState";
 import Chip from "../../../ui/feedback/Chip";
-import { connectorPageLink } from "../connectorLinks";
-import { providerCardsOf, type ProviderCard, type ProviderState } from "./providersOfConnectors";
+import CommandLine from "../CommandLine";
+import OpenOnPc from "../pcPage/OpenOnPc";
+import { providerCardsOf, type ProviderCard, type ProviderOnPc, type ProviderState } from "./providersOfConnectors";
 
 const STATE_TONES: Readonly<Record<ProviderState, "success" | "warning" | "danger">> = {
   ready: "success",
@@ -15,13 +15,11 @@ const STATE_TONES: Readonly<Record<ProviderState, "success" | "warning" | "dange
   offline: "warning",
 };
 
-const COMMAND_CLASS = "app-code-line block w-fit px-2 py-1 font-mono text-xs";
-
 /**
  * The agents and API routes on the person's PCs, one condensed card per provider (F49, as
  * T3 Code shows them): whether it works, and where to connect it. Connecting happens on the
- * PC's own page, never by editing connector.toml (F47: no console); the command stays as the
- * alternative for people who use a terminal.
+ * PC's own page, opened there from here (F85), never by editing connector.toml (F47: no
+ * console); the command stays the backup for people who use a terminal.
  */
 export default function ProviderCards({ connectors }: { connectors: readonly ListedConnector[] }) {
   const { t } = useTranslation();
@@ -45,8 +43,10 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
         <div className="min-w-0">
           <h3 className="app-title truncate text-sm font-semibold">{card.name}</h3>
           <p className="app-text-muted text-xs">
-            {t(`connectors.providers.kinds.${card.kind}`)}
-            {card.models > 0 ? ` · ${t("connectors.providers.models", { count: card.models })}` : ""}
+            {/* Agents lead the list; only an API key says what it is (F78). */}
+            {[card.kind === "api_key" ? t("connectors.providers.apiKey") : null, card.models > 0 ? t("connectors.providers.models", { count: card.models }) : null]
+              .filter((part) => part !== null)
+              .join(" · ")}
           </p>
         </div>
         <Chip tone={STATE_TONES[card.state]} className="shrink-0">{t(`connectors.providers.states.${card.state}`)}</Chip>
@@ -65,36 +65,48 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
 }
 
 /**
- * What repairs a provider on the PCs that need it (OW-05), named, even when another PC has it
- * ready. The button opens the DMW Connector app on the PC this browser runs on
- * (`dmw-connector://agents`, CI-4.8), so it says "on this PC", and the text names the PCs that
- * need it; the command is the alternative in a terminal on each of them.
+ * What repairs a provider on the PCs that need it (OW-05), each named. An online PC with its own
+ * page gets a button that opens that page there, through the server (F85); a PC without one,
+ * or a page that couldn't open, gets the command to type there instead. An offline PC gets
+ * nothing here: its line above says to start its connector (P-B).
  */
 function ConnectAction({ card }: { card: ProviderCard }) {
   const { t, i18n } = useTranslation();
-  if (card.repairOn.length === 0) {
-    return card.state === "offline" ? <p className="app-help-text text-xs">{t("connectors.providers.startConnector")}</p> : null;
-  }
-  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(card.repairOn.map((onPc) => onPc.pcLabel));
+  const listOf = (pcs: readonly ProviderOnPc[]) => new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcs.map((onPc) => onPc.pcLabel));
+  if (card.repairOn.length === 0) return null;
   if (card.kind === "api_key") {
     return (
       <div className="space-y-1">
-        <p className="app-help-text text-xs">{t("connectors.providers.addKey", { pcs })}</p>
-        <code className={COMMAND_CLASS}>dmw-connector keys set {card.routeId}</code>
+        <p className="app-help-text text-xs">{t("connectors.providers.addKey", { pcs: listOf(card.repairOn) })}</p>
+        <CommandLine command={`dmw-connector keys set ${card.routeId}`} />
       </div>
     );
   }
-  const installOnly = card.repairOn.every((onPc) => onPc.state === "not_installed");
+  const withPage = card.repairOn.filter((onPc) => onPc.hasPage);
+  const withoutPage = card.repairOn.filter((onPc) => !onPc.hasPage);
   return (
-    <div className="mt-auto space-y-1">
-      <p className="app-help-text text-xs">{t("connectors.providers.neededOn", { pcs })}</p>
-      {card.repairOn.some((onPc) => onPc.hasPage) ? (
-        <ButtonLink href={connectorPageLink("agents")} variant="primary">
-          {t(card.repairOn.some((onPc) => onPc.state === "needs_sign_in") ? "connectors.providers.signIn" : "connectors.providers.connect")}
-        </ButtonLink>
-      ) : null}
-      <p className="app-help-text text-xs">{t(installOnly ? "connectors.providers.orInstall" : "connectors.providers.orTerminal")}</p>
-      {installOnly ? null : <code className={COMMAND_CLASS}>dmw-connector agents login {card.routeId}</code>}
+    <div className="mt-auto space-y-2">
+      {withPage.map((onPc) => (
+        <OpenOnPc
+          key={onPc.connectorId}
+          connectorId={onPc.connectorId}
+          pc={onPc.pcLabel}
+          section="agents"
+          label={t(onPc.state === "needs_sign_in" ? "connectors.providers.signInOn" : "connectors.providers.setUpOn", { pc: onPc.pcLabel })}
+          command={repairCommand(card, onPc)}
+        />
+      ))}
+      {withoutPage.length === 0 ? null : (
+        <div className="space-y-1">
+          <p className="app-help-text text-xs">{t("connectors.providers.inTerminal", { pcs: listOf(withoutPage) })}</p>
+          <CommandLine command={repairCommand(card, withoutPage[0])} />
+        </div>
+      )}
     </div>
   );
+}
+
+/** The terminal's way to the same repair: a sign-in, or the PC's own page, which sets an agent up. */
+function repairCommand(card: ProviderCard, onPc: ProviderOnPc | undefined): string {
+  return onPc?.state === "needs_sign_in" ? `dmw-connector agents login ${card.routeId}` : "dmw-connector tools page";
 }

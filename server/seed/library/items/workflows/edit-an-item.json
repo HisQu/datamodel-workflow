@@ -2,7 +2,7 @@
   "declared_inputs": [
     {
       "accepts": [
-        {"type": "https://w3id.org/hisqu/dmw/process#Text"}
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
       ],
       "default": null,
       "description": "The exact version of the item to edit (`<item id>@<version>`).",

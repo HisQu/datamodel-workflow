@@ -32,8 +32,11 @@ OWL: Final = Namespace("http://www.w3.org/2002/07/owl#")
 P_PLAN: Final = Namespace("http://purl.org/net/p-plan#")
 WFDESC: Final = Namespace("http://purl.org/wf4ever/wfdesc#")
 SCHEMA: Final = Namespace("https://schema.org/")
+PAV: Final = Namespace("http://purl.org/pav/")
+SH: Final = Namespace("http://www.w3.org/ns/shacl#")
 
 RDF_TYPE: Final = RDF["type"]
+RDF_JSON: Final = RDF["JSON"]
 XSD_DATE_TIME: Final = XSD["dateTime"]
 XSD_NON_NEGATIVE_INTEGER: Final = XSD["nonNegativeInteger"]
 XSD_BOOLEAN: Final = XSD["boolean"]

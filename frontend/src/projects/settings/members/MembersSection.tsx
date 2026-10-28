@@ -13,7 +13,7 @@ import Field from "../../../ui/forms/Field";
 import Section from "../../../ui/forms/Section";
 import ConfirmAction from "../../../ui/overlays/ConfirmAction";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { itemKindName } from "../itemKindNames";
+import { itemKindText } from "../../../features/workflows/inputCards/typeWords";
 import AddMemberField from "./AddMemberField";
 import CurationEditor from "./CurationEditor";
 import { curationSummary, type CurationSummary } from "./curationSummary";
@@ -162,7 +162,7 @@ function CurationCell({ summary }: { summary: CurationSummary }) {
   }
   return (
     <div className="flex flex-wrap gap-1">
-      {everyKind ? <Chip tone="info">{t("projects.settings.curation.everyKind")}</Chip> : kinds.map((kind) => <Chip key={kind}>{itemKindName(t, kind)}</Chip>)}
+      {everyKind ? <Chip tone="info">{t("projects.settings.curation.everyKind")}</Chip> : kinds.map((kind) => <Chip key={kind}>{itemKindText(kind, t)}</Chip>)}
       {singleItems > 0 ? <Chip>{t("projects.settings.curation.singleItems", { count: singleItems })}</Chip> : null}
     </div>
   );

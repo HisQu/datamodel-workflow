@@ -5,6 +5,7 @@ import AppButton from "../../../ui/buttons/AppButton";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import ConnectorExplanation from "../ConnectorExplanation";
 import GetTheConnector from "../GetTheConnector";
+import CommandLine from "../CommandLine";
 import PairCommand from "../PairCommand";
 import ProviderCards from "../providers/ProviderCards";
 import { pcConnectorsOf } from "./setupProgress";
@@ -15,8 +16,6 @@ import ButtonLink from "../../../ui/buttons/ButtonLink";
  * installer from this server's release channel (F47, OB-Q1); the pair command stays the
  * alternative for people who use a terminal.
  */
-
-const COMMAND_CLASS = "app-code-line block w-fit px-2 py-1 font-mono text-xs";
 
 export function WelcomeStep({ busy, onStart, onNotNow }: { busy: boolean; onStart: () => void; onNotNow: () => void }) {
   const { t } = useTranslation();
@@ -41,8 +40,8 @@ export function ServerAddressStep({ isAdministrator }: { isAdministrator: boolea
   );
 }
 
-/** Steps 2 and 3 together: the server cannot see an installation, only a pairing. */
-export function PairStep() {
+/** Steps 2 and 3 together: the server cannot see an installation, only a pairing (F78: get it, open it, enter its code). */
+export function PairStep({ waiting }: { waiting: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-4">
@@ -53,21 +52,24 @@ export function PairStep() {
       <section className="space-y-2">
         <h3 className="app-title text-sm font-semibold">{t("connectors.setup.pair.title")}</h3>
         <p className="app-text text-sm">{t("connectors.setup.pair.body")}</p>
-        <PairCommand />
-        <p className="app-help-text text-xs">{t("connectors.setup.pair.notFound")}</p>
         <ButtonLink to={appPaths.connectorPairing()} size="xs">{t("connectors.list.enterCode")}</ButtonLink>
+        <p className="app-help-text text-xs">{t("connectors.setup.orCommand")}</p>
+        <PairCommand />
       </section>
-      <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p>
+      {waiting ? <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p> : null}
     </div>
   );
 }
 
-export function StartStep() {
-  const { t } = useTranslation();
+/** Paired, not connected yet: only the PC can start its connector (P-B), so no button. */
+export function StartStep({ connectors }: { connectors: readonly ListedConnector[] }) {
+  const { t, i18n } = useTranslation();
+  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(pcConnectorsOf(connectors).map((connector) => connector.device.label));
   return (
     <div className="space-y-2">
-      <p className="app-text text-sm">{t("connectors.setup.start.body")}</p>
-      <code className={COMMAND_CLASS}>dmw-connector run</code>
+      <p className="app-text text-sm">{t("connectors.setup.start.body", { pcs })}</p>
+      <p className="app-help-text text-xs">{t("connectors.setup.orCommand")}</p>
+      <CommandLine command="dmw-connector run" />
       <p className="app-text-muted text-sm" role="status">{t("connectors.setup.pair.waiting")}</p>
     </div>
   );

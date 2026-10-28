@@ -9,8 +9,10 @@ DMW's connector runs an AI agent on your PC for your Threads. It can use **Claud
   Connector app asks about each: what it is, how big its download is (a few hundred MB), and
   whether to **Download** it with the connector. **Download** is the first choice. If one is
   already installed on your PC, the app doesn't ask and DMW uses yours.
-- **You can change this later,** for each one, on the PC's own page (in the app's menu:
-  **Agents › Set up agents on this PC**). It shows both side by side:
+- **You can change this later,** for each one, on the PC's own page: press **Set up on ‹PC›**
+  or **Sign in on ‹PC›** on the agent's card on the **Connectors** page, and it opens on that
+  PC (or use the app's menu there: **Agents › Set up agents on this PC**). It shows both side
+  by side:
   - **Bundled**: the version the connector was released and tested with. Choosing it
     downloads it once; the page shows its size. It changes only with a connector update.
   - **Your install**: the Claude Code or Codex you installed yourself. The connector finds
@@ -59,7 +61,8 @@ its global configuration from your user folder.
 
 Sign each agent in once for DMW:
 
-- on the **Connectors** page, press **Sign in on this PC** on the agent's card; or
+- on the **Connectors** page, press **Sign in on ‹PC›** on the agent's card: its page opens
+  on that PC, and the card says if it couldn't; or
 - in a terminal on the PC: `dmw-connector agents login claude-code` (or `codex`,
   `opencode`).
 

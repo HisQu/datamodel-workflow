@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import i18n from "../../../i18n";
+import { literalType, processTerm } from "../../../api/content/processTerms";
 import type { DataTypeRef, ListedStep, WorkflowSummary } from "../../../api/content/workflowsApi";
 import { pickerGroups, searchPicker } from "./pickerEntries";
 import type { PickerItems } from "./pickerItems";
 
 const english = i18n.getFixedT("en");
 
-const type = (name: string, many = false): DataTypeRef => ({ type: `https://w3id.org/hisqu/dmw/process#${name}`, many, segmentType: null, holds: [] });
-const TEXT = type("Text");
-const TEXT_UNITS = type("TextUnit", true);
-const ANNOTATIONS = type("Annotation", true);
+const type = (iri: string, many = false): DataTypeRef => ({ type: iri, many, segmentType: null, holds: [] });
+const TEXT = type(literalType("string"));
+const TEXT_UNITS = type(processTerm("TextUnit"), true);
+const ANNOTATIONS = type(processTerm("Annotation"), true);
 
 function step(name: string, library: string | null, input: DataTypeRef, output: DataTypeRef): ListedStep {
   return {

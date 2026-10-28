@@ -47,7 +47,7 @@ export interface SourceBuilder {
 
 /**
  * The kind of item a source holds (`ItemKind`), one or several: each kind is one class of
- * DMW's process vocabulary (`item_classes.py`), so it is the source's type there (F61).
+ * the DMW process ontology (`item_classes.py`), so it is the source's type there (F61).
  */
 export interface SourceItemKind {
   readonly kind: string;

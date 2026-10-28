@@ -8,6 +8,7 @@ import { shortReference } from "../../../shared/references/shortReferences";
 import { appPaths } from "../../../shared/routing/appPaths";
 import type { GraphNode, SelectionGraphNode, StepGraphNode, TermsGraphNode } from "../model/workflowGraph";
 import { humanResponseFact, labelListReadNote, nodeText, propertyName, sparqlNote, toolFact } from "./nodeText";
+import { itemKindText } from "../inputCards/typeWords";
 
 /**
  * An open card's settings as a few readable lines (P-14; design D14): what it does, its
@@ -198,7 +199,7 @@ function agentGives(definition: AgentStepDefinition, t: TFunction): string {
     case "annotations":
       return t(`workflows.details.givesAnnotations.${output.destination}`, { need });
     case "change_set":
-      return t("workflows.details.givesChangeSet", { need, kinds: output.allowed_item_kinds.map((kind) => t(`reviews.kinds.${kind}`, { defaultValue: kind })).join(", ") });
+      return t("workflows.details.givesChangeSet", { need, kinds: output.allowed_item_kinds.map((kind) => itemKindText(kind, t)).join(", ") });
     case "instance_data":
       return t("workflows.details.givesInstanceData", { need });
     case "text":

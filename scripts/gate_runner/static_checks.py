@@ -7,6 +7,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Final, TextIO
@@ -47,11 +48,25 @@ def run_static_checks(
     phases: PhaseLog,
     output: TextIO | None = None,
     environment: dict[str, str] | None = None,
+    *,
+    keep_going: bool = False,
 ) -> None:
-    """Each recipe as its own phase, in order; the first failure ends them, as in just."""
-    for recipe in check_recipes(snapshot):
-        with phases.phase(recipe, BRANCH) as phase:
-            run([tool("just"), recipe], snapshot, environment, output=output, phase=phase)
+    """Each recipe as its own phase, in order; the first failure ends them, as in just. With
+    `keep_going` (`just check-leaves`), every recipe runs and the failures end the run after."""
+    recipes = check_recipes(snapshot)
+    failed: list[str] = []
+    for recipe in recipes:
+        try:
+            with phases.phase(recipe, BRANCH) as phase:
+                run([tool("just"), recipe], snapshot, environment, output=output, phase=phase)
+        except GateError as failure:
+            if not keep_going:
+                raise
+            print(failure, file=sys.stdout if output is None else output, flush=True)
+            failed.append(recipe)
+    if failed:
+        message = f"{len(failed)} of {len(recipes)} recipes failed: {', '.join(failed)}"
+        raise GateError(message)
 
 
 @contextlib.contextmanager

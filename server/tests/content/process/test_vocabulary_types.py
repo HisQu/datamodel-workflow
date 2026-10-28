@@ -46,9 +46,9 @@ MODEL: Final = f"""@prefix ex: <{EX}> .
 ex:ModellingWorkflow a owl:Class ; rdfs:subClassOf dmwp:Workflow .
 ex:ExtractionWorkflow a owl:Class ; rdfs:subClassOf ex:ModellingWorkflow .
 ex:Loose a owl:Class .
-ex:ExpertReview a owl:Class ; rdfs:subClassOf dmwp:HumanStep .
-ex:AnyStep a owl:Class ; rdfs:subClassOf dmwp:Step .
-ex:AgentOnly a owl:Class ; rdfs:subClassOf dmwp:AgentStep .
+ex:ExpertReview a owl:Class ; rdfs:subClassOf dmwp:HumanStepDefinition .
+ex:AnyStep a owl:Class ; rdfs:subClassOf dmwp:StepDefinition .
+ex:AgentOnly a owl:Class ; rdfs:subClassOf dmwp:AgentStepDefinition .
 """
 LIMITS: Final = DefinitionLimits(
     maximum_item_bytes=1_000_000,
@@ -172,7 +172,7 @@ def test_a_step_type_must_extend_dmwp_step_or_its_own_kind() -> None:
     assert _problems(typed(f"{EX}ExpertReview", f"{EX}AnyStep")) == {}
     assert _problems(typed(f"{EX}AgentOnly")) == {
         "content.definition.types.0": (
-            "The class extends dmwp:AgentStep, which is another kind of item."
+            "The class extends dmwp:AgentStepDefinition, which is another kind of item."
         )
     }
 

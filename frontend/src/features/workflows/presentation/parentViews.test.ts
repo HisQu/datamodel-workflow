@@ -3,9 +3,11 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { decodeWorkflowContent } from "../../../api/content/authoring/processContentDecoders";
+import { literalType } from "../../../api/content/processTerms";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import type { TypeLineage } from "../../../api/content/typeLineage";
-import { PROCESS_NAMESPACE, type DataTypeRef } from "../../../api/content/workflowsApi";
+import type { DataTypeRef } from "../../../api/content/workflowsApi";
+import { processVocabulary } from "../../../api/generated/processVocabulary";
 import i18n from "../../../i18n";
 import ValueEditor from "../../threads/stepPlans/ValueEditor";
 import { plannedCardFacts } from "../inputCards/inputCardFacts";
@@ -16,8 +18,10 @@ import { plannedCardFacts } from "../inputCards/inputCardFacts";
  * keeps what it does not edit. Fictional types only.
  */
 
-const P = PROCESS_NAMESPACE;
+const P = processVocabulary.namespace;
 const EX = "https://example.org/fictional/reports#";
+const INTEGER = literalType("integer");
+const DECIMAL = literalType("decimal");
 const ref = (type: string): DataTypeRef => ({ type, many: false, segmentType: null, holds: [] });
 
 const ANNUAL_REPORT: TypeLineage = {
@@ -32,12 +36,11 @@ const ANNUAL_REPORT: TypeLineage = {
 };
 const FISCAL_YEAR: TypeLineage = {
   type: `${EX}FiscalYear`,
-  base: `${P}Integer`,
+  base: INTEGER,
   classes: [
-    { iri: `${EX}FiscalYear`, extends: [`${P}Integer`, `${P}Number`, `${P}Data`] },
-    { iri: `${P}Integer`, extends: [`${P}Number`, `${P}Data`] },
-    { iri: `${P}Number`, extends: [`${P}Data`] },
-    { iri: `${P}Data`, extends: [] },
+    { iri: `${EX}FiscalYear`, extends: [INTEGER, DECIMAL] },
+    { iri: INTEGER, extends: [DECIMAL] },
+    { iri: DECIMAL, extends: [] },
   ],
 };
 
@@ -73,7 +76,7 @@ describe("parent-type views (ADR-0032 D8)", () => {
     expect(facts.shownAs).toBeNull();
   });
 
-  it("enters a fiscal year, a subtype of Integer, in a whole-number field", () => {
+  it("enters a fiscal year, a subtype of xsd:integer, in a whole-number field", () => {
     act(() => {
       root.render(createElement(ValueEditor, { label: "Year", accepts: [ref(`${EX}FiscalYear`)], lineages: [FISCAL_YEAR], value: 2025, onChange: () => undefined }));
     });

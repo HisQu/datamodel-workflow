@@ -112,11 +112,10 @@ class MemoryStepAnswers:
             attached_to=await self._origin(loaded, request),
         )
         value = str(memory.memory_id)
-        # SEAM(types-ontology): a `Memory` value once ADR-0032 reserves the type.
         return KeptMemory(
             result=ToolValueOutput(
                 output_kind="value",
-                value_kind=ValueKind.TEXT,
+                value_kind=ValueKind.MEMORY,
                 value=value,
                 digest=jcs_digest(value),
             ),

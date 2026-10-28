@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.versioning.ports import ReferenceName, VersionStore
-    from dmw.kernel.ids import CollectionId
+    from dmw.kernel.ids import ChangeSetId, CollectionId
     from dmw.kernel.refs import GitObjectId
 
 
@@ -57,3 +57,12 @@ def displayed_head_of(store: VersionStore, record: ChangeSetRecord) -> GitObject
         "The change set has neither a branch nor an archive ref.",
         details={"change_set_id": str(record.change_set_id)},
     )
+
+
+def branch_closed_as_scrapped(store: VersionStore, change_set_id: ChangeSetId) -> bool:
+    """True if the branch is gone and its head is archived as scrapped."""
+    branch_head = store.read_reference(change_set_branch_reference(change_set_id))
+    archived_head = store.read_reference(
+        change_set_archive_reference(change_set_id, ChangeSetArchiveOutcome.SCRAPPED)
+    )
+    return branch_head is None and archived_head is not None

@@ -1,9 +1,10 @@
 """DMW's own vocabularies as agents search them (mcp-endpoint.md, DMW vocabularies): the
-process vocabulary `dmwp:` and the terms vocabulary `dmwt:`.
+DMW process ontology `dmwp:` and the terms vocabulary `dmwt:`.
 
-Both are code files today, read where the code loads them (`vocabulary.py`,
-`kernel/dmw_terms.py`). `dmw_vocabulary_files` is the one place that says where they come
-from; Q-111 repoints it to the content of a DMW project. Search and reads use the
+The process ontology is the core of the caller's pinned closure (`ontology_core.py`,
+`services/process/model_closure.py`), so agents read the data model the checks and the type
+model read. The terms vocabulary is the server's file (`kernel/dmw_terms.py`) until Q-111.
+`_files` is the one place that says where they come from. Search and reads use the
 reference-vocabulary index and ranking, so a DMW term reads like any other term.
 """
 
@@ -11,7 +12,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, replace
-from functools import cache
+from functools import lru_cache
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.graph.vocabulary import (
@@ -26,12 +27,14 @@ from dmw.kernel.dmw_terms import DMW_TERMS_TURTLE, DMWT_NAMESPACE
 if TYPE_CHECKING:
     from pydantic import JsonValue
 
+    from dmw.content.process.graph.ontology_core import OntologyCore
     from dmw.content.term_alignment.vocabulary_index import VocabularyIndex
     from dmw.content.term_alignment.vocabulary_search import ReferenceSearch, ReferenceSearchPage
 
 PROCESS_VOCABULARY_NAME: Final = "dmw-process"
 TERMS_VOCABULARY_NAME: Final = "dmw-terms"
 _MAXIMUM_TRIPLES: Final = 10_000
+_CACHED_CORES: Final = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,18 +57,22 @@ class DmwVocabularySummary:
     terms: int
 
 
-def dmw_vocabulary_files() -> tuple[DmwVocabularyFile, ...]:
-    """Where DMW's own vocabularies are read from: the server's files, until Q-111."""
+def _files(process_turtle: bytes) -> tuple[DmwVocabularyFile, ...]:
+    """Where DMW's own vocabularies are read from: the closure's core, the server's terms
+    file."""
     return (
-        DmwVocabularyFile(PROCESS_VOCABULARY_NAME, PROCESS_NAMESPACE, process_vocabulary().turtle),
+        DmwVocabularyFile(PROCESS_VOCABULARY_NAME, PROCESS_NAMESPACE, process_turtle),
         DmwVocabularyFile(TERMS_VOCABULARY_NAME, DMWT_NAMESPACE, DMW_TERMS_TURTLE),
     )
 
 
-@cache
-def dmw_vocabulary_indexes() -> tuple[VocabularyIndex, ...]:
-    """Each vocabulary as an index of its terms, parsed once: the files do not change while
-    the server runs."""
+def dmw_vocabulary_indexes(core: OntologyCore) -> tuple[VocabularyIndex, ...]:
+    """Each vocabulary as an index of its terms, parsed once per core."""
+    return _indexes(core.vocabulary.turtle)
+
+
+@lru_cache(maxsize=_CACHED_CORES)
+def _indexes(process_turtle: bytes) -> tuple[VocabularyIndex, ...]:
     syntax = OxigraphRdfSyntax()
     return tuple(
         vocabulary_index(
@@ -74,12 +81,12 @@ def dmw_vocabulary_indexes() -> tuple[VocabularyIndex, ...]:
             syntax.parse_turtle(file.turtle, maximum_triples=_MAXIMUM_TRIPLES).triples,
             (),
         )
-        for file in dmw_vocabulary_files()
+        for file in _files(process_turtle)
     )
 
 
-def dmw_vocabulary_summaries() -> tuple[DmwVocabularySummary, ...]:
-    namespaces = {file.name: file.namespace for file in dmw_vocabulary_files()}
+def dmw_vocabulary_summaries(core: OntologyCore) -> tuple[DmwVocabularySummary, ...]:
+    namespaces = {file.name: file.namespace for file in _files(core.vocabulary.turtle)}
     return tuple(
         DmwVocabularySummary(
             name=index.name,
@@ -87,19 +94,19 @@ def dmw_vocabulary_summaries() -> tuple[DmwVocabularySummary, ...]:
             namespace=namespaces[index.name],
             terms=len(index.terms),
         )
-        for index in dmw_vocabulary_indexes()
+        for index in dmw_vocabulary_indexes(core)
     )
 
 
-def search_dmw_vocabularies(search: ReferenceSearch) -> ReferenceSearchPage:
-    """Ranked compact cards, each with its status in the process vocabulary."""
-    page = search_vocabularies(dmw_vocabulary_indexes(), search)
+def search_dmw_vocabularies(core: OntologyCore, search: ReferenceSearch) -> ReferenceSearchPage:
+    """Ranked compact cards, each with its status in the process ontology."""
+    page = search_vocabularies(dmw_vocabulary_indexes(core), search)
     return replace(page, cards=tuple(_with_status(card) for card in page.cards))
 
 
-def read_dmw_term(iri: str) -> JsonValue | None:
+def read_dmw_term(core: OntologyCore, iri: str) -> JsonValue | None:
     """One term in full with its neighbourhood; `None` if no DMW vocabulary declares it."""
-    for index in dmw_vocabulary_indexes():
+    for index in dmw_vocabulary_indexes(core):
         term = index.terms.get(iri)
         if term is not None:
             return _with_status(concept_read(index, term))
@@ -108,7 +115,8 @@ def read_dmw_term(iri: str) -> JsonValue | None:
 
 def _with_status(card: JsonValue) -> JsonValue:
     """Marks a `dmwp:` term the exporter never writes itself (`abstract`) or whose item
-    format is not built yet (`reserved_for`), so an agent does not use it as a type."""
+    format is not built yet (`reserved_for`), so an agent does not use it as a type. Both
+    are facts of this server's writer, so they come from its own file."""
     if not isinstance(card, dict):
         return card
     iri = card.get("iri")

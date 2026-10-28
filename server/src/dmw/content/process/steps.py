@@ -443,8 +443,8 @@ class HumanStepDefinition(DefinitionModel):
         elif isinstance(self.response, ReleasePartResponse):
             parts[OutputPartName.RESULT.value] = frozenset({ValueKind.RELEASE_REQUEST})
         elif isinstance(self.response, KeepMemoryResponse):
-            # SEAM(types-ontology): the memory's ID as text until ADR-0032 reserves `Memory`.
-            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.TEXT})
+            # The memory, by its ID; review steps written before `memory` read it as text.
+            parts[OutputPartName.RESULT.value] = frozenset({ValueKind.MEMORY, ValueKind.TEXT})
         elif isinstance(self.response, ReviewMemoryResponse):
             parts[OutputPartName.CHOICE.value] = frozenset({ValueKind.CHOICE})
         return MappingProxyType(parts)

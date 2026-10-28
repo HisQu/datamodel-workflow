@@ -10,6 +10,7 @@ from dmw.content.corpus.import_indexes import CorpusImportIndexes
 from dmw.content.domain.collections import CollectionKind
 from dmw.content.process.discovery.index import ProcessIndexes
 from dmw.content.process.graph.cache import ProcessGraphCache
+from dmw.content.process.graph.ontology_core import PACKAGED_CORE
 from dmw.content.services.change_sets.check_result_cache import CheckResultCache
 from dmw.content.services.versions.label_indexes import VersionLabelIndexes
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -24,9 +25,11 @@ if TYPE_CHECKING:
     from dmw.content.domain.segmentation import SegmentationLimits
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.process.graph.ontology_core import OntologyCore
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
+    from dmw.content.services.process.model_closure import ModelClosure
     from dmw.content.versioning.ports import ReferenceName, VersionStore, VersionStoreProvider
     from dmw.kernel.checks import CheckEngine
     from dmw.kernel.config import CandidateSettings
@@ -71,6 +74,25 @@ class _NoRequiredLibraries:
 NO_REQUIRED_LIBRARIES: Final[RequiredLibraries] = _NoRequiredLibraries()
 
 
+class ModelCores(Protocol):
+    """Which DMW process ontology a pinned closure uses where none of its modules is a
+    version of it (`model_closure.py`; M-3, F73). Synchronous: it runs in the closure's
+    worker thread."""
+
+    def core(self, closure: ModelClosure) -> OntologyCore: ...
+
+
+class _PackagedCores:
+    """The file shipped with the server, for every closure that pins no version of the
+    ontology itself."""
+
+    def core(self, closure: ModelClosure) -> OntologyCore:  # noqa: ARG002 - one core for all
+        return PACKAGED_CORE
+
+
+PACKAGED_CORES: Final[ModelCores] = _PackagedCores()
+
+
 @dataclass(frozen=True, slots=True)
 class ContentContext:
     provider: VersionStoreProvider
@@ -108,6 +130,7 @@ class ContentContext:
     events: EventBus | None = None
     """Where module B tells others what it recorded (ADR-0026-D4); none in some tests."""
     required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES
+    model_cores: ModelCores = PACKAGED_CORES
 
     async def collection(
         self, collection_id: CollectionId, kind: CollectionKind | None = None

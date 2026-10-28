@@ -13,6 +13,7 @@ import ItemEditForm from "../../../processAuthoring/ItemEditForm";
 import { ChangeSetStepContext, type ChangeSetStep } from "../../../processAuthoring/draft/changeSetStep";
 import { useAuthoringOptions } from "../../../processAuthoring/draft/authoringOptions";
 import { hasEditForm } from "../../../processAuthoring/itemEditForms";
+import { useUserPreferences } from "../../../profile/preferences/userPreferences";
 import WorkflowEditMode from "../../../workflows/edit/WorkflowEditMode";
 import { useThreadProcess } from "../../data/useThreadProcess";
 import { editedItemOf } from "../../entries/humanStepResponse";
@@ -87,8 +88,10 @@ function FormWithOptions({ item, projectId }: { item: AuthoredItem; projectId: s
 function WorkflowEditorOf({ reference, projectId }: { reference: string; projectId: string }) {
   const { t } = useTranslation();
   const process = useThreadProcess(reference, projectId);
+  const density = useUserPreferences().preferences.workflowGraphDensity;
   if (process.state.status !== "loaded") return <LoadStatus state={process.state} loadingLabel={t("workflows.edit.loading")} onRetry={process.reload} />;
   if (process.state.value === null) return null;
   // Leaving the editor leaves the step waiting; the step's own controls stay above.
-  return <WorkflowEditMode projectId={projectId} reference={reference} process={process.state.value} />;
+  // The step has no density control of its own: its graph shows the user's default (F76).
+  return <WorkflowEditMode projectId={projectId} reference={reference} process={process.state.value} density={density} />;
 }

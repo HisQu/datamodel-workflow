@@ -64,12 +64,16 @@ export function useConnectorSetupGlow(): boolean {
 
 /**
  * The navigation state of the buttons that start the setup (F46): the guide opens at the
- * current step, without the welcome, and resumes if it was put away.
+ * current step, without the welcome, and resumes if it was put away. "Connect another PC"
+ * opens it at pairing, whatever the current step (F78).
  */
 export const GUIDE_STARTS_AT_ONCE = { connectorGuide: "start" } as const;
+export const GUIDE_STARTS_AT_PAIRING = { connectorGuide: "pair" } as const;
 
-export function startsGuideAtOnce(navigationState: unknown): boolean {
-  return typeof navigationState === "object" && navigationState !== null && (navigationState as { connectorGuide?: unknown }).connectorGuide === "start";
+/** Where a button asked the guide to start: at the current step, at pairing, or nowhere. */
+export function guideStartOf(navigationState: unknown): "current" | "pair" | null {
+  const asked = typeof navigationState === "object" && navigationState !== null ? (navigationState as { connectorGuide?: unknown }).connectorGuide : undefined;
+  return asked === "start" ? "current" : asked === "pair" ? "pair" : null;
 }
 
 export function glowsFor(view: Pick<ConnectorSetupView, "guide" | "progress">): boolean {

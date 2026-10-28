@@ -3584,6 +3584,35 @@
         "title": "ConnectorListItemBody",
         "type": "object"
       },
+      "ConnectorPageOpenBody": {
+        "additionalProperties": false,
+        "description": "What came of asking a connector to open its page on its PC (F85).",
+        "properties": {
+          "outcome": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/PageOpening"},
+              {"$ref": "#/components/schemas/PageOpenUnanswered"}
+            ],
+            "description": "The connector's answer; `no_answer` when it gave none in time, `update_needed` when its version cannot be asked.",
+            "title": "Outcome"
+          }
+        },
+        "required": ["outcome"],
+        "title": "ConnectorPageOpenBody",
+        "type": "object"
+      },
+      "ConnectorPageOpenRequestBody": {
+        "additionalProperties": false,
+        "properties": {
+          "section": {
+            "$ref": "#/components/schemas/PageSection",
+            "description": "Where the connector's page opens."
+          }
+        },
+        "required": ["section"],
+        "title": "ConnectorPageOpenRequestBody",
+        "type": "object"
+      },
       "ConnectorServerAddressBody": {
         "additionalProperties": false,
         "description": "The address connectors pair with and connect to (Q-65).",
@@ -4946,6 +4975,22 @@
         },
         "required": ["instructions_sha256", "skills", "skills_offered_by"],
         "title": "DmwLayerRecord",
+        "type": "object"
+      },
+      "DmwLibraryBody": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The DMW project, once this start has installed the library; null while it loads, or if the server ships none.",
+            "title": "Project Id"
+          }
+        },
+        "required": ["project_id"],
+        "title": "DmwLibraryBody",
         "type": "object"
       },
       "DmwSkillRecord": {
@@ -10174,6 +10219,23 @@
         "title": "PackageFormat",
         "type": "string"
       },
+      "PageOpenUnanswered": {
+        "description": "Why a connected connector gave no `page.opened` (F85).",
+        "enum": ["no_answer", "update_needed"],
+        "title": "PageOpenUnanswered",
+        "type": "string"
+      },
+      "PageOpening": {
+        "description": "What came of a `page.open`, as the connector reports it.",
+        "enum": ["opened", "too_soon", "browser_never", "no_browser", "no_page"],
+        "title": "PageOpening",
+        "type": "string"
+      },
+      "PageSection": {
+        "enum": ["agents", "approvals"],
+        "title": "PageSection",
+        "type": "string"
+      },
       "PasswordResetConfirmationBody": {
         "additionalProperties": false,
         "properties": {
@@ -11341,6 +11403,57 @@
         "title": "ProcessSearchHit",
         "type": "object"
       },
+      "ProcessTermWordsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "definitions": {
+            "items": {"$ref": "#/components/schemas/TaggedTextBody"},
+            "title": "Definitions",
+            "type": "array"
+          },
+          "iri": {"title": "Iri", "type": "string"},
+          "labels": {
+            "items": {"$ref": "#/components/schemas/TaggedTextBody"},
+            "title": "Labels",
+            "type": "array"
+          }
+        },
+        "required": ["iri", "labels", "definitions"],
+        "title": "ProcessTermWordsBody",
+        "type": "object"
+      },
+      "ProcessTermsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "core": {
+            "description": "The exact DMW process ontology read.",
+            "title": "Core",
+            "type": "string"
+          },
+          "item_kinds": {
+            "additionalProperties": {"type": "string"},
+            "description": "The class of each item kind.",
+            "propertyNames": {"$ref": "#/components/schemas/ProjectItemKind"},
+            "title": "Item Kinds",
+            "type": "object"
+          },
+          "step_kinds": {
+            "additionalProperties": {"type": "string"},
+            "description": "The class of each step definition kind (`agent`, `human`, `tool`).",
+            "title": "Step Kinds",
+            "type": "object"
+          },
+          "terms": {
+            "description": "Each `dmwp:` term and each literal type the ontology lists, by IRI.",
+            "items": {"$ref": "#/components/schemas/ProcessTermWordsBody"},
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": ["core", "terms", "item_kinds", "step_kinds"],
+        "title": "ProcessTermsBody",
+        "type": "object"
+      },
       "ProfileReport": {
         "description": "A permission profile by name and access levels (connector.md CN-8).",
         "properties": {
@@ -11407,7 +11520,7 @@
           "name": {"title": "Name", "type": "string"},
           "start_with_dmw_library": {
             "default": true,
-            "description": "Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings says false: they pin the DMW library, or the server pins it into the project at its next start.",
+            "description": "Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings, which pin the DMW library, says false and starts the project once they are loaded (`POST /projects/{id}/start`).",
             "title": "Start With Dmw Library",
             "type": "boolean"
           }
@@ -11689,6 +11802,19 @@
         },
         "required": ["rules", "reason"],
         "title": "ProjectSettingsChangeBody",
+        "type": "object"
+      },
+      "ProjectStartBody": {
+        "additionalProperties": false,
+        "properties": {
+          "started_at": {
+            "description": "The project content version the project started at, `<collection id>@<commit>`: its versions count from here, at 1.0.0.",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": ["started_at"],
+        "title": "ProjectStartBody",
         "type": "object"
       },
       "PromptCapabilities": {
@@ -15461,6 +15587,22 @@
         "title": "TaggedExamples",
         "type": "object"
       },
+      "TaggedTextBody": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Language"
+          },
+          "text": {"title": "Text", "type": "string"}
+        },
+        "required": ["text", "language"],
+        "title": "TaggedTextBody",
+        "type": "object"
+      },
       "TermAlignmentBody": {
         "additionalProperties": false,
         "properties": {
@@ -18573,7 +18715,8 @@
           "source_version",
           "release_request",
           "release",
-          "html_page"
+          "html_page",
+          "memory"
         ],
         "title": "ValueKind",
         "type": "string"
@@ -24025,6 +24168,93 @@
         "tags": ["connectors"]
       }
     },
+    "/api/connectors/{connector_id}/page/open": {
+      "post": {
+        "description": "The connector opens its page in its PC's browser at `section`, signed in with a one-time link it makes itself, and answers what came of it (F85). The server never sees the link. Opening the page approves nothing.",
+        "operationId": "open_connector_page_api_connectors__connector_id__page_open_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connector_id",
+            "required": true,
+            "schema": {"title": "Connector Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ConnectorPageOpenRequestBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ConnectorPageOpenBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: no connector of yours."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`connector_offline`: it is not connected now."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Ask your connected connector to open its own page on its PC",
+        "tags": ["connectors"]
+      }
+    },
     "/api/content/change-sets/{change_set_id}": {
       "get": {
         "operationId": "read_change_set_api_content_change_sets__change_set_id__get",
@@ -27706,6 +27936,50 @@
         "tags": ["project content"]
       }
     },
+    "/api/content/process-terms": {
+      "get": {
+        "operationId": "read_process_terms_api_content_process_terms_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProcessTermsBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The labels and definitions of the DMW process ontology's terms",
+        "tags": ["process ontology"]
+      }
+    },
     "/api/content/review-requests/{request_id}/decline": {
       "post": {
         "operationId": "decline_review_request_api_content_review_requests__request_id__decline_post",
@@ -29305,6 +29579,51 @@
         },
         "summary": "Publish the version to ResearchSpace: export, regenerate the project's pages, and make ResearchSpace use them",
         "tags": ["knowledge data"]
+      }
+    },
+    "/api/dmw-library": {
+      "get": {
+        "description": "The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `null` while it loads (ADR-0037). A seed waits for it, so it pins the release's version, not one still loading.",
+        "operationId": "read_dmw_library_api_dmw_library_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DmwLibraryBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The DMW library this start installed, once installed",
+        "tags": ["projects"]
       }
     },
     "/api/health/live": {
@@ -32487,7 +32806,7 @@
               "application/n-triples": {},
               "text/turtle": {}
             },
-            "description": "Canonical N-Triples in the vocabulary dmw-process@2."
+            "description": "Canonical N-Triples in the ontology dmw-process 1.0.0."
           },
           "400": {
             "content": {
@@ -37291,6 +37610,85 @@
         },
         "summary": "Create a source repository DMW hosts",
         "tags": ["git host"]
+      }
+    },
+    "/api/projects/{project_id}/start": {
+      "post": {
+        "description": "For a project made with `start_with_dmw_library` false, once its own content, whose bindings pin the DMW library, is loaded: it starts at its latest version, where its versions begin at 1.0.0, and from then on it is offered the DMW library's newer versions (ADR-0037). A project that has started keeps its start; one the server started with the library answers it. For project administrators.",
+        "operationId": "start_project_api_projects__project_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectStartBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: project, account or member."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: the project starts with the DMW library, and the server has not started it yet."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Start a project whose content its creator loaded, such as a seed's",
+        "tags": ["projects"]
       }
     },
     "/api/projects/{project_id}/thread-placements": {

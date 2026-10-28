@@ -1,5 +1,5 @@
 """The process graph of a model version (process-governance.md PG-2): every process item in
-the DMW process vocabulary, as canonical N-Triples. Reading needs `read_project`.
+the DMW process ontology, as canonical N-Triples. Reading needs `read_project`.
 
 N-Triples is also Turtle, so `text/turtle` gets the same bytes. Derived on demand, never
 stored.
@@ -13,6 +13,7 @@ from fastapi import APIRouter, Query, Request, Response
 
 from dmw.accounts import Action
 from dmw.api.routes.content.dependencies import CONTENT_READ_RESPONSES, Caller
+from dmw.content.public.process import PROCESS_VOCABULARY_VERSION
 from dmw.kernel.ids import ProjectId
 
 N_TRIPLES: Final = "application/n-triples"
@@ -27,7 +28,7 @@ process_graphs_router = APIRouter(tags=["process graph"])
     responses={
         **CONTENT_READ_RESPONSES,
         200: {
-            "description": "Canonical N-Triples in the vocabulary dmw-process@2.",
+            "description": f"Canonical N-Triples in the ontology {PROCESS_VOCABULARY_VERSION}.",
             "content": {N_TRIPLES: {}, TURTLE: {}},
         },
     },
