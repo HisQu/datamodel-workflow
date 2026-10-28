@@ -1415,3 +1415,24 @@ agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
   recommended), lease timings (question 7 of 26 Oct, open), and person steps assigned to a
   group (F18: groups don't exist in module A yet; curator review steps already go to their
   curators).
+
+## As built: a keyed start is complete, or completed as meant (BA15D-01, 2026-10-28)
+
+Built provisionally, awaiting acceptance of the slice. A start writes the Thread record, then
+entry 1 (`thread_started`): two writes, so a stop between them leaves a record without a
+first entry, which no one can load. The record now also keeps its start intent: the
+`thread_started` payload the start is to write (`StoredThread.start_intent`). `ThreadStarts`
+alone answers whether a keyed start is complete. `ThreadStarts.resume(actor, key)` gives the
+run a start with that key made, loadable: a complete one as it was made, whatever its source
+or model did since; one cut off before its first entry completed from its intent, as it was
+meant; `None` when no start used the key. A start whose key was used before for another
+intent is refused (`idempotency_key_conflict`), whether or not that start's first entry is
+in. What the intent holds comes from the start's request: its title, Workflow, bindings and
+settings as given (or the policy's default settings), and its input values as module B
+resolves them at the pinned model version; nothing generated per call. So a start retried with
+the same request, after the model moved on, returns its Thread (`test_thread_start_retries.py`).
+Callers ask the start owner, never the record: a presentation's delivery (its due record
+goes only once each document's run loads) and a batch item's child Thread. A record from
+before starts kept their intent, or a fork's, is completed by a start with the key, as
+before. The other form, making the record and entry 1 durable together, needs a multi-document
+transaction, which DMW's persistence does not use.
