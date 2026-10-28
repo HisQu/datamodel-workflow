@@ -87,10 +87,12 @@ function readSubject(value: unknown): ThreadSubject {
   const subject = readObject(value, "subject");
   const document = readObject(subject["document"], "subject document");
   const segmentPath = readOptionalString(subject, "segmentPath");
+  const passage = readOptionalString(subject, "passage");
   return {
     document: { documentId: readString(document, "documentId"), version: readString(document, "version") },
     label: readString(subject, "label"),
     ...(segmentPath === undefined ? {} : { segmentPath }),
+    ...(passage === undefined ? {} : { passage }),
   };
 }
 

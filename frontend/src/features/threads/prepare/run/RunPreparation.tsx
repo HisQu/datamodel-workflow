@@ -143,6 +143,18 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
     focusPending.current = item !== FREE_THREAD;
     onPick(item);
   };
+  // After a person picks an entry, Start comes into view (TR-A2-07).
+  const startRef = useRef<HTMLDivElement>(null);
+  const startPending = useRef(false);
+  const changeEntries = (changed: readonly ThreadSubject[], picked: CollectionVersionRef | null) => {
+    startPending.current = picked !== null;
+    onEntriesChange(changed, picked);
+  };
+  useEffect(() => {
+    if (!startPending.current) return;
+    startPending.current = false;
+    startRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [entries]);
   useEffect(() => {
     const region = inputsRef.current;
     if (!focusPending.current || prepared.status !== "loaded" || region === null) return;
@@ -191,7 +203,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
                 projectId={projectId}
                 entries={entries}
                 searchIn={entries.length === 0 ? null : runCorpus}
-                onChange={onEntriesChange}
+                onChange={changeEntries}
                 disabled={starting}
                 needed={blockers?.entries === true ? t("threads.prepare.run.chooseEntry") : null}
               />
@@ -205,12 +217,11 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
       </div>
       <RunVersions projectId={projectId} versions={versions} chosen={version?.reference ?? null} workflow={workflow?.reference ?? null} onChoose={onVersionChange} />
       <p className={FORM_HELP_TEXT_CLASS}>
-        {t("threads.prepare.run.title", { title })} {corpusName === null ? null : t("threads.prepare.run.corpus", { corpus: corpusName })}{" "}
-        {t("threads.prepare.run.hostHint")}
+        {t("threads.prepare.run.title", { title })} {corpusName === null ? null : t("threads.prepare.run.corpus", { corpus: corpusName })}
       </p>
-      <StartRoutes />
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
-      <div className="flex flex-wrap items-center justify-end gap-3">
+      <StartRoutes />
+      <div ref={startRef} className="flex flex-wrap items-center justify-end gap-3">
         {missing === null ? null : <p id={`${requestKey}-missing`} className={FORM_HELP_TEXT_CLASS}>{missing}</p>}
         <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing || !ready} aria-describedby={missing === null ? undefined : `${requestKey}-missing`}>
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}

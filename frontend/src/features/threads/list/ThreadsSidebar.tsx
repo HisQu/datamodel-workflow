@@ -1,9 +1,9 @@
 import { ChevronDownIcon, ChevronRightIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useMatch } from "react-router";
+import { useMatch } from "react-router";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
-import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
+import { ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import AppButton from "../../../ui/buttons/AppButton";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
@@ -50,13 +50,8 @@ export default function ThreadsSidebar() {
     };
   }, [queryText]);
 
-  if (projectId === null) {
-    return (
-      <p className="app-text-muted px-4 py-4 text-xs">
-        <Link to={appPaths.projects()} className="app-link underline">{t("threads.list.chooseProject")}</Link>
-      </p>
-    );
-  }
+  // Without a project the page itself says what to do; the sidebar doesn't repeat it (TR-A2-02).
+  if (projectId === null) return null;
 
   const searching = query.length >= MINIMUM_QUERY_LENGTH;
   return (

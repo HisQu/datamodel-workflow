@@ -60,7 +60,10 @@ function annotation(subject: string | null): PreparedWorkflow {
     ready: subject !== null,
     reasons: subject === null ? [{ code: "missing_context", input: "subject", accepts: SUBJECT_INPUT.accepts }] : [],
     inputs: [{ ...SUBJECT_INPUT, source: subject === null ? "missing" : "context", binding: "subject" }],
-    steps: [{ stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, runsWith: null }],
+    steps: [
+      { stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, runsWith: null },
+      { stepKey: "annotate", name: "Fictional annotating", stepKind: "agent", ready: false, waitsFor: ["expand"], reasons: [], inputs: [], asked: [], prompt: "Annotate the fictional entry with {guideline}.", runsWith: null },
+    ],
     asked: [],
   };
 }
@@ -124,6 +127,12 @@ it("closes the list on a choice, focuses the entry it reads, and holds Start unt
   expect(document.activeElement).toBe(search);
   // F101: the entry is asked where it is given, and Start says what it needs.
   expect(container.textContent).toContain("threads.prepare.run.chooseEntry");
+  // TR-A2-05: the steps fold into one line; no prompt or wiring on the start form.
+  const plan = [...container.querySelectorAll("details")].find((details) => details.querySelector("summary")?.textContent === "threads.plan.stepCount");
+  expect(plan?.open).toBe(false);
+  expect(plan?.querySelectorAll("li")).toHaveLength(2);
+  expect(container.textContent).not.toContain("Annotate the fictional entry");
+  expect(container.textContent).not.toContain("threads.plan.waitsFor");
   expect(container.textContent).toContain("threads.prepare.run.missing");
   expect(startButton().disabled).toBe(true);
 });
@@ -144,6 +153,12 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
   });
   expect(container.textContent).not.toContain("threads.prepare.run.chooseEntry");
   expect(startButton().disabled).toBe(false);
+  // TR-A2-07: the results close; the chosen entry keeps the passage it was found by.
+  expect(container.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe("");
+  expect([...container.querySelectorAll("li button")].some((row) => row.textContent.includes("Charter 7"))).toBe(false);
+  const chosen = container.querySelector('ul[aria-label="threads.prepare.documents.chosen"]');
+  expect(chosen?.textContent).toContain("Charter 7");
+  expect(chosen?.querySelector("mark")?.textContent).toBe("harbour");
   await act(async () => { startButton().click(); await settle(0); });
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     workflow: "annotate@1",

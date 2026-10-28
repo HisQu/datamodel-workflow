@@ -20469,7 +20469,11 @@
             "title": "Runs In Project",
             "type": "boolean"
           },
-          "step_count": {"title": "Step Count", "type": "integer"}
+          "step_count": {
+            "description": "The steps a run takes, those of its sub-workflows included, as a start's plan lists them.",
+            "title": "Step Count",
+            "type": "integer"
+          }
         },
         "required": [
           "reference",

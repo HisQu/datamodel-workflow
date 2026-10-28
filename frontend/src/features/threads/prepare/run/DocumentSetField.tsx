@@ -3,9 +3,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CollectionVersionRef } from "../../../../shared/references/contentReferences";
 import IconButton from "../../../../ui/buttons/IconButton";
-import { chipClassName } from "../../../../ui/styles/chipStyles";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import { CorpusSearch, type CorpusSearchHit } from "../../../search";
+import HighlightedSnippet from "../../../search/query/HighlightedSnippet";
 import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import type { ThreadSubject } from "../threadIntent";
 import { addEntry, entryReference, MAXIMUM_ENTRIES, selectionError } from "./entrySelection";
@@ -36,22 +36,32 @@ export default function DocumentSetField({ projectId, entries, searchIn, onChang
   const { t } = useTranslation();
   const { corpora, hiddenCorpusIds } = useCorpusSelection();
   const [message, setMessage] = useState<string | null>(null);
+  // A new search after each pick: the results close once their entry is chosen (TR-A2-07).
+  const [searchRound, setSearchRound] = useState(0);
 
   const add = (hit: CorpusSearchHit) => {
-    const candidate: ThreadSubject = { document: hit.document, label: hit.documentKey };
+    const candidate: ThreadSubject = { document: hit.document, label: hit.documentKey, passage: hit.snippet };
     const error = selectionError(entries, candidate);
     setMessage(error === null ? null : t(`threads.prepare.documents.${error}`, { count: MAXIMUM_ENTRIES }));
-    if (error === null) onChange(addEntry(entries, candidate), hit.corpusVersion);
+    if (error === null) {
+      onChange(addEntry(entries, candidate), hit.corpusVersion);
+      setSearchRound((round) => round + 1);
+    }
   };
 
   return (
     <div className="space-y-2">
       {entries.length === 0 ? null : (
-        <ul className="flex flex-wrap gap-1.5" aria-label={t("threads.prepare.documents.chosen", { count: entries.length })}>
+        <ul className="space-y-1.5" aria-label={t("threads.prepare.documents.chosen", { count: entries.length })}>
           {entries.map((entry, index) => (
-            <li key={entryReference(entry)} className={chipClassName("neutral", "small")}>
-              <span>{entry.label}{entry.segmentPath === undefined ? "" : ` #${entry.segmentPath}`}</span>
-              {index === 0 ? <span className="app-text-muted">· {t("threads.prepare.documents.subject")}</span> : null}
+            <li key={entryReference(entry)} className="app-card flex items-start gap-2 p-2">
+              <span className="min-w-0 flex-1 space-y-0.5">
+                <span className="block text-sm font-semibold">
+                  {entry.label}{entry.segmentPath === undefined ? "" : ` #${entry.segmentPath}`}
+                  {index === 0 && entries.length > 1 ? <span className="app-text-muted font-normal"> · {t("threads.prepare.documents.subject")}</span> : null}
+                </span>
+                {entry.passage === undefined ? null : <HighlightedSnippet snippet={entry.passage} />}
+              </span>
               <IconButton
                 className="p-0.5"
                 label={t("threads.prepare.documents.remove", { document: entry.label })}
@@ -67,6 +77,7 @@ export default function DocumentSetField({ projectId, entries, searchIn, onChang
       {needed === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{needed}</p>}
       {disabled ? null : (
         <CorpusSearch
+          key={searchRound}
           projectId={projectId}
           corpora={{ list: corpora?.status === "loaded" ? corpora.value : NO_CORPORA, excluded: hiddenCorpusIds }}
           version={searchIn ?? undefined}
