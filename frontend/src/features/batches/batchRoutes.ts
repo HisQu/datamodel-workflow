@@ -6,6 +6,8 @@ export type BatchRoute = AgentRoute | ApiKeyRoute;
 export interface BatchRouteChoice {
   readonly key: string;
   readonly route: BatchRoute;
+  /** The route options' answer: the default memory tools come off this route. */
+  readonly dropsDefaultReplyTools: boolean;
 }
 
 /** One key per route and model, for a `<select>`. */
@@ -20,7 +22,7 @@ export function routeKey(route: BatchRoute): string {
  * (audit §9.1). Agents stay allowed.
  */
 export function batchRouteChoices(options: readonly RouteOption[]): BatchRouteChoice[] {
-  const usable = options.filter((option) => option.available && option.runsEveryTurn).map((option) => ({ key: routeKey(option.route), route: option.route }));
+  const usable = options.filter((option) => option.available && option.runsEveryTurn).map((option) => ({ key: routeKey(option.route), route: option.route, dropsDefaultReplyTools: option.dropsDefaultReplyTools }));
   return [...usable.filter((choice) => choice.route.kind === "api_key"), ...usable.filter((choice) => choice.route.kind === "agent")];
 }
 

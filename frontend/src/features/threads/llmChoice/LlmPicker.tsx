@@ -22,8 +22,6 @@ interface LlmPickerProps {
   choices: readonly ConnectorOptions[];
   /** Reads the PCs' reports and the route options again, keeping these on screen. */
   onRefresh: () => void;
-  /** The Thread's reply tools are only the defaults, which come off a route without tools. */
-  withoutReplyTools?: boolean;
   value: LlmChoice | null;
   onChoose: (choice: LlmChoice) => void;
   /** Below the list, such as a step's way back to the Thread's default. */
@@ -39,7 +37,7 @@ type Tab = "starred" | "all";
  * efforts show when it offers them. Lists come from each PC's latest report: "seen" and Refresh
  * read them again. Never a list in code.
  */
-export default function LlmPicker({ choices, onRefresh, withoutReplyTools = false, value, onChoose, footer }: LlmPickerProps) {
+export default function LlmPicker({ choices, onRefresh, value, onChoose, footer }: LlmPickerProps) {
   const { t, i18n } = useTranslation();
   const { preferences } = useUserPreferences();
   const stars = preferences.starredLlms;
@@ -50,7 +48,7 @@ export default function LlmPicker({ choices, onRefresh, withoutReplyTools = fals
   const [active, setActive] = useState(0);
   const listId = useId();
 
-  const options = useMemo(() => llmOptionsOf(choices, withoutReplyTools), [choices, withoutReplyTools]);
+  const options = useMemo(() => llmOptionsOf(choices), [choices]);
 
   const shown = options.filter((option) => (tab === "all" || isStarred(stars, option.star)) && matchesSearch(option, search));
   const chosen = options.find((option) => choosesRoute(option, value?.route ?? null, value?.connectorId ?? null));
