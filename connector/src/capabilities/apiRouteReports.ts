@@ -3,6 +3,7 @@ import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import type { GtaRouteCapabilities, GtaRouteStatus } from "../gta/gtaContract.js";
 import { routeHost } from "../gta/gtaRoutes.js";
 import type { GtaSidecar } from "../gta/gtaSidecar.js";
+import type { Logger } from "../logging/logger.js";
 import type { ApiRouteReport, CapabilityFact, OfferedModel } from "../protocol/messages.js";
 import { gtaProblemOf } from "../routes/apiKey/apiFailures.js";
 import type { ApiKeyResolver } from "../secrets/apiKeyResolver.js";
@@ -26,6 +27,8 @@ export interface ApiRouteReportsDependencies {
   readonly configuration: ConnectorConfiguration;
   readonly apiKeys: ApiKeyResolver;
   readonly gta: ApiCapabilitySource;
+  /** Where a status that couldn't be read is noted (NFR-5): the report keeps the last known one. */
+  readonly logger?: Logger;
 }
 
 /**
@@ -57,8 +60,10 @@ export class ApiRouteReports {
     if (![...this.states.values()].some((state) => state.keyPresent)) return;
     try {
       this.statuses = new Map((await this.dependencies.gta.routesStatus()).map((status) => [status.route_id, status]));
-    } catch {
-      // GTA could not be started: the statuses known so far stand, and the problem is reported.
+    } catch (error) {
+      // GTA could not answer: the statuses known so far stand, and the failure is logged, never dropped.
+      const problem = gtaProblemOf(error);
+      this.dependencies.logger?.log("warn", "api_route_status_unavailable", { code: problem.code });
     }
   }
 

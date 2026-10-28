@@ -29,6 +29,7 @@ import { ToolConsentStore, type ToolConsentRequest } from "../tools/consent/cons
 import { toolConsentGate } from "../tools/consent/toolConsent.js";
 import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
 import { UvProgram } from "../tools/python/uvProgram.js";
+import { ApiKeyPageControl } from "./apiKeyPageControl.js";
 import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
@@ -132,7 +133,11 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       logger: logger.child({ component: "agents" }),
     });
     const toolRuntimes = offeredToolRuntimes(configuration, input.dataDirectory, logger, uv);
-    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined), undefined, agentControl, runtimeToolControl(toolRuntimes.uv));
+    // A key typed on this PC's own page is checked, stored, and the routes reported again (DR-C-08).
+    let reportKeys = (): void => undefined;
+    const keyControl = new ApiKeyPageControl({ configuration, dataDirectory: input.dataDirectory, store: input.apiKeyStore, keys: apiKeys, logger: logger.child({ component: "api_keys" }), uv, afterStored: () => { reportKeys(); } });
+    await keyControl.readPresence();
+    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined), undefined, agentControl, runtimeToolControl(toolRuntimes.uv), keyControl);
     approvalPage = page;
     const reporter = new CapabilityReporter({
       configuration,
@@ -156,6 +161,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       task.catch(() => { logger.log("error", event); });
     };
     inBackground(reporter.refreshApiRoutes(), "api_route_discovery_failed");
+    reportKeys = () => { inBackground(reporter.refreshApiRoutes(), "api_route_discovery_failed"); };
     // A probe must never end the connector (F-1).
     inBackground(reporter.observeUnknownModels(), "model_observation_failed");
 

@@ -10628,7 +10628,7 @@
         "type": "string"
       },
       "PageSection": {
-        "enum": ["agents", "approvals"],
+        "enum": ["agents", "approvals", "keys"],
         "title": "PageSection",
         "type": "string"
       },

@@ -5,6 +5,7 @@ import type { ToolConsentConfiguration } from "../config/generated/connectorConf
 import type { Logger } from "../logging/logger.js";
 import type { ToolConsentStore } from "../tools/consent/consentStore.js";
 import { agentPageActionOf, applyAgentPageAction, type AgentControl, type AgentPageEntry } from "./agentControl.js";
+import { apiKeyActionOf, type ApiKeyControl, type ApiKeyPageEntry } from "./apiKeyControl.js";
 import { PageAccess, requestProblem, Throttle } from "./pageAccess.js";
 import { pageAssets } from "./pageAssets.js";
 import { applyPageAction, approvalPageView, pageActionOf, type ApprovalPageView } from "./pageView.js";
@@ -42,6 +43,8 @@ export interface ApprovalPageOptions {
   readonly agents?: AgentControl;
   /** The PC's tool runtimes (plan CI-4.6); without it the page shows none. */
   readonly toolRuntimes?: ToolRuntimeControl;
+  /** The PC's API keys (DR-C-08); without it the page shows none. */
+  readonly apiKeys?: ApiKeyControl;
   readonly now?: () => Date;
   readonly access?: PageAccess;
 }
@@ -178,6 +181,15 @@ export class ApprovalPageServer {
       this.send(response, 200, this.view());
       return;
     }
+    const keyAction = this.options.apiKeys === undefined ? null : apiKeyActionOf(path, body);
+    if (keyAction !== null && this.options.apiKeys !== undefined) {
+      // The key is checked with the provider first and never logged; only its name is.
+      const saving = await this.options.apiKeys.save(keyAction.key_name, keyAction.key);
+      if (saving === null) this.send(response, 400, { problem: "No API route on this PC uses that key." });
+      else if (saving.outcome === "refused") this.send(response, 422, { problem: "The provider did not accept this key. Nothing was stored. " + saving.detail });
+      else this.send(response, 200, this.view());
+      return;
+    }
     const runtimeAction = this.options.toolRuntimes === undefined ? null : toolRuntimeActionOf(path, body);
     if (runtimeAction !== null && this.options.toolRuntimes !== undefined) {
       if (!this.options.toolRuntimes.download(runtimeAction.runtime)) {
@@ -198,8 +210,8 @@ export class ApprovalPageServer {
   }
 
   /** Everything the signed-in page shows: tool approvals, the PC's agents (F49) and its tool runtimes. */
-  private view(): ApprovalPageView & { readonly agents: readonly AgentPageEntry[]; readonly tool_runtimes: readonly ToolRuntimePageEntry[] } {
-    return { ...approvalPageView(this.options.store), agents: this.options.agents?.entries() ?? [], tool_runtimes: this.options.toolRuntimes?.entries() ?? [] };
+  private view(): ApprovalPageView & { readonly agents: readonly AgentPageEntry[]; readonly tool_runtimes: readonly ToolRuntimePageEntry[]; readonly api_keys: readonly ApiKeyPageEntry[] } {
+    return { ...approvalPageView(this.options.store), agents: this.options.agents?.entries() ?? [], tool_runtimes: this.options.toolRuntimes?.entries() ?? [], api_keys: this.options.apiKeys?.entries() ?? [] };
   }
 
   /** A refusal: a readable page for a browser opening an address, JSON for the page's script. */

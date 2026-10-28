@@ -70,7 +70,7 @@ export class CapabilityReporter implements AgentObservations {
   private readonly rediscoveredFor = new Map<string, string | null>();
 
   constructor(private readonly dependencies: CapabilityReporterDependencies) {
-    this.apiRoutes = new ApiRouteReports({ configuration: dependencies.configuration, apiKeys: dependencies.apiKeys, gta: dependencies.gta });
+    this.apiRoutes = new ApiRouteReports({ configuration: dependencies.configuration, apiKeys: dependencies.apiKeys, gta: dependencies.gta, ...(dependencies.probeOptions.logger === undefined ? {} : { logger: dependencies.probeOptions.logger }) });
   }
 
   onChange(listener: () => void): void {

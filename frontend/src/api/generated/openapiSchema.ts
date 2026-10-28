@@ -10995,7 +10995,7 @@ export interface components {
          * PageSection
          * @enum {string}
          */
-        PageSection: "agents" | "approvals";
+        PageSection: "agents" | "approvals" | "keys";
         /** ParentWorkflowBody */
         ParentWorkflowBody: {
             /** Name */

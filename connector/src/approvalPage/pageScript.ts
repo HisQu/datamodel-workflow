@@ -41,7 +41,7 @@ async function call(method, path, body) {
 
 async function start() {
   // A sign-in link may name the part of the page to show: #unlock=<token>&section=agents.
-  const match = /^#unlock=([A-Za-z0-9_-]+)(?:&section=(agents|approvals))?$/.exec(location.hash);
+  const match = /^#unlock=([A-Za-z0-9_-]+)(?:&section=(agents|approvals|keys))?$/.exec(location.hash);
   if (match) {
     history.replaceState(null, "", match[2] ? "/#" + match[2] : "/");
     const { status, data } = await call("POST", "/api/session", { token: match[1] });
@@ -236,6 +236,31 @@ function agentsSection(view) {
     el("table", { class: "answers" }, el("tbody", {}, view.agents.map(agentRow)))];
 }
 
+const providerNames = { anthropic: "Anthropic", gemini: "Gemini", openai: "OpenAI", openai_compatible: "OpenAI-compatible" };
+
+/** One API key: who it is for, whether it is stored, and a field to store it, checked with the provider first. */
+function keyRow(entry) {
+  const providers = entry.providers.map((provider) => (providerNames[provider.api] || provider.api) + " (" + provider.host + ")").join(", ");
+  const field = el("input", { type: "password", autocomplete: "off", spellcheck: "false", "aria-label": "Key for " + providers });
+  const save = el("button", { class: "approve", type: "button", onclick: async () => {
+    if (field.value.trim() === "") return;
+    save.disabled = true;
+    save.textContent = "Checking with the provider…";
+    await act("/api/keys/save", { key_name: entry.key_name, key: field.value }, "Stored. " + providers + " can run now.");
+  } }, entry.stored ? "Replace" : "Save");
+  return el("tr", {},
+    el("td", {}, el("strong", {}, providers), el("div", { class: "ref" }, entry.key_name)),
+    el("td", {}, el("span", { class: entry.stored ? "agent-ready" : "agent-not_installed" }, entry.stored ? "Stored" : "No key yet")),
+    el("td", {}, el("div", { class: "actions" }, field, save)));
+}
+
+function keysSection(view) {
+  if (!view.api_keys || view.api_keys.length === 0) return null;
+  return [el("h2", { id: "keys" }, "API keys on this PC"),
+    el("p", {}, "A key stays on this PC, in its keychain. DMW checks it with the provider before it is stored; nothing is billed."),
+    el("table", { class: "answers" }, el("tbody", {}, view.api_keys.map(keyRow)))];
+}
+
 /** Python tools: ready, or what DMW downloads for them (plan CI-4.6), in words for the person at this PC. */
 function toolRuntimeRow(runtime) {
   const size = runtime.size_bytes ? " (" + megabytes(runtime.size_bytes) + ")" : "";
@@ -276,12 +301,13 @@ function render(view) {
     aside > 0 ? el("p", {}, aside + " set aside for later. ", el("button", { class: "later", type: "button", onclick: () => { setAside.clear(); refresh(true); } }, "Show them")) : null,
     view.libraries.length > 0 ? [el("h2", {}, "Library versions"), view.libraries.map(librarySlip)] : null,
     agentsSection(view),
+    keysSection(view),
     toolRuntimesSection(view),
     el("h2", {}, "Your answers"),
     view.answers.length === 0 ? el("p", { class: "empty" }, "No answers yet.") : el("table", { class: "answers" }, el("tbody", {}, view.answers.map(answerRow))),
   );
-  // A link to a part of the page (#agents, #approvals) goes there once.
-  const section = { "#agents": "agents", "#approvals": "approvals" }[location.hash];
+  // A link to a part of the page (#agents, #approvals, #keys) goes there once.
+  const section = { "#agents": "agents", "#approvals": "approvals", "#keys": "keys" }[location.hash];
   if (!scrolledToHash && section) {
     scrolledToHash = true;
     document.getElementById(section)?.scrollIntoView();
