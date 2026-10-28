@@ -165,6 +165,15 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-VERSION-12 | Merges can be squashed while the full change graph stays retained and expandable, with recorded provenance of who changed what. Added 2026-10-21 (SC-18, SC-19, SC-40). | must | The retained change graph replays to the squashed result's digest. | [2026-10-21](sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim); [SC](requirements-source-control.md) |
 | FR-VERSION-13 | Source control sits behind portable ports with durable, replayable events, so it can be swapped later (e.g. for one built on NRESE). Every recorded version reference stays resolvable through squash, archival, garbage collection and a backend migration. DMW is primary; GitHub receives a periodic backup batch only. Added 2026-10-21 (SC-20 to SC-40). | must | Retries and restarts lose no movement; old version references resolve after each operation; saving makes no GitHub call. | [2026-10-21](sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim); [SC](requirements-source-control.md) |
 
+> **Proposed new row (provisional, awaiting Johannes's acceptance), FR-VERSION-14** (28 Oct, spec
+> consistency SC-11; [ADR-0033](adr/0033-readable-versions-and-lineage.md), accepted 27 Oct, D1).
+> "Every item (Workflows and steps included), every corpus and the project's content as a whole
+> shows a semantic version label proposed by DMW and confirmed by the person merging; each label
+> names exactly one version, forever. The hash stays the identity, under Details." | must |
+> *Acceptance:* "A merged prompt rewording shows 1.1.0 in the start list with its change line; the
+> content as a whole has its own label; each label resolves to the same blob after squash and
+> backup."
+
 ### 6.4 Steps and Workflows (WORKFLOW)
 
 | ID | Requirement | Priority | Acceptance criterion | Source |
@@ -219,6 +228,19 @@ All rows were agreed on 2026-10-19 [S26].
 >   reached through person steps assigned to curators or groups." *Acceptance:* "A person-step
 >   answer triggers no model call; two participants' messages run as two turns, each on its
 >   sender's route."
+
+> **Proposed new row (provisional, awaiting Johannes's acceptance), FR-THREAD-10** (28 Oct, spec
+> consistency SC-11). Records Q-20's revision of 21 Oct and ADR-0031 D5 (accepted 27 Oct) for the
+> existing memory design ([memory.md](components/memory.md)); F83's sharing was withdrawn on 28 Oct
+> ([verbatim](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)).
+> "People and agents can keep memories: a note with the Thread passages it rests on, or a verbatim
+> passage alone. Thread history stays the main memory. Whether an agent's memory is kept at once or
+> waits for a person is a setting: the person's for personal memories, the project's for project
+> memories. Memories stay in their project and are never shared through a library or with another
+> project. Memories have an owner-visible catalogue, can be cleaned up at any time, and a cleanup
+> process retires memories not used for a long time." | should | *Acceptance:* "An agent in a new
+> Thread reads a memory's note and exact passages without searching Threads; a personal memory is
+> visible only to its owner; a memory unused past the configured period is retired by the cleanup."
 
 ### 6.6 Model access and connector (CONN)
 

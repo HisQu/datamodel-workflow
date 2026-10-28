@@ -33,16 +33,9 @@ read, track their use, and retire the ones nobody uses.
 
 FR-THREAD-8 (agents find and quote earlier Threads), FR-THREAD-9 (tools that condense
 context), NFR-6 (no secrets), the privacy rules in [AGENTS.md](../../AGENTS.md#privacy-and-diagnostic-access-carried-from-v1).
-Proposed new requirement (text for Johannes, not edited into
-[requirements.md](../requirements.md)):
-
-> **FR-THREAD-10 (should).** People and agents can keep memories: a note with the Thread
-> passages it rests on, or a verbatim passage alone. Whether an agent's memory is kept at
-> once or waits for a person is a project setting. Memories have an owner-visible
-> catalogue, can be cleaned up at any time, and a cleanup process retires memories not
-> used for a long time. *Acceptance:* an agent in a new Thread reads a memory's note and
-> exact passages without searching Threads; a memory unused past the configured period is
-> retired by the cleanup.
+Proposed new requirement **FR-THREAD-10 (should)**: its text is the proposed row in
+[requirements.md §6.5](../requirements.md#65-threads-thread) (28 Oct, provisional, awaiting
+Johannes's acceptance), so one text stands.
 
 ## State of the art (researched 2026-10-21)
 

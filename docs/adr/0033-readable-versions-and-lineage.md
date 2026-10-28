@@ -93,10 +93,10 @@ Option B, and:
   version is chosen or cited.
 - A library's items are labelled in the library's own project. A pinning project shows the
   library's labels.
-- Proposed requirement row **FR-VERSION-14**: "Every item, corpus and Workflow shows a semantic
-  version proposed by DMW and confirmed by the person merging; each label names exactly one
-  version, forever." Acceptance: "A merged prompt rewording shows 1.1.0 in the start list, with
-  its change line; the label resolves to the same blob after squash and backup."
+- Proposed requirement row **FR-VERSION-14**: its text is the proposed row in
+  [requirements.md §6.3](../requirements.md#63-versions-and-review-version) (28 Oct, provisional,
+  awaiting Johannes's acceptance), widened to D1's corrected scope: every item, every corpus and
+  the project's content as a whole.
 - **First built provisionally:** D3's function, the label index, D4's two buttons and the
   display. The provisional implementation described here kept labels only in the derived
   index and wrote no trailer or labelling commit, so nothing permanent entered a project's
