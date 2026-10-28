@@ -10,6 +10,7 @@ import TermDetailCard from "./term/TermDetailCard";
 import { buildOntologyViewerModel, entityTypeOfKind } from "./viewer/ontologyModel";
 import OntologyViewer from "./viewer/OntologyViewer";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import StatusMessage from "../../ui/feedback/StatusMessage";
 
 interface OntologyVersionViewProps {
   projectId: string;
@@ -34,7 +35,8 @@ async function readVersionTerms(projectId: string, commit: string, moduleId: str
   return { whole, shown: known ? await listOntologyTerms(projectId, commit, moduleId, signal) : whole };
 }
 
-/** One model version: its modules, term search, the term trees and one term's details. */
+/** One model version: its modules, term search, the term trees and one term's details; a
+ * version without an ontology module says so, rather than showing OWL's empty roots (F77). */
 export default function OntologyVersionView({ projectId, commit, isLatest, selection, onSelectionChange }: OntologyVersionViewProps) {
   const { t, i18n } = useTranslation();
   const moduleId = selection.module;
@@ -48,6 +50,13 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
     return null;
   }
   const { whole } = state.value;
+  if (whole.modules.length === 0) {
+    return (
+      <StatusMessage tone="info" title={t("ontologyViewer.empty.title")}>
+        {t("ontologyViewer.empty.body")}
+      </StatusMessage>
+    );
+  }
   const chosenModule = whole.modules.find((module) => module.itemId === moduleId) ?? null;
   const selectedCard = whole.terms.find((term) => term.iri === selection.termIri) ?? null;
   const turtleModule: OntologyModule | null =
@@ -59,8 +68,10 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
   };
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {/* The modules are where the page will group the DMW basis, pinned ontologies and the
+          project's own (F77, a later package). */}
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
         <TermSearch
           projectId={projectId}
           commit={commit}

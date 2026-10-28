@@ -58,7 +58,6 @@
     "labelsFrom": "Labels aus",
     "mediaType": "Medientyp",
     "name": "Name",
-    "newNotice": "Kuratorinnen und Kuratoren von Artefakten prüfen es. Nach der Übernahme ist es Version 1; Schritte, die es nennen, lesen es zur Inhaltsversion des jeweiligen Threads.",
     "newTitle": "Neues Artefakt",
     "noLabelList": "keiner Label-Liste",
     "otherSchema": "anderes (rohes JSON)…",
@@ -447,7 +446,6 @@
       },
       "useDefault": "Standard des Werkzeugs"
     },
-    "placeNotice": "Ein Schritt allein läuft nicht. Setzen Sie ihn in einen Workflow (Bearbeiten im Graphen); diese Workflow-Änderung kann in denselben Änderungssatz.",
     "required": "erforderlich",
     "requirements": {
       "add": "Anforderung hinzufügen",

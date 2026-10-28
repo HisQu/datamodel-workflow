@@ -19,11 +19,11 @@ export const APP_SECTIONS: readonly AppSection[] = [
   { id: "sources", path: ROUTE_PATTERNS.sources, labelKey: "sections.sources", sidebar: true },
   { id: "threads", path: ROUTE_PATTERNS.threads, labelKey: "sections.threads", sidebar: true },
   { id: "workflows", path: ROUTE_PATTERNS.workflows, labelKey: "sections.workflows", sidebar: true },
-  // The Data model has tabs and a version picker above its content, no sidebar (F11).
+  // The Data model has one navigation level and a version picker in its header, no sidebar (F77).
   { id: "ontology", path: ROUTE_PATTERNS.ontology, labelKey: "sections.ontology", sidebar: false },
   // Nothing else (F19, ADR-0031): reviews are steps of Threads, whose list is their inbox
   // (D4); each memory is kept in its own small Thread and edited where it is used, and a
-  // person's own are in their profile (D5); Data lives in the Data model's Instances tab (F11).
+  // person's own are in their profile (D5); Data lives in the Data model's Instances page (F11, F77).
 ];
 
 /** The sections whose pages sit beside a sidebar. */

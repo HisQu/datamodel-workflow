@@ -4,25 +4,19 @@ import { Link, useLocation, useNavigate } from "react-router";
 import type { SignedInAccount } from "../../api/accountsApi";
 import { appPaths, PROFILE_PREFERENCES_ANCHOR } from "../../shared/routing/appPaths";
 import PersonAvatar from "../../ui/avatars/PersonAvatar";
-import LanguageThemeControls from "../../ui/controls/LanguageThemeControls";
 import ErrorNotice from "../../errors/ErrorNotice";
 import { useSession } from "../../session/sessionContext";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
 import DefinitionListItem from "../../ui/layout/DefinitionListItem";
-import SignUpNotifications from "./SignUpNotifications";
-import SidebarLayoutPreferences from "./preferences/SidebarLayoutPreferences";
-import HelpViewPreferences from "./HelpViewPreferences";
-import ThreadViewPreferences from "./ThreadViewPreferences";
-import MemoryPreferences from "./MemoryPreferences";
-import WorkflowViewPreferences from "./WorkflowViewPreferences";
+import PersonalPreferences from "./preferences/PersonalPreferences";
 import Chip from "../../ui/feedback/Chip";
 import AvatarSettings from "./avatar/AvatarSettings";
 import ExternalConnections from "./connections/ExternalConnections";
 
 /**
- * `/profile`: the account, then Personal preferences (F14, option A, PM-8): language,
- * theme and the view defaults, which the account menu opens at `#preferences`.
+ * `/profile`: the account, then Personal preferences (F14, option A, PM-8) as option cards
+ * (F71), which the account menu opens at `#preferences`.
  */
 export default function ProfilePage() {
   const { t } = useTranslation();
@@ -39,12 +33,7 @@ export default function ProfilePage() {
       {session.status === "signedIn" ? <ExternalConnections /> : null}
       <section ref={preferencesRef} id={PROFILE_PREFERENCES_ANCHOR} aria-labelledby="profile-preferences-title" className="mt-8 scroll-mt-20 border-t pt-6">
         <h2 id="profile-preferences-title" className="app-title text-lg font-semibold">{t("profile.preferences.title")}</h2>
-        <LanguageThemeControls className="mt-3" />
-        <SidebarLayoutPreferences />
-        <ThreadViewPreferences />
-        <WorkflowViewPreferences />
-        <MemoryPreferences />
-        <HelpViewPreferences />
+        <PersonalPreferences />
       </section>
     </div>
   );
@@ -97,7 +86,6 @@ function AccountDetails({ account }: { account: SignedInAccount }) {
           </Chip>
         </DefinitionListItem>
       </dl>
-      {account.accountRole === "administrator" ? <SignUpNotifications /> : null}
     </>
   );
 }

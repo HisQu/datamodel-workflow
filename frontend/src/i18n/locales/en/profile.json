@@ -46,28 +46,12 @@
   },
   "displayName": "Name",
   "email": "Email",
-  "helpView": {
-    "newTab": "Open help in a new tab",
-    "newTabDescription": "Help opens beside the app, and “?” in the help closes it. When off, help takes the place of the page, and “?” brings you back.",
-    "title": "Help"
-  },
+  "helpView": {"newTab": "In a new tab", "opens": "Help opens", "samePage": "In place of the page"},
   "logout": "Sign out",
   "memories": {
-    "personalPolicy": "Memories your agents save for you alone",
-    "policies": {
-      "confirm": "Wait for my confirmation",
-      "keep": "Keep them at once",
-      "off": "Don't let agents save them"
-    },
-    "policyHelp": {
-      "confirm": "Each one waits in its memory Thread until you confirm or discard it.",
-      "keep": "An agent's memory is active right away; you can still retire it.",
-      "off": "Agents can still read the memories you keep yourself."
-    },
-    "saved": "Kept with your account, for every project.",
-    "title": "Memories"
+    "personalPolicy": "Memories agents save for you",
+    "policies": {"confirm": "Ask me first", "keep": "Keep them at once", "off": "Off"}
   },
-  "notifySignUps": "Email me when someone signs up (when enabled for this installation)",
   "pages": {
     "account": "Account",
     "connectors": "Connectors",
@@ -77,28 +61,26 @@
   "personalPermissions": "Which tools may run on your PC, and what agents may do there, is set on that PC: in your connector's permission profile, and when a Thread asks you. See",
   "preferences": {"title": "Personal preferences"},
   "sidebarLayout": {
-    "activePane": "Only on the page you work in",
-    "activePaneDescription": "The page you last clicked in shows its sidebar; the other page uses the full width.",
+    "activePane": "Only the page you work in",
     "eachPane": "On each page",
-    "eachPaneDescription": "Both pages of the split view keep their own sidebar.",
-    "legend": "Sidebars in split view",
-    "saved": "Kept in this browser, like the language and the theme."
+    "legend": "Sidebars in split view"
+  },
+  "signUpEmails": {
+    "hint": "An email for each new sign-up, when this installation sends email.",
+    "label": "Emails about sign-ups",
+    "off": "Don't send",
+    "on": "Send them"
   },
   "threadView": {
     "condensed": "Condensed",
-    "condensedDescription": "Each turn’s calls fold into one line you can open.",
     "detailed": "Detailed",
-    "detailedDescription": "Every call is listed with what it did.",
     "hidden": "Hidden",
-    "hiddenDescription": "Only the agent’s messages and step results. A note shows how many calls ran.",
-    "title": "Thread view",
-    "toolCalls": "Tool calls"
+    "toolCalls": "Tool calls in Threads"
   },
   "title": "Profile",
   "workflowView": {
-    "density": "How much each card shows",
-    "layout": "Which way the graph runs",
-    "saved": "Saved with your account, so it is the same on every device.",
-    "title": "Workflow graph"
+    "density": "Workflow cards",
+    "densityHint": "The default for a Workflow page; its toolbar changes that page only.",
+    "layout": "Workflow graph direction"
   }
 }

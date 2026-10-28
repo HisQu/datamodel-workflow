@@ -2,15 +2,16 @@
 
 Das **Datenmodell** beschreibt die Welt des Projekts: die Arten von Dingen (Klassen,
 etwa *Pfründe*), ihre Beziehungen (Eigenschaften, etwa *hat Amt inne*), die Shapes, denen
-Daten folgen müssen, und die Kompetenzfragen, die es beantworten muss. **Datenmodell** hat vier
-Reiter: **Modell**, **Instanzen**, **Prüfungen** und **Veröffentlichungen**.
+Daten folgen müssen, und die Kompetenzfragen, die es beantworten muss. **Datenmodell** zeigt
+seine Begriffe; der Kopf der Seite öffnet **Prüfungen**, **Instanzen** und
+**Veröffentlichungen**.
 
 ## Eine Version ansehen {#versions}
 
-**Modell** zeigt die neueste Version; die Versionsauswahl darüber listet die anderen, eine je
-übernommenem Änderungssatz, die neueste zuerst. Wählen Sie eine, um das Datenmodell so zu
-sehen, wie es damals war: seine Klassen, Beziehungen und Werte, als strukturierte Ansicht oder
-als Turtle-Text.
+Die Versionsauswahl im Kopf der Seite zeigt die neueste Version mit ihrer Versionsnummer und
+listet die anderen, die neueste zuerst. Wählen Sie eine, um das Datenmodell so zu sehen, wie
+es damals war: seine Klassen, Beziehungen, Attribute, Annotationen und Individuen, jede Art in
+ihrem eigenen Baum neben den Details des gewählten Begriffs, oder als Turtle-Text.
 
 Jeder Begriff hat eine eigene Webadresse (IRI). Das Datenmodell ist in Modulen abgelegt.
 

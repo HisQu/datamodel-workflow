@@ -127,7 +127,8 @@ in plain TypeScript with tests, next to the existing `reviewPageState.ts`.
 does with "Technische Details" (issue #115). It stays off by default.
 
 The action bar at the bottom of every unit: **OK** (`o`), **Needs change** (`x`, asks
-for a note), **Comment** (`c`), **Next unresolved** (`n`).
+for a note), **Comment** (`c`). **Next unresolved** (`n`) is in the sticky decision bar only,
+one control for the review's selection (OW-10).
 
 ### CU-4 · Label lists in review
 
