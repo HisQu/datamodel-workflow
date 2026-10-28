@@ -114,6 +114,10 @@ class AttachedChoicesBody(BaseModel):
     kinds: list[AttachedKindCountBody] = Field(description="The most developed first.")
     labels: list[AttachedLabelCountBody]
     terms: list[AttachedTermCountBody]
+    terms_named_at: str | None = Field(
+        description="The model version (`<collection>@<commit>`) to name the terms by: the "
+        "project's latest; null without project content."
+    )
 
     @classmethod
     def of(cls, choices: AttachedChoices) -> Self:
@@ -135,4 +139,5 @@ class AttachedChoicesBody(BaseModel):
                 AttachedTermCountBody(term=term, documents=count)
                 for term, count in choices.terms.items()
             ],
+            terms_named_at=None if choices.terms_named_at is None else str(choices.terms_named_at),
         )
