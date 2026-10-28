@@ -114,6 +114,7 @@ class _SweepStorage:
     current: dict[ThreadId, ThreadPlacement] = field(default_factory=dict)
     pages: list[tuple[ProjectId, datetime, QuietPosition | None, int]] = field(default_factory=list)
     saved: list[tuple[UserId, ThreadId, PlacementState]] = field(default_factory=list)
+    announced: list[object] = field(default_factory=list)
 
     async def quiet_page(
         self,
@@ -161,7 +162,7 @@ def _sweep(
     runner: object = None,
 ) -> ThreadPlacements:
     async def publish(event: object) -> None:
-        del event
+        memory.announced.append(event)
 
     async def auto_settling() -> list[AutoSettlePolicy]:
         return [
@@ -265,6 +266,7 @@ async def test_a_message_appended_while_it_settles_puts_the_thread_back() -> Non
         (person, thread, PlacementState.SETTLED),
         (person, thread, PlacementState.ACTIVE),
     ]
+    assert len(memory.announced) == 1, "a list that read the settle meanwhile reads it again"
 
 
 @pytest.mark.asyncio

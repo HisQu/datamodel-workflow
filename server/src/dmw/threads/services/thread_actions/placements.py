@@ -219,8 +219,8 @@ class ThreadPlacements:
             )
             await repository.save(user_id, thread.project_id, placement)
             if (await runner.load(thread.thread_id)).view.last_number != loaded.view.last_number:
+                # Announced too, so a list that read the settle meanwhile reads it again.
                 await repository.save(user_id, thread.project_id, current)
-                return
         await self._events.publish(
             ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
