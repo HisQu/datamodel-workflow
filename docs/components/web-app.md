@@ -393,8 +393,10 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   the Data model. Instances keeps its page until documents-and-lenses removes it (H-21). The
   page reads the pinned closure's whole view (`ClosureView.WHOLE`): the module list shows the
   project's own modules first, where "All" means them, then each pinned library's as a group,
-  the one holding the DMW process ontology named **DMW basis**, read-only. A project without a
-  module of its own says so and still lists what it inherits.
+  the one holding the version's DMW process ontology (the closure's core, as the server marks
+  it) named **DMW basis**, read-only: a term only an inherited module declares offers no edit.
+  A term picked in the search opens in the inherited module that declares it. A project
+  without a module of its own says so and still lists what it inherits.
 - **Address.** The main pane is the address. The second pane is `split`, as in WA-2, written
   only by the owner. Old `?beside=` links are translated once, in `shell/workspace/legacyLinks.ts`,
   into a pair of routes, keeping the pinned version, segment and entry anchor.

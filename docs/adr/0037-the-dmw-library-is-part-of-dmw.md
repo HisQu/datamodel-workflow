@@ -198,14 +198,16 @@ converter shipped to every project.
   - D5: module A's `can` (`accounts/domain/permissions.py`) lets account administrators read
     the core and its repository and nobody change it; every other person, whatever role they
     hold there, is refused, on the server, so a direct address fails as the project list
-    does (BA11-01). Library items stay readable through a pinning project (`may_reference`).
+    does (BA11-01). Library items stay readable through a pinning project the person may read
+    (`require_readable_item`); the listed core itself names nothing for them (Sol r1).
   - D4's overview: each project in the list carries the DMW basis its pins name
     (`api/dmw_library.py` `project_basis`, from module B's pins): the library version, the
     process ontology release it holds, and the open offer of a newer one. A project that pins
     none shows nothing (BA11-05).
   - F73 and J-15 (a): the DMW library holds the released process ontology as its core module
     (`graph: process`) and the DMW terms beside it, loaded from the files the server ships
-    (`released-ontologies.toml`, checked by SHA-256), not copies. The ontologies are developed
+    (the kernel's `released-ontologies.toml`, checked by SHA-256 by the one reader every
+    reader uses), not copies. The ontologies are developed
     in the project "DMW process ontology" (`server/seed/dmw-process-ontology`), which pins the
     library and holds the same releases as drafts (`graph: model`), with their shapes,
     competency questions and test data.

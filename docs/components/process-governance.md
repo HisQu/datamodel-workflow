@@ -394,14 +394,21 @@ acceptance).**
 - The closure names its views (`ClosureView`): `DOMAIN`, the version's own domain modules,
   for agents, selectors and term alignments; `WHOLE`, every module the version sees, own first,
   the core once, for the Data model page. Readers name a view, never graphs (K-12).
-- The server ships each released ontology unchanged: `released-ontologies.toml` names its file,
-  version and SHA-256, and nothing loads a file whose digest differs. Seeds load a release by
-  name (`released_modules`): the DMW library as its core, the project "DMW process ontology"
-  as its draft. The DMW terms (`dmwt:`) are released the same way, with labels, definitions
-  and examples in English and German.
+- The server ships each released ontology unchanged: the kernel's `released-ontologies.toml`
+  names its file, version and SHA-256, and `kernel/released_ontologies.py` is the one reader of
+  those files: the server's process ontology and DMW terms, and the seeds, all take their bytes
+  from it, so a file whose digest differs is never read. Seeds load a release by name
+  (`released_modules`): the DMW library as its core, the project "DMW process ontology" as its
+  draft. The DMW terms (`dmwt:`) are released the same way, with labels, definitions and
+  examples in English and German.
+- The model's checks read the domain model only: a `graph: process` module is the process
+  checks' model, never the domain model's. A version whose own modules hold a version of the
+  DMW terms checks that draft, without the release the server otherwise adds to every model
+  request, so the release can't mask it (Sol r1).
 - The project "DMW process ontology" holds the development checks: VS-01 to VS-19 but VS-15 as
   one shapes item, CQ-01 and CQ-04 to CQ-14 but CQ-12, and two fictional test graphs as
-  few-shot examples. They run as the project's model checks, on every change set and as the
+  few-shot examples. A shape about terms targets the terms, so each finding names its term
+  and the Data model page marks it. They run as the project's model checks, on every change set and as the
   version's status on the Data model page; on 1.0.0 all pass. Adapted to DMW's checked graph,
   which holds the model and its examples together: CQ-05 and CQ-06 ask about DMW's ontology
   terms only, CQ-06 lets a standard term carry a definition (light MIREOT, V23's literal
