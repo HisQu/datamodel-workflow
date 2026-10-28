@@ -132,7 +132,9 @@ dmwpc:AgentStepDefinitionCardinality a sh:NodeShape ;
 dmwpc:HumanStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:HumanStepDefinition ;
     sh:property [ sh:path dmwp:offersTalk ; sh:maxCount 1 ;
-        sh:message "A review step offers at most one talk step." ] .
+        sh:message "A review step offers at most one talk step." ] ,
+        [ sh:path dmwp:responseKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:ResponseKind ;
+            sh:message "A person step asks for one kind of response (W-11)." ] .
 
 dmwpc:TalkStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:TalkStepDefinition ;
@@ -149,7 +151,28 @@ dmwpc:TalkStepDefinitionCardinality a sh:NodeShape ;
 dmwpc:ToolStepDefinitionCardinality a sh:NodeShape ;
     sh:targetClass dmwp:ToolStepDefinition ;
     sh:property [ sh:path dmwp:usesTool ; sh:maxCount 1 ] ,
-        [ sh:path dmwp:proposesOutput ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+        [ sh:path dmwp:proposesOutput ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+        [ sh:path dmwp:importMode ; sh:maxCount 1 ; sh:class dmwp:ImportMode ] ;
+    sh:sparql [
+        sh:message "A tool step that proposes a corpus import says how it is applied (D-7)." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:proposes dmwp:CorpusImport .
+                FILTER NOT EXISTS { $this dmwp:importMode ?mode }
+            }""" ] .
+
+dmwpc:ArtifactCardinality a sh:NodeShape ;
+    sh:targetClass dmwp:Artifact ;
+    sh:property [ sh:path dcterms:format ; sh:maxCount 1 ; sh:class dcterms:MediaType ] ;
+    sh:sparql [
+        sh:message "An artifact the graph describes names its media type." ;
+        sh:prefixes dmwpc:prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+                $this dmwp:contentDigest ?digest .
+                FILTER NOT EXISTS { $this dcterms:format ?format }
+            }""" ] .
 
 dmwpc:StepDefinitionProposals a sh:NodeShape ;
     sh:targetClass dmwp:StepDefinition ;

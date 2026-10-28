@@ -37,6 +37,8 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel
 
+from dmw.content.corpus.import_input import ImportMode
+from dmw.content.process.artifacts import ArtifactMediaType
 from dmw.content.process.bindings import ModuleKind, ProjectBindings
 from dmw.content.process.capability_overrides import OverrideRouteKind
 from dmw.content.process.datatypes.base_types import stored_type
@@ -50,11 +52,20 @@ from dmw.content.process.graph.item_classes import (
     STEP_KIND_CLASSES,
     WORKFLOW_PURPOSE_CLASSES,
 )
-from dmw.content.process.graph.item_triples import START_MODES, STEP_ROLES
+from dmw.content.process.graph.item_triples import (
+    ANNOTATION_DESTINATION_CLASSES,
+    IMPORT_MODES,
+    MEDIA_TYPES,
+    RESPONSE_KINDS,
+    SESSION_MODES,
+    START_MODES,
+    STEP_ROLES,
+)
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
 from dmw.content.process.lifecycle import LifecycleState
 from dmw.content.process.requirements import CapabilityKey
-from dmw.content.process.steps import StepDefinition
+from dmw.content.process.step_responses import HumanResponse
+from dmw.content.process.steps import AnnotationDestination, SessionMode, StepDefinition
 from dmw.content.process.tool_steps import AnyProposalTarget
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflow_purposes import WorkflowPurpose
@@ -132,6 +143,11 @@ _PROJECTIONS: Final[Mapping[str, Projection]] = {
     _name(LifecycleState): _projection(LIFECYCLE_STATES, "LifecycleState"),
     _name(StepStart): _projection(START_MODES, "StartMode"),
     _name(WorkflowRole): _projection(STEP_ROLES, "StepRole"),
+    _name(SessionMode): _projection(SESSION_MODES, "SessionMode"),
+    _name(HumanResponse): _projection(RESPONSE_KINDS, "ResponseKind"),
+    _name(ImportMode): _projection(IMPORT_MODES, "ImportMode"),
+    _name(AnnotationDestination): _projection(ANNOTATION_DESTINATION_CLASSES),
+    _name(ArtifactMediaType): _projection(MEDIA_TYPES),
     _name(ModuleKind): _projection(MODULE_CLASSES, "Module"),
     _name(WorkflowPurpose): _projection(WORKFLOW_PURPOSE_CLASSES, "Workflow"),
     _name(OverrideRouteKind): _projection(ROUTE_KIND_CLASSES, "LlmRoute"),
