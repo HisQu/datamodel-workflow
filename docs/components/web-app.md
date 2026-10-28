@@ -162,6 +162,9 @@ components that should be standard"
   page names its project in its heading too.
 - **All projects** (`/projects`) lists the projects one can see, with a link to each one's
   settings, and **New project…**. It no longer shows members, invitations or history.
+  The DMW core is greyed out and marked **Protected basis**; only administrators choose it,
+  here or in the project menu (F62). Every other project shows **Inherits the DMW basis**
+  (F63); its pinned version, swapping it and adding another basis come with F73.
 - **New project…** opens a dialog (name only). Once created, the project becomes the
   chosen one and the app opens its **Documents** (proposal: his words lean that way, F1's
   "not decided yet").

@@ -34,6 +34,11 @@ export function useProjects(): ProjectContextValue {
   return value;
 }
 
+/** Whether a project can be chosen: the DMW core only by administrators (F62). */
+export function mayChooseProject(project: ProjectSummary, administrator: boolean): boolean {
+  return !project.installationOwned || administrator;
+}
+
 /** Whether the user may take `action` in the chosen project, once it has loaded. */
 export function chosenProjectPermits(context: ProjectContextValue, action: PermittedAction): boolean {
   return context.selectedProject?.status === "loaded" && context.selectedProject.value.permittedActions.has(action);
