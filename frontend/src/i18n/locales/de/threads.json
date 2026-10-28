@@ -43,34 +43,6 @@
   "current": {
     "cancelEdit": "Abbrechen",
     "change": "Schritt ändern",
-    "defaults": {
-      "apply": {
-        "attempt": "Für diesen Versuch behalten",
-        "workflow": "Neue Schrittversion vorschlagen…"
-      },
-      "legend": "Diese Werte behalten für",
-      "notYet": "Noch nicht angeboten: Es braucht Laufwerte und Vorgaben (ADR-0032), noch nicht angenommen.",
-      "open": "Beim nächsten Mal als Standard verwenden…",
-      "policy": "Ein Wert als Standard startet nie von selbst einen Schritt; das entscheidet die Startregel des Schritts.",
-      "scopes": {
-        "attempt": {
-          "description": "Die Werte gelten nur für diesen Lauf; kein späterer Lauf übernimmt sie.",
-          "title": "Diesen Versuch"
-        },
-        "project": {
-          "description": "Eine Projektvorgabe, mit der neue Threads beginnen.",
-          "title": "Neue Threads in diesem Projekt"
-        },
-        "thread": {
-          "description": "Spätere Läufe in diesem Thread verwenden sie.",
-          "title": "Den Rest dieses Threads"
-        },
-        "workflow": {
-          "description": "Eine neue Version des Schritts und damit des Workflows, zur Prüfung vorgeschlagen.",
-          "title": "Den Schritt selbst"
-        }
-      }
-    },
     "edit": "Diesen Schritt bearbeiten…",
     "editAndTryAgain": "Bearbeiten und erneut versuchen…",
     "editQuestion": "Ein geänderter Schritt ergibt eine neue Workflow-Version. Diesen Workflow aktualisieren oder einen neuen davon ableiten?",

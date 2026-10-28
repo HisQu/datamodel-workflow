@@ -16,7 +16,6 @@ import { namesText, reasonText } from "../../stepPlans/planText";
 import { useThreadContext } from "../threadPageContext";
 import type { StepRunner } from "../useStepRunner";
 import ChangeStepMenu, { RunAgainMenu } from "./ChangeStepMenu";
-import DefaultScopeChoice from "./DefaultScopeChoice";
 import EntryQuestion from "./EntryQuestion";
 import { withDraft, type LabelledStepState } from "./stepFocus";
 import { stepInputs } from "./stepInputs";
@@ -92,7 +91,6 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   // A person step needs no connector: whoever may write asks its participants, also in a
   // saved Thread, as the server allows (an "Edit an item" Thread has no connector).
   const mayRun = mayWrite && (overview.state === "live" || summary?.kind === "human");
-  const changedValues = Object.keys(runValues).length > 0;
   const labelled = current === null || current.state === "ready" || current.state === "needsInput" ? null : current.state;
   const earlier = Object.entries(progress).flatMap(([stepKey, state]) => (state === "done" ? [stepKey] : []));
 
@@ -102,9 +100,6 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
   // Every edit opens a Thread (F51, ADR-0031 D2), never the Workflow editor.
   const editItem = (item: ItemAtVersion) => {
     preparation.prepare(editIntent(overview.projectId, item, here));
-  };
-  const editStep = () => {
-    if (summary !== null) editItem({ itemKind: "step", name: summary.name, reference: summary.reference });
   };
   const editPinningWorkflow = () => {
     if (step !== undefined) editItem({ itemKind: "workflow", name: step.inWorkflowName ?? step.inWorkflow, reference: step.inWorkflow });
@@ -188,7 +183,6 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
               )}
             </>
           )}
-          {changedValues ? <DefaultScopeChoice onNewStepVersion={editStep} /> : null}
           {viewerIsHost && (current.state === "ready" || current.state === "needsInput" || current.state === "failed") ? (
             <div className="flex flex-wrap items-center gap-2">
               {current.state === "failed" ? (

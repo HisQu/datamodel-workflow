@@ -40,31 +40,6 @@
   "current": {
     "cancelEdit": "Cancel",
     "change": "Change step",
-    "defaults": {
-      "apply": {"attempt": "Keep for this attempt", "workflow": "Propose a new step version…"},
-      "legend": "Keep these values for",
-      "notYet": "Not offered yet: it needs run values and presets (ADR-0032), not yet accepted.",
-      "open": "Use as default next time…",
-      "policy": "A value used as a default never starts a step on its own; the step's start policy decides.",
-      "scopes": {
-        "attempt": {
-          "description": "The values go into this run only; no later run inherits them.",
-          "title": "This attempt"
-        },
-        "project": {
-          "description": "A project preset that new Threads start from.",
-          "title": "New Threads in this project"
-        },
-        "thread": {
-          "description": "Later runs in this Thread use them.",
-          "title": "The rest of this Thread"
-        },
-        "workflow": {
-          "description": "A new version of the step, and so of the Workflow, proposed for review.",
-          "title": "The step itself"
-        }
-      }
-    },
     "edit": "Edit this step…",
     "editAndTryAgain": "Edit and try again…",
     "editQuestion": "Saving a changed step makes a new Workflow version. Update this Workflow, or save a new one derived from it?",
