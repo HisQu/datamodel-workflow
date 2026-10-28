@@ -1,29 +1,32 @@
 import { useCallback } from "react";
 import { listConnectors, type ListedConnector } from "../../../api/connectorsApi";
 import { useLoad } from "../../../shared/loading/useLoad";
-import { connectorPageLink } from "../../connectors/connectorLinks";
 
 const NO_CONNECTORS: readonly ListedConnector[] = [];
 
-/**
- * The link to the tool approvals on the host's PC (connector.md TA-4, plan CI-4.8): only when
- * the Thread's connector is among the viewer's own (so the viewer hosts it), online and serving
- * its page. The DMW Connector app on that PC opens it, signed in. Pure.
- */
-export function approvalPageOf(ownConnectors: readonly ListedConnector[], connectorId: string | null): string | null {
-  const connector = ownConnectors.find((candidate) => candidate.connectorId === connectorId && candidate.status.online);
-  return connector === undefined || connector.status.approvalPageUrl === null ? null : connectorPageLink("approvals");
+/** Where the host approves a tool version: the PC whose connector hosts the Thread. */
+export interface ApprovalTarget {
+  readonly connectorId: string;
+  /** The PC's name, as its connector reports it. */
+  readonly pc: string;
 }
 
 /**
- * The approval page to offer for the Thread's connector, or `null` (also while loading).
- * The address carries no token; the page itself asks the connector for a sign-in link.
+ * The approval target for the Thread's connector (connector.md TA-4), when that connector is
+ * the viewer's own, so the viewer hosts it, online and serving its page: the server asks it to
+ * open the page there (F85). Pure.
  */
-export function useApprovalPage(connectorId: string | null): string | null {
+export function approvalTargetOf(ownConnectors: readonly ListedConnector[], connectorId: string | null): ApprovalTarget | null {
+  const connector = ownConnectors.find((candidate) => candidate.connectorId === connectorId && candidate.status.online);
+  return connector === undefined || connector.status.approvalPageUrl === null ? null : { connectorId: connector.connectorId, pc: connector.device.label };
+}
+
+/** The approval target to offer for the Thread's connector, or `null` (also while loading). */
+export function useApprovalTarget(connectorId: string | null): ApprovalTarget | null {
   const load = useCallback(
     (signal: AbortSignal) => (connectorId === null ? Promise.resolve(NO_CONNECTORS) : listConnectors(signal)),
     [connectorId],
   );
   const { state } = useLoad(load);
-  return state.status === "loaded" ? approvalPageOf(state.value, connectorId) : null;
+  return state.status === "loaded" ? approvalTargetOf(state.value, connectorId) : null;
 }

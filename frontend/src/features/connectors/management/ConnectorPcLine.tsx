@@ -9,7 +9,6 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import ConnectorDeviceDetails from "../ConnectorDeviceDetails";
-import { platformText } from "../devicePlatform";
 import ConnectorRoutes from "./ConnectorRoutes";
 
 interface ConnectorPcLineProps {
@@ -18,65 +17,60 @@ interface ConnectorPcLineProps {
 }
 
 /**
- * One paired PC, secondary to the provider cards (F49): its name, system, connector version
- * and whether it is online (Q-57), with its details (key fingerprint, pairing, the routes it
- * reported with their fact sources, Q-93) on request, and revoking it.
+ * One paired PC (F49, F78): its name and whether it is connected, or what to do to connect it.
+ * System, version, key fingerprint, the routes it reported (Q-93) and Revoke wait behind Details.
  */
 export default function ConnectorPcLine({ connector, onRevoked }: ConnectorPcLineProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [confirmingRevoke, setConfirmingRevoke] = useState(false);
-  const active = connector.state === "active";
   const { device } = connector;
 
   return (
     <li className="app-card-muted space-y-2 px-3 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="app-title text-sm font-semibold">{device.label}</span>
-        <span className="app-text-muted">{platformText(device)} · {t("connectors.list.versionShort", { version: device.connectorVersion })}</span>
-        <span className="app-text-muted">{active ? <Presence connector={connector} /> : t("connectors.states.revoked")}</span>
-        <span className="ml-auto flex gap-2">
-          <AppButton type="button" variant="ghost" size="xs" aria-expanded={open} onClick={() => { setOpen((shown) => !shown); }}>
-            {open ? t("connectors.list.hideDetails") : t("connectors.list.details")}
-          </AppButton>
-          {active && !confirmingRevoke ? (
-            <AppButton type="button" variant="danger" size="xs" onClick={() => { setConfirmingRevoke(true); }}>
-              {t("connectors.list.revoke")}
-            </AppButton>
-          ) : null}
-        </span>
+        <Presence connector={connector} />
+        <AppButton type="button" variant="ghost" size="xs" className="ml-auto" aria-expanded={open} onClick={() => { setOpen((shown) => !shown); }}>
+          {open ? t("connectors.list.hideDetails") : t("connectors.list.details")}
+        </AppButton>
       </div>
-      {active && confirmingRevoke ? <RevokeConfirmation connector={connector} onRevoked={onRevoked} onCancel={() => { setConfirmingRevoke(false); }} /> : null}
       {open ? (
         <div className="space-y-2">
           <ConnectorDeviceDetails
             device={device}
             showLabel={false}
-            trailingRows={
-              <>
-                <DefinitionListItem term={t("connectors.list.pairedAt")}>{formatDateTime(connector.pairedAt, i18n.resolvedLanguage)}</DefinitionListItem>
-                {connector.revokedAt === null ? null : (
-                  <DefinitionListItem term={t("connectors.list.revokedAt")}>{formatDateTime(connector.revokedAt, i18n.resolvedLanguage)}</DefinitionListItem>
-                )}
-              </>
-            }
+            trailingRows={<DefinitionListItem term={t("connectors.list.pairedAt")}>{formatDateTime(connector.pairedAt, i18n.resolvedLanguage)}</DefinitionListItem>}
           />
-          {active && connector.status.reportReceivedAt !== null ? <ConnectorRoutes status={connector.status} /> : null}
+          {connector.status.reportReceivedAt === null ? null : <ConnectorRoutes status={connector.status} />}
+          {confirmingRevoke ? (
+            <RevokeConfirmation connector={connector} onRevoked={onRevoked} onCancel={() => { setConfirmingRevoke(false); }} />
+          ) : (
+            <AppButton type="button" variant="danger" size="xs" onClick={() => { setConfirmingRevoke(true); }}>
+              {t("connectors.list.revoke")}
+            </AppButton>
+          )}
         </div>
       ) : null}
     </li>
   );
 }
 
+/** Connected, or, for a PC that is not, that its connector needs starting there (P-B: no button can do it). */
 function Presence({ connector }: { connector: ListedConnector }) {
   const { t, i18n } = useTranslation();
-  const { status } = connector;
-  if (status.online) return <>{t("connectors.list.online")}</>;
-  if (status.lastSeenAt === null) return <>{t("connectors.list.neverSeen")}</>;
+  const { status, device } = connector;
+  if (status.online) return <span className="app-text-muted">{t("connectors.list.online")}</span>;
   return (
-    <time dateTime={status.lastSeenAt} title={formatDateTime(status.lastSeenAt, i18n.resolvedLanguage)}>
-      {t("connectors.list.lastSeen", { when: formatTimeAgo(status.lastSeenAt, i18n.resolvedLanguage) })}
-    </time>
+    <span className="app-text-muted">
+      {status.lastSeenAt === null ? null : (
+        <time dateTime={status.lastSeenAt} title={formatDateTime(status.lastSeenAt, i18n.resolvedLanguage)}>
+          {t("connectors.list.lastSeen", { when: formatTimeAgo(status.lastSeenAt, i18n.resolvedLanguage) })}
+          {" · "}
+        </time>
+      )}
+      {t("connectors.list.startOn", { pc: device.label })}
+    </span>
   );
 }
 

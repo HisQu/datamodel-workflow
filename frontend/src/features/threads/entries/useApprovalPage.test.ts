@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ListedConnector } from "../../../api/connectorsApi";
-import { approvalPageOf } from "./useApprovalPage";
+import { approvalTargetOf } from "./useApprovalPage";
 
 const page = "http://127.0.0.1:52817/";
 
@@ -18,16 +18,16 @@ function connector(connectorId: string, online: boolean, approvalPageUrl: string
 }
 
 describe("the approval page a step's notice offers (connector.md TA-4)", () => {
-  it("is the Thread's connector's page, when that connector is the viewer's own and online", () => {
+  it("is the Thread's connector's PC, when that connector is the viewer's own and online", () => {
     const own = [connector("host-pc", true, page), connector("other-pc", true, "http://127.0.0.1:40000/")];
-    // The DMW Connector app on the host's PC opens its page there, signed in (CI-4.8).
-    expect(approvalPageOf(own, "host-pc")).toBe("dmw-connector://approvals");
+    // The server asks that PC's connector to open its page there (F85), whichever PC this browser is on.
+    expect(approvalTargetOf(own, "host-pc")).toEqual({ connectorId: "host-pc", pc: "fictional-pc" });
   });
 
   it("is offered to nobody else, and not while the connector is offline or reports no page", () => {
-    expect(approvalPageOf([connector("host-pc", true, page)], null)).toBeNull();
-    expect(approvalPageOf([connector("my-pc", true, page)], "host-pc")).toBeNull();
-    expect(approvalPageOf([connector("host-pc", false, page)], "host-pc")).toBeNull();
-    expect(approvalPageOf([connector("host-pc", true, null)], "host-pc")).toBeNull();
+    expect(approvalTargetOf([connector("host-pc", true, page)], null)).toBeNull();
+    expect(approvalTargetOf([connector("my-pc", true, page)], "host-pc")).toBeNull();
+    expect(approvalTargetOf([connector("host-pc", false, page)], "host-pc")).toBeNull();
+    expect(approvalTargetOf([connector("host-pc", true, null)], "host-pc")).toBeNull();
   });
 });

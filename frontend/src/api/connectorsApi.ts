@@ -143,6 +143,35 @@ export function refreshConnectorCapabilities(connectorId: string, agentId: strin
   });
 }
 
+/** A part of a connector's own page (F85). */
+export type ConnectorPageSection = ApiSchema<"PageSection">;
+/** What came of asking a connector to open its page: its own answer, or why it gave none. */
+export type ConnectorPageOutcome = ApiSchema<"PageOpening"> | ApiSchema<"PageOpenUnanswered">;
+
+const PAGE_OUTCOMES = enumMembers<ConnectorPageOutcome>({
+  opened: true,
+  too_soon: true,
+  browser_never: true,
+  no_display: true,
+  no_page: true,
+  no_answer: true,
+  update_needed: true,
+});
+
+/**
+ * Ask a connected connector of yours to open its own page in its PC's browser at `section`,
+ * signed in with a link only it makes (F85); resolves with its answer. Fails with
+ * `connector_offline` when it is not connected.
+ */
+export function openConnectorPage(connectorId: string, section: ConnectorPageSection): Promise<ConnectorPageOutcome> {
+  return requestJson({
+    method: "POST",
+    path: `/connectors/${encodeURIComponent(connectorId)}/page/open`,
+    body: { kind: "json", value: { section } },
+    decodeResponse: (body) => readOneOf(readObject(body, "page opening"), "outcome", PAGE_OUTCOMES),
+  });
+}
+
 function decodeDeviceAuthorization(authorization: JsonObject): DeviceAuthorization {
   return {
     userCode: readString(authorization, "user_code"),

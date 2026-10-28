@@ -4,8 +4,8 @@ import CopyReference from "../../../ui/content/CopyReference";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import { shortReference } from "../../../shared/references/shortReferences";
 import type { ToolApproval } from "./toolApproval";
-import { useApprovalPage } from "./useApprovalPage";
-import ButtonLink from "../../../ui/buttons/ButtonLink";
+import { useApprovalTarget } from "./useApprovalPage";
+import OpenOnPc from "../../connectors/pcPage/OpenOnPc";
 
 interface ToolApprovalNoticeProps {
   approval: ToolApproval;
@@ -29,23 +29,26 @@ function Command({ text }: { text: string }) {
 /**
  * A step that did not run because its tool version waits for the PC owner's approval
  * (web-app.md WA-3): which version, that only the owner approves it, on that PC, how, and
- * then retry. The host may open their connector's own approval page on that PC; the app
- * cannot approve it, and does not offer to.
+ * then retry. The host may have their connector open its own approval page on that PC, through
+ * the server (F85); opening it approves nothing, and the web app does not offer to.
  */
 export default function ToolApprovalNotice({ approval, onRetry, hostConnectorId }: ToolApprovalNoticeProps) {
   const { t } = useTranslation();
-  const approvalPageUrl = useApprovalPage(hostConnectorId);
+  const target = useApprovalTarget(hostConnectorId);
   return (
     <div role="alert">
       <StatusMessage tone="warning" title={t("threads.toolApproval.title", { tool: approval.toolName })}>
         <p>{t("threads.toolApproval.message")}</p>
-        {approvalPageUrl === null ? null : (
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <ButtonLink href={approvalPageUrl} variant="primary">
-              {t("threads.toolApproval.approveOnThisPc")}
-            </ButtonLink>
-            <span>{t("threads.toolApproval.pageHint")}</span>
-          </p>
+        {target === null ? null : (
+          <div className="mt-3">
+            <OpenOnPc
+              connectorId={target.connectorId}
+              pc={target.pc}
+              section="approvals"
+              label={t("threads.toolApproval.openApprovalsOn", { pc: target.pc })}
+              command="dmw-connector tools page"
+            />
+          </div>
         )}
         <p className="mt-2 flex flex-wrap items-center gap-1 text-xs">
           {t("threads.toolApproval.version", { tool: approval.toolName, version: shortReference("version", approval.toolReference) })}

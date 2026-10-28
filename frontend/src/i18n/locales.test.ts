@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { AccountRole } from "../api/accountsApi";
-import type { ConnectorState } from "../api/connectorsApi";
 import type { AgentStatus, ApiRouteStatus } from "../api/connectorStatus";
 import type { ImportMode } from "../api/content/corporaApi";
 import type { ServerConnectionStatus } from "../serverStatus/serverConnection";
@@ -78,7 +77,6 @@ const SAMPLE_ERRORS: Record<UiError["kind"], UiError> = {
 
 const ACCOUNT_ROLES: readonly AccountRole[] = ["administrator", "member"];
 const IMPORT_MODES: readonly ImportMode[] = ["upsert", "replace_all"];
-const CONNECTOR_STATES: Record<ConnectorState, true> = { active: true, revoked: true };
 const AGENT_STATUSES: Record<AgentStatus | ApiRouteStatus, true> = { ready: true, not_installed: true, not_logged_in: true, failed: true };
 const CLOSED_AUTHORIZATION_STATES: Record<ClosedAuthorizationState, true> = { approved: true, denied: true, expired: true };
 
@@ -183,7 +181,6 @@ function keysBuiltAtRunTime(): string[] {
     ...APP_SECTIONS.map((section) => section.labelKey),
     ...ACCOUNT_ROLES.map((role) => `profile.accountRoles.${role}`),
     ...IMPORT_MODES.map((mode) => `sources.import.modes.${mode}`),
-    ...Object.keys(CONNECTOR_STATES).map((state) => `connectors.states.${state}`),
     ...Object.keys(AGENT_STATUSES).map((status) => `connectors.agentStatus.${status}`),
     ...Object.keys(CLOSED_AUTHORIZATION_STATES).flatMap((state) => [
       `connectors.pairing.closed.${state}.title`,

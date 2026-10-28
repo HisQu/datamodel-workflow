@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { ConnectorDownload } from "../../api/connectorReleasesApi";
-import { browserSystem, connectorPageLink, connectorPairingLink, downloadFor } from "./connectorLinks";
+import { browserSystem, connectorPairingLink, downloadFor } from "./connectorLinks";
 
 function download(os: string, arch: string): ConnectorDownload {
   return { os, arch, file: `dmw-connector-0.2.0-${os}-${arch}`, size: 1, sha256: "ab", url: `https://dmw.example.invalid/${os}-${arch}` };
 }
 
-describe("the connector app's links and downloads (CI-4.3, CI-4.8, O-5)", () => {
-  it("names the server in a pairing link and the page part in a page link", () => {
+describe("the connector app's pairing link and downloads (CI-4.3, O-5)", () => {
+  it("names the server in a pairing link", () => {
     expect(connectorPairingLink("https://dmw.example.invalid")).toBe("dmw-connector://pair?server=https%3A%2F%2Fdmw.example.invalid");
-    expect(connectorPageLink("agents")).toBe("dmw-connector://agents");
   });
 
   it("offers the installer of the browser's own system, Apple Silicon first on a Mac", () => {

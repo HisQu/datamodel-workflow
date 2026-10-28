@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { readConnectorServerAddress } from "../../api/connectorsApi";
 import { useLoad } from "../../shared/loading/useLoad";
 import { classNames } from "../../ui/styles/classNames";
+import CommandLine from "./CommandLine";
 
 /**
  * `dmw-connector pair <address>`, with the address connectors pair with as the server reports
@@ -22,9 +23,5 @@ export default function PairCommand({ className }: { className?: string }) {
   }
   // If the address cannot be read, this page's origin is the best guess.
   const address = state.status === "loaded" ? state.value : window.location.origin;
-  return (
-    <code className={classNames("app-code-line block w-fit px-2 py-1 font-mono text-xs", className)}>
-      dmw-connector pair {address}
-    </code>
-  );
+  return <CommandLine command={`dmw-connector pair ${address}`} className={className} />;
 }
