@@ -15716,7 +15716,14 @@
         "additionalProperties": false,
         "description": "The route options of a start not made yet, and the LLM routes chosen so far.",
         "properties": {
-          "connector_id": {"title": "Connector Id", "type": "string"},
+          "connector_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The PC whose routes are listed; none: no routes, only whether the start needs an LLM at all (`needs_route`).",
+            "title": "Connector Id"
+          },
           "content_version": {"title": "Content Version", "type": "string"},
           "routes": {
             "anyOf": [
@@ -15735,7 +15742,7 @@
           },
           "workflow": {"maxLength": 200, "minLength": 3, "title": "Workflow", "type": "string"}
         },
-        "required": ["workflow", "content_version", "connector_id"],
+        "required": ["workflow", "content_version"],
         "title": "StartRouteOptionsBody",
         "type": "object"
       },

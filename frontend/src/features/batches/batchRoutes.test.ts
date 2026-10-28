@@ -22,4 +22,10 @@ describe("batch routes", () => {
     expect(suggestedBatchRoute(choices, codex)).toBe(choices[0]?.key);
     expect(suggestedBatchRoute([], codex)).toBeNull();
   });
+
+  // Spec: Sol R3 S8: a route the default memory tools come off carries that answer into the batch's settings.
+  it("carries the route options' answer on the default memory tools", () => {
+    const [choice] = batchRouteChoices([{ ...option(kisski), dropsDefaultReplyTools: true }]);
+    expect(choice?.dropsDefaultReplyTools).toBe(true);
+  });
 });

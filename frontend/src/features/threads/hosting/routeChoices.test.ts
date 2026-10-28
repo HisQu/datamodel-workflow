@@ -71,7 +71,7 @@ describe("how a route fits the Thread's turns (Q-63)", () => {
       kind: "uncertain",
       gaps: [{ stepKey: "annotate", capability: "context_tokens", known: "unknown", hint: 200000 }],
     });
-    expect(routeFitOf([{ ...unknownOnly, available: false }], unknownOnly.route)).toMatchObject({ kind: "lacks" });
+    expect(routeFitOf([{ ...unknownOnly, available: false, runsEveryTurn: false }], unknownOnly.route)).toMatchObject({ kind: "lacks" });
   });
 });
 
@@ -137,5 +137,12 @@ describe("the memory tools a new Thread's replies start with", () => {
     expect(settingsWithChoice(settings(["search_memories", "read_memories"]), choice)).toMatchObject({ route: textOnly.route, reply_tools: { dmw: [] } });
     const keeps = { ...choice, route: claude, dropsDefaultReplyTools: false };
     expect(settingsWithChoice(settings(["search_memories", "read_memories"]), keeps)).toMatchObject({ reply_tools: { dmw: ["search_memories", "read_memories"] } });
+  });
+
+  // Spec: Sol R3 S6: going live with no route (no agent step left) keeps the Thread's own route as its setting, as automatic hosting does.
+  it("keeps the Thread's own route when the choice carries none", () => {
+    const withRoute = { ...settings([]), route: claude } as ThreadSettings;
+    expect(settingsWithChoice(withRoute, { ...choice, route: null, dropsDefaultReplyTools: false })).toBeNull();
+    expect(settingsWithChoice(withRoute, { ...choice, route: null, dropsDefaultReplyTools: false, permissionProfile: "reviewed" })).toMatchObject({ route: claude, permission_profile: "reviewed" });
   });
 });

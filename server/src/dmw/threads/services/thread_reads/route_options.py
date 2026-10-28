@@ -147,13 +147,14 @@ class RouteOptions:
         workflow: VersionRef,
         content_version: str,
         settings: ThreadSettings,
-        connector_id: ConnectorId,
+        connector_id: ConnectorId | None,
         actor: UserId,
         step_key: str | None = None,
     ) -> RouteOptionListing:
         """The same before a Thread exists: the routes of `actor`'s connector for a start of
         `workflow` at `content_version` with `settings`, whose `step_routes` say which steps
-        have a route of their own."""
+        have a route of their own. With no connector: no routes, only whether the start needs
+        one (`needs_route`), which the start form asks before any PC is chosen."""
         outline = await self._context.outlines.outline(str(workflow), content_version)
         return await self._listing(
             connector_id,
@@ -171,7 +172,7 @@ class RouteOptions:
 
     async def _listing(  # noqa: PLR0913 - what a listing is matched with, by keyword
         self,
-        connector_id: ConnectorId,
+        connector_id: ConnectorId | None,
         actor: UserId,
         *,
         outline: WorkflowOutline | None,
@@ -181,7 +182,9 @@ class RouteOptions:
         agent_steps: frozenset[str],
     ) -> RouteOptionListing:
         """`agent_steps`: the agent steps left to run; none: no route is needed."""
-        stored = await self._context.storage.reports.find(connector_id)
+        stored = (
+            None if connector_id is None else await self._context.storage.reports.find(connector_id)
+        )
         if stored is not None and stored.user_id != actor.value:
             raise DmwError(
                 ErrorCode.RESOURCE_NOT_FOUND,

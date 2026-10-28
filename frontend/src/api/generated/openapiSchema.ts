@@ -14159,8 +14159,11 @@ export interface components {
          * @description The route options of a start not made yet, and the LLM routes chosen so far.
          */
         StartRouteOptionsBody: {
-            /** Connector Id */
-            connector_id: string;
+            /**
+             * Connector Id
+             * @description The PC whose routes are listed; none: no routes, only whether the start needs an LLM at all (`needs_route`).
+             */
+            connector_id?: string | null;
             /** Content Version */
             content_version: string;
             /** @description The routes chosen so far: steps with their own route leave the default's fit. */

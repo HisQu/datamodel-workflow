@@ -1,9 +1,10 @@
 """Where each person last ran a Thread they host (F55), kept from the Thread log (BA12-02): the
 automatic host (`AutomaticHosting`) prefers it, on the server for every browser alike.
 
-A person's own step that leaves the Thread live on their connector with a route makes that
-connector, route and permission profile their last host: going live, a hand-off to them, and
-a settings change while it runs, such as the route a taker sets after the hand-off. A
+A person's own step that leaves the Thread live on their connector makes that connector their
+last PC, and, with a route, that connector, route and permission profile their last LLM: going
+live, a hand-off to them, and a settings change while it runs, such as the route a taker sets
+after the hand-off. A run without an LLM leaves the last LLM as it was (Sol R3 S3). A
 connector that comes back on its own changes nothing. All of it is read at that entry's own
 place in the log, not from the Thread as it is when the entry is noticed: a later detach or
 hand-off neither drops nor rewrites the choice (BA14-02).
@@ -70,16 +71,22 @@ class LastHostRecorder:
             await self._context.outlines.path_outline(until_entry),
             first_own_number=thread.first_own_number,
         )
+        if view.state is not ThreadState.LIVE or view.attached_connector is None:
+            return
+        host = UserId.parse(view.host)
+        connector_id = ConnectorId.parse(view.attached_connector)
+        entry = ThreadEntryRef(thread_id=event.thread_id, entry_number=event.number)
+        await storage.last_hosts.save_pc(host, connector_id, at=stored.at, entry=entry)
         route = view.settings.route
-        if view.state is not ThreadState.LIVE or view.attached_connector is None or route is None:
+        if route is None:
             return
         await storage.last_hosts.save(
-            UserId.parse(view.host),
+            host,
             LastHost(
-                connector_id=ConnectorId.parse(view.attached_connector),
+                connector_id=connector_id,
                 route=route,
                 permission_profile=view.settings.permission_profile,
             ),
             at=stored.at,
-            entry=ThreadEntryRef(thread_id=event.thread_id, entry_number=event.number),
+            entry=entry,
         )

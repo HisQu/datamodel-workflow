@@ -126,16 +126,14 @@ class AutomaticHosting:
     ) -> AutomaticHost | None:
         last = await self._context.storage.last_hosts.find(actor)
         listings = {connector_id: await listing_of(connector_id) for connector_id in connectors}
-        if settings.route is not None or any(listing.needs_route for listing in listings.values()):
+        if any(listing.needs_route for listing in listings.values()):
             return self._with_route(settings, last, listings)
-        # No agent step left to run: the PC is the remembered or the only one, whatever LLMs
-        # it has; a route the usual rules find there still serves replies, else none.
+        # No agent step left to run: the PC is the last one, with an LLM or without (Sol R3
+        # S3), else the only one, whatever LLMs it has, the Thread's own route included (Sol
+        # R2 S5); a route the usual rules find there still serves replies, else none.
+        last_pc = await self._context.storage.last_hosts.find_pc(actor)
         connector_id = (
-            last.connector_id
-            if last is not None and last.connector_id in listings
-            else next(iter(listings))
-            if len(listings) == 1
-            else None
+            last_pc if last_pc in listings else next(iter(listings)) if len(listings) == 1 else None
         )
         if connector_id is None:
             return None
@@ -209,14 +207,20 @@ class AutomaticHosting:
         listing: RouteOptionListing,
         option: RouteOption | None,
     ) -> AutomaticHost:
-        """The choice of `connector_id` with `option`'s route, or the Thread's own route
-        and none when `option` is `None`: the profile its steps need and the default reply
-        tools off a route without tools."""
-        route = settings.route if settings.route is not None or option is None else option.route
+        """The choice of `connector_id` with `option`'s route, or with no route when `option`
+        is `None`, the Thread's own route kept as its setting: the profile its steps need and
+        the default reply tools off a route without tools."""
+        route = (
+            None
+            if option is None
+            else settings.route
+            if settings.route is not None
+            else option.route
+        )
         drops_tools = option is not None and option.drops_default_reply_tools
         with_choice = settings.model_copy(
             update={
-                "route": route,
+                "route": settings.route if option is None else route,
                 "permission_profile": suggested_profile(
                     listing.permission_profiles, profile, listing.workspace_file_steps
                 ),

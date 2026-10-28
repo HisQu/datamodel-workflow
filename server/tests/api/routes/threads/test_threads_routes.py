@@ -200,6 +200,14 @@ def test_a_starts_route_options_read_only_this_projects_workflow_and_content(
 
     assert allowed.status_code == 200, allowed.text
     assert foreign_pair.status_code >= 400, foreign_pair.text
+    # Asked with no PC, it answers only whether the start needs an LLM (Sol R3 S9).
+    no_pc = world.client.post(
+        path,
+        headers=world.headers,
+        json={"workflow": own["workflow"], "content_version": own["content_version"]},
+    )
+    assert no_pc.status_code == 200, no_pc.text
+    assert (no_pc.json()["options"], no_pc.json()["needs_route"]) == ([], True)
     assert foreign_content.status_code >= 400, foreign_content.text
     # The start's first LLM, automatic hosting's choice, reads under the same checks (Sol R1).
     host_path = f"/api/projects/{world.project_id}/automatic-host"

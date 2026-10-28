@@ -103,6 +103,7 @@ def _hosting(
     listings: Mapping[ConnectorId, RouteOptionListing],
     *,
     last: LastHost | None = None,
+    last_pc: ConnectorId | None = None,
     settings: ThreadSettings | None = None,
 ) -> AutomaticHosting:
     current = settings if settings is not None else _settings()
@@ -115,6 +116,10 @@ def _hosting(
         assert user_id == PERSON
         return last
 
+    async def find_pc(user_id: UserId) -> ConnectorId | None:
+        assert user_id == PERSON
+        return last_pc
+
     async def for_thread(
         thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
     ) -> RouteOptionListing:
@@ -123,7 +128,7 @@ def _hosting(
 
     context = SimpleNamespace(
         runner=SimpleNamespace(load=load),
-        storage=SimpleNamespace(last_hosts=SimpleNamespace(find=find)),
+        storage=SimpleNamespace(last_hosts=SimpleNamespace(find=find, find_pc=find_pc)),
         presence=SimpleNamespace(
             online_of=lambda _: [SimpleNamespace(connector_id=c) for c in listings]
         ),
@@ -251,12 +256,18 @@ async def test_with_no_agent_step_left_a_thread_goes_live_on_its_pc_without_a_ro
     elsewhere = RouteOptionListing(
         options=(_option(FITS),), report_received_at=None, overrides_used=(), needs_route=False
     )
-    last = LastHost(connector_id=LAPTOP, route=TEXT_ONLY, permission_profile="locked")
-    remembered = await _hosting({OFFICE_PC: elsewhere, LAPTOP: no_agent}, last=last).for_actor(
+    remembered = await _hosting({OFFICE_PC: elsewhere, LAPTOP: no_agent}, last_pc=LAPTOP).for_actor(
         THREAD, PERSON
     )
     assert remembered is not None
     assert (remembered.connector_id, remembered.route) == (LAPTOP, None)
+
+    # Its agent steps done on the office PC, the Thread keeps that route as its setting; a PC
+    # without that LLM still runs its tool steps (Sol R2 S5).
+    kept_route = _settings().model_copy(update={"route": FITS})
+    away = await _hosting({LAPTOP: no_agent}, settings=kept_route).for_actor(THREAD, PERSON)
+    assert away is not None
+    assert (away.connector_id, away.route, away.settings.route) == (LAPTOP, None, FITS)
 
 
 @pytest.mark.asyncio

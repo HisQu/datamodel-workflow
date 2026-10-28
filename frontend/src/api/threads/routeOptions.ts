@@ -128,8 +128,11 @@ export interface StartRouteQuestion {
   readonly routes: { readonly route: AgentRoute | ApiKeyRoute; readonly step_routes: Readonly<Record<string, AgentRoute | ApiKeyRoute>> } | null;
 }
 
-/** The same before a Thread exists (F106, TR-A2-04): for a start of the Workflow, so its LLMs are chosen before it runs. */
-export function listStartRouteOptions(question: StartRouteQuestion, connectorId: string, signal?: AbortSignal, stepKey: string | null = null): Promise<RouteOptionListing> {
+/**
+ * The same before a Thread exists (F106, TR-A2-04): for a start of the Workflow, so its LLMs are
+ * chosen before it runs. With no PC: no routes, only whether the start needs an LLM (`needsRoute`).
+ */
+export function listStartRouteOptions(question: StartRouteQuestion, connectorId: string | null, signal?: AbortSignal, stepKey: string | null = null): Promise<RouteOptionListing> {
   const body = {
     workflow: question.workflow,
     content_version: question.contentVersion,

@@ -1,4 +1,3 @@
-import type { StepPlan } from "../../../api/content/stepPlans";
 import type { TurnRoute } from "../hosting/routeChoices";
 import type { LlmChoice } from "./LlmPicker";
 import { withStepRoute } from "./stepRoutes";
@@ -12,11 +11,6 @@ export interface StartRouteDraft {
   readonly connectorId: string;
   readonly route: TurnRoute;
   readonly stepRoutes: Readonly<Record<string, TurnRoute>>;
-}
-
-/** Whether a start chooses LLMs at all: only a Workflow with an agent step runs one; tool and person steps run without. */
-export function needsRoutes(steps: readonly StepPlan[]): boolean {
-  return steps.some((step) => step.runsWith !== null);
 }
 
 /** What the start sends: the routes, as the server's `StartRoutes` takes them. */

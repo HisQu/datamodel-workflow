@@ -24,7 +24,7 @@ export type TurnRoute = AgentRoute | ApiKeyRoute;
 
 export interface HostingChoice {
   readonly connectorId: string;
-  /** `null`: no agent step is left to run, so the Thread goes live with no route (the server's `needs_route`). */
+  /** `null`: no agent step is left to run, so the Thread goes live with no route (the server's `needs_route`); its own route stays its setting. */
   readonly route: TurnRoute | null;
   readonly permissionProfile: string;
   /** Routes a turn may fall back to, in order, when its own has a refused key or no credit (Q-93, Q-96). */
@@ -40,16 +40,17 @@ export const MAXIMUM_FALLBACK_ROUTES = 8;
 export function settingsWithChoice(settings: ThreadSettings, choice: HostingChoice): ThreadSettings | null {
   const fallbackRoutes = [...choice.fallbackRoutes];
   const dropsTools = choice.dropsDefaultReplyTools;
+  const route = choice.route ?? settings.route;
   const unchanged =
     !dropsTools &&
-    sameRoute(settings.route, choice.route) &&
+    sameRoute(settings.route, route) &&
     settings.permission_profile === choice.permissionProfile &&
     JSON.stringify(settings.fallback_routes ?? []) === JSON.stringify(fallbackRoutes);
   // The generated type spells the server's limit as tuples; `withFallback` keeps within it.
   if (unchanged) return null;
   return {
     ...settings,
-    route: choice.route,
+    route,
     permission_profile: choice.permissionProfile,
     fallback_routes: fallbackRoutes as ThreadSettings["fallback_routes"],
     reply_tools: dropsTools ? { ...settings.reply_tools, dmw: [] } : settings.reply_tools,
@@ -139,8 +140,9 @@ export function optionOf(options: readonly RouteOption[] | null, route: AgentRou
 }
 
 /**
- * The server's fits as they are: where the default reply tools come off a route, the server
- * matched the replies without them (`dropsDefaultReplyTools`), so no gap is the browser's to drop.
+ * The server's fits as they are: whether the route is blocked is its `runsEveryTurn`, and the
+ * gaps say why; where the default reply tools come off a route, the server matched the replies
+ * without them (`dropsDefaultReplyTools`), so no gap is the browser's to drop.
  */
 export function routeFitOf(options: readonly RouteOption[] | null, route: AgentRoute | ApiKeyRoute | null): RouteFit {
   const option = optionOf(options, route);
@@ -151,7 +153,7 @@ export function routeFitOf(options: readonly RouteOption[] | null, route: AgentR
     fit.gaps
       .map((gap) => ({ ...gap, stepKey: fit.stepKey, hint: fit.requirements.find((requirement) => requirement.capability === gap.capability)?.hint ?? null })),
   );
-  if (!option.available || gaps.some((gap) => gap.known === "no")) {
+  if (!option.runsEveryTurn) {
     return { kind: "lacks", gaps };
   }
   return gaps.length === 0 ? { kind: "fits" } : { kind: "uncertain", gaps };
