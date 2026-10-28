@@ -1985,6 +1985,49 @@ part (page frame, title, page tabs, cards, status badges, help texts, buttons), 
 owner in `frontend/src/ui/`. A consolidation package for the orchestrator follows.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
 
+## F81 · Personal preferences as compact option cards, not radio lists with paragraphs
+
+**At stake (28 Oct, his screenshot).** Only Language and Theme are compact cards. The other
+settings are radio lists with one explanation line per option, and a storage note under each group
+("Kept in this browser …", "Saved with your account …"). That covers sidebars in split view, tool
+calls, how much each graph card shows, which way the graph runs, memories and help in a new tab,
+and it takes a full screen of scrolling. F71 (passed on 28 Oct) already asked for "short, easy,
+intuitive option cards, like language and theme"; this page doesn't follow it yet.
+**His direction:** "design this in the industry standard way to have nice small elements for the
+choices that are easy to grasp out of the gate and less sloppy"; information "given from hover over
+or some intuitive way"; "some sorting and organizing in the code … organization goes a long way to
+make sure we stay functional and modular".
+**Proposal (pending his sign-off):**
+- Each setting is one small card like Language and Theme: an icon, a short name, and a dropdown or
+  segmented control showing the current choice. On/off settings get a switch.
+- What each choice means shows on hover and focus, and in the dropdown itself. Where the setting is
+  kept (this browser or your account) is a small icon with a tooltip.
+- The cards sit in a grid under a few headings.
+- In code, each preference is declared once (key, choices, labels, where it is kept) in one list,
+  and one option-card component renders them all.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#preferences-and-the-account-page-dead-displays-and-too-much-space-f81-f82)
+
+## F82 · The Account page: actions instead of dead displays
+
+**At stake.** Name and Email are plain text. The server has no route to change your name, your
+email or your password; there is only the reset by email (`server/src/dmw/api/routes/accounts/`).
+"Connections › GitHub: GitHub connection not configured." is a dead end: it means the installation
+has no GitHub app set up, and nothing on the page leads anywhere. The page also opens with a
+paragraph about connector permissions, which belongs to Connectors. Sign out sits both here and in
+the avatar menu. "Email me when someone signs up" is a setting among displays.
+**His direction:** "here i would expect actionable items not just dead displays"; "these things are
+all on SO MUCH SPACE".
+**Proposal (pending his sign-off):**
+- Name: edit in place. Email: Change, confirmed through a link to the new address. Password: Change
+  password.
+- Connections: "Connect GitHub" when the installation offers it; otherwise no row for a user, and for
+  an administrator a link to set it up in Administration.
+- The connector paragraph moves to Connectors. Sign out only in the avatar menu. The sign-up email
+  becomes an option card (F81), for administrators only.
+- A compact layout: the label on the left, the value and its action on the right, as in common
+  settings pages.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#preferences-and-the-account-page-dead-displays-and-too-much-space-f81-f82)
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`

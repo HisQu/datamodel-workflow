@@ -1275,3 +1275,12 @@ With three screenshots (Profile › Connectors; its tabs Account, Connectors, My
 >
 > like waht even is clickpath stuff what does the YouRPCs mean, i am sitting at my PC why do i need the your PCs thign there, it also doesnt show the PC name it shows other weird metadata and there is [the tabs Account, Connectors, My memories]  those menu, what is memories for here, why does it live here, i don'T get that
 > [the avatar menu] these don'T appear here, i don't get why we have that top bar and its also incnsistant in design to other pages, why are pages seemingly set up all individualyl instead of unified in their design, we need  to make sure we not have repeated all over the place components, that is the split brain problem we REALLY need to work on also in the UI
+
+## Preferences and the Account page: dead displays and too much space (F81, F82)
+
+With two screenshots (Personal preferences; Profile › Account, with arrows at Name and Email and the Connections section circled):
+
+> here another symtom: We have weirdly good compact cards, focus is easy, for langauge and theme, but all the other thigns are completly all over the place with how much information is displayed isntead of given from hover over or some intuitive way, pelase design this in the industry standard way to have nice small elements for the choices that are easy to grasp out of the gate and less sloppy
+>
+> [the Account page]  here i would expect actionable items not just dead displays
+> And these things are all on SO MUCH SPACE its just not easy to graps and organized, some sorting and organizing in the code would help to find these thigns and also organizing the frontend, like organization goes a long way to make sure we stay functional and modular
