@@ -1909,6 +1909,14 @@ version selector, and an upload bumped major, minor or patch with a changelog.
 - The tree fills the page's height, without the repeated heading or root indent; v1's resizable
   tree and details split.
 
+**Added (28 Oct, from the orchestrator's "model" sweep, `wt/say-which-model`;
+`.local/ux-review/model-ambiguity/report.md`).** The only bare "model" left in the UI is this page's
+**Model** tab: 6 of the 10 remaining texts are that label or texts naming it (the regests intro, the
+data-model help articles). The builder proposes renaming it **Terms / Begriffe**, with its `model`
+path segment, since the app already calls these "terms". With one navigation level the tab row goes
+anyway; then the page itself is the Data model, its term kinds are the only row, and the remaining
+texts say "terms".
+
 **Passed on.** No.
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
