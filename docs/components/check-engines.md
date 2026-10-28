@@ -109,7 +109,7 @@ fits the bounded worker of Q-39. The differential test decides, as for rudof.
   Oxigraph data graph is pySHACL's own adapter.
 - **Differential test** (`tests/data/checks/test_shacl_engine_parity.py`, in `just check`): the
   process shapes on the process graphs of the processes, annual-reports and RG seeds and
-  on a thinned RG graph; the AL shapes on the RG model with the historians' taxonomy and a
+  on a thinned RG graph; the AL shapes on the RG data model with the historians' taxonomy and a
   change context; the petitions and intangibles shapes on their ontologies and examples;
   RG core shapes from the history on the old RG core and its examples, with and without
   OWL 2 RL. Thinned copies drop every n-th triple so the shapes find something (7 to 115
@@ -123,7 +123,7 @@ fits the bounded worker of Q-39. The differential test decides, as for rudof.
 - **Not built:** PERF-3's prepared-query cache. It speeds up only rdflib's evaluator, and
   `pyshacl_oxigraph` parses SPARQL natively.
 
-**Measured** on PERF-3's reconstructed RG model request (3,832 asserted, 5,710 inferred
+**Measured** on PERF-3's reconstructed RG data model request (3,832 asserted, 5,710 inferred
 triples; two shapes checks, six competency questions, consistency; real reference and
 change-context graphs), each engine in its own process, three to five runs, Windows 11, Ryzen 7
 7800X3D, other agents active. Peak working set includes Python and the libraries
@@ -135,6 +135,6 @@ change-context graphs), each engine in its own process, three to five runs, Wind
 | `pyshacl_oxigraph` (default) | 1.76–2.41 | 1.72–2.23 | 109 |
 | `rudof` | 1.83–1.96 | 1.83–1.95 | 119–120 |
 
-The model run is 12 to 17 times faster and its peak 27 MiB lower. PERF-2's 43–45 s
-API run spent 33.5–34.3 s in the model engine and 9.2–10.3 s in the process engine, both
+The data model run is 12 to 17 times faster and its peak 27 MiB lower. PERF-2's 43–45 s
+API run spent 33.5–34.3 s in the data model engine and 9.2–10.3 s in the process engine, both
 mostly SHACL-SPARQL; the end-to-end API figure after the change was not measured.

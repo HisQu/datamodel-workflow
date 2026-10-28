@@ -6,23 +6,28 @@ oder Abonnement dafür.
 
 ## Mitgeliefert oder Ihr eigenes {#included}
 
-- **Claude Code und Codex: Sie wählen,** für jeden auf der eigenen Seite des PCs (**Agents on
-  this PC**):
-  - **Mitgeliefert** (Voreinstellung): die Version, mit der der Connector veröffentlicht und
-    getestet wurde. Sie wird einmal geladen, wenn Sie **Download** drücken; dort steht ihre
-    Größe, einige hundert MB. Sie ändert sich nur mit einem Connector-Update.
+- **Claude Code und Codex kommen mit dem Connector.** Wenn Sie Ihren PC verbinden, fragt die
+  App DMW Connector zu jedem: was es ist, wie groß sein Download ist (einige hundert MB) und ob
+  sie es mit dem Connector herunterladen soll (**Download**). **Download** ist die erste Wahl.
+  Ist eines schon auf Ihrem PC installiert, fragt die App nicht, und DMW nutzt Ihres.
+- **Sie können das später ändern,** für jeden auf der eigenen Seite des PCs (im Menü der App:
+  **Agents › Set up agents on this PC**). Sie zeigt beide nebeneinander:
+  - **Mitgeliefert**: die Version, mit der der Connector veröffentlicht und getestet wurde.
+    Wenn Sie sie wählen, wird sie einmal geladen; die Seite zeigt ihre Größe. Sie ändert sich
+    nur mit einem Connector-Update.
   - **Ihre Installation**: das Claude Code oder Codex, das Sie selbst installiert haben. Der
     Connector findet es und zeigt seine Version. Es aktualisiert sich selbst; was eine neuere
     Version kann, erfährt DMW, wenn es sie ausführt.
 
-  Findet der Connector Ihre eigene Installation, zeigt die Seite beide nebeneinander. Mit
-  **Use** wechseln Sie. Claude Code braucht einen Claude-Tarif Pro, Max, Team oder Enterprise
-  oder ein Console-Konto; Codex meldet sich mit ChatGPT an.
+  Mit **Use** wechseln Sie. Haben Sie noch nicht gewählt, hat die Seite einen Knopf
+  **Download**. Claude Code braucht einen Claude-Tarif Pro, Max, Team oder Enterprise oder ein
+  Console-Konto; Codex meldet sich mit ChatGPT an.
 - **OpenCode installieren Sie selbst.** Der Connector startet es als `opencode acp`. Seine
-  kostenlosen Modelle laufen ohne Konto; mit Anmeldung gibt es mehr.
+  kostenlosen LLMs laufen ohne Konto; mit Anmeldung gibt es mehr.
 
-Der Connector lädt, installiert, aktualisiert oder meldet nie von sich aus einen Agenten an;
-ein mitgeliefertes Programm wird nur geladen, wenn Sie **Download** drücken.
+Der Connector installiert, aktualisiert oder meldet nie von sich aus einen Agenten an. Ein
+mitgeliefertes Programm lädt er nur, wenn Sie es gewählt haben: beim Verbinden Ihres PCs oder
+auf der Seite des PCs.
 
 ## Offizielle Installationsseiten {#install}
 
@@ -47,7 +52,7 @@ OpenCode, und Claude Code oder Codex mit Ihrer eigenen Installation, gelten als 
 wenn ihr Programm im Programmpfad des PCs liegt. Drücken Sie nach der Installation auf der
 eigenen Seite des PCs **Check again**.
 
-Welche Modelle ein Agent anbietet, ist das, was er in seiner letzten Sitzung auf diesem PC
+Welche LLMs ein Agent anbietet, ist das, was er in seiner letzten Sitzung auf diesem PC
 gezeigt hat.
 
 ## Einen Agenten für DMW anmelden {#sign-in}

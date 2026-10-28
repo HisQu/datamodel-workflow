@@ -1,4 +1,4 @@
-"""The check contract: one call runs shapes, competency questions and consistency checks on
+"""The check contract: one call runs consistency checks, shapes and competency questions on
 a model version plus data, and returns one typed report (FR-DATA-7).
 
 Owned by knowledge data (module D), which provides the engine; spec:
@@ -6,6 +6,10 @@ docs/components/checks.md. The types live in the kernel because project content 
 the contract and may not import D (architecture §4.3). They name no library, so an
 engine (the embedded one, NRESE, a bounded worker) can be swapped without changing any
 caller.
+
+One pipeline, in this order (F72): reasoning under the engine's `ReasoningProfile`, then
+consistency on the closure, then shapes, then competency questions. The definition checks in
+code come before all of them: a commit that fails them is refused, so no check run sees it.
 
 A check never passes partly: whatever stops it early makes it `CANNOT_RUN` with a reason.
 """
@@ -21,6 +25,13 @@ if TYPE_CHECKING:
 
 CONSISTENCY_CHECK_ID: Final = "consistency"
 UNSATISFIABLE_CLASSES_CHECK_ID: Final = "unsatisfiable_classes"
+
+
+class ReasoningProfile(StrEnum):
+    """The OWL 2 profile an engine reasons in (`data.checks.reasoning_profile`). Full OWL 2
+    DL joins when NRESE runs it (Q-4; no Konclude, V17)."""
+
+    OWL_2_RL = "owl_2_rl"
 
 
 class InferenceMode(StrEnum):
@@ -160,9 +171,9 @@ class CheckRequest:
             else ()
         )
         return (
+            *consistency,
             *(check.check_id for check in self.shapes_checks),
             *(check.check_id for check in self.competency_question_checks),
-            *consistency,
         )
 
 

@@ -28,7 +28,7 @@ from dmw.api.routes.server_keys.bodies import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
-from dmw.threads import GrantEvent, ServerKeys, StoredGrant
+from dmw.threads import GrantEvent, ServerKeyGrant, ServerKeys
 
 server_keys_router = APIRouter(prefix="/server-keys", tags=["server keys"])
 
@@ -61,7 +61,7 @@ async def _administrator(principal: CurrentPrincipal, accounts: Accounts) -> Pri
 Administrator = Annotated[Principal, Depends(_administrator)]
 
 
-async def _grant_body(grant: StoredGrant, keys: ServerKeys, accounts: Accounts) -> GrantBody:
+async def _grant_body(grant: ServerKeyGrant, keys: ServerKeys, accounts: Accounts) -> GrantBody:
     user = UserId(grant.user_id) if grant.user_id is not None else None
     names = await accounts.users.display_names([user]) if user is not None else {}
     return GrantBody.of(

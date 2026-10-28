@@ -11,8 +11,11 @@ App **DMW Connector** für Ihr System herunter und installieren Sie sie; sie wir
 installiert, ohne Administratorrechte. Die App ist noch nicht signiert, daher warnt Windows
 oder macOS beim ersten Öffnen; die Seite sagt, was Sie wählen.
 
-Wählen Sie dann **Diesen PC verbinden**. Die App fragt, ob Sie diesen Server bestätigen, und
-Ihr Browser öffnet eine Seite, auf der Sie **Kopplung bestätigen** wählen.
+Wählen Sie dann **Diesen PC verbinden**. Die App fragt, ob Sie diesen Server bestätigen. Dann
+bietet sie an, Claude Code und Codex mit dem Connector herunterzuladen, je eine Frage;
+**Download** ist die erste Wahl, und nach einem, das Sie schon installiert haben, fragt sie nicht
+([Mitgeliefert oder Ihr eigenes](/help/agents#included)). Danach öffnet Ihr Browser eine Seite,
+auf der Sie **Kopplung bestätigen** wählen.
 
 > [!WARNING/Nur den eigenen Code bestätigen]
 > Bestätigen Sie eine Kopplung nur, wenn Sie sie selbst auf Ihrem PC gestartet haben.

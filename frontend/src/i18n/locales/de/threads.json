@@ -292,7 +292,7 @@
       "conflict": "unbekannt: Overrides widersprechen sich",
       "disagrees": "auch {{value}} laut",
       "no": "nein",
-      "none": "Noch nichts: Weder der Agent noch der Anbieter hat gesagt, was dieses Modell kann.",
+      "none": "Noch nichts: Weder der Agent noch der Anbieter hat gesagt, was dieses LLM kann.",
       "openOverride": "Override",
       "outsideVocabulary": "Vom Anbieter gemeldet; nicht im Fähigkeitsvokabular von DMW, daher kann noch kein Schritt es verlangen.",
       "probeHint": "Oder testen Sie es auf Ihrem PC (eine kleine Anfrage, die der Anbieter berechnen kann):",
@@ -308,8 +308,8 @@
         "probed": "Getestet",
         "reported": "Gemeldet"
       },
-      "title_one": "Was DMW über dieses Modell weiß ({{count}} Fakt)",
-      "title_other": "Was DMW über dieses Modell weiß ({{count}} Fakten)",
+      "title_one": "Was DMW über dieses LLM weiß ({{count}} Fakt)",
+      "title_other": "Was DMW über dieses LLM weiß ({{count}} Fakten)",
       "value": "Wert",
       "yes": "ja"
     },
@@ -329,16 +329,16 @@
     },
     "fit": {
       "defaultToolsDropped": "Diese Route hat keine Tools, daher beginnen Antworten in diesem Thread ohne die Erinnerungs-Tools.",
-      "fits": "Dieses Modell kann, was jeder Turn dieses Threads verlangt.",
+      "fits": "Dieses LLM kann, was jeder Turn dieses Threads verlangt.",
       "hint": "dieser Agent hat etwa {{value}} gemeldet; DMW kann es nicht bestätigen",
-      "lacksTitle": "Dieses Modell kann nicht jeden Turn dieses Threads ausführen",
+      "lacksTitle": "Dieses LLM kann nicht jeden Turn dieses Threads ausführen",
       "no": "kein {{capability}}",
       "notChecked": "DMW konnte die LLMs gerade nicht prüfen; es prüft jeden Schritt, wenn er läuft.",
       "replyTurns": "Antworten",
       "step": "Schritt {{step}}",
       "uncertainTitle": "Dieses LLM kann diesen Thread ausführen; DMW weiß noch nicht alles, was er braucht",
       "unknown": "{{capability}} unbekannt",
-      "unknownExplained": "Unbekannt heißt: Weder Agent noch Modellliste des Anbieters, Test oder Turn hat es bisher gesagt. Die Turns laufen trotzdem, und DMW erfährt es aus dem, was Agent oder Anbieter dabei melden. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest."
+      "unknownExplained": "Unbekannt heißt: Weder Agent noch LLM-Liste des Anbieters, Test oder Turn hat es bisher gesagt. Die Turns laufen trotzdem, und DMW erfährt es aus dem, was Agent oder Anbieter dabei melden. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest."
     },
     "hostPays": {
       "help": "Aus: Jede teilnehmende Person bezahlt ihre eigenen Turns, mit der eigenen Schlüsselfreigabe oder aus dem gemeinsamen Pool. An: Wenn beides den Turn einer anderen Person nicht deckt, bezahlt Ihre Schlüsselfreigabe ihn.",
@@ -782,7 +782,7 @@
     "capabilitiesUnknown": "DMW kannte {{capabilities}} des LLM beim Start dieses Turns nicht; er lief trotzdem.",
     "connector": "Connector",
     "covers": "Übergibt {{entries}}.",
-    "defaultModel": "Standardmodell des Agenten",
+    "defaultModel": "Standard-LLM des Agenten",
     "details": "Details",
     "inputDigest": "Prüfsumme der Eingabe",
     "inputPurposes": {

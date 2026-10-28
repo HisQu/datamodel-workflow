@@ -4,15 +4,24 @@ holds the output names them (K-1)."""
 
 from __future__ import annotations
 
-from typing import Annotated, Final, final
+from typing import TYPE_CHECKING, Annotated, Final, final
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from dmw.kernel.ids import TypedIdentifier
 from dmw.kernel.reference_texts import parsed_by
 
+if TYPE_CHECKING:
+    from datetime import datetime
+
 KEY_NAME_PATTERN: Final = r"^[a-z][a-z0-9_]{0,62}$"
 DIGEST_PATTERN: Final = r"^sha256:[0-9a-f]{64}$"
+
+
+def recorded_time(moment: datetime) -> datetime:
+    """`moment` as module D records it: to the millisecond. Every record store keeps that
+    precision, so a record reads back equal to the one its service returned."""
+    return moment.replace(microsecond=moment.microsecond // 1000 * 1000)
 
 
 class KnowledgeModel(BaseModel):

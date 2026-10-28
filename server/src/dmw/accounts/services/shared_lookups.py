@@ -11,8 +11,8 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from dmw.accounts.domain.projects import Project
     from dmw.accounts.domain.users import AccountEvent, User
-    from dmw.accounts.persistence.projects import ProjectRepository
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import UserRecords
+    from dmw.accounts.persistence.ports.projects import ProjectRecords
     from dmw.kernel.ids import ProjectId, UserId
     from dmw.kernel.state_machine import StateMachine
 
@@ -58,21 +58,21 @@ def lost_transition_error[StateT: StrEnum, EventT: StrEnum](
     )
 
 
-async def existing_project(projects: ProjectRepository, project_id: ProjectId) -> Project:
+async def existing_project(projects: ProjectRecords, project_id: ProjectId) -> Project:
     project = await projects.find_by_id(project_id)
     if project is None:
         raise not_found(ResourceKindName.PROJECT, "No project has this ID.")
     return project
 
 
-async def existing_user(users: UserRepository, user_id: UserId) -> User:
+async def existing_user(users: UserRecords, user_id: UserId) -> User:
     user = await users.find_by_id(user_id)
     if user is None:
         raise not_found(ResourceKindName.ACCOUNT, "No account has this ID.")
     return user
 
 
-async def apply_account_event(users: UserRepository, user: User, event: AccountEvent) -> User:
+async def apply_account_event(users: UserRecords, user: User, event: AccountEvent) -> User:
     """Move `user` by `event` with one conditional write. If someone else changed the
     account first, raise the transition error its state now explains."""
     target = ACCOUNT_STATE_MACHINE.apply(user.state, event)

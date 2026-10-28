@@ -82,7 +82,7 @@
       "title": "The request was not accepted"
     },
     "dataset_checks_failed": {
-      "message": "The selected results do not pass their checks as one release. The report below says which result failed, against which model version, and why.",
+      "message": "The selected results do not pass their checks as one release. The report below says which result failed, against which data model version, and why.",
       "title": "Release checks failed"
     },
     "dataset_member_invalid": {

@@ -2,6 +2,7 @@
 // ADR-0036 (accepted by Johannes, 2026-10-27).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod agent_offer;
 mod connector;
 mod links;
 mod settings;

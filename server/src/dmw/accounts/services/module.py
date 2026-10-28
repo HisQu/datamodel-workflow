@@ -17,7 +17,7 @@ from dmw.accounts.domain.credentials import PasswordPolicy
 from dmw.accounts.domain.installation_settings import InstallationSettings
 from dmw.accounts.email.outbox import EmailOutbox
 from dmw.accounts.external_connections import ExternalConnections, build_external_connections
-from dmw.accounts.persistence.storage import AccountsStorage
+from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.accounts.services.access_control import AccessControl
 from dmw.accounts.services.avatars import AvatarService
 from dmw.accounts.services.companion_identity import CompanionApp, CompanionIdentityService
@@ -56,6 +56,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from dmw.accounts.domain.values import ItemKindName
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, EmailSender, OidcEngine
     from dmw.kernel.config import (
         AccountsSettings,
@@ -145,7 +146,7 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
     the kinds module B's items have (A never interprets them); a project's creator curates
     them where the installation's `creator_curates` is set. `vault` is the server's one
     secret vault; without it external connections are off."""
-    storage = AccountsStorage(connection)
+    storage = MongoAccountRecords(connection)
     signatures = Ed25519SignatureVerifier()
     connector_policy = ConnectorPolicy(
         server_origin=connector_hub.public_origin,
@@ -405,7 +406,7 @@ class _OneTimePreparation:
 
     def __init__(
         self,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         history: PermissionHistoryService,
         installed: InstalledSettings,
         project_settings: ProjectSettingsService,

@@ -21,6 +21,7 @@ Owner: DMW server.
     - **`external_connections/`** External connections (ADR-0035, built provisionally, awaiting acceptance): a person's connections to outside services such as GitHub, behind the exchangeable `ExternalProvider` port, kept apart from DMW's own accounts and sessions; their tokens sealed by the server's vault; and the leases a mirror fetches a bound private repository with.
       - **`github/`** The GitHub App adapter of external connections (ADR-0035 D4): the App's JWT, installation tokens for one repository each, and a person's user tokens.
     - **`persistence/`** Repositories of accounts and projects over the kernel's `DocumentCollection` port.
+      - **`ports/`** Ports for the app records of accounts and projects: named operations with A's domain records in and out. How a store encodes them is its adapter's business (`../*.py` over MongoDB). A uniqueness the store keeps (an email, a first administrator, one membership) comes back as a named outcome, never as the store's own result.
     - **`services/`** Use cases of accounts and projects. Each takes the acting `Principal` and checks its permission through `AccessControl` before it reads or writes anything else.
   - **`api/`** The HTTP API: the FastAPI application over the modules.
     - **`mcp/`** The MCP endpoint over Streamable HTTP (mcp-endpoint.md) and the framework every MCP tool is built on.
@@ -78,7 +79,7 @@ Owner: DMW server.
       - **`domain/`** Knowledge data's typed domain values: extraction results and their curation, recorded facts, lineages, datasets and exports. Not the data model.
       - **`exporters/`** Forward export of dataset versions (K-7): the `DatasetExporter` port, with adapters for a directory of files and a SPARQL Graph Store endpoint.
       - **`graphs/`** The RDF graphs of knowledge data as pure functions of recorded facts: assertion, provenance, release and package graphs, and the IRIs DMW issues (K-3 to K-5, K-9, K-10).
-      - **`persistence/`** Knowledge data's app records in MongoDB: extraction results, datasets, dataset versions and exports, over the kernel's `DocumentCollection` port.
+      - **`persistence/`** Knowledge data's app records: their ports (`ports.py`) and their MongoDB adapters (`*_mongo.py`, assembled by `mongo.py`) over the kernel's `DocumentCollection` port.
       - **`researchspace/`** The installation's one ResearchSpace, published to per project (K-13, F5).
       - **`services/`** Use cases of knowledge data: recording and curating extraction results, datasets and their versions, exports, and read-only SPARQL queries (knowledge-data.md).
       - **`store/`** The knowledge store (K-6): the `KnowledgeGraphStore` port for extraction results' named graphs, and its adapter on pyoxigraph's on-disk store.
@@ -141,7 +142,7 @@ Owner: Web app.
 
 Owner: Connector.
 
-- **`agentPrograms/`** The agent programs (Claude Code, Codex, OpenCode): finding each, reading its version, and the one line shown when one is missing. For Claude Code and Codex the PC owner chooses the bundled program, the version the carried adapter's lockfile pins, or their own install (Johannes, 27 Oct); bundled is the default. A packaged connector downloads the bundled one only when the owner presses Download on the PC's page, checks it against the lockfile's sha512 and unpacks it into `agent-programs/` (`bundledPrograms.ts`, `programDownload.ts`; plan CI-5). OpenCode is always the person's own (O-3). Newer versions are never flagged; capabilities are discovered at run time. The one seam for how the connector gets an agent program.
+- **`agentPrograms/`** The agent programs (Claude Code, Codex, OpenCode): finding each, reading its version, and the one line shown when one is missing. For Claude Code and Codex the PC owner chooses the bundled program, the version the carried adapter's lockfile pins, or their own install (Johannes, 27 Oct). The connector's setup offers each bundled program to download with the connector, ticked unless the person's own install is found, whose own is then chosen (`programSetup.ts`: `agents offer` for the tray, `pair --program` writes the answers). A packaged connector downloads a chosen bundled program by itself (`downloadsByItself`); one nobody chose yet waits for Download on the PC's page. Each download is checked against the lockfile's sha512 and unpacked into `agent-programs/` (`bundledPrograms.ts`, `programDownload.ts`; plan CI-5). OpenCode is always the person's own (O-3). Newer versions are never flagged; capabilities are discovered at run time. The one seam for how the connector gets an agent program.
 - **`approvalPage/`** The connector's local web page where the PC owner approves tool versions. It renders from the tool consent store.
 - **`capabilities/`** Finds what this PC can run (agents, API routes, GTA facts and the owner's overrides) and builds the capability report for the server.
 - **`childProcess/`** Starting, resolving and stopping operating-system child processes and their trees, on Windows and POSIX.
@@ -221,6 +222,7 @@ Source and check: the import-linter contracts in `server/pyproject.toml`.
 | `kernel-layers` | layers | Shared kernel: modules import only layers below them, down to errors and digests |
 | `http-framework-only-in-api` | forbidden | FastAPI, Starlette and uvicorn are used only by the API and the entry point |
 | `mongodb-driver-behind-persistence-port` | forbidden | The MongoDB driver is used only behind the persistence port |
+| `storage-behind-record-ports` | forbidden | Only persistence adapters and composition roots use the Mongo driver or the kernel's Mongo helpers |
 | `argon2-behind-password-hasher-port` | forbidden | argon2-cffi is used only by the accounts password hasher adapter |
 | `cryptography-behind-signature-verifier` | forbidden | cryptography is used only by the accounts signature verifier adapter |
 | `oauth-libraries-behind-external-connections` | forbidden | Authlib and joserfc are used only by external connections' OAuth mechanics and the GitHub App's JWT |

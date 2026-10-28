@@ -1,8 +1,10 @@
 import os from "node:os";
 
+import { applySetupChoices, setupChoicesOf } from "../../agentPrograms/programSetup.js";
 import { openInBrowser } from "../../approvalPage/pageAddress.js";
 import { ConfigurationWriter } from "../../config/configurationWriter.js";
 import type { ToolApprovalPageConfiguration } from "../../config/generated/connectorConfiguration.js";
+import { ConfigurationError } from "../../config/loadConfiguration.js";
 import { parseServerOrigin } from "../../config/serverOrigin.js";
 import { serverDataDirectory } from "../../config/paths.js";
 import { DeviceAuthorizationClient } from "../../pairing/deviceAuthorizationClient.js";
@@ -11,14 +13,19 @@ import { connectorVersion } from "../../config/connectorVersion.js";
 import { createCommandContext, UsageError, type CommonFlags } from "../commandContext.js";
 import { printLine } from "../terminal.js";
 
-/** `dmw-connector pair <server-url>` (connector.md CN-2). */
+/**
+ * `dmw-connector pair <server-url>` (connector.md CN-2). With `--program <agent>=bundled|own`,
+ * the setup's answers (the tray asks them): written once the PC is paired, so a chosen
+ * bundled program downloads when the connector runs.
+ */
 export async function pairCommand(
   serverUrl: string | undefined,
-  flags: CommonFlags & { label?: string | undefined; noBrowser?: boolean | undefined },
+  flags: CommonFlags & { label?: string | undefined; noBrowser?: boolean | undefined; programs?: readonly string[] | undefined },
 ): Promise<number> {
-  if (serverUrl === undefined) throw new UsageError("Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser]");
+  if (serverUrl === undefined) throw new UsageError("Usage: dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]...");
   const context = createCommandContext(flags);
   const origin = parseServerOrigin(serverUrl);
+  const programs = setupChoicesOf(context.configuration, flags.programs ?? []);
   const outcome = await pairDevice({
     origin,
     client: new DeviceAuthorizationClient(origin, context.configuration.limits.http_request_timeout_seconds * 1000),
@@ -49,6 +56,13 @@ export async function pairCommand(
       // The connector records its own server (F57): nothing to add by hand.
       if (new ConfigurationWriter(context.paths.configurationFile).addServer(origin) === "changed") {
         printLine(`Saved ${origin} in ${context.paths.configurationFile}.`);
+      }
+      try {
+        applySetupChoices(context.paths.configurationFile, programs);
+      } catch (error) {
+        // The PC is paired either way; the programs can still be chosen on its page.
+        if (!(error instanceof ConfigurationError)) throw error;
+        printLine(`The agent programs were not saved: ${error.message}. Choose them on this PC's page.`);
       }
       printLine("Start it with: dmw-connector run");
       return 0;

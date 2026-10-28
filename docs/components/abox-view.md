@@ -185,7 +185,7 @@ grouped. The seed profile for RG follows Daniel's viewer:
 
 A section is `{title, select: {types: [IRIs]} or {basis: …} or {questions: open}, sort:
 {property: IRI} or label, nest_by: property or none}`. The badge text is the class's
-label from the term cards of the bound model version (D-15), so a renamed class shows its
+label from the term cards of the bound data model version (D-15), so a renamed class shows its
 new name without touching the example. Another project writes its own profile; a project
 without one gets a plain list of assertions by basis.
 
@@ -252,7 +252,7 @@ sequenceDiagram
   checked as data (R-6), so a shape the new TBox brings is tested on it at once.
 - **The conflict check** is unchanged: it reads the IRIs of `output_turtle`. A later TBox
   change that touches them flags the example first (FR-VERSION-5).
-- **After merge**, the example is eligible for few-shot selection at that model version
+- **After merge**, the example is eligible for few-shot selection at that data model version
   ([vector-search.md V-7](vector-search.md#v-7--few-shot-example-selection-q-69)).
   Selector `few_shot_examples@2` renders it as `turtle` (input and graph, v1's format,
   Q-69's answer) or `explained` (input, statements with their basis, open questions, then
@@ -260,7 +260,7 @@ sequenceDiagram
   `open_questions` (`render` or `skip_example`, Q-86). `few_shot_examples@1` keeps
   rendering `/2` items as `turtle`.
 - **Modelling and extraction mode** (Q-80 (h)): two Workflows. The modelling Workflow's
-  step renders examples `explained` with every basis, so the model sees how text, inference
+  step renders examples `explained` with every basis, so the LLM sees how text, inference
   and added knowledge are kept apart. The extraction Workflow can render
   `include_basis: [text]`, so it learns to extract only what the text says. Both are
   step parameters, so data.
@@ -270,7 +270,7 @@ sequenceDiagram
 | Service · operation | Input | Output | Errors |
 |---|---|---|---|
 | `process_items.open_few_shot_example` | `VersionRef` | `/2` content (also for `/1` files), with resolved evidence offsets | not found |
-| `examples.view_model` (pure) | example, term cards of the bound model version, view profile | sections, counts, coverage of the inputs | — |
+| `examples.view_model` (pure) | example, term cards of the bound data model version, view profile | sections, counts, coverage of the inputs | — |
 | `discussions.comment` (R-7) | gains `anchor` | `Comment` | `invalid_value` (anchor outside the target) |
 | Validation on commit | `few_shot_example` edits | — | `definition_invalid` with paths: `quote_not_found`, `triple_not_in_graph`, `triple_unexplained`, `premise_unknown`, `premise_cycle`, `basis_requirement_missing` |
 
@@ -282,7 +282,7 @@ return it so an agent reads the same statements a person sees).
 
 1. Every triple of an example's output graph belongs to at least one assertion.
 2. Every `text` assertion has at least one quote found in its input; offsets are the
-   server's, never the model's.
+   server's, never the LLM's.
 3. Every `inference` names its premises, without cycles; every `domain_knowledge` says
    what it adds.
 4. Marks and remarks never change the example; only commits do.

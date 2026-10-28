@@ -9,7 +9,7 @@ The part of knowledge data (module D, architecture §4.2) that runs checks. The 
 ## Responsibility
 
 Answer one question in one call: "run these shapes, these competency-question queries and
-these consistency checks on this model version plus this data", and return one typed
+these consistency checks on this data model version plus this data", and return one typed
 report with a status per check, within configured size and time limits.
 
 ## Satisfies
@@ -34,8 +34,8 @@ class CheckEngine(Protocol):
 
 | Field | Meaning |
 |---|---|
-| `model` | RDF graphs of the model version: `RdfGraphSource(name, turtle)`; `name` is what the graph is, such as a `VersionRef` |
-| `data` | further RDF graphs to check together with the model (examples, extracted data); empty in M2 |
+| `model` | RDF graphs of the data model version: `RdfGraphSource(name, turtle)`; `name` is what the graph is, such as a `VersionRef` |
+| `data` | further RDF graphs to check together with the data model (examples, extracted data); empty in M2 |
 | `shapes_checks` | `ShapesCheck(check_id, shapes, inference)`, one per shapes graph |
 | `competency_question_checks` | `CompetencyQuestionCheck(check_id, query, expected, inference)` |
 | `run_consistency_checks` | whether to add the two consistency checks below |
@@ -46,7 +46,8 @@ class CheckEngine(Protocol):
 
 **Report** (`CheckReport`): the engine's name and versions, the number of asserted triples,
 the number after inference (if inference ran), and exactly one `CheckResult` per
-requested check, in request order, then the consistency checks; unless the run asks for
+requested check, in the pipeline's order (F72): the consistency checks, then the shapes
+checks, then the competency questions, each group in request order; unless the run asks for
 more checks than `maximum_checks_per_run`: then none runs and the report has one result of
 kind `run`, `cannot_run` (`too_many_checks`). Its overall status is
 `fail` if any check failed, else `cannot_run` if any could not run, else `pass`.
@@ -65,10 +66,10 @@ claims no more than those rules show; D4, 2026-10-26), and:
 A check never passes partly: anything that stops it early is `cannot_run`.
 
 `CannotRunReason`: `input_too_large`, `inference_too_large`, `time_limit_exceeded`,
-`result_too_large`, `invalid_input` (a model or data graph does not parse),
+`result_too_large`, `invalid_input` (a data model or data graph does not parse),
 `invalid_shapes`, `invalid_query`, `invalid_expected_result`, `engine_failed`.
 `time_limit_exceeded` and `engine_failed` are transient (`CannotRunReason.is_transient`):
-the same check may pass when run again. The others depend on the input or the model
+the same check may pass when run again. The others depend on the input or the data model
 version and give the same result every time.
 
 **Finding** (`CheckFinding`): a message, a severity (`violation`, `warning`, `info`), the
@@ -86,27 +87,22 @@ content is a result, never an exception.
 `EmbeddedCheckEngine`, built by `build_data_module(settings.data)`; no Java, native
 libraries only (Q-4, C-2).
 
-1. **Load.** Parse every model and data graph with rdflib into one asserted graph,
+1. **Load.** Parse every data model and data graph with rdflib into one asserted graph,
    counting triples. Over `maximum_input_triples`: every check is `cannot_run`
    (`input_too_large`). A graph that does not parse: every check is `cannot_run`
    (`invalid_input`, naming the graph).
-2. **Infer, once, only if a check needs it.** `reasonable` (Rust) materialises the OWL 2 RL
-   closure. Two kinds of bookkeeping triples it adds are dropped, because they are true of
-   everything and would trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C
+2. **Reason, once, before the first check that needs it.** `reasonable` (Rust)
+   materialises the closure in the configured profile (`reasoning_profile`, today only
+   `owl_2_rl`). Two kinds of bookkeeping triples it adds are dropped, because they are true
+   of everything and would trip shapes: `?x rdf:type owl:Thing`, and triples about the W3C
    vocabularies' own terms (`owl:Thing a owl:Class`). Over `maximum_inferred_triples`:
    checks that need inference are `cannot_run` (`inference_too_large`).
-3. **Shapes.** The configured SHACL engine (`shacl_engine`, see
-   [SHACL engines](check-engines.md)) validates the asserted or the inferred graph
-   against each shapes graph, with SHACL-SPARQL constraints on and no inference, SHACL-AF
-   or JavaScript of its own (so no shape can add triples). Only `sh:Violation` fails a
-   check; warnings and infos are listed as findings of a passing check.
-4. **Competency questions.** The asserted or inferred graph is loaded into an in-memory
-   Oxigraph store (read-only use) and the query runs there. `ASK` gives a boolean;
-   `SELECT` gives solutions, read one by one up to `maximum_query_solutions` (more:
-   `result_too_large`); `CONSTRUCT` and `DESCRIBE` count triples. Compared with the
-   expected result if given (`pass` or `fail` with what differs); otherwise `pass` with
-   "ran, N results". Syntax errors and federated queries (`SERVICE`): `invalid_query`.
-5. **Consistency** (on the inferred graph). OWL 2 RL detects inconsistency only through
+
+Then the checks run in the pipeline's order (F72): consistency and unsatisfiable classes on
+the closure, then shapes, then competency questions. A shapes or question item says whether
+it reads the closure (`inference: owl_2_rl`) or the graph as written (`none`).
+
+3. **Consistency** (on the inferred graph). OWL 2 RL detects inconsistency only through
    its rules whose head is *false*. DMW runs those as SPARQL over the closure, because
    `reasonable` materialises but never reports them: `cax-dw` and `cax-adc` (an individual
    in two disjoint classes), `cls-nothing2` (a member of `owl:Nothing`), `cls-com` (in a
@@ -116,9 +112,23 @@ libraries only (Q-4, C-2).
    these eight rules: OWL 2 RL has more rules with a false head (`prp-npa1`, `prp-npa2`,
    `prp-adp`, `cls-maxc1`, `cls-maxqc1`, `cls-maxqc2`, `eq-diff2`, `eq-diff3`, `eq-irp`,
    `dt-not-type`), so a pass is no proof of consistency (AUD-12).
-6. **Unsatisfiable classes** (on the inferred graph): a named class that is a subclass of
+4. **Unsatisfiable classes** (on the inferred graph): a named class that is a subclass of
    `owl:Nothing`, or of two disjoint classes (rule set `OWL 2 RL closure patterns`). Full DL classification is out of reach of
-   RL; NRESE (or Konclude) fills it behind the same contract (Q-4).
+   RL; NRESE fills it behind the same contract (Q-4; no Konclude, V17).
+5. **Shapes.** The configured SHACL engine (`shacl_engine`, see
+   [SHACL engines](check-engines.md)) validates the asserted or the inferred graph
+   against each shapes graph, with SHACL-SPARQL constraints on and no inference, SHACL-AF
+   or JavaScript of its own (so no shape can add triples). Only `sh:Violation` fails a
+   check; warnings and infos are listed as findings of a passing check.
+6. **Competency questions.** The asserted or inferred graph is loaded into an in-memory
+   Oxigraph store (read-only use) and the query runs there. `ASK` gives a boolean;
+   `SELECT` gives solutions, read one by one up to `maximum_query_solutions` (more:
+   `result_too_large`); `CONSTRUCT` and `DESCRIBE` count triples. Compared with the
+   expected result if given (`pass` or `fail` with what differs); otherwise `pass` with
+   "ran, N results". Syntax errors and federated queries (`SERVICE`): `invalid_query`.
+
+The definition checks in code come before the pipeline: a commit that fails them is refused
+(process-governance.md PG-3), so no check run sees it.
 
 Inferred graphs, Oxigraph stores and parsed shapes are built at most once per run and
 dropped when the run ends.
@@ -129,7 +139,7 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `maximum_input_triples` | 200000 | asserted triples of model plus data |
+| `maximum_input_triples` | 200000 | asserted triples of data model plus data |
 | `maximum_inferred_triples` | 1000000 | triples after OWL 2 RL closure |
 | `maximum_run_seconds` | 60 | wall-clock budget of one run |
 | `maximum_query_solutions` | 10000 | solutions (or triples) one query may return |
@@ -137,6 +147,7 @@ Section `[data.checks]` in `configuration_defaults.toml`:
 | `maximum_checks_per_run` | 1000 | checks one run may hold; a run asking for more runs none and answers with one `run` result, `cannot_run` (`too_many_checks`), naming the requested and omitted counts (D4; Sol review round 3: 64,000 passing shapes made a 16.9 MB report) |
 | `maximum_concurrent_runs` | 1 | runs at the same time; others wait their turn |
 | `shacl_engine` | `pyshacl_oxigraph` | which library runs shapes: `pyshacl_oxigraph`, `pyshacl_rdflib` or `rudof` ([SHACL engines](check-engines.md)) |
+| `reasoning_profile` | `owl_2_rl` | the OWL 2 profile of the closure (F72); full OWL 2 DL joins with NRESE |
 
 - A run executes on an engine thread, so the server stays responsive. The engine owns
   `maximum_concurrent_runs` threads, so at most that many runs execute at once and memory
@@ -224,9 +235,9 @@ A project binds the role `reference_vocabularies` (process-governance.md PG-5) t
 artifact of schema `dmw-reference-vocabularies/1`, which names one or more vocabularies:
 each an artifact holding the vocabulary as Turtle, with the properties that hold its
 trigger forms. For the RG it names the historians' taxonomy. Daniel Motz's FCO and RGO are not a
-reference vocabulary: they are the RG model itself, as pinned upstream modules (TA-2). Library
+reference vocabulary: they are the RG data model itself, as pinned upstream modules (TA-2). Library
 items know only the role. A reference vocabulary is **bound, never imported**: it never
-becomes an ontology module, and its triples never enter the model or its closure.
+becomes an ontology module, and its triples never enter the data model or its closure.
 
 ### TA-2 · Context graphs in the check contract
 
@@ -236,7 +247,7 @@ becomes an ontology module, and its triples never enter the model or its closure
 |---|---|
 | `context_graphs` | `ContextGraph(iri, sources)`: named graphs a SHACL-SPARQL constraint or a competency question reads with `GRAPH <iri> { … }`. They are not part of the checked graph, so no shape targets their nodes, the OWL 2 RL closure leaves them out, and a plain pattern does not see them. Their triples count towards `maximum_input_triples`; one that does not parse makes every check `cannot_run` (`invalid_input`). |
 
-Module B fills two of them for the model's request; their IRIs are fixed, so shapes can
+Module B fills two of them for the data model's request; their IRIs are fixed, so shapes can
 name them:
 
 | Graph | Holds |
@@ -261,8 +272,8 @@ they are the upstream owner's, and aligning them is a later Workflow run. A chan
 edits a pinned module without moving its pin gets every rule, so a local edit cannot slip a
 term past them. An unreadable pins artifact exempts nothing.
 
-**Library model shapes.** A pinned library's shapes and questions with `graph: model` join
-the project's model request, as its process checks already do (PG-5), so a generic shape is
+**Library data model shapes.** A pinned library's shapes and questions with `graph: model` join
+the project's data model request, as its process checks already do (PG-5), so a generic shape is
 written once in the library and checks every project that pins it.
 
 ### TA-3 · Every new term records its alignment in the ontology
@@ -279,7 +290,7 @@ Reviewable RDF in the proposed module, next to the term:
 `dmwt:` is DMW's terms vocabulary at its final namespace `https://w3id.org/hisqu/dmw/terms#`
 (identifiers.md ID-2; the provenance graphs move there with ID-6). No provenance or core
 term fits: `rgo:hasSource` relates assertions to fragments, IAO's definition source cites a
-definition, and both live in a project's model. **Accepted by Johannes 2026-10-20**
+definition, and both live in a project's data model. **Accepted by Johannes 2026-10-20**
 ([statement](../sources/johannes-intent-2026-10-20.md#term-alignment-as-built-workflows-the-terms-dmws-own-model-same-day-verbatim)):
 the three annotation properties and their names.
 
@@ -287,7 +298,7 @@ the three annotation properties and their names.
 
 A shapes item "DMW term alignment shapes" in the DMW library (`graph: model`), authored in
 the app by the process engineer. Every rule fires only for terms in the change context, so
-existing terms and other projects' unchanged models are unaffected.
+existing terms and other projects' unchanged data models are unaffected.
 
 | ID | Rule | Severity |
 |---|---|---|
@@ -308,12 +319,12 @@ process check **PS-13** keeps it so for every step that proposes new terms:
 
 | ID | Rule | Severity |
 |---|---|---|
-| PS-13 | Every use of a step that proposes `dmwp:OntologyModule` and has a required input feeds one of its required inputs from the output of a step that reads the role `reference_vocabularies`. Left out: a use whose required inputs all come from tool steps that run no model (an import or repin of pinned upstream modules). | violation if the Workflow or step is touched; warning otherwise |
+| PS-13 | Every use of a step that proposes `dmwp:OntologyModule` and has a required input feeds one of its required inputs from the output of a step that reads the role `reference_vocabularies`. Left out: a use whose required inputs all come from tool steps that run no LLM (an import or repin of pinned upstream modules). | violation if the Workflow or step is touched; warning otherwise |
 
 The reference vocabularies are reference for proposing new terms only
 ([Johannes, 2026-10-21](../sources/johannes-intent-2026-10-21.md), "On PS-13"). Importing or
 repinning pinned upstream modules proposes no new terms: "Import pinned ontology modules"
-reads the files with a tool that runs no model and proposes them unchanged, and their terms
+reads the files with a tool that runs no LLM and proposes them unchanged, and their terms
 are left out of the alignment rules (TA-2). The rule is about what a Workflow feeds a step,
 so a step with no required input, such as "Talk to the process assistant", is left out too:
 it works from a conversation and searches the reference vocabularies itself
@@ -331,7 +342,7 @@ The review page lists, for each new term at the head with a SKOS mapping into a 
 reference vocabulary: the mapping, both labels, **both definitions side by side**, both
 parents, and the evidence for each trigger. The AL findings appear in the checks panel as
 any other finding. Read: `GET /api/content/change-sets/{change_set_id}/term-alignments`
-(`read_project`, beside the other change-set reads), computed from the head's model and the
+(`read_project`, beside the other change-set reads), computed from the head's data model and the
 bound vocabularies.
 
 ### TA-7 · Module sketch
@@ -360,7 +371,7 @@ frontend/src/features/reviews/alignment/
 
 Two shapes were compared. **(a) Context graphs** (chosen): the engine stays generic, the
 rules are reviewed content a team can change, and the reference never mixes with the
-model. **(b) Alignment findings computed in code** in module B: simpler to test, but the
+data model. **(b) Alignment findings computed in code** in module B: simpler to test, but the
 rules would be code, not encodable in the Workflow, which is what Johannes asked for.
 Merging the reference into the data graph was rejected: shapes would target the
 reference's own classes.
@@ -373,7 +384,7 @@ Built after Johannes accepted the design (above). Departures and additions:
   matcher's settings artifact (`dmw-reference-vocabularies/1`); the brief said
   `reference_vocabulary`. One artifact names one to four vocabularies, so the role stays
   one binding. DMW now validates that schema at commit (`content/process/reference_vocabularies.py`).
-  Why the names differed, and how DMW's own model gets DMW's own checks: [Q-111](../open-questions.md#q-111--dmws-own-data-model-as-a-project-dmw-manages).
+  Why the names differed, and how DMW's own data model gets DMW's own checks: [Q-111](../open-questions.md#q-111--dmws-own-data-model-as-a-project-dmw-manages).
 - **The vocabulary's Turtle** is the first fenced `turtle` block of its Markdown artifact.
   The descriptor's `sha256` names the workspace file the matcher reads (RGC-14); the
   artifact's block does not hash to it, so the checks do not compare the two.
@@ -381,11 +392,11 @@ Built after Johannes accepted the design (above). Departures and additions:
   is `ContextGraph.problem`: every check of the run is `cannot_run` (`invalid_input`)
   naming the vocabulary, never a pass that read an empty reference graph.
 - **DMW's terms vocabulary** is `server/src/dmw/kernel/dmw-terms.ttl` with the constants in
-  `dmw.kernel.dmw_terms`; every model request includes it as the model graph "DMW terms
+  `dmw.kernel.dmw_terms`; every data model request includes it as the data model graph "DMW terms
   vocabulary", so the alignment terms are declared wherever they are used. ID-6 adds the
   provenance terms to the same file.
 - **New terms** are classes, object properties and datatype properties declared at the head
-  and not at the change set's diff base (the merge base with `main`), from module B's model
+  and not at the change set's diff base (the merge base with `main`), from module B's data model
   graph. The base run of the conflict check has no change context, so alignment findings
   show as new at the head.
 - **Shapes and context graphs.** pySHACL validates a dataset whose default graph is a copy
@@ -441,7 +452,7 @@ on its merged members (knowledge-data.md, "As built: release checks"). What runs
 the fullest reasoning available today: the `reasonable` OWL 2 RL closure and the eight
 false-head rules (`OWL 2 RL subset`), plus the four unsatisfiable-class patterns; each
 result names its rule set. The [NRESE A/B](../research/2026-10-21-nrese-check-ab.md) shows
-what is missing: `dt-not-type` (it makes the RG model plus the historians' taxonomy
+what is missing: `dt-not-type` (it makes the RG data model plus the historians' taxonomy
 inconsistent, AB-3 a), `scm-int` (closed since in DMW's own pattern), and the DL cases
 (union, existential, cardinality; one DL-only inconsistency). Options, none built:
 

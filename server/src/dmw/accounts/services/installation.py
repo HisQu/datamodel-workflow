@@ -22,13 +22,13 @@ from dmw.accounts.domain.sessions import (
 )
 from dmw.accounts.domain.users import AccountKind, AccountRole, AccountState, User
 from dmw.accounts.domain.values import DisplayName, EmailAddress, ProjectName
+from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
-from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.sessions import Session
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.permission_history import PermissionHistoryService
     from dmw.accounts.services.projects import ProjectService
@@ -48,7 +48,7 @@ class InstallationService:
     def __init__(
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         sessions: SessionService,
         projects: ProjectService,
         history: PermissionHistoryService,
@@ -76,7 +76,7 @@ class InstallationService:
             kind=AccountKind.INSTALLATION,
         )
         outcome = await self._storage.users.insert(account, None, first_administrator=False)
-        if outcome is InsertOutcome.DUPLICATE_KEY:
+        if outcome is not AccountInsert.INSERTED:
             # Another start made it meanwhile; or a person holds the address, which no one can.
             found = await self._storage.users.find_installation()
             if found is None:

@@ -66,7 +66,7 @@ checks run (module D, behind the check contract), extracted data (module D).
 |---|---|---|---|
 | `VersionRef` (kernel) | `<item id>@<blob id>` | the exact bytes of one item version | a document, an ontology module, a shapes graph, a competency question |
 | `SegmentRef` (kernel) | `<item id>@<blob id>#<segment path>` | one segment in that document version | text evidence for annotations and extractions |
-| `CollectionVersionRef` (kernel) | `<collection id>@<commit id>` | the whole collection at one commit | "corpus version 7", "model version 12", what a Thread or check ran on |
+| `CollectionVersionRef` (kernel) | `<collection id>@<commit id>` | the whole collection at one commit | "corpus version 7", "data model version 12", what a Thread or check ran on |
 
 An item reference names the **blob**, not the commit, because:
 
@@ -74,7 +74,7 @@ An item reference names the **blob**, not the commit, because:
   collection version, so "unchanged documents keep their hashes" holds for references too
   (FR-CORPUS-3), and a reader can verify the bytes against the reference (NFR-4).
 - Resolving needs no path and no history walk, and renames cannot break it (NFR-16).
-- What a result was made from in context (which corpus or model version) is a separate,
+- What a result was made from in context (which corpus or data model version) is a separate,
   explicit fact: a `CollectionVersionRef`. Mixing both into one reference would make
   equal content look different.
 
@@ -177,8 +177,9 @@ The text is stored once. Segments are half-open spans in Unicode code points, as
   changed differently on both sides is a **conflict**. Any conflict stops the merge with
   `change_set_merge_conflict`, listing the item paths, and changes nothing. Git's
   line-level merge is never used: merging lines inside a document or a Turtle file can
-  give a result nobody wrote. Whether two changes to one RDF item may be merged triple by
-  triple is open (Q-41); the seam is the conflict branch in `versioning/item_merge.py`.
+  give a result nobody wrote. Q-41 decides automatic merging for disjoint changed terms
+  and per-term resolution otherwise; remaining implementation is tracked separately. The
+  seam is the conflict branch in `versioning/item_merge.py`.
 - Merged commits are never rewritten: DMW has no operation that moves `main` to a commit
   that does not descend from it, and archive refs are never moved or deleted.
 - **Scrap** deletes the branch and creates `refs/dmw/change-sets/<id>/scrapped`; reopen
@@ -414,10 +415,10 @@ before and after merge. Only invented data is used.
 
 ### D-11 · One combined version
 
-A commit of the project content repository is **one model version**: every ontology
+A commit of the project content repository is **one data model version**: every ontology
 module, shapes graph and competency question at that commit, named by one
 `CollectionVersionRef`. A change set that edits a module, its shapes and a question is
-reviewed, checked and merged as one (FR-VERSION-4). Checks always run on the whole model
+reviewed, checked and merged as one (FR-VERSION-4). Checks always run on the whole data model
 at a head, never on one item alone, because a change to one module can break a shape or
 question elsewhere.
 
@@ -461,7 +462,7 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
 
 ### D-13 · Checks on change sets
 
-- B builds one check request from the change-set head: every ontology module as model,
+- B builds one check request from the change-set head: every ontology module as data model,
   one shapes check per shapes item, one query check per competency question with a query,
   and the consistency checks. Check IDs are the items' `VersionRef`s, so a result names
   exactly what it checked. Every few-shot example's output graph is data (M5); extracted
@@ -473,7 +474,7 @@ that head, item by item (`ItemChange`, as in M1), and adds a content diff per it
   something, on resubmit, and on request. A proposal's edits are validated before the
   change set opens, so an invalid proposal leaves nothing behind. If the server stops between a commit and its run, the head
   has no run; the change set shows "not checked" and the run can be requested.
-- A logically inconsistent model blocks a merge: a failing consistency check at the head
+- A logically inconsistent data model blocks a merge: a failing consistency check at the head
   refuses it with `merge_blocked_by_inconsistency`, and no acknowledgement overrides it.
   Other failing, not-runnable or missing checks do not block; the merging curator
   acknowledges them, and the acknowledgement is recorded with the merge
@@ -494,7 +495,7 @@ The four kinds of [workflows.md](workflows.md) W-1, in `dmw.content.process`:
 - **Prompt placeholders:** `{name}` is a placeholder; `{{name}}` is the text `{name}`; any
   other `{{` is a literal `{` (W-2).
 - **Checks at every commit** (W-12, `definition_rules.py`): within one definition by the
-  models (placeholder sources, outputs, capabilities, Workflow keys and back-references);
+  Pydantic models (placeholder sources, outputs, capabilities, Workflow keys and back-references);
   across items after planning a commit, so a step may pin a prompt the same commit writes.
   All problems are listed together in `definition_invalid` with their `edits.<n>.content…`
   paths.
@@ -508,7 +509,7 @@ The four kinds of [workflows.md](workflows.md) W-1, in `dmw.content.process`:
 ### D-15 · Ontology reads (M3)
 
 `ontology.search_terms`, `ontology.terms` and `ontology.slice` read every ontology module of
-one model version (optionally only some modules) as one graph. A term is an IRI typed as a
+one data model version (optionally only some modules) as one graph. A term is an IRI typed as a
 class, property or individual in any module; its card gathers labels (`rdfs:label`,
 `skos:prefLabel`), a definition (`skos:definition`, IAO's definition, `rdfs:comment`),
 parents, domains and ranges from all modules. Search matches labels and IRIs, ignoring
@@ -518,7 +519,7 @@ properties (mcp-endpoint.md, Tools). The parsed modules of the four most recent 
 stay in memory; versions never change.
 
 *Amended 2026-10-27 (ontology slice package).* Every walk goes through one **schema graph**
-per model version (`content/ontology/schema_graph.py`), built once and cached with the parsed
+per data model version (`content/ontology/schema_graph.py`), built once and cached with the parsed
 modules: typed, directed edges for `subclass_of`, `subproperty_of`, `domain`, `range`,
 `restricts` and `restricts_to` (an `owl:Restriction` under `rdfs:subClassOf` or
 `owl:equivalentClass`), `instance_of`, `inverse_of` and `equivalent_to`, with `owl:unionOf`
@@ -689,7 +690,7 @@ carry-over row [CO-13](../carry-over/carry-over-matrix.md); no haiu code and no 
 enter v2.
 
 `ontology.select_slice(model version, request, trigger properties)` returns the small part of
-the model one entry needs, as `EntrySlice`: the version and modules read, the slice, and its
+the data model one entry needs, as `EntrySlice`: the version and modules read, the slice, and its
 prompt text. Pure over the schema graph (D-15) and a **surface index** built once per version
 and trigger properties, both cached with the parsed modules (`content/ontology/slice/`).
 
@@ -714,7 +715,7 @@ and trigger properties, both cached with the parsed modules (`content/ontology/s
   definitions cut at 240 characters (`read_term_cards` gives them whole), candidates and
   uncovered annotations listed; the heading states the size in estimated tokens.
 - **Examples.** The slice takes the similar accepted examples it is given and records each one
-  it used, with the model version it was accepted at. Which examples are eligible (and the
+  it used, with the data model version it was accepted at. Which examples are eligible (and the
   cut-off for old ones) is decided by their owner, not here.
 
 **In the library** (2026-10-27): the built-in tool `builtin:select_ontology_slice@1` (module
@@ -767,8 +768,8 @@ runs in a worker thread. "Not found" is always `resource_not_found` with
 | `project_change_sets.run_checks` | change set | `CheckRun` for its current head | not found | no (a new run) |
 | `process_items.open_prompt` · `open_label_list` · `open_step` · `open_workflow` | `VersionRef` | typed content | not found (also for another kind) | yes |
 | `process_items.resolve_item` | `CollectionVersionRef`, `ItemSelector`, kind | `VersionRef` | not found | yes |
-| `process_items.list_workflows` | model version, optional text filter | `WorkflowListing` | not found | yes |
-| `ontology.search_terms` · `terms` · `slice` | model version, query or IRIs and depth, optional modules | `TermSearchResult`, `OntologyTermListing`, `OntologySlice` (each names the version and modules read) | not found, `invalid_value` | yes |
+| `process_items.list_workflows` | data model version, optional text filter | `WorkflowListing` | not found | yes |
+| `ontology.search_terms` · `terms` · `slice` | data model version, query or IRIs and depth, optional modules | `TermSearchResult`, `OntologyTermListing`, `OntologySlice` (each names the version and modules read) | not found, `invalid_value` | yes |
 | `corpus_search.search` · `engine` | corpus versions, query, optional segment type, limit | `CorpusSearchResult` (the versions; hits with corpus version, document, segment, key, snippet, score) · the engine and its features | not found, `invalid_value`, `dependency_unavailable` (`mongot`) | yes |
 | `project_change_sets.run_conflict_check` · `displayed_head` | change set | `ConflictCheckRun` for its head; the head it shows | not found | no (a new run) · yes |
 | `process_items.reference_for` | project, item ID, process content | the `VersionRef` it will have | as saving it | yes |
@@ -789,7 +790,7 @@ HTTP (`dmw.api.routes.content`), all behind module A's session.
 | corpora and document routes (M1); the corpus body includes its latest version's `segmentation` | `propose_change` to create and import, `read_project` to read |
 | `GET /content/documents/{document id}/latest` (reference and corpus version) | `read_project` in the document's project |
 | `GET /projects/{project}/content` · `…/content/versions` · `…/content/items?version=…` · `GET /content/items/{version ref}` | `read_project` |
-| `POST /projects/{project}/content` (open it: the first, empty model version if there is none yet) | `propose_change` |
+| `POST /projects/{project}/content` (open it: the first, empty data model version if there is none yet) | `propose_change` |
 | `POST /projects/{project}/content/change-sets` (open with edits = propose) · `GET …/change-sets?state=…` | `propose_change` · `read_project` |
 | `GET /content/change-sets/{id}` (record, head, diff, latest check run for the head) | `read_project` |
 | `POST /content/change-sets/{id}/commits` · `/resubmit` · `/reopen` · `/checks` | `propose_change` |
@@ -803,8 +804,9 @@ Change-set edits take the operations `create`, `replace` (optional `based_on`),
 definitions in its `definition` field.
 
 A change set that touches no item has nothing to review: it cannot be merged
-(`invalid_value`), and contributors may scrap it. A triple-level merge waits for Q-41 (at
-the conflict branch of `item_merge.py`).
+(`invalid_value`), and contributors may scrap it. Q-41 decides automatic merging for
+disjoint changed terms and per-term resolution otherwise; remaining implementation is
+tracked separately (at the conflict branch of `item_merge.py`).
 
 ## Required interfaces (ports)
 
@@ -1274,8 +1276,8 @@ decides when a merge may go ahead.
 ## As built: a new project's first Thread (2026-10-26, app audit)
 
 In a project with no change set yet, **New Thread** showed only "Not found". The dialog
-lists the model versions first, and `GET …/content/versions` answered 404 because the
-project had no content record. A Thread binds a model version (threads.md T-3), so even a
+lists the data model versions first, and `GET …/content/versions` answered 404 because the
+project had no content record. A Thread binds a data model version (threads.md T-3), so even a
 free Thread could not start.
 
 - `GET …/content/versions` lists none (`[]`) before the content exists: a list with no

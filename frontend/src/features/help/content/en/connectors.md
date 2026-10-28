@@ -10,8 +10,11 @@ Connector** app for your system there and install it; it installs for you alone,
 administrator rights. The app is not signed yet, so Windows or macOS warns the first time you
 open it; the page says what to choose.
 
-Then press **Connect this PC**. The app asks you to confirm this server, and your browser opens
-a page where you press **Approve pairing**.
+Then press **Connect this PC**. The app asks you to confirm this server. It then offers to
+download Claude Code and Codex with the connector, one question each; **Download** is the first
+choice, and one you already installed is not asked about
+([Bundled or your own](/help/agents#included)). Your browser then opens a page where you press
+**Approve pairing**.
 
 > [!WARNING/Approve only your own code]
 > Approve a pairing only if you started it yourself on your PC. Otherwise press **Deny**.

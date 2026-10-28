@@ -128,7 +128,7 @@
   "range": "Werte (Range)",
   "raw": "Turtle (Rohtext)",
   "regests": {
-    "emptyBody": "Für diese Modellversion wurde noch keine Seite erzeugt. „Erzeugen…“ führt den Workflow, der die Regesten erzeugt, in einem Thread aus; der Connector seines Hosts braucht im Arbeitsordner einen Klon von HisQu/Ontology-Development am festgelegten Commit.",
+    "emptyBody": "Für diese Datenmodellversion wurde noch keine Seite erzeugt. „Erzeugen…“ führt den Workflow, der die Regesten erzeugt, in einem Thread aus; der Connector seines Hosts braucht im Arbeitsordner einen Klon von HisQu/Ontology-Development am festgelegten Commit.",
     "emptyTitle": "Noch keine Regestenseite",
     "frameTitle": "Seite des Regestenbetrachters: {{title}}",
     "intro": "Daniels Regestenbetrachter über die angenommenen Instanzdaten des Projekts, mit den Termen dieser Version. Ein Termlink öffnet den Term auf der Seite Datenmodell.",
@@ -139,7 +139,7 @@
     "prototype": "Prototyp",
     "render": "Erzeugen…",
     "rendered": "Erzeugt {{when}}: {{title}}",
-    "sparse": "Warum diese Seite dünn aussehen kann: Die Ergebnisse des Projekts sind in DMWs Form lokaler Entitäten (K-9) erfasst, der Betrachter liest Faktoide in seinem eigenen Modell. Der Faktoid-Adapter ist noch nicht gebaut; eine dünne Seite heißt also nicht, dass Daten fehlen.",
+    "sparse": "Warum diese Seite dünn aussehen kann: Die Ergebnisse des Projekts sind in DMWs Form lokaler Entitäten (K-9) erfasst, der Betrachter liest Faktoide in seinem eigenen Datenmodell. Der Faktoid-Adapter ist noch nicht gebaut; eine dünne Seite heißt also nicht, dass Daten fehlen.",
     "title": "Regesten zu {{version}}"
   },
   "relationProperty": "Relation: {{name}}",

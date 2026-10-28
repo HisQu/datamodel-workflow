@@ -71,6 +71,7 @@ from dmw.accounts.domain.invitations import (
 )
 from dmw.accounts.domain.member_suggestions import AccountSuggestion
 from dmw.accounts.domain.permission_history import (
+    AccountStateChange,
     CurationGrant,
     HeldCuration,
     MembershipGrant,
@@ -137,7 +138,6 @@ from dmw.accounts.external_connections.service import (
     RepositoryCheckOutcome,
     provider_display_name,
 )
-from dmw.accounts.persistence.permission_events import AccountPermissionEvent
 from dmw.accounts.ports import Clock, EmailSender, OidcEngine
 from dmw.accounts.services.companion_identity import (
     CompanionApp,
@@ -182,9 +182,9 @@ __all__ = [
     "RULED_ACTIONS",
     "SIGN_IN_PAGE",
     "AcceptedInvitation",
-    "AccountPermissionEvent",
     "AccountRole",
     "AccountState",
+    "AccountStateChange",
     "AccountSuggestion",
     "AccountsModule",
     "Action",

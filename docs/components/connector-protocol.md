@@ -170,7 +170,7 @@ at transport level. State is rebuilt from the hello:
 | `connection.rejected` | `problem` | then close |
 | `connection.closing` | `reason`: `server_shutdown`, `replaced`; `reconnect_after_seconds` or `null` | then close |
 | `connector.hello.ack`, `capabilities.changed.ack` | `{}` | |
-| `capabilities.refresh` | `agent_id` or `null` (all) | the user asked to refresh models (CN-4) |
+| `capabilities.refresh` | `agent_id` or `null` (all) | the user asked to refresh LLMs (CN-4) |
 | `turn.start` | `TurnStart` (below) | reliable |
 | `turn.cancel` | `turn_id`, `reason`: `participant`, `thread_closed`, `host_changed`, `timeout` | reliable |
 | `turn.finished.ack` | `turn_id`, `entry_number` | the number of the `turn_finished` entry |
@@ -287,7 +287,7 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
 | `connector_lost` | 503 | server | a running turn's connector did not return |
 | `connector_busy` | 503 | connector | no free turn slot (retriable) |
 | `agent_unavailable` | 503 | connector | agent not installed, not logged in or failed |
-| `model_unavailable` | 422 | connector | the agent or route does not offer the model |
+| `model_unavailable` | 422 | connector | the agent or route does not offer the LLM |
 | `permission_profile_unknown` | 422 | connector | no such profile |
 | `skill_server_unavailable` | 503 | connector | a required skill server is missing or not allowed |
 | `agent_session_unavailable` | 409 | connector | `continue` for a session it no longer has; not retriable, because the input must change: the server requests a new, fresh turn ([threads.md T-5](threads.md#t-5--agent-sessions-are-caches-the-log-is-the-truth)) |
@@ -299,7 +299,7 @@ age_file}]`, where `age_file` is base64url. The server stores and returns it unr
 | `provider_authentication_failed` | 502 | connector | the provider refused the key or login |
 | `provider_rate_limited` | 429 | connector | still limited after the allowed retries |
 | `provider_request_failed` | 502 | connector | any other provider error; details: provider status and error type |
-| `context_limit_exceeded` | 422 | connector, server | the input or history is too long for the model |
+| `context_limit_exceeded` | 422 | connector, server | the input or history is too long for the LLM |
 
 - **Fatal** problems close the connection: 4400 (unparsable envelope or binary frame),
   4401 (authentication), 4403 (revoked), 4409 (replaced), 4426 (version), 1009 (frame
@@ -399,7 +399,7 @@ sequenceDiagram
   `A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg`), so both ends can check their signing
   and digests against them.
 - The exported schema has no OpenAPI `discriminator` keywords; every union member names its
-  `type` (or `kind`) with `const`, so plain `oneOf` selects it. Models accept fields they do
+  `type` (or `kind`) with `const`, so plain `oneOf` selects it. Pydantic models accept fields they do
   not know, and the schema does not forbid them. Keychain messages (M4) are not in it yet;
   they join behind the `keychain` feature.
 - In `connector/`: `npm run protocol:generate` runs `protocol:export` (`uv run

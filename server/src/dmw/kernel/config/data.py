@@ -8,6 +8,7 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import Field, PositiveInt, SecretStr, model_validator
 
+from dmw.kernel.checks import ReasoningProfile
 from dmw.kernel.config.section import SettingsSection
 from dmw.kernel.reference_texts import ProjectIdText
 
@@ -28,6 +29,9 @@ class CheckSettings(SettingsSection):
     """The embedded check engine's limits. See docs/components/checks.md."""
 
     shacl_engine: ShaclEngineName
+    reasoning_profile: ReasoningProfile
+    """The OWL 2 profile of the closure that consistency, and shapes and questions that ask
+    for inference, read (F72)."""
 
     maximum_input_triples: PositiveInt
     maximum_inferred_triples: PositiveInt

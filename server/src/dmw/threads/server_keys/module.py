@@ -1,0 +1,41 @@
+"""Server hosts assembled over their records in MongoDB: the server keys' composition root."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dmw.threads.server_keys.records import MongoGrantRecords, MongoServerKeyRecords
+from dmw.threads.server_keys.service import ServerKeys
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from datetime import datetime
+
+    from dmw.kernel.config import ServerKeysSettings
+    from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.kernel.secret_vault import VaultOpening
+    from dmw.threads.module import ThreadsModule
+    from dmw.threads.server_keys.ports import ServerHostAccounts
+
+
+def build_server_keys(  # noqa: PLR0913 - every collaborator by keyword
+    connection: DatabaseConnection,
+    settings: ServerKeysSettings,
+    *,
+    vault: VaultOpening,
+    threads: ThreadsModule,
+    accounts: ServerHostAccounts,
+    server_version: str,
+    now: Callable[[], datetime],
+) -> ServerKeys:
+    """Server hosts (ADR-0023, provisional). No I/O."""
+    return ServerKeys(
+        MongoServerKeyRecords(connection),
+        MongoGrantRecords(connection),
+        settings,
+        vault=vault,
+        threads=threads,
+        accounts=accounts,
+        server_version=server_version,
+        now=now,
+    )

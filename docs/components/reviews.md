@@ -14,7 +14,7 @@ with, the team decides or discusses, someone approves, and admins decide who
 ## Responsibility
 
 Record who decided what on which exact change-set head; attach comments and issues to any
-item; compute, for every head, which connected items a model change affects and how much;
+item; compute, for every head, which connected items a data model change affects and how much;
 and save a Thread's path as a Workflow proposal.
 
 ## Satisfies
@@ -73,9 +73,12 @@ Not owned: who curates what (module A, Q-29), how checks run (module D), the Thr
 ### R-2 · Merge needs every touched item's curator
 
 A change set merges only if, at `reviewed_head`, every touched item is covered by an
-approval of one of its curators. The merging curator's own coverage counts: merging is
-their approval. Formally: the union of `covered_items` of `approve` decisions on
-`reviewed_head`, plus the merger's covered items, contains every touched item. Otherwise
+approval of one of its curators. Every touched item needs curator coverage at the current
+head. An author's own coverage counts only when the project's
+[ADR-0028](../adr/0028-who-may-merge-their-own-change.md) policy permits it for that item's
+computed change class. The merger's approval is evaluated by the same rule. Formally: the
+union of `covered_items` of `approve` decisions on `reviewed_head`, plus the merger's covered
+items where that policy lets them count, contains every touched item. Otherwise
 `review_approvals_missing` (409) lists the uncovered items, and nothing is written.
 
 With per-item curators (Q-29), a change set touching two Workflows with different curators
@@ -86,19 +89,16 @@ Q-22).
 Coverage is fixed at decision time. If an assignment is removed later, earlier approvals
 still count; the decision names who approved and what they covered then (Q-67).
 
-**Four eyes on executable items (security review H-1, 2026-10-20).** A tool runs on the
-PC of whoever hosts a Thread, so in a shared project its author must not be its only
-reviewer. Where the project's merge rule for executable changes applies
-([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)), an
-approval or merge by one of the change set's authors (who opened it or committed to it)
-does not cover its executable items; another curator of that kind must approve them on the head.
-The author may still merge once that approval exists. `"when_shared"` (default) applies
-it when the project has more than one member, so a project of one still merges its own
-tools; `"always"` and `"never"` do what they say. `creator_curates` is unchanged for every
-other kind. `review_approvals_missing` then also lists `second_reviewer_items`. Skills with any bundled file other than Markdown (`.md` or `.markdown`, case-insensitive)
-also count as executable. Both sides of the reviewed diff are checked, including deleted
-skills. Text-only skills retain ordinary review coverage. Bundled tools are also reviewed
-as tools themselves.
+**Executable items (security review H-1, 2026-10-20; ADR-0028).** A tool runs on the PC
+of whoever hosts a Thread, so in a shared project its author must not be its only
+reviewer. Executable changes use the executable row of the same project policy.
+Classification uses both sides of the diff (ADR-0028 D2), including deleted skills.
+`creator_curates` assigns curators; it grants no separate self-merge exception. Skills
+with non-Markdown bundled files (anything but `.md` or `.markdown`, case-insensitive)
+remain executable; text-only skills are `process` changes. Bundled tools are also reviewed
+as tools themselves. Where the policy refuses an author's own coverage,
+`review_approvals_missing` also lists `second_reviewer_items`
+([accounts.md ST-2](accounts.md#st-2--what-is-applied-today-and-the-seams)).
 
 ### R-3 · Inconsistency blocks a merge; other open findings need an acknowledgement (Q-40)
 
@@ -134,10 +134,10 @@ show this; nothing stores it.
 Runs on every change-set head right after its check run (same triggers as D-13), and on
 request. It is a pure function of five inputs, gathered by the service:
 
-1. **Term changes.** For every term in a triple that differs between the model graphs (all
+1. **Term changes.** For every term in a triple that differs between the data model graphs (all
    ontology modules, so a triple that only moved between modules is no change) at the diff
    base and at the head, outside the W3C and SKOS vocabularies (D-12's touched terms,
-   model-wide):
+   data model-wide):
    - `removed`: declared at the base, not at the head; `renamed` when a term declared only
      at the head has the same label (ignoring case) — reported with `renamed_to`.
    - `added`: declared at the head only.
@@ -205,7 +205,7 @@ moves to another head.
 ### R-6 · Few-shot examples become an item kind
 
 Content D-8 left their slot open "until their milestone needs them"; M5 does, because
-examples are what a model change conflicts with first (FR-VERSION-5, Johannes's review:
+examples are what a data model change conflicts with first (FR-VERSION-5, Johannes's review:
 "that mostly applies for the fewshot examples").
 
 ```
@@ -234,7 +234,7 @@ few-shot-examples/<shard>/<item id>.json      dmw-few-shot-example/1
   graph's IRIs.
 - **Checked as data:** every example's output graph joins the check request as data
   (D-13's "examples join as data when they exist"), so shapes and competency questions see
-  them, and an example that a model change makes fail shows as a regression.
+  them, and an example that a data model change makes fail shows as a regression.
 - Rendering examples into prompts (a selector) is not built yet (Q-69).
 
 ### R-7 · Comments and issues on any item (FR-VERSION-6)
@@ -247,7 +247,7 @@ A **subject** names what is discussed, in one of five forms:
 | `item` | item ID (any project item or corpus document) | an example, a Workflow, a document |
 | `ontology_term` | IRI | a class, across versions |
 | `thread_entry` | `ThreadEntryRef` | entry 12 of a Thread |
-| `collection_version` | `CollectionVersionRef` | model version 7 |
+| `collection_version` | `CollectionVersionRef` | data model version 7 |
 
 - **Comment:** ID, project, subject, optional issue, optional `at_version` (the
   `VersionRef` or head the author looked at), optional context change set (the review it
@@ -381,9 +381,8 @@ refs.
 
 ## Open points
 
-Q-40 and Q-41 stay open (R-3 builds Q-40's least committal option; merges stay item-level).
-New: Q-67 (coverage when assignments change), Q-68 (per-project conflict rules), Q-69
-(a few-shot example selector), Q-70 (who resolves issues).
+Q-40, Q-41 and Q-67 to Q-70 are decided; see [open-questions.md](../open-questions.md).
+Track unbuilt parts as implementation work, not open policy.
 
 ## As built in M5
 
@@ -392,9 +391,9 @@ non-Markdown bundled file, checked at both the base and head. Text-only skills r
 ordinary coverage. Review details, lists, recorded approvals and merge use that same
 classification.
 
-- **Server:** `dmw.content.reviews` (model, pure rules), `dmw.content.conflicts` (model,
+- **Server:** `dmw.content.reviews` (domain types, pure rules), `dmw.content.conflicts` (domain types,
   term changes, SPARQL term scan, item usage, findings, the checker),
-  `dmw.content.discussions` (model), services `reviews.py`, `discussions.py`,
+  `dmw.content.discussions` (domain types), services `reviews.py`, `discussions.py`,
   `check_runs.py`; MongoDB adapters in `dmw.content.persistence`; few-shot examples in
   `dmw.content.project.few_shot_example_files`; save as Workflow in
   `dmw.threads.workflow_saving` (pure `planning.py`, `service.py`). Routes:

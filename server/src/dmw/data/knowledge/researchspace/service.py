@@ -29,7 +29,6 @@ from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.domain.datasets import DatasetVersion
-    from dmw.data.knowledge.researchspace.persistence import MongoPublications
     from dmw.data.knowledge.researchspace.ports import (
         ProjectFolder,
         PublishingRules,
@@ -60,7 +59,6 @@ class ResearchSpaceParts:
     settings: ResearchSpaceSettings
     configurator: ResearchSpaceConfigurator
     runtime: ResearchSpaceRuntime
-    publications: MongoPublications
 
 
 @final
@@ -97,12 +95,13 @@ class ResearchSpacePublishing:
     def available(self) -> bool:
         return self._parts.settings.configured
 
-    async def ensure_ready(self) -> None:
-        await self._parts.publications.ensure_ready()
-
     async def view(self, project_id: ProjectId) -> PublishingView:
         publishes = await self.rules.publishes(str(project_id))
-        live = await self._parts.publications.latest_published(project_id) if publishes else None
+        live = (
+            await self._context.records.publications.latest_published(project_id)
+            if publishes
+            else None
+        )
         return PublishingView(available=self.available, publishes=publishes, live=live)
 
     async def status(self) -> RuntimeStatus | None:
@@ -140,7 +139,7 @@ class ResearchSpacePublishing:
         if not version.checks_passed:
             raise unchecked(version)
         async with self._lock:
-            live = await self._parts.publications.latest_published(project_id)
+            live = await self._context.records.publications.latest_published(project_id)
             if live is not None and (live.dataset_id, live.version) == (
                 release.dataset_id,
                 release.number,
@@ -164,7 +163,7 @@ class ResearchSpacePublishing:
             configuration_digest=None,
             problem=None,
         )
-        await parts.publications.insert(record)
+        await self._context.records.publications.insert(record)
         record = await self._move(record, PublicationEvent.EXPORT)
         package = await self._datasets.export_package(version)
         try:
@@ -198,12 +197,12 @@ class ResearchSpacePublishing:
 
     async def list_of(self, version: DatasetVersion) -> list[Publication]:
         release = version.release
-        return await self._parts.publications.list_of_version(
+        return await self._context.records.publications.list_of_version(
             DatasetId.parse(release.dataset_id), release.number
         )
 
     async def list_of_project(self, project_id: ProjectId) -> list[Publication]:
-        return await self._parts.publications.list_of_project(project_id)
+        return await self._context.records.publications.list_of_project(project_id)
 
     async def recover(self) -> None:
         """At startup: a publication a stopped server left open failed; publishing again
@@ -213,7 +212,7 @@ class ResearchSpacePublishing:
             detail="The server stopped during this publication; publish the release again.",
             details={},
         )
-        for record in await self._parts.publications.list_open():
+        for record in await self._context.records.publications.list_open():
             await self._fail(record, interrupted)
 
     async def _live_folders(self) -> list[ProjectFolder]:
@@ -256,7 +255,7 @@ class ResearchSpacePublishing:
                 "problem": problem,
             }
         )
-        return await self._parts.publications.transition(record, event, changed)
+        return await self._context.records.publications.transition(record, event, changed)
 
     async def _fail(self, record: Publication, problem: ExportProblem | None) -> Publication:
         return await self._move(record, PublicationEvent.FAIL, problem)

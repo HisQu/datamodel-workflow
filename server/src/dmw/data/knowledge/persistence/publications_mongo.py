@@ -42,7 +42,7 @@ class _PublicationDocument(StoredDocument):
 
 
 @final
-class MongoPublications:
+class MongoPublicationRecords:
     __slots__ = ("_collection",)
 
     INDEXES: Final = (
@@ -59,9 +59,6 @@ class MongoPublications:
 
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
-
-    async def ensure_ready(self) -> None:
-        await self._collection.ensure_indexes(self.INDEXES)
 
     async def insert(self, record: Publication) -> None:
         outcome = await self._collection.insert_one(_publication_document(record).to_document())

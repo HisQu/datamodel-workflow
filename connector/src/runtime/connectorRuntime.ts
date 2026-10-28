@@ -150,6 +150,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     agentControl.attach(reporter);
     // API routes are checked in the background: the first start installs GTA (ADR-0020).
     await reporter.discoverAgents();
+    agentControl.downloadChosenPrograms();
     const inBackground = (task: Promise<void>, event: string): void => {
       task.catch(() => { logger.log("error", event); });
     };

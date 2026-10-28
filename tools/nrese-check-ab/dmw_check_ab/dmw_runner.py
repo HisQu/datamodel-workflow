@@ -27,6 +27,7 @@ from dmw.kernel.checks import (
     CheckResult,
     CheckStatus,
     InferenceMode,
+    ReasoningProfile,
 )
 from dmw.kernel.config import ShaclEngineName
 
@@ -98,7 +99,10 @@ def _report_verdict(report: CheckReport) -> Verdict:
 
 async def _run_engine(case: Case) -> tuple[Verdict, str]:
     engine = EmbeddedCheckEngine(
-        LIMITS, shacl_engine=ShaclEngineName.PYSHACL_OXIGRAPH, maximum_concurrent_runs=1
+        LIMITS,
+        shacl_engine=ShaclEngineName.PYSHACL_OXIGRAPH,
+        reasoning_profile=ReasoningProfile.OWL_2_RL,
+        maximum_concurrent_runs=1,
     )
     engine.start()
     try:

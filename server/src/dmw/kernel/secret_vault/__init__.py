@@ -3,7 +3,6 @@ under a key-encryption key kept outside MongoDB (ADR-0023 PR-2; ADR-0035 for ext
 connections). Every module that stores such a secret seals it here; none keeps a copy of
 the construction."""
 
-from dmw.kernel.secret_vault.stored import StoredSealed
 from dmw.kernel.secret_vault.vault import (
     KeyVault,
     SealedSecret,
@@ -15,7 +14,6 @@ from dmw.kernel.secret_vault.vault import (
 __all__ = [
     "KeyVault",
     "SealedSecret",
-    "StoredSealed",
     "VaultOpening",
     "generate_key_encryption_key",
     "open_vault",

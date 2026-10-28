@@ -35,6 +35,7 @@ from dmw.kernel.checks import (
     CompetencyQuestionCheck,
     InferenceMode,
     RdfGraphSource,
+    ReasoningProfile,
     ShapesCheck,
 )
 from dmw.kernel.errors import ErrorCode
@@ -112,7 +113,10 @@ async def start_engine() -> AsyncIterator[Callable[[CheckLimits], EmbeddedCheckE
 
     def start(limits: CheckLimits) -> EmbeddedCheckEngine:
         engine = EmbeddedCheckEngine(
-            limits, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+            limits,
+            shacl_engine=ENGINE_UNDER_TEST.engine,
+            reasoning_profile=ReasoningProfile.OWL_2_RL,
+            maximum_concurrent_runs=1,
         )
         engine.start()
         engines.append(engine)
@@ -253,7 +257,10 @@ async def test_every_run_executes_on_the_one_engine_thread(
 
 async def test_an_engine_that_is_not_running_refuses_work() -> None:
     engine = EmbeddedCheckEngine(
-        LIMITS, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+        LIMITS,
+        shacl_engine=ENGINE_UNDER_TEST.engine,
+        reasoning_profile=ReasoningProfile.OWL_2_RL,
+        maximum_concurrent_runs=1,
     )
     request = _request(PERSONS_QUERY)
 
@@ -271,7 +278,10 @@ async def test_an_engine_that_is_not_running_refuses_work() -> None:
 
 async def test_an_engine_starts_once() -> None:
     engine = EmbeddedCheckEngine(
-        LIMITS, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+        LIMITS,
+        shacl_engine=ENGINE_UNDER_TEST.engine,
+        reasoning_profile=ReasoningProfile.OWL_2_RL,
+        maximum_concurrent_runs=1,
     )
     engine.start()
     await engine.stop()
@@ -282,7 +292,10 @@ async def test_an_engine_starts_once() -> None:
 
 async def test_stopping_lets_the_accepted_runs_finish() -> None:
     engine = EmbeddedCheckEngine(
-        LIMITS, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+        LIMITS,
+        shacl_engine=ENGINE_UNDER_TEST.engine,
+        reasoning_profile=ReasoningProfile.OWL_2_RL,
+        maximum_concurrent_runs=1,
     )
     engine.start()
     accepted = asyncio.create_task(engine.run_checks(_request(PERSONS_QUERY)))

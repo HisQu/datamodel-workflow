@@ -119,6 +119,38 @@ flowchart LR
   read-and-propose tools; the assistant reads the conventions and the extension terms from
   the pinned closure, so it learns the domain's process terms without new code.
 
+## Amendment 1 (28 Oct): the vocabulary lives in the DMW project; a project may replace it compatibly
+
+- Status: **built provisionally, awaiting acceptance** (the orchestrator, under Johannes's
+  overnight delegation of 28 Oct,
+  [his words](../sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)).
+  Records F73 and M-3/M-4 ([decisions-frontend.md](../decisions-frontend.md)). Nothing of it is
+  built yet.
+- **Home.** The process vocabulary is the data model of the DMW project (ADR-0037 D5). With each
+  release, the installation's load (ADR-0037 D1) writes the release's `dmw-process.ttl` there as
+  an ontology module, versioned like a release. The server reads the same file. This replaces
+  V-c's separate process-model project that pins the core as an upstream module. Still true: one
+  truth, no copy; the item formats stay code (PG-1's reasons).
+- **Inherit, extend or replace.** Every project inherits the vocabulary with the DMW basis
+  (ADR-0037 D2, F63). It may extend it in its own extension module, as V-c says; an extension only
+  adds. A project setting may instead pin a replacement vocabulary of its own ("I would allow a
+  project setting to replace it with its own version if they want to separate stuff out",
+  [his words](../sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)).
+  A replacement:
+  - may change labels, definitions and axioms of core terms;
+  - keeps every term the running software writes;
+  - adds no `dmwp:` term: new terms go in the project's extension module, under the project's own
+    namespace (M-1, M-2);
+  - is consistent under reasoning, passes the process shapes, and carries competency questions
+    that verify it ([M-3](../sources/johannes-intent-2026-10-27-frontend.md#the-m-points-decided-m-1-to-m-5)).
+- **Checks read the pin** (M-4). Process checks read the vocabulary the project pins, its basis or
+  its replacement. A check confirms that it declares every term the current software writes; if
+  not, the finding says "update your DMW basis".
+- **Not authorised:** removing a software-written term, adding terms in the `dmwp:` namespace, or
+  using a replacement that fails the gates above.
+- **Open:** switching a project to a replacement is proposed as a reviewed bindings change
+  (ADR-0028 class `governance`); a replacement is any ontology module item the project pins.
+
 ## Open within the proposal
 
 - **Using extension terms on items.** A step cannot yet say “I am a vita-splitting step”.
@@ -129,7 +161,8 @@ flowchart LR
   directly. On an existing instance the library publishes a version without the rules;
   the process-model project creates them with new IDs and `derived_from` the old ones;
   projects take both through one bump. Old pins keep resolving.
-- **Namespace.** Q-77 is still open; extension terms need it settled.
+- **Namespace.** Q-77 settled the shared vocabulary root on 20 October; project
+  instance-data namespace policy is the separate Q-100.
 
 ## Consequences and size
 

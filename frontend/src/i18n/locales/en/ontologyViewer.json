@@ -128,7 +128,7 @@
   "range": "Values (range)",
   "raw": "Turtle",
   "regests": {
-    "emptyBody": "No page has been rendered at this model version yet. Render… runs the Workflow that renders the regests in a Thread; its host's connector needs a clone of HisQu/Ontology-Development at the pinned commit in its workspace.",
+    "emptyBody": "No page has been rendered at this data model version yet. Render… runs the Workflow that renders the regests in a Thread; its host's connector needs a clone of HisQu/Ontology-Development at the pinned commit in its workspace.",
     "emptyTitle": "No regest page yet",
     "frameTitle": "Regest viewer page: {{title}}",
     "intro": "Daniel's regest viewer, run on the project's accepted instance data with this version's terms. A term link opens the term on the Data model page.",
@@ -139,7 +139,7 @@
     "prototype": "Prototype",
     "render": "Render…",
     "rendered": "Rendered {{when}}: {{title}}",
-    "sparse": "Why this page may look thin: the project's results use DMW's local-entity form (K-9), and the viewer reads factoids in its own model. The factoid adapter is not built yet, so a thin page does not mean data is missing.",
+    "sparse": "Why this page may look thin: the project's results use DMW's local-entity form (K-9), and the viewer reads factoids in its own data model. The factoid adapter is not built yet, so a thin page does not mean data is missing.",
     "title": "Regests at {{version}}"
   },
   "relationProperty": "Relation: {{name}}",

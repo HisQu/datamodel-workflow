@@ -31,7 +31,7 @@ from dmw.accounts.external_connections.model import (
     TokenSet,
     UpstreamAccount,
 )
-from dmw.accounts.persistence.storage import AccountsStorage
+from dmw.accounts.persistence.storage import MongoAccountRecords
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -40,10 +40,8 @@ from dmw.kernel.secret_vault import KeyVault
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
-    from dmw.accounts.external_connections.records import (
-        ExternalConnectionRecords,
-        StoredConnection,
-    )
+    from dmw.accounts.external_connections.model import StoredConnection
+    from dmw.accounts.persistence.ports.external_connections import ExternalConnectionRecords
     from dmw.kernel.config import DmwSettings
     from tests.accounts.support import ControlledClock
 
@@ -68,7 +66,7 @@ def _tokens(name: str) -> TokenSet:
 @pytest_asyncio.fixture
 async def records(mongo_accounts_settings: DmwSettings) -> AsyncIterator[ExternalConnectionRecords]:
     async with open_mongo_database_connection(mongo_accounts_settings.mongo) as connection:
-        storage = AccountsStorage(connection)
+        storage = MongoAccountRecords(connection)
         await storage.ensure_ready()
         yield storage.external_connections
 

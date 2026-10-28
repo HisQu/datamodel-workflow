@@ -20,6 +20,7 @@ from dmw.kernel.checks import (
     CheckStatus,
     InferenceMode,
     RdfGraphSource,
+    ReasoningProfile,
     ShapesCheck,
 )
 from tests.data.shacl_engines import ENGINE_UNDER_TEST
@@ -40,7 +41,10 @@ SHAPES: Final = RdfGraphSource(name="shapes", turtle=PERSON_NAME_SHAPES_TURTLE.e
 
 async def _run(shapes: int, limits: CheckLimits = LIMITS) -> CheckReport:
     engine = EmbeddedCheckEngine(
-        limits, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+        limits,
+        shacl_engine=ENGINE_UNDER_TEST.engine,
+        reasoning_profile=ReasoningProfile.OWL_2_RL,
+        maximum_concurrent_runs=1,
     )
     engine.start()
     try:
@@ -86,8 +90,8 @@ async def test_a_run_at_the_limit_runs_every_check() -> None:
     refused = await _run(2, at_limit)
 
     assert [result.kind for result in ran.results] == [
-        CheckKind.SHAPES,
         CheckKind.CONSISTENCY,
         CheckKind.UNSATISFIABLE_CLASSES,
+        CheckKind.SHAPES,
     ]
     assert [result.kind for result in refused.results] == [CheckKind.RUN]

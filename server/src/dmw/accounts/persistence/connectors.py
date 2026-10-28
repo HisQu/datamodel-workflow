@@ -124,8 +124,8 @@ class DeviceAuthorizationRepository:
         *,
         device_code_digest: TokenDigest,
         user_code_digest: TokenDigest,
-    ) -> InsertOutcome:
-        """`DUPLICATE_KEY` if the user code is taken; the caller draws another."""
+    ) -> bool:
+        """True if written; false if the user code is taken, and the caller draws another."""
         document = _DeviceAuthorizationDocument(
             id=authorization.id.value,
             device_code_digest=device_code_digest.hexadecimal,
@@ -139,7 +139,7 @@ class DeviceAuthorizationRepository:
             connector_id=None,
             **_device_fields(authorization.device),
         )
-        return await self._collection.insert_one(document.to_document())
+        return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
     async def find_by_device_code(self, digest: TokenDigest) -> DeviceAuthorization | None:
         document = await self._collection.find_one({"device_code_digest": digest.hexadecimal})
@@ -218,8 +218,8 @@ class ConnectorDeviceRepository:
     def __init__(self, collection: DocumentCollection) -> None:
         self._collection = collection
 
-    async def insert(self, connector: ConnectorDevice) -> InsertOutcome:
-        """`DUPLICATE_KEY` if a device with this ID exists already."""
+    async def insert(self, connector: ConnectorDevice) -> bool:
+        """True if written; false if a device with this ID exists already."""
         document = _ConnectorDeviceDocument(
             id=connector.id.value,
             user_id=connector.user_id.value,
@@ -230,7 +230,7 @@ class ConnectorDeviceRepository:
             revoked_by=connector.revoked_by.value if connector.revoked_by is not None else None,
             **_device_fields(connector.device),
         )
-        return await self._collection.insert_one(document.to_document())
+        return await self._collection.insert_one(document.to_document()) is InsertOutcome.INSERTED
 
     async def find_by_id(self, connector_id: ConnectorId) -> ConnectorDevice | None:
         document = await self._collection.find_one({"_id": connector_id.value})

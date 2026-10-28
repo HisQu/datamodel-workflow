@@ -165,6 +165,15 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-VERSION-12 | Merges can be squashed while the full change graph stays retained and expandable, with recorded provenance of who changed what. Added 2026-10-21 (SC-18, SC-19, SC-40). | must | The retained change graph replays to the squashed result's digest. | [2026-10-21](sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim); [SC](requirements-source-control.md) |
 | FR-VERSION-13 | Source control sits behind portable ports with durable, replayable events, so it can be swapped later (e.g. for one built on NRESE). Every recorded version reference stays resolvable through squash, archival, garbage collection and a backend migration. DMW is primary; GitHub receives a periodic backup batch only. Added 2026-10-21 (SC-20 to SC-40). | must | Retries and restarts lose no movement; old version references resolve after each operation; saving makes no GitHub call. | [2026-10-21](sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim); [SC](requirements-source-control.md) |
 
+> **Proposed new row (provisional, awaiting Johannes's acceptance), FR-VERSION-14** (28 Oct, spec
+> consistency SC-11; [ADR-0033](adr/0033-readable-versions-and-lineage.md), accepted 27 Oct, D1).
+> "Every item (Workflows and steps included), every corpus and the project's content as a whole
+> shows a semantic version label proposed by DMW and confirmed by the person merging; each label
+> names exactly one version, forever. The hash stays the identity, under Details." | must |
+> *Acceptance:* "A merged prompt rewording shows 1.1.0 in the start list with its change line; the
+> content as a whole has its own label; each label resolves to the same blob after squash and
+> backup."
+
 ### 6.4 Steps and Workflows (WORKFLOW)
 
 | ID | Requirement | Priority | Acceptance criterion | Source |
@@ -191,6 +200,48 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-THREAD-8 | All Threads can be searched, and referenced from other Threads by people (mentions) and agents (skills or tools). | must | An agent in a new Thread finds and quotes a relevant earlier Thread. | [S18] |
 | FR-THREAD-9 | The agent reaches DMW data through MCP tools and skills that shape and condense context to the relevant data and model parts. | must | A step can read a document slice and an ontology slice through tools, without the full corpus in context. | [S1 §1, ¶5] |
 
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), FR-THREAD-3, 4, 6 and 7**
+> (28 Oct, spec consistency SC-09 and the design pass's K-01). Records Q-101 (b) (20 Oct: each
+> participant's turn runs on their own agent), the shared-Thread decisions of 26 Oct
+> ([decisions-pending-2026-10-26.md](decisions-pending-2026-10-26.md)), F55 (27 Oct: asking for
+> the host role) and F70 (28 Oct: "we don't chat with people here … its for communicating with the
+> agent", [verbatim](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)).
+> The rows above keep their text until he accepts. Lease timings stay open.
+> - **FR-THREAD-3:** "Several users take part in one shared Thread: each talks to the agent in its
+>   chat and acts on its Workflow's person steps; people don't chat with each other there."
+>   *Acceptance:* "Two users each send a message to the agent and answer a person step in one
+>   Thread; every entry names its author."
+> - **FR-THREAD-4:** "A shared Thread has one owner and, while live, one host who controls
+>   execution. Each participant's agent turns run on that participant's own connector and
+>   subscription (Q-101). The host's route serves the host's own turns and declared shared routes
+>   (administrator-held server keys, FR-CONN-3). Offline, the Thread is saved; it continues in the
+>   same Thread after an accepted hand-off (FR-THREAD-6), or as a fork." *Acceptance:* "When the
+>   host disconnects, the Thread is saved and no one's agent runs on another person's
+>   subscription; after an accepted hand-off the new host continues the same Thread from the
+>   server's log."
+> - **FR-THREAD-6:** "Hand-off by passing the host role, by a participant asking for it and the
+>   host approving (F55), on a live or a saved Thread, or by offering a fork." *Acceptance:* "All
+>   three work; every host change is recorded in the Thread."
+> - **FR-THREAD-7:** "Every chat message is a request to the agent and runs as one turn on its
+>   sender's route (FR-THREAD-4). Answering a person step never starts a model call. '@' inserts
+>   context (documents, artifacts, tools, memories) and '/' inserts skills and prompts; people are
+>   reached through person steps assigned to curators or groups." *Acceptance:* "A person-step
+>   answer triggers no model call; two participants' messages run as two turns, each on its
+>   sender's route."
+
+> **Proposed new row (provisional, awaiting Johannes's acceptance), FR-THREAD-10** (28 Oct, spec
+> consistency SC-11). Records Q-20's revision of 21 Oct and ADR-0031 D5 (accepted 27 Oct) for the
+> existing memory design ([memory.md](components/memory.md)); F83's sharing was withdrawn on 28 Oct
+> ([verbatim](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)).
+> "People and agents can keep memories: a note with the Thread passages it rests on, or a verbatim
+> passage alone. Thread history stays the main memory. Whether an agent's memory is kept at once or
+> waits for a person is a setting: the person's for personal memories, the project's for project
+> memories. Memories stay in their project and are never shared through a library or with another
+> project. Memories have an owner-visible catalogue, can be cleaned up at any time, and a cleanup
+> process retires memories not used for a long time." | should | *Acceptance:* "An agent in a new
+> Thread reads a memory's note and exact passages without searching Threads; a personal memory is
+> visible only to its owner; a memory unused past the configured period is retired by the cleanup."
+
 ### 6.6 Model access and connector (CONN)
 
 | ID | Requirement | Priority | Acceptance criterion | Source |
@@ -202,6 +253,19 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-CONN-5 | The user configures what an agent may do on their PC, including local workspaces. | must | An agent can be limited to DMW tools, or given a chosen local folder. | [S13] |
 | FR-CONN-6 | Offer only models with the capabilities a step needs (reasoning, text, tools/MCP, skills); later, add scores from reviewed outputs. | must | A model without tool use cannot be picked for a step that uses tools. | [S14] |
 | FR-CONN-7 | Record usage metadata for every call where available. | must | Each step shows its model, route, tokens and cost where the provider reports them. | [S25 point 6] |
+
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), FR-CONN-3 and FR-CONN-4**
+> (28 Oct, spec consistency SC-08; his revision of 21 Oct,
+> [verbatim](sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim)).
+> The rows above keep their text until he accepts.
+> - **FR-CONN-3:** "Provider traffic leaves from the user's PC, with one exception: an account
+>   administrator may hold API keys on the server, and the server calls providers with them only as
+>   API keys (never a subscription, consumer login, agent CLI or connector), for users an
+>   administrator approved for key use, within budgets (ADR-0023)." *Acceptance:* "With the
+>   connector offline and no approved server grant, no model call happens anywhere; with a grant,
+>   the call uses only an administrator's API key and is charged to the grant's budget."
+> - **FR-CONN-4, acceptance only:** "The server holds no readable user key; administrator-held
+>   server keys follow FR-CONN-3."
 
 ### 6.7 Extraction and data (DATA)
 
@@ -274,6 +338,25 @@ They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-
 | NFR-15 | Few components | Fewer, less fragmented components. | See the overview's three programs and four modules. | [S19] |
 | NFR-17 | Reuse of HisQu's own components (agreed 2026-10-20) | HisQu's own working components are reused as pinned components, not rebuilt: GTA (LLM APIs), Embedding and its query index, MongoDBAPI, the Ontology-Development tools (`rg_ontology_processor`) and haiu where still used. Each keeps its own repository and owner; DMW improves it by pull requests there. A rebuild or port inside DMW needs a written trade-off (benefits, concerns, downsides) that Johannes has decided. Carries v1's non-goal V1-NG4, "Rewriting GTA, Embedding or MongoDBAPI". | Every such component is a pinned dependency (commit or release) with a carry-over row; no DMW code duplicates its function without a decided trade-off on record. | [S27], [S28]; [V1-NG4](carry-over/v1-requirements-digest.md); ADR-0020 |
 
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), NFR-17** (28 Oct, spec
+> consistency SC-10). Records the reuse rule of 26 Oct (AGENTS.md `reuse-components`), the
+> processor scripts' move ("The ontology processor scripts will probably better live in the DMW",
+> [verbatim](sources/johannes-intent-2026-10-26.md#rg-base-ontology-daniels-regest-viewer-the-upstream-hook-and-the-processor-scripts-27-oct-after-midnight))
+> and CO-13 (haiu, "In the DMW with attribution to haiu and Martin"). The row above keeps its text
+> until he accepts. New row: "Reuse of HisQu's own components (agreed 2026-10-20, revised
+> 2026-10-26) | Large, maintained HisQu components with a use of their own elsewhere are reused as
+> pinned components, not rebuilt: GTA (LLM APIs), Embedding and its query index, and MongoDBAPI.
+> Each keeps its own repository and owner; DMW improves it by pull requests there. Small code only
+> DMW needs moves into the DMW module that owns its job, with attribution, and its copies
+> elsewhere go by a pull request there. Moving, porting or rebuilding either kind needs a written
+> trade-off (benefits, concerns, downsides) that Johannes has decided. Decided moves: the
+> Ontology-Development processor scripts (27 Oct; the upstream removal PR follows once they are
+> incorporated and understood) and haiu's lexical selectors, schema closure and gold set,
+> re-implemented with attribution (CO-13, 27 Oct). Carries v1's non-goal V1-NG4. | Every large
+> component is a pinned dependency with a carry-over row; every moved piece has a carry-over row
+> naming Johannes's decision and its attribution; no DMW code duplicates a pinned component's
+> function without a decided trade-off."
+
 ## 8. Constraints
 
 | ID | Constraint | Reason | Source |
@@ -285,6 +368,13 @@ They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-
 | C-5 | Built-in Git-based versioning with DMW's own reviews, issues and comments. | Accepted decision. | [ADR-0003] |
 | C-6 | The current frontend stays as it is until the backend is rebuilt. | Avoid locking in a design early. | [S25 point 7] |
 | C-7 | Competency questions live in DMW; the CQ Manager is imported once, not integrated live. | Decided. | [S10] |
+
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), C-3** (28 Oct, spec
+> consistency SC-08; with FR-CONN-3). The row above keeps its text until he accepts.
+> "Model calls through users' subscriptions and own keys go from users' PCs, from their IPs. The
+> only server-side calls use administrator-held API keys for approved users (FR-CONN-3)." *Why:*
+> "Users bring their own subscriptions and keys; administrator-held keys keep the app usable from
+> the browser at demo stages and for first use, within providers' terms."
 
 ## 9. Assumptions and dependencies
 

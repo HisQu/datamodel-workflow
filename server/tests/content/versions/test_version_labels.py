@@ -4,6 +4,7 @@ derived again from Git and the merge decisions alone. Fictional content only."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -17,8 +18,13 @@ from dmw.content.public.project import (
 )
 from dmw.content.public.reviews import ReleaseNote
 from dmw.content.public.versions import ChangeReason, SemanticVersion, VersionBump
+from dmw.content.services.versions.label_indexes import (
+    MAXIMUM_INDEXED_COLLECTIONS,
+    VersionLabelIndexes,
+)
+from dmw.content.services.versions.version_labels import VersionLabelService
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ItemId, ProjectId, UserId
+from dmw.kernel.ids import CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.refs import VersionRef
 from tests.content.fictional_definitions import (
     ANNOTATION_PROMPT,
@@ -138,12 +144,27 @@ async def test_labels_start_at_one_and_follow_confirmed_bumps(
     resolved = await versions.label_of(VersionRef(item_id=prompt, version=label.blob))
     assert resolved == label
 
-    # Derived data: forgotten and rebuilt from Git and the merge decisions, it is the same.
-    content_module_context = versions._context  # noqa: SLF001 - the derived cache itself
-    content_module_context.version_labels.forget(collection)
-    rebuilt = await versions.index(collection)
+    # Derived data: rebuilt from Git and the merge decisions alone, it is the same.
+    rebuilding = VersionLabelService(
+        replace(versions._context, version_labels=VersionLabelIndexes()),  # noqa: SLF001 - the derived cache itself
+        versions._process_items,  # noqa: SLF001
+    )
+    rebuilt = await rebuilding.index(collection)
     assert rebuilt.current(prompt) == label
     assert rebuilt.whole == index.whole
+
+
+def test_only_the_most_recently_read_collections_keep_their_label_index() -> None:
+    indexes = VersionLabelIndexes()
+    first = CollectionId.generate()
+    kept = indexes.entry(first)
+    for _ in range(MAXIMUM_INDEXED_COLLECTIONS - 1):
+        indexes.entry(CollectionId.generate())
+    assert indexes.entry(first) is kept, "within the bound: the same index and lock"
+
+    for _ in range(MAXIMUM_INDEXED_COLLECTIONS):
+        indexes.entry(CollectionId.generate())
+    assert indexes.entry(first) is not kept, "dropped with its lock; the next read rebuilds it"
 
 
 @pytest.mark.asyncio

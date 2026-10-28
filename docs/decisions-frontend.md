@@ -1560,6 +1560,10 @@ derived from the underlying data model and machinery.
 **Found while explaining:** "units · Fehlt" in his screenshot is the text of the entry being worked
 on. The Thread was started from the Workflows page, so no document was ever chosen (F28, F31).
 
+**Superseded in part (28 Oct, design pass K-06).** "Leave Workflow" under "More" is superseded by
+F67 ("nothing crucial under More"), which is newer; there is nothing to build for it. The "Message
+to: people / agent" switch is superseded by F70, which removed it.
+
 **Passed on.** Yes, 27 Oct, after lunch (decided version).
 
 ## F57 · The connector flow, and the demo's revoked connectors
@@ -1782,7 +1786,7 @@ tasks with assignees and Camunda's task lists work.
 **Decided (28 Oct).** Yes: "@" inserts context only (documents, artifacts, tools, memories); "/"
 inserts skills and prompts. People are reached through the Workflow: a person step is assigned to
 its curators or a group, shows in their "Input" list, and the Thread shows who answered it, with
-their avatar. No people in free chat. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+their avatar. No people in free chat. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
@@ -1840,7 +1844,7 @@ missing labels went unnoticed.
 **Added (28 Oct).** Accepted ("I assumed that already accepted now"). The point of having the
 vocabulary in the DMW project: a project updates to a newer vocabulary live, with the same update
 button as an upstream ontology. A project setting may replace the inherited vocabulary with its own
-version, to separate things out. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+version, to separate things out. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
@@ -1852,7 +1856,7 @@ named PC (OW-05, OW-06); duplicate decision controls merged on their owner (OW-0
 OW-08 retry, OW-09 hand-over, OW-10 review navigation); "Use as default next time" carries the changed
 values or goes (OW-03); one editor per input in the start form (OW-04); no Close in an embedded editor
 (OW-11); explanations move to Help (OW-12); the composer's recipient switch goes (OW-01, F70). The
-density switch is F76. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+density switch is F76. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 He asked whether they were tested live: no. He wants live checks, and a Lords Command note that
 Terra can do very quick computer-use tasks from a specific prompt, releasing the computer when done
 (passed to the orchestrator).
@@ -1865,7 +1869,7 @@ Terra can do very quick computer-use tasks from a specific prompt, releasing the
 his viewer. Its links to ontology terms open the ontology beside it when the split view is open;
 when it is closed, DMW first offers to open it in the split view, otherwise opens the ontology in
 the same view. A user preference with three options: ask each time (default), always split view,
-never split view. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+never split view. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
@@ -1874,7 +1878,7 @@ never split view. [His words](sources/johannes-intent-2026-10-27-frontend.md#mem
 **Decision (28 Oct).** The density switch (Compact / Standard / Detailed) belongs to the Workflow page
 it sits on and applies to that view only; the user's preferences hold the default for views not yet
 set. Not per card. As project tools do it: GitHub Projects and Linear keep display options per view,
-Gmail's density is a global default. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+Gmail's density is a global default. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 Supersedes OW-02's proposal to remove the switch from the toolbar.
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
@@ -1931,6 +1935,332 @@ individuals, a heading row "Individuals" indented inside the card; the details p
 labels. No definitions. No parents. No children." for those OWL roots.
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
+
+**Term-kind labels (28 Oct, design pass H-22, following his V23 rule).** OWL's own labels: "Data
+properties", "Object properties", "Annotation properties", "Named individuals". The hints come from
+the data model, on hover or focus, and behave the same throughout the app. "Relation map" is DMW's
+own view, so it keeps a plain label.
+
+## F78 · The Connectors page: text written for developers, test names, a PC list he doesn't need
+
+**At stake (28 Oct, his screenshots).** Profile › Connectors as seen by Cora:
+- Under **Set up my PC**: "This server offers no connector download yet … run npm ci, npm run build
+  and npm link (Node.js 24 LTS)", then "Or, in a terminal on the PC, run this …
+  `dmw-connector pair http://localhost:5173`". Developer instructions and a console, against F47
+  ("no console").
+- **Agents and API keys:** no API-key card shows. The card names mix a technical id ("claude-code",
+  "opencode") with a product name ("Codex"). Each card repeats "Agent" and one line per PC
+  ("Clickpath pc2: Not installed"). "Set up on this PC" while two PCs are listed, and "The PC's
+  own page says how to install it." doesn't say which page (`connectors.json:127`).
+- **Your PCs:** "Clickpath pc1" and "Clickpath pc2" are two demo connectors on this one PC, paired by
+  the demo script with the label 'Clickpath ' + pc (`scripts/demo/pc.mjs:16`). "Clickpath" is the
+  name of the internal click-through test harness. The row shows the system, the connector version
+  and "Online now", not the computer's name.
+**Companion's sketch, input for the orchestrator, who designs it:**
+- A PC's name is the computer's own name by default; the user can rename it. The demo pairs no
+  test-named connectors.
+- With one PC, show one line, "This PC: <name>, connected", as F49 already asked. List PCs only when
+  there are several. System, version and fingerprint go behind Details.
+- Every text on the page tells a historian what to do next. No npm, no terminal, no unexplained
+  "own page".
+- Provider cards use product names (Claude Code, Codex, OpenCode).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
+
+**Accepted (28 Oct):** "F78 and F79 accepted".
+**Added (28 Oct): the page's order.** On the intro sentence he said "But the placement like it
+feels completely all over the palce...". Today the order is title, sentence, Set up my PC, a
+developer paragraph, a terminal command, Enter a code, provider cards, Your PCs: setup steps,
+status and details mixed. Companion's sketch, input for the orchestrator, who designs it:
+- **Connected:** the title with the sentence as its subtitle; one status line, "This PC: <name>,
+  connected", with Details; the provider cards with their action (Install, Sign in, Ready); then
+  "Add an API key" and "Connect another PC" as small buttons at the end.
+- **Not connected yet:** the status line "This PC is not connected", then three numbered steps:
+  Download (F47 installer), Open it (it shows a code), Enter a code.
+- Setup text appears only when it is needed. Knowing which paired PC is the one the browser runs
+  on needs a local check through the connector; with one PC it is that PC.
+**Corrected (28 Oct).** I wrote that F47 ruled out anything needing a console. Wrong: F47 says
+historians must never have to open one, and the copied command stays as the backup. So the
+not-connected state keeps a secondary "Or use a command" with the one pair command, under the three
+steps. Only the npm build instructions go, since building from source is not that backup.
+
+## F79 · The profile area: the menu and the page tabs disagree, and memories sit there unexplained
+
+**At stake.** The avatar menu offers "Profile and account", "Personal preferences" and "Connectors".
+The profile page's tabs are "Account", "Connectors" and "My memories" (`features/profile/ProfileLayout.tsx`).
+Preferences has no tab, and My memories has no menu entry. "My memories" is there because of the
+F23 answer (M-1, option A, PM-6): the memories agents keep about you across all projects, with
+your policy for them, belong to you rather than to a project. ChatGPT and Claude also keep memory
+under the user's settings. Nothing on the page says this.
+**Companion's sketch, input for the orchestrator, who designs it:** one list of the person's own pages, with the same names in the
+menu and the tabs. Memories stay with the person, under a heading that says what they are.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
+
+**Accepted (28 Oct):** "F78 and F79 accepted".
+
+**Corrected (28 Oct): memories.** I told him personal memories are notes agents keep about him
+"across all your projects". Wrong: every memory belongs to one project, including personal ones
+(`docs/components/memory.md`: "No cross-project scope"). Profile › My memories shows the personal
+memories of the chosen project (`features/memories/MyMemoriesPage.tsx:8`). Only the agent memory
+policy is kept with the account. Follow-up: F83.
+
+## F80 · UI split brain: pages built one by one instead of from shared parts
+
+**At stake.** Each page lays itself out on its own. There are twelve hand-written page titles
+(`<h1>`), each with its own classes (`text-xl font-semibold` or `font-bold`; `mb-3`, `mb-4` or
+none), and no shared page frame. Tab-like controls come in at least four kinds: `ui/navigation/PageNav`
+(Profile, Administration, Data model), `ui/navigation/Tabs`, `ui/navigation/SegmentedControl` and
+the `app-page-switcher` class (`ProcessView.tsx:84`, `AuthPageSwitcher`, `DensityControl`). The
+split-brain audit of 27 Oct (SB-01 to SB-19) covered layout and flow duplication, not these visual
+parts.
+**His direction:** "we need to make sure we not have repeated all over the place components, that
+is the split brain problem we REALLY need to work on also in the UI".
+**Proposal:** an Opus audit of the live app and the source for every repeated or diverging UI
+part (page frame, title, page tabs, cards, status badges, help texts, buttons), each with its one
+owner in `frontend/src/ui/`. A consolidation package for the orchestrator follows.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
+
+**Audit done (28 Oct).** `.local/ux-review/ui-consistency/report.md` has UI-01 to UI-19, each with
+file:line, its one owner in `ui/` and a size.
+- Shared parts work where a component and a lint check exist: dialogs, status badges, buttons and
+  fields.
+- The split brain is where none exists:
+  - no page frame (25 pages each pick their width, padding and title; `h1` or `h2`);
+  - `app-card` written by hand 97 times;
+  - every list row built separately;
+  - six "choose one of a few" controls;
+  - 22 empty-state texts outside their check;
+  - "no project chosen" built 9 times.
+- Developer text and raw ids reach historians: "Server explanation", SHACL engine versions, "K-9",
+  a local user folder path on Documents, and commit messages as data model version names.
+- The composer still shows "Message to: People / Agent", which F70 removed.
+
+Seven taste questions are for the orchestrator to bring to him with proposals in the F84 pass. The
+report recommends building the page frame and title first. Forwarded on 28 Oct.
+
+**Page width (28 Oct).** Shown the widths of today (about 670 to 1280 px, centred or left, Data
+model full width) and the audit's options a to c, he said "ok we should have some unified way here".
+That is his intent: one unified rule, built once in the page frame. He picked no option, so which
+rule is the orchestrator's to propose (the audit recommends c).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#page-width-f80)
+**The orchestrator's choice (28 Oct), following his "unified way": option c.** There is one rule, in
+one page frame (`ui/layout/PageFrame`):
+- Every page is centred, at one of two widths: reading (3xl) for forms and settings, wide (5xl) for
+  lists. Graphs and the Data model use the full width.
+- The frame owns padding and spacing, and a check flags any page that sets its own width.
+- The header keeps its height when actions such as the version picker come and go.
+
+It is built in the UI consistency package, page frame and title first, after the F84 design pass.
+The six other taste questions come to him with that pass's findings.
+
+**His addition (28 Oct): width follows the content.** Pages with more elements may take more width.
+Threads, with their different views, need not be narrow. The widths must still be categorized and
+organized, not chosen page by page. So the frame's categories come from what a page shows; for
+example, a Thread with its views is a wide or full-width category. The orchestrator fits this into
+option c.
+On the two widths (reading about 770 px, wide about 1020 px) he said "Feels too narrow". So the
+orchestrator's widths are to be widened, not only the categories.
+**The orchestrator's revised proposal (28 Oct, for his review with the F84 pass).** Width follows
+the content, in three categories chosen by what a page shows, never page by page:
+- form (settings, profile, account): about 1150 px;
+- list (the indexes of projects, sources, Workflows and Threads): about 1280 px;
+- workspace (a Thread with its views, the Workflow graph, Documents with the split, the Data model):
+  full width.
+
+Running text keeps a comfortable line length inside the frame. It is still one frame and one
+check. P-H is in the UI consistency package's scope.
+**Accepted (28 Oct, night, to the orchestrator directly).** The width categories are accepted.
+- A workspace may add side panels within its width. His example is the review page in the Thread
+  view, with a left sidebar of queued items to decide.
+- The width scales down as the window shrinks.
+
+On the seven taste questions: the recommendations "sound a bit absolute … it depends". What matters
+most to him is unified design elements and the overall aesthetic. For the questionable parts, only
+the obvious changes, nothing big. He agrees with most recommendations in principle. So the UI
+consistency package builds the shared parts first, and takes a recommendation as the default only
+where it is obvious.
+[His words](sources/johannes-intent-2026-10-26.md#page-widths-and-the-ui-taste-questions-28-oct-night)
+[His words](sources/johannes-intent-2026-10-27-frontend.md#width-follows-the-content-ui-components-sorted-by-meaning-f80)
+
+## F81 · Personal preferences as compact option cards, not radio lists with paragraphs
+
+**At stake (28 Oct, his screenshot).** Only Language and Theme are compact cards. The other
+settings are radio lists with one explanation line per option, and a storage note under each group
+("Kept in this browser …", "Saved with your account …"). That covers sidebars in split view, tool
+calls, how much each graph card shows, which way the graph runs, memories and help in a new tab,
+and it takes a full screen of scrolling. F71 (passed on 28 Oct) already asked for "short, easy,
+intuitive option cards, like language and theme"; this page doesn't follow it yet.
+**His direction:** "design this in the industry standard way to have nice small elements for the
+choices that are easy to grasp out of the gate and less sloppy"; information "given from hover over
+or some intuitive way"; "some sorting and organizing in the code … organization goes a long way to
+make sure we stay functional and modular".
+**Companion's sketch, input for the orchestrator, who designs it:**
+- Each setting is one small card like Language and Theme: an icon, a short name, and a dropdown or
+  segmented control showing the current choice. On/off settings get a switch.
+- What each choice means shows on hover and focus, and in the dropdown itself. Where the setting is
+  kept (this browser or your account) is a small icon with a tooltip.
+- The cards sit in a grid under a few headings.
+- In code, each preference is declared once (key, choices, labels, where it is kept) in one list,
+  and one option-card component renders them all.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#preferences-and-the-account-page-dead-displays-and-too-much-space-f81-f82)
+
+## F82 · The Account page: actions instead of dead displays
+
+**At stake.** Name and Email are plain text. The server has no route to change your name, your
+email or your password; there is only the reset by email (`server/src/dmw/api/routes/accounts/`).
+"Connections › GitHub: GitHub connection not configured." is a dead end: it means the installation
+has no GitHub app set up, and nothing on the page leads anywhere. The page also opens with a
+paragraph about connector permissions, which belongs to Connectors. Sign out sits both here and in
+the avatar menu. "Email me when someone signs up" is a setting among displays.
+**His direction:** "here i would expect actionable items not just dead displays"; "these things are
+all on SO MUCH SPACE".
+**Companion's sketch, input for the orchestrator, who designs it:**
+- Name: edit in place. Email: Change, confirmed through a link to the new address. Password: Change
+  password.
+- Connections: "Connect GitHub" when the installation offers it; otherwise no row for a user, and for
+  an administrator a link to set it up in Administration.
+- The connector paragraph moves to Connectors. Sign out only in the avatar menu. The sign-up email
+  becomes an option card (F81), for administrators only.
+- A compact layout: the label on the left, the value and its action on the right, as in common
+  settings pages.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#preferences-and-the-account-page-dead-displays-and-too-much-space-f81-f82)
+
+## F83 · Memories as project data, beside skills and tools, and shareable (withdrawn, 28 Oct)
+
+**At stake.** He asks: "we create them with our Threads no? With specific Workflows for them right?
+I would have expected them as part of the data for the project i am working on even if they are
+personal maybe they probably would live under skills and tools and so on and shoudl be shareable".
+**How it is today.**
+- Yes, they are made in Threads: "Keep as memory" opens a small Thread, and agents save them in a
+  turn. The memory Workflows ship with DMW (F23; "Clean up memories",
+  `server/seed/library/items/workflows/clean-up-memories.json`).
+- They are project data: each belongs to one project, scope `project` (the project's readers) or
+  `personal` (only its owner).
+- They are not library items. They live in the Threads module (`dmw.threads.memories`), unversioned,
+  and are not on the Workflows page with skills, tools and prompts. A personal memory can't be
+  shared, and no memory moves to another project.
+- V7 stays: a memory is its own type, not a skill.
+**Companion's sketch, input for the orchestrator, who designs it:** memories become a kind in the project's library, beside skills,
+tools and prompts:
+- versioned and reviewed like them, with PROV linking each one back to its Thread entries;
+- personal ones visible only to their owner;
+- shared by proposing them to the project, through the usual review;
+- reused in other projects through the library's normal pinning and inheritance.
+
+Profile › My memories goes; the person's policy stays an option card (F81). This moves an owner
+(module C to the content library), so `docs/components/memory.md` and the module boundary need an
+amendment; ownership moves are ADR-level, so Johannes accepts that part.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#memories-as-project-data-beside-skills-and-tools-f83)
+
+**Accepted (28 Oct, night, to the orchestrator directly): "Sounds good".** The orchestrator's
+version:
+- One memory kind in the library.
+- Personal memories sit in the owner's private area: quick, private and deletable.
+- "Share" proposes a memory to the project as a change set. From then on it is a versioned library
+  item, retired, never deleted.
+
+It is built after wave 2, with an ADR and the `memory.md` amendment.
+
+**Withdrawn (28 Oct, night, to the orchestrator directly).** "Ifeel liek sharing memories is jsut
+off the table now, just go back to the functionign existing design on them, its been too much,
+memories are something for personal work only, i admit i needed to realize this first".
+Memories keep their existing design (`docs/components/memory.md`, module C). There is no library
+kind, no sharing and no reuse in other projects; nothing in F83 is built. V7 (a memory is its own
+type) stays. The F79 note that memories stay with the person, under the profile, holds again.
+**The orchestrator's provisional decision (28 Oct, night, reversible).** Project memories (visible to
+a project's readers) stay as they exist today. She read "personal work only" as never shared beyond
+their project, and no library. He can say in the morning whether project memories should go too.
+[His words](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)
+[His words](sources/johannes-intent-2026-10-26.md#data-model-page-term-names-r1-m6-4-f83-and-reasonable-28-oct-night)
+
+## F84 · Before the next demo: the orchestrator's end-to-end design pass
+
+**His direction (28 Oct).** The F81-style details wait for the next demo. At that demo he wants to
+review the Workflows working mode and use the tools himself. He wants to see:
+- that annotations work and show in Documents (design pass K-11: annotations are built in Threads
+  and not yet shown on Documents);
+- that the regest viewer works in DMW's design;
+- that competency questions are created along the Workflow;
+- that the whole research workflow and data model flow work.
+
+Before he sees it, the orchestrator makes one end-to-end pass over the next demo's design, "like a
+mockup pass". The pass checks that everything connects, works and makes sense, and assesses the
+design critically against the target workflow. The orchestrator brings the problems to him with
+proposals, so they are fixed before his review.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#wait-for-the-next-demo-an-end-to-end-design-pass-first-f84)
+
+**Passed on.** Yes, 28 Oct, with F78 to F83 and the principles P-A to P-G.
+
+## F85 · "Set up on this PC" does nothing: a fundamental flaw in the connect design
+
+**His finding (28 Oct).** Clicking **Set up on this PC** on the Claude Code card still doesn't work:
+"there is some incomplete like fundamental flaw in the design we have for that".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#set-up-on-this-pc-does-nothing-f85)
+**What the code does.**
+- The button is a link to `dmw-connector://agents`
+  (`frontend/src/features/connectors/providers/ProviderCards.tsx:86`,
+  `connectorLinks.ts:8`).
+- Only the DMW Connector tray app answers that link. It registers the scheme through Tauri's deep
+  link (`connector/packaging/tray/src-tauri/tauri.conf.json:26`).
+- The code says it plainly: "Without the app installed, the browser does nothing with them."
+- The demo's connectors run from the command line, paired by `scripts/demo/pc.mjs`, so no tray app
+  is installed and the link goes nowhere.
+- The page can't tell whether the app exists. It shows no fallback and no message, and the server
+  offers no installer to download ("This server offers no connector download yet").
+**The principle it breaks:** P-B, an action that can't work must not look like one. A button must
+lead somewhere, or say why it can't.
+**Companion's observation, input for the orchestrator:**
+- The server already has a live connection to each connector and knows which PCs are online.
+- Common apps (Zoom, Slack, Teams) try the app link and, when nothing opens, offer the download
+  or another way.
+- How DMW should do it is the orchestrator's design.
+
+**Passed on.** Yes, 28 Oct, as an addendum to the F78 to F84 batch.
+
+**The orchestrator's fix, accepted (28 Oct, night).** The server's live connection to the connector
+decides what "Set up on this PC" does; without one, the card offers "Get the connector". His
+answer: "That is great!"
+[His words](sources/johannes-intent-2026-10-26.md#page-widths-and-the-ui-taste-questions-28-oct-night)
+
+## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
+
+His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
+just reviewing with me and noting down my intent … make sure that lessons learned and principles
+derived overall also go in". The F78 to F83 sketches are the companion's, not decisions. The
+orchestrator designs from his intent and these principles.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-companions-role-intent-not-design)
+
+- **P-A, no split brain in the UI either.** One shared part per job (page frame, title, page tabs,
+  cards, badges, option cards, rows with actions), each declared once and reused. Pages built one
+  by one are the UI form of the duplication he asked to remove in the backend. (F80; the Opus audit
+  `.local/ux-review/ui-consistency/report.md` lists the instances.)
+- **P-B, actions, not dead displays.** Whatever the user sees about their own things should offer
+  what they can do with it, or not be shown. (F82, F78's PC list, the GitHub "not configured".)
+- **P-C, show only what's needed now, details on demand.** Status first, then actions. Setup text
+  only while it is needed, and explanations on hover or focus rather than paragraphs. Technical
+  metadata goes behind Details. (F78, F81, F49.)
+- **P-D, compact and organized, in the UI and in the code.** Small option cards like Language and
+  Theme. Settings declared in one place in code, so they can be found and stay modular. (F81, F71.)
+- **P-E, one name for one thing everywhere.** The avatar menu and the page tabs use the same entries
+  and names. (F79; the same lesson as "model" in V4.)
+- **P-F, write for historians, keep the backup for experts.** The main path needs no console. The
+  copied command stays as the backup; build-from-source instructions are not a user path. Internal
+  names such as test labels never reach the screen. (F78, F47.)
+- **P-H, organized UI code, less of it.** All UI components are categorized and sorted by meaning
+  (semantics), files stay short, and repeated parts are unified into consolidated components, so
+  there is less code and styling gets easier. This is the code-organisation rule of AGENTS.md
+  (files under about 500 lines, subfolders by concern), applied to `frontend/src/ui/`.
+  (F80, his addition of 28 Oct.)
+- **P-G, data lives with its owner.** Each kind of data has one owner, and is versioned, reviewed and
+  shared the way that owner does it. **The memory part is withdrawn** (28 Oct, night, with F83):
+  "memories are something for personal work only". Memories stay personal and project data in
+  module C, outside the library, never shared beyond their project. (F23, V7.)
+
+**Companion lessons (mine):**
+- I misstated his words twice: F47's "no console" applies to historians, with the command as the
+  backup; and memories have no cross-project scope.
+- I offered mockups and design proposals he hadn't asked for.
+- The fix: quote his decision before restating it, and check the spec before explaining how
+  something works.
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
@@ -2135,13 +2465,13 @@ and the R7/R8/R9 syntheses beside it.
   answer as an activity of its own, with what it used and generated and who did it), P-Plan
   (`p-plan:correspondsToStep` from an execution to its workflow step) and wfprov (part of the
   Thread); status as schema.org action status. Shared as a Workflow Run RO-Crate. No local run
-  classes. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+  classes. [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 - **V7, memories: decided (28 Oct).** A memory is not a skill. The vocabulary gets a small `Memory`
-  class of its own, its origin recorded in PROV (derived from the Thread entries). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+  class of its own, its origin recorded in PROV (derived from the Thread entries). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 - **V11, modularity (open, 28 Oct).** He asks how ontology modules with several files and namespaces
   are implemented and thought through, instead of one monolith, and whether Patrick's last v1 dev
   branch, his own branch commits and v1's solutions were looked at. An Opus helper reviews them and
-  the v2 design (`.local/vocab-review/modularity.md`). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export-the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
+  the v2 design (`.local/vocab-review/modularity.md`). [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-the-run-export--the-vocabularys-home-modules-the-regest-viewer-the-ownership-findings-v6-v7-f70-f73-to-f76)
 - **V12, the vocabulary checked like a project, and fixed thoroughly (decided, 28 Oct).** Reasoning,
   SHACL and competency questions run on the vocabulary itself, exemplarily, and the expert fixes it
   thoroughly so it is sound and ready to publish. [His words](sources/johannes-intent-2026-10-27-frontend.md#reasoning-shacl-and-cqs-on-the-vocabulary-itself-fix-it-thoroughly-v12)
@@ -2212,4 +2542,161 @@ and the R7/R8/R9 syntheses beside it.
 - **Passed on (28 Oct).** The 3.0.0 draft (`.local/vocab-review/v3/`, `run-checks.py` exit 0: 33 passes,
   0 failures, 5 warnings inherited from PROV-O and the datatype map), V1 to V13, VR-1 to VR-10, M-1 to
   M-5, F72 and F73 went to the orchestrator in one brief with F62 to F77. M-6 stays open.
+- **V14, publishing the vocabulary is DMW's own process (decided, 28 Oct).** The published vocabulary
+  (Turtle, HTML documentation, the release under w3id) is the output of DMW's process, not a page an
+  agent made by hand. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-published-vocabulary-is-the-output-of-dmws-own-process-v14)
+  **Proposal for how:** the DMW project's release is a Workflow, as releases are (his decision of 27 Oct
+  morning): it takes the project's vocabulary module at a version, runs the gate (reasoning,
+  consistency, SHACL, CQs), generates the HTML with pyLODE in a tool step, and publishes the release
+  files to `HisQu/hisqu.github.io` (today's PR #23 layout) through the GitHub connection; the run is
+  recorded like every run (V6). The expert's `docs/index.html` is only a preview.
+  **Open:** who may start that release run in the read-only DMW project (ADR-0037 D5 allows only the
+  installation to write it).
+- **V15, deprecated terms questioned; Astra critique (28 Oct).** He asks why the draft keeps 23
+  deprecated terms with "(deprecated)"/"(veraltet)" in their labels, whether they can go entirely, and
+  for an Astra reviewer to critique the draft in the context of the actual software. Running:
+  `.local/vocab-review/astra-critique.md`. The orchestrator's integration of 3.0.0 should wait for its
+  verdict on the deprecated terms. [His words](sources/johannes-intent-2026-10-27-frontend.md#veraltet-in-the-labels-an-astra-critique-v15)
+- **V16, the vocabulary's checks run through DMW itself (decided, 28 Oct).** He expected to see the
+  Workflow in DMW that checked the vocabulary. The 3.0.0 checks ran as an agent's script
+  (`.local/vocab-review/v3/run-checks.py`) outside DMW, because the DMW project has no vocabulary
+  module yet (F73) and process checks don't reason first yet (F72). The script is a stand-in: once
+  F73, F72 and V14 are built, the vocabulary's 19 shapes and 14 competency questions become shapes
+  and question items of the DMW project, and the checks and the release run in a Thread there,
+  recorded like every run. [His words](sources/johannes-intent-2026-10-27-frontend.md#konclude-dmws-reasoner-and-checks-run-through-dmw-itself-v16-v17)
+- **V17, Konclude (open, 28 Oct).** DMW's reasoner today is `reasonable` (Rust, OWL 2 RL) plus the
+  OWL 2 RL false-head rules as SPARQL and unsatisfiable-class patterns (`docs/components/checks.md`,
+  steps 2, 5, 6); full DL is to come from NRESE (OWL-RS) behind the same contract, Konclude named only
+  as an alternative (Q-4). The expert used Konclude because the companion's brief asked for a native
+  OWL 2 DL check without Java if feasible, not for speed. OWL-RS measured on 3 Oct that Konclude
+  answers 30 W3C DL tests wrongly and leaves 100 unsupported (`OWL-RS/docs/design/owl2-dl-performance.md`,
+  table row 5); NRESE's DL engine (ADR-0009 of OWL-RS, accepted 2 Oct) is meant to replace it.
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#konclude-dmws-reasoner-and-checks-run-through-dmw-itself-v16-v17)
+  **Proposal (not yet accepted):** Konclude is no part of DMW: no dependency, and its pass on the draft
+  counts only as an informal second opinion. DMW's reasoning stays `reasonable` (RL) now and NRESE for
+  DL when it's ready.
+- **V15 decided (28 Oct): no deprecated terms.** Nothing is published, so 3.0.0 keeps no old names: the
+  23 deprecated terms and their "(deprecated)/(veraltet)" labels go, and VR-9 is withdrawn for this
+  release. Everything in DMW is replaced now and refers to the new terms: code, shapes, seeds, and
+  stored content, Threads, provenance and released data are migrated in the same change, so no alias
+  or split-brain remains. The companion's reading of "fix it thoroughly" as accepting VR-9 was wrong.
+  Deprecation applies only from the first published release on. [His words](sources/johannes-intent-2026-10-27-frontend.md#no-deprecated-terms-replace-everything-in-dmw-now-v15)
+- **V18, "vocabulary" or "ontology" (open, 28 Oct).** `dmw-process` is an OWL ontology (`a owl:Ontology`,
+  imports, classes, properties, axioms); "vocabulary" was the research's word for a lightweight one.
+  "Module" means DMW's item kind for one ontology file stored in a project. It exists as a file in the
+  server's code, not as a module in the DMW project. [His words](sources/johannes-intent-2026-10-27-frontend.md#is-this-not-an-ontology-v18)
+  **Proposal (not yet accepted):** call it the "DMW process ontology" everywhere (label en "DMW process
+  ontology", de "DMW-Prozessontologie"; docs, UI, the publication), keeping the IRI `…/dmw/process`.
+- **V18 accepted (28 Oct).** "DMW process ontology" (de "DMW-Prozessontologie") everywhere; IRI kept.
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#verification-tooling-is-fundamental-v18-v19)
+- **V19, verification tooling for every ontology, DMW's own included (decided, 28 Oct).** DMW must have
+  the verification steps (reasoning, consistency, SHACL, competency questions) and the paths to
+  generate and validate competency questions, as fundamental tooling of an ontology development
+  tool; ask the orchestrator to build out what is missing. [His words](sources/johannes-intent-2026-10-27-frontend.md#verification-tooling-is-fundamental-v18-v19)
+  **What exists** (`docs/components/checks.md`): the check run with `reasonable` (OWL 2 RL), the eight
+  RL contradiction rules as SPARQL, unsatisfiable-class patterns, SHACL and competency questions with
+  expected results; the library Workflows "Draft competency questions" and "Draft shapes"; term
+  alignment checks. **Gaps found:** process checks don't reason first (F72); DMW's own ontologies are
+  not modules of the DMW project and are never checked as ontologies there (F73), and there are two:
+  the process ontology and the DMW terms vocabulary `server/src/dmw/kernel/dmw-terms.ttl` (`dmwt:`,
+  alignment and provenance terms, loaded into every model request), also only in code; full DL waits
+  for NRESE.
+- **V20, competency questions and ontology generation, end to end for the demo (decided, 28 Oct).** His
+  memory is right: the requirements name it. UC-2 (bottom-up in a Thread: proposed model changes,
+  annotations or competency questions), UC-3 (intent captured as competency questions, checked as
+  SPARQL), FR-MODEL-3 and -4 (CQs as versioned items, checked per model version) and FR-MODEL-9 (the
+  build-out Workflow models selected entries; CQs come from a separate Workflow) (`docs/requirements.md`
+  lines 113-148). Built: the library Workflow "Draft competency questions" (describe, draft, decide,
+  check) and "Modelling mode: annotate and model". He wants the whole path built out for the demo:
+  the expert's intent and the data worked on in Threads generate competency questions; they drive the
+  generation or extension of the ontology; reasoning, SHACL and the CQs verify it (V19).
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#ontology-generation-from-competency-questions-for-the-demo-v20)
+- **Astra critique of the 3.0.0 draft (28 Oct, `.local/vocab-review/astra-critique.md`, AR-01 to AR-09).**
+  Verdict: a useful repair, not ready to integrate as is. Following from his decisions, passed to the
+  orchestrator on 28 Oct: AR-02 (two exporter shapes reject supported behaviour: multi-item
+  selectors and pins to older versions, shown by counterexamples), AR-03 (20 deprecated terms, not
+  23; remove them, keep the old-to-new map as migration input only; keep the lifecycle state
+  `dmwp:Deprecated`), AR-04 (process checks, type resolution and the Data model page must read one
+  pinned model closure), AR-05 (several renames change value handling: class extensions of `Text`,
+  JSON defaults, the memory value, UI controls per type), AR-08 (drop the prose-prefix gate and
+  duplicate checks; no blanket lint on standard terms), AR-09 (three definitions overstate: content
+  version, annotation set, tool step definition). Needs his decision: AR-01 (how changed immutable
+  history and releases get new identities), AR-06 (graph coverage of start policy, choices and type
+  alternatives; dropping the reserved Cookbook, usesCookbook, mentionsIri), AR-07 (plain public
+  labels, served from the data model rather than i18n copies), Konclude (V17).
+- **V21 (AR-01), the upgrade goes through the versioning system; the first release is 1.0.0.**
+  Decided, 28 Oct. No separate migration machinery: each affected item gets a new version through
+  DMW's versioning system. It computes the fingerprint itself, the old version stays as history,
+  and the change note says why. The process ontology's first release is **1.0.0**, not 3.0.0. After
+  that, changes come in small semver steps: patch for fixes, minor for additions, major only for a
+  real breaking change. Open for the orchestrator: finished Threads have no next version. Confirm
+  whether any installation holds Thread history that is not rebuilt from the fictional seeds. If
+  none does, reseed; if some does, bring a proposal.
+  [His words](sources/johannes-intent-2026-10-27-frontend.md#the-astra-critique-answered-versions-coverage-labels-reasoner-release-daniels-ontologies-v21-to-v25-v17-v14-m-6)
+- **V22 (AR-06), the ontology grounds everything DMW does.** Decided, 28 Oct. The process ontology
+  covers how the system works: the data types, step kinds, tools, Workflows and controls. The
+  built-in Workflows, steps and tools are described in it, and the Thread's generated input fields
+  rest on it. That includes the parameters' labels, bounds, patterns and choice lists (`sh:in`), each
+  type alternative with its own multiplicity, and the start controls (automatic or on request; main
+  or input). One owner: the runtime declarations stay the source, and the graph is their complete,
+  lossless projection. Type resolution reads the ontology (AR-04). Interpretation, mine: Cookbook is
+  the designed but unbuilt skill bundle (`docs/components/skills.md` SK-2: a versioned list of skill
+  versions that a Workflow or Thread pins). Cookbook, usesCookbook and mentionsIri (the PS-4 check)
+  enter the ontology when they are built, so the ontology never describes something that doesn't
+  work.
+- **V23 (AR-07), labels: standard terms first, plain DMW words only where no standard exists.**
+  Decided, 28 Oct. Each term is aligned to the standard that covers it, and its label uses that
+  standard's own term where one exists. Only where none exists does it get a plain label naming what
+  it is in DMW. The definitions stay plain. Labels and definitions are served from the data model, not
+  from i18n copies. Research was taken into account
+  (`docs/research/literature/dmw-process-vocabulary-mapping-2026-10-27.md`, the expert review
+  VR-1 to VR-10). The builder produces a table of term, standard source (with link) and label, in en
+  and de, and a Sol lookup checks it. Against Astra's list, for example: ShapesGraph keeps "shapes
+  graph", which is SHACL's own term, instead of "validation rules". Binding becomes "input source",
+  after CWL's `source` on a step input.
+- **V17 decided: `reasonable` now, NRESE later, swappable.** 28 Oct. `reasonable` (OWL 2 RL, Rust)
+  stays DMW's reasoner. The backbone moves to NRESE (OWL-RS's Rust OWL 2 DL reasoner) when it is
+  ready. Konclude is not used. The reasoner sits behind one seam, so that a swap is configuration,
+  not a rewrite. The same goes for other modules where a standard or new tool may replace them.
+- **V14 decided: no release from the app for now.** 28 Oct. Only Johannes releases the process
+  ontology. A proper release path comes later; the orchestrator brings him recommendations.
+- **M-6 decided: ontology modules that change together live in one project.** 28 Oct. No separate
+  projects for FCO and RGO. A run often changes several modules at once, and splitting them across
+  projects would stop one change set from adjusting each at its own owner level. They stay separate
+  module files and namespaces (M-2) in one project, with each module's creator credited (Daniel for
+  FCO and RGO). Interpretation, mine: that project is the RG project. The DMW process ontology stays
+  in the DMW project (F73). The orchestrator proposes how inheritance and dependencies stay clear
+  inside DMW, with the industry practice for ontology families.
+- **V21 check (orchestrator, 28 Oct).** No v2 installation is in production. The only live v2
+  instance is the demo on this PC, rebuilt from the seeds. The archived snapshots hold old test
+  Threads, which F43 wanted gone. The v1 server and his `%APPDATA%\DMW` (connector settings only)
+  are not affected. So the answer is to reseed with 1.0.0. Asked him on 28 Oct whether to keep any
+  Threads from his review. The V14 and M-6 proposals are being drafted
+  (`.local/ux-review/ontology-release-and-families/proposal.md`).
+- **M-6 waits for Daniel (28 Oct).** He will ask Daniel about FCO and RGO on 29 Oct. Until then,
+  the one-project assumption (RG) stays provisional.
+- **Answers given to the orchestrator directly (28 Oct, night).** [His words](sources/johannes-intent-2026-10-26.md#data-model-page-term-names-r1-m6-4-f83-and-reasonable-28-oct-night)
+  - **V23, term-kind labels.**
+    - A label from a standard vocabulary uses the standard's label. DMW's own labels fit what people
+      expect; writing for historians doesn't mean they can't follow the basics.
+    - Hints are subtle, on hover or focus, and behave the same throughout the app: "IT could almost
+      follow its own datamodel".
+    - ui-shell's "Attributes" and "Individuals" go back to OWL's labels, with hover hints.
+  - **V14, R1 decided (b).** Later, a release Workflow in DMW. He alone releases the process ontology.
+    Project ontologies need an explicit release permission.
+  - **M-6, M6-4 decided (b).** A cycle or a version conflict found while reading ontologies is a bug,
+    raised the industry-standard way, as W3C advises. "Nearest pin wins" no longer decides for
+    ontologies; how the library looks up items is a separate question.
+  - **V17, the `reasonable` pull request: dropped.** `reasonable` is an intermediate OWL 2 RL
+    solution until NRESE takes over, with OWL 2 DL later.
+  - **Data model page (open, with the F84 pass).** He asked what a check is, whether Instances is the
+    ABox, and how this avoids overlapping with the regest viewer on Documents. The regest viewer is
+    "fully incorporated from Daniel, the newest version there", for annotations first and then for
+    fully ABoxed regests. The orchestrator proposes one ABox owner with two lenses.
+- **Overnight delegation (28 Oct, night).** He let the orchestrator take reversible decisions
+  overnight where her recommendation is clear: "take decisions where you think you got a good
+  recommendation overnight, if they can still be 'reversed'". The design pass's open questions,
+  the Data model page ones included, may be decided by her provisionally, and he reviews them in the
+  morning. Her record holds what she decided.
+  [His words](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)
 
