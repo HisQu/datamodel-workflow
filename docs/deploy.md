@@ -158,8 +158,20 @@ scp -r .local/dmw/connector-releases/* you@server:dmw/.local/deploy/connector-re
 ```
 
 No restart is needed. Windows warns once at install, because the installer is not code-signed
-yet (RE-4). macOS and Linux users install the connector with the command the Connectors page
-shows.
+yet (RE-4).
+
+**Only Windows (x64) has an installer today.** The Connectors page offers it to every browser;
+on a Mac or Linux PC it says there is no installer for that system.
+
+| System | Installer | How it is built |
+|---|---|---|
+| Windows x64 | yes, unsigned NSIS | `just connector-release-unsigned` on a Windows PC (Rust, Node); or the release job's Windows leg |
+| macOS Apple Silicon | not yet | only the `connector-release` job's macOS leg (GitHub, `macos-latest`), which needs the updater key (RE-1) and has never run; the connector's single executable is unverified on macOS |
+| macOS Intel | no | no target in the release job |
+| Linux x64 | no | `just package-connector` builds the executable on Linux, but no installer format exists and the release channel offers none |
+
+People on a Mac or Linux PC still use everything in the browser, and work in Threads that a
+Windows user's connector hosts: the agent runs on the host's PC for everyone in the Thread.
 
 ## D-9 · Backups, upgrades and rollback
 
@@ -200,8 +212,10 @@ own CA (`just deploy-configure localhost internal --https-port 18443 ...`).
 **1 · Your account.** Open the address you were given (`https://…`). Choose **Create
 account**, enter your name, email and a password. An administrator approves it; then sign in.
 
-**2 · Install the DMW Connector.** It runs the AI agents on your own PC, with your own logins;
-they never reach the server in readable form. In the app, open **Connectors** and choose
+**2 · Install the DMW Connector (Windows only for now).** It runs the AI agents on your own
+PC, with your own logins; they never reach the server in readable form. On a Mac or a Linux PC
+there is no connector yet: skip steps 2 to 4, and work in a Thread that a colleague with
+Windows hosts (step 5 works the same there). In the app, open **Connectors** and choose
 **Download DMW Connector … for Windows**. Windows says "Windows protected your PC": choose
 **More info**, then **Run anyway**. It installs for you alone, without administrator rights.
 
