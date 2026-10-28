@@ -307,6 +307,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
         starting.add_argument("name", help="the containers' and network's prefix: dmw-<task>")
         starting.add_argument("--owner", required=True, help="the dmw.owner label: your task")
         starting.add_argument(
+            "--label",
+            action="append",
+            default=[],
+            metavar="KEY=VALUE",
+            help="another label, such as a gate run's, so its cleanup finds the stack",
+        )
+        starting.add_argument(
             "--profile",
             choices=PROFILES,
             default="focused",
@@ -322,8 +329,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     kept = False
     code = 1
     try:
+        extra = dict(label.split("=", 1) for label in options.label)
         url = start_disposable(
-            "docker", stack, {"dmw.owner": options.owner}, PROFILES[options.profile]
+            "docker", stack, {**extra, "dmw.owner": options.owner}, PROFILES[options.profile]
         )
         if options.command == "up":
             sys.stdout.write(f"DMW_TEST_MONGO_URL={url}\n")
