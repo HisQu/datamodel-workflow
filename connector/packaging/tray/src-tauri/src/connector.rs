@@ -115,7 +115,7 @@ pub fn start(app: &AppHandle) {
             match event {
                 CommandEvent::Stdout(line) => match parse_line(&String::from_utf8_lossy(&line)) {
                     Some(ConnectorLine::Status { status }) => apply(&app, TrayEvent::Reported(status)),
-                    Some(ConnectorLine::Reply { request, outcome }) => on_reply(&app, &request, &outcome),
+                    Some(ConnectorLine::Reply { outcome, .. }) => on_reply(&app, &outcome),
                     None => {}
                 },
                 CommandEvent::Stderr(line) => {
@@ -203,15 +203,26 @@ pub fn open_page(app: &AppHandle, section: &str) {
     }
 }
 
-fn on_reply(app: &AppHandle, request: &str, outcome: &str) {
-    let message = match (request, outcome) {
-        (_, "opened" | "started" | "too_soon") => return,
-        (_, "browser_never") => "Your connector settings keep the browser closed (open_browser = \"never\").",
-        (_, "no_page") => "This PC's page is turned off in the connector's settings.",
-        (_, "not_running") => "The connector is still starting. Try again in a moment.",
-        _ => "The connector did not understand that request.",
-    };
-    crate::tray::notify(app, "DMW Connector", message);
+const NO_BROWSER: &str = "No browser could be opened on this PC. To sign in to its page, run `dmw-connector tools page` in a terminal and open the link it prints.";
+const UNKNOWN_REQUEST: &str = "The connector did not understand that request.";
+
+fn on_reply(app: &AppHandle, outcome: &str) {
+    if let Some(message) = reply_message(outcome) {
+        crate::tray::notify(app, "DMW Connector", message);
+    }
+}
+
+/// What the person is told about the connector's reply to a request; `None` when nothing went
+/// wrong. Page outcomes are the protocol's `PageOpening`, worded as the web app words them.
+fn reply_message(outcome: &str) -> Option<&'static str> {
+    match outcome {
+        "opened" | "started" | "too_soon" => None,
+        "browser_never" => Some("Your connector settings keep the browser closed (open_browser = \"never\")."),
+        "no_browser" => Some(NO_BROWSER),
+        "no_page" => Some("This PC's page is turned off in the connector's settings."),
+        "not_running" => Some("The connector is still starting. Try again in a moment."),
+        _ => Some(UNKNOWN_REQUEST),
+    }
 }
 
 /// After the person confirmed: asks about each bundled agent program the connector offers to
@@ -308,6 +319,25 @@ fn pair_with(app: &AppHandle, server_origin: String, programs: Vec<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The connector protocol, which declares the page outcomes (`PageOpening`).
+    const PROTOCOL: &str = include_str!("../../../../../schema/connector-protocol/connector-to-server.schema.json");
+
+    #[test]
+    fn every_page_outcome_the_protocol_declares_has_its_own_answer() {
+        let protocol: serde_json::Value = serde_json::from_str(PROTOCOL).unwrap();
+        let outcomes = protocol["$defs"]["PageOpening"]["enum"].as_array().unwrap();
+        assert!(outcomes.iter().any(|outcome| outcome == "no_browser"));
+        for outcome in outcomes {
+            assert_ne!(reply_message(outcome.as_str().unwrap()), Some(UNKNOWN_REQUEST), "{outcome}");
+        }
+    }
+
+    #[test]
+    fn a_browser_that_cannot_start_names_the_way_to_the_sign_in_link() {
+        let message = reply_message("no_browser").unwrap();
+        assert!(message.contains("dmw-connector tools page"));
+    }
 
     #[test]
     fn a_test_build_never_runs_with_the_persons_own_configuration() {
