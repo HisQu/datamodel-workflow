@@ -32,6 +32,7 @@ from dmw.content.public.process import (
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey
 from dmw.kernel.refs import SegmentRef, VersionRef
+from dmw.threads.domain.quote_occurrences import occurrence_at
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     StepOutputPayload,
@@ -50,7 +51,6 @@ from dmw.threads.protocol.turns import (
     InputBlock,
     InputPurpose,
 )
-from dmw.threads.services.output_checks.span_anchoring import occurrence_at
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
