@@ -81,7 +81,7 @@ from dmw.threads.domain.placements import (
     ThreadPlacement,
 )
 from dmw.threads.domain.recordings import ImportedExample, RecordedThread
-from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
+from dmw.threads.domain.settings import StartRoutes, ThreadBindings, ThreadSettings
 from dmw.threads.domain.turn_entries import (
     AnnotationSet,
     ChangeSetResult,
@@ -344,6 +344,7 @@ __all__ = [
     "SourceDraft",
     "SourceTreePage",
     "SpendProvider",
+    "StartRoutes",
     "StatementDraft",
     "StepProgressState",
     "StoredHostOffer",

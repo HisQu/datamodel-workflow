@@ -107,7 +107,10 @@ class WorkflowListingEntryBody(Body):
     reference: str
     name: str
     description: str
-    step_count: int
+    step_count: int = Field(
+        description="The steps a run takes, those of its sub-workflows included, as a start's "
+        "plan lists them."
+    )
     library: str | None = Field(
         default=None,
         description="The library project the Workflow comes from; `null` for the project's own.",

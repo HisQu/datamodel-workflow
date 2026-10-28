@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { ThreadSummary } from "../../../api/threads/threadDecoders";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { useProjects } from "../../../projects/projectContext";
+import ProjectNeeded from "../../../projects/ProjectNeeded";
 import ProjectBatches from "../../batches/ProjectBatches";
 import { useMemberNames } from "../data/useMemberNames";
 import { useProjectThreads } from "../data/useProjectThreads";
@@ -31,7 +32,7 @@ export default function ThreadsIndexPage() {
     <div className="mx-auto max-w-5xl space-y-4 py-4">
       <h2 className="app-title text-xl font-bold">{t("sections.threads")}</h2>
       {projectId === null ? (
-        <Link to={appPaths.projects()} className="app-link text-sm underline">{t("threads.list.chooseProject")}</Link>
+        <ProjectNeeded />
       ) : (
         <>
           <ProjectInbox projectId={projectId} />

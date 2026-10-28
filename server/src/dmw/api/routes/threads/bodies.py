@@ -28,6 +28,7 @@ from dmw.threads import (
     ReleaseAnswer,
     ReviewAnswer,
     SearchHit,
+    StartRoutes,
     StepProgressState,
     StoredHostOffer,
     StructuredOutput,
@@ -69,6 +70,11 @@ class StartThreadBody(_Body):
     bindings: ThreadBindings
     settings: ThreadSettings | None
     """None takes the defaults: the host picks a route before the agent can run."""
+    routes: StartRoutes | None = Field(
+        default=None,
+        description="The LLM routes the start chose, the Thread's default and agent steps' own, "
+        "over `settings` or the defaults: the first agent step runs on them (F106).",
+    )
     client_request_id: ClientKey
     input_values: dict[str, JsonValue] = Field(
         default_factory=dict,
@@ -131,6 +137,26 @@ class ThreadStepPlanBody(StepPlanBody):
             if runs_on is None
             else StepRouteBody(route=runs_on.route, own=runs_on.own),
         )
+
+
+class StartQuestionBody(_Body):
+    """A start not made yet (F106, TR-A2-04): the Workflow and the content version it would bind."""
+
+    workflow: VersionRefText
+    content_version: reference_texts.CollectionVersionRefText
+
+
+class StartRouteOptionsBody(StartQuestionBody):
+    """The route options of a start not made yet, and the LLM routes chosen so far."""
+
+    connector_id: str
+    step_key: str | None = Field(
+        default=None, description="An agent step's own route, matched with its requirements alone."
+    )
+    routes: StartRoutes | None = Field(
+        default=None,
+        description="The routes chosen so far: steps with their own route leave the default's fit.",
+    )
 
 
 class PostMessageBody(_Body):

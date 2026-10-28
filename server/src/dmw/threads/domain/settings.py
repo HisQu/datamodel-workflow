@@ -137,6 +137,17 @@ class StepRoute:
     """The step's own choice (`step_routes`), not the Thread's default."""
 
 
+class StartRoutes(ThreadsModel):
+    """The LLM routes a start chooses (F106, TR-A2-04): the Thread's default and any agent
+    step's own, set before the first agent step can run. The start's other settings are
+    `ThreadStarts.default_settings()`."""
+
+    route: TurnRoute
+    step_routes: dict[StepKey, TurnRoute] = Field(
+        default_factory=dict, max_length=MAXIMUM_STEP_ROUTES
+    )
+
+
 class ThreadSettings(ThreadsModel):
     """The host's settings of one Thread."""
 

@@ -5,6 +5,8 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { searchCorpora } from "../../../../api/content/searchApi";
 import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
+import { listConnectors } from "../../../../api/connectorsApi";
+import { readStartAutomaticHost } from "../../../../api/threads/threadHostingApi";
 import { prepareStart, startThread } from "../../../../api/threads/threadsApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
 import RunPreparation from "./RunPreparation";
@@ -45,6 +47,10 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
   prepareStart: vi.fn(),
 }));
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
+vi.mock("../../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
+/** Whether the annotation Workflow's agent step runs with an LLM (F106), as the server plans an agent step. */
+const agentStep = vi.hoisted(() => ({ runsWith: false }));
 const starred = vi.hoisted(() => new Set<string>());
 const stars = vi.hoisted(() => ({ status: "loaded", saving: false }));
 vi.mock("../../../profile/preferences/userPreferences", async () => {
@@ -60,7 +66,10 @@ function annotation(subject: string | null): PreparedWorkflow {
     ready: subject !== null,
     reasons: subject === null ? [{ code: "missing_context", input: "subject", accepts: SUBJECT_INPUT.accepts }] : [],
     inputs: [{ ...SUBJECT_INPUT, source: subject === null ? "missing" : "context", binding: "subject" }],
-    steps: [{ stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, runsWith: null }],
+    steps: [
+      { stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, runsWith: null },
+      { stepKey: "annotate", name: "Fictional annotating", stepKind: "agent", ready: false, waitsFor: ["expand"], reasons: [], inputs: [], asked: [], prompt: "Annotate the fictional entry with {guideline}.", runsWith: agentStep.runsWith ? { routeType: "https://w3id.org/hisqu/dmw/process#LlmRoute", requirements: [] } : null },
+    ],
     asked: [],
   };
 }
@@ -80,6 +89,7 @@ beforeEach(async () => {
   starred.add("guideline");
   stars.status = "loaded";
   stars.saving = false;
+  agentStep.runsWith = false;
   vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
   vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [HIT] });
   container = document.createElement("div");
@@ -124,6 +134,12 @@ it("closes the list on a choice, focuses the entry it reads, and holds Start unt
   expect(document.activeElement).toBe(search);
   // F101: the entry is asked where it is given, and Start says what it needs.
   expect(container.textContent).toContain("threads.prepare.run.chooseEntry");
+  // TR-A2-05: the steps fold into one line; no prompt or wiring on the start form.
+  const plan = [...container.querySelectorAll("details")].find((details) => details.querySelector("summary")?.textContent === "threads.plan.stepCount");
+  expect(plan?.open).toBe(false);
+  expect(plan?.querySelectorAll("li")).toHaveLength(2);
+  expect(container.textContent).not.toContain("Annotate the fictional entry");
+  expect(container.textContent).not.toContain("threads.plan.waitsFor");
   expect(container.textContent).toContain("threads.prepare.run.missing");
   expect(startButton().disabled).toBe(true);
 });
@@ -144,11 +160,42 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
   });
   expect(container.textContent).not.toContain("threads.prepare.run.chooseEntry");
   expect(startButton().disabled).toBe(false);
+  // TR-A2-07: the results close; the chosen entry keeps the passage it was found by.
+  expect(container.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe("");
+  expect([...container.querySelectorAll("li button")].some((row) => row.textContent.includes("Charter 7"))).toBe(false);
+  const chosen = container.querySelector('ul[aria-label="threads.prepare.documents.chosen"]');
+  expect(chosen?.textContent).toContain("Charter 7");
+  expect(chosen?.querySelector("mark")?.textContent).toBe("harbour");
   await act(async () => { startButton().click(); await settle(0); });
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     workflow: "annotate@1",
     bindings: expect.objectContaining({ subject: `charter-7@${"b".repeat(40)}`, corpus_version: `charters@${COMMIT}` }) as unknown,
   }));
+});
+
+// Spec: F106 with TR-A2-04 (Sol S1): a Workflow with an agent step starts only once its LLMs are read, so its first agent step never runs on one nobody saw.
+it("holds Start until the start's PCs are read when a step runs with an LLM", async () => {
+  agentStep.runsWith = true;
+  // Automatic hosting's choice for this start, the first LLM the form shows (Sol round 3 R1).
+  let answer: (host: null) => void = () => undefined;
+  vi.mocked(readStartAutomaticHost).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  // The server finds the start ready: only the LLM choice can hold it.
+  vi.mocked(prepareStart).mockResolvedValue(annotation("charter-7"));
+  await choose("Fictional annotation");
+
+  expect(startButton().disabled).toBe(true);
+  await act(async () => { answer(null); await settle(); });
+  expect(startButton().disabled).toBe(false);
+});
+
+// Spec: the orchestrator's finding on start-route-choice: tool and person steps run without an LLM, so their start asks for none.
+it("asks for no LLM and sends no routes where no step runs with one", async () => {
+  await choose("Fictional guideline");
+  await act(async () => { startButton().click(); await settle(0); });
+
+  expect(listConnectors).not.toHaveBeenCalled();
+  expect(readStartAutomaticHost).not.toHaveBeenCalled();
+  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "guideline@1", routes: null }));
 });
 
 it("asks for no documents where the Workflow reads none", async () => {

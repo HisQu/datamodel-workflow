@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
-import { appPaths } from "../../shared/routing/appPaths";
 import { chosenProjectPermits, useProjects } from "../../projects/projectContext";
+import ProjectNeeded from "../../projects/ProjectNeeded";
 import { usePaneSidebar } from "../../shell/workspace";
 import StatusMessage from "../../ui/feedback/StatusMessage";
 import { useCorpusSelection } from "./corpus/corpusSelectionContext";
@@ -36,11 +35,7 @@ export default function SourcesIndexPage({ importing = false }: { importing?: bo
 
   let nextStep;
   if (projects.selectedProjectId === null) {
-    nextStep = (
-      <StatusMessage tone="info" title={t("sources.index.noProjectTitle")}>
-        <Link to={appPaths.projects()} className="app-link underline">{t("sources.index.noProjectAction")}</Link>
-      </StatusMessage>
-    );
+    nextStep = <ProjectNeeded />;
   } else if (corpora?.status === "loaded" && selectedCorpus === null) {
     nextStep = (
       <StatusMessage tone="info" title={t("sources.index.noCorpusTitle")}>

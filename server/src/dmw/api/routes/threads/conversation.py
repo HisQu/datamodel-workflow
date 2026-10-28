@@ -66,6 +66,7 @@ async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -
         actor=caller.principal.user_id,
         client_key=body.client_request_id,
         input_values=body.input_values,
+        routes=body.routes,
     )
     return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
 

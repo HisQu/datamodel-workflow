@@ -36,9 +36,9 @@ export default function ThreadPreparationPage() {
     );
   }
   const { intent, requestKey } = address;
-  const opened = (threadId: string) => {
+  const opened = (threadId: string, connectorId?: string) => {
     // Not awaited: a Thread that can't run without your choice stays saved, and its hosting line asks.
-    runOnOwnConnector(threadId).catch(() => undefined);
+    runOnOwnConnector(threadId, connectorId).catch(() => undefined);
     workspace.open(appPaths.thread(threadId));
   };
   const close = () => {
@@ -67,7 +67,7 @@ export default function ThreadPreparationPage() {
   );
 }
 
-function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent; requestKey: string; onStarted: (threadId: string) => void }) {
+function PreparationOf({ intent, requestKey, onStarted }: { intent: ThreadIntent; requestKey: string; onStarted: (threadId: string, connectorId?: string) => void }) {
   const { t } = useTranslation();
   switch (intent.kind) {
     case "run":

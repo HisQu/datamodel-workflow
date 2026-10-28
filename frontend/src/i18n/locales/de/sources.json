@@ -191,8 +191,6 @@
     "noCorpusAction": "Dokumente importieren",
     "noCorpusAskSomeone": "Bitten Sie jemanden, der in diesem Projekt mitarbeitet, Dokumente zu importieren.",
     "noCorpusTitle": "Dieses Projekt hat noch kein Korpus",
-    "noProjectAction": "Zu den Projekten",
-    "noProjectTitle": "Wählen Sie zuerst ein Projekt",
     "openList": "Dokumentliste öffnen"
   },
   "list": {
@@ -214,7 +212,7 @@
   "open": {
     "invalid": "Geben Sie eine Dokument-ID ein, optional gefolgt von @ und einer Version sowie # und einem Segment.",
     "label": "Ein Dokument oder Segment über seine Referenz öffnen",
-    "placeholder": "ID, ID@Version oder ID@Version#Segment",
+    "placeholder": "Dokumentverweis einfügen",
     "syntax": "ID, ID@Version oder ID@Version#Segment"
   },
   "pages": {
@@ -224,8 +222,5 @@
     "range": "{{first}} bis {{last}}"
   },
   "segment": {"title": "Segment {{segmentPath}}", "wholeDocument": "Ganzes Dokument"},
-  "sidebar": {
-    "chooseProject": "Wählen Sie ein Projekt, um seine Dokumente zu sehen.",
-    "noCorpus": "Dieses Projekt hat noch kein Korpus."
-  }
+  "sidebar": {"noCorpus": "Dieses Projekt hat noch kein Korpus."}
 }

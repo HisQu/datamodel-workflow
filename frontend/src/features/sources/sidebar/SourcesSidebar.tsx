@@ -1,7 +1,7 @@
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useMatch, useNavigate } from "react-router";
+import { useMatch, useNavigate } from "react-router";
 import type { CorpusSummary } from "../../../api/content/corporaApi";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -64,12 +64,8 @@ export default function SourcesSidebar() {
   return (
     <div className="space-y-4 px-3 py-4">
       <div ref={setNavigationSlot} className="space-y-2 empty:hidden" />
-      <OpenDocumentForm />
-      {projects.selectedProjectId === null ? (
-        <p className="app-text-muted px-1 text-xs">
-          <Link to={appPaths.projects()} className="app-link underline">{t("sources.sidebar.chooseProject")}</Link>
-        </p>
-      ) : null}
+      {/* Without a project the page itself says what to do; nothing to open or search yet (TR-A2-03). */}
+      {projects.selectedProjectId === null ? null : <OpenDocumentForm />}
       {projects.selectedProjectId === null ? null : (
         <CorpusSearch
           projectId={projects.selectedProjectId}

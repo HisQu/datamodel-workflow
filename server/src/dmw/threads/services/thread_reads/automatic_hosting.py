@@ -1,7 +1,9 @@
 """Where a Thread runs without asking (F55, decided 27 Oct after lunch), decided here alone
 (BA12-02, H-03): on the connector and route the person last ran a Thread on, or else on the
 only ready one; with several and none used before, or a route that lacks what the Thread's
-turns need, the person chooses.
+turns need, the person chooses. A route the Thread already has, such as one its start chose
+(F106), is kept: only a connector that offers it is taken, the one the person named, else the
+remembered one, else the only one.
 
 The whole choice is made here: the route, which must run every turn the Thread asks for
 (`RouteOptions`, the same check as preparing a turn); the permission profile the connector
@@ -18,12 +20,14 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, final
 
+from dmw.threads.protocol.turns import AgentRoute
 from dmw.threads.services.thread_reads.route_options import suggested_profile
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
+    from dmw.kernel.refs import VersionRef
     from dmw.threads.capabilities.matching import RequirementEvaluation
     from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.protocol.turns import TurnRoute
@@ -60,34 +64,81 @@ class AutomaticHosting:
         self._context = context
         self._route_options = route_options
 
-    async def for_actor(self, thread_id: ThreadId, actor: UserId) -> AutomaticHost | None:
+    async def for_actor(
+        self, thread_id: ThreadId, actor: UserId, connector_id: ConnectorId | None = None
+    ) -> AutomaticHost | None:
         """Where `actor` would run the Thread without asking, on one of their online
-        connectors; `None` when they choose."""
-        online = sorted(
-            (connector.connector_id for connector in self._context.presence.online_of(actor)),
+        connectors, or on `connector_id` alone when they named one; `None` when they choose."""
+        settings = (await self._context.runner.load(thread_id)).view.settings
+
+        async def listing(connector: ConnectorId) -> RouteOptionListing:
+            return await self._route_options.for_thread(thread_id, connector, actor)
+
+        return await self._chosen(settings, listing, actor, self._online(actor, connector_id))
+
+    async def for_start(
+        self, *, workflow: VersionRef, content_version: str, settings: ThreadSettings, actor: UserId
+    ) -> AutomaticHost | None:
+        """The same choice before a Thread exists (F106, TR-A2-04): where a start of
+        `workflow` at `content_version` with `settings` would run without asking, so the
+        start form begins from the choice hosting would make."""
+
+        async def listing(connector: ConnectorId) -> RouteOptionListing:
+            return await self._route_options.for_start(
+                workflow=workflow,
+                content_version=content_version,
+                settings=settings,
+                connector_id=connector,
+                actor=actor,
+            )
+
+        return await self._chosen(settings, listing, actor, self._online(actor, None))
+
+    def _online(self, actor: UserId, connector_id: ConnectorId | None) -> list[ConnectorId]:
+        return sorted(
+            (
+                connector.connector_id
+                for connector in self._context.presence.online_of(actor)
+                if connector_id is None or connector.connector_id == connector_id
+            ),
             key=str,
         )
-        return await self._chosen(thread_id, actor, online)
 
     async def settings_on(
         self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
     ) -> ThreadSettings | None:
         """The Thread's settings for going live on `connector_id` with no route chosen: the
         automatic choice there; `None` when the host chooses or nothing changes."""
-        host = await self._chosen(thread_id, actor, (connector_id,))
+        settings = (await self._context.runner.load(thread_id)).view.settings
+
+        async def listing(connector: ConnectorId) -> RouteOptionListing:
+            return await self._route_options.for_thread(thread_id, connector, actor)
+
+        host = await self._chosen(settings, listing, actor, (connector_id,))
         return host.settings if host is not None and host.changes_settings else None
 
     async def _chosen(
-        self, thread_id: ThreadId, actor: UserId, connectors: Sequence[ConnectorId]
+        self,
+        settings: ThreadSettings,
+        listing_of: Callable[[ConnectorId], Awaitable[RouteOptionListing]],
+        actor: UserId,
+        connectors: Sequence[ConnectorId],
     ) -> AutomaticHost | None:
-        settings = (await self._context.runner.load(thread_id)).view.settings
         tools = settings.reply_tools.dmw
         only_defaults = bool(tools) and set(tools) <= set(self._context.policy.default_reply_tools)
         last = await self._context.storage.last_hosts.find(actor)
+        # The route options name routes without a reasoning effort.
+        kept = (
+            None
+            if settings.route is None
+            else settings.route.model_copy(update={"reasoning_effort": None})
+            if isinstance(settings.route, AgentRoute)
+            else settings.route
+        )
         remembered: _Candidate | None = None
         ready: list[_Candidate] = []
         for connector_id in connectors:
-            listing = await self._route_options.for_thread(thread_id, connector_id, actor)
+            listing = await listing_of(connector_id)
             models_per_api_route = Counter(
                 option.route.route_id
                 for option in listing.options
@@ -97,6 +148,12 @@ class AutomaticHosting:
                 if not _runs_every_turn(option, only_default_reply_tools=only_defaults):
                     continue
                 candidate = _Candidate(connector_id, option, listing)
+                if kept is not None:
+                    if option.route == kept:
+                        ready.append(candidate)
+                        if last is not None and last.connector_id == connector_id:
+                            remembered = candidate
+                    continue
                 if last is not None and (last.connector_id, last.route) == (
                     connector_id,
                     option.route,
@@ -112,7 +169,7 @@ class AutomaticHosting:
         if remembered is None and len(ready) != 1:
             return None
         chosen = remembered if remembered is not None else ready[0]
-        route = chosen.option.route
+        route = settings.route if settings.route is not None else chosen.option.route
         profile = (
             last.permission_profile
             if remembered is not None and last is not None

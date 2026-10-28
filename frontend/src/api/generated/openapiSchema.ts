@@ -2349,6 +2349,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/automatic-host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Where a start of a Workflow would run for you without asking, or null when you choose
+         * @description F106, TR-A2-04: the choice automatic hosting would make for the Thread, made before it
+         *     exists, so the start form begins from it instead of a choice of its own. Writes nothing.
+         */
+        post: operations["read_start_automatic_host_api_projects__project_id__automatic_host_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/batches": {
         parameters: {
             query?: never;
@@ -3366,6 +3387,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/route-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The routes your connector offers for a start of a Workflow, before the Thread exists
+         * @description F106, TR-A2-04: the same check as a Thread's route options, for the Workflow a start
+         *     would follow at the content version it would bind, so the LLMs are chosen before the
+         *     first agent step can run. Writes nothing.
+         */
+        post: operations["list_start_route_options_api_projects__project_id__route_options_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/search": {
         parameters: {
             query?: never;
@@ -3869,7 +3912,9 @@ export interface paths {
         /**
          * Where this Thread would run for you without asking, or null when you choose
          * @description F55, decided by the server alone (BA12-02): on the connector and route you last ran a
-         *     Thread on, else on your only ready one, when it runs every turn the Thread asks for.
+         *     Thread on, else on your only ready one, when it runs every turn the Thread asks for. A
+         *     route the Thread already has, such as its start's (F106), is kept; `connector_id`: run on
+         *     that connector of yours, the one its start chose.
          */
         get: operations["read_automatic_host_api_threads__thread_id__automatic_host_get"];
         put?: never;
@@ -14095,6 +14140,49 @@ export interface components {
             /** Subject */
             subject: string;
         };
+        /**
+         * StartQuestionBody
+         * @description A start not made yet (F106, TR-A2-04): the Workflow and the content version it would bind.
+         */
+        StartQuestionBody: {
+            /** Content Version */
+            content_version: string;
+            /** Workflow */
+            workflow: string;
+        };
+        /**
+         * StartRouteOptionsBody
+         * @description The route options of a start not made yet, and the LLM routes chosen so far.
+         */
+        StartRouteOptionsBody: {
+            /** Connector Id */
+            connector_id: string;
+            /** Content Version */
+            content_version: string;
+            /** @description The routes chosen so far: steps with their own route leave the default's fit. */
+            routes?: components["schemas"]["StartRoutes"] | null;
+            /**
+             * Step Key
+             * @description An agent step's own route, matched with its requirements alone.
+             */
+            step_key?: string | null;
+            /** Workflow */
+            workflow: string;
+        };
+        /**
+         * StartRoutes
+         * @description The LLM routes a start chooses (F106, TR-A2-04): the Thread's default and any agent
+         *     step's own, set before the first agent step can run. The start's other settings are
+         *     `ThreadStarts.default_settings()`.
+         */
+        StartRoutes: {
+            /** Route */
+            route: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
+            /** Step Routes */
+            step_routes?: {
+                [key: string]: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
+            };
+        };
         /** StartThreadBody */
         StartThreadBody: {
             bindings: components["schemas"]["ThreadBindings"];
@@ -14107,6 +14195,8 @@ export interface components {
             input_values?: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
+            /** @description The LLM routes the start chose, the Thread's default and agent steps' own, over `settings` or the defaults: the first agent step runs on them (F106). */
+            routes?: components["schemas"]["StartRoutes"] | null;
             settings: components["schemas"]["ThreadSettings"] | null;
             /** Title */
             title: string;
@@ -16700,7 +16790,10 @@ export interface components {
              * @description The project runs it: one of its own, or a library Workflow its bindings name. Pickers offer these first.
              */
             runs_in_project: boolean;
-            /** Step Count */
+            /**
+             * Step Count
+             * @description The steps a run takes, those of its sub-workflows included, as a start's plan lists them.
+             */
             step_count: number;
         };
         /** WorkflowPickBody */
@@ -28335,6 +28428,81 @@ export interface operations {
             };
         };
     };
+    read_start_automatic_host_api_projects__project_id__automatic_host_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartQuestionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomaticHostBody"] | null;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_batches_api_projects__project_id__batches_get: {
         parameters: {
             query?: {
@@ -34638,6 +34806,81 @@ export interface operations {
             };
         };
     };
+    list_start_route_options_api_projects__project_id__route_options_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartRouteOptionsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteOptionsBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     search_corpora_api_projects__project_id__search_get: {
         parameters: {
             query: {
@@ -37527,7 +37770,9 @@ export interface operations {
     };
     read_automatic_host_api_threads__thread_id__automatic_host_get: {
         parameters: {
-            query?: never;
+            query?: {
+                connector_id?: string | null;
+            };
             header?: never;
             path: {
                 thread_id: string;

@@ -6,6 +6,8 @@ resolved from its facts and the overrides of the Thread's bound content, then ma
 what each turn the Thread's default route would run requires: `reply` turns, and every
 agent step of its Workflow without a route of its own. Asked for one agent step, the
 options are matched with that step's requirements alone: its own route's choices (F106).
+Before a Thread exists, a start asks the same of the Workflow it would start (`for_start`), so
+its LLMs are chosen before the first agent step can run (TR-A2-04).
 Every capability keeps its source, so the web app can show where each fact came from. A
 gap is a requirement not met: one known to fall short blocks the route, an unknown one is
 shown as a warning (D17).
@@ -28,13 +30,15 @@ if TYPE_CHECKING:
     from dmw.content.public.process import CapabilityRequirement
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
+    from dmw.kernel.refs import VersionRef
     from dmw.threads.capabilities.matching import RequirementEvaluation
     from dmw.threads.capabilities.resolution import RouteCapabilities
     from dmw.threads.capabilities.route_check import CapabilityChecker
+    from dmw.threads.domain.path_types import WorkflowOutline
+    from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.protocol.capabilities import ProfileReport
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.dependencies import ServiceContext
-    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +106,49 @@ class RouteOptions:
     ) -> RouteOptionListing:
         """The routes `actor`'s connector offers, as the Thread's default route, or as
         `step_key`'s own route when given. Empty before the connector's first report."""
+        loaded = await self._context.runner.load(thread_id)
+        return await self._listing(
+            connector_id,
+            actor,
+            outline=loaded.outline,
+            content_version=loaded.view.bindings.content_version,
+            settings=loaded.view.settings,
+            step_key=step_key,
+        )
+
+    async def for_start(  # noqa: PLR0913 - one start's facts, by keyword
+        self,
+        *,
+        workflow: VersionRef,
+        content_version: str,
+        settings: ThreadSettings,
+        connector_id: ConnectorId,
+        actor: UserId,
+        step_key: str | None = None,
+    ) -> RouteOptionListing:
+        """The same before a Thread exists: the routes of `actor`'s connector for a start of
+        `workflow` at `content_version` with `settings`, whose `step_routes` say which steps
+        have a route of their own."""
+        outline = await self._context.outlines.outline(str(workflow), content_version)
+        return await self._listing(
+            connector_id,
+            actor,
+            outline=outline,
+            content_version=content_version,
+            settings=settings,
+            step_key=step_key,
+        )
+
+    async def _listing(  # noqa: PLR0913 - what a listing is matched with, by keyword
+        self,
+        connector_id: ConnectorId,
+        actor: UserId,
+        *,
+        outline: WorkflowOutline | None,
+        content_version: str,
+        settings: ThreadSettings,
+        step_key: str | None,
+    ) -> RouteOptionListing:
         stored = await self._context.storage.reports.find(connector_id)
         if stored is not None and stored.user_id != actor.value:
             raise DmwError(
@@ -109,14 +156,13 @@ class RouteOptions:
                 "No connector of yours has this ID.",
                 details={"resource_kind": "connector", "connector_id": str(connector_id)},
             )
-        loaded = await self._context.runner.load(thread_id)
-        overrides = await self._checker.overrides_for(loaded.view.bindings.content_version)
+        overrides = await self._checker.overrides_for(content_version)
         workspace_file_steps = tuple(
             step.key
-            for step in (loaded.outline.steps if loaded.outline is not None else ())
+            for step in (outline.steps if outline is not None else ())
             if step.asks_for_workspace_file
         )
-        current_profile = loaded.view.settings.permission_profile
+        current_profile = settings.permission_profile
         if stored is None:
             return RouteOptionListing(
                 options=(),
@@ -128,9 +174,9 @@ class RouteOptions:
         report = stored.capability_report()
         profiles = tuple(report.permission_profiles)
         requirements = (
-            _default_route_requirements(loaded)
+            _default_route_requirements(outline, settings)
             if step_key is None
-            else _step_route_requirements(loaded, step_key)
+            else _step_route_requirements(outline, step_key)
         )
         options: list[RouteOption] = []
         for route in offered_routes(report):
@@ -181,12 +227,12 @@ def _opens_workspace_to_tools(profile: ProfileReport | None) -> bool:
 
 
 def _step_route_requirements(
-    loaded: LoadedThread, step_key: str
+    outline: WorkflowOutline | None, step_key: str
 ) -> list[tuple[str | None, tuple[CapabilityRequirement, ...]]]:
     step = next(
         (
             found
-            for found in (loaded.outline.steps if loaded.outline is not None else ())
+            for found in (outline.steps if outline is not None else ())
             if found.key == step_key and found.requirements is not None
         ),
         None,
@@ -194,23 +240,22 @@ def _step_route_requirements(
     if step is None or step.requirements is None:
         raise DmwError(
             ErrorCode.RESOURCE_NOT_FOUND,
-            "The Thread's Workflow has no agent step with this key.",
+            "The Workflow has no agent step with this key.",
             details={"resource_kind": "step", "step_key": step_key},
         )
     return [(step.key, step.requirements)]
 
 
 def _default_route_requirements(
-    loaded: LoadedThread,
+    outline: WorkflowOutline | None, settings: ThreadSettings
 ) -> list[tuple[str | None, tuple[CapabilityRequirement, ...]]]:
-    settings = loaded.view.settings
     requirements: list[tuple[str | None, tuple[CapabilityRequirement, ...]]] = [
         (None, reply_requirements(settings.reply_tools))
     ]
-    if loaded.outline is not None:
+    if outline is not None:
         requirements.extend(
             (step.key, step.requirements)
-            for step in loaded.outline.steps
+            for step in outline.steps
             if step.requirements is not None and step.key not in settings.step_routes
         )
     return requirements

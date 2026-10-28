@@ -48,6 +48,7 @@
     "settingsOf": "Settings of {{project}}",
     "switch": "Switch to"
   },
+  "needed": {"action": "Go to projects", "title": "Choose a project first"},
   "picker": {"choose": "Choose a project…", "label": "Project"},
   "settings": {
     "allProjects": "← All projects",

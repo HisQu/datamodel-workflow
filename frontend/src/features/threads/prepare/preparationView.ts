@@ -6,5 +6,6 @@ export interface PreparationViewProps<Intent extends ThreadIntent> {
   /** The idempotency key of this preparation's Start (`intentAddress.ts`). */
   readonly requestKey: string;
   /** Start made this Thread: the page opens it in place of the preparation. */
-  readonly onStarted: (threadId: string) => void;
+  /** `connectorId`: the PC the start chose to run on (F106), where the Thread goes live. */
+  readonly onStarted: (threadId: string, connectorId?: string) => void;
 }

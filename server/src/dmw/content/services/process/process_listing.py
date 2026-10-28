@@ -85,6 +85,8 @@ class WorkflowListingEntry:
     name: str
     description: str
     step_count: int
+    """The steps a run takes, those of its sub-workflows included, as its plan lists them
+    (TR-A2-09); its own steps when its pins don't resolve."""
     declarations: WorkflowDeclarations
     """Its exposed inputs and its exports (ADR-0032 D3)."""
     step_declarations: Mapping[str, StepDeclarations]
@@ -233,7 +235,7 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         reference=reference,
         name=workflow.name,
         description=workflow.description,
-        step_count=len(workflow.steps),
+        step_count=len(workflow.steps) if plan is None else len(plan.steps),
         declarations=workflow_declarations(workflow, plan, steps, read),
         step_declarations=MappingProxyType(steps),
         flat=plan,
