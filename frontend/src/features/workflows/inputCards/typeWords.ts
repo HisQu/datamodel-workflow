@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import { itemKindClass, stepKindClass, termLabel } from "../../../api/content/processTermWords";
+import { itemKindClass, stepKindClass, termDefinition, termLabel } from "../../../api/content/processTermWords";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
 import { iriLocalName } from "../../../shared/references/shortReferences";
 import type { SourceItemKind } from "../model/graphSources";
@@ -29,6 +29,16 @@ export function typesText(types: readonly DataTypeRef[], t: TFunction): string {
     }),
     t,
   );
+}
+
+/**
+ * Data types' hint (V23): each type's definition in the process ontology, such as "A whole
+ * number." for `xsd:integer`, shown on hover and focus beside the standard's name; `null`
+ * where the ontology defines none of them.
+ */
+export function typesHint(types: readonly DataTypeRef[], t: TFunction): string | null {
+  const definitions = [...new Set(types.flatMap((reference) => termDefinition(reference.type, t) ?? []))];
+  return definitions.length === 0 ? null : definitions.join(" ");
 }
 
 function unionText(words: readonly string[], t: TFunction): string {

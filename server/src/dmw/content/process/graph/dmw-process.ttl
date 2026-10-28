@@ -151,11 +151,21 @@ schema:position a owl:DatatypeProperty ; rdfs:label "position (schema.org)"@en ;
 sh:datatype a owl:AnnotationProperty ; rdfs:label "datatype (SHACL)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/shacl#> .
 sh:in a owl:AnnotationProperty ; rdfs:label "in (SHACL)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/shacl#> .
 # The literal types (dmwp:literalType) carry XML Schema's own names, in English and German,
-# because the web app shows them as the types of plain values (V23).
-xsd:string a rdfs:Datatype ; rdfs:label "string"@en , "Zeichenkette"@de ; rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
-xsd:decimal a rdfs:Datatype ; rdfs:label "decimal"@en , "Dezimalzahl"@de ; rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
-xsd:integer a rdfs:Datatype ; rdfs:label "integer"@en , "ganze Zahl"@de ; rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
-xsd:boolean a rdfs:Datatype ; rdfs:label "boolean"@en , "Wahrheitswert"@de ; rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
+# because the web app shows them as the types of plain values (V23). Each definition says the
+# type in plain words; the web app shows it as the type's hint.
+xsd:string a rdfs:Datatype ; rdfs:label "string"@en , "Zeichenkette"@de ;
+    obo:IAO_0000115 "Any text."@en , "Ein beliebiger Text."@de ;
+    rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
+xsd:decimal a rdfs:Datatype ; rdfs:label "decimal"@en , "Dezimalzahl"@de ;
+    obo:IAO_0000115 "A number, which may have a fractional part."@en ,
+        "Eine Zahl, auch mit Nachkommastellen."@de ;
+    rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
+xsd:integer a rdfs:Datatype ; rdfs:label "integer"@en , "ganze Zahl"@de ;
+    obo:IAO_0000115 "A whole number."@en , "Eine ganze Zahl."@de ;
+    rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
+xsd:boolean a rdfs:Datatype ; rdfs:label "boolean"@en , "Wahrheitswert"@de ;
+    obo:IAO_0000115 "Yes or no."@en , "Ja oder nein."@de ;
+    rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
 
 # ---------------------------------------------------------------- items and versions
 

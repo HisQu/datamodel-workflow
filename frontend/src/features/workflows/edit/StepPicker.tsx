@@ -7,7 +7,7 @@ import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { stepKindText, typesText } from "../inputCards/typeWords";
+import { stepKindText, typesHint, typesText } from "../inputCards/typeWords";
 import type { WorkflowRole } from "../model/workflowDraft";
 import { writePaletteDrag, type PaletteItem } from "./paletteDrag";
 import { usePickerItems } from "./pickerItems";
@@ -132,7 +132,7 @@ function Ports({ ports }: { ports: readonly PickerPort[] }) {
       {ports.map((port, index) => (
         <span key={port.name}>
           {index === 0 ? null : ", "}
-          <span className="app-title">{port.name}</span> · <span className="app-flow-port-type">{typesText(port.types, t)}</span>
+          <span className="app-title">{port.name}</span> · <span className="app-flow-port-type" title={typesHint(port.types, t) ?? undefined}>{typesText(port.types, t)}</span>
           {port.need === "optional" ? ` (${t("workflows.node.port.needs.optional")})` : null}
         </span>
       ))}

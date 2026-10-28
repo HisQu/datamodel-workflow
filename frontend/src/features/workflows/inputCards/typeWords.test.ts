@@ -3,15 +3,15 @@ import { holdProcessTerms } from "../../../api/content/processTermWords";
 import { literalType, processTerm } from "../../../api/content/processTerms";
 import type { DataTypeRef } from "../../../api/content/workflowsApi";
 import i18n from "../../../i18n";
-import { itemKindText, stepKindText, typesText } from "./typeWords";
+import { itemKindText, stepKindText, typesHint, typesText } from "./typeWords";
 
 const english = i18n.getFixedT("en");
 const german = i18n.getFixedT("de");
 const ref = (type: string, many = false): DataTypeRef => ({ type, many, segmentType: null, holds: [] });
-const words = (iri: string, en: string, de: string | null = null) => ({
+const words = (iri: string, en: string, de: string | null = null, definition: string | null = null) => ({
   iri,
   labels: [{ text: en, language: "en" }, ...(de === null ? [] : [{ text: de, language: "de" }])],
-  definitions: [],
+  definitions: definition === null ? [] : [{ text: definition, language: "en" }],
 });
 
 // Fictional words in the shape of `GET /content/process-terms`: the ontology serves them, the web app keeps no copy (V23).
@@ -19,7 +19,7 @@ beforeAll(() => {
   holdProcessTerms({
     core: "dmw-process 1.0.0",
     terms: [
-      words(literalType("integer"), "integer", "ganze Zahl"),
+      words(literalType("integer"), "integer", "ganze Zahl", "A whole number."),
       words(literalType("boolean"), "boolean"),
       words(processTerm("LlmRoute"), "LLM route", "LLM-Route"),
       words(processTerm("StepDefinition"), "step definition", "Schrittdefinition"),
@@ -39,6 +39,13 @@ describe("typesText (ADR-0032 D1, V23)", () => {
 
   it("names a project's class by its local name in words", () => {
     expect(typesText([ref("https://example.org/fictional/reports#AnnualReport", true)], english)).toBe("Several: Annual report");
+  });
+});
+
+describe("typesHint (V23)", () => {
+  it("hints a type in the ontology's plain words, beside the standard's name", () => {
+    expect(typesHint([ref(literalType("integer")), ref(literalType("boolean"))], english)).toBe("A whole number.");
+    expect(typesHint([ref(literalType("boolean"))], english)).toBeNull();
   });
 });
 
