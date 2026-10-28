@@ -127,6 +127,9 @@ async def test_merged_sets_attach_accepted_annotations_and_proposed_sets_propose
         (unlabelled, AttachedState.PROPOSED, frozenset(), frozenset()),
     }
     assert {data.kind for data in attached} == {AttachedKind.ANNOTATION}
+    # PC-5: the terms are named at the project's latest model version.
+    choices = await content_module.document_attachments.choices(project_id)
+    assert choices.terms_named_at == await content_module.project_content.latest_version(project_id)
 
 
 @pytest.mark.asyncio
@@ -137,3 +140,5 @@ async def test_a_project_without_content_has_no_annotation_sets(
         await content_module.document_annotations.of_document(ProjectId.generate(), DOCUMENT_ID)
         == []
     )
+    choices = await content_module.document_attachments.choices(ProjectId.generate())
+    assert choices.terms_named_at is None
