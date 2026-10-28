@@ -31,6 +31,7 @@ from dmw.content.process.graph.declaration_triples import (
     pinned_declaration_statements,
     tool_statements,
 )
+from dmw.content.process.graph.item_classes import MODULE_CLASSES
 from dmw.content.process.graph.item_triples import builtin_tool_iri, item_version_quads
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.kernel.rdf import Literal, Quad, canonical_n_triples
@@ -93,17 +94,15 @@ def process_graph_quads(
     graph = graph_iri(iris, graph_input.content_version)
     quads_of = version_quads or (lambda version: item_version_quads(version, iris))
     module = iris.project(graph_input.project_id)
-    own_kind = _module_kind(graph_input.versions)
-    module_class = "Library" if own_kind is ModuleKind.LIBRARY else "Project"
     quads: list[Quad] = [
-        Quad(module, RDF_TYPE, DMWP.term(module_class), graph),
+        Quad(module, RDF_TYPE, MODULE_CLASSES[_module_kind(graph_input.versions)], graph),
         Quad(graph, RDF_TYPE, DMWP.term("ContentVersion"), graph),
     ]
     quads.extend(_module_items(graph_input.versions, module, graph_input.curators, iris, graph))
     quads.extend(_module_items_of(quads_of, graph_input.versions))
     for library in graph_input.libraries:
         library_module = iris.project(library.project_id)
-        quads.append(Quad(library_module, RDF_TYPE, DMWP.term("Library"), graph))
+        quads.append(Quad(library_module, RDF_TYPE, MODULE_CLASSES[ModuleKind.LIBRARY], graph))
         quads.extend(_module_items(library.versions, library_module, library.curators, iris, graph))
         quads.extend(_module_items_of(quads_of, library.versions))
     for pinned in _pinned_libraries(graph_input.versions):
