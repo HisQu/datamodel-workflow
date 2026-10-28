@@ -75,15 +75,16 @@ NO_REQUIRED_LIBRARIES: Final[RequiredLibraries] = _NoRequiredLibraries()
 
 
 class ModelCores(Protocol):
-    """Which DMW process ontology a pinned closure uses (`model_closure.py`; M-3, F73).
-    Synchronous: it runs in the closure's worker thread."""
+    """Which DMW process ontology a pinned closure uses where none of its modules is a
+    version of it (`model_closure.py`; M-3, F73). Synchronous: it runs in the closure's
+    worker thread."""
 
     def core(self, closure: ModelClosure) -> OntologyCore: ...
 
 
 class _PackagedCores:
-    """Every closure's core is the file shipped with the server, until the DMW project's
-    module (F73) or a permitted replacement (M-3) fills the slot."""
+    """The file shipped with the server, for every closure that pins no version of the
+    ontology itself."""
 
     def core(self, closure: ModelClosure) -> OntologyCore:  # noqa: ARG002 - one core for all
         return PACKAGED_CORE

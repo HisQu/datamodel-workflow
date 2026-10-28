@@ -17,8 +17,11 @@ What it holds:
   library it comes from (NFR-16).
 - **Graph**: each module's `graph` header, the domain model or an extension of the DMW
   process ontology (ADR-0029 V-c). A reader names the graphs it reads.
-- **Core**: the DMW process ontology the closure uses, as `ModelCores` chooses it
-  (`ontology_core.py`): today the shipped file for every closure.
+- **Core**: the DMW process ontology the closure uses (`ontology_core.py`): the nearest
+  module that is a version of it, recognised by the ontology's IRI (M-3, F73); else the one
+  `ModelCores` chooses, the shipped file. Two modules with different versions of it are a
+  stored-content error naming both, never resolved silently (M-4 b). The core module is
+  the core only, never one of the closure's modules as well.
 - **Writer terms** (M-4): the core must declare every `dmwp:` term this server writes;
   `process_sources` refuses a core that does not.
 """
@@ -29,7 +32,12 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.collections import CollectionKind
-from dmw.content.process.graph.ontology_core import missing_writer_terms
+from dmw.content.process.graph.ontology_core import (
+    PROCESS_ONTOLOGY_MENTION,
+    is_process_ontology,
+    missing_writer_terms,
+    pinned_core,
+)
 from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import searched_modules
@@ -40,13 +48,14 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from dmw.content.process.graph.ontology_core import OntologyCore
+    from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.services.context import ContentContext, ModelCores
     from dmw.content.services.process.project_libraries import (
         OntologyModuleVersion,
         SearchedModules,
     )
     from dmw.content.versioning.ports import VersionStore
-    from dmw.kernel.refs import CollectionVersionRef
+    from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 DOMAIN_GRAPHS: Final = frozenset({CheckedGraph.MODEL})
 """The domain model: what the Data model page, ontology reads and domain checks see."""
@@ -66,12 +75,14 @@ class ModelClosure:
     """One content version's pinned closure. Short-lived, like the `SearchedModules` it
     reads through: each library is opened once, as a read reaches it."""
 
-    __slots__ = ("_core", "_cores", "_searched")
+    __slots__ = ("_codec", "_core", "_cores", "_pinned", "_searched")
 
-    def __init__(self, searched: SearchedModules, cores: ModelCores) -> None:
+    def __init__(self, searched: SearchedModules, cores: ModelCores, codec: ItemFileCodec) -> None:
         self._searched = searched
         self._cores = cores
+        self._codec = codec
         self._core: OntologyCore | None = None
+        self._pinned: tuple[OntologyCore, VersionRef] | _Unread | None = _UNREAD
 
     @property
     def version(self) -> CollectionVersionRef:
@@ -80,19 +91,27 @@ class ModelClosure:
     @property
     def core(self) -> OntologyCore:
         if self._core is None:
-            self._core = self._cores.core(self)
+            pinned = self._pinned_core()
+            self._core = self._cores.core(self) if pinned is None else pinned[0]
         return self._core
 
     def modules(
         self, graphs: frozenset[CheckedGraph] | None = None, reach: ModuleReach = ModuleReach.PINNED
     ) -> Iterator[OntologyModuleVersion]:
-        """The modules of `graphs` (every graph for `None`) within `reach`, own first."""
+        """The modules of `graphs` (every graph for `None`) within `reach`, own first; never
+        the core module."""
+        pinned = self._pinned_core()
+        core_module = None if pinned is None else pinned[1]
         found = (
             self._searched.own_ontology_modules()
             if reach is ModuleReach.OWN
             else self._searched.ontology_modules()
         )
-        return (module for module in found if graphs is None or module.graph in graphs)
+        return (
+            module
+            for module in found
+            if module.reference != core_module and (graphs is None or module.graph in graphs)
+        )
 
     def process_sources(self) -> tuple[RdfGraphSource, ...]:
         """The process checks' model: the core, then the closure's process extensions, so
@@ -114,13 +133,77 @@ class ModelClosure:
             ),
         )
 
+    def _pinned_core(self) -> tuple[OntologyCore, VersionRef] | None:
+        """The nearest module that is a version of the ontology, with its reference; `None`
+        if none is. `STORED_CONTENT_INVALID` if two hold different versions, or one does not
+        read as the ontology."""
+        if isinstance(self._pinned, _Unread):
+            cores = [
+                (_core_of(module), module)
+                for module in self._searched.ontology_modules()
+                if PROCESS_ONTOLOGY_MENTION in module.content
+                and is_process_ontology(self._codec.rdf.parse(module.content).graph.triples)
+            ]
+            for other in cores[1:]:
+                if other[0].vocabulary.version != cores[0][0].vocabulary.version:
+                    raise _two_versions(cores[0], other)
+            self._pinned = (cores[0][0], cores[0][1].reference) if cores else None
+        return self._pinned
+
+
+class _Unread:
+    """A closure's pinned core before it is looked for."""
+
+
+_UNREAD: Final = _Unread()
+
+
+def _core_of(module: OntologyModuleVersion) -> OntologyCore:
+    try:
+        return pinned_core(str(module.reference), module.content)
+    except DmwError as error:
+        raise DmwError(
+            ErrorCode.STORED_CONTENT_INVALID,
+            "An ontology module declares the DMW process ontology but does not read as it.",
+            details={"module": _path(module), "reason": error.message},
+        ) from error
+
+
+def _two_versions(
+    first: tuple[OntologyCore, OntologyModuleVersion],
+    second: tuple[OntologyCore, OntologyModuleVersion],
+) -> DmwError:
+    (first_core, first_module), (second_core, second_module) = first, second
+    return DmwError(
+        ErrorCode.STORED_CONTENT_INVALID,
+        f"The project's data model holds two versions of the DMW process ontology: "
+        f"{first_core.vocabulary.version} in {_path(first_module)} and "
+        f"{second_core.vocabulary.version} in {_path(second_module)}. Keep one of them.",
+        details={
+            "first_module": _path(first_module),
+            "first_version": first_core.vocabulary.version,
+            "second_module": _path(second_module),
+            "second_version": second_core.vocabulary.version,
+        },
+    )
+
+
+def _path(module: OntologyModuleVersion) -> str:
+    """Where in the closure a module is: the project's own, or a pinned library's."""
+    library = module.library
+    if library is None:
+        return f"the project's module {module.reference}"
+    return f"library {library.project_id} at {library.version}, module {module.reference}"
+
 
 def model_closure(
     context: ContentContext, version: CollectionVersionRef, store: VersionStore | None = None
 ) -> ModelClosure:
     """The content version's pinned closure; `store` is its repository if the caller has it
     open."""
-    return ModelClosure(searched_modules(context, version, store), context.model_cores)
+    return ModelClosure(
+        searched_modules(context, version, store), context.model_cores, context.item_files
+    )
 
 
 @final

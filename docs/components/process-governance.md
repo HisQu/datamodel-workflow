@@ -209,8 +209,9 @@ model page shows it and its own checks run there
 ([F73](../decisions-frontend.md#f73--the-dmw-project-is-realized-its-own-data-model-the-process-vocabulary),
 VR-10, V16); that is a later package, not built here. The target is
 [ADR-0029 Amendment 1](../adr/0029-the-process-data-model-is-its-own-project.md#amendment-1-28-oct-the-vocabulary-lives-in-the-dmw-project-a-project-may-replace-it-compatibly)
-(F73, M-3, M-4; **built provisionally, awaiting acceptance**, not built yet): a project
-may pin a compatible replacement, recognised by the DMW process ontology's IRI.
+(F73, M-3, M-4; **built provisionally, awaiting acceptance**): a project may pin a
+compatible replacement, recognised by the DMW process ontology's IRI. The recognition is
+built; the DMW project's own module is not.
 
 **Releases (V21, V14).** 1.0.0 is the first release: no prior version, no deprecated terms,
 aliases or equivalences (V15). After it, changes come in small semantic-version steps: a
@@ -360,10 +361,15 @@ consistency on, in a profile the user configures, is the reasoning-first package
 version's pinned data-model closure has one owner
 (`server/src/dmw/content/services/process/model_closure.py`), which the process checks, type
 resolution, the Data model page and DMW's vocabularies as MCP tools read alike. Its core is
-the DMW process ontology the closure uses: today the file shipped with the server, later the
-DMW project's module (F73) or a project's permitted replacement (M-3), without a reader
-changing. The core must declare every `dmwp:` term the running server writes, or the
-process check refuses it ("update your DMW basis", M-4).
+the DMW process ontology the closure uses. A module of the closure that types the
+ontology's own IRI `owl:Ontology` is a version of it and becomes the core, as the DMW
+project's module (F73) or a project's replacement (M-3) will; a module that only imports or
+extends the ontology is not one. Where no module is, the core is the file shipped with the
+server. Two modules with different versions of the ontology in one closure are a
+stored-content error naming both modules and their libraries, so the change set that brings
+the second is refused; nearness does not choose (M6-4 b). The core module is read as the
+core only, never also as a domain module. The core must declare every `dmwp:` term the
+running server writes, or the process check refuses it ("update your DMW basis", M-4).
 
 The ontology's own reasoning, SHACL and competency questions run in DMW as items of the DMW
 project, recorded like every run, once F73 is built (V16); the expert's `run-checks.py` is a
@@ -864,8 +870,9 @@ library item lookup, not ontology import resolution. Ontology cycles and conflic
 versions are explicit consistency errors under M6-4 (accepted 28 October,
 [decisions-frontend.md](../decisions-frontend.md)): surface the bug and its conflicting
 pins; do not choose an ontology by nearest-pin precedence. Library item lookup remains a
-separate policy. This is the accepted target; whether ontology import resolution already
-behaves so is not claimed here.
+separate policy. This is the accepted target. For versions of the DMW process ontology
+itself it is built (the closure core above); for other ontologies' imports it is not claimed
+here.
 
 | Where | As built |
 |---|---|

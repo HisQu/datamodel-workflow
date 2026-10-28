@@ -1,7 +1,9 @@
 """One pinned closure per content version (AR-04; M-3, M-4, F73; built provisionally,
 awaiting acceptance): when the core is replaced through the seam, the process checks, the
-type model and the agents' MCP tools all read the same replaced term. A core that lacks a
-term the server writes is refused (M-4). Fictional content only."""
+type model and the agents' MCP tools all read the same replaced term. A module that is a
+version of the DMW process ontology is the closure's core, recognised by the ontology's IRI;
+two different versions in one closure are refused, naming both. A core that lacks a term the
+server writes is refused (M-4). Fictional content only."""
 
 from __future__ import annotations
 
@@ -21,12 +23,17 @@ from dmw.api.mcp.tools.dmw_vocabularies import (
 )
 from dmw.content.process.graph.ontology_core import CoreOrigin, OntologyCore
 from dmw.content.process.graph.vocabulary import DMWP, read_process_vocabulary
+from dmw.content.public.project import CreateItem, OntologyModuleContent
 from dmw.content.public.reviews import ReferenceTermKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import model_closure
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import TurnId, UserId
-from tests.content.process.test_project_libraries import fictional_library, pinning_project
+from tests.content.process.test_project_libraries import (
+    fictional_library,
+    merged,
+    pinning_project,
+)
 from tests.support import FakePins
 
 if TYPE_CHECKING:
@@ -54,6 +61,20 @@ REPLACEMENT: Final = OntologyCore(
 )
 """The shipped ontology with one more label and one more parent for `dmwp:Prompt`: what a
 permitted replacement (M-3) may change."""
+
+
+RELEASE: Final = f'owl:versionInfo "{DMWP.version}"'
+
+
+def _ontology_module(release: str) -> OntologyModuleContent:
+    """The shipped ontology as a project's module, at `release`."""
+    turtle = REPLACEMENT.vocabulary.turtle.decode()
+    assert turtle.count(RELEASE) == 1
+    return OntologyModuleContent(
+        kind="ontology_module",
+        name=f"Fictional DMW process ontology {release}",
+        turtle=turtle.replace(RELEASE, f'owl:versionInfo "{release}"'),
+    )
 
 
 @dataclass
@@ -154,3 +175,44 @@ async def _in_closure(
     """The process checks' model at `version`, as `check_runs.py` builds it."""
     context = content.model_closures._context  # noqa: SLF001 - the module's own context
     return await in_worker_thread(lambda: model_closure(context, version).process_sources())
+
+
+@pytest.mark.asyncio
+async def test_a_module_declaring_the_process_ontology_is_the_core(
+    content_module: ContentModule,
+) -> None:
+    """M-3: the project's own version of the ontology replaces the core the seam gives, and is
+    not one of the closure's modules as well."""
+    library, version, _step, _flow = await fictional_library(content_module)
+    project, _labels = await pinning_project(content_module, library, version)
+    await merged(content_module, project, [CreateItem(_ontology_module("9.0.0"))])
+    latest = await content_module.project_content.latest_version(project)
+
+    context = content_module.model_closures._context  # noqa: SLF001 - the module's own context
+    closure = await in_worker_thread(lambda: model_closure(context, latest))
+    sources = await in_worker_thread(closure.process_sources)
+
+    assert (closure.core.origin, closure.core.vocabulary.version) == (CoreOrigin.PINNED, "9.0.0")
+    assert sources[0].name == closure.core.reference
+    assert closure.core.reference not in {str(module.reference) for module in closure.modules()}
+
+
+@pytest.mark.asyncio
+async def test_two_versions_of_the_process_ontology_in_one_closure_are_refused(
+    content_module: ContentModule,
+) -> None:
+    """M6-4 b: a library pins one version and the project adds another. Neither wins by
+    nearness: the change set's checks refuse it, naming both."""
+    library, _version, _step, _flow = await fictional_library(content_module)
+    await merged(content_module, library, [CreateItem(_ontology_module("9.0.0"))])
+    pinned = await content_module.project_content.latest_version(library)
+    project, _labels = await pinning_project(content_module, library, pinned)
+
+    with pytest.raises(DmwError) as raised:
+        await merged(content_module, project, [CreateItem(_ontology_module("9.1.0"))])
+
+    assert raised.value.code is ErrorCode.STORED_CONTENT_INVALID
+    details = raised.value.details
+    assert (details["first_version"], details["second_version"]) == ("9.1.0", "9.0.0")
+    assert str(details["first_module"]).startswith("the project's module")
+    assert str(details["second_module"]).startswith(f"library {library}")

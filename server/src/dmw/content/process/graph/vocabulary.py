@@ -37,7 +37,8 @@ PROCESS_NAMESPACE: Final = "https://w3id.org/hisqu/dmw/process#"
 PROCESS_VOCABULARY_PREFIX: Final = "dmwp"
 VOCABULARY_FILE: Final = "dmw-process.ttl"
 _MAXIMUM_VOCABULARY_TRIPLES: Final = 5000
-_ONTOLOGY: Final = PROCESS_NAMESPACE.removesuffix("#")
+PROCESS_ONTOLOGY: Final = PROCESS_NAMESPACE.removesuffix("#")
+"""The ontology's own IRI, by which a closure recognises a version of it (M-3)."""
 _RDF_TYPE: Final = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
 _VERSION_INFO: Final = "http://www.w3.org/2002/07/owl#versionInfo"
 _LITERAL_TYPE: Final = f"{PROCESS_NAMESPACE}literalType"
@@ -91,7 +92,7 @@ def read_process_vocabulary(turtle: bytes) -> ProcessVocabulary:
         object_ = triple.object
         if not isinstance(subject, SyntaxIri):
             continue
-        if subject.value == _ONTOLOGY:
+        if subject.value == PROCESS_ONTOLOGY:
             if predicate == _VERSION_INFO and isinstance(object_, SyntaxLiteral):
                 versions.append(object_.lexical_form)
             elif predicate == _LITERAL_TYPE and isinstance(object_, SyntaxIri):
