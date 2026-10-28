@@ -481,7 +481,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   ([answer to Q-13](sources/johannes-intent-2026-10-19.md#answer-to-q-13-collaboration-and-the-agent-comparison-same-day-verbatim)).
 - **Options:** (a) a user marks messages, or a passage, as a memory; (b) the agent
   proposes a short memory at the end of a talk and a user confirms it; (c) both.
-- **Open:** are memories visible to the whole project? Can they be edited or retired
+- **Original questions (historical):** are memories visible to the whole project? Can they be edited or retired
   when the model moves on? Should a memory link to the Thread point and ontology
   version it was about?
 - **Proposal:** (c). Each memory links to its Thread point and ontology version, is
@@ -491,7 +491,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
   none of these. Memory is simply the Thread history: past Threads that can be
   searched, found and referenced by other models or agents through skills, or by
   mentions. There is no separate memory item.
-- **Status:** answered 2026-10-19; **revised 2026-10-21** ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): memories are kept as well, for what must be available verbatim from a Thread, complementing the Thread history (which stays the main memory). Memories have a catalogue visible to their owner, a cleanup process that retires memories not used for a long time, and users can clean them up themselves at any time. Design: memory component spec (in progress).
+- **Status:** answered 2026-10-19; **revised 2026-10-21** ([verbatim](sources/johannes-intent-2026-10-21.md#verbatim)): memories are kept as well, for what must be available verbatim from a Thread, complementing the Thread history (which stays the main memory). Memories have a catalogue visible to their owner, a cleanup process that retires memories not used for a long time, and users can clean them up themselves at any time. Design: [components/memory.md](components/memory.md), revised for accepted ADR-0031. Sharing memories in a library (F83) was proposed and withdrawn on 28 October: memories keep this design ([verbatim](sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)).
 
 ### Q-21 · What one review covers
 

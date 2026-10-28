@@ -11,8 +11,9 @@ in user settings and memory edits are possible through accessing them from the r
 thread or workflow views" ([verbatim](../sources/johannes-intent-2026-10-26.md#accepting-the-adrs-the-safety-questions-memories-and-libgit2-27-oct-morning)).
 "User settings" reads as the person's own profile settings (DMW Grilling, recorded in
 [decisions-frontend.md](../decisions-frontend.md) in commit 17bddb1b). MEM-1, MEM-2, MEM-5
-and MEM-7 say what changed; the server part is **built provisionally, awaiting
-acceptance** (*As built: ADR-0031 D5*).
+and MEM-7 say what changed. The server part was first built provisionally; Johannes
+accepted ADR-0031 on 27 October. The separately proposed permission defaults (MEM-2) and
+implementation conformance are not accepted merely by that status (*As built: ADR-0031 D5*).
 
 Q-20 is revised ([status line](../open-questions.md#q-20--what-becomes-a-memory),
 [verbatim](../sources/johannes-intent-2026-10-21.md#verbatim)): Thread history stays the
@@ -149,7 +150,7 @@ Memory {
 ### MEM-2 · Who creates a memory: people and agents, in Workflows (ADR-0031 D5)
 
 Memories are made and reviewed by two library Workflows, each run a small Thread of its
-own (ADR-0031 D5, built provisionally, awaiting acceptance):
+own (ADR-0031 D5, accepted 27 October; first built provisionally):
 
 | Workflow (`purpose`) | Steps | Runs when |
 |---|---|---|
@@ -264,13 +265,13 @@ sequenceDiagram
 
 ### MEM-4 · MCP tools
 
-Added to [mcp-endpoint.md's list](mcp-endpoint.md#tools) (text for that spec's owner):
+Listed in [mcp-endpoint.md's tools](mcp-endpoint.md#tools).
 
 | Tool | Input | Output | Action |
 |---|---|---|---|
 | `search_memories` | `query`, `limit` (≤ 20) | `hits: [{memory_id, title, note snippet, scope, last_used_at}]` | `read_project` |
 | `read_memories` | `memory_ids` (1–10) | `memories: [{memory_id, title, note, scope, sources: [{entry, thread_title, text}]}]` | `read_project` |
-| `save_memory` | `title`, `note` (optional), `reason`, `scope`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces` (optional) | `memory_id`, `state` (`active` or `proposed`) | `comment` |
+| `save_memory` | `title`, `note` (optional), `reason`, `scope`, `sources: [{entry, quote, occurrence}]` (1–5), `replaces` (optional) | `memory_id`, `state` (`active` or `proposed`) | project: `keep_project_memory`; personal: `read_project`, owner scope; see MEM-2 (provisional permission defaults) |
 
 - A turn sees project memories and the memories personal to its host; never another
   person's personal memories.
@@ -304,8 +305,10 @@ stateDiagram-v2
 - **Edit** (ADR-0031 D5): a new title or note, for whoever may change the memory (MEM-2),
   from its Thread or the Workflow view that uses it; the state stays. A retired or
   discarded memory is not edited (`illegal_state_transition`).
-- **Delete** removes the record at once from any state, for the owner or a project
-  administrator. Thread entries are untouched; a turn that used the memory still names it.
+- **Delete** removes the record at once from any state, for whoever may change the memory
+  (MEM-2): a personal memory only for its owner; a project memory for its owner or the roles
+  of `memory_edit_roles`. Project administration grants no access to another person's
+  personal memory. Thread entries are untouched; a turn that used the memory still names it.
 
 ### MEM-6 · Cleanup is a Workflow
 
@@ -509,13 +512,12 @@ purge leaves no record. Route tests for permissions. No tests for message wordin
 
 ## Proposed changes to other specs
 
-- [overview.md](../overview.md) row "Thread history as memory": "Thread history is the main
-  memory. People and agents can keep memories, notes with the passages they rest on
-  (memory.md); unused ones are cleaned up."
 - [threads.md](threads.md): `Owns` gains `threads_memories` and `threads_memory_policies`;
   T-4's turn note gains the memory index; T-13 names the three memory tools.
-- [mcp-endpoint.md](mcp-endpoint.md#tools): the three tools of MEM-4.
 - [workflows.md](workflows.md): scheduled starts (MEM-B7).
+
+The overview row and mcp-endpoint.md's three MEM-4 tools were applied on 28 October
+(spec consistency review SC-19, SC-20).
 
 ## Open points
 

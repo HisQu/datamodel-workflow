@@ -94,5 +94,6 @@ Option A.
 - Follow-ups: library items "Edit an item", "Keep a memory" and "Review memories"; MEM-2 and MEM-7
   rewritten; CU-10 moves to the Threads list; ADR-0026's slice 2d becomes "review step view in the
   Thread" instead of "Reviews page as a view".
-- **Built provisionally, awaiting acceptance:** D2, D4 and D5 tonight, on top of ADR-0026 slice 2,
-  which is accepted.
+- D2, D4 and D5 were first built provisionally, on top of ADR-0026 slice 2, which is accepted.
+  Johannes accepted this ADR on 27 October. Separately proposed permission defaults and
+  implementation conformance are not accepted merely by this status.
