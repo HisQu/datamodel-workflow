@@ -1263,3 +1263,12 @@ On Workflows (and all item types) being more specific kinds of more general ones
 ontology has versions, composition and derivation but no specialization yet:
 
 > We shoulkd have that also covered in v1.1 and find the appropriate design based on the ontologies out there for these kinds, not only for workflows but for any type of item, we have kind of properties right, its like instatiation but not all the way, like a more specific kind of like a subclass, maybe we don'T need to invent the wheel here, just the impolications for our own software should be encoded, if subclass of is enough here then its fine
+
+On the Sol review loop, after the report that tonight's time went to interactions between packages that each Sol
+review missed because it looked at its package against an older base:
+
+> if that merging pass is difficult to begin with sol can also do the first round assuming the merge will happen and evaluate a PR for it basically then second round goes on the merged part and it can do thethird round after the fixes came in and take a look at the greater picture especially for
+> - unifying dublicated code
+> - findign problems that migth be better fixed on other abstraction elvels
+> - Make sure it takes the bigger picture into account
+> Only that way we can make code quality overall go up i believe
