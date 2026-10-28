@@ -1199,3 +1199,9 @@ On "a real OWL 2 DL check with Konclude, which runs natively, no Java;":
 On "The checks are applied to the vocabulary itself: reasoning in OWL 2 RL; a real OWL 2 DL check with Konclude …; 19 SHACL shapes …; 14 competency questions …; a small invented example: one Workflow, one Thread run, one memory.":
 
 > I am unsure abt this list because idon'T see the workflow in the DMW itself that ran, which i would have expected if you actualyl used the DMW to set this up
+
+## No deprecated terms: replace everything in DMW now (V15)
+
+On "Why the expert kept them: you agreed to VR-9 ("keep every old name, deprecated") as part of "fix it thoroughly". That's the normal rule for vocabularies that are already published. Others may use the old names, so they must never vanish.":
+
+> We don'T have it published i said fix it deep and thoroughly, and make it the proper fix now and replace thigns in the DMW itself so we don'T have split brain symptoms but they reference properly, so that we don'T have these issue,s we are still early this isn'T out yet and it shoudl jsut work to do that now

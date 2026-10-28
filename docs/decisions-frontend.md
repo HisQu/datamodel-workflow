@@ -2245,4 +2245,10 @@ and the R7/R8/R9 syntheses beside it.
   **Proposal (not yet accepted):** Konclude is no part of DMW: no dependency, and its pass on the draft
   counts only as an informal second opinion. DMW's reasoning stays `reasonable` (RL) now and NRESE for
   DL when it's ready.
+- **V15 decided (28 Oct): no deprecated terms.** Nothing is published, so 3.0.0 keeps no old names: the
+  23 deprecated terms and their "(deprecated)/(veraltet)" labels go, and VR-9 is withdrawn for this
+  release. Everything in DMW is replaced now and refers to the new terms: code, shapes, seeds, and
+  stored content, Threads, provenance and released data are migrated in the same change, so no alias
+  or split-brain remains. The companion's reading of "fix it thoroughly" as accepting VR-9 was wrong.
+  Deprecation applies only from the first published release on. [His words](sources/johannes-intent-2026-10-27-frontend.md#no-deprecated-terms-replace-everything-in-dmw-now-v15)
 
