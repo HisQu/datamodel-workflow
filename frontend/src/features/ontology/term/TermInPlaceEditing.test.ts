@@ -138,6 +138,40 @@ describe("a term's labels edited in place, then one Save or Discard (F96)", () =
     expect(commitPatches).not.toHaveBeenCalled();
   });
 
+  it("close the field being typed in on Discard, so Cancel can't bring an edit back (Sol N1)", async () => {
+    const editLabel = () => byLabel(i18n.t("editing.edit", { text: i18n.t("ontologyViewer.proposals.labelText") }));
+    await press(editLabel());
+    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Charter");
+    await press(buttonNamed(i18n.t("editing.keep")));
+    await press(editLabel());
+    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Deed");
+    await press(buttonNamed(i18n.t("editing.discard")));
+    expect(byLabel(i18n.t("ontologyViewer.proposals.labelText"))).toBeNull();
+    expect(buttonNamed(i18n.t("common.cancel"))).toBeUndefined();
+    expect(container.querySelector("ins")).toBeNull();
+  });
+
+  it("hold back Save while a new label's language is no language tag, saying why (Sol N2)", async () => {
+    await press(buttonNamed(i18n.t("ontologyViewer.proposals.addLabel")));
+    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Urkunde");
+    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.language")), "en_");
+    expect(container.textContent).toContain(i18n.t("ontologyViewer.proposals.problems.language"));
+    expect(buttonNamed(i18n.t("ontologyViewer.proposals.propose"))?.disabled).toBe(true);
+  });
+
+  it("restore a new label's language with its text on Cancel (Sol N3)", async () => {
+    await press(buttonNamed(i18n.t("ontologyViewer.proposals.addLabel")));
+    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.labelText")), "Urkunde");
+    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.language")), "de");
+    await press(buttonNamed(i18n.t("editing.keep")));
+    const editAdded = [...container.querySelectorAll<HTMLElement>(`[aria-label="${i18n.t("editing.edit", { text: i18n.t("ontologyViewer.proposals.labelText") })}"]`)].at(-1);
+    await press(editAdded);
+    await typeInto(byLabel(i18n.t("ontologyViewer.proposals.language")), "fr");
+    await press(buttonNamed(i18n.t("common.cancel")));
+    await press(buttonNamed(i18n.t("ontologyViewer.proposals.propose")));
+    expect(vi.mocked(proposeChangeSet).mock.calls[0]?.[2][0]?.addTurtle).toBe(`<${TERM}> <${LABEL}> "Urkunde"@de .\n`);
+  });
+
   it("drop every edit on Discard, sending nothing", async () => {
     await editTwice();
     await press(buttonNamed(i18n.t("editing.discard")));

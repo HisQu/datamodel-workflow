@@ -12,10 +12,18 @@ interface InlineTextEditProps {
   value: string;
   /** The unsaved new text, if this was edited. */
   staged: string | undefined;
+  /** Why the unsaved edit can't be saved as it stands, or `null`. */
+  problem: string | null;
+  /** Whether this is the one thing the session is editing. */
   editing: boolean;
-  onEditingChange: (editing: boolean) => void;
-  /** Make the typed text the unsaved edit; returns why it can't be, or `null`. */
-  onStage: (text: string) => string | null;
+  onOpen: () => void;
+  /** Stop editing, keeping what was typed. */
+  onClose: () => void;
+  /** Stop editing and go back to before it opened. */
+  onCancel: () => void;
+  /** The typed text, to make it the unsaved edit. */
+  onChange: (text: string) => void;
+  /** No edit any more: back to the saved text. */
   onUnstage: () => void;
   /** The input's name, and what the edit button says to screen readers. */
   label: string;
@@ -31,83 +39,72 @@ interface InlineTextEditProps {
 }
 
 /**
- * One text edited where it is shown (F96, as v1 edited annotations in place): Edit turns it
- * into a field whose text is the unsaved edit as it is typed; Done or Enter (Ctrl+Enter in a
- * long text) closes it, Cancel or Escape goes back to before it opened. An unsaved edit shows
- * the old text struck through and the new one marked, with Undo. Saving or discarding is the
- * session's (`EditSessionBar`), once for all edits.
+ * One text edited where it is shown (F96, as v1 edited annotations in place). The session
+ * (`useEditSession`) owns the edit: what is typed is the unsaved edit at once, so Save, Discard
+ * and the leave guard see it while the field is open. Done or Enter (Ctrl+Enter in a long text)
+ * closes the field, Cancel or Escape goes back to before it opened. An unsaved edit shows the
+ * old text struck through and the new one marked, with Undo, and its problem if it has one.
  */
 export default function InlineTextEdit(props: InlineTextEditProps) {
-  const { value, staged, editing, onEditingChange, onUnstage, label, readOnly = false, children, aside } = props;
+  const { value, staged, problem, editing, onOpen, onUnstage, label, readOnly = false, children, aside } = props;
   const { t } = useTranslation();
   if (editing) return <InlineTextField {...props} initial={staged ?? value} />;
   const change: ChangeKind = value === "" ? "added" : "changed";
   return (
-    <div className="flex min-w-0 flex-wrap items-start gap-2">
-      {staged === undefined ? (
-        <span className="min-w-0 flex-1 whitespace-pre-line break-words">{children ?? value}</span>
-      ) : (
-        <span className="min-w-0 flex-1 space-x-1 whitespace-pre-line break-words">
-          {value === "" ? null : (
-            <del className={classNames(changeToneClass("removed"), "rounded px-1")}>
-              <span className="sr-only">{t("common.changes.removed")} </span>
-              {value}
-            </del>
-          )}
-          <ins className={classNames(changeToneClass(change), "rounded px-1 no-underline")}>
-            <span className="sr-only">{t(`common.changes.${change}`)} </span>
-            {staged}
-          </ins>
-        </span>
-      )}
-      {aside}
-      {readOnly ? null : (
-        <span className="inline-flex shrink-0 items-center">
-          <IconButton label={t("editing.edit", { text: label })} className="h-6 w-6" onClick={() => { onEditingChange(true); }}>
-            <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
-          </IconButton>
-          {staged === undefined ? null : (
-            <IconButton label={t("editing.undo", { text: label })} className="h-6 w-6" onClick={onUnstage}>
-              <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
+    <div className="space-y-1">
+      <div className="flex min-w-0 flex-wrap items-start gap-2">
+        {staged === undefined ? (
+          <span className="min-w-0 flex-1 whitespace-pre-line break-words">{children ?? value}</span>
+        ) : (
+          <span className="min-w-0 flex-1 space-x-1 whitespace-pre-line break-words">
+            {value === "" ? null : (
+              <del className={classNames(changeToneClass("removed"), "rounded px-1")}>
+                <span className="sr-only">{t("common.changes.removed")} </span>
+                {value}
+              </del>
+            )}
+            <ins className={classNames(changeToneClass(change), "rounded px-1 no-underline")}>
+              <span className="sr-only">{t(`common.changes.${change}`)} </span>
+              {staged}
+            </ins>
+          </span>
+        )}
+        {aside}
+        {readOnly ? null : (
+          <span className="inline-flex shrink-0 items-center">
+            <IconButton label={t("editing.edit", { text: label })} className="h-6 w-6" onClick={onOpen}>
+              <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
             </IconButton>
-          )}
-        </span>
-      )}
+            {staged === undefined ? null : (
+              <IconButton label={t("editing.undo", { text: label })} className="h-6 w-6" onClick={onUnstage}>
+                <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+            )}
+          </span>
+        )}
+      </div>
+      {problem !== null ? <p className="app-error-text text-xs">{problem}</p> : null}
     </div>
   );
 }
 
-/** The open field. What is typed is the edit at once, so the session's Save, Discard and leave
- * guard see it while the field is open, and opening another one keeps it (Sol S1). */
-function InlineTextField({ initial, value, staged, onEditingChange, onStage, onUnstage, label, multiline = false, editorAside }: InlineTextEditProps & { initial: string }) {
+/** The open field; the text it holds is the session's edit as typed. */
+function InlineTextField({ initial, value, problem, onClose, onCancel, onChange, onUnstage, label, multiline = false, editorAside }: InlineTextEditProps & { initial: string }) {
   const { t } = useTranslation();
   const [text, setText] = useState(initial);
-  // What Cancel goes back to: the edit there was when the field opened.
-  const [stagedWhenOpened] = useState(staged);
-  const [problem, setProblem] = useState<string | null>(null);
   const change = (next: string) => {
     setText(next);
-    // Back to the saved text is no edit; neither is text that can't be proposed.
-    const backToSaved = value !== "" && next.trim() === value.trim();
-    const refused = backToSaved ? null : onStage(next);
-    if (backToSaved || refused !== null) onUnstage();
-    setProblem(refused);
-  };
-  const cancel = () => {
-    if (stagedWhenOpened === undefined) onUnstage();
-    else onStage(stagedWhenOpened);
-    onEditingChange(false);
-  };
-  const done = () => {
-    if (problem === null) onEditingChange(false);
+    // Back to the saved text is no edit.
+    if (value !== "" && next.trim() === value.trim()) onUnstage();
+    else onChange(next);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      cancel();
+      onCancel();
     } else if (event.key === "Enter" && !event.nativeEvent.isComposing && (!multiline || event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      done();
+      onClose();
     }
   };
   const field = {
@@ -126,10 +123,10 @@ function InlineTextField({ initial, value, staged, onEditingChange, onStage, onU
       <div className="flex flex-wrap items-start gap-2">
         {multiline ? <textarea {...field} rows={3} /> : <input {...field} />}
         {editorAside}
-        <AppButton variant="primary" size="xs" onClick={done}>
+        <AppButton variant="primary" size="xs" onClick={onClose}>
           {t("editing.keep")}
         </AppButton>
-        <AppButton variant="ghost" size="xs" onClick={cancel}>
+        <AppButton variant="ghost" size="xs" onClick={onCancel}>
           {t("common.cancel")}
         </AppButton>
       </div>

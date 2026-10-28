@@ -1,6 +1,6 @@
 import type { TermStatement } from "../../../api/content/ontologyApi";
 import type { EditSession } from "../../editing";
-import { readDraft, type DraftProblem, type TermEditRequest } from "../proposals/termEditDraft";
+import { readDraft, type TermEditRequest } from "../proposals/termEditDraft";
 import type { TermEdit } from "../proposals/termPatches";
 
 /**
@@ -45,7 +45,7 @@ export function requestFor(section: StatementSection, statement: TermStatement |
   return { kind: "editDefinition", statement };
 }
 
-/** Keep `text` as an unsaved edit under `key`, or say why it can't be proposed. */
+/** Make `text` in `language` the unsaved edit of `key`; one that can't be proposed keeps its problem, which blocks the save. */
 export function stageStatement(
   session: EditSession<TermEdit>,
   key: string,
@@ -53,8 +53,7 @@ export function stageStatement(
   text: string,
   language: string,
   termIri: string,
-): DraftProblem | null {
+): void {
   const { edit, problem } = readDraft(request, { text, language, iri: null }, termIri, new Set());
-  if (problem === null) session.stage(key, edit);
-  return problem;
+  session.stage(key, edit, problem);
 }

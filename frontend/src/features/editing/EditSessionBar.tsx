@@ -29,10 +29,11 @@ export default function EditSessionBar<Edit>({ session, saveLabel, children, sav
         <AppButton variant="secondary" size="sm" disabled={busy} onClick={session.discard}>
           {t("editing.discard")}
         </AppButton>
-        <AppButton variant="primary" size="sm" disabled={busy || saveDisabled} onClick={session.save}>
+        <AppButton variant="primary" size="sm" disabled={busy || saveDisabled || session.blocked} onClick={session.save}>
           {busy ? t("editing.saving") : saveLabel}
         </AppButton>
       </div>
+      {session.blocked ? <p className="app-error-text text-xs">{t("editing.blocked")}</p> : null}
       {children}
       {saving.status === "failed" ? <ErrorNotice error={saving.error} /> : null}
     </section>

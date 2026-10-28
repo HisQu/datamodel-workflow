@@ -17,9 +17,6 @@ export interface StatementEditing {
   readonly termIri: string;
   /** Whether the project can change this statement: only its own modules' are. */
   readonly isEditable: (statement: TermStatement) => boolean;
-  /** The statement or new statement being edited, across the card's sections. */
-  readonly openKey: string | null;
-  readonly setOpenKey: (key: string | null) => void;
   /** Selecting a statement's text asks about the term, quoting it, or edits the statement. */
   readonly projectId: string;
   readonly subject: Omit<ChatReference, "quote">;
@@ -40,7 +37,7 @@ export default function TermStatementList({ statements, emptyText, usualPredicat
   const { t } = useTranslation();
   const added = editing === undefined ? [] : addedStatements(editing.session, editing.section);
   // A new statement being written, before it is kept.
-  const openKey = editing?.openKey ?? null;
+  const openKey = editing?.session.openKey ?? null;
   const newKey = editing !== undefined && openKey !== null && isAddedKey(openKey, editing.section) && !added.some((staged) => staged.key === openKey) ? openKey : null;
   if (statements.length === 0 && added.length === 0 && newKey === null) {
     return <p className="app-text-muted text-sm">{emptyText}</p>;
@@ -81,7 +78,7 @@ export default function TermStatementList({ statements, emptyText, usualPredicat
         ? null
         : [...added.map((staged) => staged.key), ...(newKey === null ? [] : [newKey])].map((key) => (
             <li key={key} className="app-text text-sm">
-              <StatementEditor editing={editing} itemKey={key} statement={null} aside={languageChip(stagedLanguage(editing.session.editOf(key)))} />
+              <StatementEditor editing={editing} itemKey={key} statement={null} aside={languageChip(stagedLanguage(editing.session.stagedOf(key)?.edit))} />
             </li>
           ))}
     </ul>
@@ -100,22 +97,26 @@ interface StatementEditorProps {
 
 function StatementEditor({ editing, itemKey, statement, aside }: StatementEditorProps) {
   const { t, i18n } = useTranslation();
-  const { section, session, termIri, openKey, setOpenKey } = editing;
-  const staged = session.editOf(itemKey);
-  // A new statement gets a language; a changed one keeps its own.
-  const [language, setLanguage] = useState(stagedLanguage(staged) ?? i18n.language.split("-")[0] ?? "en");
+  const { section, session, termIri } = editing;
+  const staged = session.stagedOf(itemKey);
+  // A changed statement keeps its language. A new one takes its edit's, so Cancel restores it
+  // with the text; before its first letter, the language typed so far.
+  const [draftLanguage, setDraftLanguage] = useState(i18n.language.split("-")[0] ?? "en");
+  const language = staged === undefined ? draftLanguage : (stagedLanguage(staged.edit) ?? "");
   const label = t(section === "label" ? "ontologyViewer.proposals.labelText" : "ontologyViewer.proposals.definitionText");
-  const stage = (text: string, inLanguage: string) => stageStatement(session, itemKey, requestFor(section, statement), text, statement?.language ?? inLanguage, termIri);
+  const stage = (text: string, inLanguage: string) => {
+    stageStatement(session, itemKey, requestFor(section, statement), text, statement?.language ?? inLanguage, termIri);
+  };
   const editor = (
     <InlineTextEdit
       value={statement?.text ?? ""}
-      staged={stagedText(staged)}
-      editing={openKey === itemKey}
-      onEditingChange={(open) => { setOpenKey(open ? itemKey : null); }}
-      onStage={(text) => {
-        const problem = stage(text, language);
-        return problem === null ? null : t(`ontologyViewer.proposals.problems.${problem}`);
-      }}
+      staged={stagedText(staged?.edit)}
+      problem={staged?.problem == null ? null : t(`ontologyViewer.proposals.problems.${staged.problem}`)}
+      editing={session.openKey === itemKey}
+      onOpen={() => { session.open(itemKey); }}
+      onClose={session.close}
+      onCancel={session.cancel}
+      onChange={(text) => { stage(text, language); }}
       onUnstage={() => { session.unstage(itemKey); }}
       label={label}
       multiline={section === "definition"}
@@ -129,10 +130,9 @@ function StatementEditor({ editing, itemKey, statement, aside }: StatementEditor
             className={`${FORM_COMPACT_CONTROL_CLASS} w-16`}
             value={language}
             onChange={(event) => {
-              setLanguage(event.target.value);
-              // The typed text is already the edit: it follows the language.
-              const text = stagedText(staged);
-              if (text !== undefined) stage(text, event.target.value);
+              const text = stagedText(staged?.edit);
+              if (text === undefined) setDraftLanguage(event.target.value);
+              else stage(text, event.target.value);
             }}
           />
         ) : null
@@ -144,7 +144,7 @@ function StatementEditor({ editing, itemKey, statement, aside }: StatementEditor
   return statement === null ? (
     editor
   ) : (
-    <SelectionToChat projectId={editing.projectId} subject={editing.subject} onEdit={() => { setOpenKey(itemKey); }}>
+    <SelectionToChat projectId={editing.projectId} subject={editing.subject} onEdit={() => { session.open(itemKey); }}>
       {editor}
     </SelectionToChat>
   );

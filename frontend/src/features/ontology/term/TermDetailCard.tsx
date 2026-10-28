@@ -80,17 +80,16 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
   // Labels and definitions are edited in place and proposed together by one Save (F96).
   const defaultTitle = t("ontologyViewer.proposals.titles.edits", { name });
   const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title: defaultTitle });
-  const [openKey, setOpenKey] = useState<string | null>(null);
   const session = useEditSession<TermEdit>(async (edits) => {
     const outcome = await proposeTermEdits(projectId, details, edits, choice, ownModules);
     setUnchanged(outcome.kind === "nothingToChange");
     setProposedIn(outcome.kind === "proposed" ? outcome.changeSetId : null);
   });
   const editing = (section: StatementSection): StatementEditing | undefined =>
-    proposing ? { section, session, termIri: term.iri, isEditable: ownStatement, openKey, setOpenKey, projectId, subject } : undefined;
+    proposing ? { section, session, termIri: term.iri, isEditable: ownStatement, projectId, subject } : undefined;
   const addAction = (label: string, section: StatementSection) =>
     proposing ? (
-      <AppButton type="button" variant="ghost" size="xs" disabled={session.saving.status === "submitting"} onClick={() => { setOpenKey(nextAddedKey(session, section)); }}>
+      <AppButton type="button" variant="ghost" size="xs" disabled={session.saving.status === "submitting"} onClick={() => { session.open(nextAddedKey(session, section)); }}>
         {label}
       </AppButton>
     ) : undefined;
