@@ -65,30 +65,36 @@ function ProviderCardItem({ card }: { card: ProviderCard }) {
 }
 
 /**
- * What connects a provider that is not ready: the PC's own page, opened by the DMW Connector
- * app on the PC this browser runs on, with the command as the alternative.
+ * What repairs a provider on the PCs that need it (OW-05), named, even when another PC has it
+ * ready. The button opens the DMW Connector app on the PC this browser runs on
+ * (`dmw-connector://agents`, CI-4.8), so it says "on this PC", and the text names the PCs that
+ * need it; the command is the alternative in a terminal on each of them.
  */
 function ConnectAction({ card }: { card: ProviderCard }) {
-  const { t } = useTranslation();
-  if (card.state === "ready") return null;
-  if (card.state === "offline") return <p className="app-help-text text-xs">{t("connectors.providers.startConnector")}</p>;
+  const { t, i18n } = useTranslation();
+  if (card.repairOn.length === 0) {
+    return card.state === "offline" ? <p className="app-help-text text-xs">{t("connectors.providers.startConnector")}</p> : null;
+  }
+  const pcs = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(card.repairOn.map((onPc) => onPc.pcLabel));
   if (card.kind === "api_key") {
     return (
       <div className="space-y-1">
-        <p className="app-help-text text-xs">{t("connectors.providers.addKey")}</p>
+        <p className="app-help-text text-xs">{t("connectors.providers.addKey", { pcs })}</p>
         <code className={COMMAND_CLASS}>dmw-connector keys set {card.routeId}</code>
       </div>
     );
   }
+  const installOnly = card.repairOn.every((onPc) => onPc.state === "not_installed");
   return (
     <div className="mt-auto space-y-1">
-      {card.connectable ? (
+      <p className="app-help-text text-xs">{t("connectors.providers.neededOn", { pcs })}</p>
+      {card.repairOn.some((onPc) => onPc.hasPage) ? (
         <ButtonLink href={connectorPageLink("agents")} variant="primary">
-          {t(card.state === "needs_sign_in" ? "connectors.providers.signIn" : "connectors.providers.connect")}
+          {t(card.repairOn.some((onPc) => onPc.state === "needs_sign_in") ? "connectors.providers.signIn" : "connectors.providers.connect")}
         </ButtonLink>
       ) : null}
-      <p className="app-help-text text-xs">{t(card.state === "not_installed" ? "connectors.providers.orInstall" : "connectors.providers.orTerminal")}</p>
-      {card.state === "not_installed" ? null : <code className={COMMAND_CLASS}>dmw-connector agents login {card.routeId}</code>}
+      <p className="app-help-text text-xs">{t(installOnly ? "connectors.providers.orInstall" : "connectors.providers.orTerminal")}</p>
+      {installOnly ? null : <code className={COMMAND_CLASS}>dmw-connector agents login {card.routeId}</code>}
     </div>
   );
 }
