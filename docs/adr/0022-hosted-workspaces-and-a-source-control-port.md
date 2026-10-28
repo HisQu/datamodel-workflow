@@ -16,7 +16,8 @@
 
 Q-114 requires frictionless automatic or on-demand updates, work saved in DMW's cloud,
 and replaceable source control, potentially based on NRESE. The newer decisions refine
-this direction. They do not accept this ADR's implementation choice.
+this direction. Johannes accepted this revised choice on 21 October; implementation and
+benchmarking remain separate.
 
 - Only material a user changes or works on needs checkout. Frozen sources stay in
   DMW's database/server and are accessed there; opening DMW must not fetch megabytes.

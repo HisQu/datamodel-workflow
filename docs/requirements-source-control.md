@@ -360,9 +360,9 @@ It does not require a complete offline corpus or store Threads/secrets in versio
 Reference stability does not grant access after permission revocation. Destructive
 erasure conflicting with historical retention needs a separate explicit decision.
 
-Johannes still needs to accept the numeric budgets, mirror cadence/layout, private-area
-visibility/retention and the provenance/squash profile. ADR-0022 records proposals and
-the required follow-up edits; existing documents are not silently overruled by this file.
+Johannes accepted the transfer ceilings, daily backup batch, owner-only private areas and
+provenance/squash profile on 21 October (ADR-0022). Benchmarking and implementation
+conformance remain to be demonstrated.
 
 [J-21]: sources/johannes-intent-2026-10-21.md#verbatim
 [J-20]: sources/johannes-intent-2026-10-20.md#mvp-3-decisions-q-113-to-q-121-same-day-verbatim
