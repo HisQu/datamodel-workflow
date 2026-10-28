@@ -191,6 +191,35 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-THREAD-8 | All Threads can be searched, and referenced from other Threads by people (mentions) and agents (skills or tools). | must | An agent in a new Thread finds and quotes a relevant earlier Thread. | [S18] |
 | FR-THREAD-9 | The agent reaches DMW data through MCP tools and skills that shape and condense context to the relevant data and model parts. | must | A step can read a document slice and an ontology slice through tools, without the full corpus in context. | [S1 §1, ¶5] |
 
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), FR-THREAD-3, 4, 6 and 7**
+> (28 Oct, spec consistency SC-09 and the design pass's K-01). Records Q-101 (b) (20 Oct: each
+> participant's turn runs on their own agent), the shared-Thread decisions of 26 Oct
+> ([decisions-pending-2026-10-26.md](decisions-pending-2026-10-26.md)), F55 (27 Oct: asking for
+> the host role) and F70 (28 Oct: "we don't chat with people here … its for communicating with the
+> agent", [verbatim](sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)).
+> The rows above keep their text until he accepts. Lease timings stay open.
+> - **FR-THREAD-3:** "Several users take part in one shared Thread: each talks to the agent in its
+>   chat and acts on its Workflow's person steps; people don't chat with each other there."
+>   *Acceptance:* "Two users each send a message to the agent and answer a person step in one
+>   Thread; every entry names its author."
+> - **FR-THREAD-4:** "A shared Thread has one owner and, while live, one host who controls
+>   execution. Each participant's agent turns run on that participant's own connector and
+>   subscription (Q-101). The host's route serves the host's own turns and declared shared routes
+>   (administrator-held server keys, FR-CONN-3). Offline, the Thread is saved; it continues in the
+>   same Thread after an accepted hand-off (FR-THREAD-6), or as a fork." *Acceptance:* "When the
+>   host disconnects, the Thread is saved and no one's agent runs on another person's
+>   subscription; after an accepted hand-off the new host continues the same Thread from the
+>   server's log."
+> - **FR-THREAD-6:** "Hand-off by passing the host role, by a participant asking for it and the
+>   host approving (F55), on a live or a saved Thread, or by offering a fork." *Acceptance:* "All
+>   three work; every host change is recorded in the Thread."
+> - **FR-THREAD-7:** "Every chat message is a request to the agent and runs as one turn on its
+>   sender's route (FR-THREAD-4). Answering a person step never starts a model call. '@' inserts
+>   context (documents, artifacts, tools, memories) and '/' inserts skills and prompts; people are
+>   reached through person steps assigned to curators or groups." *Acceptance:* "A person-step
+>   answer triggers no model call; two participants' messages run as two turns, each on its
+>   sender's route."
+
 ### 6.6 Model access and connector (CONN)
 
 | ID | Requirement | Priority | Acceptance criterion | Source |
