@@ -48,7 +48,7 @@ import AppShell from "../shell/AppShell";
 import { asDetour } from "../shell/detour/detourRoutes";
 import AllProjectsPage from "../projects/list/AllProjectsPage";
 import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
-import { ROUTE_PATTERNS } from "../shared/routing/appPaths";
+import { appPaths, ROUTE_PATTERNS } from "../shared/routing/appPaths";
 import IssueReportPage from "../features/issueReports/IssueReportPage";
 import LegacySectionRedirect from "./LegacySectionRedirect";
 import PaneRedirect from "./PaneRedirect";
@@ -152,7 +152,7 @@ export const APP_ROUTES: RouteObject[] = [
                 ],
               },
               { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: asDetour(helpHandle("connectors")) },
-              { path: ROUTE_PATTERNS.connectionCallback, element: <ConnectionCallbackPage />, handle: asDetour(helpHandle("profile")) },
+              { path: ROUTE_PATTERNS.connectionCallback, element: <ConnectionCallbackPage />, handle: asDetour(helpHandle("profile"), appPaths.profile()) },
               { path: ROUTE_PATTERNS.connectorSetup, element: <ConnectorSetupPage />, handle: asDetour(helpHandle("connectors")) },
               { path: "*", element: <NotFoundPage /> },
             ],

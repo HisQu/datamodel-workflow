@@ -6,13 +6,22 @@
  */
 export interface DetourHandle {
   readonly detour: true;
+  /**
+   * Where Back goes when no work place is known, as on a page another site sent the browser
+   * to; the start page when unset.
+   */
+  readonly returnTo?: string;
 }
 
 /** A route `handle` that also marks its pages as a detour. */
-export function asDetour<THandle extends object>(handle: THandle): THandle & DetourHandle {
-  return { ...handle, detour: true };
+export function asDetour<THandle extends object>(handle: THandle, returnTo?: string): THandle & DetourHandle {
+  return returnTo === undefined ? { ...handle, detour: true } : { ...handle, detour: true, returnTo };
 }
 
-export function isDetourOfMatches(matches: readonly { readonly handle: unknown }[]): boolean {
-  return matches.some(({ handle }) => typeof handle === "object" && handle !== null && "detour" in handle && handle.detour === true);
+/** The deepest matched route's detour, or `null` on a page of the work. */
+export function detourOfMatches(matches: readonly { readonly handle: unknown }[]): DetourHandle | null {
+  for (const { handle } of [...matches].reverse()) {
+    if (typeof handle === "object" && handle !== null && "detour" in handle && handle.detour === true) return handle as DetourHandle;
+  }
+  return null;
 }

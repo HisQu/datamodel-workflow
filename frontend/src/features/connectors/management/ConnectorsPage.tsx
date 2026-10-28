@@ -8,6 +8,7 @@ import ConnectSteps from "../setup/ConnectSteps";
 import { GUIDE_STARTS_AT_PAIRING } from "../setup/useConnectorSetup";
 import { pcConnectorsOf } from "../setup/setupProgress";
 import ConnectorPcLine from "./ConnectorPcLine";
+import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import ButtonLink from "../../../ui/buttons/ButtonLink";
 import HelpArticleLink from "../../help/HelpArticleLink";
@@ -42,8 +43,8 @@ function ConnectorsOverview({ connectors, onRevoked }: { connectors: readonly Li
   return (
     <>
       {pcs.length > 0 ? null : (
-        <section className="app-card space-y-4 p-4" aria-labelledby="connector-status">
-          <h2 id="connector-status" className="app-title text-base font-semibold">{t("connectors.list.noPc")}</h2>
+        <section className="app-card space-y-4 p-4" aria-label={t("connectors.list.noPc")}>
+          <EmptyState>{t("connectors.list.noPc")}</EmptyState>
           <ConnectSteps />
         </section>
       )}

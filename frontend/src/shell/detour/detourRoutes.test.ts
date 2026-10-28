@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { asDetour, isDetourOfMatches } from "./detourRoutes";
+import { asDetour, detourOfMatches } from "./detourRoutes";
 
 describe("detour pages (F87)", () => {
   it("are known by their route, a layout route covering every page under it", () => {
-    expect(isDetourOfMatches([{ handle: asDetour({}) }, { handle: { help: "connectors" } }])).toBe(true);
-    expect(isDetourOfMatches([{ handle: undefined }, { handle: { help: "threads" } }])).toBe(false);
+    expect(detourOfMatches([{ handle: asDetour({}) }, { handle: { help: "connectors" } }])).toEqual({ detour: true });
+    expect(detourOfMatches([{ handle: undefined }, { handle: { help: "threads" } }])).toBeNull();
+  });
+
+  it("name where Back goes when the work isn't known, the deepest route deciding", () => {
+    expect(detourOfMatches([{ handle: asDetour({}) }, { handle: asDetour({ help: "profile" }, "/profile") }])?.returnTo).toBe("/profile");
   });
 });

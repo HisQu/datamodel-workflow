@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useMatches, useNavigate, type Path } from "react-router";
 import { HOME_PATH } from "../../shared/routing/appPaths";
-import { isDetourOfMatches } from "./detourRoutes";
+import { detourOfMatches } from "./detourRoutes";
 
 /** Where Escape belongs to something else: typing, an open menu or dialog. */
 const ESCAPE_OWNERS = 'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]';
@@ -21,7 +21,9 @@ export default function DetourBack() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const detour = isDetourOfMatches(useMatches());
+  const detourHandle = detourOfMatches(useMatches());
+  const detour = detourHandle !== null;
+  const returnTo = detourHandle?.returnTo ?? HOME_PATH;
   const work = useRef<Path | null>(null);
 
   useEffect(() => {
@@ -29,8 +31,8 @@ export default function DetourBack() {
   }, [detour, location]);
 
   const back = useCallback(() => {
-    void navigate(work.current ?? HOME_PATH);
-  }, [navigate]);
+    void navigate(work.current ?? returnTo);
+  }, [navigate, returnTo]);
 
   useEffect(() => {
     if (!detour) return undefined;
