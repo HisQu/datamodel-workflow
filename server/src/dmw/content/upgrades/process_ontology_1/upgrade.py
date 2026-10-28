@@ -17,18 +17,19 @@ project's pins move to libraries already moved. A project is
   repair: an "Edit an item" Thread of a named item, and a change set that edits only named
   items. After a merge in a held project, and at every start, its upgrade is tried again.
 
-A Thread start's hold is read from the stored content, never kept: a project whose latest
-content, or a library version it pins, is not current refuses Thread starts, whether it
-waits for its system change or for its curators. So nothing runs on a mixed basis before a
-start's run, after one that failed, or where none runs. In a current project, a change set
-opened on an earlier basis merges only once the items it changes are current, so one the
-system change could not move waits for its curators.
+Both holds are read from the stored content at every start and every request, never kept:
+a project whose latest content, or a library version it pins, is not current refuses
+Thread starts, whether it waits for its system change or for its curators, and a held one
+merges only its repair. So nothing runs on a mixed basis before a start's run, after one
+that failed, or where none runs, and a merge is admitted alike before, during and after a
+run. In a current project, a change set opened on an earlier basis merges only once the
+items it changes are current, so one the system change could not move waits for its
+curators.
 
-Only the merge hold of a held project needs a run's verdict: a seed's history replay passes
-through states a run would hold, and merges them on purpose (V21). So merges keep to the
-repair only in a project the upgrade has found held since this start, judged by its
-content's findings at the merge. Finished Threads and other records keep the versions they
-pinned (V21).
+The one history replay that passes through held states on purpose is the installation's
+load of the DMW library into its own project (V21), which only the installation changes
+(module A's release-only core); that project is exempt, as the required library. Finished
+Threads and other records keep the versions they pinned (V21).
 
 **Deleted with this package** once every installation has run it and logs "nothing to
 upgrade" (`upgrade_installation`'s summary); the term map goes with it.
@@ -107,7 +108,6 @@ class ProcessOntologyUpgrade:
     __slots__ = (
         "_change_sets",
         "_context",
-        "_found_held",
         "_known",
         "_libraries",
         "_preflights",
@@ -135,8 +135,6 @@ class ProcessOntologyUpgrade:
         self._system: _System | None = None
         self._running: set[ProjectId] = set()
         self._system_changes = 0
-        self._found_held: set[ProjectId] = set()
-        """The projects the upgrade found held: their merges keep to the repair."""
         self._known: dict[GitObjectId, bool] = {}
         """Whether each item file, by blob, needs a next version (`is_current`)."""
         self._preflights: OrderedDict[tuple[str, ...], ProjectPreflight] = OrderedDict()
@@ -204,10 +202,7 @@ class ProcessOntologyUpgrade:
                 await self._system_change(project_id, found, self._system)
                 found = await self.preflight(project_id)
             if found is not None and found.state is UpgradeState.HELD:
-                self._found_held.add(project_id)
                 _log_hold(project_id, found)
-            else:
-                self._found_held.discard(project_id)
             return found
         finally:
             self._running.discard(project_id)
@@ -237,9 +232,8 @@ class ProcessOntologyUpgrade:
         the hold names (its repair) or leaves the project current (the system change); and,
         in a current project, a change set opened on an earlier basis whose own items are not
         current yet. A project waiting for its system change merges: that change moves what
-        merged; so does one the upgrade has not found held, such as a replay. The DMW library
-        is exempt: the installation's seed load, which replays its history, is its system
-        change."""
+        merged. The DMW library is exempt: the installation's seed load, which replays its
+        history, is its system change."""
         collection = await self._context.collection(record.collection_id)
         if (
             collection.kind is not CollectionKind.PROJECT_CONTENT
@@ -247,9 +241,7 @@ class ProcessOntologyUpgrade:
         ):
             return
         held = await self._hold_of(collection.project_id)
-        if held is not None and (
-            held.state is UpgradeState.UPGRADABLE or collection.project_id not in self._found_held
-        ):
+        if held is not None and held.state is UpgradeState.UPGRADABLE:
             return
         store = self._context.open_store(record.collection_id)
         base = CollectionVersionRef(record.collection_id, record.base_commit)

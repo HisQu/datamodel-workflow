@@ -4,9 +4,10 @@ MongoDB (V13, V15, V21): a project on release 2 gets one system change, "Process
 a replaced version moves; its open change sets move with it; a second run changes nothing;
 a project whose content needs judgement is held with its items named, refusing Thread
 starts and merges until a repair that edits only those items merges, and the hold is read
-from its stored content, so it holds before any run; and the library seed's history still
-replays on a 1.0.0 server, leaving a library that needs no system change. Fictional projects
-and items only."""
+from its stored content, so it holds before any run, after one and after a restart; a
+library held deeper in the pinned closure holds the project; and the installation replays
+the library's history into its own project, leaving a library that needs no system change.
+Fictional projects and items only."""
 
 from __future__ import annotations
 
@@ -17,13 +18,19 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
+from fastapi.testclient import TestClient
 
+from dmw.api.application import create_app
+from dmw.content.domain.change_sets import ChangeSetState
 from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState, needs_next_version
 from dmw.content.upgrades.process_ontology_1.upgrade import SYSTEM_CHANGE_TITLE
+from dmw.entry_point import build_application
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ProjectId, UserId
-from dmw.seeding import DmwApiClient, SeedingFailedError, read_process_seed, seed_processes
+from dmw.seeding import DmwApiClient, SeedingFailedError
 from dmw.seeding.loader_change_sets import merge_loader_change_set
+from tests.api.test_dmw_library import _wait_for
+from tests.content.mongo_support import mongo_test_settings, release_test_database
 from tests.content.upgrades.release_2 import (
     HELD_SHAPES_ID,
     INPUT_VARIABLES_OF_DEFINITIONS,
@@ -40,12 +47,16 @@ from tests.content.upgrades.release_2 import (
     workflow_file,
 )
 from tests.seed.seed_files import item_file_codec
-from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
+from tests.seeding.in_process import (
+    CURATOR_EMAIL,
+    PASSWORD,
+    TestClientTransport,
+    running_application,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
     from dmw.api.resources import ApplicationResources
@@ -57,6 +68,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.mongo_integration
 
 LIBRARY_SEED: Final = Path(__file__).resolve().parents[3] / "seed" / "library"
+_LIBRARY_INSTALLED_WITHIN: Final = 300.0
+"""Seconds the shipped library, history included, takes at most to install."""
 
 
 async def _admit(_libraries: frozenset[ProjectId]) -> None:
@@ -348,6 +361,58 @@ def test_a_project_that_needs_judgement_is_held_until_its_repair_merges(
     client.portal.call(_upgrade(client).require_runnable, ProjectId.parse(project_id))
 
 
+def _refused(api: DmwApiClient, change_set_id: str) -> None:
+    with pytest.raises(SeedingFailedError, match="held for the DMW process ontology"):
+        merge_loader_change_set(api, change_set_id, "Fictional other edit")
+
+
+def test_an_unrelated_merge_in_a_held_project_is_refused_at_every_start(tmp_path: Path) -> None:
+    """The merge hold is read from the stored content: the same unrelated merge is refused
+    before any run, after one, and once the server has started again without one."""
+    settings = mongo_test_settings(tmp_path)
+    try:
+        with running_application(tmp_path, restartable=settings) as client:
+            api = DmwApiClient(TestClientTransport(client))
+            user = api.log_in(CURATOR_EMAIL, PASSWORD)
+            project_id = _project(api, "Fictional held project")
+            with _stored_by_a_release_2_server(client):
+                _merged(
+                    api,
+                    project_id,
+                    "Fictional release 2 items",
+                    [
+                        {
+                            "operation": "create",
+                            "item_id": HELD_SHAPES_ID,
+                            "content": shapes(
+                                "Fictional step inputs", INPUT_VARIABLES_OF_DEFINITIONS
+                            ),
+                        }
+                    ],
+                )
+            unrelated = api.propose_change_set(
+                project_id,
+                "Fictional other edit",
+                [
+                    {
+                        "operation": "create",
+                        "content": {"kind": "prompt", "name": "Fictional prompt", "text": "Hi.\n"},
+                    }
+                ],
+            ).change_set.change_set_id
+
+            _refused(api, unrelated)
+            assert _run(client, project_id, user.id).state is UpgradeState.HELD
+            _refused(api, unrelated)
+
+        with TestClient(create_app(settings)) as restarted:
+            api = DmwApiClient(TestClientTransport(restarted))
+            api.log_in(CURATOR_EMAIL, PASSWORD)
+            _refused(api, unrelated)
+    finally:
+        release_test_database(settings)
+
+
 def test_a_pin_of_an_older_version_in_old_terms_holds_the_project(client: TestClient) -> None:
     """AR-01's reachable references: the latest files name only 1.0.0's terms, but the
     Workflow still pins the step's earlier version, which a run would read."""
@@ -626,16 +691,37 @@ def test_a_held_project_starts_only_the_edit_thread_of_a_named_item(client: Test
 
 
 @pytest.mark.library_seed
-def test_the_library_history_replays_and_needs_no_system_change(client: TestClient) -> None:
-    """The seed load is the library's system change (V21): its history keeps release 2's
-    versions, and `items/` brings every item, shapes and questions included, to 1.0.0."""
-    api = DmwApiClient(TestClientTransport(client))
-    user = api.log_in(CURATOR_EMAIL, PASSWORD)
-    seeded = seed_processes(
-        api, read_process_seed(LIBRARY_SEED), project_name="Fictional library", user=user
-    )
-    assert sum(history.change_sets_replayed for history in seeded.history) > 0
-    latest = _latest(api, seeded.project_id)
-    assert _stale_items(api, seeded.project_id, latest) == []
-    assert _run(client, seeded.project_id, user.id).state is UpgradeState.CURRENT
-    assert _latest(api, seeded.project_id) == latest
+def test_the_installation_replays_the_library_history_into_its_own_project(
+    tmp_path: Path,
+) -> None:
+    """The seed load is the library's system change (V21): at a start, the installation
+    replays the library's history, which passes through release 2's held states, into the
+    DMW project, which only it changes; `items/` brings every item, shapes and questions
+    included, to 1.0.0, so it needs no system change."""
+    settings = mongo_test_settings(tmp_path)
+    server = settings.server.model_copy(update={"dmw_library_seed_directory": LIBRARY_SEED})
+    try:
+        with TestClient(
+            build_application(settings.model_copy(update={"server": server}))
+        ) as client:
+            resources: ApplicationResources = client.app_state["application_resources"]
+            published = resources.dmw_library
+            portal = client.portal
+            assert published is not None
+            assert portal is not None
+            library = _wait_for(lambda: published.project, within=_LIBRARY_INSTALLED_WITHIN)
+            content = resources.content
+            merged = portal.call(
+                partial(
+                    content.project_change_sets.list_change_sets,
+                    library,
+                    state=ChangeSetState.MERGED,
+                    limit=200,
+                )
+            )
+            assert len(merged) >= len(list((LIBRARY_SEED / "history").glob("*.json")))
+            found = portal.call(content.process_ontology.preflight, library)
+            assert found is not None
+            assert found.state is UpgradeState.CURRENT
+    finally:
+        release_test_database(settings)
