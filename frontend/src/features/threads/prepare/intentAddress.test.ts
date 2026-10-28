@@ -15,7 +15,7 @@ const INTENTS: readonly ThreadIntent[] = [
   { kind: "author", projectId: "fictional-project", returnTo: null, itemKind: "prompt", draft: { text: "Fictional prompt" }, name: "" },
   { kind: "edit", projectId: "fictional-project", returnTo: "/items/step-1@def", itemKind: "step", item: "step-1@def", name: "Annotate" },
   { kind: "fork", projectId: "fictional-project", returnTo: "/threads/thread-1", threadId: "thread-1", atEntry: 12 },
-  { kind: "memory", projectId: "fictional-project", returnTo: null, threadId: "thread-1", passages: [{ entryNumber: 3, quote: "a fictional quote", occurrence: 0 }], skipped: 1 },
+  { kind: "memory", projectId: "fictional-project", returnTo: null, threadId: "thread-1", passages: [{ entry: "thread-1#3", quote: "a fictional quote", occurrence: 0 }], skipped: 1 },
   { kind: "release", projectId: "fictional-project", returnTo: "/data-model" },
   { kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], contentVersion: "project@older" },
 ];
@@ -33,6 +33,12 @@ it("refuses an address without a valid intent or request key", () => {
   const withoutKey = searchOf(path);
   withoutKey.delete("request");
   expect(readPreparationAddress(withoutKey)).toBeNull();
+});
+
+it("reads a memory preparation saved before passages carried their exact entry, as that version cited it (BA16-01, Sol M1)", () => {
+  const saved = { kind: "memory", projectId: "fictional-project", returnTo: null, threadId: "thread-1", passages: [{ entryNumber: 4, quote: "a fictional quote", occurrence: 2 }], skipped: 0 };
+  const address = readPreparationAddress(new URLSearchParams({ intent: JSON.stringify(saved), request: "request-1" }));
+  expect(address).toEqual({ intent: { ...saved, passages: [{ entry: "thread-1#4", quote: "a fictional quote", occurrence: 2 }] }, requestKey: "request-1" });
 });
 
 it("goes back only to a path of this app", () => {
