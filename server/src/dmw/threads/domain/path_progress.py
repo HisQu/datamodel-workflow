@@ -22,9 +22,9 @@ from dmw.threads.domain.path_rules import apply_step
 from dmw.threads.domain.path_types import StepProgress
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
-    from dmw.threads.domain.entries import RetainedStep
+    from dmw.threads.domain.entries import ForkOriginPayload, RetainedStep
     from dmw.threads.domain.path_types import WorkflowOutline
 
 _RETAINED: Final = {
@@ -91,6 +91,29 @@ class WorkflowProgress:
                 f"The fork continues with step key '{continue_with}', which its Workflow lacks.",
             )
         self.became_due(continue_with, own=False)
+
+    def forked(
+        self, payload: ForkOriginPayload, *, same_workflow: bool, answered: Callable[[str], bool]
+    ) -> None:
+        """Progress on a branch (T-10). With its recorded continuation, the kept steps and the
+        next one (`retain`); the fork's completion is its own. On the same Workflow without
+        one, progress stays but nothing starts by itself. A fork recorded before continuations
+        starts over, from the step named or the first without an answer."""
+        if payload.retained_steps is not None:
+            self.reset(payload.workflow)
+            self.retain(payload.retained_steps, payload.continue_with_step)
+            return
+        if same_workflow:
+            self.nothing_starts_by_itself()
+            return
+        self.reset(payload.workflow)
+        if not self.steps or self.outline is None:
+            return
+        continue_with = payload.continue_with_step or next(
+            (step.key for step in self.outline.steps if not answered(step.key)), None
+        )
+        if continue_with is not None:
+            self.became_due(continue_with, own=False)
 
     def became_due(self, key: str, *, own: bool) -> None:
         progress = self.steps.get(key)
