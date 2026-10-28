@@ -410,7 +410,7 @@ flowchart TB
 - **Server side** (module A, `accounts_keychains`): the recipient, the wrapped
   identities, the entries and a revision. Writes are conditional on the revision.
   Transport: protocol messages `keychain.get` and `keychain.put`
-  ([connector-protocol.md](connector-protocol.md#keychain-m4)).
+  ([connector-protocol.md](connector-protocol.md#keychain-after-the-mvp)).
 - **Never in the browser:** the secret is typed into the connector only. Script served by
   the server could read anything typed into a web page, which would defeat end-to-end
   encryption. The web app only shows that a keychain exists and can delete it.
