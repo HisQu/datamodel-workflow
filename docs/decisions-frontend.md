@@ -2337,4 +2337,10 @@ and the R7/R8/R9 syntheses beside it.
   FCO and RGO). Interpretation, mine: that project is the RG project. The DMW process ontology stays
   in the DMW project (F73). The orchestrator proposes how inheritance and dependencies stay clear
   inside DMW, with the industry practice for ontology families.
+- **V21 check (orchestrator, 28 Oct).** No v2 installation is in production. The only live v2
+  instance is the demo on this PC, rebuilt from the seeds. The archived snapshots hold old test
+  Threads, which F43 wanted gone. The v1 server and his `%APPDATA%\DMW` (connector settings only)
+  are not affected. So the answer is to reseed with 1.0.0. Asked him on 28 Oct whether to keep any
+  Threads from his review. The V14 and M-6 proposals are being drafted
+  (`.local/ux-review/ontology-release-and-families/proposal.md`).
 
