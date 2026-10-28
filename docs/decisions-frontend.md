@@ -2010,6 +2010,24 @@ part (page frame, title, page tabs, cards, status badges, help texts, buttons), 
 owner in `frontend/src/ui/`. A consolidation package for the orchestrator follows.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
 
+**Audit done (28 Oct).** `.local/ux-review/ui-consistency/report.md` has UI-01 to UI-19, each with
+file:line, its one owner in `ui/` and a size.
+- Shared parts work where a component and a lint check exist: dialogs, status badges, buttons and
+  fields.
+- The split brain is where none exists:
+  - no page frame (25 pages each pick their width, padding and title; `h1` or `h2`);
+  - `app-card` written by hand 97 times;
+  - every list row built separately;
+  - six "choose one of a few" controls;
+  - 22 empty-state texts outside their check;
+  - "no project chosen" built 9 times.
+- Developer text and raw ids reach historians: "Server explanation", SHACL engine versions, "K-9",
+  a local user folder path on Documents, and commit messages as data model version names.
+- The composer still shows "Message to: People / Agent", which F70 removed.
+
+Seven taste questions are for the orchestrator to bring to him with proposals in the F84 pass. The
+report recommends building the page frame and title first. Forwarded on 28 Oct.
+
 ## F81 · Personal preferences as compact option cards, not radio lists with paragraphs
 
 **At stake (28 Oct, his screenshot).** Only Language and Theme are compact cards. The other
