@@ -33,6 +33,7 @@ DEFAULTS = {
     "personal_memory_policy": "keep",
     "open_help_in_new_tab": True,
     "auto_settle_after": "off",
+    "favourite_workflows": [],
     "starred_llms": [],
 }
 
