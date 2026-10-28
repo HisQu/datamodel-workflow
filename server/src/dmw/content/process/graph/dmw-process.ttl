@@ -777,8 +777,8 @@ dmwp:ReleaseRequest a owl:Class , dmwp:BaseType ;
 dmwp:Release a owl:Class , dmwp:BaseType ;
     rdfs:subClassOf dmwp:Data , dcat:Dataset ;
     rdfs:label "release"@en , "Veröffentlichung"@de ;
-    obo:IAO_0000115 "One published version of a knowledge dataset, made by a tool step that runs the built-in tool release_dataset."@en ,
-        "Eine veröffentlichte Version eines Wissensdatensatzes, von einem Werkzeugschritt mit dem eingebauten Werkzeug release_dataset erzeugt."@de ;
+    obo:IAO_0000115 "One published version of a knowledge dataset, made from accepted results."@en ,
+        "Eine veröffentlichte Version eines Wissensdatensatzes, aus angenommenen Ergebnissen gemacht."@de ;
     obo:IAO_0000112 "ex:releases/anna-places/1.0.0 a dmwp:Release . Places of Anna's letters 1.0.0."@en ,
         "ex:releases/anna-places/1.0.0 a dmwp:Release . Orte in Annas Briefen 1.0.0."@de ;
     rdfs:comment "ADR-0026; K-5 describes releases with DCAT."@en ;
