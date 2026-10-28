@@ -16,8 +16,8 @@ from pydantic import BaseModel, ConfigDict
 
 from dmw.accounts import Action
 from dmw.api.routes.threads.dependencies import THREAD_RESPONSES, Caller
-from dmw.kernel.ids import ProjectId, ThreadId
-from dmw.threads import HtmlPageListing
+from dmw.kernel.ids import ItemId, ProjectId, ThreadId
+from dmw.threads import HtmlPageFilter, HtmlPageListing
 
 DEFAULT_PAGE: Final = 20
 HTML_PAGE_CONTENT_SECURITY_POLICY: Final = (
@@ -41,6 +41,8 @@ class HtmlPageBody(BaseModel):
     content_version: str
     """The project content version the tool turn read."""
     workflow: str | None
+    subject: str | None
+    """The document or segment the page's Thread worked on, if any."""
     sha256: str
     size_bytes: int
     recorded_at: datetime
@@ -54,6 +56,7 @@ class HtmlPageBody(BaseModel):
             title=listing.title,
             content_version=listing.content_version,
             workflow=listing.workflow,
+            subject=listing.subject,
             sha256=listing.sha256,
             size_bytes=listing.size_bytes,
             recorded_at=listing.recorded_at,
@@ -65,7 +68,7 @@ class HtmlPageBody(BaseModel):
     summary="The HTML pages the project's tool turns rendered, newest first",
     responses=THREAD_RESPONSES,
 )
-async def list_html_pages(  # noqa: PLR0913, PLR0917 - path, three filters, page size, caller
+async def list_html_pages(  # noqa: PLR0913, PLR0917 - path, four filters, page size, caller
     project_id: str,
     caller: Caller,
     content_version: Annotated[str | None, Query(min_length=3, max_length=200)] = None,
@@ -81,12 +84,27 @@ async def list_html_pages(  # noqa: PLR0913, PLR0917 - path, three filters, page
         str | None,
         Query(min_length=1, max_length=100, description="Only pages of this tool output."),
     ] = None,
+    document: Annotated[
+        str | None,
+        Query(
+            min_length=1,
+            max_length=100,
+            description="Only pages whose Thread worked on a version of this document (item ID).",
+        ),
+    ] = None,
     limit: Annotated[int, Query(ge=1)] = DEFAULT_PAGE,
 ) -> list[HtmlPageBody]:
     project = ProjectId.parse(project_id)
     await caller.require(Action.READ_PROJECT, project)
     listings = await caller.threads.reads.html_pages(
-        project, content_version=content_version, workflow=workflow, output=output, limit=limit
+        project,
+        HtmlPageFilter(
+            content_version=content_version,
+            workflow=workflow,
+            output=output,
+            document=str(ItemId.parse(document)) if document is not None else None,
+        ),
+        limit=limit,
     )
     return [HtmlPageBody.of(listing) for listing in listings]
 

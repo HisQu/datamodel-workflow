@@ -100,7 +100,7 @@ export function decodeSelector(value: unknown): Selector {
       if (version !== 1) throw new JsonContractError("Unknown earlier_results version.");
       return { kind, version };
     case "accepted_instance_data":
-      if (version !== 1) throw new JsonContractError("Unknown accepted_instance_data version.");
+      if (version !== 1 && version !== 2) throw new JsonContractError("Unknown accepted_instance_data version.");
       return { kind, version };
     case "source_scope":
       if (version !== 1) throw new JsonContractError("Unknown source_scope version.");

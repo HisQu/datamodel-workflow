@@ -255,11 +255,14 @@ class EarlierResultsSelector(DefinitionModel):
 
 class AcceptedInstanceDataSelector(DefinitionModel):
     """The project's accepted instance data as it is when the step runs: of each lineage
-    its accepted head, as canonical N-Triples `text`, for a tool input. The results read
-    are recorded, so the run names exactly what it rendered."""
+    its accepted head, as canonical N-Triples `text`, for a tool input. Version 2 reads
+    only the results on the Thread's subject document version: one document's accepted
+    statements, each with its evidence (the statement annotations and their targets of
+    knowledge-data K-9). The results read are recorded, so the run names exactly what it
+    rendered."""
 
     kind: Literal["accepted_instance_data"]
-    version: Literal[1]
+    version: Literal[1, 2]
 
 
 type Selector = Annotated[

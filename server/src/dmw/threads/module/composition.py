@@ -327,6 +327,8 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         knowledge=knowledge,
         curation=result_curation,
         starts=starts,
+        hosting=hosting,
+        presence=presence,
         events=events,
     )
     change_set_reviews = ChangeSetReviewAnswers(context, change_set_curation)

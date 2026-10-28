@@ -24,6 +24,7 @@ from dmw.data.knowledge.domain.lineages import (
 from dmw.data.knowledge.domain.result_keys import ResultKey, ResultReference
 from dmw.data.knowledge.domain.source_updates import CarriedAnchor, carried_facts
 from dmw.data.knowledge.domain.values import CurationDecisionId
+from dmw.data.knowledge.graphs.instance_assertions import instance_data_quads
 from dmw.data.knowledge.graphs.packages import (
     ExtractionGraphs,
     PackageFormat,
@@ -40,6 +41,7 @@ if TYPE_CHECKING:
     from dmw.data.knowledge.services.context import KnowledgeContext
     from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
     from dmw.kernel.rdf import Quad
+    from dmw.kernel.refs import VersionRef
 
 RESOURCE_KIND: Final = "extraction"
 
@@ -341,16 +343,49 @@ class Extractions:
         ]
         return sorted(uses, key=lambda use: use.record.recorded_at, reverse=True)
 
-    async def accepted_instance_data(self, project_id: ProjectId) -> AcceptedInstanceData:
+    async def accepted_instance_data(
+        self, project_id: ProjectId, document: VersionRef | None = None
+    ) -> AcceptedInstanceData:
         """The accepted head of each instance-data lineage of the project, with what it
-        asserts: the `accepted_instance_data@1` selector's value (K-9). All of them: the
+        asserts: the `accepted_instance_data@1` selector's value (K-9); with `document`, only
+        the heads recorded on that exact document version, `@2`'s value. All of them: the
         listing limit of the pages is no limit of what a tool reads."""
-        heads = accepted_heads(
-            await self._context.records.extractions.list_of_project(
-                project_id, state=CurationState.ACCEPTED, limit=None, instance_data_only=True
+        records = self._context.records.extractions
+        if document is None:
+            heads = accepted_heads(
+                await records.list_of_project(
+                    project_id, state=CurationState.ACCEPTED, limit=None, instance_data_only=True
+                )
             )
-        )
-        quads = [quad for head in heads for quad in self._graphs(head.facts).assertion]
+        else:
+            # Heads of the document's lineages first, then those on this version.
+            of_document = await records.list_of_document(project_id, document.item_id, limit=None)
+            heads = [
+                head
+                for head in accepted_heads(
+                    [
+                        record
+                        for record in of_document
+                        if record.state is CurationState.ACCEPTED
+                        and record.facts.instance_data is not None
+                    ]
+                )
+                if str(document) in (head.facts.documents or (head.facts.document,))
+            ]
+        quads = [
+            quad
+            for head in heads
+            for quad in (
+                self._graphs(head.facts).assertion
+                if document is None
+                else instance_data_quads(
+                    head.facts,
+                    self._context.mapping_for(head.facts.project_id),
+                    self._context.iris,
+                    document=document,
+                )
+            )
+        ]
         return AcceptedInstanceData(
             results=tuple(str(head.facts.key) for head in heads),
             n_triples=canonical_n_triples(quads).decode(),

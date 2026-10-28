@@ -1047,29 +1047,15 @@ former curation block).
 
 **A project's presentation of a document (F84 K-07, D-07, H-11, D-15, P-07).** Documents
 owns the slot; a project fills it with the Workflow whose `purpose` is `present_documents`,
-found by purpose, never by item ID. Documents frames its newest `page` at the latest model
-version, sandboxed, with its date and Thread, beside the annotations and statement rows,
-which keep their states and review links. It offers no "Render…": the run binds the hosted
-source the Workflow reads, and a start from Documents cannot bind one yet. The frame tells the page DMW's language and colours, and a
-term link opens the term on the Data model beside. RG fills it with "Render the regests":
-Daniel's viewer at `4afd98e0`, pinned by SHA-256 of its LF bytes, its seam extended as
-`term_link(self, node, content, *args, **kwargs)` around the viewer's own (its hover
-definitions stay), the toolbar trimmed to the vita choice and the detail level, and the
-viewer staged from the project's hosted source of HisQu/Ontology-Development, which the run
-binds as its `source_version` (content.md D-18), so no workspace clone and no wider
-permission profile. The Regests prototype page and route are gone; its address opens
-Documents.
-
-**Not built (item 2 of the package): per-document pages and the source projection.** The page
-is still one page per project at a model version, and the viewer still reads only the
-accepted N-Triples, so RG's fragments get no `c4o:hasContent` text. Both need a new contract:
-the accepted statements of one document with their evidence spans, as a tool input (a
-selector version; module B defines it, module C reads it, module D answers it), pages listed
-by the Thread's subject, and a render when a result is accepted. The design pass makes the
-projection depend on one real accepted RG result, which no seed holds. The vita choice stays
-on the page until a page shows one document. RG's ontology pin is not moved (P-10): it is
-read from a workspace clone by "Import pinned ontology modules", and moving it with the
-viewer pin means one reviewed change set through that Workflow.
+found by purpose, never by item ID. Documents frames the newest `page` any version of that
+Workflow made of the document, sandboxed, with its date and Thread, beside the annotations and
+statement rows, which keep their states and review links. The frame tells the page DMW's
+language and colours; a term link opens the term on the Data model beside, at the page's model
+version. RG fills it with "Render the regests": Daniel's viewer at `4afd98e0`, pinned by
+SHA-256 of its LF bytes, its seam extended as `term_link(self, node, content, *args,
+**kwargs)` around the viewer's own (its hover definitions stay), and staged from the
+project's hosted source "Ontology-Development", which the run binds as its `source_version`
+(content.md D-18). The Regests prototype page and route are gone; its address opens Documents.
 
 **Provisional choices.** A merged content annotation set shows as accepted, a proposed one as
 proposed (B has no other states). The lenses open a result beside the page, asking the split
@@ -1083,3 +1069,70 @@ again, answered once by a curator only; another Thread's step is read-only);
 `tests/api/routes/data/test_knowledge_data_routes.py` and `test_instance_data_routes.py` (the
 route is gone; a curator decides through the review route and the step's answer);
 `addedItems.test.ts`, `humanStepResponse.test.ts`.
+
+### As built: one page per document (regest-pages, 2026-10-28)
+
+Built provisionally, awaiting acceptance of the slice. From the F84 design pass (D-07, D-15,
+H-11, K-08) and the package brief; the design pass set the design, so no separate sign-off.
+
+**The contract: one document's accepted statements.** `accepted_instance_data@2` (module B,
+`selectors.py`) is the accepted instance data of the Thread's subject document version: the
+accepted heads of the document's lineages recorded on exactly that version, their assertion
+graphs as canonical N-Triples (K-9): each statement an `oa:Annotation` with its targets
+(position and quote selectors, document-relative) and its reified triples. Module C renders it
+from the Thread's subject (`selector_values.py`) and records the document and the results
+read; module D answers it (`Extractions.accepted_instance_data(project, document)`). A step
+that reads it binds a subject. *Departure from the brief's shape:* a version of the existing
+selector rendering `text`, not a new value kind, because a value kind needs a base type in
+DMW's process vocabulary, which is released (1.0.0) and only Johannes releases. Two shapes
+were compared: (A) one deep value with the document's segments and statements as JSON, which
+needs that new base type; (B) RDF text as `@1` already gives, with the text from
+`subject_text@1`. B was built.
+
+**One page per document.** A kept page names its Thread's subject; `GET …/html-pages?document=`
+lists the pages about any version of a document. Documents shows the newest page of the
+presentation Workflow (any of its versions) and offers **Render**: `POST
+/projects/{p}/document-presentations` with the document version starts a run of the Workflow
+(module C, `DocumentPresentations`), at the latest model version, in the corpus version whose
+latest holds that document version, bound to the one hosted source of the project whose
+`main` holds every path the Workflow's `source_version` inputs read. Its Thread opens beside.
+
+**Rendered again on acceptance.** An "accept" answer to an acceptance step on an instance-data
+result starts a run for the result's document, hosted by the curator, in the corpus version
+the result's Thread bound (key `present-<result>`). A project without such a Workflow starts
+nothing; a failed start is logged and the acceptance stands. *Open:* the run's tool turn runs
+when the curator's PC attaches the Thread, as any Thread's does.
+
+**RG's projection** (`render-regests.py`). The real accepted result the design was made
+against (RG 10300058; Thread `01a181be-2acc-77d3-bed5-73bd9605e430`, result `#41`; 15
+statements, 45 triples) has none of Daniel's structure: no fragments, factoids, mentions or
+source text. The agent types events, states, entities and clauses directly, with
+participations. So the tool adds only: the vita with its head and regests, each a fragment
+with its text (`c4o:hasContent`, from `subject_text@1`, found in the entry's text in order);
+and each statement put on the fragment that holds most of its spans, offsets counted in that
+fragment's text: an event or state it types becomes an `fco:Factoid` asserting it, a legal
+clause a reading (`oa:hasBody`), an individual of one of the viewer's own entity kinds an
+`fco:EntityAttestation` with an `fco:ExplicitMention` whose wording is the quoted span; a
+statement that types nothing (it adds participants, say) adds its spans to the node it is
+about. A span whose quote the fragment does not say is not drawn. Entities show by the agent's
+own names (`entity:<local name>`). The page has no vita choice (one entry a page), entity bars
+on, the detail level as its one control. A statement's, reading's or entity's card posts the
+statement's IRI; the app opens its result beside, if it is one of the document's results (a
+statement's IRI lies below its result's, K-4).
+
+**The viewer's source on a fresh installation** (D-15). HisQu/Ontology-Development is
+private, and DMW's GitHub App is not registered yet, so RG's seed carries
+`src/viewer/regest_viewer.py` of `4afd98e0` unchanged, pinned by SHA-256 in `seed.json`
+`hosted_sources`, as Daniel's ontology files are carried; the seeding loader makes it the
+project's hosted source "Ontology-Development" (one commit, fixed metadata) and pushes it
+through DMW's own Git host. Decided by the orchestrator on 28 Oct as pinning, not a fork;
+shown to Johannes under `reuse-components`. Once the GitHub App exists, the hosted-source
+import can fetch it instead.
+
+**Not built.** P-10: RG's ontology pin is not moved (modules-and-pins). The review inbox
+lists instance-data proposals only (S6).
+
+Tests: `tests/seeding/test_hosted_sources.py`; `tests/data/knowledge/test_document_and_term_reads.py`
+(one document's accepted data); `tests/threads/services/thread_actions/test_document_presentations.py`;
+`tests/threads/services/tool_turns/test_html_page_turns.py`; `tests/seed/test_render_regests.py`
+(the projection); `frameMessages.test.ts`.

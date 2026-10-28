@@ -1,6 +1,6 @@
 import { openProjectContent } from "../../../api/content/workflowsApi";
 import type { ThreadOverview } from "../../../api/threads/threadDecoders";
-import { forkThread, postMessage, prepareStart, requestTurn, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
+import { forkThread, postMessage, prepareStart, requestTurn, startDocumentPresentation, startThread, type ForkChoice } from "../../../api/threads/threadsApi";
 import { ORIGIN_INPUT, PASSAGES_INPUT, originInputText, passagesInputText } from "../../memories/keep/passageInput";
 import { EDITED_ITEM_INPUT } from "../entries/humanStepResponse";
 import type { EntryPassageRef } from "./threadIntent";
@@ -42,6 +42,16 @@ export async function startRun(start: RunStart): Promise<ThreadOverview> {
     clientRequestId: start.requestKey,
     inputValues: start.inputValues,
   });
+  notifyThreadListChanged();
+  return thread;
+}
+
+/**
+ * "Render" on Documents (F84 D-07): a run of the project's presentation of the document
+ * version, which the server binds to the hosted source its Workflow reads.
+ */
+export async function startPresentation(projectId: string, subject: string, requestKey: string): Promise<ThreadOverview> {
+  const thread = await startDocumentPresentation(projectId, subject, requestKey);
   notifyThreadListChanged();
   return thread;
 }

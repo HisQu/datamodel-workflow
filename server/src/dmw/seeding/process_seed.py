@@ -50,6 +50,7 @@ from dmw.seeding.change_set_history import (
     read_history_folder,
 )
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.hosted_sources import HostedSourceSeed
 from dmw.seeding.manifest_upgrades import upgrade_manifest
 from dmw.seeding.saved_runs import SavedRun, read_saved_run, recorded_heads
 from dmw.seeding.source_provenance import corpus_source
@@ -149,6 +150,9 @@ class SeedManifest(BaseModel):
     """Items earlier versions of the seed held, removed after its layers."""
     released_modules: tuple[ReleasedModuleSeed, ...] = ()
     """Released ontologies the `items/` layer holds as ontology modules."""
+    hosted_sources: tuple[HostedSourceSeed, ...] = ()
+    """Upstream files the seed carries, pinned, as hosted sources of the project
+    (hosted_sources.py)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,6 +236,8 @@ class ProcessSeed:
     """The seed folder, which library seed folders are relative to."""
     retired: tuple[RetiredItem, ...] = ()
     """Items the seed's earlier versions held and this one no longer ships."""
+    hosted_sources: tuple[HostedSourceSeed, ...] = ()
+    """Hosted sources the seed carries, made after its items."""
 
     @property
     def items(self) -> tuple[SeedItem, ...]:
@@ -297,6 +303,7 @@ def read_process_seed(
         libraries=manifest.libraries,
         directory=directory,
         retired=manifest.retired,
+        hosted_sources=manifest.hosted_sources,
     )
 
 

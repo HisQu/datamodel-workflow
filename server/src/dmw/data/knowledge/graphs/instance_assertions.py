@@ -27,7 +27,7 @@ from dmw.kernel.rdf_vocabularies import (
     RDFS,
     XSD_NON_NEGATIVE_INTEGER,
 )
-from dmw.kernel.refs import SegmentRef, ThreadEntryRef
+from dmw.kernel.refs import SegmentRef, ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
     from dmw.data.knowledge.domain.facts import ExtractionFacts
@@ -69,8 +69,15 @@ def named_triples(facts: ExtractionFacts, iris: KnowledgeIris) -> list[list[tupl
 
 
 def instance_data_quads(
-    facts: ExtractionFacts, mapping: ProvenanceMapping, iris: KnowledgeIris
+    facts: ExtractionFacts,
+    mapping: ProvenanceMapping,
+    iris: KnowledgeIris,
+    *,
+    document: VersionRef | None = None,
 ) -> list[Quad]:
+    """The assertion graph; with `document`, only what is said on that document version: the
+    statements with evidence there, each with only its targets there, numbered as in the
+    whole graph (a result of several documents, such as a selection's)."""
     instance = facts.instance_data
     if instance is None:
         message = "instance_data_quads needs facts with instance data"
@@ -87,13 +94,20 @@ def instance_data_quads(
 
     triples_of = named_triples(facts, iris)
     for number, statement in enumerate(instance.statements, start=1):
+        evidence = [
+            (index, span)
+            for index, span in enumerate(statement.evidence, start=1)
+            if document is None or SegmentRef.parse(span.segment).document == document
+        ]
+        if not evidence:
+            continue
         node = iris.statement(source, number)
         add(node, RDF_TYPE, OA["Annotation"])
         add(node, RDF_TYPE, assertion_class)
         add(node, OA["motivatedBy"], OA["describing"])
         if statement.note:
             add(node, RDFS["comment"], Literal(statement.note))
-        for index, evidence in enumerate(statement.evidence, start=1):
+        for index, span in evidence:
             target = iris.statement_target(source, number, index)
             position = target.child("position")
             quote = target.child("quote")
@@ -101,14 +115,14 @@ def instance_data_quads(
             add(node, source_property, target)
             add(target, RDF_TYPE, OA["SpecificResource"])
             add(target, RDF_TYPE, fragment_class)
-            add(target, OA["hasSource"], iris.segment(SegmentRef.parse(evidence.segment)))
+            add(target, OA["hasSource"], iris.segment(SegmentRef.parse(span.segment)))
             add(target, OA["hasSelector"], position)
             add(target, OA["hasSelector"], quote)
             add(position, RDF_TYPE, OA["TextPositionSelector"])
-            add(position, OA["start"], Literal(str(evidence.start), XSD_NON_NEGATIVE_INTEGER))
-            add(position, OA["end"], Literal(str(evidence.end), XSD_NON_NEGATIVE_INTEGER))
+            add(position, OA["start"], Literal(str(span.start), XSD_NON_NEGATIVE_INTEGER))
+            add(position, OA["end"], Literal(str(span.end), XSD_NON_NEGATIVE_INTEGER))
             add(quote, RDF_TYPE, OA["TextQuoteSelector"])
-            add(quote, OA["exact"], Literal(evidence.quote))
+            add(quote, OA["exact"], Literal(span.quote))
         for index, (subject, predicate, value) in enumerate(triples_of[number - 1], start=1):
             add(subject, predicate, value)
             triple = iris.statement_triple(source, number, index)

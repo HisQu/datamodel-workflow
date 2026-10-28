@@ -2,28 +2,43 @@
 # format = "dmw-tool/1"
 # item_id = "01a17e05-1359-74dd-8b90-55c3032147a8"
 # name = "render_regests"
-# description = "Render the accepted instance data with the ontology's labels as one HTML page in DMW's design, by HisQu's regest viewer, staged from the project's hosted source and pinned by SHA-256."
+# description = "Render one RG entry with what was accepted on it as one page in DMW's design, by HisQu's regest viewer staged from the project's hosted source and pinned by SHA-256."
 # runtime = "python"
 # model_use = "none"
 #
-# [inputs.instance_data]
+# [inputs.head]
+# accepts = ["text_units"]
+# required = true
+# description = "The entry's head segment."
+#
+# [inputs.regests]
+# accepts = ["text_units"]
+# required = true
+# description = "The entry's subentries, the regests, in order."
+#
+# [inputs.statements]
 # accepts = ["text"]
 # required = true
-# description = "The accepted instance data, as canonical N-Triples."
+# description = "What was accepted on the entry's document version, as canonical N-Triples: each statement with its triples and the spans that say them (knowledge-data K-9)."
 #
 # [inputs.terms]
 # accepts = ["term_cards"]
 # required = true
-# description = "The model version's terms: the viewer reads their labels and definitions, and each becomes a link to its term on the Data model page."
+# description = "The model version's terms: the viewer reads their labels and definitions, the page their parents, and each becomes a link to its term on the Data model page."
+#
+# [inputs.text]
+# accepts = ["text_units"]
+# required = true
+# description = "The entry's whole text, which the spans' offsets count in."
 #
 # [inputs.viewer]
 # accepts = ["source_version"]
 # required = true
-# description = "HisQu/Ontology-Development at the pinned commit, the project's hosted source, staged for the run: the viewer's one file."
+# description = "Daniel's viewer from the project's hosted source, staged for the run: its one file, pinned by SHA-256."
 #
 # [outputs.page]
 # kind = "html_page"
-# description = "The viewer's page; its term links ask the app that frames it to open the term."
+# description = "The entry's page; its term links and statements ask the app that frames it to open them."
 #
 # [limits]
 # timeout_seconds = 120
@@ -37,42 +52,55 @@
 # exclude-newer = "2026-10-20T00:00:00Z"
 # ///
 
-"""Daniel's regest viewer (HisQu/Ontology-Development, src/viewer/regest_viewer.py), pinned,
-not copied: the tool runs exactly the bytes whose SHA-256 it pins, staged by the connector
-from the project's hosted source at the pinned commit (content.md D-18), and changes
-nothing upstream. No clone in a workspace is needed (F84 D-15).
+"""Daniel's regest viewer (HisQu/Ontology-Development, src/viewer/regest_viewer.py, from
+commit 4afd98e0), pinned, not copied into the tool: it runs exactly the bytes whose SHA-256 it
+pins, staged by the connector from the project's hosted source (content.md D-18), which RG's
+seed carries unchanged (F84 D-15). Nothing upstream changes.
 
-Its one seam, `Viewer.term_link`, is extended: the viewer's own hover definition stays, and
-a click posts the term's IRI to the app that frames the page, which opens it on the Data
-model. The page comes in DMW's design (F84 H-11): no brand, no language switch and no
-entity toggle of its own; the app tells it DMW's language and colours; the detail level is
-its one control. Johannes, 27 Oct: "The regest tab may use daniels script however we like";
-F11 option A."""
+One page shows one entry (F84 D-07, K-08): its head and regests with their text, what was
+added on them first, as annotation bars, then the statements. The accepted data has the
+statements as DMW records them (K-9): each an annotation whose targets are the spans that say
+it, and the triples it says. The viewer reads Daniel's form, so the page projects each
+statement onto the fragment that holds its spans, with offsets in that fragment's text: an
+event or state it types becomes a factoid asserting it, an entity it types an attestation with
+its mention, a legal clause a reading. Nothing else is added: no claim the data does not make.
+
+The page comes in DMW's design (F84 H-11): no brand, no language switch, no entity toggle and
+no vita choice of its own; the app tells it DMW's language and colours; the detail level is its
+one control. A term's click asks the app to open the term on the Data model, a statement's
+click to open the statement's result, both beside. Johannes, 27 Oct: "The regest tab may use
+daniels script however we like"; F11 option A."""
 
 import hashlib
 import html
 import types
 from pathlib import Path
 
-from rdflib import Graph, Literal, URIRef
-from rdflib.namespace import RDFS
+from rdflib import Graph, Literal, Namespace, URIRef
+from rdflib.namespace import DCTERMS, RDF, RDFS
 from dmw_tool_sdk import file_reference, output_folder, path_inside, read_request, write_result
 
-COMMIT = "4afd98e0ff4d73632c26a0666ad95266e95fc351"
-"""The commit of HisQu/Ontology-Development the hosted source is bound at; the digest
-below is of the viewer's file there."""
 VIEWER = "src/viewer/regest_viewer.py"
 VIEWER_SHA256 = "2004d53969e51db1207da624cd3927e1985bdf1cedc8d55be886d7574fb89b41"
 """Of the file with LF line ends, so a checkout that writes CRLF matches too."""
+OA = Namespace("http://www.w3.org/ns/oa#")
 POST_TERM = "parent.postMessage({type:'dmw-term',iri:this.dataset.dmwTerm},'*');return false"
+POST_STATEMENT = (
+    "if(event.target.closest('a,button,summary,[data-dmw-term]'))return;"
+    "parent.postMessage({type:'dmw-statement',iri:this.dataset.dmwStatement},'*')"
+)
 EMBEDDED_STYLE = """<style>
   .bar { position: static; background: transparent; border: 0; padding: 4px 24px; }
-  .bar .brand, .bar label, .bar .seg[data-key="lang"] { display: none; }
+  .bar .brand, .bar label, .bar select, .bar .seg[data-key="lang"] { display: none; }
   body { background: var(--bg); color: var(--ink); }
-  [data-dmw-term] { cursor: pointer; }
+  [data-dmw-term], [data-dmw-statement] { cursor: pointer; }
 </style>"""
-"""What leaves the viewer's toolbar but its vita choice and its detail level (H-11)."""
+"""What leaves the viewer's toolbar but its detail level (H-11)."""
 DISPLAY_LISTENER = """<script>
+(function () {
+  var bars = document.getElementById('entity-bars');
+  if (bars && !bars.checked) { bars.checked = true; bars.dispatchEvent(new Event('change')); }
+})();
 window.addEventListener('message', function (event) {
   var message = event.data;
   if (event.source !== parent || !message || message.type !== 'dmw-display') return;
@@ -84,7 +112,8 @@ window.addEventListener('message', function (event) {
   }
 });
 </script>"""
-"""The app that frames the page tells it DMW's language and colours."""
+"""What was added shows on the text (entity mentions included), and the app that frames the
+page tells it DMW's language and colours."""
 
 
 def staged_directory(value):
@@ -121,7 +150,183 @@ def ontology_of(cards, definition):
     return graph
 
 
-def dmw_viewer(viewer, terms):
+def ancestors(cards):
+    """Each term's class with every class above it, from the cards' parents."""
+    parents = {URIRef(card["iri"]): {URIRef(p) for p in card.get("parents") or []} for card in cards}
+    closure = {}
+    for term in parents:
+        seen, todo = {term}, [term]
+        while todo:
+            for parent in parents.get(todo.pop(), ()):
+                if parent not in seen:
+                    seen.add(parent)
+                    todo.append(parent)
+        closure[term] = seen
+    return closure
+
+
+class Fragment:
+    """A head or regest of the entry: its node, its text and where it starts in the entry."""
+
+    def __init__(self, node, text, start):
+        self.node, self.text, self.start = node, text, start
+
+    def span(self, start, end, quote):
+        """The span in this fragment's text, if the entry's span lies in it and says `quote`."""
+        local = (start - self.start, end - self.start)
+        if 0 <= local[0] < local[1] <= len(self.text) and self.text[local[0]:local[1]] == quote:
+            return local
+        return None
+
+
+def fragments(viewer, graph, entry, head, regests):
+    """The entry as Daniel's vita: its head and regests, each a fragment with its text,
+    found in the entry's text in order."""
+    vita = URIRef(f"urn:dmw:entry:{entry['unit']}")
+    graph.add((vita, RDF.type, viewer.RGO.PetitionerVita))
+    found, cursor = [], 0
+    for kind, units in ((viewer.RGO.PetitionerVitaHead, head), (viewer.RGO.Regesta, regests)):
+        for number, unit in enumerate(units, start=1):
+            start = entry["text"].find(unit["text"], cursor)
+            if start < 0:
+                raise SystemExit(f"{unit['unit']} is not in the entry's text.")
+            cursor = start + len(unit["text"])
+            node = URIRef(f"urn:dmw:segment:{unit['unit']}")
+            graph.add((node, RDF.type, kind))
+            graph.add((node, RDF.type, viewer.FCO.Fragment))
+            graph.add((node, viewer.C4O.hasContent, Literal(unit["text"])))
+            if kind == viewer.RGO.PetitionerVitaHead:
+                graph.add((vita, viewer.RGO.hasVitaHead, node))
+                graph.add((node, RDFS.label, Literal("Head", lang="en")))
+                graph.add((node, RDFS.label, Literal("Kopf", lang="de")))
+                graph.add((vita, RDFS.label, Literal(unit["text"].split("\n", 1)[0])))
+            else:
+                graph.add((vita, viewer.RGO.hasRegesta, node))
+                graph.add((node, RDFS.label, Literal(f"Regest {number}")))
+            found.append(Fragment(node, unit["text"], start))
+    return found
+
+
+def project(viewer, graph, accepted, entry_fragments, kinds):
+    """Into the viewer's graph, the accepted statements: their triples, and each statement put on
+    the fragment that holds its spans. A statement that types an event, a state, a clause or an
+    entity shows as such; one that only says more about one (its participants, say) adds its
+    spans to it. Each node the page shows, by the statement it opens."""
+    opens, anchors = {}, {}
+    later = []
+    for statement in sorted(set(accepted.subjects(RDF.type, OA.Annotation))):
+        triples = [
+            (accepted.value(r, RDF.subject), accepted.value(r, RDF.predicate), accepted.value(r, RDF.object))
+            for r in accepted.subjects(DCTERMS.isPartOf, statement)
+        ]
+        for triple in triples:
+            graph.add(triple)
+        fragment, local = placement(accepted, statement, entry_fragments)
+        if fragment is None:
+            continue
+        shown = [
+            (node, kinds(cls)) for node, p, cls in triples if p == RDF.type and kinds(cls) is not None
+        ]
+        if not shown:
+            later.append((statement, triples, fragment, local))
+        note = accepted.value(statement, RDFS.comment)
+        for index, (node, kind) in enumerate(shown, start=1):
+            anchor = URIRef(f"{statement}#{kind}-{index}")
+            if kind in ("event", "state"):
+                graph.add((anchor, RDF.type, viewer.FCO.Factoid))
+                prop = viewer.FCO.assertsEvent if kind == "event" else viewer.FCO.assertsState
+                graph.add((anchor, prop, node))
+                if note is not None:
+                    graph.add((anchor, RDFS.comment, note))
+                opens[anchor] = statement
+            elif kind == "clause":
+                graph.add((anchor, OA.hasBody, node))
+                opens[anchor] = statement
+            else:
+                attestation = URIRef(f"{node}#attestation-{entry_fragments.index(fragment) + 1}")
+                graph.add((attestation, RDF.type, viewer.FCO.EntityAttestation))
+                graph.add((attestation, viewer.FCO.attestsEntity, node))
+                graph.add((attestation, viewer.FCO.hasSource, fragment.node))
+                graph.add((anchor, RDF.type, viewer.FCO.ExplicitMention))
+                graph.add((anchor, viewer.FCO.refersToEntityAttestation, attestation))
+                words = " … ".join(fragment.text[start:end] for start, end in local)
+                graph.add((anchor, viewer.FCO.surfaceForm, Literal(words)))
+                opens.setdefault(node, statement)
+            graph.add((anchor, viewer.FCO.hasSource, fragment.node))
+            anchors.setdefault(node, (anchor, fragment))
+            targets(graph, anchor, fragment, local)
+    entities = sorted({str(node).rsplit("/", 1)[0] + "/" for node, _ in anchors.items() if "/entities/" in str(node)})
+    for number, namespace in enumerate(entities, start=1):
+        # The agent's own names for its individuals (`entity:<local name>`, K-9).
+        graph.bind("entity" if number == 1 else f"entity{number}", Namespace(namespace))
+    for statement, triples, fragment, local in later:
+        for subject in dict.fromkeys(s for s, _, _ in triples):
+            anchor, anchored_in = anchors.get(subject, (None, None))
+            if anchored_in is fragment:
+                targets(graph, anchor, fragment, local)
+                break
+    return opens
+
+
+def placement(accepted, statement, entry_fragments):
+    """The fragment that holds most of the statement's spans, with those spans in its text."""
+    spans = []
+    for target in accepted.objects(statement, OA.hasTarget):
+        values = {}
+        for selector in accepted.objects(target, OA.hasSelector):
+            for prop in (OA.start, OA.end, OA.exact):
+                if accepted.value(selector, prop) is not None:
+                    values[prop] = accepted.value(selector, prop)
+        if len(values) == 3:
+            spans.append((int(values[OA.start]), int(values[OA.end]), str(values[OA.exact])))
+    placed = [(f, f.span(*span)) for span in spans for f in entry_fragments if f.span(*span)]
+    if not placed:
+        return None, []
+    fragment = max(entry_fragments, key=lambda f: sum(1 for g, _ in placed if g is f))
+    return fragment, sorted({span for f, span in placed if f is fragment})
+
+
+def targets(graph, anchor, fragment, local):
+    """The spans as Web Annotation targets of `anchor`, counted in the fragment's text."""
+    known = len(list(graph.objects(anchor, OA.hasTarget)))
+    for number, (start, end) in enumerate(local, start=known + 1):
+        target = URIRef(f"{anchor}-target-{number}")
+        graph.add((anchor, OA.hasTarget, target))
+        for selector, values in (
+            (URIRef(f"{target}-position"), ((OA.start, start), (OA.end, end))),
+            (URIRef(f"{target}-quote"), ((OA.exact, fragment.text[start:end]),)),
+        ):
+            graph.add((target, OA.hasSelector, selector))
+            for prop, value in values:
+                graph.add((selector, prop, Literal(value)))
+
+
+def kinds_of(viewer, cards):
+    """What the page makes of an individual of a class: an event, a state, a legal clause, an
+    entity of one of the viewer's own entity kinds, or nothing."""
+    closure = ancestors(cards)
+    entities = {cls for cls, _, _ in viewer.ENTITY_KINDS if cls is not None}
+
+    def kind(cls):
+        above = closure.get(cls, {cls})
+        if viewer.RGO.LegalClause in above:
+            return "clause"
+        if viewer.FCO.Event in above:
+            return "event"
+        if viewer.FCO.State in above:
+            return "state"
+        return "entity" if above & entities else None
+
+    return kind
+
+
+def opening(page, iri):
+    """The viewer's card, which opens the statement it shows when clicked."""
+    shown = html.escape(str(iri), quote=True)
+    return page.replace("<article ", f'<article data-dmw-statement="{shown}" onclick="{POST_STATEMENT}" ', 1)
+
+
+def dmw_viewer(viewer, terms, opens):
     class DmwViewer(viewer.Viewer):
         def term_link(self, node, content, *args, **kwargs):
             linked = super().term_link(node, content, *args, **kwargs)
@@ -129,6 +334,18 @@ def dmw_viewer(viewer, terms):
                 return linked
             iri = html.escape(str(node), quote=True)
             return linked.replace("<span ", f'<span data-dmw-term="{iri}" onclick="{POST_TERM}" ', 1)
+
+        def render_statement(self, a, ctx):
+            shown = super().render_statement(a, ctx)
+            return opening(shown, opens[a]) if a in opens else shown
+
+        def render_reading(self, r, ctx):
+            shown = super().render_reading(r, ctx)
+            return opening(shown, opens[r]) if r in opens else shown
+
+        def render_entity(self, proxy, ctx):
+            shown = super().render_entity(proxy, ctx)
+            return opening(shown, opens[proxy]) if proxy in opens else shown
 
     return DmwViewer
 
@@ -145,15 +362,20 @@ def main():
     inputs = request["inputs"]
     viewer = pinned_viewer(staged_directory(inputs["viewer"]))
     cards = inputs["terms"]
-    data = Graph().parse(data=inputs["instance_data"], format="nt")
+    (entry,) = inputs["text"]
+    accepted = Graph().parse(data=inputs["statements"], format="nt")
+    graph = Graph()
+    entry_fragments = fragments(viewer, graph, entry, inputs["head"], inputs["regests"])
+    opens = project(viewer, graph, accepted, entry_fragments, kinds_of(viewer, cards))
     terms = frozenset(URIRef(card["iri"]) for card in cards)
     # Every term of the model version is the viewer's to show; its module is DMW's to name.
-    page = dmw_viewer(viewer, terms)(
-        data, ontology_of(cards, viewer.DEFINITION), term_modules={term: "" for term in terms}
+    page = dmw_viewer(viewer, terms, opens)(
+        graph, ontology_of(cards, viewer.DEFINITION), term_modules={term: "" for term in terms}
     ).render()
-    path = output_folder("page") / "regests.html"
+    path = output_folder("page") / "regest.html"
     path.write_text(embedded(page), encoding="utf-8")
-    write_result({"page": {"title": f"Regests, {len(data)} triples", "page": file_reference(path)}})
+    statements = len(set(accepted.subjects(RDF.type, OA.Annotation)))
+    write_result({"page": {"title": f"Regest, {statements} accepted statements", "page": file_reference(path)}})
 
 
 if __name__ == "__main__":

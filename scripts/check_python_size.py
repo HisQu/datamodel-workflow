@@ -23,8 +23,9 @@ from typing import Final
 BASELINE_FILE: Final = Path(__file__).with_name("python_size_baseline.toml")
 WARN_LINES: Final = 400
 FAIL_LINES: Final = 500
-# Folders that hold no hand-written source: environments, caches, build output, generated code
-# and local scratch (`.local` is git-ignored).
+# Folders that hold no hand-written source: environments, caches, build output, generated code,
+# upstream files a seed carries pinned (`hosted-sources`) and local scratch (`.local` is
+# git-ignored).
 SKIPPED_DIRECTORIES: Final = frozenset(
     {
         ".git",
@@ -38,6 +39,7 @@ SKIPPED_DIRECTORIES: Final = frozenset(
         ".pytest_cache",
         ".ruff_cache",
         ".import_linter_cache",
+        "hosted-sources",
     }
 )
 TIGHTEN_COMMAND: Final = "python scripts/check_python_size.py --tighten"

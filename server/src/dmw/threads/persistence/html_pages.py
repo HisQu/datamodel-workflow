@@ -4,12 +4,13 @@ for people to read later (processes.md P-7).
 The `step_output` entry is the record of the output and names the page by SHA-256; this
 collection keeps the page the connector uploaded, which the server would otherwise delete
 once the result is recorded, with what a list of pages needs without reading logs: the
-project, the model version the turn read and the Workflow it ran in. One document per
-output entry, so a result recorded twice keeps one page.
+project, the model version the turn read, the Workflow it ran in and the Thread's subject.
+One document per output entry, so a result recorded twice keeps one page.
 """
 
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -36,6 +37,7 @@ _LISTED_FIELDS: Final = (
     "title",
     "content_version",
     "workflow",
+    "subject",
     "sha256",
     "size_bytes",
     "recorded_at",
@@ -59,6 +61,21 @@ class HtmlPageListing:
     sha256: str
     size_bytes: int
     recorded_at: datetime
+    subject: str | None = None
+    """The document or segment the turn's Thread worked on (`versions_used`), if any: a
+    page of one document, such as a project's presentation of it."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HtmlPageFilter:
+    """Which pages a list keeps: each field given keeps only the pages recorded with that
+    model version, Workflow version or output, or about any version of `document`."""
+
+    content_version: str | None = None
+    workflow: str | None = None
+    output: str | None = None
+    document: str | None = None
+    """An item ID; a version reference starts with it and `@`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +97,7 @@ class StoredHtmlPage(StoredDocument):
     sha256: str
     size_bytes: int
     recorded_at: datetime
+    subject: str | None = None
     html: str = ""
     """Left out of a list's projection."""
 
@@ -98,6 +116,7 @@ class StoredHtmlPage(StoredDocument):
             sha256=listing.sha256,
             size_bytes=listing.size_bytes,
             recorded_at=listing.recorded_at,
+            subject=listing.subject,
             html=page.html,
         )
 
@@ -113,6 +132,7 @@ class StoredHtmlPage(StoredDocument):
             sha256=self.sha256,
             size_bytes=self.size_bytes,
             recorded_at=self.recorded_at,
+            subject=self.subject,
         )
 
 
@@ -137,6 +157,14 @@ class HtmlPageRepository:
                     ),
                 ),
                 IndexDefinition(
+                    name="project_subject_newest",
+                    keys=(
+                        ("project_id", SortDirection.ASCENDING),
+                        ("subject", SortDirection.ASCENDING),
+                        ("recorded_at", SortDirection.DESCENDING),
+                    ),
+                ),
+                IndexDefinition(
                     name="project_newest",
                     keys=(
                         ("project_id", SortDirection.ASCENDING),
@@ -151,21 +179,20 @@ class HtmlPageRepository:
         return await self._collection.insert_one(StoredHtmlPage.of(page).to_document())
 
     async def newest(
-        self,
-        project_id: ProjectId,
-        *,
-        content_version: str | None,
-        workflow: str | None = None,
-        output: str | None = None,
-        limit: int,
+        self, project_id: ProjectId, filters: HtmlPageFilter, *, limit: int
     ) -> list[HtmlPageListing]:
-        """The project's pages, newest first; each filter given keeps only the pages recorded
-        with that model version, Workflow version or output."""
-        filters = {"content_version": content_version, "workflow": workflow, "output": output}
+        """The project's pages that `filters` keeps, newest first."""
+        fields = {
+            "content_version": filters.content_version,
+            "workflow": filters.workflow,
+            "output": filters.output,
+        }
         query: dict[str, object] = {
             "project_id": project_id.value,
-            **{field: value for field, value in filters.items() if value is not None},
+            **{field: value for field, value in fields.items() if value is not None},
         }
+        if filters.document is not None:
+            query["subject"] = {"$regex": f"^{re.escape(filters.document)}@"}
         found = await self._collection.find_many(
             query,
             sort=(("recorded_at", SortDirection.DESCENDING), ("_id", SortDirection.DESCENDING)),

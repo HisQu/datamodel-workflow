@@ -1,6 +1,7 @@
 import { processTerm } from "../../../../api/content/processTerms";
 import { listWorkflows, type WorkflowSummary } from "../../../../api/content/workflowsApi";
 import { listHtmlPages, type HtmlPage } from "../../../../api/threads/htmlPagesApi";
+import type { ThreadSummary } from "../../../../api/threads/threadDecoders";
 import { toUiError } from "../../../../errors/uiError";
 import { hasNoContentYet } from "../../../ontology/modelVersions";
 
@@ -18,16 +19,21 @@ export function presentationWorkflowOf(workflows: readonly WorkflowSummary[]): W
   return workflows.find((workflow) => workflow.purpose === "present_documents" && workflow.outputTypes.some((type) => type.type === processTerm("HtmlPage"))) ?? null;
 }
 
-/** A project's presentation at its latest model version: its Workflow, and the newest page it made. */
+/** A project's presentation of one document: its Workflow, and the newest page a version of it made of the document. */
 export interface Presentation {
   readonly workflow: WorkflowSummary;
-  /** The model version, `<collection>@<commit>`. */
-  readonly version: string;
   readonly page: HtmlPage | null;
 }
 
-/** The project's presentation, or `null` if none of its Workflows presents documents, or it has no content yet. */
-export async function loadPresentation(projectId: string, signal: AbortSignal): Promise<Presentation | null> {
+/** Pages read to find the newest of the presentation's Workflow among a document's pages. */
+const PAGES_READ = 20;
+
+/**
+ * The project's presentation of the document, or `null` if none of its Workflows presents
+ * documents, or it has no content yet. A page is one document's (F84 D-07): the newest any
+ * version of the Workflow made of any version of the document, at its own model version.
+ */
+export async function loadPresentation(projectId: string, documentId: string, signal: AbortSignal): Promise<Presentation | null> {
   let listing;
   try {
     listing = await listWorkflows(projectId, null, signal);
@@ -37,6 +43,24 @@ export async function loadPresentation(projectId: string, signal: AbortSignal): 
   }
   const workflow = presentationWorkflowOf(listing.workflows);
   if (workflow === null) return null;
-  const pages = await listHtmlPages(projectId, { contentVersion: listing.version, workflow: workflow.reference, output: PRESENTATION_PAGE_OUTPUT }, 1, signal);
-  return { workflow, version: listing.version, page: pages[0] ?? null };
+  const pages = await listHtmlPages(projectId, { document: documentId, output: PRESENTATION_PAGE_OUTPUT }, PAGES_READ, signal);
+  const item = itemIdOf(workflow.reference);
+  return { workflow, page: pages.find((page) => page.workflow !== null && itemIdOf(page.workflow) === item) ?? null };
+}
+
+function itemIdOf(reference: string): string {
+  return reference.slice(0, reference.indexOf("@"));
+}
+
+/**
+ * When a Thread about the document last moved, by the project's live list, or `null`: a
+ * render or an acceptance there may have changed what the document shows (review S3).
+ */
+export function documentActivity(threads: readonly Pick<ThreadSummary, "subject" | "lastEntryAt">[] | null, documentId: string): string | null {
+  const about = `${documentId}@`;
+  let newest: string | null = null;
+  for (const thread of threads ?? []) {
+    if (thread.subject?.startsWith(about) === true && (newest === null || thread.lastEntryAt > newest)) newest = thread.lastEntryAt;
+  }
+  return newest;
 }

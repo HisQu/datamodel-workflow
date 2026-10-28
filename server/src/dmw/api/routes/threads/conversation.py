@@ -19,6 +19,7 @@ from dmw.api.routes.threads.bodies import (
     RequestTurnBody,
     SearchHitBody,
     StartPreparationBody,
+    StartPresentationBody,
     StartThreadBody,
     StepPlansBody,
     ThreadBody,
@@ -66,6 +67,28 @@ async def start_thread(project_id: str, body: StartThreadBody, caller: Caller) -
         input_values=body.input_values,
     )
     return ThreadBody.of(await caller.threads.reads.overview(loaded.thread.thread_id))
+
+
+@threads_router.post(
+    "/projects/{project_id}/document-presentations",
+    summary="Start the project's presentation of one document: a run of its Workflow that "
+    "presents documents, bound to the hosted source that Workflow reads (F84 D-07)",
+    status_code=HTTPStatus.CREATED,
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def start_presentation(
+    project_id: str, body: StartPresentationBody, caller: Caller
+) -> ThreadBody:
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.PROPOSE_CHANGE, project)
+    thread_id = await caller.threads.knowledge.presentations.start(
+        project,
+        corpus_version=None,
+        subject=body.subject,
+        actor=caller.principal.user_id,
+        client_key=body.client_request_id,
+    )
+    return ThreadBody.of(await caller.threads.reads.overview(thread_id))
 
 
 @threads_router.post(

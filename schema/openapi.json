@@ -94,10 +94,14 @@
       },
       "AcceptedInstanceDataSelector": {
         "additionalProperties": false,
-        "description": "The project's accepted instance data as it is when the step runs: of each lineage\nits accepted head, as canonical N-Triples `text`, for a tool input. The results read\nare recorded, so the run names exactly what it rendered.",
+        "description": "The project's accepted instance data as it is when the step runs: of each lineage\nits accepted head, as canonical N-Triples `text`, for a tool input. Version 2 reads\nonly the results on the Thread's subject document version: one document's accepted\nstatements, each with its evidence (the statement annotations and their targets of\nknowledge-data K-9). The results read are recorded, so the run names exactly what it\nrendered.",
         "properties": {
           "kind": {"const": "accepted_instance_data", "title": "Kind", "type": "string"},
-          "version": {"const": 1, "title": "Version", "type": "integer"}
+          "version": {
+            "enum": [1, 2],
+            "title": "Version",
+            "type": "integer"
+          }
         },
         "required": ["kind", "version"],
         "title": "AcceptedInstanceDataSelector",
@@ -7228,6 +7232,13 @@
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
           "sha256": {"title": "Sha256", "type": "string"},
           "size_bytes": {"title": "Size Bytes", "type": "integer"},
+          "subject": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Subject"
+          },
           "thread_id": {"title": "Thread Id", "type": "string"},
           "title": {"title": "Title", "type": "string"},
           "workflow": {
@@ -7245,6 +7256,7 @@
           "title",
           "content_version",
           "workflow",
+          "subject",
           "sha256",
           "size_bytes",
           "recorded_at"
@@ -15320,6 +15332,21 @@
         },
         "required": ["workflow", "bindings"],
         "title": "StartPreparationBody",
+        "type": "object"
+      },
+      "StartPresentationBody": {
+        "additionalProperties": false,
+        "description": "A run of the project's presentation of one document (F84 D-07, D-15).",
+        "properties": {
+          "client_request_id": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,100}$",
+            "title": "Client Request Id",
+            "type": "string"
+          },
+          "subject": {"title": "Subject", "type": "string"}
+        },
+        "required": ["subject", "client_request_id"],
+        "title": "StartPresentationBody",
         "type": "object"
       },
       "StartThreadBody": {
@@ -34774,6 +34801,102 @@
         "tags": ["discussions"]
       }
     },
+    "/api/projects/{project_id}/document-presentations": {
+      "post": {
+        "operationId": "start_presentation_api_projects__project_id__document_presentations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/StartPresentationBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ThreadBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Start the project's presentation of one document: a run of its Workflow that presents documents, bound to the hosted source that Workflow reads (F84 D-07)",
+        "tags": ["threads"]
+      }
+    },
     "/api/projects/{project_id}/git-tokens": {
       "post": {
         "operationId": "issue_git_token_api_projects__project_id__git_tokens_post",
@@ -35335,6 +35458,20 @@
               ],
               "description": "Only pages of this tool output.",
               "title": "Output"
+            }
+          },
+          {
+            "description": "Only pages whose Thread worked on a version of this document (item ID).",
+            "in": "query",
+            "name": "document",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 100, "minLength": 1, "type": "string"},
+                {"type": "null"}
+              ],
+              "description": "Only pages whose Thread worked on a version of this document (item ID).",
+              "title": "Document"
             }
           },
           {

@@ -48,6 +48,7 @@ from dmw.content.process.datatypes.type_model import core_types, item_class
 from dmw.content.process.datatypes.type_refs import TypeRef
 from dmw.content.process.declarations.model import InputDeclaration, OutputDeclaration
 from dmw.content.process.selectors import (
+    AcceptedInstanceDataSelector,
     SegmentTypeScope,
     SourceScopeSelector,
     SourceVersionSelector,
@@ -262,7 +263,11 @@ def _binding_inputs(definition: StepDefinition, taken: set[str]) -> list[InputDe
         selector for selector in selectors if isinstance(selector, SubjectTextSelector)
     ]
     inputs: list[InputDeclaration] = []
-    if subject_reads:
+    # `accepted_instance_data@2` reads what was accepted on the subject document.
+    if subject_reads or any(
+        isinstance(selector, AcceptedInstanceDataSelector) and selector.version != 1
+        for selector in selectors
+    ):
         inputs.append(_subject_input(_free_name(SUBJECT_INPUT, taken), subject_reads))
     proposes_into_corpus = (
         isinstance(definition, ToolStepDefinition)

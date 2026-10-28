@@ -14,7 +14,8 @@ kind with every reference it read:
 - `source_version@1` → `source_version`: the bound source commit with its selected paths,
   frozen so the connector can check the commit ID (`source_inputs/versions.py`).
 - `accepted_instance_data@1` → `text`: module D's accepted instance data of the project,
-  as canonical N-Triples, with each result read.
+  as canonical N-Triples, with each result read; `@2` only that on the Thread's subject
+  document version, its statements with their evidence.
 """
 
 from __future__ import annotations
@@ -55,7 +56,7 @@ if TYPE_CHECKING:
     from dmw.content.public.process import Selector
     from dmw.data import AcceptedInstanceData
     from dmw.kernel.ids import ProjectId
-    from dmw.kernel.refs import SegmentStep
+    from dmw.kernel.refs import SegmentStep, VersionRef
     from dmw.threads.domain.settings import ThreadBindings
     from dmw.threads.frozen_scopes.service import SourceInputs
     from dmw.threads.preparation.selector_reads import Subject
@@ -71,7 +72,9 @@ class RenderedValue:
 class AcceptedInstanceDataReads(Protocol):
     """Module D's accepted instance data (`KnowledgeData.extractions`)."""
 
-    async def accepted_instance_data(self, project_id: ProjectId) -> AcceptedInstanceData: ...
+    async def accepted_instance_data(
+        self, project_id: ProjectId, document: VersionRef | None = None
+    ) -> AcceptedInstanceData: ...
 
 
 @final
@@ -128,7 +131,7 @@ class SelectorValueReader:
             case OntologyTermsSelector():
                 return await self._term_cards(version, selector, subject)
             case AcceptedInstanceDataSelector():
-                return await self._accepted_instance_data(kind, project_id)
+                return await self._accepted_instance_data(kind, selector, subject, project_id)
             case FewShotExamplesSelector(examples=RankedExamples()):
                 raise DmwError(
                     ErrorCode.DEFINITION_INVALID,
@@ -146,12 +149,22 @@ class SelectorValueReader:
                 raise DmwError(ErrorCode.DEFINITION_INVALID, "This selector renders no value.")
 
     async def _accepted_instance_data(
-        self, kind: ValueKind, project_id: ProjectId
+        self,
+        kind: ValueKind,
+        selector: AcceptedInstanceDataSelector,
+        subject: Subject | None,
+        project_id: ProjectId,
     ) -> RenderedValue:
         if self._knowledge is None:
             raise DmwError(ErrorCode.DEFINITION_INVALID, "Knowledge data reads are unavailable.")
-        accepted = await self._knowledge.accepted_instance_data(project_id)
-        return RenderedValue(kind, accepted.n_triples, accepted.results)
+        if selector.version == 1:
+            accepted = await self._knowledge.accepted_instance_data(project_id)
+            return RenderedValue(kind, accepted.n_triples, accepted.results)
+        if subject is None:
+            raise _no_subject()
+        document = subject.document_reference
+        accepted = await self._knowledge.accepted_instance_data(project_id, document)
+        return RenderedValue(kind, accepted.n_triples, (str(document), *accepted.results))
 
     async def _frozen(
         self,
@@ -228,11 +241,7 @@ class SelectorValueReader:
 
 def _text_units(selector: SubjectTextSelector, subject: Subject | None) -> RenderedValue:
     if subject is None:
-        raise DmwError(
-            ErrorCode.RESOURCE_NOT_FOUND,
-            "The step reads the Thread's subject, but the Thread binds none.",
-            details={"resource_kind": "subject"},
-        )
+        raise _no_subject()
     if isinstance(selector.scope, SegmentTypeScope):
         found = segments_of_type(subject.segment, subject.path, selector.scope.segment_type)
         units = [
@@ -259,6 +268,14 @@ def segments_of_type(
         child_path = (*path, child.step)
         found.extend(segments_of_type(child, child_path, segment_type))
     return found
+
+
+def _no_subject() -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "The step reads the Thread's subject, but the Thread binds none.",
+        details={"resource_kind": "subject"},
+    )
 
 
 def _wrong_item(kind: ProjectItemKind) -> DmwError:

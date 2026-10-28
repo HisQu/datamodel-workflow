@@ -52,7 +52,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
             loaded, seed_libraries(api, seed, user=user), strict=True
         ):
             sys.stdout.write(_report_text(library.project, library_report))
-        report = seed_processes(api, seed, project_name=options.project, user=user)
+        report = seed_processes(
+            api, seed, project_name=options.project, user=user, origin=options.server
+        )
     except SeedingFailedError as error:
         sys.stderr.write(f"Seeding stopped: {error.message}\n")
         return EXIT_CODE_FAILED
@@ -151,6 +153,11 @@ def _report_text(project_name: str, report: SeedReport) -> str:
             for past in report.history
         ),
         *(f"Library pinned: {pin}" for pin in report.library_pins),
+        *(
+            f"Hosted source {source.name!r} ({source.repository_id}): {source.commit}, "
+            + source.outcome
+            for source in report.hosted_sources
+        ),
         *(
             f"Saved run {run.title!r}: "
             + (

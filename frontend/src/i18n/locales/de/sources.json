@@ -58,6 +58,7 @@
     "presentation": {
       "frameTitle": "Darstellung des Dokuments: {{title}}",
       "openThread": "Thread öffnen",
+      "render": "Rendern",
       "rendered": "Gerendert {{when}}"
     },
     "segment": "Abschnitt {{segmentPath}}",
