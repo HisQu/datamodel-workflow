@@ -1188,3 +1188,19 @@ On creating a private remote `Krarilotus/dmw-lords` for DMW's own Lords store (L
 explanation of what it solves and implies:
 
 > What problem does it solve, which implications does it have, i would jsut say yes i guess
+
+## Gate times, three standards, rules out of context, the demo (28 Oct, afternoon)
+
+On the time batch cycles and gates take:
+
+> could it be that the gate again takes way longer than necessary, like our applies rules for shortening these times has gone bad? Or what's the issues, please set off a sol subagent to check the problems with the time that it takes and propose solutions on all abstraction and ownership levels to assess
+
+On three questions: who may name a server-key group (Q-SK-1), whether an agent's never-asking mode sets aside the 21 Oct rule of signed reviews before automatic approval, and pull requests to the two ACP adapters:
+
+> Just follow industry leading standards on these three questions ;)
+
+On the 21 Oct rule specifically:
+
+> Feels like there was some literal hard rules enforced which was never the intent and was always put for in the moment or temporary things, it should be checked for these kind of maybe old rules that might poison the context, and make sure they are seen relative to their context they were stated
+
+> Can you start the demo i wanna try it
