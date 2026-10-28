@@ -1539,6 +1539,10 @@ On the review step's Comment and Confirm:
 
 > Another problem i see is, that i am not sure, how would i rerun the last step to get better annotations, or give the model feedback to fix things in my annotations and keep the cached context for it, so that we are sure its all running smoothly. What is your take here
 
+## The review closes: a stable demo for historians, with a working connector
+
+> ok i think this is enough to work through for now for the orchestrator and work with me to get the actual demo stable and useable for the workflows to be used by actual historians under some guideance by me, especailly makint sure the connector works :)
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

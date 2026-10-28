@@ -2761,6 +2761,27 @@ orchestrator designs from his intent and these principles.
 - The fix: quote his decision before restating it, and check the spec before explaining how
   something works.
 
+**Added from the batch 15 review (28 Oct, afternoon, F86 to F105):**
+- **P-I, a screen is accepted against his intent, not only against its function.** Every check on the
+  regest page asked "does it work"; none asked "is it what he meant" (F94). Mechanical forms: an
+  end-to-end check that fails on raw IDs, hashes and URNs in visible text, with a ratchet baseline; a
+  critical run through the app from instructions before each demo (F104, his Terra direction); reviewers
+  question the design. The screen leads the user's focus and answers their questions without extra
+  reading (F95, F98, F100).
+- **P-J, the demo shows DMW as decided, or says where it doesn't.** Test-made PCs (F86), the light search
+  (F91) and a 361-entry sample (F92) each showed less than the product without a word.
+- **P-K, one component per job, used everywhere.** The Thread's entry picker kept its own search after the
+  shared one arrived (F102); the regest page brought a second visual language (F94). P-A, again, now in
+  the code: a sweep for duplicates before more is built.
+- **Companion lesson:** I checked claims against the code before answering (F89's skew, F102's picker,
+  F105's isolated step), which kept the answers exact; the reproduction of F89 also showed that a stale tab
+  can look like a server fault.
+
+**His close of the review (28 Oct, afternoon):** "ok i think this is enough to work through for now for the
+orchestrator and work with me to get the actual demo stable and useable for the workflows to be used by actual
+historians under some guideance by me, especailly makint sure the connector works :)". Passed on.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-review-closes-a-stable-demo-for-historians-with-a-working-connector)
+
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 
 - **Import, a project without content:** in RG_test, `GET /projects/{p}/content/workflows`
