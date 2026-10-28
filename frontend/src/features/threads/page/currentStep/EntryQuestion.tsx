@@ -27,9 +27,11 @@ export default function EntryQuestion({ input }: { input: PlannedInput }) {
         <p className={FORM_HELP_TEXT_CLASS}>{t(viewerIsHost ? "threads.current.entry.noCorpus" : "threads.current.entry.hostChooses")}</p>
       ) : (
         <DocumentSetField
+          projectId={overview.projectId}
           entries={[]}
-          corpusVersion={corpus}
+          searchIn={corpus}
           disabled={state.status === "submitting"}
+          needed={null}
           onChange={([entry]) => {
             if (entry === undefined) return;
             submit(() => changeThreadSettings(threadId, overview.lastEntryNumber, overview.settings, { ...overview.bindings, subject: entryReference(entry) }));

@@ -38,6 +38,8 @@ from dmw.content.process.datatypes.type_refs import GivenType, TypeRef
 from dmw.content.process.declarations.input_types import lineages_of
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.declarations.step_declarations import (
+    ThreadBinding,
+    binding_of,
     takes_only_bindings,
 )
 from dmw.content.process.flattening import KEY_SEPARATOR
@@ -119,6 +121,9 @@ class PreparedInput:
     """The default that applies without a run value: the Workflow's, else the step's."""
     lineages: tuple[TypeLineage, ...] = ()
     """Each accepted type's lineage (`input_types.lineages_of`)."""
+    binding: ThreadBinding | None = None
+    """A context input's Thread binding (`binding_of`): what the start binds to fill it;
+    `None` for an input a value fills."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -244,6 +249,9 @@ def readiness(  # noqa: PLR0913 - the type model by keyword
                 value=value,
                 default=default,
                 lineages=lineages_of(declaration, types),
+                binding=(
+                    binding_of(declaration, types) if is_context_input(declaration, types) else None
+                ),
             )
         )
         if source in GIVEN_SOURCES and not value_fits(declaration, value, types):

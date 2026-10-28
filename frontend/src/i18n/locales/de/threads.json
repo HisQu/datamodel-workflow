@@ -490,13 +490,9 @@
     "documents": {
       "chosen_one": "{{count}} Dokument",
       "chosen_other": "{{count}} Dokumente",
-      "hint": "Suchen Sie nach Schlüssel oder Titel. Das erste Dokument ist der Gegenstand.",
       "limit": "Eine Arbeit umfasst höchstens {{count}} Dokumente.",
-      "none": "Keine Dokumente gefunden.",
       "overlap": "Dieses Dokument ist schon gewählt, oder es enthält ein gewähltes Segment oder liegt darin.",
       "remove": "{{document}} entfernen",
-      "results": "Passende Dokumente",
-      "search": "Dokumente hinzufügen",
       "subject": "Gegenstand"
     },
     "earlier": {
@@ -534,6 +530,7 @@
     },
     "run": {
       "chooseAnother": "Anderen Workflow wählen …",
+      "chooseEntry": "Wählen Sie den Eintrag, an dem gearbeitet wird.",
       "chosenMissingBody": "Wählen Sie unten einen Workflow oder unter „Versionen“ eine andere Inhaltsversion.",
       "chosenMissingTitle": "Dieser Inhaltsversion fehlt der gewählte Workflow",
       "contentVersion": "Inhaltsversion",
@@ -545,6 +542,8 @@
       "hostHint": "Sie sind der Host: Der Thread läuft auf Ihrem PC, sobald er startet.",
       "loadingVersions": "Inhaltsversionen werden geladen…",
       "loadingWorkflows": "Workflows werden geladen…",
+      "missing": "Zum Starten fehlt {{items}}.",
+      "missingEntry": "der Eintrag, an dem gearbeitet wird",
       "newThread": "Neuer Thread",
       "newest": "Neueste",
       "noContentBody": "Dieses Projekt ist neu: Es hat noch keine Inhaltsversion und keine Workflows. Starten Sie jetzt ein freies Gespräch; das legt die erste, leere Inhaltsversion des Projekts an.",
@@ -553,6 +552,7 @@
       "noWorkflows": "Diese Inhaltsversion hat keine Workflows.",
       "openWorkflow": "Öffnen",
       "preparing": "Was die Schritte des Workflows brauchen, wird geprüft…",
+      "quoted": "„{{input}}“",
       "start": "Starten",
       "steps_one": "{{count}} Schritt",
       "steps_other": "{{count}} Schritte",

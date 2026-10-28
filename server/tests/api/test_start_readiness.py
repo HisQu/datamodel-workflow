@@ -1,0 +1,63 @@
+"""A start of the shipped Modelling mode is ready only with the entry it works on (F101): the
+start preparation names the Thread's subject as the missing context and the binding that
+fills it (F99), and with an entry bound nothing else holds the start back. Fictional data
+only."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+import pytest
+
+from dmw.seeding import DmwApiClient
+from tests.api.library_extraction import bind_library, seed_library
+from tests.api.routes.data.test_instance_data_routes import _ok, api_world
+from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from tests.api.threads_setup import ApiWorld
+
+pytestmark = [pytest.mark.mongo_integration, pytest.mark.library_seed]
+__all__ = ["api_world"]
+
+MODELLING_MODE: Final = "01a15806-d722-75c5-a78e-28ba8305c95a"
+
+
+def test_modelling_mode_waits_for_the_entry_and_is_ready_with_one(api_world: ApiWorld) -> None:
+    world = api_world
+    library = seed_library(world)
+    bind_library(world, library)
+    api = DmwApiClient(TestClientTransport(world.client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    workflow = api.item_reference(library, MODELLING_MODE)
+    bindings = world.thread_body["bindings"]
+    assert isinstance(bindings, dict)
+    assert bindings["subject"] is not None
+
+    def prepared(bound: dict[str, JsonValue]) -> dict[str, JsonValue]:
+        return _ok(
+            world.client.post(
+                f"/api/projects/{world.project_id}/threads/start-preparation",
+                headers=world.headers,
+                json={"workflow": workflow, "bindings": bound, "input_values": {}},
+            )
+        )
+
+    without = prepared({**bindings, "subject": None, "selection": []})
+    assert without["ready"] is False
+    assert _reasons(without) == [("missing_context", "subject")]
+    inputs = without["inputs"]
+    assert isinstance(inputs, list)
+    bound = {item["name"]: item["binding"] for item in inputs if isinstance(item, dict)}
+    assert bound["subject"] == "subject"
+    with_entry = prepared(bindings)
+    assert _reasons(with_entry) == []
+    assert with_entry["ready"] is True
+
+
+def _reasons(prepared: dict[str, JsonValue]) -> list[tuple[JsonValue, JsonValue]]:
+    reasons = prepared["disabled_reasons"]
+    assert isinstance(reasons, list)
+    return [(reason["code"], reason["input"]) for reason in reasons if isinstance(reason, dict)]

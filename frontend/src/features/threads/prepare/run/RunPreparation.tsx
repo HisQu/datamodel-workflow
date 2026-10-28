@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CollectionVersionSummary } from "../../../../api/content/contentDecoders";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { listContentVersions, listWorkflows, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
 import { useLoad } from "../../../../shared/loading/useLoad";
-import { formatCollectionVersionRef } from "../../../../shared/references/contentReferences";
+import { formatCollectionVersionRef, type CollectionVersionRef } from "../../../../shared/references/contentReferences";
 import { useSubmission } from "../../../../shared/state/useSubmission";
 import AppButton from "../../../../ui/buttons/AppButton";
 import LoadStatus from "../../../../ui/feedback/LoadStatus";
@@ -20,6 +20,7 @@ import DocumentSetField from "./DocumentSetField";
 import { entryBindings } from "./entrySelection";
 import { runTitle } from "./runTitle";
 import StartPlan from "./StartPlan";
+import { startBlockers } from "./startBlockers";
 import { usePreparedStart } from "./usePreparedStart";
 import WorkflowChoice from "./WorkflowChoice";
 
@@ -27,14 +28,19 @@ import WorkflowChoice from "./WorkflowChoice";
 const NO_CONTENT_YET: Promise<WorkflowListing | null> = Promise.resolve(null);
 const FREE_THREAD = "";
 const NO_VALUES: Readonly<Record<string, unknown>> = {};
+const NO_ENTRIES: readonly ThreadSubject[] = [];
+/** The first field a person can fill among a Workflow's inputs. */
+const FIRST_FIELD = "input:not([disabled]):not([type=hidden]), textarea:not([disabled]), select:not([disabled])";
 
 /**
- * Preparing a run (F31, F28, F30; SB-08, SB-14): what it works on, earlier runs on that
- * document, the Workflow, and Start. The content version is a detail: the newest unless
- * chosen. The Workflows offered are the content version's, in the server's order; which of
- * them fit the context is the server's `prepare` (ADR-0032 D7), not a rule of this view. A
- * picked Workflow shows its steps as the server prepares them for this start, with the
- * values the start gives them (Johannes, 27 Oct, point 8).
+ * Preparing a run (F31, F28, F30; SB-08, SB-14): the Workflow, then its inputs, then Start.
+ * The content version is a detail: the newest unless chosen. The Workflows offered are the
+ * content version's, in the server's order; which of them fit the context is the server's
+ * `prepare` (ADR-0032 D7), not a rule of this view. A picked Workflow shows its steps as the
+ * server prepares them for this start, with the values the start gives them (Johannes, 27
+ * Oct, point 8). Choosing one moves the focus to its inputs (F98); the documents are asked
+ * only where the Workflow binds a subject (F99), and Start waits until the server finds the
+ * start ready, naming what is missing (F101).
  * A Workflow chosen before ("Run this Workflow…") leads as the one being run (F52).
  */
 export default function RunPreparation({ intent, requestKey, onStarted }: PreparationViewProps<RunIntent>) {
@@ -46,6 +52,8 @@ export default function RunPreparation({ intent, requestKey, onStarted }: Prepar
   const [chosenVersion, setChosenVersion] = useState<string | null>(intent.contentVersion ?? null);
   // The documents and the Workflow (by item) belong to this preparation; another content version keeps them.
   const [entries, setEntries] = useState<readonly ThreadSubject[]>(intent.entries);
+  // The corpus version picked entries are in; `null`: the corpus worked in, as for entries the intent brought.
+  const [entryCorpus, setEntryCorpus] = useState<CollectionVersionRef | null>(null);
   const [pickedItem, setPickedItem] = useState<string | null>(intent.workflow === null ? null : itemIdOf(intent.workflow));
 
   if (versions.status !== "loaded") return <LoadStatus state={versions} loadingLabel={t("threads.prepare.run.loadingVersions")} onRetry={reload} />;
@@ -60,7 +68,8 @@ export default function RunPreparation({ intent, requestKey, onStarted }: Prepar
       version={version}
       onVersionChange={setChosenVersion}
       entries={entries}
-      onEntriesChange={setEntries}
+      entryCorpus={entryCorpus}
+      onEntriesChange={(changed, picked) => { setEntries(changed); if (picked !== null) setEntryCorpus(picked); }}
       pickedItem={pickedItem}
       onPick={setPickedItem}
     />
@@ -73,17 +82,20 @@ interface RunSetupProps extends PreparationViewProps<RunIntent> {
   version: CollectionVersionSummary | null;
   onVersionChange: (reference: string) => void;
   entries: readonly ThreadSubject[];
-  onEntriesChange: (entries: readonly ThreadSubject[]) => void;
+  /** The corpus version the entries were picked in; `null` for the corpus worked in. */
+  entryCorpus: CollectionVersionRef | null;
+  /** `picked`: the corpus version of an added entry; `null` when one was removed. */
+  onEntriesChange: (entries: readonly ThreadSubject[], picked: CollectionVersionRef | null) => void;
   /** The chosen Workflow's item ID, `FREE_THREAD` for none, `null` before a choice. */
   pickedItem: string | null;
   onPick: (item: string) => void;
 }
 
-function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionChange, entries, onEntriesChange, pickedItem, onPick }: RunSetupProps) {
+function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionChange, entries, entryCorpus, onEntriesChange, pickedItem, onPick }: RunSetupProps) {
   const commit = version?.commit ?? null;
   const { t } = useTranslation();
   const { projectId } = intent;
-  const { selectedCorpus } = useCorpusSelection();
+  const { corpora, selectedCorpus } = useCorpusSelection();
   const loadWorkflows = useCallback(
     (signal: AbortSignal) => (commit === null ? NO_CONTENT_YET : listWorkflows(projectId, commit, signal)),
     [projectId, commit],
@@ -100,18 +112,43 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   const workflows = listing.status === "loaded" ? (listing.value?.workflows ?? []).filter((candidate) => candidate.purpose === null || itemIdOf(candidate.reference) === askedFor) : [];
   const workflow = pickedItem === FREE_THREAD ? null : (workflows.find((candidate) => itemIdOf(candidate.reference) === pickedItem) ?? null);
   const contentVersion = listing.status === "loaded" ? (listing.value?.version ?? null) : null;
-  const corpusVersion = selectedCorpus === null ? null : formatCollectionVersionRef(selectedCorpus.latestVersion);
+  // The Thread binds the corpus its entries are in; without entries, the corpus worked in.
+  const runCorpus = entries.length > 0 && entryCorpus !== null ? entryCorpus : (selectedCorpus?.latestVersion ?? null);
+  const corpusVersion = runCorpus === null ? null : formatCollectionVersionRef(runCorpus);
   const bindings = useMemo(
     () => (contentVersion === null ? null : { content_version: contentVersion, corpus_version: corpusVersion, ...entryBindings(entries) }),
     [contentVersion, corpusVersion, entries],
   );
   const prepared = usePreparedStart({ projectId, workflow: workflow?.reference ?? null, bindings, values });
+  const plan = prepared.status === "loaded" ? prepared.value : prepared.status === "loading" ? prepared.previous : null;
+  // A free Thread may work on documents; a Workflow takes them where it binds a subject (F99).
+  const takesEntries = workflow === null || (plan?.inputs.some((input) => input.binding === "subject") ?? false);
+  const boundEntries = takesEntries ? entries : NO_ENTRIES;
+  const blockers = workflow === null || plan === null ? null : startBlockers(plan, t);
+  // Start waits for the server's answer on exactly these bindings and values (F101).
+  const ready = workflow === null || (prepared.status === "loaded" && prepared.value.ready);
+  const missing = ready ? null : (blockers?.text ?? null);
+
+  // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98).
+  const inputsRef = useRef<HTMLDivElement>(null);
+  const focusPending = useRef(false);
+  const pick = (item: string) => {
+    focusPending.current = item !== FREE_THREAD;
+    onPick(item);
+  };
+  useEffect(() => {
+    const region = inputsRef.current;
+    if (!focusPending.current || prepared.status !== "loaded" || region === null) return;
+    focusPending.current = false;
+    (region.querySelector<HTMLElement>(FIRST_FIELD) ?? region).focus();
+  }, [prepared.status, pickedItem]);
 
   if (listing.status !== "loaded") return <LoadStatus state={listing} loadingLabel={t("threads.prepare.run.loadingWorkflows")} onRetry={reload} />;
-  const title = runTitle(workflow?.name ?? null, entries, t);
+  const title = runTitle(workflow?.name ?? null, boundEntries, t);
   const starting = submission.status === "submitting" || submission.status === "succeeded";
   // A Workflow picked but not in this content version: Start waits for a choice (F52).
   const chosenMissing = pickedItem !== null && pickedItem !== FREE_THREAD && workflow === null;
+  const corpusName = runCorpus === null || corpora?.status !== "loaded" ? null : (corpora.value.find((corpus) => corpus.corpusId === runCorpus.collectionId)?.name ?? null);
 
   const start = () => {
     submit(async () => {
@@ -121,7 +158,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
         workflow: workflow?.reference ?? null,
         contentVersion,
         corpusVersion,
-        entries,
+        entries: boundEntries,
         inputValues: workflow === null ? NO_VALUES : values,
         requestKey,
       });
@@ -131,27 +168,39 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
 
   return (
     <div className="space-y-5">
-      <section className="space-y-2" aria-labelledby={`${requestKey}-documents`}>
-        <h3 id={`${requestKey}-documents`} className="app-title text-sm font-semibold">{t("threads.prepare.run.worksOn")}</h3>
-        {selectedCorpus === null ? (
-          <p className={FORM_HELP_TEXT_CLASS}>{entries.length === 0 ? t("threads.prepare.run.noCorpus") : entries.map((entry) => entry.label).join(", ")}</p>
-        ) : (
-          <DocumentSetField entries={entries} corpusVersion={selectedCorpus.latestVersion} onChange={onEntriesChange} disabled={starting} />
+      <WorkflowChoice listing={listing.value === null ? null : { ...listing.value, workflows }} workflow={workflow} cameWithWorkflow={intent.workflow !== null} requestKey={requestKey} disabled={starting} onPick={pick} />
+      <div ref={inputsRef} tabIndex={-1} className="space-y-5 outline-none">
+        {takesEntries ? (
+          <section className="space-y-2" aria-labelledby={`${requestKey}-documents`}>
+            <h3 id={`${requestKey}-documents`} className="app-title text-sm font-semibold">{t("threads.prepare.run.worksOn")}</h3>
+            {runCorpus === null ? (
+              <p className={FORM_HELP_TEXT_CLASS}>{entries.length === 0 ? t("threads.prepare.run.noCorpus") : entries.map((entry) => entry.label).join(", ")}</p>
+            ) : (
+              <DocumentSetField
+                projectId={projectId}
+                entries={entries}
+                searchIn={entries.length === 0 ? null : runCorpus}
+                onChange={onEntriesChange}
+                disabled={starting}
+                needed={blockers?.entries === true ? t("threads.prepare.run.chooseEntry") : null}
+              />
+            )}
+          </section>
+        ) : null}
+        {boundEntries[0] === undefined ? null : <EarlierRuns projectId={projectId} subject={boundEntries[0]} />}
+        {workflow === null ? null : (
+          <StartPlan state={prepared} values={values} onValuesChange={(changed) => { setGiven({ forItem: pickedItem, values: changed }); }} disabled={starting} />
         )}
-      </section>
-      {entries[0] === undefined ? null : <EarlierRuns projectId={projectId} subject={entries[0]} />}
-      <WorkflowChoice listing={listing.value === null ? null : { ...listing.value, workflows }} workflow={workflow} cameWithWorkflow={intent.workflow !== null} requestKey={requestKey} disabled={starting} onPick={onPick} />
-      {workflow === null ? null : (
-        <StartPlan state={prepared} values={values} onValuesChange={(changed) => { setGiven({ forItem: pickedItem, values: changed }); }} disabled={starting} />
-      )}
+      </div>
       <RunVersions projectId={projectId} versions={versions} chosen={version?.reference ?? null} workflow={workflow?.reference ?? null} onChoose={onVersionChange} />
       <p className={FORM_HELP_TEXT_CLASS}>
-        {t("threads.prepare.run.title", { title })} {selectedCorpus === null ? null : t("threads.prepare.run.corpus", { corpus: selectedCorpus.name })}{" "}
+        {t("threads.prepare.run.title", { title })} {corpusName === null ? null : t("threads.prepare.run.corpus", { corpus: corpusName })}{" "}
         {t("threads.prepare.run.hostHint")}
       </p>
       {submission.status === "failed" ? <ErrorNotice error={submission.error} /> : null}
-      <div className="flex justify-end">
-        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing}>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {missing === null ? null : <p id={`${requestKey}-missing`} className={FORM_HELP_TEXT_CLASS}>{missing}</p>}
+        <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing || !ready} aria-describedby={missing === null ? undefined : `${requestKey}-missing`}>
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}
         </AppButton>
       </div>

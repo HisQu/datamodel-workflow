@@ -45,6 +45,14 @@ async function show(intent: ThreadIntent, requestKey = "request-1"): Promise<voi
   });
 }
 
+/** Start waits for the server's preparation of the start (F101): until it answers, within a bound. */
+async function preparedStart(): Promise<HTMLButtonElement> {
+  for (let waited = 0; waited < 3000 && button("threads.prepare.run.start").disabled; waited += 50) {
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+  }
+  return button("threads.prepare.run.start");
+}
+
 function button(label: string): HTMLButtonElement {
   const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
   if (found === undefined) throw new Error(`no button ${label}`);
@@ -66,8 +74,8 @@ afterEach(async () => {
 it("opening a preparation creates nothing; Start creates the Thread once, by the preparation's key, and opens it here", async () => {
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/workflows/wf@1", workflow: "wf@1", entries: [] });
   expect(startThread).not.toHaveBeenCalled();
+  const start = await preparedStart();
   await act(async () => {
-    const start = button("threads.prepare.run.start");
     start.click();
     start.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -88,8 +96,9 @@ it("starts on the model version the intent names, not the newest", async () => {
     workflows: [{ reference: "wf@1", name: "Fictional Workflow", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null }],
   }));
   await show({ kind: "run", projectId: "fictional-project", returnTo: "/documents/fictional-document@1", workflow: "wf@1", entries: [], contentVersion: "project@older" });
+  const start = await preparedStart();
   await act(async () => {
-    button("threads.prepare.run.start").click();
+    start.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(startThread).toHaveBeenCalledOnce();

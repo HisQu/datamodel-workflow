@@ -482,13 +482,9 @@
     "documents": {
       "chosen_one": "{{count}} document",
       "chosen_other": "{{count}} documents",
-      "hint": "Search by key or title. The first document is the subject.",
       "limit": "Work can cover at most {{count}} documents.",
-      "none": "No documents found.",
       "overlap": "This document is already chosen, or it contains or lies inside a chosen segment.",
       "remove": "Remove {{document}}",
-      "results": "Matching documents",
-      "search": "Add documents",
       "subject": "subject"
     },
     "earlier": {
@@ -526,6 +522,7 @@
     },
     "run": {
       "chooseAnother": "Choose another Workflow…",
+      "chooseEntry": "Choose the entry to work on.",
       "chosenMissingBody": "Choose a Workflow below, or another content version under Versions.",
       "chosenMissingTitle": "This content version lacks the chosen Workflow",
       "contentVersion": "Content version",
@@ -537,6 +534,8 @@
       "hostHint": "You are the host: it runs on your PC as soon as it starts.",
       "loadingVersions": "Loading content versions…",
       "loadingWorkflows": "Loading Workflows…",
+      "missing": "Start needs {{items}}.",
+      "missingEntry": "the entry to work on",
       "newThread": "New Thread",
       "newest": "Newest",
       "noContentBody": "This project is new: it has no content version and no Workflows yet. Start a free conversation now; that makes the project's first, empty content version.",
@@ -545,6 +544,7 @@
       "noWorkflows": "This content version has no Workflows.",
       "openWorkflow": "Open",
       "preparing": "Checking what the Workflow’s steps need…",
+      "quoted": "“{{input}}”",
       "start": "Start",
       "steps_one": "{{count}} step",
       "steps_other": "{{count}} steps",

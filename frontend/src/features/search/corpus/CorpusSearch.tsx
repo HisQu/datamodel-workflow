@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listCorpora, type CorpusSummary } from "../../../api/content/corporaApi";
 import { ALL_CORPORA, FUZZY_FEATURE, readSearchEngine, searchCorpora, type CorpusSearchHit, type CorpusSearchResult, type CorpusSearchScope } from "../../../api/content/searchApi";
+import { formatCollectionVersionRef, parseCollectionVersionRef, type CollectionVersionRef } from "../../../shared/references/contentReferences";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useQueryAfterTypingPause } from "../../../shared/loading/afterTypingPause";
 import { useLoad } from "../../../shared/loading/useLoad";
@@ -35,6 +36,8 @@ export interface CorpusSearchProps {
    * the ones it leaves out (F20). The search then neither loads them nor offers a choice of its own.
    */
   corpora?: { readonly list: readonly CorpusSummary[]; readonly excluded: ReadonlySet<string> };
+  /** One exact corpus version to search, such as the one a Thread binds: no choice of corpora then. */
+  version?: CollectionVersionRef;
 }
 
 /**
@@ -42,7 +45,7 @@ export interface CorpusSearchProps {
  * search syntax, the corpora to cover, and the documents found with their best segment. It
  * neither routes nor starts work; the host does both through `onSelectHit`.
  */
-export default function CorpusSearch({ projectId, onSelectHit, corpora: hosted }: CorpusSearchProps) {
+export default function CorpusSearch({ projectId, onSelectHit, corpora: hosted, version }: CorpusSearchProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [ownExcluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
@@ -56,7 +59,13 @@ export default function CorpusSearch({ projectId, onSelectHit, corpora: hosted }
     [projectId, hostedCorpora],
   )).state;
   const corpusList = hosted?.list ?? (corpora.status === "loaded" ? corpora.value : NO_CORPORA);
-  const scope = useMemo(() => scopeOf(corpusList, excluded), [corpusList, excluded]);
+  // By its text, so a host that builds the same version anew each render doesn't search again.
+  const versionKey = version === undefined ? null : formatCollectionVersionRef(version);
+  const scope = useMemo((): CorpusSearchScope | null => {
+    if (versionKey === null) return scopeOf(corpusList, excluded);
+    const exact = parseCollectionVersionRef(versionKey);
+    return exact === null ? null : { corpusIds: [], versions: [exact] };
+  }, [corpusList, excluded, versionKey]);
   const load = useCallback(
     (signal: AbortSignal): Promise<CorpusSearchResult | null> => searched === "" || scope === null
       ? Promise.resolve(null)
@@ -72,7 +81,7 @@ export default function CorpusSearch({ projectId, onSelectHit, corpora: hosted }
   return (
     <div className="space-y-2">
       <SearchQueryField query={query} onQueryChange={changeQuery} fuzzy={fuzzy} label={t("search.corpora.field")} />
-      {!hostedCorpora && corpusList.length > 1 ? <CorpusChoice corpora={corpusList} excluded={excluded} onExcludedChange={changeExcluded} /> : null}
+      {!hostedCorpora && versionKey === null && corpusList.length > 1 ? <CorpusChoice corpora={corpusList} excluded={excluded} onExcludedChange={changeExcluded} /> : null}
       {corpora.status === "failed" ? <ErrorNotice error={corpora.error} compact /> : null}
       {scope === null ? <EmptyState size="small">{t("search.corpora.noneTicked")}</EmptyState> : null}
       {results.status === "failed" && isFuzzyRefusal(results.error) ? (
