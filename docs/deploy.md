@@ -74,28 +74,30 @@ place; keep it outside the checkout if you replace checkouts on upgrade). It hol
 |---|---|
 | `deploy.env` | the domain, the TLS mode, the ports; no secrets |
 | `mongo.env`, `mongot.env` | MongoDB's root, DMW and mongot passwords and the replica set's key |
-| `server/server.toml` | the server's configuration, from `deploy/server.toml` |
+| `server/dmw.toml` | the server's configuration, from `deploy/dmw.toml` |
 | `server/vault-kek` | the vault's key-encryption key |
 | `connector-releases/` | the connector installers this server offers (D-8) |
 | `project-files/` | files a project's settings name, such as RG's provenance mapping |
 | `backups/` | what `just deploy-backup` writes |
 
-Nothing secret is printed. Running it again keeps every secret and `server.toml`; edit
-`server.toml` by hand afterwards. What it sets, beside the defaults
+Nothing secret is printed. Running it again keeps every secret and `dmw.toml`; edit
+`dmw.toml` by hand afterwards. What it sets, beside the defaults
 (`server/src/dmw/kernel/configuration_defaults.toml`):
 
 - `threads.connector_hub.public_origin` and `data.identifiers.iri_base`: `https://<domain>`
   and `https://<domain>/id`. Choose the domain before the first export: published IRIs never
   change, and connectors sign the origin, so a new one means pairing them all again.
-- `accounts.session_cookie.secure = true`; the API docs stay off.
+- `server.trusted_proxy_addresses`: `web`'s address in the compose network.
 - `vault.key_encryption_key_file`: server keys and external connections are sealed with it.
 - `accounts.first_administrator_setup_token`: used once, in D-6.
 - Optional, commented out: the GitHub App (`[accounts.external_connections.github]`). Put its
   private key and client secret into `server/` as `github-app.pem` and `github-client-secret`;
   the configuration names the files, never their content.
 
-Mail is off by default: administrators approve new accounts in the app. For Resend, add an
-`[accounts.email]` table to `server.toml` (docs/distribution.md, "Mail is an installation
+Everything else keeps its default, among them secure session cookies
+(`accounts.session_cookie.secure`) and no API docs (`server.api_documentation`); `deploy-check`
+refuses a file that turns either off. Mail is off by default: administrators approve new accounts in the app. For Resend, add an
+`[accounts.email]` table to `dmw.toml` (docs/distribution.md, "Mail is an installation
 setting").
 
 **Back up the folder offline now**, apart from the server. Without `vault-kek`, nothing the
@@ -120,7 +122,7 @@ just deploy-setup-token
 ```
 
 Open `https://<domain>/setup`, enter the token, and create the administrator. Then close the
-setup for good: set `first_administrator_setup_token = ""` in `server/server.toml` and run
+setup for good: set `first_administrator_setup_token = ""` in `server/dmw.toml` and run
 `just deploy-restart server`.
 
 The server installs the DMW library by itself at every start (ADR-0037).
@@ -143,7 +145,7 @@ instead. Other projects load the same way (`seed-text-corpus`, `seed-dmw-process
 
 After RG is loaded, give it its provenance mapping (docs/distribution.md, "Load RG
 separately"): copy `server/seed/rg/provenance-mapping.toml` to the installation's
-`project-files/rg/`, uncomment the table at the end of `server.toml` with the project ID the
+`project-files/rg/`, uncomment the table at the end of `dmw.toml` with the project ID the
 loader printed, and run `just deploy-restart server`.
 
 ## D-8 · Offer the connector
@@ -183,7 +185,9 @@ just deploy-restore .local/deploy/backups/<time>
 A backup stops the server for its few minutes, so the database and the server's files
 (content repositories, the knowledge store) are one state. It does not copy the installation's
 folder: keep that offline copy from D-4. mongot's index rebuilds itself from the database.
-Copy the backups off the server; run `deploy-backup` from cron for a schedule.
+Copy the backups off the server; run `deploy-backup` from cron for a schedule. Because the
+server is stopped, a backup never catches a Git-host mirror's state file half written: those
+files are rewritten in place today (`content/git_host/mirror.py`, F102 S-04, fixed in CP-17).
 
 **Upgrade:** take a backup, put the new commit's code in place (D-3), then `just deploy-check`
 and `just deploy-up`. The data volumes stay.

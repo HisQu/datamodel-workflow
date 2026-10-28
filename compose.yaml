@@ -163,8 +163,8 @@ services:
 # A fixed subnet, so the server can trust `web` by address, and `web` can trust the
 # gateway, where the published port's connections (the host's TLS proxy) come from. If it
 # clashes with another network on the host, change it here, in the addresses above, in
-# compose.production.yml (Caddy's address) and in frontend/nginx.conf (set_real_ip_from)
-# together.
+# compose.production.yml (Caddy's address), deploy/dmw.toml (web's) and in
+# frontend/nginx.conf (set_real_ip_from) together.
 networks:
   dmw:
     ipam:

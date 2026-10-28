@@ -126,7 +126,7 @@ deploy-up:
 deploy-down:
     {{deploy}} compose down
 
-# Restart the services named, such as `server` after an edit of server.toml.
+# Restart the services named, such as `server` after an edit of dmw.toml.
 deploy-restart +services:
     {{deploy}} compose restart {{services}}
 

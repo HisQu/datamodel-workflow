@@ -48,12 +48,11 @@ services:
     mem_limit: 256m
 
   server:
-    # Every setting in one file (deploy/server.toml), mounted with the vault's key and the
-    # optional GitHub App files; the network address of `web` stays here, beside the network.
+    # Every setting in one file (deploy/dmw.toml), mounted with the vault's key and the
+    # optional GitHub App files.
     env_file: !reset []
     environment: !override
-      DMW_LOCAL_CONFIGURATION_FILE: /run/secrets/dmw/server.toml
-      DMW_SERVER__TRUSTED_PROXY_ADDRESSES: '["172.28.71.10"]'
+      DMW_LOCAL_CONFIGURATION_FILE: /run/secrets/dmw/dmw.toml
     volumes:
       - ${DEPLOY_DIRECTORY:-./.local/deploy}/server:/run/secrets/dmw:ro
       # The connector releases this server offers (docs/connector-release.md, RE-3).

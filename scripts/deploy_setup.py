@@ -6,7 +6,7 @@ everything that is not in the repository:
     deploy.env              compose.production.yml's variables; no secrets
     mongo.env, mongot.env   MongoDB's users and the replica set's key (compose.yaml's format)
     server/                 mounted read-only into the server container at /run/secrets/dmw:
-      server.toml           the server's configuration (from deploy/server.toml)
+      dmw.toml              the server's configuration (from deploy/dmw.toml)
       vault-kek             the vault's key-encryption key
       github-app.pem, github-client-secret   optional: the GitHub App's files
     connector-releases/     the connector releases the server offers
@@ -48,7 +48,7 @@ if TYPE_CHECKING:
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parent.parent
 DEFAULT_DIRECTORY: Final = REPOSITORY_ROOT / ".local" / "deploy"
-SERVER_TEMPLATE: Final = REPOSITORY_ROOT / "deploy" / "server.toml"
+SERVER_TEMPLATE: Final = REPOSITORY_ROOT / "deploy" / "dmw.toml"
 COMPOSE_FILES: Final = ("compose.yaml", "compose.production.yml")
 CONTAINER_SECRETS: Final = "/run/secrets/dmw/"
 """Where the server container sees the installation's server/ folder."""
@@ -105,7 +105,7 @@ class Installation:
 
     @property
     def server_configuration(self) -> Path:
-        return self.server_directory / "server.toml"
+        return self.server_directory / "dmw.toml"
 
     @property
     def mongo_environment(self) -> Path:
@@ -188,7 +188,6 @@ def configure(installation: Installation, arguments: argparse.Namespace) -> int:
         text = SERVER_TEMPLATE.read_text(encoding="utf-8")
         for placeholder, value in {
             "{mongo_url}": credentials.dmw_connection_url("mongo:27017"),
-            "{database_name}": DATABASE_NAME,
             "{setup_token}": secrets.token_urlsafe(SETUP_TOKEN_BYTES),
             "{origin}": origin,
         }.items():
