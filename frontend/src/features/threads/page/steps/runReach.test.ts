@@ -7,7 +7,9 @@ import { runReach } from "./runReach";
 // Spec: decisions-frontend.md F100. "Run all" runs the whole Workflow; "Run to here" once all
 // inputs are set, defaults chosen, and no person's step or input lies before the step.
 
-const KINDS: Readonly<Record<string, StepKind>> = { annotate: "agent", review: "person", slice: "tool", plan: "agent", propose: "agent" };
+const KINDS: Readonly<Record<string, StepKind>> = { annotate: "agent", review: "person", slice: "tool", plan: "agent", propose: "agent", check: "tool" };
+/** Steps that start only when someone starts them; the rest start by themselves. */
+const ON_REQUEST: ReadonlySet<string> = new Set(["slice", "plan"]);
 
 function plan(stepKey: string, missing = false): StepPlan {
   return {
@@ -28,13 +30,15 @@ function reach(progress: Record<string, StepProgressState>, currentKey: string, 
     progress,
     current: { stepKey: currentKey, position: Object.keys(progress).indexOf(currentKey) + 1, state },
     kindOf: (stepKey) => KINDS[stepKey] ?? null,
+    startOf: (stepKey) => (ON_REQUEST.has(stepKey) ? "on_request" : "automatic"),
     plans: new Map(Object.keys(progress).map((stepKey) => [stepKey, plan(stepKey, missing.includes(stepKey))])),
   });
 }
 
 describe("runReach", () => {
-  it("runs to any later step before a person's step, and to that step itself", () => {
-    const result = reach({ annotate: "due", slice: "not_due", review: "not_due", propose: "not_due" }, "annotate");
+  it("runs to no step past a person's step, and Run all to the last one", () => {
+    const result = reach({ annotate: "due", slice: "not_due", review: "not_due", plan: "not_due", propose: "not_due" }, "annotate");
+    // The run reaches the review, which waits for its person; nothing is offered past it.
     expect([...result.runTo]).toEqual(["slice", "review"]);
     expect(result.runAll).toBe("propose");
   });
@@ -54,6 +58,12 @@ describe("runReach", () => {
   it("offers the steps after a running step, so the rest can run on when it is done", () => {
     const result = reach({ annotate: "in_progress", slice: "not_due", plan: "not_due" }, "annotate", ["annotate"], "running");
     expect([...result.runTo]).toEqual(["slice", "plan"]);
+  });
+
+  it("runs only to a step the run stops after, not to one an automatic step follows (Sol S1)", () => {
+    const result = reach({ annotate: "due", propose: "not_due", check: "not_due", plan: "not_due" }, "annotate");
+    // Propose is followed by Check, which starts by itself: the run would not stop at Propose.
+    expect([...result.runTo]).toEqual(["check", "plan"]);
   });
 
   it("leaves out the steps already done after a rerun's current step", () => {

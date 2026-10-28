@@ -48,6 +48,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
           const kind = steps.get(stepKey)?.step?.kind;
           return kind === undefined ? null : stepKindOfDefinition(kind);
         },
+        startOf: (stepKey) => steps.get(stepKey)?.start ?? null,
         plans,
       }),
     [progress, current, steps, plans],

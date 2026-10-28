@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 import { readThread } from "../../../api/threads/threadsApi";
+import { useLiveThread } from "../../threads/live/threadLiveContext";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { appPaths, WORKFLOW_THREAD_PARAMETER } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -136,10 +137,16 @@ interface ThreadRun {
   readonly progress: Readonly<Record<string, StepProgressState>>;
 }
 
-/** The Thread's run of this Workflow version, from the server's overview; `null` without one, or when the Thread runs another version. */
+/**
+ * The Thread's run of this Workflow version: the server's overview, then its live state as the
+ * Thread moves on; `null` without one, or when the Thread runs another version.
+ */
 function useThreadRun(threadId: string | null, reference: string): ThreadRun | null {
   const load = useCallback((signal: AbortSignal) => (threadId === null ? Promise.resolve(null) : readThread(threadId, signal)), [threadId]);
   const { state } = useLoad(load);
   const thread = state.status === "loaded" ? state.value : null;
-  return thread === null || thread.workflow !== reference ? null : { threadId: thread.threadId, title: thread.title, progress: thread.workflowProgress };
+  // Follow from the overview's last entry: only the state is needed, not the earlier entries.
+  const live = useLiveThread(threadId ?? "", thread === null ? null : thread.lastEntryNumber);
+  if (thread === null || thread.workflow !== reference) return null;
+  return { threadId: thread.threadId, title: thread.title, progress: live?.state?.workflow_progress ?? thread.workflowProgress };
 }

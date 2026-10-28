@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { readChangeSetHead } from "../../../api/content/changeSetsApi";
 import type { ThreadEntry } from "../../../api/threads/liveMessages";
-import { formatSliceAddress, parseSliceAddress, sliceOfEntries } from "./sliceLens";
+import { readEntries, readThread } from "../../../api/threads/threadsApi";
+import { formatSliceAddress, parseSliceAddress, readSliceLens, sliceOfEntries } from "./sliceLens";
+
+vi.mock("../../../api/threads/threadsApi", () => ({ ENTRIES_PAGE_LIMIT: 2, readEntries: vi.fn(), readThread: vi.fn() }));
+vi.mock("../../../api/content/changeSetsApi", () => ({ readChangeSetHead: vi.fn() }));
 
 // Spec: decisions-frontend.md F95. The ontology slice a modelling run selected can be browsed in
 // the Data model, and compared with the model as the run's change set would leave it.
@@ -32,5 +37,15 @@ describe("sliceLens", () => {
 
   it("is no slice when the entry holds no ontology terms", () => {
     expect(sliceOfEntries({ threadId: THREAD, entry: 12 }, [output(12, changeSet("cs-1", "b2"))])).toBeNull();
+  });
+
+  it("reads every entry after the slice, page by page, and shows the change set at its head now (Sol S3, S5)", async () => {
+    const entries = [output(10, terms([`${EX}Cleric`])), output(11, { output_kind: "value", value_kind: "text", digest: "sha256-jcs:y", value: "talk" }), output(12, changeSet("cs-1", "b2"))];
+    vi.mocked(readThread).mockResolvedValue({ title: "Fictional run", bindings: { content_version: `0192f0e2-ffff-7000-8000-000000000001@${"c".repeat(40)}` } } as never);
+    vi.mocked(readEntries).mockImplementation((_thread, after, limit) => Promise.resolve({ entries: entries.filter((entry) => entry.number > after).slice(0, limit), lastEntryNumber: 12 }));
+    vi.mocked(readChangeSetHead).mockResolvedValue("e5");
+    const lens = await readSliceLens({ threadId: THREAD, entry: 10 }, new AbortController().signal);
+    expect(lens?.proposed).toEqual({ changeSetId: "cs-1", head: "e5" });
+    expect(lens?.baseCommit).toBe("c".repeat(40));
   });
 });

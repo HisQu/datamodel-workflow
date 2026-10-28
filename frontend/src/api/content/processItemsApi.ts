@@ -112,10 +112,10 @@ function decodeRoleBindings(body: unknown): ReadonlyMap<string, string> | null {
   return new Map(Object.entries(roles).flatMap(([role, item]) => (typeof item === "string" ? [[role, item] as const] : [])));
 }
 
-/** Every item of the project's latest content version, by item ID: the whole listing, page by page. */
-export async function readItemListing(projectId: string, signal?: AbortSignal): Promise<ReadonlyMap<string, ListedItem>> {
+/** Every item of the project's content version `commit` (`null`: the latest), by item ID: the whole listing, page by page. */
+export async function readItemListing(projectId: string, signal?: AbortSignal, commit: string | null = null): Promise<ReadonlyMap<string, ListedItem>> {
   const items = new Map<string, ListedItem>();
-  await readListing(projectId, signal, (itemId, item) => {
+  await readListing(projectId, commit, signal, (itemId, item) => {
     items.set(itemId, item);
     return true;
   });
@@ -123,12 +123,12 @@ export async function readItemListing(projectId: string, signal?: AbortSignal): 
 }
 
 /** Calls `visit` for each listed item, page by page, until it returns `false` or the listing ends. */
-async function readListing(projectId: string, signal: AbortSignal | undefined, visit: (itemId: string, item: ListedItem) => boolean): Promise<void> {
+async function readListing(projectId: string, commit: string | null, signal: AbortSignal | undefined, visit: (itemId: string, item: ListedItem) => boolean): Promise<void> {
   let offset = 0;
   for (;;) {
     const page = await requestJson({
       method: "GET",
-      path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items`, { offset }),
+      path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items`, { version: commit, offset }),
       signal,
       decodeResponse: (body) => {
         const listing = readObject(body, "item listing");
@@ -303,7 +303,7 @@ function decodeMadeBy(value: unknown): ArtifactSummary["madeBy"] {
 /** How many items of each kind the project's latest content version holds. */
 export async function countItemsByKind(projectId: string, signal?: AbortSignal): Promise<ReadonlyMap<string, number>> {
   const counts = new Map<string, number>();
-  await readListing(projectId, signal, (_itemId, item) => {
+  await readListing(projectId, null, signal, (_itemId, item) => {
     counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
     return true;
   });

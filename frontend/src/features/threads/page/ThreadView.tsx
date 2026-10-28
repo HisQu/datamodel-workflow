@@ -15,6 +15,7 @@ import EntryLog from "../entries/EntryLog";
 import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
 import { useThreadPreparation } from "../prepare";
 import { appPaths } from "../../../shared/routing/appPaths";
+import { parseCollectionVersionRef } from "../../../shared/references/contentReferences";
 import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 import { lastNumberOf } from "../live/threadLog";
 import { supersededRequests, threadDisplayStatus, threadStatusFacts } from "../status/threadStatus";
@@ -64,7 +65,8 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const people = useMemberNames(overview.projectId);
   useAcknowledgeWoke(overview.projectId, threadId);
   const preparation = useThreadPreparation();
-  const process = useThreadProcess(overview.workflow, overview.projectId);
+  // The run reads its project items at the Thread's bound content version (F103).
+  const process = useThreadProcess(overview.workflow, overview.projectId, parseCollectionVersionRef(overview.bindings.content_version)?.commit ?? null);
   const loadedProcess = process.state.status === "loaded" ? process.state.value : null;
   const stepNames = useMemo(() => (loadedProcess === null ? NO_STEP_NAMES : stepNamesOf(loadedProcess)), [loadedProcess]);
   const entries = useMemo(() => live?.log.entries ?? [], [live?.log.entries]);

@@ -11,6 +11,7 @@ import type { ChipTone } from "../../../../ui/styles/chipStyles";
 import { classNames } from "../../../../ui/styles/classNames";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import WorkflowEditButtons from "../../../versions/workflowEdit/WorkflowEditButtons";
+import { OptionalChip } from "../../../workflows/graph/NodeControls";
 import StepKindMark from "../../../workflows/graph/StepKindMark";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
 import { editIntent, useHerePath, useThreadPreparation, type ItemAtVersion } from "../../prepare";
@@ -146,6 +147,7 @@ export default function CurrentStep({ focus, progress, runner }: CurrentStepProp
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="app-title text-sm font-semibold">{step?.number ?? current.position}. {stepName(current.stepKey)}</h3>
             {summary === null ? null : <StepKindMark kind={summary.kind} />}
+            {step?.start === "on_request" ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
             {labelled === null ? null : <Chip tone={STATE_TONE[labelled]} size="compact">{t(`threads.current.states.${labelled}`)}</Chip>}
           </div>
           {summary === null || summary.description === "" ? null : <p className="text-sm">{summary.description}</p>}
