@@ -7,7 +7,17 @@ import { useProjects } from "../../../projects/projectContext";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useProcess } from "../data/useProcess";
 import WorkflowEditMode from "../edit/WorkflowEditMode";
-import { EDIT_MODE, PROCESS_DISPLAY_PARAMETER, PROCESS_MODE_PARAMETER, processDisplayOf, type ProcessDisplay } from "../view/processDisplay";
+import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
+import { useUserPreferences } from "../../profile/preferences/userPreferences";
+import {
+  EDIT_MODE,
+  PROCESS_DENSITY_PARAMETER,
+  PROCESS_DISPLAY_PARAMETER,
+  PROCESS_MODE_PARAMETER,
+  processDensityOf,
+  processDisplayOf,
+  type ProcessDisplay,
+} from "../view/processDisplay";
 import ProcessView from "../view/ProcessView";
 import WorkflowActions from "./WorkflowActions";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -26,6 +36,8 @@ function WorkflowVersion({ reference }: { reference: string }) {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const display = processDisplayOf(searchParams.get(PROCESS_DISPLAY_PARAMETER));
+  const densityDefault = useUserPreferences().preferences.workflowGraphDensity;
+  const density = processDensityOf(searchParams.get(PROCESS_DENSITY_PARAMETER), densityDefault);
   const editing = searchParams.get(PROCESS_MODE_PARAMETER) === EDIT_MODE;
   const projectId = useProjects().selectedProjectId;
   const { state, reload } = useProcess(reference);
@@ -55,6 +67,18 @@ function WorkflowVersion({ reference }: { reference: string }) {
     );
   };
 
+  // The density belongs to this view; the preference is only the default (F76).
+  const setDensity = (next: WorkflowGraphDensity) => {
+    setSearchParams(
+      (current) => {
+        const updated = new URLSearchParams(current);
+        updated.set(PROCESS_DENSITY_PARAMETER, next);
+        return updated;
+      },
+      { replace: true },
+    );
+  };
+
   return (
     <div className="space-y-4 py-4">
       <LoadStatus state={state} loadingLabel={t("workflows.view.loading")} loadingClassName="py-10" onRetry={reload} />
@@ -78,6 +102,8 @@ function WorkflowVersion({ reference }: { reference: string }) {
               process={state.value}
               display={display}
               onDisplayChange={setDisplay}
+              density={density}
+              onDensityChange={setDensity}
               progress={null}
               stepLinkInThread={null}
               canvas="page"

@@ -914,10 +914,12 @@ also saved in the cloud database for the user". This replaces the edges and card
   its frame instead, whose header carries Edit… and Ask the agent. Opening a card keeps the
   zoom and moves the graph only enough to keep it in view; if the whole graph was in view
   and no longer is, it zooms out just enough, never below 80 %.
-- **Density.** A user setting kept with the account ([accounts.md](accounts.md), As built:
-  each user's view settings): compact (kind and name), standard (and the key fact) and
-  detailed (and what the step does; every input starts expanded). The graph's toolbar and
-  Profile change the same value.
+- **Density.** Compact (kind and name), standard (and the key fact) and detailed (and what the
+  step does; every input starts expanded). It belongs to the view (F76): the graph's toolbar
+  sets it for the Workflow page it sits on, in the address (`?density=`), and the user's
+  setting kept with the account ([accounts.md](accounts.md), As built: each user's view
+  settings) is the default for a view not yet set. As GitHub Projects and Linear keep display
+  options per view.
 - **Edges meet their ports.** An edge's path comes from the same anchors the card draws its
   ports at (`edgeRoutes.ts`), not from where React Flow measured its handles. React Flow
   measures a handle once and divides by its own zoom only, so in a page its host scales

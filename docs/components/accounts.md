@@ -441,8 +441,9 @@ default; a new setting is one more typed field. Only the user reads and changes 
 settings: `GET /api/accounts/users/me/preferences`, and `PATCH` with the settings to
 change (a setting left out stays; unknown settings and values are refused with 422; a
 cookie session needs its CSRF token). Each setting is written as its own field, so two
-changes of different settings never undo each other. The web app changes the density from
-the graph's toolbar and from Profile, and the layout and the help setting from Profile.
+changes of different settings never undo each other. The web app changes the settings from
+Profile; the density there is the default for a Workflow view not yet set, and the graph's
+toolbar sets the density of its own view only (F76).
 
 Since ADR-0031 D5 (2026-10-27, built provisionally, awaiting acceptance) the settings are
 the person's own, not only for viewing: `personal_memory_policy` (`keep`, the default;
