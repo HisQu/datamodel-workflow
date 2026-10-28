@@ -1,14 +1,16 @@
 """`GroupAccess`: what permission groups grant (F18, built provisionally, awaiting
-acceptance), the one reader that permission checks, project lists and the four-eyes count
-share."""
+acceptance), the one reader that permission checks, project lists, the four-eyes count and
+the server keys' users share."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
-from dmw.accounts.domain.groups import with_enclosing_groups, with_inner_groups
+from dmw.accounts.domain.groups import check_approvable, with_enclosing_groups, with_inner_groups
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from dmw.accounts.domain.groups import Group, GroupGrant
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.projects import ProjectRole
@@ -49,18 +51,37 @@ class GroupAccess:
     async def people_with_roles(self, project_id: ProjectId) -> frozenset[UserId]:
         """Everyone a group grant of the project reaches."""
         grants = await self._grants.list_for_project(project_id)
-        if not grants:
+        return await self.people_in(project_id, [grant.group_id for grant in grants])
+
+    async def people_in(
+        self, project_id: ProjectId, group_ids: Iterable[GroupId]
+    ) -> frozenset[UserId]:
+        """Everyone in these groups of the project, or in a group inside one of them."""
+        named = list(group_ids)
+        if not named:
             return frozenset()
         groups = await self._installation_groups_and(project_id)
-        reached = with_inner_groups((grant.group_id for grant in grants), groups)
+        reached = with_inner_groups(named, groups)
         return frozenset(member.user_id for member in await self._members.list_for(reached))
 
-    async def _grants_reaching(self, user_id: UserId) -> list[GroupGrant]:
+    async def group_ids_of(self, user_id: UserId) -> frozenset[GroupId]:
+        """The person's groups and every group they sit in."""
         direct = await self._members.groups_of(user_id)
         if not direct:
-            return []
+            return frozenset()
         groups = {group.id: group for group in await self._groups.list_installation_groups()}
-        return await self._grants.list_for_groups(with_enclosing_groups(direct, groups))
+        return with_enclosing_groups(direct, groups)
+
+    async def require_approvable(self, group_ids: Iterable[GroupId]) -> None:
+        """Refuse groups that can't be approved for the server's keys (`check_approvable`)."""
+        named = list(group_ids)
+        if named:
+            found = {group.id: group for group in await self._groups.list_by_ids(named)}
+            check_approvable(named, found)
+
+    async def _grants_reaching(self, user_id: UserId) -> list[GroupGrant]:
+        reaching = await self.group_ids_of(user_id)
+        return await self._grants.list_for_groups(reaching) if reaching else []
 
     async def _installation_groups_and(self, project_id: ProjectId) -> dict[GroupId, Group]:
         groups = await self._groups.list_installation_groups()

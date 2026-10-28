@@ -5,31 +5,27 @@ import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
 import { useSubmission } from "../../shared/state/useSubmission";
 import AppButton from "../../ui/buttons/AppButton";
-import StatusMessage from "../../ui/feedback/StatusMessage";
-import { FORM_DIVIDED_LIST_CLASS, FORM_SECTION_HEADING_CLASS } from "../../ui/styles/formStyles";
-import GrantForm from "./GrantForm";
-import GrantRow from "./GrantRow";
-import KeyForm from "./KeyForm";
-import { changeServerKey, listActiveAccounts, readServerKeys, revokeServerKey, type ServerKey } from "./serverKeysApi";
 import Chip from "../../ui/feedback/Chip";
-import ConfirmAction from "../../ui/overlays/ConfirmAction";
-import LoadStatus from "../../ui/feedback/LoadStatus";
 import EmptyState from "../../ui/feedback/EmptyState";
+import LoadStatus from "../../ui/feedback/LoadStatus";
+import StatusMessage from "../../ui/feedback/StatusMessage";
+import ConfirmAction from "../../ui/overlays/ConfirmAction";
+import { FORM_DIVIDED_LIST_CLASS, FORM_SECTION_HEADING_CLASS } from "../../ui/styles/formStyles";
+import BudgetFields from "./BudgetFields";
+import KeyForm from "./KeyForm";
+import ProviderSpendSection from "./ProviderSpendSection";
+import { budgetOf, changeKeyBudget, readServerKeys, revokeServerKey, type ServerHost, type ServerKey } from "./serverKeysApi";
 
 /**
- * Server keys (account administrators; ADR-0023, built provisionally): the installation's
- * API keys, write-only, and who may use them within which budget. Each grant gives its user a
- * "DMW server" host, so they can run Threads from the browser without a connector.
+ * Server keys (account administrators; ADR-0023, MA-C4, built provisionally): the
+ * installation's API keys, write-only, each with its monthly budget and DMW's count of its
+ * use; who has a "DMW server" because a project names a group of theirs that administrators
+ * approved; and the
+ * providers' own spend, where an admin key is set up (monitoring only).
  */
 export default function ServerKeysPage() {
   const { t } = useTranslation();
-  const load = useCallback(
-    async (signal: AbortSignal) => {
-      const [overview, accounts] = await Promise.all([readServerKeys(signal), listActiveAccounts(signal)]);
-      return { overview, accounts };
-    },
-    [],
-  );
+  const load = useCallback((signal: AbortSignal) => readServerKeys(signal), []);
   const { state, reload } = useLoad(load);
 
   return (
@@ -41,37 +37,32 @@ export default function ServerKeysPage() {
       <LoadStatus state={state} loadingLabel={t("common.loading")} onRetry={reload} />
       {state.status === "loaded" ? (
         <>
-          {!state.value.overview.available ? (
+          {!state.value.available ? (
             <StatusMessage tone="info" title={t("serverKeys.offTitle")}>
-              <p>{t("serverKeys.offBody", { reason: state.value.overview.offReason ?? "" })}</p>
+              <p>{t("serverKeys.offBody", { reason: state.value.offReason ?? "" })}</p>
             </StatusMessage>
           ) : null}
           <section className="space-y-3">
             <h2 className={FORM_SECTION_HEADING_CLASS}>{t("serverKeys.keysTitle")}</h2>
-            {state.value.overview.keys.length === 0 ? <EmptyState>{t("serverKeys.noKeys")}</EmptyState> : null}
+            {state.value.keys.length === 0 ? <EmptyState>{t("serverKeys.noKeys")}</EmptyState> : null}
             <ul className={FORM_DIVIDED_LIST_CLASS}>
-              {state.value.overview.keys.map((key) => (
+              {state.value.keys.map((key) => (
                 <KeyRow key={key.keyId} serverKey={key} onChanged={reload} />
               ))}
             </ul>
-            {state.value.overview.available ? <KeyForm onAdded={reload} /> : null}
+            {state.value.available ? <KeyForm onAdded={reload} /> : null}
           </section>
           <section className="space-y-3">
-            <h2 className={FORM_SECTION_HEADING_CLASS}>{t("serverKeys.grantsTitle")}</h2>
-            {state.value.overview.grants.length === 0 ? <EmptyState>{t("serverKeys.noGrants")}</EmptyState> : null}
+            <h2 className={FORM_SECTION_HEADING_CLASS}>{t("serverKeys.hostsTitle")}</h2>
+            <p className="app-text-muted text-sm">{t("serverKeys.hostsHint")}</p>
+            {state.value.hosts.length === 0 ? <EmptyState>{t("serverKeys.noHosts")}</EmptyState> : null}
             <ul className={FORM_DIVIDED_LIST_CLASS}>
-              {state.value.overview.grants.map((grant) => (
-                <GrantRow key={grant.grantId} grant={grant} onChanged={reload} />
+              {state.value.hosts.map((host) => (
+                <HostRow key={host.userId} host={host} />
               ))}
             </ul>
-            {state.value.overview.available ? (
-              <GrantForm
-                accounts={state.value.accounts}
-                routes={state.value.overview.keys.filter((key) => key.state === "active").map((key) => key.routeId)}
-                onIssued={reload}
-              />
-            ) : null}
           </section>
+          <ProviderSpendSection />
         </>
       ) : null}
     </div>
@@ -81,8 +72,10 @@ export default function ServerKeysPage() {
 function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () => void }) {
   const { t, i18n } = useTranslation();
   const { state, submit } = useSubmission();
-  const [confirming, setConfirming] = useState<"hostPays" | "revoke" | null>(null);
+  const [editing, setEditing] = useState<{ calls: string; tokens: string } | null>(null);
+  const [revoking, setRevoking] = useState(false);
   const revoked = serverKey.state === "revoked";
+  const limit = (value: number | null) => (value === null ? t("serverKeys.noLimit") : String(value));
   return (
     <li className="space-y-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -97,57 +90,47 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
               time: formatDateTime(serverKey.addedAt, i18n.language),
             })}
           </p>
-          <Chip className="mt-1">
-            {revoked ? t("serverKeys.revoked") : serverKey.trialAllowed ? t("serverKeys.trialAllowed") : t("serverKeys.standardOnly")}
-          </Chip>
-          {!revoked && serverKey.hostPaysAllowed ? <Chip className="ml-1 mt-1">{t("serverKeys.hostPaysAllowed")}</Chip> : null}
+          <p className="text-xs">
+            {t("serverKeys.usage", {
+              period: serverKey.usage.period || "—",
+              calls: serverKey.usage.usedCalls,
+              callLimit: limit(serverKey.budgetCalls),
+              tokens: serverKey.usage.usedTokens,
+              tokenLimit: limit(serverKey.budgetTokens),
+            })}
+          </p>
+          {revoked ? <Chip className="mt-1">{t("serverKeys.revoked")}</Chip> : null}
         </div>
         {!revoked ? (
           <div className="flex shrink-0 gap-2">
-          <AppButton
-            size="sm"
-            disabled={state.status === "submitting"}
-            onClick={() => {
-              if (!serverKey.hostPaysAllowed) {
-                setConfirming("hostPays");
-                return;
-              }
-              submit(async () => {
-                await changeServerKey(serverKey.keyId, { trialAllowed: serverKey.trialAllowed, hostPaysAllowed: false });
-                onChanged();
-              });
-            }}
-          >
-            {serverKey.hostPaysAllowed ? t("serverKeys.stopHostPays") : t("serverKeys.startHostPays")}
-          </AppButton>
-          <AppButton
-            size="sm"
-            variant="danger"
-            disabled={state.status === "submitting"}
-            onClick={() => {
-              setConfirming("revoke");
-            }}
-          >
-            {t("serverKeys.revokeKey")}
-          </AppButton>
+            <AppButton size="sm" disabled={state.status === "submitting"}
+              onClick={() => { setEditing({ calls: serverKey.budgetCalls?.toString() ?? "", tokens: serverKey.budgetTokens?.toString() ?? "" }); }}>
+              {t("serverKeys.changeBudget")}
+            </AppButton>
+            <AppButton size="sm" variant="danger" disabled={state.status === "submitting"} onClick={() => { setRevoking(true); }}>
+              {t("serverKeys.revokeKey")}
+            </AppButton>
           </div>
         ) : null}
       </div>
-      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
-      {confirming === "hostPays" ? (
-        <ConfirmAction
-          title={t("serverKeys.startHostPays")}
-          confirmLabel={t("serverKeys.startHostPays")}
-          onConfirm={async () => {
-            await changeServerKey(serverKey.keyId, { trialAllowed: serverKey.trialAllowed, hostPaysAllowed: true });
+      {editing !== null ? (
+        <form className="space-y-2" onSubmit={(event) => {
+          event.preventDefault();
+          submit(async () => {
+            await changeKeyBudget(serverKey.keyId, budgetOf(editing));
+            setEditing(null);
             onChanged();
-          }}
-          onClose={() => { setConfirming(null); }}
-        >
-          <p>{t("serverKeys.hostPaysHelp")}</p>
-        </ConfirmAction>
+          });
+        }}>
+          <BudgetFields value={editing} onChange={setEditing} />
+          <div className="flex gap-2">
+            <AppButton type="submit" size="sm" variant="primary" disabled={state.status === "submitting"}>{t("serverKeys.saveBudget")}</AppButton>
+            <AppButton size="sm" onClick={() => { setEditing(null); }}>{t("common.cancel")}</AppButton>
+          </div>
+        </form>
       ) : null}
-      {confirming === "revoke" ? (
+      {state.status === "failed" ? <ErrorNotice error={state.error} /> : null}
+      {revoking ? (
         <ConfirmAction
           title={t("serverKeys.revokeKey")}
           confirmLabel={t("serverKeys.revokeKey")}
@@ -156,11 +139,22 @@ function KeyRow({ serverKey, onChanged }: { serverKey: ServerKey; onChanged: () 
             await revokeServerKey(serverKey.keyId);
             onChanged();
           }}
-          onClose={() => { setConfirming(null); }}
+          onClose={() => { setRevoking(false); }}
         >
           <p>{t("serverKeys.revokeKeyConfirm")}</p>
         </ConfirmAction>
       ) : null}
+    </li>
+  );
+}
+
+function HostRow({ host }: { host: ServerHost }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm">
+      <span className="min-w-0 truncate">{host.userName ?? t("serverKeys.removedAccount")}</span>
+      <span className="app-text-muted text-xs">{t("serverKeys.pairedAt", { time: formatDateTime(host.pairedAt, i18n.language) })}</span>
+      <Chip>{host.online ? t("serverKeys.hostOnline") : t("serverKeys.hostOffline")}</Chip>
     </li>
   );
 }

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { Group } from "../../../api/groupsApi";
 import { PROJECT_ROLE_CHOICES, type ProjectRole, type ProjectSummary } from "../../../api/projectsApi";
 import { SELF_MERGE_VALUES, type ProjectRuleName, type ProjectRules, type RoleRuleField, type SelfMerge } from "../../../api/settingsApi";
 import Field from "../../../ui/forms/Field";
@@ -7,6 +8,7 @@ import OptionLabel from "../../../ui/forms/OptionLabel";
 import { FORM_COMPACT_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../ui/styles/formStyles";
 import { ruleName } from "../settingsTexts";
 import LibraryPinningField from "./LibraryPinningField";
+import ServerKeyGroupsField from "./ServerKeyGroupsField";
 
 /** The merge rule's columns: the author's project role. Readers author nothing. */
 const AUTHOR_ROLES = [
@@ -29,6 +31,8 @@ interface ProjectRulesFieldsProps {
   rules: ProjectRules;
   /** The projects a library may list as pinning it; omitted for the installation's defaults. */
   pinningChoices?: readonly ProjectSummary[];
+  /** The groups the user can see and those approved for the server's keys (Q-SK-1); the rule offers only approved ones. */
+  serverKeyGroups: { readonly groups: readonly Group[]; readonly approved: ReadonlySet<string> };
   /** Omitted: the rules are shown read-only. */
   onChange?: (rules: ProjectRules) => void;
 }
@@ -37,11 +41,12 @@ interface ProjectRulesFieldsProps {
  * A project's rules (accounts.md ST-1): the role new members join with, who may merge their
  * own change per kind of change and role (ADR-0028), personal skills in shared Threads
  * (J-2), publishing releases to the installation's ResearchSpace (F5, module D applies it), which
- * roles may make releases (F17, built provisionally), and which projects may pin it as a library
- * (JD-2). The project's settings and the installation's
- * defaults for new projects use it.
+ * roles may make releases (F17, built provisionally), which projects may pin it as a library
+ * (JD-2), which groups run on the server's paid API keys (MA-C4) and whether the installation
+ * merges its own system changes (MA-C1; both built provisionally). The project's settings and
+ * the installation's defaults for new projects use it.
  */
-export default function ProjectRulesFields({ rules, pinningChoices, onChange }: ProjectRulesFieldsProps) {
+export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGroups, onChange }: ProjectRulesFieldsProps) {
   const { t } = useTranslation();
   const roleName = (role: ProjectRole) => t(`permissionHistory.roles.${role}`);
   const selfMergeName = (value: SelfMerge) => t(`projects.settings.selfMerge.${value}`);
@@ -136,6 +141,20 @@ export default function ProjectRulesFields({ rules, pinningChoices, onChange }: 
           ))}
         </FieldGroup>
       ))}
+
+      <div className="space-y-1">
+        <OptionLabel>
+          <input type="checkbox" checked={rules.installationMergesSystemChanges} disabled={onChange === undefined}
+            onChange={(event) => { onChange?.({ ...rules, installationMergesSystemChanges: event.target.checked }); }} />
+          {ruleName(t, "installation_merges_system_changes")}
+        </OptionLabel>
+        <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.installationMergesSystemChangesHint")}</p>
+      </div>
+
+      <ServerKeyGroupsField legend={ruleName(t, "server_key_groups")} hint={t("projects.settings.rules.serverKeyGroupsHint")}
+        none={t("projects.settings.rules.serverKeyGroupsNone")} groupIds={rules.serverKeyGroups}
+        groups={serverKeyGroups.groups} offered={serverKeyGroups.approved}
+        onChange={onChange === undefined ? undefined : (named) => { onChange({ ...rules, serverKeyGroups: named }); }} />
 
       <LibraryPinningField pinningProjects={rules.pinningProjects} choices={pinningChoices}
         onChange={onChange === undefined ? undefined : (pinningProjects) => { onChange({ ...rules, pinningProjects }); }} />

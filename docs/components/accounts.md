@@ -66,6 +66,7 @@ which connector belongs to whom, and whether a connector or scoped token authent
 | `propose_change` | project | contributors, project administrators |
 | `make_release` | project | the roles the project's rule `release_roles` names; by default project administrators only (F17, built provisionally, awaiting acceptance). Creating a release and publishing it to ResearchSpace both need it. Like the memory actions, a ruled action (`RULED_ACTIONS`): `ProjectAccess.rule_roles` carries each rule's roles to `can()`. |
 | `keep_project_memory` · `approve_project_memory` · `edit_project_memory` | project | the roles the project's rules `memory_keep_roles` (default: every member), `memory_approve_roles` (contributors, project administrators) and `memory_edit_roles` (project administrators) name: keep a project memory, confirm or discard a proposed one, and edit, retire, restore or delete any project memory (a memory's owner always may). ADR-0031 D5, built provisionally, awaiting acceptance; module C's memories service asks for them through its `MemoryPermissions` port ([memory.md MEM-2](memory.md#mem-2--who-creates-a-memory-people-and-agents-in-workflows-adr-0031-d5)). |
+| `use_server_keys` | project | members of a group the project's rule `server_key_groups` names and the installation approved (`InstallationSettings.server_key_groups`, Q-SK-1), or of a group inside one, whatever their role; not account administrators as such (MA-C4, Johannes 2026-10-28; built provisionally, awaiting acceptance of ADR-0023). Run one's agent turns in the project on the server's paid API keys; everyone else runs on their own connector. A group-ruled action (`GROUP_RULED_ACTIONS`): `ProjectAccess.group_ids` (the person's groups and those around them) and `rule_groups` carry the rule to `can()`. Module C asks through `ServerKeyUsers` (`may_use`, and `everyone` for the server hosts) ([provider-routes.md PR-4](provider-routes.md#pr-4--who-may-use-the-keys-a-project-group)). |
 | `read_repository`, `push_repository` | project | readers and up read (administrators too); contributors and up push. Built provisionally for DMW's Git host ([ADR-0022](../adr/0022-hosted-workspaces-and-a-source-control-port.md), awaiting acceptance). A Git token is a scoped token of kind `git_access`, bound to one user and one project. |
 | `manage_members`, `manage_curators` | project | project administrators; administrators |
 | `review_change` | item | members whose curation scopes cover the item |
@@ -498,7 +499,12 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   `changed` no longer names it. The
   configuration file (`[accounts.member_permissions]`,
   `[accounts.project_defaults]`) only seeds the **first record, at the first start**;
-  afterwards it is not read. Action `manage_installation`, administrators only.
+  afterwards it is not read. Action `manage_installation`, administrators only. It holds
+  `server_key_groups` too (Q-SK-1, Johannes 2026-10-28: "Just follow industry leading
+  standards"; built provisionally): the installation groups account administrators approve
+  for the server's paid API keys, as organisations' administrators control spending at
+  OpenAI, GitHub and Azure; only installation groups (rule `installation_group`), none at the
+  first start; the defaults for new projects may name only these.
 - **Project** (`project_settings_changed`): `new_member_role` (preselected in the add and
   invite forms), `merge_rules` (ADR-0028-D3: kind of change × the author's role →
   `allowed`, `only_without_other_curator`, `only_when_alone`, `never`; the shipped defaults
@@ -512,7 +518,16 @@ ADR-0028 (accepted, D24) places the merge rules in A with history and a reason p
   default), and the memory rules `memory_keep_roles`, `memory_edit_roles` and
   `memory_approve_roles` (ADR-0031 D5, built provisionally, awaiting acceptance; defaults
   from `[accounts.project_defaults]`; older records read as the defaults, which match the
-  rules before them). A change
+  rules before them), `server_key_groups` (MA-C4, built provisionally: the groups whose
+  members use the server's paid API keys here, `use_server_keys`; only groups the
+  installation approved, else `invalid_value` with rule `approved_group`, and only approved
+  ones count, so a withdrawn approval applies at once; none by default, and older records
+  read as none) and `installation_merges_system_changes` (MA-C1,
+  Johannes 2026-10-28: "accepted as default and configurable in permissions"; built
+  provisionally: the installation merges the system change it proposes here, such as the
+  move to a new DMW process ontology release; off, the change stays open for the project's
+  curators and the project waits for it; the DMW project itself always merges; default on,
+  from `[accounts.project_defaults]`, and older records read as on). A change
   publishes `ProjectRulesChanged`. A new
   project's **first record copies the installation's `new_projects`** at creation, so a later
   change to the defaults leaves existing projects alone. Projects older than rules get that

@@ -48,7 +48,7 @@ it("submits no profile before the server suggests one, then the suggested one", 
   let answer: (value: RouteOptionListing) => void = () => undefined;
   vi.mocked(listRouteOptions).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
   const submitted: HostingChoice[] = [];
-  const current = { route: null, fallbackRoutes: [], permissionProfile: "custom-a", connectorId: null, replyTools: [], hostPaysServerKeys: false };
+  const current = { route: null, fallbackRoutes: [], permissionProfile: "custom-a", connectorId: null, replyTools: [] };
   await act(async () => {
     root.render(createElement(HostingChoiceForm, { threadId: "thread-1", current, submitLabel: "Go live", submitting: false, onSubmit: (choice) => submitted.push(choice), onCancel: () => undefined }));
     await Promise.resolve();

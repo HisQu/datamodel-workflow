@@ -38,7 +38,7 @@ Owner: DMW server.
       - **`data/`** Routes of knowledge data (module D): extraction results and their curation, datasets, their versions, packages and exports (knowledge-data.md, Provided interface). The IRI resolver is built from the configured base (`identifiers_router`).
       - **`git/`** DMW's Git host over smart HTTP, at `/git/<collection id>.git` (ADR-0022).
       - **`process_authoring/`** Routes of process authoring for the web forms (authoring-ui AU-9): definition validation and the step catalogue. A package of its own, beside the content routes, because the catalogue names the MCP endpoint's tools, whose package imports content route bodies.
-      - **`server_keys/`** Server keys and key-use grants, for account administrators (ADR-0023, built provisionally, awaiting acceptance).
+      - **`server_keys/`** Server keys, their budgets and use, and who has a server host, for account administrators (ADR-0023, MA-C4, built provisionally, awaiting acceptance). Who may use the keys is each project's rule `server_key_groups`, set in its settings.
       - **`threads/`** Routes of Threads (module C): HTTP for every write and read, and the browser's live WebSocket (threads.md, Provided interface; T-15).
   - **`content/`** Project content (module B). Spec: docs/components/content.md. *Owner: B Project content.*
     - **`candidates/`** Candidate proposals: a term a change set adds may duplicate an existing one (curation-ui.md CU-6).
@@ -112,7 +112,7 @@ Owner: DMW server.
     - **`preparation/`** Turn preparation: the catalogue, preamble and context an agent turn is built from.
       - **`step_catalogue/`** The step catalogue: what a step may name, with the built-in batch and memory clean-up tool interfaces (W-12, W-14, processes.md P-3).
     - **`protocol/`** The connector protocol `dmw-connector/1`: the Pydantic models every message is checked against, their JSON Schema export, and frame decoding (connector-protocol.md, ADR-0011).
-    - **`server_keys/`** Server hosts: model turns on administrator-held API keys (ADR-0023, provider-routes.md).
+    - **`server_keys/`** Server hosts: LLM turns on administrator-held API keys, for the people each project's rule names (ADR-0023, MA-C4, provider-routes.md).
     - **`services/`** Threads' service layer: the use cases that start, run and answer Threads.
       - **`mcp_calls/`** What the MCP endpoint asks of module C: gating and recording one tool call, and the submissions it carries (mcp-endpoint.md).
       - **`output_checks/`** Shared admission checks for agent and human structured outputs (T-8, W-6, K-9).

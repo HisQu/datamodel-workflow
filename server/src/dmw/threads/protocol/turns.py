@@ -282,22 +282,13 @@ class UsageCost(ProtocolModel):
     currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 
 
-class PayerKind(StrEnum):
-    """Whose key-use grant paid for a turn on a server key (ADR-0023)."""
-
-    OWN = "own"
-    """The user who caused the turn."""
-    HOST = "host"
-    """The Thread's host, for another participant's turn, where the key allows it."""
-    POOL = "pool"
-    """The installation's global pool."""
-
-
 class UsagePayer(ProtocolModel):
-    kind: PayerKind
-    user_id: UuidV7 | None
-    """The user whose grant paid; `null` for the pool."""
-    grant_id: UuidV7
+    """Whose use of a server key a turn counts as: the sender pays (ADR-0023, MA-C4)."""
+
+    user_id: UuidV7
+    """The user who caused the turn, a member of a group the project names for the keys."""
+    key_id: UuidV7
+    """The server key whose budget it counts on."""
 
 
 class UsageRecord(ProtocolModel):
@@ -318,7 +309,19 @@ class UsageRecord(ProtocolModel):
     """Input tokens written to the provider's prompt cache; optional, added after the first
     connectors."""
     payer: UsagePayer | None = Field(default=None, exclude_if=lambda payer: payer is None)
-    """Server keys: whose grant paid. Absent on a connector, where the PC's owner pays."""
+    """Server keys: whose use it counts as, on which key. Absent on a connector, where the
+    PC's owner pays."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _without_retired_payer(cls, data: object) -> object:
+        """Records made before 28 Oct 2026 name a key-use grant as the payer (`kind`,
+        `grant_id`); grants are retired (MA-C4), so such a payer is read as absent."""
+        if isinstance(data, dict):
+            payer = data.get("payer")
+            if isinstance(payer, dict) and "grant_id" in payer:
+                return {**data, "payer": None}
+        return data
 
 
 class UsageTotals(ProtocolModel):

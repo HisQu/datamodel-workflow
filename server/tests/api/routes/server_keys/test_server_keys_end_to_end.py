@@ -1,7 +1,9 @@
-"""Server keys end to end (ADR-0023, built provisionally): an administrator adds a key and
-grants its use; the user's "DMW server" host runs a Thread's turn through the real GTA
-(`completion.tool_loop`) against a fictional provider and DMW's MCP endpoint; a budget
-stops the next turn; and a canary key never shows up anywhere it must not.
+"""Server keys end to end (ADR-0023, MA-C4, built provisionally): an account administrator
+approves a group for the server's keys, a project names it, and an administrator adds a key;
+the group member's "DMW server" host runs a Thread's turn through the real GTA
+(`completion.tool_loop`) against a fictional provider and DMW's MCP endpoint; the key's budget
+stops the next turn; leaving the group takes the host offline; and a canary key never shows
+up anywhere it must not.
 
 The server runs the pinned GTA through `uv tool run` (it needs uv and SSH access to
 HisQu/GTA, as the connector's tests do), under uvicorn on a free local port, so GTA can
@@ -280,7 +282,45 @@ def _attach(client: httpx2.Client, headers: dict[str, str], thread_id: str, host
     )
 
 
-def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # noqa: PLR0915
+def _name_server_key_groups(
+    client: httpx2.Client, headers: dict[str, str], project_id: str, groups: list[str]
+) -> None:
+    path = f"/api/projects/{project_id}/settings"
+    rules = at(_ok(client.get(path, headers=headers)), "rules")
+    assert isinstance(rules, dict)
+    _ok(
+        client.put(
+            path,
+            json={
+                "rules": {**rules, "server_key_groups": groups},
+                "reason": "Fictional: who runs on the server's keys.",
+            },
+            headers=headers,
+        )
+    )
+
+
+def _approve_server_key_groups(
+    client: httpx2.Client, headers: dict[str, str], groups: list[str]
+) -> None:
+    """An account administrator approves the groups for the server's keys (Q-SK-1)."""
+    path = "/api/accounts/installation-settings"
+    records = client.get(path, headers=headers).json()
+    assert isinstance(records, list)
+    current = at(records, -1, "settings")
+    assert isinstance(current, dict)
+    approved = client.put(
+        path,
+        json={
+            "settings": {**current, "server_key_groups": groups},
+            "reason": "Fictional: the research group's key users.",
+        },
+        headers=headers,
+    )
+    assert approved.status_code == 200, approved.text
+
+
+def test_a_group_member_runs_turns_on_a_server_key_and_the_key_never_leaks(  # noqa: PLR0915
     live: tuple[httpx2.Client, DmwSettings], capture: Capture
 ) -> None:
     client, settings = live
@@ -293,6 +333,20 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
             for user in each(client.get("/api/accounts/users", headers=headers).json())
             if at(user, "email") == EMAIL
         )
+        group = _ok(
+            client.post(
+                "/api/accounts/groups", json={"name": "Fictional key users"}, headers=headers
+            ),
+            201,
+        )
+        added = client.post(
+            f"/api/accounts/groups/{group['group_id']}/members",
+            json={"user_id": at(administrator, "id")},
+            headers=headers,
+        )
+        assert added.status_code == 204, added.text
+        _approve_server_key_groups(client, headers, [str(group["group_id"])])
+        _name_server_key_groups(client, headers, world.project_id, [str(group["group_id"])])
 
         key = _ok(
             client.post(
@@ -301,7 +355,8 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
                     "route_id": ROUTE,
                     "api": "openai_compatible",
                     "base_url": provider.base_url,
-                    "trial_allowed": False,
+                    "budget_calls": 100,
+                    "budget_tokens": None,
                     "api_key": CANARY,
                 },
                 headers=headers,
@@ -310,22 +365,9 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         )
         assert key["hint"] == CANARY[-4:]
         assert key["models"] == ["fictional-leaky", "fictional-model"]
-        grant = _ok(
-            client.post(
-                "/api/server-keys/grants",
-                json={
-                    "user_id": at(administrator, "id"),
-                    "kind": "standard",
-                    "routes": None,
-                    "budget_calls": 100,
-                    "budget_tokens": None,
-                    "expires_at": None,
-                },
-                headers=headers,
-            ),
-            201,
-        )
-        host_id = str(grant["connector_id"])
+        hosts = each(_ok(client.get("/api/server-keys", headers=headers)), "hosts")
+        assert [at(host, "user_id") for host in hosts] == [at(administrator, "id")]
+        host_id = str(at(hosts, 0, "connector_id"))
 
         def server_host() -> object:
             for connector in each(client.get("/api/connectors", headers=headers).json()):
@@ -349,33 +391,9 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
             world.thread_body, client, headers, world.project_id, "fictional-model"
         )
         _attach(client, headers, thread_id, host_id)
-        # A server host runs other participants' turns too, each charged to its sender (R2).
+        # A server host runs other participants' turns too, each as its sender's (R2).
         overview = _ok(client.get(f"/api/threads/{thread_id}", headers=headers))
         assert at(overview, "serves_participants") is True
-
-        # The route picker tells a Thread's host whether this key lets them pay for others.
-        def pays_for_others() -> object:
-            options = _ok(
-                client.get(
-                    f"/api/threads/{thread_id}/route-options",
-                    params={"connector_id": host_id},
-                    headers=headers,
-                )
-            )
-            return {
-                at(option, "route", "route_id"): at(option, "host_pays_allowed")
-                for option in each(options, "options")
-            }
-
-        assert pays_for_others() == {ROUTE: False}
-        _ok(
-            client.put(
-                f"/api/server-keys/keys/{key['key_id']}",
-                json={"trial_allowed": False, "host_pays_allowed": True},
-                headers=headers,
-            )
-        )
-        assert pays_for_others() == {ROUTE: True}
 
         result = at(
             _until(
@@ -392,9 +410,8 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         assert at(result, "usage", "total", "input_tokens") == 22
         assert at(result, "provider_contact") == "confirmed"
         assert at(result, "usage", "records", 0, "payer") == {
-            "kind": "own",
             "user_id": at(administrator, "id"),
-            "grant_id": grant["grant_id"],
+            "key_id": key["key_id"],
         }
         assert set(provider.authorizations) == {f"Bearer {CANARY}"}
 
@@ -406,23 +423,15 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         failed = _until(lambda: _finished(client, headers, leaky))
         assert at(failed, 0, "outcome") == "failed"
 
-        # A budget with fewer calls left than a turn may make stops the next turn.
+        # A key's budget with fewer calls left than a turn may make stops the next turn.
         listed = _ok(client.get("/api/server-keys", headers=headers))
-        current = next(
-            item for item in each(listed, "grants") if at(item, "grant_id") == grant["grant_id"]
-        )
-        used = at(current, "usage", "used_calls")
+        used = at(listed, "keys", 0, "usage", "used_calls")
         assert isinstance(used, int)
         assert used >= 2
         _ok(
             client.put(
-                f"/api/server-keys/grants/{grant['grant_id']}",
-                json={
-                    "routes": None,
-                    "budget_calls": used + MAXIMUM_TOOL_ROUNDS,
-                    "budget_tokens": None,
-                    "expires_at": None,
-                },
+                f"/api/server-keys/keys/{key['key_id']}/budget",
+                json={"budget_calls": used + MAXIMUM_TOOL_ROUNDS, "budget_tokens": None},
                 headers=headers,
             )
         )
@@ -445,8 +454,9 @@ def test_a_granted_user_runs_turns_on_a_server_key_and_the_key_never_leaks(  # n
         assert at(refusal, "problem", "code") == "rate_limited"
         assert at(refusal, "problem", "details", "reason") == "server_budget_exhausted"
 
-        # Revoking the grant takes the host offline and revokes its connector.
-        _ok(client.post(f"/api/server-keys/grants/{grant['grant_id']}/revoke", headers=headers))
+        # Once no project names a group of theirs, the host goes offline at the next sync;
+        # its connector stays theirs.
+        _name_server_key_groups(client, headers, world.project_id, [])
         _until(lambda: server_host() is None)
 
     mongo: pymongo.MongoClient[dict[str, object]]

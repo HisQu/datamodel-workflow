@@ -1,5 +1,6 @@
-"""Server keys' pure rules: admission, who pays, budgets and the key vault
-(provider-routes.md PR-2, PR-4, PR-5). All keys here are fictional."""
+"""Server keys' pure rules: a key's states and budget, records from before grants retired,
+and the key vault (provider-routes.md PR-2, PR-5). Who may use the keys is module A's
+`can` (tests/accounts/test_permissions.py). All keys here are fictional."""
 
 from __future__ import annotations
 
@@ -13,28 +14,20 @@ import pytest
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.secret_vault import KeyVault
 from dmw.kernel.state_machine import IllegalStateTransitionError
-from dmw.threads.protocol.turns import PayerKind
-from dmw.threads.server_keys.grants import (
-    GRANT_STATE_MACHINE,
-    TOTAL_PERIOD,
+from dmw.threads.protocol.turns import UsageRecord
+from dmw.threads.server_keys.budgets import (
+    KEY_STATE_MACHINE,
     Budget,
-    GrantEvent,
-    GrantKind,
-    GrantState,
-    GrantTerms,
+    KeyEvent,
     KeyState,
-    KeyTerms,
-    Refusal,
-    TurnParties,
     Usage,
-    admit_turn,
     budget_period,
     charged_tokens,
-    offered_routes,
-    payer_candidates,
     reservation_fits,
 )
 from dmw.threads.server_keys.model import (
+    NO_USAGE,
+    ServerKey,
     device_key_associated_data,
     server_key_associated_data,
 )
@@ -43,132 +36,63 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 NOW = datetime(2026, 10, 21, 12, 0, tzinfo=UTC)
-OPEN_KEY = KeyTerms(route_id="fictional-open", state=KeyState.ACTIVE, trial_allowed=True)
-GROUP_KEY = KeyTerms(route_id="fictional-group", state=KeyState.ACTIVE, trial_allowed=False)
 
 
-def _grant(
-    *,
-    kind: GrantKind = GrantKind.STANDARD,
-    state: GrantState = GrantState.ACTIVE,
-    routes: frozenset[str] | None = None,
-    expires_at: datetime | None = None,
-) -> GrantTerms:
-    return GrantTerms(kind=kind, state=state, routes=routes, expires_at=expires_at)
-
-
-@pytest.mark.parametrize(
-    ("grant", "key", "refusal"),
-    [
-        (_grant(), OPEN_KEY, None),
-        (_grant(state=GrantState.SUSPENDED), OPEN_KEY, Refusal.GRANT_INACTIVE),
-        (_grant(state=GrantState.REVOKED), OPEN_KEY, Refusal.GRANT_INACTIVE),
-        (_grant(expires_at=NOW), OPEN_KEY, Refusal.GRANT_EXPIRED),
-        (_grant(expires_at=NOW + timedelta(seconds=1)), OPEN_KEY, None),
-        (
-            _grant(),
-            KeyTerms(route_id="fictional-open", state=KeyState.REVOKED, trial_allowed=True),
-            Refusal.KEY_REVOKED,
-        ),
-        (_grant(routes=frozenset({"fictional-group"})), OPEN_KEY, Refusal.ROUTE_NOT_GRANTED),
-        (_grant(routes=frozenset({"fictional-group"})), GROUP_KEY, None),
-        (
-            _grant(kind=GrantKind.TRIAL, expires_at=NOW + timedelta(days=1)),
-            GROUP_KEY,
-            Refusal.ROUTE_NOT_TRIAL,
-        ),
-        (_grant(kind=GrantKind.TRIAL, expires_at=NOW + timedelta(days=1)), OPEN_KEY, None),
-    ],
-)
-def test_admission_names_each_refusal(
-    grant: GrantTerms, key: KeyTerms, refusal: Refusal | None
-) -> None:
-    assert admit_turn(grant, key, NOW) is refusal
-
-
-SHARED_KEY = KeyTerms(
-    route_id="fictional-shared",
-    state=KeyState.ACTIVE,
-    trial_allowed=False,
-    host_pays_allowed=True,
-)
-GUEST = TurnParties(causer="guest", host="host", thread_host_pays=False)
-GUEST_HOST_PAYS = TurnParties(causer="guest", host="host", thread_host_pays=True)
-
-
-@pytest.mark.parametrize(
-    ("parties", "key", "own", "host", "pool", "expected"),
-    [
-        # The sender pays with their own grant.
-        (GUEST, OPEN_KEY, _grant(), _grant(), _grant(kind=GrantKind.POOL), ["own", "pool"]),
-        # A participant without a grant cannot spend the host's grant by default...
-        (GUEST, SHARED_KEY, None, _grant(), None, Refusal.NO_PAYER),
-        # ...nor where the Thread opts in but the key's provider does not allow it...
-        (GUEST_HOST_PAYS, OPEN_KEY, None, _grant(), None, Refusal.NO_PAYER),
-        # ...only where both allow it.
-        (GUEST_HOST_PAYS, SHARED_KEY, None, _grant(), None, ["host"]),
-        # The pool pays for anyone without a grant of their own.
-        (GUEST, OPEN_KEY, None, _grant(), _grant(kind=GrantKind.POOL), ["pool"]),
-        # The host's own turns are their own.
-        (
-            TurnParties(causer="host", host="host", thread_host_pays=True),
-            SHARED_KEY,
-            _grant(),
-            _grant(),
-            None,
-            ["own"],
-        ),
-        # A suspended own grant says why, when nothing else pays.
-        (GUEST, OPEN_KEY, _grant(state=GrantState.SUSPENDED), None, None, Refusal.GRANT_INACTIVE),
-        (
-            GUEST,
-            OPEN_KEY,
-            _grant(state=GrantState.SUSPENDED),
-            None,
-            _grant(kind=GrantKind.POOL),
-            ["pool"],
-        ),
-    ],
-)
-def test_the_sender_or_the_pool_pays_and_the_host_only_where_allowed(  # noqa: PLR0917 - a table
-    parties: TurnParties,
-    key: KeyTerms,
-    own: GrantTerms | None,
-    host: GrantTerms | None,
-    pool: GrantTerms | None,
-    expected: list[str] | Refusal,
-) -> None:
-    found = payer_candidates(
-        parties,
-        key,
-        NOW,
-        own=("own", own) if own is not None else None,
-        host=("host", host) if host is not None else None,
-        pool=("pool", pool) if pool is not None else None,
-    )
-    if isinstance(expected, Refusal):
-        assert found is expected
-        return
-    assert not isinstance(found, Refusal)
-    assert [grant for _, grant in found] == expected
-    assert [kind for kind, _ in found] == [PayerKind(name) for name in expected]
-
-
-def test_a_host_reports_only_the_keys_its_grant_covers() -> None:
-    keys = [OPEN_KEY, GROUP_KEY]
-    assert offered_routes(_grant(), keys) == ["fictional-open", "fictional-group"]
-    assert offered_routes(_grant(kind=GrantKind.TRIAL), keys) == ["fictional-open"]
-    assert offered_routes(_grant(routes=frozenset({"fictional-group"})), keys) == [
-        "fictional-group"
-    ]
-
-
-def test_grants_move_only_along_their_machine() -> None:
-    suspended = GRANT_STATE_MACHINE.apply(GrantState.ACTIVE, GrantEvent.SUSPEND)
-    assert GRANT_STATE_MACHINE.apply(suspended, GrantEvent.RESUME) is GrantState.ACTIVE
-    revoked = GRANT_STATE_MACHINE.apply(suspended, GrantEvent.REVOKE)
+def test_a_key_moves_only_along_its_machine() -> None:
+    revoked = KEY_STATE_MACHINE.apply(KeyState.ACTIVE, KeyEvent.REVOKE)
     with pytest.raises(IllegalStateTransitionError):
-        GRANT_STATE_MACHINE.apply(revoked, GrantEvent.RESUME)
+        KEY_STATE_MACHINE.apply(revoked, KeyEvent.REVOKE)
+
+
+def test_a_key_stored_with_a_grants_flags_reads_without_them_and_without_a_budget() -> None:
+    """Keys stored before 28 Oct 2026 carry the retired grants' flags (MA-C4)."""
+    stored: dict[str, object] = {
+        "key_id": "019a2222-0000-7000-8000-000000000001",
+        "route_id": "fictional-openai",
+        "api": "openai",
+        "base_url": None,
+        "trial_allowed": True,
+        "host_pays_allowed": False,
+        "models": [],
+        "facts": [],
+        "hint": "abcd",
+        "key_fingerprint": "sha256:fictional",
+        "sealed": None,
+        "state": "revoked",
+        "added_by": "019a2222-0000-7000-8000-000000000002",
+        "added_at": NOW,
+        "revoked_at": NOW,
+    }
+
+    key = ServerKey.model_validate(stored)
+
+    assert key.budget() == Budget(calls=None, tokens=None)
+    assert key.usage == NO_USAGE
+    assert "trial_allowed" not in key.model_dump()
+
+
+def test_a_usage_record_that_named_a_grant_reads_without_a_payer() -> None:
+    """Thread logs written before 28 Oct 2026 name a key-use grant as the payer."""
+    record: dict[str, object] = {
+        "route_kind": "api_key",
+        "agent_name": None,
+        "agent_version": None,
+        "provider": "api.openai.com",
+        "model_id": "fictional-model",
+        "input_tokens": 3,
+        "output_tokens": 4,
+        "cached_input_tokens": None,
+        "reasoning_tokens": None,
+        "cost": None,
+        "source": "provider_reported",
+        "payer": {
+            "kind": "pool",
+            "user_id": None,
+            "grant_id": "019a2222-0000-7000-8000-000000000003",
+        },
+    }
+
+    assert UsageRecord.model_validate(record).payer is None
 
 
 def test_the_last_calls_of_a_budget_go_to_one_turn_only() -> None:
@@ -186,9 +110,8 @@ def test_the_last_calls_of_a_budget_go_to_one_turn_only() -> None:
 
 def test_unknown_usage_is_charged_never_zero_and_periods_roll_over() -> None:
     assert charged_tokens([(10, 5), (None, 3), (7, None)], 4000) == 15 + 4000 + 4000
-    assert budget_period(GrantKind.STANDARD, NOW) == "2026-10"
-    assert budget_period(GrantKind.STANDARD, NOW + timedelta(days=11)) == "2026-11"
-    assert budget_period(GrantKind.TRIAL, NOW) == TOTAL_PERIOD
+    assert budget_period(NOW) == "2026-10"
+    assert budget_period(NOW + timedelta(days=11)) == "2026-11"
 
 
 def _kek_file(tmp_path: Path, name: str) -> Path:

@@ -157,6 +157,9 @@ release_roles = ["project_administrator"]
 memory_keep_roles = ["reader", "contributor", "project_administrator"]
 memory_edit_roles = ["project_administrator"]
 memory_approve_roles = ["contributor", "project_administrator"]
+# MA-C1: the installation merges the system change it proposes in a project (such as a move
+# to a new DMW process ontology release); off, the change waits for the project's curators.
+installation_merges_system_changes = true
 
 [accounts.project_defaults.merge_rules]
 editorial = { contributor = "allowed", project_administrator = "allowed" }
@@ -492,7 +495,8 @@ grace_days = 30
 proposal_expiry_days = 14
 retention_days = 30
 
-# Server keys: model turns on administrator-held API keys (ADR-0023, provider-routes.md).
+# Server keys: model turns on administrator-held API keys (ADR-0023, provider-routes.md),
+# for the members of the groups each project names in its rule server_key_groups (MA-C4).
 # Off until [vault] key_encryption_key_file is set. GTA runs from gta_requirement through
 # `uv tool run` unless gta_command names another command.
 [threads.server_keys]
@@ -507,10 +511,21 @@ request_timeout_seconds = 60
 unknown_usage_tokens_per_call = 4000
 maximum_concurrent_turns = 4
 
-[threads.server_keys.trial]
-days = 14
-calls = 100
-tokens = 300000
+# The providers' own spend, shown in the admin console beside DMW's count (monitoring only;
+# Help, "Server keys"). Each admin key is a file holding only the key, like the other secrets;
+# empty: that provider's spend is not read. OpenAI: an Admin API key reads the costs and the
+# hard spend limit; openai_project_id narrows both to one project. Anthropic: an Admin API
+# key reads the cost report; a Console organization can't read its spend limit through the
+# API, so anthropic_spend_limit_usd shows the one set in the Console (empty: none shown).
+[threads.server_keys.provider_spend]
+openai_admin_key_file = ""
+openai_project_id = ""
+openai_api_url = "https://api.openai.com"
+anthropic_admin_key_file = ""
+anthropic_spend_limit_usd = ""
+anthropic_api_url = "https://api.anthropic.com"
+request_timeout_seconds = 20
+cache_seconds = 300
 
 # The connector hub and connector pairing. See docs/components/connector-protocol.md.
 [threads.connector_hub]

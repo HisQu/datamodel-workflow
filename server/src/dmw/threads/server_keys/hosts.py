@@ -1,4 +1,10 @@
-"""The state server keys share, and one server host per active grant, kept in step (ADR-0023)."""
+"""The state server keys share, and one server host per person who may use the keys, kept in
+step with the projects' rules (ADR-0023, MA-C4).
+
+A person gets a server host, a connector of theirs paired once, the first time a project's
+rule `server_key_groups` lets them use the keys. It is online while some project still does,
+and offline, not revoked, while none does, so Threads attached to it wait and its connector
+stays theirs."""
 
 from __future__ import annotations
 
@@ -10,18 +16,19 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ConnectorId, ThreadId
+from dmw.kernel.ids import ConnectorId, ProjectId, ThreadId, UserId
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.protocol.capabilities import ApiKind
+from dmw.threads.server_keys.budgets import KeyState
 from dmw.threads.server_keys.device_keys import DeviceKey
-from dmw.threads.server_keys.grants import GrantState, KeyState, offered_routes
 from dmw.threads.server_keys.gta_client import GtaGateway, GtaRoute
 from dmw.threads.server_keys.model import (
+    ServerHostRecord,
     ServerKey,
-    ServerKeyGrant,
     device_key_associated_data,
 )
 from dmw.threads.server_keys.parties import turn_parties
+from dmw.threads.server_keys.provider_spend import ProviderSpendReader
 from dmw.threads.server_keys.report import GTA_PROVIDERS, capability_report
 from dmw.threads.server_keys.server_host import ServerHost
 from dmw.threads.server_keys.turns import ServerTurnRunner, TurnPolicy
@@ -36,12 +43,19 @@ if TYPE_CHECKING:
     from dmw.threads.module import ThreadsModule
     from dmw.threads.protocol.capabilities import CapabilityReport
     from dmw.threads.protocol.turns import TurnStart
-    from dmw.threads.server_keys.grants import TurnParties
-    from dmw.threads.server_keys.ports import GrantRecords, ServerHostAccounts, ServerKeyRecords
+    from dmw.threads.server_keys.parties import TurnParties
+    from dmw.threads.server_keys.ports import (
+        ServerHostAccounts,
+        ServerHostRecords,
+        ServerKeyRecords,
+        ServerKeyUsers,
+    )
 
 _logger: Final = logging.getLogger(__name__)
 SYNC_INTERVAL_SECONDS: Final = 30.0
-"""How often hosts are matched to grants, so an expired grant's host goes offline."""
+"""How often hosts are matched to the projects' rules, so a host goes offline once no
+project lets its person use the keys any more."""
+SERVER_HOST_LABEL: Final = "DMW server"
 
 
 class ServerKeyHosts:
@@ -50,28 +64,30 @@ class ServerKeyHosts:
         "_active_keys",
         "_candidates",
         "_gateway",
-        "_grants",
+        "_host_records",
         "_hosts",
         "_keys",
         "_now",
         "_off_reason",
-        "_open_grants",
         "_runner",
         "_settings",
         "_threads",
+        "_users",
         "_vault",
         "_version",
+        "provider_spend",
     )
 
     def __init__(  # noqa: PLR0913 - collaborators by keyword
         self,
         keys: ServerKeyRecords,
-        grants: GrantRecords,
+        host_records: ServerHostRecords,
         settings: ServerKeysSettings,
         *,
         vault: VaultOpening,
         threads: ThreadsModule,
         accounts: ServerHostAccounts,
+        users: ServerKeyUsers,
         server_version: str,
         now: Callable[[], datetime],
     ) -> None:
@@ -81,12 +97,14 @@ class ServerKeyHosts:
         self._version = server_version
         self._now = now
         self._keys = keys
-        self._grants = grants
+        self._host_records = host_records
+        self._users = users
         self._active_keys: dict[str, ServerKey] = {}
-        self._open_grants: dict[uuid.UUID, ServerKeyGrant] = {}
         self._candidates: dict[str, GtaRoute] = {}
         self._hosts: dict[uuid.UUID, ServerHost] = {}
         self._vault, self._off_reason = vault.vault, vault.off_reason
+        self.provider_spend = ProviderSpendReader(settings.provider_spend, now=now)
+        """The providers' own spend, for the admin console: monitoring only (PR-10)."""
         cache = settings.gta_cache_directory or str(Path(tempfile.gettempdir()) / "dmw-server-gta")
         self._gateway = GtaGateway(
             gta_command(settings),
@@ -100,7 +118,7 @@ class ServerKeyHosts:
                 gateway=self._gateway,
                 vault=self._vault,
                 keys=self._keys,
-                grants=self._grants,
+                users=users,
                 parties=self._turn_parties,
                 policy=TurnPolicy(
                     mcp_url=settings.mcp_url or None,
@@ -125,57 +143,89 @@ class ServerKeyHosts:
         """The running GTA sidecar, for diagnostics and memory measurement."""
         return self._gateway.process_id
 
-    def host_online(self, grant_id: uuid.UUID) -> bool:
-        host = self._hosts.get(grant_id)
+    def host_online(self, user_id: uuid.UUID) -> bool:
+        host = self._hosts.get(user_id)
         return host is not None and host.online
 
     async def ensure_storage_ready(self) -> None:
         await self._keys.ensure_indexes()
-        await self._grants.ensure_indexes()
+        await self._host_records.ensure_indexes()
 
     # ------------------------------------------------------------ hosts
 
     async def run(self, stop: asyncio.Event) -> None:
-        """Keep one host online per active grant until `stop` is set."""
+        """Keep one host online per person who may use the keys until `stop` is set. The
+        stores are made ready first, so no host serves a turn on a key not yet ready."""
+        ready = False
         while not stop.is_set():
             try:
+                if not ready:
+                    await self.ensure_storage_ready()
+                    ready = True
                 await self.sync_hosts()
             except DmwError as error:
                 _logger.warning(
-                    "Server hosts could not be matched to grants; trying again",
+                    "Server hosts could not be matched to the projects' rules; trying again",
                     extra=log_fields(error_code=error.code.identifier),
                 )
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(stop.wait(), timeout=SYNC_INTERVAL_SECONDS)
 
     async def sync_hosts(self) -> None:
-        """Start a host for every active, unexpired grant; stop the others; report again."""
+        """A host online for everyone who may use the keys, paired the first time; the
+        others offline; every host reports the active keys again."""
         if self._runner is None:
             return
         self._active_keys = {
             key.route_id: key for key in await self._keys.list_all() if key.state is KeyState.ACTIVE
         }
-        now = self._now()
-        self._open_grants = {
-            grant.grant_id: grant
-            for grant in await self._grants.list_open()
-            if grant.state is GrantState.ACTIVE
-            and (grant.expires_at is None or grant.expires_at > now)
-        }
-        for grant_id in [grant_id for grant_id in self._hosts if grant_id not in self._open_grants]:
-            await self._hosts.pop(grant_id).stop()
-        for grant in self._open_grants.values():
-            if grant.connector_id is None:
-                continue  # the pool hosts nothing
-            host = self._hosts.get(grant.grant_id)
+        users = {user.value for user in await self._users.everyone()}
+        records = {record.user_id: record for record in await self._host_records.list_all()}
+        for user_id in [user_id for user_id in self._hosts if user_id not in users]:
+            await self._hosts.pop(user_id).stop()
+        for user_id in sorted(users):
+            record = records.get(user_id) or await self._paired(UserId(user_id))
+            if record is None:
+                continue
+            host = self._hosts.get(user_id)
             if host is not None and host.online:
                 await host.report_changed()
                 continue
             if host is not None:
                 await host.stop()
-            host = self._new_host(grant)
-            self._hosts[grant.grant_id] = host
+            host = self._new_host(record)
+            self._hosts[user_id] = host
             host.start()
+
+    async def _paired(self, user_id: UserId) -> ServerHostRecord | None:
+        """The person's first server host; `None`, logged, if pairing failed: the next sync
+        tries again."""
+        vault, _ = self._require()
+        device_key = DeviceKey.generate()
+        try:
+            connector_id = await self._accounts.pair_server_host(
+                user_id,
+                public_key=device_key.public,
+                label=SERVER_HOST_LABEL,
+                version=self._version,
+            )
+        except DmwError as error:
+            _logger.warning(
+                "A server host could not be paired; trying again",
+                extra=log_fields(error_code=error.code.identifier, user=str(user_id)),
+            )
+            return None
+        record = ServerHostRecord(
+            user_id=user_id.value,
+            connector_id=connector_id.value,
+            device_key=vault.seal(
+                device_key.private, device_key_associated_data(str(connector_id))
+            ),
+            device_public_key=device_key.public,
+            paired_at=self._now(),
+        )
+        await self._host_records.insert(record)
+        return record
 
     async def close(self) -> None:
         for host in self._hosts.values():
@@ -183,35 +233,26 @@ class ServerKeyHosts:
         self._hosts.clear()
         await self._gateway.close()
 
-    def _new_host(self, grant: ServerKeyGrant) -> ServerHost:
+    def _new_host(self, record: ServerHostRecord) -> ServerHost:
         vault, runner = self._require()
-        # Every grant of a user has a host; the pool, which has none, is skipped above.
-        assert grant.connector_id is not None  # noqa: S101
-        assert grant.device_key is not None  # noqa: S101
-        assert grant.device_public_key is not None  # noqa: S101
-        connector_id = ConnectorId(grant.connector_id)
-        private = vault.open(grant.device_key, device_key_associated_data(str(connector_id)))
+        connector_id = ConnectorId(record.connector_id)
+        private = vault.open(record.device_key, device_key_associated_data(str(connector_id)))
         return ServerHost(
             connector_id=connector_id,
-            device_key=DeviceKey(private=private, public=grant.device_public_key),
+            device_key=DeviceKey(private=private, public=record.device_public_key),
             hub=self._threads.connector_hub,
             runner=runner,
-            report=lambda: self._report(grant.grant_id),
+            report=self._report,
             authentication_message=self._accounts.authentication_message,
             version=self._version,
             now=self._now,
         )
 
-    def _report(self, grant_id: uuid.UUID) -> CapabilityReport:
-        grant = self._open_grants.get(grant_id)
-        keys = list(self._active_keys.values())
-        covered = (
-            set(offered_routes(grant.terms(), [key.terms() for key in keys]))
-            if grant is not None
-            else set()
-        )
+    def _report(self) -> CapabilityReport:
+        """Every host reports every active key: who may use them is the projects' rule,
+        checked per turn."""
         return capability_report(
-            [key for key in keys if key.route_id in covered],
+            list(self._active_keys.values()),
             server_version=self._version,
             maximum_concurrent_turns=self._settings.maximum_concurrent_turns,
         )
@@ -224,9 +265,9 @@ class ServerKeyHosts:
             turn.request_entry_number,
         )
 
-    async def host_and_opt_in(self, thread_id: ThreadId) -> tuple[str, bool]:
+    async def host_and_project(self, thread_id: ThreadId) -> tuple[str, ProjectId]:
         view = (await self._threads.runner.load(thread_id)).view
-        return view.host, view.settings.host_pays_server_keys
+        return view.host, ProjectId.parse(view.project_id)
 
     def _gta_routes(self) -> list[GtaRoute]:
         routes = {

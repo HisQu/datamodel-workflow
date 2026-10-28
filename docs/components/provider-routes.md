@@ -1,16 +1,19 @@
 # PR · Server provider routes
 
 Status: proposed design for [ADR-0023](../adr/0023-server-side-api-key-routes.md); the lean
-slice is built provisionally, awaiting acceptance · Owner: module C
-(`dmw.threads.server_keys`) for server keys, grants, the GTA client and the server host;
-module A keeps who may manage them (`Action.MANAGE_SERVER_KEYS`) · Container: DMW server ·
-Language: Python
+slice is built provisionally, awaiting acceptance; revised for MA-C4 on 2026-10-28 · Owner:
+module C (`dmw.threads.server_keys`) for server keys, their budgets, the GTA client, the
+server hosts and the providers' spend; module A keeps who may manage them
+(`Action.MANAGE_SERVER_KEYS`) and who may use them (`Action.USE_SERVER_KEYS`, the project
+rule `server_key_groups`) · Container: DMW server · Language: Python
 
 ## Responsibility
 
-Let approved users run LLM turns from the browser. The turns use API keys that an
-account administrator set up on the server, within budgets. Keys stay unreadable
-everywhere except inside GTA's memory.
+Let the members of the groups a project names run LLM turns from the browser
+(Johannes, 2026-10-28: "only users that were added in the project settings to a group of
+people who are allowed to use paid server tokens with the servers API keys can use the
+Server"). The turns use API keys that an account administrator set up on the server, each
+within its monthly budget. Keys stay unreadable everywhere except inside GTA's memory.
 
 ## Satisfies
 
@@ -33,8 +36,12 @@ lean slice makes the server one more host on the same path.
 
 | Record | Collection | Content |
 |---|---|---|
-| Server key | `threads_server_keys` | route ID, API kind, `base_url`, `trial_allowed`, `host_pays_allowed`, LLMs listed by GTA, ciphertext, nonce, KEK ID, hint, added by, times, state (`active`, `revoked`) |
-| Key-use grant | `threads_server_key_grants` | user (none for the pool), kind (`standard`, `trial`, `pool`), routes (list or all), budget, expiry, state, the server host's connector ID and sealed device key, usage counters for the current period, issued by, times, revision |
+| Server key | `threads_server_keys` | route ID, API kind, `base_url`, LLMs listed by GTA, ciphertext, nonce, KEK ID, hint, budget (calls and tokens per month), usage counters for the current month, added by, times, state (`active`, `revoked`), revision |
+| Server host | `threads_server_hosts` | one per person: the connector ID and the sealed device key, paired at |
+
+`threads_server_key_grants` (per-user grants and the pool) is retired since 2026-10-28 and
+no longer read; keys stored before then read their `trial_allowed` and `host_pays_allowed`
+flags away and have no budget.
 
 Not owned: the turn state machine and the Thread log (threads T-1 to T-11), hosting and
 dispatch (threads), DMW's tools (MCP endpoint), provider translation and the tool loop
@@ -43,17 +50,19 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
 
 ## PR-1 · Where turns run: the server host
 
-- **One server host per granted user.** Issuing a grant pairs a connector for the user
-  through module A's pairing service (label "DMW server", platform `server`), with an
-  Ed25519 device key that the vault seals. The server serves it in-process: an
+- **One server host per person who may use the keys.** The first time module A lets a
+  person use the keys in some project (`ServerKeyUsers.everyone`), the server pairs a
+  connector for them through module A's pairing service (label "DMW server", platform
+  `server`), with an Ed25519 device key that the vault seals. The server serves it in-process: an
   in-process socket pair connects it to the connector hub, and it signs the hub's
   challenge like any connector. The hub, hosting, dispatch, sessions, MCP tokens, results
   and presence are unchanged.
-- **Online** while the grant is active, not expired and the vault is unlocked. Revoking a
-  grant revokes its connector through module A, so the hub closes the connection and
-  attached Threads become saved, as for any revoked connector.
-- **Report.** `api_routes` lists the active server keys the grant covers (for a trial,
-  only `trial_allowed` keys), with the LLMs GTA listed when the key was added. One
+- **Online** while some project still lets the person use the keys and the vault is
+  unlocked; the hosts are matched to the projects' rules every 30 seconds and whenever a
+  key changes. Otherwise offline, not revoked: Threads attached to it wait, and the
+  connector stays the person's.
+- **Report.** `api_routes` lists every active server key, with the LLMs GTA listed when
+  the key was added; who may run on them is checked per turn (PR-4). One
   profile, `server_dmw_tools`: no workspace; read, write, execute and fetch denied. No
   agents. Features: none, so tool turns fail with `tool_runtime_unavailable` (ADR-0015).
 - **Turns.** On `turn.start` the host checks the input digest, admits and reserves
@@ -89,7 +98,8 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
 - **Revoking a key** deletes its ciphertext at once. The admin page reminds the
   administrator to revoke it at the provider too.
 - **Backups.** MongoDB backups hold ciphertext only. The KEK is backed up on its own. A
-  lost KEK means entering the keys again and re-issuing grants.
+  lost KEK means entering the keys again and removing the server hosts' records
+  (`threads_server_hosts`), so the hosts pair again.
 
 ## PR-3 · Where a key may never appear
 
@@ -101,33 +111,48 @@ dispatch (threads), DMW's tools (MCP endpoint), provider translation and the too
 | Agent context, MCP traffic | The key goes to GTA in `credentials` of each call. GTA's MCP requests carry only the Thread-scoped DMW token. |
 | Connector protocol | The server host's frames carry route IDs, never keys. |
 
-## PR-4 · Grants: who may use the keys
+## PR-4 · Who may use the keys: a project group
 
-- **Action** `MANAGE_SERVER_KEYS` (installation): account administrators only. Members
-  cannot be given it through `MemberPermissions`.
-- **Grant states:** `active ⇄ suspended`, `active | suspended → revoked`. Expiry is not a
-  state: admission compares `expires_at` with the turn's time.
-- **Admission is pure:** `admit_turn(grant, key, now) → Admitted | Refused(reason)`. It
-  reads no database and no clock. Reasons: `grant_inactive`, `grant_expired`,
-  `route_not_granted`, `route_not_trial`, `key_revoked`.
-- **Trial grants:** `kind: trial`, `expires_at` required, only `trial_allowed` keys,
-  budget counted in total. Defaults in configuration: 14 days, 100 calls, 300,000 tokens.
-  KISSKI keys are never `trial_allowed` (Johannes, 2026-10-21).
+Built provisionally, awaiting acceptance (MA-C4; Johannes, 2026-10-28).
+
+- **Managing keys:** `MANAGE_SERVER_KEYS` (installation), account administrators only.
+  Members cannot be given it through `MemberPermissions`.
+- **Approving groups** (Q-SK-1; Johannes, 2026-10-28: "Just follow industry leading
+  standards"): account administrators decide which installation groups may use the paid keys
+  (the installation setting `server_key_groups`, with a reason), as organisations'
+  administrators control spending at OpenAI (projects), GitHub (spending controls) and Azure
+  (resource grants). No off switch.
+- **Using keys:** the project rule `server_key_groups` names approved groups only.
+  `USE_SERVER_KEYS` (project) is a group-ruled action of module A's one `can`: a member of
+  the project whose groups, with those around them, meet the named groups that are still
+  approved, whatever their role; not an account administrator as such. No group is named by
+  default. Project administrators set the rule, with a reason, as any rule (ST-1).
+- **Admission** asks module A per turn, through the port `ServerKeyUsers.may_use(causer,
+  project)`: refused, the turn is `turn.rejected` with `permission_denied` and reason
+  `not_a_server_key_user`, before any provider contact. The server host's own report and
+  pairing ask `ServerKeyUsers.everyone()`.
+
+Retired with it: per-user key-use grants (states, routes, expiry, trial grants and their
+`[server_keys.trial]` defaults), the installation's pool, a key's `trial_allowed`, and the
+host paying for others (`host_pays_allowed`, the Thread setting `host_pays_server_keys`).
 
 ## PR-5 · Budgets
 
-- **Units:** calls (provider requests) and tokens (input + output). DMW keeps no price
-  tables (Q-50). A budget is optional; without one, only the provider's own limits apply.
-- **Period:** calendar month (UTC) for standard grants, the grant's lifetime for trials.
-  The counters carry their period and restart when it changes.
+- **On each key.** Units: calls (provider requests) and tokens (input + output). DMW keeps
+  no price tables (Q-50). A budget is optional; without one, only the provider's own limits
+  apply.
+- **Period:** the calendar month (UTC). The counters carry their period and restart when
+  it changes.
 - **Reserve, then settle.** At `turn.start` the host reserves `maximum_tool_rounds + 1`
-  calls with one conditional update (`used + reserved + need ≤ limit` and tokens below
-  the limit), so two concurrent turns cannot both take the last budget. After the turn it
-  releases the reservation and adds the calls and tokens GTA reported. A call whose token
-  counts are unknown is charged `unknown_usage_tokens_per_call`, never 0. A turn that may
-  have reached the provider but reports no call (it timed out, was cancelled or lost GTA)
-  stays charged at its whole reservation, each call at that estimate, counted as
-  `unknown_calls` so later usage can lower it (Q-50).
+  calls on the key with one conditional update on the key's revision (`used + reserved +
+  need ≤ limit` and tokens below the limit), so two concurrent turns cannot both take the
+  last budget; a key changed since it was read is read again once, then the turn is refused
+  as `server_key_changed`. After the turn the host releases the reservation and adds the
+  calls and tokens GTA reported. A call whose token counts are unknown is charged
+  `unknown_usage_tokens_per_call`, never 0. A turn that may have reached the provider but
+  reports no call (it timed out, was cancelled or lost GTA) stays charged at its whole
+  reservation, each call at that estimate, counted as `unknown_calls` so later usage can
+  lower it (Q-50).
 - **At the limit** no call starts: `turn.rejected` with `rate_limited` and reason
   `server_budget_exhausted`. A turn is never cut off mid-way by a budget.
 
@@ -137,29 +162,13 @@ Unchanged from connector hosting: the host picks the Thread's connector ("DMW se
 an `api_key` route on it, per Thread or step (FR-CONN-2). Capabilities come from the
 server host's report and the usual overrides.
 
-**Who pays** for each turn, decided when the server host admits it:
-
-1. The **causer**: the turn's `requested_by`; else the author of the last message it
-   covers; else (an automatic Workflow step) the Thread's host.
-2. Candidates, in order: the causer's own grant; the host's grant, only if the key is
-   `host_pays_allowed` and the Thread's `host_pays_server_keys` setting is on and the
-   causer is not the host; the pool. Each must admit the key (state, expiry, routes,
-   trial). The first whose budget takes the reservation pays.
-3. No candidate: `permission_denied` with reason `no_payer` (or the causer's own grant's
-   refusal, such as `grant_expired`). Candidates without budget: `rate_limited`,
-   `server_budget_exhausted`.
-
-Each usage record carries `payer` (`kind`, `user_id`, `grant_id`); connectors leave it
-`null`, since the PC's owner pays there. A participant without a grant cannot spend the
-host's grant unless both the key and the Thread allow it (Johannes, 2026-10-21: host-pays
-is against many providers' terms and risks a ban).
-
-**The switch.** The host turns `host_pays_server_keys` on in the Go live… form (the same
-form that picks the route). The form shows the switch, with a warning to check the
-provider's terms, only when the chosen route is a route of a server host whose key an
-administrator marked `host_pays_allowed`. `GET /threads/{t}/route-options` carries that
-fact per route as `host_pays_allowed` (false for a connector's own routes), so the web
-app asks no administrator endpoint. Choosing another route turns the setting off.
+**The sender pays.** Each turn counts as its **causer's** use: the turn's `requested_by`;
+else the author of the last message it covers; else (an automatic Workflow step) the
+Thread's host. A server host runs any participant's turn (R2), but only a causer whom the
+Thread's project lets use the keys gets it run; anyone else is refused (PR-4) and runs on
+their own connector. Each usage record carries `payer` (`user_id`, `key_id`); connectors
+leave it `null`, since the PC's owner pays there. Records made before 2026-10-28 named a
+grant (`kind`, `grant_id`) and read as having no payer.
 
 ## PR-7 · The tool loop in GTA
 
@@ -180,10 +189,10 @@ moves onto `completion.tool_loop` (a follow-up), which then leaves one loop.
 
 | Can | Cannot |
 |---|---|
-| Free chat in a Thread hosted on "DMW server" | Use their own subscription (Claude Code, Codex, Gemini CLI) |
+| Free chat in a Thread hosted on "DMW server", where a project names a group of theirs | Use their own subscription (Claude Code, Codex, Gemini CLI) |
 | Workflow agent steps with DMW's MCP tools and skills through MCP | Run item-tool steps (ADR-0015) |
 | Built-in checks, reviews, curation, everything without an LLM | Give an agent a local folder or workspace |
-| See their remaining budget in the connector list | See or export any server key |
+| Run until the key's monthly budget is used up | See or export any server key |
 
 ## PR-9 · Provider terms
 
@@ -191,32 +200,73 @@ Fetched 2026-10-21 unless stated. Johannes's legal reading is not replaced by th
 
 | Provider | What the terms say | What an organisation key may serve | Status |
 |---|---|---|---|
-| Anthropic API | [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) (effective 2025-06-17): A.1 allows using the Services "to power products and services Customer makes available to its own customers and end users"; D.5 "Customer is responsible for all activity under its account"; D.4 no resale "except as expressly approved"; B "Anthropic may not train models on Customer Content". | Approved DMW users, including trial users, under the installation's account. | Usage Policy not fetched: to verify. |
-| OpenAI API | Services Agreement §1.1 permits Customer Applications for End Users (citation audit LIT-903, read 2026-10-20). The page returned 403 on 2026-10-21. [Production best practices](https://developers.openai.com/api/docs/guides/production-best-practices): set key expiry, project spend and rate limits, service-account keys. | Approved DMW users. Use a dedicated OpenAI project with a spend limit and a service-account key. | Current §1.1 text and data use: to verify. |
-| Gemini API | [Additional Terms](https://ai.google.dev/gemini-api/terms) (effective 2026-03-23): "You may use only Paid Services when making API Clients available to users in the European Economic Area" (also Switzerland, UK). The API counts as paid "only when accessing the API through a Cloud Project associated with an active billing account." Users must be 18 or older. | Approved DMW users **only on a billing-enabled Cloud project** (Johannes agreed, 2026-10-21). Free-tier users bring their own key to their connector, with guidance. | Key-sharing clause in the Google APIs Terms: to verify. |
-| KISSKI (GWDG SAIA) | [SAIA docs](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html): "DO NOT share your API key with other users!"; example limits 10/min, 200/h, 400/day, 3,000/month. KISSKI terms v2 (2024-04-03, citation audit LIT-919): non-commercial research only, no personal data, a usage report. | The research group's standard grants only, never trials (Johannes agreed, 2026-10-21). No user ever sees the key. | Application text naming DMW's group use: to verify. |
+| Anthropic API | [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) (effective 2025-06-17): A.1 allows using the Services "to power products and services Customer makes available to its own customers and end users"; D.5 "Customer is responsible for all activity under its account"; D.4 no resale "except as expressly approved"; B "Anthropic may not train models on Customer Content". | The members of the groups projects name, under the installation's account. | Usage Policy not fetched: to verify. |
+| OpenAI API | Services Agreement §1.1 permits Customer Applications for End Users (citation audit LIT-903, read 2026-10-20). The page returned 403 on 2026-10-21. [Production best practices](https://developers.openai.com/api/docs/guides/production-best-practices): set key expiry, project spend and rate limits, service-account keys. | The members of the groups projects name. Use a dedicated OpenAI project with a spend limit and a service-account key. | Current §1.1 text and data use: to verify. |
+| Gemini API | [Additional Terms](https://ai.google.dev/gemini-api/terms) (effective 2026-03-23): "You may use only Paid Services when making API Clients available to users in the European Economic Area" (also Switzerland, UK). The API counts as paid "only when accessing the API through a Cloud Project associated with an active billing account." Users must be 18 or older. | The members of the groups projects name, **only on a billing-enabled Cloud project** (Johannes agreed, 2026-10-21). Free-tier users bring their own key to their connector, with guidance. | Key-sharing clause in the Google APIs Terms: to verify. |
+| KISSKI (GWDG SAIA) | [SAIA docs](https://docs.hpc.gwdg.de/services/ai-services/saia/index.html): "DO NOT share your API key with other users!"; example limits 10/min, 200/h, 400/day, 3,000/month. KISSKI terms v2 (2024-04-03, citation audit LIT-919): non-commercial research only, no personal data, a usage report. | The research group only (Johannes agreed, 2026-10-21): name its group in its projects only. No user ever sees the key. | Application text naming DMW's group use: to verify. |
+
+## PR-10 · The providers' spend, monitoring only
+
+Johannes, 2026-10-28: "I would just want the ability to monitor that information not
+needing to set that in our app, just the monitoring if that needs something extra just make
+sure the set up exists and the trivia/wiki on that explains how to set it up". Built
+provisionally with ADR-0023.
+
+- **What is shown** in the admin console, beside DMW's count per key (PR-5): each
+  provider's spend this month and its monthly limit, where known. DMW decides nothing by
+  it. A reading that fails says why and is never shown as zero.
+- **Admin keys** are files, like the other secrets, named in
+  `[threads.server_keys.provider_spend]`; empty: that provider is not read. They are read
+  per request, sent only to their own provider, and never logged or returned.
+- **OpenAI:** `GET /v1/organization/costs` (`start_time` the month's start, `bucket_width
+  1d`, `limit 31`; amounts in dollars) and `GET /v1/organization/spend_limit`, or
+  `/v1/organization/projects/{project_id}/spend_limit` when `openai_project_id` is set
+  (`threshold_amount` in cents). Both need an Admin API key (`sk-admin-…`).
+- **Anthropic:** `GET /v1/organizations/cost_report` (`starting_at` the month's start;
+  amounts in cents as decimal strings), with an Admin API key (`sk-ant-admin01-…`). The
+  Spend Limits API is for Claude Enterprise organizations only, "not available to Claude
+  Platform (Claude Console) organizations", so the Console's limit is typed into
+  `anthropic_spend_limit_usd` and shown as stated.
+- **Freshness:** one reading is reused for `cache_seconds` (300). Anthropic's data appears
+  within about five minutes and it asks for polling about once a minute at most; a
+  deadline (`request_timeout_seconds`) bounds every call, and a provider that pages past
+  three pages for one month is not read.
+- **Sources, checked 2026-10-28:**
+  [OpenAI Costs](https://developers.openai.com/api/reference/cli/resources/admin/subresources/organization/subresources/usage/methods/costs),
+  [OpenAI organization spend limit](https://developers.openai.com/api/reference/cli/resources/admin/subresources/organization/subresources/spend_limit/methods/retrieve),
+  [OpenAI project spend limit](https://developers.openai.com/api/reference/cli/resources/admin/subresources/organization/subresources/projects/subresources/spend_limit/methods/retrieve),
+  [OpenAI Admin APIs](https://developers.openai.com/api/docs/guides/admin-apis),
+  [Anthropic Usage and Cost API](https://platform.claude.com/docs/en/manage-claude/usage-cost-api),
+  [Anthropic Get Cost Report](https://platform.claude.com/docs/en/api/beta/organization/cost_report/retrieve),
+  [Anthropic Spend Limits API](https://platform.claude.com/docs/en/manage-claude/spend-limits-api).
+- **Help:** [Server keys](../../frontend/src/features/help/content/en/server-keys.md) says
+  how to set it up.
 
 ## Configuration
 
 `[server_keys]` in `kernel/configuration_defaults.toml` (one owner, NFR-13/14):
 `gta_command` (the command that runs GTA; `serve --stdio` is appended),
 `mcp_url` (the server's own MCP endpoint as GTA reaches it), `idle_stop_seconds` (600),
-`request_timeout_seconds`, `unknown_usage_tokens_per_call`, `[server_keys.trial]` `days`,
-`calls`, `tokens`. Keys and grants are records, not configuration.
+`request_timeout_seconds`, `unknown_usage_tokens_per_call`, and
+`[server_keys.provider_spend]` (PR-10). Keys, their budgets and the server hosts are records,
+not configuration; who may use the keys is each project's rule.
 The KEK is the server's one vault, `[vault]` (`dmw.kernel.secret_vault`; external connections
 seal their tokens with it too, ADR-0035): `key_encryption_key_file` (empty: server keys
 off) and `previous_key_encryption_key_files`.
 
 ## Testing
 
-- **Pure:** the admission table (each refusal reason), the grant state machine, the
-  budget arithmetic (reserve, settle, unknown usage charged, period roll-over).
+- **Pure:** who may use the keys (module A's `can`), the key state machine, the budget
+  arithmetic (reserve, settle, unknown usage charged, period roll-over), records from before
+  grants retired.
 - **Vault:** round trip; a ciphertext moved to another record fails; a previous KEK still
   decrypts; a missing KEK leaves server keys off and the server up.
-- **Permissions:** a member cannot add keys or grants; a user without a grant has no
-  server host; a refused turn reaches no provider.
-- **Budget stop:** a grant with one turn's budget runs one turn and rejects the next with
+- **Permissions:** a member cannot add keys; only a group a project names gives its
+  members a server host and their turns; a refused turn reaches no provider.
+- **Budget stop:** a key with one turn's budget runs one turn and rejects the next with
   `server_budget_exhausted`.
+- **Provider spend:** against a loopback fake of both Admin APIs: the month summed, a
+  refused admin key shown as not read, never as zero, and no key in any reading.
 - **End to end** with the real GTA (`completion.tool_loop`) against a local fake
   OpenAI-compatible provider and the server's MCP endpoint: a turn with one DMW tool call
   ends `completed` with usage.
@@ -247,11 +297,11 @@ For Johannes to accept. Not yet applied to [requirements.md](../requirements.md)
 
 | ID | Text | Acceptance |
 |---|---|---|
-| FR-CONN-3 (replaces) | Provider traffic leaves from the user's PC through their connector, or from the DMW server through a server key. A server key is an API key that an account administrator set up, for users an administrator approved. The server never uses a subscription or consumer login and never runs an agent program. | With the connector offline, a user without a key-use grant causes no LLM call. A granted user's turn runs on "DMW server" and records the route and usage. |
+| FR-CONN-3 (replaces) | Provider traffic leaves from the user's PC through their connector, or from the DMW server through a server key. A server key is an API key that an account administrator set up; in a project, only the members of the groups its settings name may use it. The server never uses a subscription or consumer login and never runs an agent program. | With the connector offline, a user in no named group causes no LLM call. A group member's turn runs on "DMW server" and records the route, the usage and its sender. |
 | FR-CONN-4 (amends) | Users' own keys stay on the PC by default, optionally in the end-to-end encrypted account keychain. Server keys are separate: encrypted at rest under a key held outside the database, readable only inside the server's provider layer. | The server can read no user's key. A database dump alone yields no readable server key. |
-| FR-CONN-8 (new) | Account administrators grant key use per user, optionally per route, with a budget and an expiry. A trial grant gives a small budget for a short time on keys marked for trials. | A user without an active grant is refused before any provider contact. An expired or used-up trial is refused. |
-| FR-CONN-9 (new) | Budgets per grant, in calls and tokens. Usage is reserved before a turn and settled after. At a limit no call starts. | Two concurrent turns cannot overspend the last budget. Unknown usage is never counted as 0. |
-| C-3 (replaces) | LLM calls go from users' PCs with their own subscriptions and keys, or from the DMW server with administrator-held API keys only, for approved users within budgets. | Reason: the providers' terms (AR-1), and DMW must work from the browser at demo stage and for first use. |
+| FR-CONN-8 (new) | A project's settings name the groups whose members may use the server's paid API keys there (MA-C4, Johannes 2026-10-28). The sender of a turn pays: it counts as their use. | A sender in no named group is refused before any provider contact. |
+| FR-CONN-9 (new) | Budgets per server key, in calls and tokens per month. Usage is reserved before a turn and settled after. At a limit no call starts. The admin console shows each key's use and, where an admin key is set up, the provider's spend and limit, for monitoring only. | Two concurrent turns cannot overspend the last budget. Unknown usage is never counted as 0. A provider spend that was not read is never shown as 0. |
+| C-3 (replaces) | LLM calls go from users' PCs with their own subscriptions and keys, or from the DMW server with administrator-held API keys only, for the groups projects name, within each key's budget. | Reason: the providers' terms (AR-1), and DMW must work from the browser at demo stage and for first use. |
 | NFR-6 (amends acceptance) | No leaked keys. | No user key is readable on the server. Server keys are readable only with the key-encryption key kept outside the database. No key appears in logs, Threads, exports, API responses or MCP traffic. |
 
 Architecture §1's driver "Model calls only from users' PCs" and §2's context diagram need
@@ -259,22 +309,30 @@ the matching change once this is accepted.
 
 ## As built
 
-Built 2026-10-21, provisionally, awaiting acceptance of ADR-0023.
+Built 2026-10-21, provisionally, awaiting acceptance of ADR-0023. Revised 2026-10-28 for
+MA-C4 (Johannes, 2026-10-28): who may use the keys is the project rule `server_key_groups`
+(module A, `ServerKeyUsers`); budgets moved onto the keys; one server host per person who may
+use them (`threads_server_hosts`); the per-user grants, the pool, trial grants and the host
+paying for others are gone; the providers' spend is read for the admin console (PR-10). The
+admin API is `GET /api/server-keys` (keys with budget and usage, and the server hosts),
+`POST /keys`, `PUT /keys/{id}/budget`, `POST /keys/{id}/revoke` and
+`GET /server-keys/provider-spend`.
 
-- **Server:** `dmw.threads.server_keys`: `grants.py` (states, pure admission, budget
-  arithmetic), `vault.py` (AES-GCM, KEK files), `device_keys.py` (Ed25519), `records.py`
-  (`threads_server_keys`, `threads_server_key_grants`), `gta_client.py` (the sidecar,
-  idle stop), `report.py`, `host.py` (in-process socket, signed authentication, hello,
-  heartbeat, turns, cancel, session close), `turns.py` (admission, reservation,
-  `completion.tool_loop`, progress, settlement), `service.py` (keys, grants, hosts).
-  Module A gains `Action.MANAGE_SERVER_KEYS` and exports `connector_signing_input`; the
-  composition root pairs and revokes hosts through `api/server_keys_ports.py`. Admin API:
-  `GET /api/server-keys`, `POST /keys`, `POST /keys/{id}/revoke`, `POST /grants`,
-  `PUT /grants/{id}`, `POST /grants/{id}/{suspend|resume|revoke}`.
+- **Server:** `dmw.threads.server_keys`: `budgets.py` (the key's states, budget
+  arithmetic, refusals), `device_keys.py` (Ed25519), `records.py` (`threads_server_keys`,
+  `threads_server_hosts`), `gta_client.py` (the sidecar, idle stop), `report.py`,
+  `server_host.py` (in-process socket, signed authentication, hello, heartbeat, turns,
+  cancel, session close), `hosts.py` (one host per person who may use the keys),
+  `parties.py` (the causer and the Thread's project), `turns.py` (admission, reservation on
+  the key, `completion.tool_loop`, progress, settlement), `provider_spend.py` (PR-10),
+  `service.py` (keys, budgets, hosts). The vault is the kernel's (`dmw.kernel.secret_vault`).
+  Module A has `Action.MANAGE_SERVER_KEYS`, `Action.USE_SERVER_KEYS` and `ServerKeyUsers`;
+  the composition root pairs hosts through `api/server_keys_ports.py` and hands
+  `accounts.server_key_users` to server keys.
 - **Refusals** reuse existing problem codes: `permission_denied` with `details.reason`
-  (`grant_inactive`, `grant_expired`, `route_not_granted`, `route_not_trial`,
-  `key_revoked`) and `rate_limited` with `reason: server_budget_exhausted`. No new error
-  code, so the connector protocol's schema is unchanged.
+  (`not_a_server_key_user`, `key_revoked`), `rate_limited` with
+  `reason: server_budget_exhausted`, and `illegal_state_transition` with
+  `reason: server_key_changed`. No new error code.
 - **GTA:** `completion.tool_loop` (contract 1.2.0) is merged into GTA's `dev` (`8844849`).
   The connector (`[gta] requirement`) and the server (`[threads.server_keys]
   gta_requirement`) pin that commit; `test_server_host_pin.py` fails when they differ.
@@ -285,28 +343,26 @@ Built 2026-10-21, provisionally, awaiting acceptance of ADR-0023.
 - **Capabilities:** listings give no context window for OpenAI-compatible LLMs, so a
   step that requires `context_tokens` needs an installation override for the provider's
   host, as connector API routes do (CAP-1).
-- **Who pays:** as PR-6. The pool is a grant of kind `pool` with no user and no server
-  host; at most one is open. Hosting a Thread from the browser still needs a grant of
-  one's own (it pairs the "DMW server"); paying can come from the pool. The opt-in is
-  the Thread setting `host_pays_server_keys`; the Thread page has no control for it yet
-  (the threads feature's settings form).
+- **Who pays:** as PR-6: the sender, on the key's budget. The connector protocol's
+  `UsagePayer` is `{user_id, key_id}` (it was `{kind, user_id, grant_id}`; the connector
+  never sends it).
 - **Measured** on Windows 11, Python 3.13, GTA from `feat/tool-loop` with the OpenAI,
   Anthropic and Google SDKs installed: start plus `initialize` 1.5 s; 74 MB working set
   (57 MB private) idle; 86 MB (64 MB private) after an LLM listing and one tool loop on
   the OpenAI-compatible path. The Anthropic and Gemini paths load their SDKs on first
   use and were not measured. GTA stops after `idle_stop_seconds` without a call.
-- **Web app:** `frontend/src/features/serverKeys/` (page, forms, API, tests,
-  `serverKeys.json` in English and German). It is not yet routed: the shell needs a
-  `profileServerKeys: "/profile/server-keys"` path, a route to `ServerKeysPage`, and a
-  link in the profile navigation for administrators.
+- **Web app:** `frontend/src/features/serverKeys/` (page with keys, budgets and use, the
+  server hosts and the providers' spend; forms, API, tests, `serverKeys.json` in English and
+  German), under **Administration › Server keys**. The project settings name the groups
+  (`projects/settings/rules/ServerKeyGroupsField.tsx`). Help: `server-keys.md` (en, de).
 
 ### After the slice
 
 1. The connector moves onto `completion.tool_loop`; its TypeScript loop goes (0.5 day).
 2. The server's Docker image carries uv and SSH access for the pinned GTA, or installs
    it at build time and sets `gta_command` (0.25).
-3. A control for `host_pays_server_keys` on the Thread's settings (threads feature).
-4. Batches hold through `RouteBudget` at a grant's reset (0.25).
-5. Grant events in the permission history, Q-67 (0.25); trial invitations (0.5);
-   per-key installation caps (0.25).
-6. Revoking a key ends turns already running on it (today they finish).
+3. Batches hold through `RouteBudget` at a key's monthly reset (0.25).
+4. A participant outside the named groups waits, shown as waiting, instead of being
+   refused on a server host (threads' `runs_for`, which today asks only whether the host
+   serves participants).
+5. Revoking a key ends turns already running on it (today they finish).

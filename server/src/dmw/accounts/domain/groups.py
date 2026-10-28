@@ -150,6 +150,30 @@ def check_parent(group: Group, parent: Group | None, groups: Mapping[GroupId, Gr
         )
 
 
+def check_approvable(group_ids: Iterable[GroupId], found: Mapping[GroupId, Group]) -> None:
+    """Refuse approving for the server's keys a group that does not exist or is a project's:
+    account administrators approve installation groups, whose members they keep (Q-SK-1)."""
+    for group_id in group_ids:
+        group = found.get(group_id)
+        if group is None or group.project_id is not None:
+            raise invalid_value(
+                field="server_key_groups",
+                rule="installation_group",
+                message="Only installation groups can be approved for the server's keys.",
+            )
+
+
+def check_approved(named: frozenset[GroupId], approved: frozenset[GroupId]) -> None:
+    """Refuse naming for the server's keys a group account administrators did not approve."""
+    if not named <= approved:
+        raise invalid_value(
+            field="server_key_groups",
+            rule="approved_group",
+            message="Only groups an account administrator approved for the server's keys "
+            "can be named; ask one to approve the group in the installation's settings.",
+        )
+
+
 def check_grantable(group: Group, project_id: ProjectId) -> None:
     """A project group is given roles in its own project only."""
     if group.project_id is not None and group.project_id != project_id:

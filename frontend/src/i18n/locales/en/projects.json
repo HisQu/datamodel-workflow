@@ -147,6 +147,7 @@
       "cellLabel": "{{kind}}, {{role}}",
       "fromDefaults": "{{rule}}: the installation's default when the project was created ({{at}})",
       "hint": "How this project reviews changes. Every change to a rule needs a reason, and the permission history keeps it.",
+      "installationMergesSystemChangesHint": "When a DMW release moves projects to a new process ontology, DMW merges that change itself. Off: the change waits for this project's curators, and no Thread starts here until they merge it.",
       "kindOfChange": "Kind of change",
       "lastChange": "{{rule}}: changed by {{name}}, {{at}}: “{{reason}}”",
       "memoryApproveRolesHint": "Confirm or discard a proposed project memory in its memory Thread. By default contributors and project administrators.",
@@ -154,6 +155,7 @@
       "memoryKeepRolesHint": "A project memory steers every member's agents. Each memory is kept in its own small Thread. By default every member may.",
       "mergeRulesHint": "Whether an author's own curator approval is enough to merge, by kind of change and the author's role. Today only the row for tools applies; the others apply once reviews tell the kinds of change apart.",
       "names": {
+        "installation_merges_system_changes": "DMW merges its own system changes",
         "memory_approve_roles": "Who may approve project memories",
         "memory_edit_roles": "Who may edit any project memory",
         "memory_keep_roles": "Who may keep project memories",
@@ -162,7 +164,8 @@
         "personal_skills_in_shared_threads": "Personal skills in shared Threads",
         "pinning_projects": "Projects that may pin this library",
         "publish_to_researchspace": "Publish releases to ResearchSpace",
-        "release_roles": "Who may make releases"
+        "release_roles": "Who may make releases",
+        "server_key_groups": "Who may use the server's API keys"
       },
       "newMemberRoleHint": "Preselected when someone is added or invited.",
       "personalSkillsHint": "A Thread's host may use their personal skills in a Thread shared with others. Takes effect once personal skills are available.",
@@ -172,6 +175,10 @@
       "pinningProjectsOnly": "Only the projects listed here may pin this project as a library",
       "publishToResearchSpaceHint": "Releases can then be published to the installation's ResearchSpace, where the project gets its own graphs and pages. Switching it off takes the project's pages out; its published graphs stay. Applies once an administrator has connected ResearchSpace.",
       "releaseRolesHint": "A release makes the accepted results the next version of the project's dataset; the same people may publish it. By default only project administrators may.",
+      "serverKeyGroupOther": "Group {{id}}",
+      "serverKeyGroupWithdrawn": "{{name}}: approval withdrawn, no effect; untick to remove",
+      "serverKeyGroupsHint": "Members of these groups run their agents here on the server's paid API keys, within each key's budget. Everyone else runs on their own computer's connector. Only groups an account administrator approved can be chosen.",
+      "serverKeyGroupsNone": "No group is approved for the server's keys yet. An account administrator approves groups in Administration › Installation.",
       "title": "Rules"
     },
     "selfMerge": {

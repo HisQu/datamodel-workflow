@@ -101,11 +101,11 @@ from dmw.kernel.config.threads import (
     McpEndpointSettings,
     MemorySettings,
     PreparationSettings,
+    ProviderSpendSettings,
     SecretPatternSetting,
     ServerKeysSettings,
     ThreadsSettings,
     ToolRunSettings,
-    TrialGrantSettings,
 )
 
 __all__ = [
@@ -162,6 +162,7 @@ __all__ = [
     "PasswordHashingSettings",
     "PreparationSettings",
     "ProjectDefaultSettings",
+    "ProviderSpendSettings",
     "RequestThrottlingSettings",
     "ResearchSpaceSettings",
     "SearchEngine",
@@ -178,7 +179,6 @@ __all__ = [
     "SuppliedShapesSettings",
     "ThreadsSettings",
     "ToolRunSettings",
-    "TrialGrantSettings",
     "VaultSettings",
     "known_environment_variable_names",
     "load_settings",

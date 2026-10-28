@@ -625,18 +625,19 @@ The rest of C-A1 is still a proposal; only what F32 needs is built.
 downloads route and OB-3 (OB-Q1), G-3's profile warning, and the banner (shell, proposed to P1).
 
 **Cloud LLMs without a connector (F32's third bullet), verified on the server.** Without a PC
-connector, only key-use-granted server routes can run:
+connector, only the server routes a project's group rule allows can run:
 
-- A non-PC host exists only through `issue_grant`, behind `Action.MANAGE_SERVER_KEYS`
-  (`api/routes/server_keys/__init__.py`, `_administrator` and `POST /grants`;
-  `threads/server_keys/service.py`, `issue_grant` pairs it).
-- It is online only while its grant is active and unexpired (`threads/server_keys/hosts.py`,
-  `sync_hosts`).
-- Every turn on a server key needs a payer that an administrator decided: the causer's own
-  grant, the host's grant where both the key and the Thread allow it, or the pool an
-  administrator opened; otherwise `no_payer` (`threads/server_keys/grants.py`,
-  `payer_candidates`, `admit_turn`).
+- A non-PC host exists only for a person a project's rule `server_key_groups` lets use the
+  keys (`accounts/services/server_key_users.py`, `everyone`; `threads/server_keys/hosts.py`,
+  `sync_hosts` pairs it); the keys themselves only through `Action.MANAGE_SERVER_KEYS`
+  (`api/routes/server_keys/__init__.py`, `_administrator`).
+- It is online only while some project still lets the person use the keys
+  (`threads/server_keys/hosts.py`, `sync_hosts`).
+- Every turn on a server key needs a causer whom the Thread's project lets use the keys
+  (`Action.USE_SERVER_KEYS`); otherwise `not_a_server_key_user`
+  (`threads/server_keys/turns.py`, `_admit`).
 - No other server code calls an LLM provider: GTA is used only in `threads/server_keys/`.
 
-Where nothing of the person's is connected, the button says that cloud LLMs need an
-administrator's permission and points to asking one.
+Where nothing of the person's is connected, the button says that cloud LLMs run on the
+server's keys only for the groups a project names, and points to asking a project
+administrator.

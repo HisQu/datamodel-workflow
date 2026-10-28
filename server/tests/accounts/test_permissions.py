@@ -11,6 +11,7 @@ from dmw.accounts import (
     AccountRole,
     Action,
     CurationScope,
+    GroupId,
     InstallationResource,
     ItemKindName,
     ItemResource,
@@ -229,6 +230,51 @@ def test_the_project_rules_name_the_roles_of_each_ruled_action(
 def test_a_ruled_action_without_the_rules_is_a_misused_question(action: Action) -> None:
     with pytest.raises(DmwError) as raised:
         can(MEMBER, action, THE_PROJECT, PROJECT_ADMINISTRATOR, None)
+
+    assert raised.value.code is ErrorCode.INTERNAL_ERROR
+
+
+SERVER_KEY_GROUP: Final = GroupId.generate()
+"""The group a project's rule `server_key_groups` names (MA-C4)."""
+
+
+@pytest.mark.parametrize(
+    ("principal", "role", "group_ids", "expected"),
+    [
+        (MEMBER, ProjectRole.READER, frozenset({SERVER_KEY_GROUP}), True),
+        # A project administrator is not in the group: their turns run on their own PC.
+        (MEMBER, ProjectRole.PROJECT_ADMINISTRATOR, frozenset({GroupId.generate()}), False),
+        (MEMBER, ProjectRole.CONTRIBUTOR, frozenset(), False),
+        # In the group, but no member of the project.
+        (MEMBER, None, frozenset({SERVER_KEY_GROUP}), False),
+        # Account administrators manage the keys but use them only as group members.
+        (ADMINISTRATOR, None, frozenset(), False),
+    ],
+)
+def test_only_members_of_a_named_group_use_the_server_keys(
+    principal: Principal,
+    role: ProjectRole | None,
+    group_ids: frozenset[GroupId],
+    *,
+    expected: bool,
+) -> None:
+    """Johannes, 2026-10-28: "only users that were added in the project settings to a group
+    of people who are allowed to use paid server tokens … can use the Server"."""
+    project_access = ProjectAccess(
+        project_id=PROJECT,
+        user_id=USER,
+        role=role,
+        curation_scopes=frozenset(),
+        group_ids=group_ids,
+        rule_groups={Action.USE_SERVER_KEYS: frozenset({SERVER_KEY_GROUP})},
+    )
+
+    assert can(principal, Action.USE_SERVER_KEYS, THE_PROJECT, project_access, None) is expected
+
+
+def test_a_group_ruled_action_without_the_rules_is_a_misused_question() -> None:
+    with pytest.raises(DmwError) as raised:
+        can(MEMBER, Action.USE_SERVER_KEYS, THE_PROJECT, PROJECT_ADMINISTRATOR, None)
 
     assert raised.value.code is ErrorCode.INTERNAL_ERROR
 

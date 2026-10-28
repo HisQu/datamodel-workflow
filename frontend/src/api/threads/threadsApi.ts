@@ -303,7 +303,6 @@ export function completeSettings(settings: ThreadSettings): ApiSchema<"ThreadSet
   return {
     ...settings,
     fallback_routes: settings.fallback_routes ?? [],
-    host_pays_server_keys: settings.host_pays_server_keys ?? false,
     agent_setup: settings.agent_setup ?? "extend",
   };
 }

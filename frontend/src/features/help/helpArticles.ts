@@ -25,6 +25,7 @@ export type HelpArticleId =
   | "githubConnection"
   | "privateRepository"
   | "administration"
+  | "serverKeys"
   | "executableItems";
 
 /** A place in the help: a page, and a section of it or its top. */
@@ -52,6 +53,7 @@ export const HELP_ARTICLES: Readonly<Record<HelpArticleId, HelpPlace>> = {
   githubConnection: { page: "github", section: null },
   privateRepository: { page: "github", section: "private-repository" },
   administration: { page: "administration", section: null },
+  serverKeys: { page: "server-keys", section: null },
   executableItems: { page: "glossary", section: "tool" },
 };
 

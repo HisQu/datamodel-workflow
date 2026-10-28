@@ -18,6 +18,7 @@ from dmw.accounts.domain.project_settings import ProjectSettings
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from dmw.accounts.domain.identifiers import GroupId
     from dmw.kernel.config import AccountsSettings
     from dmw.kernel.ids import UserId
 
@@ -27,6 +28,7 @@ class InstallationSettingName(StrEnum):
     MEMBER_PROJECT_LIMIT = "member_project_limit"
     CREATOR_CURATES = "creator_curates"
     NEW_PROJECTS = "new_projects"
+    SERVER_KEY_GROUPS = "server_key_groups"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -38,6 +40,11 @@ class InstallationSettings:
     """Whoever creates a project curates every item kind in it (ADR-0028-D7)."""
     new_projects: ProjectSettings
     """The rules a new project starts with."""
+    server_key_groups: frozenset[GroupId]
+    """The installation groups account administrators approved for the server's paid API
+    keys (Q-SK-1; Johannes, 2026-10-28: "Just follow industry leading standards"): a
+    project's rule `server_key_groups` names only these, and only these count. None at the
+    first start. Built provisionally, awaiting acceptance of ADR-0023."""
 
     @classmethod
     def from_configuration(cls, settings: AccountsSettings) -> Self:
@@ -49,6 +56,8 @@ class InstallationSettings:
             member_project_limit=permissions.project_limit,
             creator_curates=permissions.creator_curates,
             new_projects=ProjectSettings.from_defaults(settings.project_defaults),
+            # Groups are records, which the first start has none of.
+            server_key_groups=frozenset(),
         )
 
     def member_permissions(self) -> MemberPermissions:

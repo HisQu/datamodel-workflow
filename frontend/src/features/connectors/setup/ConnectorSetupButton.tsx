@@ -9,7 +9,7 @@ import ButtonLink from "../../../ui/buttons/ButtonLink";
  * "Connect your PC", wherever a model is picked (F32): it leads to the guided setup while no
  * connector of the person's own PC is connected, and goes away once one is. A "DMW server" host
  * does not count. When nothing of theirs is connected at all, nothing can run, and it says that
- * cloud models need an administrator's permission (ADR-0023's key-use grants; the server checks).
+ * the server's paid keys are only for the groups a project names (MA-C4; the server checks).
  * `inline`: the button alone, small, for a line that already says why (F55, a Thread's hosting line).
  */
 export default function ConnectorSetupButton({ className, inline = false }: { className?: string; inline?: boolean }) {

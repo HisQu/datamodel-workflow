@@ -1,7 +1,9 @@
 import { useCallback, useId } from "react";
+import { listInstallationGroups } from "../../api/groupsApi";
 import { useTranslation } from "react-i18next";
 import { changeInstallationSettings, readInstallationSettings, type InstallationSettings, type InstallationSettingsRecord } from "../../api/settingsApi";
 import ProjectRulesFields from "../../projects/settings/rules/ProjectRulesFields";
+import ServerKeyGroupsField from "../../projects/settings/rules/ServerKeyGroupsField";
 import { personName } from "../../projects/settings/settingsTexts";
 import { formatDateTime } from "../../shared/formatting/dateTimes";
 import { useLoad } from "../../shared/loading/useLoad";
@@ -50,6 +52,9 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
   const { t } = useTranslation();
   const limitId = useId();
   const readOnly = onChange === undefined;
+  const loadGroups = useCallback((signal: AbortSignal) => listInstallationGroups(signal), []);
+  const { state: groups } = useLoad(loadGroups);
+  const installationGroups = groups.status === "loaded" ? groups.value : [];
   return (
     <div className="space-y-4 text-sm">
       <OptionLabel>
@@ -72,10 +77,14 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
           onChange={(event) => { onChange?.({ ...settings, creatorCurates: event.target.checked }); }} />
         {t("administration.installation.creatorCurates")}
       </OptionLabel>
+      <ServerKeyGroupsField legend={t("administration.installation.serverKeyGroups")} hint={t("administration.installation.serverKeyGroupsHint")}
+        none={t("administration.installation.serverKeyGroupsNone")} groupIds={settings.serverKeyGroups}
+        groups={installationGroups} offered={null}
+        onChange={readOnly ? undefined : (serverKeyGroups) => { onChange({ ...settings, serverKeyGroups }); }} />
       <div className="space-y-2">
         <p className="app-title font-semibold">{t("administration.installation.newProjects")}</p>
         <p className="app-help-text">{t("administration.installation.newProjectsHint")}</p>
-        <ProjectRulesFields rules={settings.newProjects} onChange={onChange === undefined ? undefined : (rules) => { onChange({ ...settings, newProjects: rules }); }} />
+        <ProjectRulesFields rules={settings.newProjects} serverKeyGroups={{ groups: installationGroups, approved: new Set(settings.serverKeyGroups) }} onChange={onChange === undefined ? undefined : (rules) => { onChange({ ...settings, newProjects: rules }); }} />
       </div>
     </div>
   );

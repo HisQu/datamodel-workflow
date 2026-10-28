@@ -15,7 +15,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmw.api.application import create_app
-from dmw.api.dmw_library import installation_standing
 from dmw.content.upgrades.process_ontology_1.preflight import UpgradeState
 from dmw.content.upgrades.process_ontology_1.upgrade import SYSTEM_CHANGE_TITLE
 from dmw.kernel.errors import DmwError
@@ -38,6 +37,7 @@ from tests.content.upgrades.release_2 import (
 )
 from tests.content.upgrades.upgrade_runs import (
     admit_every_pin,
+    installation_standing_of,
     latest_of,
     merged_change_set,
     new_project,
@@ -323,7 +323,7 @@ def test_a_library_reached_through_another_holds_by_the_one_pinned(client: TestC
             [ProjectId.parse(p) for p in (library_b, library_a, project)],
             actor=UserId.parse(user.id),
             admission=admit_every_pin,
-            standing=installation_standing,
+            standing=installation_standing_of(client),
         )
     )
     assert {result.state for result in results.values()} == {UpgradeState.CURRENT}

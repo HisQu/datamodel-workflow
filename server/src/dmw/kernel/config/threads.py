@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Final, Literal, Self
 
-from pydantic import Field, PositiveInt, model_validator
+from pydantic import Field, PositiveInt, field_validator, model_validator
 
-from dmw.kernel.config.section import SettingsSection
+from dmw.kernel.config.section import SettingsSection, https_or_loopback
 
 
 class ConnectorHubSettings(SettingsSection):
@@ -130,12 +130,32 @@ class SecretPatternSetting(SettingsSection):
     pattern: str = Field(min_length=1, max_length=500)
 
 
-class TrialGrantSettings(SettingsSection):
-    """The defaults of a trial grant (provider-routes.md PR-4)."""
+class ProviderSpendSettings(SettingsSection):
+    """The providers' own spend on the server keys' accounts, shown in the admin console,
+    monitoring only (Johannes, 2026-10-28; provider-routes.md PR-10). Each admin key is a file,
+    never a value, like the other secrets; empty: that provider's spend is not read."""
 
-    days: PositiveInt
-    calls: PositiveInt
-    tokens: PositiveInt
+    openai_admin_key_file: str
+    """An OpenAI Admin API key (`sk-admin-...`): the organization's costs and hard spend limit."""
+    openai_project_id: str = Field(pattern=r"^$|^proj_[A-Za-z0-9]{1,64}$")
+    """Optional: the OpenAI project of the server keys; its costs and hard limit are shown
+    then. Empty: the whole organization's."""
+    openai_api_url: str
+    anthropic_admin_key_file: str
+    """An Anthropic Admin API key (`sk-ant-admin01-...`): the organization's cost report."""
+    anthropic_spend_limit_usd: str = Field(pattern=r"^$|^[0-9]{1,9}(\.[0-9]{1,2})?$")
+    """The monthly spend limit set in the Claude Console, typed in for display: Console
+    organizations can't read it through the API. Empty: none shown."""
+    anthropic_api_url: str
+    request_timeout_seconds: int = Field(ge=1, le=120)
+    cache_seconds: int = Field(ge=60)
+    """How long one reading is shown before the providers are asked again; both report
+    within minutes and ask to be read at most about once a minute."""
+
+    @field_validator("openai_api_url", "anthropic_api_url", mode="after")
+    @classmethod
+    def _provider_address(cls, url: str) -> str:
+        return https_or_loopback(url.rstrip("/"))
 
 
 class ServerKeysSettings(SettingsSection):
@@ -162,7 +182,7 @@ class ServerKeysSettings(SettingsSection):
     unknown_usage_tokens_per_call: PositiveInt
     """Tokens charged for a provider call whose counts are unknown; never 0."""
     maximum_concurrent_turns: PositiveInt
-    trial: TrialGrantSettings
+    provider_spend: ProviderSpendSettings
 
 
 FRAME_HEADROOM_BYTES: Final = 64 * 1024

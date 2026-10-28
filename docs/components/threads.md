@@ -190,7 +190,8 @@ F70). See [As built: the chat is for the agent](#as-built-the-chat-is-for-the-ag
   the first sender whose turn may run now.
 - **Where a sender's turn may run.** The attached connector runs the host's own turns. It runs
   another participant's only when it serves participants: a server host on administrator-held
-  keys, whose payer rules charge the turn's causer (ADR-0023). On the host's PC a
+  keys, which runs a turn as its causer's use, and only for a causer the Thread's project
+  names in its server-key groups (ADR-0023, MA-C4). On the host's PC a
   participant's messages wait, shown as waiting, until they hold the Thread (hand-off or Take
   over, T-9) and run them on their own connector. They hold up no one else. A participant's
   explicit agent run is refused there (`permission_denied`, rule `own_route`).

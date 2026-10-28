@@ -26,6 +26,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.projects import CurationScope
     from dmw.accounts.domain.values import ItemKindName
     from dmw.kernel.ids import ItemId, ProjectId, UserId
@@ -68,8 +69,13 @@ class Action(StrEnum):
     the roles that may propose changes, as `propose_change` allowed before; built
     provisionally)."""
     MANAGE_SERVER_KEYS = "manage_server_keys"
-    """Add and revoke server keys; grant, change, suspend and revoke key use (ADR-0023,
-    built provisionally). Account administrators only."""
+    """Add, budget and revoke server keys, and see their use (ADR-0023, built
+    provisionally). Account administrators only."""
+    USE_SERVER_KEYS = "use_server_keys"
+    """Run one's agent turns in the project on the server's paid API keys (MA-C4; Johannes,
+    2026-10-28): members of a group the project's rule `server_key_groups` names that
+    account administrators approved (Q-SK-1). Built provisionally, awaiting acceptance of
+    ADR-0023."""
 
 
 class ResourceKind(StrEnum):
@@ -131,6 +137,11 @@ class ProjectAccess:
     rule_roles: Mapping[Action, frozenset[ProjectRole]] | None = None
     """For each action the project's rules govern (`RULED_ACTIONS`), the roles its rule
     names; read only for those actions."""
+    group_ids: frozenset[GroupId] = frozenset()
+    """The principal's groups and the groups around them; read only with `rule_groups`."""
+    rule_groups: Mapping[Action, frozenset[GroupId]] | None = None
+    """For each action a project's rule gives to groups (`GROUP_RULED_ACTIONS`), the groups
+    it names; read only for those actions."""
     release_only: bool = False
     """The project is the installation's core "DMW" and the principal is not the
     installation: its content changes only through software releases, so account
@@ -155,6 +166,7 @@ ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
         Action.KEEP_PROJECT_MEMORY: ResourceKind.PROJECT,
         Action.EDIT_PROJECT_MEMORY: ResourceKind.PROJECT,
         Action.APPROVE_PROJECT_MEMORY: ResourceKind.PROJECT,
+        Action.USE_SERVER_KEYS: ResourceKind.PROJECT,
         Action.REVIEW_CHANGE: ResourceKind.ITEM,
         Action.MANAGE_SERVER_KEYS: ResourceKind.INSTALLATION,
         Action.MANAGE_INSTALLATION: ResourceKind.INSTALLATION,
@@ -183,6 +195,10 @@ RULED_ACTIONS: Final = frozenset(
     }
 )
 """Project actions whose roles one of the project's rules names (F17; ADR-0031 D5)."""
+
+GROUP_RULED_ACTIONS: Final = frozenset({Action.USE_SERVER_KEYS})
+"""Project actions one of the project's rules gives to named groups: a member of the project
+takes them only through such a group, whatever their role (MA-C4)."""
 
 ADMINISTRATOR_PROJECT_ACTIONS: Final = frozenset(
     {
@@ -257,12 +273,7 @@ def _granted(
         case ProjectResource():
             if is_administrator and action in ADMINISTRATOR_PROJECT_ACTIONS:
                 return True
-            role = project_access.role if project_access is not None else None
-            if role is None:
-                return False
-            if action in RULED_ACTIONS:
-                return role in _rule_roles(project_access, action)
-            return action in PROJECT_ROLE_ACTIONS[role]
+            return project_access is not None and _member_granted(project_access, action)
         case ItemResource(item_kind=item_kind, item_id=item_id):
             return (
                 project_access is not None
@@ -271,6 +282,18 @@ def _granted(
                     scope.covers(item_kind, item_id) for scope in project_access.curation_scopes
                 )
             )
+
+
+def _member_granted(project_access: ProjectAccess, action: Action) -> bool:
+    """A project action for a member, by their role, a rule's roles or a rule's groups."""
+    role = project_access.role
+    if role is None:
+        return False
+    if action in GROUP_RULED_ACTIONS:
+        return not project_access.group_ids.isdisjoint(_rule_groups(project_access, action))
+    if action in RULED_ACTIONS:
+        return role in _rule_roles(project_access, action)
+    return action in PROJECT_ROLE_ACTIONS[role]
 
 
 def permitted_actions(
@@ -324,6 +347,13 @@ def _rule_roles(project_access: ProjectAccess | None, action: Action) -> frozens
     if roles is None:
         raise _defect(reason=f"'{action.value}' needs the roles of the project's rule for it.")
     return roles
+
+
+def _rule_groups(project_access: ProjectAccess, action: Action) -> frozenset[GroupId]:
+    groups = project_access.rule_groups.get(action) if project_access.rule_groups else None
+    if groups is None:
+        raise _defect(reason=f"'{action.value}' needs the groups of the project's rule for it.")
+    return groups
 
 
 def _defect(*, reason: str) -> DmwError:

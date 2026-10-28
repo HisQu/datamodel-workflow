@@ -14,9 +14,9 @@ export type SelfMerge = ApiSchema<"SelfMerge">;
 /** In the order a choice lists them, from loosest to strictest. */
 export const SELF_MERGE_VALUES = enumMembers<SelfMerge>({ allowed: true, only_without_other_curator: true, only_when_alone: true, never: true });
 export type ProjectRuleName = ApiSchema<"ProjectRuleName">;
-export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true, pinning_projects: true, release_roles: true, memory_keep_roles: true, memory_edit_roles: true, memory_approve_roles: true });
+export const PROJECT_RULE_NAMES = enumMembers<ProjectRuleName>({ new_member_role: true, merge_rules: true, personal_skills_in_shared_threads: true, publish_to_researchspace: true, pinning_projects: true, release_roles: true, memory_keep_roles: true, memory_edit_roles: true, memory_approve_roles: true, server_key_groups: true, installation_merges_system_changes: true });
 export type InstallationSettingName = ApiSchema<"InstallationSettingName">;
-const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true });
+const INSTALLATION_SETTING_NAMES = enumMembers<InstallationSettingName>({ members_create_projects: true, member_project_limit: true, creator_curates: true, new_projects: true, server_key_groups: true });
 const PROJECT_ROLES = enumMembers<ProjectRole>({ reader: true, contributor: true, project_administrator: true });
 
 /** The kind of change a merge rule is for; the server names the kinds (ADR-0028-D2). */
@@ -42,6 +42,10 @@ export interface ProjectRules {
   readonly memoryKeepRoles: readonly ProjectRole[];
   readonly memoryEditRoles: readonly ProjectRole[];
   readonly memoryApproveRoles: readonly ProjectRole[];
+  /** MA-C4: the IDs of the groups whose members run agent turns on the server's paid API keys (built provisionally). */
+  readonly serverKeyGroups: readonly string[];
+  /** MA-C1: the installation merges its own system change; off, it waits for the curators (built provisionally). */
+  readonly installationMergesSystemChanges: boolean;
 }
 
 /** The rules that name the project roles allowed an action, F17's kind (F10's split). */
@@ -54,6 +58,8 @@ export interface InstallationSettings {
   readonly creatorCurates: boolean;
   /** The rules a new project starts with. */
   readonly newProjects: ProjectRules;
+  /** Q-SK-1: the installation groups approved for the server's paid API keys; projects name only these. */
+  readonly serverKeyGroups: readonly string[];
 }
 
 export interface SettingsChange {
@@ -143,6 +149,7 @@ function decodeInstallation(settings: JsonObject): InstallationSettings {
     memberProjectLimit: readNullableInteger(settings, "member_project_limit"),
     creatorCurates: readBoolean(settings, "creator_curates"),
     newProjects: decodeRules(readObject(settings["new_projects"], "new project rules")),
+    serverKeyGroups: readArray(settings["server_key_groups"], "approved server key groups", (group) => readString({ group }, "group")),
   };
 }
 
@@ -163,6 +170,8 @@ function decodeRules(rules: JsonObject): ProjectRules {
     memoryKeepRoles: readRoles(rules, "memory_keep_roles"),
     memoryEditRoles: readRoles(rules, "memory_edit_roles"),
     memoryApproveRoles: readRoles(rules, "memory_approve_roles"),
+    serverKeyGroups: readArray(rules["server_key_groups"], "server key groups", (group) => readString({ group }, "group")),
+    installationMergesSystemChanges: readBoolean(rules, "installation_merges_system_changes"),
   };
 }
 
@@ -183,6 +192,8 @@ function encodeRules(rules: ProjectRules): ApiSchema<"ProjectRulesBody"> {
     memory_keep_roles: [...rules.memoryKeepRoles],
     memory_edit_roles: [...rules.memoryEditRoles],
     memory_approve_roles: [...rules.memoryApproveRoles],
+    server_key_groups: [...rules.serverKeyGroups],
+    installation_merges_system_changes: rules.installationMergesSystemChanges,
   };
 }
 
@@ -192,5 +203,6 @@ function encodeInstallation(settings: InstallationSettings): ApiSchema<"Installa
     member_project_limit: settings.memberProjectLimit,
     creator_curates: settings.creatorCurates,
     new_projects: encodeRules(settings.newProjects),
+    server_key_groups: [...settings.serverKeyGroups],
   };
 }

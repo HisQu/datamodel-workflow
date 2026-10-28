@@ -304,12 +304,6 @@
       "unknown": "{{capability}} unbekannt",
       "unknownExplained": "Unbekannt heißt: Weder Agent noch LLM-Liste des Anbieters, Test oder Turn hat es bisher gesagt. Die Turns laufen trotzdem, und DMW erfährt es aus dem, was Agent oder Anbieter dabei melden. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest."
     },
-    "hostPays": {
-      "help": "Aus: Jede teilnehmende Person bezahlt ihre eigenen Turns, mit der eigenen Schlüsselfreigabe oder aus dem gemeinsamen Pool. An: Wenn beides den Turn einer anderen Person nicht deckt, bezahlt Ihre Schlüsselfreigabe ihn.",
-      "label": "Turns anderer Teilnehmender mit diesem Schlüssel bezahlen",
-      "terms": "Die Bedingungen der Anbieter erlauben es womöglich nicht, die Nutzung anderer zu bezahlen. Eine Administratorin oder ein Administrator hat diesen Schlüssel dafür freigegeben. Die Turns gehen zulasten Ihres Budgets, und Sie haften dafür.",
-      "termsTitle": "Zuerst die Bedingungen des Anbieters prüfen"
-    },
     "loadingConnectors": "Ihre Connectors werden geladen …",
     "model": "LLM",
     "noAgents": "Dieser Connector meldet keine Agenten.",

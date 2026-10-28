@@ -1,23 +1,25 @@
-"""Request and response bodies of the server keys page (ADR-0023, built provisionally).
+"""Request and response bodies of the server keys page (ADR-0023, MA-C4, built
+provisionally).
 
 No body carries an API key back: a key goes in once, write-only, as `SecretStr`, and
 comes back only as its four-character hint.
 """
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from dmw.threads import (
     ApiKind,
-    GrantBudget,
-    GrantKind,
-    GrantState,
-    GrantTermsRequest,
+    KeyBudget,
     KeyState,
+    KeyUsage,
+    LimitSource,
+    ProviderSpend,
     ServerKey,
-    ServerKeyGrant,
+    SpendProvider,
 )
 
 RouteName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")]
@@ -27,24 +29,48 @@ class _Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class ServerKeyRequestBody(_Body):
+class KeyBudgetBody(_Body):
+    budget_calls: Annotated[int, Field(ge=1)] | None = Field(
+        description="Provider calls per calendar month (UTC); `null`: no limit."
+    )
+    budget_tokens: Annotated[int, Field(ge=1)] | None = Field(
+        description="Tokens per calendar month; `null`: no limit."
+    )
+
+    def budget(self) -> KeyBudget:
+        return KeyBudget(calls=self.budget_calls, tokens=self.budget_tokens)
+
+
+class ServerKeyRequestBody(KeyBudgetBody):
     route_id: RouteName = Field(description="The route's name, as hosts pick it.")
     api: ApiKind
     base_url: str | None = Field(
         default=None, pattern=r"^https?://\S+$", description="Only for `openai_compatible`."
     )
-    trial_allowed: bool = Field(description="Trial grants may use this key. Never for KISSKI.")
-    host_pays_allowed: bool = Field(
-        default=False,
-        description="The provider's terms let one user's key use pay for another's turns, so "
-        "a Thread may let its host pay for its participants. Off unless you have checked.",
-    )
     api_key: SecretStr = Field(min_length=8, max_length=500, description="Write-only.")
 
 
-class ServerKeyFlagsBody(_Body):
-    trial_allowed: bool
-    host_pays_allowed: bool
+class KeyUsageBody(_Body):
+    """DMW's own count of the key's use this month, as its turns reported it."""
+
+    period: str = Field(description="`YYYY-MM`; empty before the key's first turn.")
+    used_calls: int
+    used_tokens: int
+    reserved_calls: int = Field(description="Held by turns running now.")
+    unknown_calls: int = Field(
+        description="Of the used calls, those charged at a turn's reservation because the "
+        "provider reported none (Q-50)."
+    )
+
+    @classmethod
+    def of(cls, usage: KeyUsage) -> Self:
+        return cls(
+            period=usage.period,
+            used_calls=usage.used_calls,
+            used_tokens=usage.used_tokens,
+            reserved_calls=usage.reserved_calls,
+            unknown_calls=usage.unknown_calls,
+        )
 
 
 class ServerKeyBody(_Body):
@@ -52,11 +78,12 @@ class ServerKeyBody(_Body):
     route_id: str
     api: str
     base_url: str | None
-    trial_allowed: bool
-    host_pays_allowed: bool
     models: list[str]
     hint: str = Field(description="The key's last four characters, to find it at the provider.")
     state: KeyState
+    budget_calls: int | None
+    budget_tokens: int | None
+    usage: KeyUsageBody
     added_at: datetime
     revoked_at: datetime | None
 
@@ -67,87 +94,71 @@ class ServerKeyBody(_Body):
             route_id=key.route_id,
             api=key.api,
             base_url=key.base_url,
-            trial_allowed=key.trial_allowed,
-            host_pays_allowed=key.host_pays_allowed,
             models=[str(model["model_id"]) for model in key.models],
             hint=key.hint,
             state=key.state,
+            budget_calls=key.budget_calls,
+            budget_tokens=key.budget_tokens,
+            usage=KeyUsageBody.of(key.usage),
             added_at=key.added_at,
             revoked_at=key.revoked_at,
         )
 
 
-class GrantTermsBody(_Body):
-    routes: list[RouteName] | None = Field(description="`null`: every route.")
-    budget_calls: Annotated[int, Field(ge=1)] | None = Field(
-        description="Provider calls per month (in total for a trial); `null`: no limit."
-    )
-    budget_tokens: Annotated[int, Field(ge=1)] | None = Field(
-        description="Tokens per month (in total for a trial); `null`: no limit."
-    )
-    expires_at: datetime | None = Field(description="Required for trials; set by default.")
+class ServerHostBody(_Body):
+    """A person's "DMW server": a connector of theirs that runs their turns on the keys."""
 
-    def terms(self) -> GrantTermsRequest:
-        return GrantTermsRequest(
-            routes=self.routes,
-            budget=GrantBudget(calls=self.budget_calls, tokens=self.budget_tokens),
-            expires_at=self.expires_at,
-        )
-
-
-class GrantRequestBody(GrantTermsBody):
-    user_id: str | None = Field(description="`null` exactly for the pool.")
-    kind: GrantKind
-
-
-class GrantUsageBody(_Body):
-    period: str = Field(description="`YYYY-MM`, or `total` for a trial.")
-    used_calls: int
-    used_tokens: int
-    reserved_calls: int
-
-
-class GrantBody(_Body):
-    grant_id: str
-    user_id: str | None = Field(description="`null` for the pool.")
+    user_id: str
     user_name: str | None
-    kind: GrantKind
-    state: GrantState
-    routes: list[str] | None
-    budget_calls: int | None
-    budget_tokens: int | None
-    expires_at: datetime | None
-    usage: GrantUsageBody
-    connector_id: str | None = Field(description="The user's 'DMW server'; `null` for the pool.")
-    online: bool = Field(description="Whether the user's 'DMW server' host is connected.")
-    issued_at: datetime
-
-    @classmethod
-    def of(cls, grant: ServerKeyGrant, *, user_name: str | None, online: bool) -> Self:
-        return cls(
-            grant_id=str(grant.grant_id),
-            user_id=str(grant.user_id) if grant.user_id is not None else None,
-            user_name=user_name,
-            kind=grant.kind,
-            state=grant.state,
-            routes=grant.routes,
-            budget_calls=grant.budget_calls,
-            budget_tokens=grant.budget_tokens,
-            expires_at=grant.expires_at,
-            usage=GrantUsageBody(
-                period=grant.usage.period,
-                used_calls=grant.usage.used_calls,
-                used_tokens=grant.usage.used_tokens,
-                reserved_calls=grant.usage.reserved_calls,
-            ),
-            connector_id=str(grant.connector_id) if grant.connector_id is not None else None,
-            online=online,
-            issued_at=grant.issued_at,
-        )
+    connector_id: str
+    online: bool = Field(
+        description="Connected now: some project lets the person use the keys, and server "
+        "keys are on."
+    )
+    paired_at: datetime
 
 
 class ServerKeysOverviewBody(_Body):
     available: bool
     off_reason: str | None = Field(description="Why server keys are off; never a value.")
     keys: list[ServerKeyBody]
-    grants: list[GrantBody]
+    hosts: list[ServerHostBody]
+
+
+class ProviderSpendBody(_Body):
+    """One provider's own spend this month, read with an administrator's admin key:
+    monitoring only; DMW decides nothing by it (PR-10)."""
+
+    provider: SpendProvider
+    scope: str = Field(description="`organization`, or the OpenAI project read.")
+    month: str = Field(description="`YYYY-MM`, UTC.")
+    spent_usd: Decimal | None = Field(description="`null`: not read; see `spend_problem`.")
+    spend_problem: str | None
+    limit_usd: Decimal | None = Field(description="The monthly spend limit, if one is known.")
+    limit_source: LimitSource | None = Field(
+        description="`provider`: read from the provider; `stated`: as set at the provider, "
+        "typed into DMW's configuration."
+    )
+    limit_problem: str | None
+    read_at: datetime
+
+    @classmethod
+    def of(cls, spend: ProviderSpend) -> Self:
+        return cls(
+            provider=spend.provider,
+            scope=spend.scope,
+            month=spend.month,
+            spent_usd=spend.spent_usd,
+            spend_problem=spend.spend_problem,
+            limit_usd=spend.limit_usd,
+            limit_source=spend.limit_source,
+            limit_problem=spend.limit_problem,
+            read_at=spend.read_at,
+        )
+
+
+class ProviderSpendOverviewBody(_Body):
+    configured: list[SpendProvider] = Field(
+        description="The providers whose admin key is set up; the others are not read."
+    )
+    providers: list[ProviderSpendBody]

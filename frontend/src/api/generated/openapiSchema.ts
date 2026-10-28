@@ -3639,61 +3639,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Server keys and grants, with usage */
+        /** Server keys with their budgets and DMW's count of their use, and the server hosts */
         get: operations["read_server_keys_api_server_keys_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/server-keys/grants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Grant a user key use and pair their 'DMW server'; or open the pool */
-        post: operations["issue_grant_api_server_keys_grants_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/server-keys/grants/{grant_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Change a grant's routes, budget and expiry */
-        put: operations["change_grant_api_server_keys_grants__grant_id__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/server-keys/grants/{grant_id}/{event}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Suspend, resume or revoke a grant; revoking also revokes the user's server host */
-        post: operations["move_grant_api_server_keys_grants__grant_id___event__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3717,7 +3666,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/server-keys/keys/{key_id}": {
+    "/api/server-keys/keys/{key_id}/budget": {
         parameters: {
             query?: never;
             header?: never;
@@ -3725,8 +3674,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Whether trials may use a key, and whether a Thread's host may pay for others on it */
-        put: operations["change_server_key_api_server_keys_keys__key_id__put"];
+        /** A key's calls and tokens per month */
+        put: operations["change_server_key_budget_api_server_keys_keys__key_id__budget_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3745,6 +3694,27 @@ export interface paths {
         put?: never;
         /** Revoke a key: its ciphertext is deleted. Revoke it at the provider too. */
         post: operations["revoke_server_key_api_server_keys_keys__key_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/server-keys/provider-spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The providers' own spend this month, read with the configured admin keys
+         * @description Monitoring only (PR-10): a provider without an admin key file is not read; a reading
+         *     that fails says why and is never shown as zero.
+         */
+        get: operations["read_provider_spend_api_server_keys_provider_spend_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4550,7 +4520,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys";
+        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys" | "use_server_keys";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -6473,7 +6443,7 @@ export interface components {
             device: components["schemas"]["DeviceBody"];
             /**
              * Hosted By Server
-             * @description The 'DMW server' host a key-use grant paired (ADR-0023, PR-1), not a PC. Its turns run only on server keys an administrator granted.
+             * @description A person's 'DMW server' host (ADR-0023, PR-1), not a PC: paired once a project's settings let them use the server's keys; its turns run only on those keys.
              */
             hosted_by_server: boolean;
             /**
@@ -8318,125 +8288,6 @@ export interface components {
             /** Types */
             types: string[];
         };
-        /** GrantBody */
-        GrantBody: {
-            /** Budget Calls */
-            budget_calls: number | null;
-            /** Budget Tokens */
-            budget_tokens: number | null;
-            /**
-             * Connector Id
-             * @description The user's 'DMW server'; `null` for the pool.
-             */
-            connector_id: string | null;
-            /** Expires At */
-            expires_at: string | null;
-            /** Grant Id */
-            grant_id: string;
-            /**
-             * Issued At
-             * Format: date-time
-             */
-            issued_at: string;
-            kind: components["schemas"]["GrantKind"];
-            /**
-             * Online
-             * @description Whether the user's 'DMW server' host is connected.
-             */
-            online: boolean;
-            /** Routes */
-            routes: string[] | null;
-            state: components["schemas"]["GrantState"];
-            usage: components["schemas"]["GrantUsageBody"];
-            /**
-             * User Id
-             * @description `null` for the pool.
-             */
-            user_id: string | null;
-            /** User Name */
-            user_name: string | null;
-        };
-        /**
-         * GrantEvent
-         * @enum {string}
-         */
-        GrantEvent: "suspend" | "resume" | "revoke";
-        /**
-         * GrantKind
-         * @enum {string}
-         */
-        GrantKind: "standard" | "trial" | "pool";
-        /** GrantRequestBody */
-        GrantRequestBody: {
-            /**
-             * Budget Calls
-             * @description Provider calls per month (in total for a trial); `null`: no limit.
-             */
-            budget_calls: number | null;
-            /**
-             * Budget Tokens
-             * @description Tokens per month (in total for a trial); `null`: no limit.
-             */
-            budget_tokens: number | null;
-            /**
-             * Expires At
-             * @description Required for trials; set by default.
-             */
-            expires_at: string | null;
-            kind: components["schemas"]["GrantKind"];
-            /**
-             * Routes
-             * @description `null`: every route.
-             */
-            routes: string[] | null;
-            /**
-             * User Id
-             * @description `null` exactly for the pool.
-             */
-            user_id: string | null;
-        };
-        /**
-         * GrantState
-         * @enum {string}
-         */
-        GrantState: "active" | "suspended" | "revoked";
-        /** GrantTermsBody */
-        GrantTermsBody: {
-            /**
-             * Budget Calls
-             * @description Provider calls per month (in total for a trial); `null`: no limit.
-             */
-            budget_calls: number | null;
-            /**
-             * Budget Tokens
-             * @description Tokens per month (in total for a trial); `null`: no limit.
-             */
-            budget_tokens: number | null;
-            /**
-             * Expires At
-             * @description Required for trials; set by default.
-             */
-            expires_at: string | null;
-            /**
-             * Routes
-             * @description `null`: every route.
-             */
-            routes: string[] | null;
-        };
-        /** GrantUsageBody */
-        GrantUsageBody: {
-            /**
-             * Period
-             * @description `YYYY-MM`, or `total` for a trial.
-             */
-            period: string;
-            /** Reserved Calls */
-            reserved_calls: number;
-            /** Used Calls */
-            used_calls: number;
-            /** Used Tokens */
-            used_tokens: number;
-        };
         /**
          * GraphReceipt
          * @description What the target received of one graph, so the backward direction can tell later
@@ -9289,7 +9140,7 @@ export interface components {
          * InstallationSettingName
          * @enum {string}
          */
-        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects";
+        InstallationSettingName: "members_create_projects" | "member_project_limit" | "creator_curates" | "new_projects" | "server_key_groups";
         /** InstallationSettingsChangeBody */
         InstallationSettingsChangeBody: {
             /** Reason */
@@ -9323,6 +9174,11 @@ export interface components {
             /** Members Create Projects */
             members_create_projects: boolean;
             new_projects: components["schemas"]["ProjectRulesBody"];
+            /**
+             * Server Key Groups
+             * @description The IDs of the installation groups account administrators approved for the server's paid API keys; projects name only these (Q-SK-1, built provisionally).
+             */
+            server_key_groups: string[];
         };
         /**
          * InstanceDataFacts
@@ -9878,11 +9734,49 @@ export interface components {
             /** Step Key */
             step_key: string;
         };
+        /** KeyBudgetBody */
+        KeyBudgetBody: {
+            /**
+             * Budget Calls
+             * @description Provider calls per calendar month (UTC); `null`: no limit.
+             */
+            budget_calls: number | null;
+            /**
+             * Budget Tokens
+             * @description Tokens per calendar month; `null`: no limit.
+             */
+            budget_tokens: number | null;
+        };
         /**
          * KeyState
          * @enum {string}
          */
         KeyState: "active" | "revoked";
+        /**
+         * KeyUsageBody
+         * @description DMW's own count of the key's use this month, as its turns reported it.
+         */
+        KeyUsageBody: {
+            /**
+             * Period
+             * @description `YYYY-MM`; empty before the key's first turn.
+             */
+            period: string;
+            /**
+             * Reserved Calls
+             * @description Held by turns running now.
+             */
+            reserved_calls: number;
+            /**
+             * Unknown Calls
+             * @description Of the used calls, those charged at a turn's reservation because the provider reported none (Q-50).
+             */
+            unknown_calls: number;
+            /** Used Calls */
+            used_calls: number;
+            /** Used Tokens */
+            used_tokens: number;
+        };
         /** KeyedCommitBody */
         KeyedCommitBody: {
             /** Client Key */
@@ -10026,6 +9920,11 @@ export interface components {
          * @enum {string}
          */
         LifecycleState: "draft" | "active" | "deprecated" | "retired" | "withdrawn";
+        /**
+         * LimitSource
+         * @enum {string}
+         */
+        LimitSource: "provider" | "stated";
         /** LineageBody */
         LineageBody: {
             /** Accepted Head */
@@ -10860,12 +10759,6 @@ export interface components {
          * @enum {string}
          */
         PauseReason: "requested" | "connector_offline" | "route_blocked" | "repeated_failures" | "item_withdrawn";
-        /**
-         * PayerKind
-         * @description Whose key-use grant paid for a turn on a server key (ADR-0023).
-         * @enum {string}
-         */
-        PayerKind: "own" | "host" | "pool";
         /** PendingProposalBody */
         PendingProposalBody: {
             /** By */
@@ -11691,12 +11584,17 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "memory_keep_roles" | "memory_edit_roles" | "memory_approve_roles";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "memory_keep_roles" | "memory_edit_roles" | "memory_approve_roles" | "server_key_groups" | "installation_merges_system_changes";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
          */
         ProjectRulesBody: {
+            /**
+             * Installation Merges System Changes
+             * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).
+             */
+            installation_merges_system_changes: boolean;
             /**
              * Memory Approve Roles
              * @description The project roles that may confirm or discard proposed project memories (built provisionally).
@@ -11734,6 +11632,11 @@ export interface components {
              * @description The project roles that may make releases (F17, built provisionally).
              */
             release_roles: components["schemas"]["ProjectRole"][];
+            /**
+             * Server Key Groups
+             * @description The IDs of the groups whose members run agent turns here on the server's paid API keys; only groups the installation approved (MA-C4, Q-SK-1, built provisionally).
+             */
+            server_key_groups: string[];
         };
         /** ProjectSettingsBody */
         ProjectSettingsBody: {
@@ -11884,6 +11787,55 @@ export interface components {
              */
             retry_after_seconds: number | null;
             state: components["schemas"]["ProviderRouteState"];
+        };
+        /**
+         * ProviderSpendBody
+         * @description One provider's own spend this month, read with an administrator's admin key:
+         *     monitoring only; DMW decides nothing by it (PR-10).
+         */
+        ProviderSpendBody: {
+            /** Limit Problem */
+            limit_problem: string | null;
+            /** @description `provider`: read from the provider; `stated`: as set at the provider, typed into DMW's configuration. */
+            limit_source: components["schemas"]["LimitSource"] | null;
+            /**
+             * Limit Usd
+             * @description The monthly spend limit, if one is known.
+             */
+            limit_usd: string | null;
+            /**
+             * Month
+             * @description `YYYY-MM`, UTC.
+             */
+            month: string;
+            provider: components["schemas"]["SpendProvider"];
+            /**
+             * Read At
+             * Format: date-time
+             */
+            read_at: string;
+            /**
+             * Scope
+             * @description `organization`, or the OpenAI project read.
+             */
+            scope: string;
+            /** Spend Problem */
+            spend_problem: string | null;
+            /**
+             * Spent Usd
+             * @description `null`: not read; see `spend_problem`.
+             */
+            spent_usd: string | null;
+        };
+        /** ProviderSpendOverviewBody */
+        ProviderSpendOverviewBody: {
+            /**
+             * Configured
+             * @description The providers whose admin key is set up; the others are not read.
+             */
+            configured: components["schemas"]["SpendProvider"][];
+            /** Providers */
+            providers: components["schemas"]["ProviderSpendBody"][];
         };
         /** ProviderStatusBody */
         ProviderStatusBody: {
@@ -13034,8 +12986,6 @@ export interface components {
             capabilities: components["schemas"]["ResolvedCapabilityBody"][];
             /** Fits */
             fits: components["schemas"]["TurnFitBody"][];
-            /** Host Pays Allowed */
-            host_pays_allowed: boolean;
             /** Route */
             route: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
             /** Route Identity */
@@ -13428,6 +13378,28 @@ export interface components {
              */
             kind: "sequence";
         };
+        /**
+         * ServerHostBody
+         * @description A person's "DMW server": a connector of theirs that runs their turns on the keys.
+         */
+        ServerHostBody: {
+            /** Connector Id */
+            connector_id: string;
+            /**
+             * Online
+             * @description Connected now: some project lets the person use the keys, and server keys are on.
+             */
+            online: boolean;
+            /**
+             * Paired At
+             * Format: date-time
+             */
+            paired_at: string;
+            /** User Id */
+            user_id: string;
+            /** User Name */
+            user_name: string | null;
+        };
         /** ServerKeyBody */
         ServerKeyBody: {
             /**
@@ -13439,13 +13411,15 @@ export interface components {
             api: string;
             /** Base Url */
             base_url: string | null;
+            /** Budget Calls */
+            budget_calls: number | null;
+            /** Budget Tokens */
+            budget_tokens: number | null;
             /**
              * Hint
              * @description The key's last four characters, to find it at the provider.
              */
             hint: string;
-            /** Host Pays Allowed */
-            host_pays_allowed: boolean;
             /** Key Id */
             key_id: string;
             /** Models */
@@ -13455,15 +13429,7 @@ export interface components {
             /** Route Id */
             route_id: string;
             state: components["schemas"]["KeyState"];
-            /** Trial Allowed */
-            trial_allowed: boolean;
-        };
-        /** ServerKeyFlagsBody */
-        ServerKeyFlagsBody: {
-            /** Host Pays Allowed */
-            host_pays_allowed: boolean;
-            /** Trial Allowed */
-            trial_allowed: boolean;
+            usage: components["schemas"]["KeyUsageBody"];
         };
         /** ServerKeyRequestBody */
         ServerKeyRequestBody: {
@@ -13480,28 +13446,27 @@ export interface components {
              */
             base_url?: string | null;
             /**
-             * Host Pays Allowed
-             * @description The provider's terms let one user's key use pay for another's turns, so a Thread may let its host pay for its participants. Off unless you have checked.
-             * @default false
+             * Budget Calls
+             * @description Provider calls per calendar month (UTC); `null`: no limit.
              */
-            host_pays_allowed: boolean;
+            budget_calls: number | null;
+            /**
+             * Budget Tokens
+             * @description Tokens per calendar month; `null`: no limit.
+             */
+            budget_tokens: number | null;
             /**
              * Route Id
              * @description The route's name, as hosts pick it.
              */
             route_id: string;
-            /**
-             * Trial Allowed
-             * @description Trial grants may use this key. Never for KISSKI.
-             */
-            trial_allowed: boolean;
         };
         /** ServerKeysOverviewBody */
         ServerKeysOverviewBody: {
             /** Available */
             available: boolean;
-            /** Grants */
-            grants: components["schemas"]["GrantBody"][];
+            /** Hosts */
+            hosts: components["schemas"]["ServerHostBody"][];
             /** Keys */
             keys: components["schemas"]["ServerKeyBody"][];
             /**
@@ -13792,6 +13757,11 @@ export interface components {
              */
             query: string;
         };
+        /**
+         * SpendProvider
+         * @enum {string}
+         */
+        SpendProvider: "openai" | "anthropic";
         /**
          * SplitRule
          * @description How a segment of one type splits into children.
@@ -14783,14 +14753,6 @@ export interface components {
              * @description How a fresh session learns the Thread so far: `full_history@1` or `recent_entries@1`.
              */
             history_preamble: string;
-            /**
-             * Host Pays Server Keys
-             * @description On server keys whose provider allows it, the host's key-use grant pays for other
-             *     participants' turns that their own grant or the pool does not cover (ADR-0023). Off:
-             *     each participant pays for their own turns (Johannes, 2026-10-21).
-             * @default false
-             */
-            host_pays_server_keys: boolean;
             /**
              * Permission Profile
              * @description A profile name on the host's PC (connector.md CN-8).
@@ -15852,16 +15814,21 @@ export interface components {
             /** Currency */
             currency: string;
         };
-        /** UsagePayer */
+        /**
+         * UsagePayer
+         * @description Whose use of a server key a turn counts as: the sender pays (ADR-0023, MA-C4).
+         */
         UsagePayer: {
-            /** Grant Id */
-            grant_id: string;
-            kind: components["schemas"]["PayerKind"];
+            /**
+             * Key Id
+             * @description The server key whose budget it counts on.
+             */
+            key_id: string;
             /**
              * User Id
-             * @description The user whose grant paid; `null` for the pool.
+             * @description The user who caused the turn, a member of a group the project names for the keys.
              */
-            user_id: string | null;
+            user_id: string;
         };
         /**
          * UsageRecord
@@ -15887,7 +15854,10 @@ export interface components {
             model_id: string | null;
             /** Output Tokens */
             output_tokens: number | null;
-            /** @description Server keys: whose grant paid. Absent on a connector, where the PC's owner pays. */
+            /**
+             * @description Server keys: whose use it counts as, on which key. Absent on a connector, where the
+             *     PC's owner pays.
+             */
             payer?: components["schemas"]["UsagePayer"] | null;
             /** Provider */
             provider: string | null;
@@ -35790,316 +35760,6 @@ export interface operations {
             };
         };
     };
-    issue_grant_api_server_keys_grants_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GrantRequestBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantBody"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: no such key, grant or user. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists` or `illegal_state_transition`. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `provider_authentication_failed` or `provider_request_failed`: the key was not stored. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `dependency_unavailable`: server keys are off. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    change_grant_api_server_keys_grants__grant_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                grant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GrantTermsBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantBody"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: no such key, grant or user. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists` or `illegal_state_transition`. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `provider_authentication_failed` or `provider_request_failed`: the key was not stored. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `dependency_unavailable`: server keys are off. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
-    move_grant_api_server_keys_grants__grant_id___event__post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                grant_id: string;
-                event: components["schemas"]["GrantEvent"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GrantBody"];
-                };
-            };
-            /** @description No valid session: `authentication_required`. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_not_found`: no such key, grant or user. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `resource_already_exists` or `illegal_state_transition`. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Unexpected server error. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `provider_authentication_failed` or `provider_request_failed`: the key was not stored. */
-            502: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description `dependency_unavailable`: server keys are off. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProblemDetails"];
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
     add_server_key_api_server_keys_keys_post: {
         parameters: {
             query?: never;
@@ -36142,7 +35802,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_not_found`: no such key, grant or user. */
+            /** @description `resource_not_found`: no such key. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -36203,7 +35863,7 @@ export interface operations {
             };
         };
     };
-    change_server_key_api_server_keys_keys__key_id__put: {
+    change_server_key_budget_api_server_keys_keys__key_id__budget_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -36214,7 +35874,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ServerKeyFlagsBody"];
+                "application/json": components["schemas"]["KeyBudgetBody"];
             };
         };
         responses: {
@@ -36247,7 +35907,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_not_found`: no such key, grant or user. */
+            /** @description `resource_not_found`: no such key. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -36348,7 +36008,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `resource_not_found`: no such key, grant or user. */
+            /** @description `resource_not_found`: no such key. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -36399,6 +36059,56 @@ export interface operations {
             };
             /** @description `dependency_unavailable`: server keys are off. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_provider_spend_api_server_keys_provider_spend_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderSpendOverviewBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

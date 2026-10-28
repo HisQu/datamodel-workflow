@@ -1,10 +1,12 @@
-"""`threads_server_keys` and `threads_server_key_grants` (provider-routes.md, Owns).
+"""`threads_server_keys` and `threads_server_hosts` (provider-routes.md, Owns).
 
 A server key keeps its API key only sealed (base64 of the vault's nonce and ciphertext);
-revoking it deletes the ciphertext. A grant keeps its server host's device key sealed and
-its budget counters for the current period. States move along their machines by
-conditional updates on the state the writer read; the budget moves by conditional `$inc`,
-so two turns cannot both take the last calls.
+revoking it deletes the ciphertext. It keeps its budget counters for the current month,
+which move by conditional `$inc` on the revision read, so two turns cannot both take the
+last calls. A server host keeps one person's device key sealed.
+
+`threads_server_key_grants`, the per-user grants and the pool retired on 2026-10-28
+(MA-C4), is no longer read.
 """
 
 from __future__ import annotations
@@ -16,18 +18,8 @@ from pydantic import ValidationError
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.secret_vault.stored import StoredSealed
-from dmw.threads.server_keys.grants import (
-    GRANT_STATE_MACHINE,
-    KEY_STATE_MACHINE,
-    Budget,
-    GrantEvent,
-    GrantKind,
-    GrantState,
-    KeyEvent,
-    KeyState,
-    Reservation,
-)
-from dmw.threads.server_keys.model import ServerKey, ServerKeyGrant
+from dmw.threads.server_keys.budgets import KEY_STATE_MACHINE, KeyEvent, KeyState, Reservation
+from dmw.threads.server_keys.model import NO_USAGE, ServerHostRecord, ServerKey
 
 if TYPE_CHECKING:
     import uuid
@@ -35,18 +27,17 @@ if TYPE_CHECKING:
 
     from dmw.kernel.persistence.documents import Document, DocumentCollection
     from dmw.kernel.persistence.ports import DatabaseConnection
-    from dmw.threads.server_keys.grants import Settlement
+    from dmw.threads.server_keys.budgets import Budget, Settlement
 
 KEYS_COLLECTION_NAME: Final = "threads_server_keys"
-_OPEN_STATES: Final = [GrantState.ACTIVE.value, GrantState.SUSPENDED.value]
-GRANTS_COLLECTION_NAME: Final = "threads_server_key_grants"
+HOSTS_COLLECTION_NAME: Final = "threads_server_hosts"
 
 
-_SEALED_FIELD: Final = {ServerKey: "sealed", ServerKeyGrant: "device_key"}
+_SEALED_FIELD: Final = {ServerKey: "sealed", ServerHostRecord: "device_key"}
 """Each record's one sealed secret, stored as base64 (`StoredSealed`)."""
 
 
-def _document(record: ServerKey | ServerKeyGrant, id_field: str) -> Document:
+def _document(record: ServerKey | ServerHostRecord, id_field: str) -> Document:
     """The record as stored: its ID as `_id`, first, then its other fields."""
     fields = record.model_dump(mode="python")
     sealed_field = _SEALED_FIELD[type(record)]
@@ -55,7 +46,7 @@ def _document(record: ServerKey | ServerKeyGrant, id_field: str) -> Document:
     return {"_id": fields.pop(id_field), **fields}
 
 
-def _read[RecordT: (ServerKey, ServerKeyGrant)](
+def _read[RecordT: (ServerKey, ServerHostRecord)](
     model: type[RecordT], id_field: str, document: Document
 ) -> RecordT:
     fields = dict(document)
@@ -75,17 +66,17 @@ def _read[RecordT: (ServerKey, ServerKeyGrant)](
         ) from error
 
 
-def _unchanged(read: ServerKeyGrant, current: ServerKeyGrant, period: str) -> bool:
-    """The grant still has the revision read and counts `period`."""
-    return current.revision == read.revision and current.usage.period == period
-
-
 def _key(document: Document) -> ServerKey:
     return _read(ServerKey, "key_id", document)
 
 
-def _grant(document: Document) -> ServerKeyGrant:
-    return _read(ServerKeyGrant, "grant_id", document)
+def _host(document: Document) -> ServerHostRecord:
+    return _read(ServerHostRecord, "user_id", document)
+
+
+def _unchanged(read: ServerKey, current: ServerKey, period: str) -> bool:
+    """The key still has the revision read and counts `period`."""
+    return current.revision == read.revision and current.usage.period == period
 
 
 @final
@@ -105,6 +96,12 @@ class MongoServerKeyRecords:
                     partial_filter={"state": KeyState.ACTIVE.value},
                 )
             ]
+        )
+        # Keys stored before budgets moved onto them (28 Oct 2026) get their counters and
+        # revision, which reservations and budget changes match on.
+        await self._collection.update_many(
+            {"revision": {"$exists": False}},
+            {"$set": {"revision": 1, "usage": NO_USAGE.model_dump(mode="python")}},
         )
 
     async def insert(self, key: ServerKey) -> bool:
@@ -126,132 +123,35 @@ class MongoServerKeyRecords:
         )
         return [_key(document) for document in found]
 
-    async def change_flags(
-        self, key: ServerKey, *, trial_allowed: bool, host_pays_allowed: bool
-    ) -> bool:
-        return await self._collection.update_one(
-            {"_id": key.key_id, "state": KeyState.ACTIVE.value},
-            {"$set": {"trial_allowed": trial_allowed, "host_pays_allowed": host_pays_allowed}},
+    async def change_budget(self, key: ServerKey, budget: Budget) -> ServerKey | None:
+        found = await self._collection.find_one_and_update(
+            {"_id": key.key_id, "revision": key.revision, "state": KeyState.ACTIVE.value},
+            {
+                "$set": {"budget_calls": budget.calls, "budget_tokens": budget.tokens},
+                "$inc": {"revision": 1},
+            },
         )
+        return _key(found) if found is not None else None
 
     async def revoke(self, key: ServerKey, now: datetime) -> bool:
         """Revoke and delete the ciphertext at once (PR-2)."""
         target = KEY_STATE_MACHINE.apply(key.state, KeyEvent.REVOKE)
         return await self._collection.update_one(
             {"_id": key.key_id, "state": key.state.value},
-            {"$set": {"state": target.value, "sealed": None, "revoked_at": now}},
-        )
-
-
-@final
-class MongoGrantRecords:
-    __slots__ = ("_collection",)
-
-    def __init__(self, connection: DatabaseConnection) -> None:
-        self._collection: DocumentCollection = connection.document_collection(
-            GRANTS_COLLECTION_NAME
-        )
-
-    async def ensure_indexes(self) -> None:
-        await self._collection.ensure_indexes(
-            [
-                IndexDefinition(
-                    name="open_grant_of_user",
-                    keys=(("user_id", SortDirection.ASCENDING),),
-                    unique=True,
-                    partial_filter={
-                        "state": {"$in": [GrantState.ACTIVE.value, GrantState.SUSPENDED.value]}
-                    },
-                ),
-                IndexDefinition(
-                    name="connector", keys=(("connector_id", SortDirection.ASCENDING),)
-                ),
-            ]
-        )
-
-    async def insert(self, grant: ServerKeyGrant) -> bool:
-        return (
-            await self._collection.insert_one(_document(grant, "grant_id"))
-            is InsertOutcome.INSERTED
-        )
-
-    async def find(self, grant_id: uuid.UUID) -> ServerKeyGrant | None:
-        found = await self._collection.find_one({"_id": grant_id})
-        return _grant(found) if found is not None else None
-
-    async def open_of_user(self, user_id: uuid.UUID) -> ServerKeyGrant | None:
-        """The user's grant that is not revoked, if any."""
-        found = await self._collection.find_one(
-            {"user_id": user_id, "state": {"$in": _OPEN_STATES}}
-        )
-        return _grant(found) if found is not None else None
-
-    async def open_pool(self) -> ServerKeyGrant | None:
-        found = await self._collection.find_one(
-            {"kind": GrantKind.POOL.value, "state": {"$in": _OPEN_STATES}}
-        )
-        return _grant(found) if found is not None else None
-
-    async def of_connector(self, connector_id: uuid.UUID) -> ServerKeyGrant | None:
-        found = await self._collection.find_one({"connector_id": connector_id})
-        return _grant(found) if found is not None else None
-
-    async def list_all(self) -> list[ServerKeyGrant]:
-        found = await self._collection.find_many(
-            {}, sort=(("issued_at", SortDirection.DESCENDING),), limit=None
-        )
-        return [_grant(document) for document in found]
-
-    async def list_open(self) -> list[ServerKeyGrant]:
-        found = await self._collection.find_many(
-            {"state": {"$ne": GrantState.REVOKED.value}},
-            sort=(("issued_at", SortDirection.ASCENDING),),
-            limit=None,
-        )
-        return [_grant(document) for document in found]
-
-    async def transition(
-        self, grant: ServerKeyGrant, event: GrantEvent, now: datetime
-    ) -> ServerKeyGrant | None:
-        target = GRANT_STATE_MACHINE.apply(grant.state, event)
-        found = await self._collection.find_one_and_update(
-            {"_id": grant.grant_id, "revision": grant.revision},
-            {"$set": {"state": target.value, "updated_at": now}, "$inc": {"revision": 1}},
-        )
-        return _grant(found) if found is not None else None
-
-    async def change_terms(
-        self,
-        grant: ServerKeyGrant,
-        *,
-        routes: list[str] | None,
-        budget: Budget,
-        expires_at: datetime | None,
-        now: datetime,
-    ) -> ServerKeyGrant | None:
-        found = await self._collection.find_one_and_update(
-            {"_id": grant.grant_id, "revision": grant.revision},
             {
-                "$set": {
-                    "routes": routes,
-                    "budget_calls": budget.calls,
-                    "budget_tokens": budget.tokens,
-                    "expires_at": expires_at,
-                    "updated_at": now,
-                },
+                "$set": {"state": target.value, "sealed": None, "revoked_at": now},
                 "$inc": {"revision": 1},
             },
         )
-        return _grant(found) if found is not None else None
 
-    async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> Reservation:
+    async def reserve(self, key: ServerKey, period: str, calls: int) -> Reservation:
         """Reserve `calls` within the budget, in one conditional update on the revision read.
         A later period starts its counters first; a period only ever moves forward."""
-        if period < grant.usage.period:
-            return Reservation.GRANT_CHANGED
-        if period != grant.usage.period:
+        if period < key.usage.period:
+            return Reservation.KEY_CHANGED
+        if period != key.usage.period:
             await self._collection.update_one(
-                {"_id": grant.grant_id, "usage.period": grant.usage.period},
+                {"_id": key.key_id, "usage.period": key.usage.period},
                 {
                     "$set": {
                         "usage.period": period,
@@ -261,47 +161,42 @@ class MongoGrantRecords:
                     }
                 },
             )
-            current = await self.find(grant.grant_id)
-            if current is None or not _unchanged(grant, current, period):
-                return Reservation.GRANT_CHANGED
-            grant = current
+            current = await self.find(key.key_id)
+            if current is None or not _unchanged(key, current, period):
+                return Reservation.KEY_CHANGED
+            key = current
         query: dict[str, object] = {
-            "_id": grant.grant_id,
-            "revision": grant.revision,
+            "_id": key.key_id,
+            "revision": key.revision,
             "usage.period": period,
         }
         conditions: list[object] = []
-        if grant.budget_calls is not None:
+        if key.budget_calls is not None:
             conditions.append(
                 {
                     "$lte": [
                         {"$add": ["$usage.used_calls", "$usage.reserved_calls", calls]},
-                        grant.budget_calls,
+                        key.budget_calls,
                     ]
                 }
             )
-        if grant.budget_tokens is not None:
-            conditions.append({"$lt": ["$usage.used_tokens", grant.budget_tokens]})
+        if key.budget_tokens is not None:
+            conditions.append({"$lt": ["$usage.used_tokens", key.budget_tokens]})
         if conditions:
             query["$expr"] = {"$and": conditions}
         if await self._collection.update_one(query, {"$inc": {"usage.reserved_calls": calls}}):
             return Reservation.RESERVED
-        return await self._refused(grant, period)
-
-    async def _refused(self, grant: ServerKeyGrant, period: str) -> Reservation:
-        """Why a reservation on `grant` as read did not fit: the grant changed, or its
-        budget, unchanged, does not allow it."""
-        current = await self.find(grant.grant_id)
-        if current is None or not _unchanged(grant, current, period):
-            return Reservation.GRANT_CHANGED
+        current = await self.find(key.key_id)
+        if current is None or not _unchanged(key, current, period):
+            return Reservation.KEY_CHANGED
         return Reservation.OVER_BUDGET
 
     async def settle(
-        self, grant_id: uuid.UUID, *, reserved_calls: int, settlement: Settlement
+        self, key_id: uuid.UUID, *, reserved_calls: int, settlement: Settlement
     ) -> None:
         """Release a turn's reservation and count what it is charged."""
         await self._collection.update_one(
-            {"_id": grant_id},
+            {"_id": key_id},
             {
                 "$inc": {
                     "usage.reserved_calls": -reserved_calls,
@@ -311,3 +206,37 @@ class MongoGrantRecords:
                 }
             },
         )
+
+
+@final
+class MongoServerHostRecords:
+    __slots__ = ("_collection",)
+
+    def __init__(self, connection: DatabaseConnection) -> None:
+        self._collection: DocumentCollection = connection.document_collection(HOSTS_COLLECTION_NAME)
+
+    async def ensure_indexes(self) -> None:
+        await self._collection.ensure_indexes(
+            [
+                IndexDefinition(
+                    name="connector",
+                    keys=(("connector_id", SortDirection.ASCENDING),),
+                    unique=True,
+                )
+            ]
+        )
+
+    async def insert(self, host: ServerHostRecord) -> bool:
+        return (
+            await self._collection.insert_one(_document(host, "user_id")) is InsertOutcome.INSERTED
+        )
+
+    async def of_connector(self, connector_id: uuid.UUID) -> ServerHostRecord | None:
+        found = await self._collection.find_one({"connector_id": connector_id})
+        return _host(found) if found is not None else None
+
+    async def list_all(self) -> list[ServerHostRecord]:
+        found = await self._collection.find_many(
+            {}, sort=(("paired_at", SortDirection.ASCENDING),), limit=None
+        )
+        return [_host(document) for document in found]

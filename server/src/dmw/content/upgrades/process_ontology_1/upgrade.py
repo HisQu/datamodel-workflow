@@ -6,7 +6,8 @@ as to anyone, and a system change those refuse stays open with its findings, for
 curators. Only the installation's standing to merge it, which module A's composition gives
 (`SystemMergeStanding`), is the installation's; it decides who may merge in a team's
 project, so it is built provisionally, awaiting acceptance (V21; AGENTS.md
-`provisional-builds`).
+`provisional-builds`). A project whose rules withhold that standing (MA-C1) keeps the
+change open for its curators, and waits for it as for a refused one.
 
 The order: the DMW library first, then the other libraries, then every other project, so a
 project's pins move to libraries already moved. A project is
@@ -99,8 +100,11 @@ class SystemMergeStanding:
     second_reviewer_required: bool
 
 
-type StandingOf = Callable[[ProjectId, Sequence[ItemLocation]], Awaitable[SystemMergeStanding]]
-"""The installation's standing for a system change touching these items in one project."""
+type StandingOf = Callable[
+    [ProjectId, Sequence[ItemLocation]], Awaitable[SystemMergeStanding | None]
+]
+"""The installation's standing for a system change touching these items in one project;
+`None` where the project's rules leave its system changes to its curators (MA-C1)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -287,12 +291,26 @@ class ProcessOntologyUpgrade:
             raise _held_error(held, "A change set that edits only these items merges.")
 
     async def after_outcome(self, event: ChangeSetOutcomeRecorded) -> None:
-        """A merge in a project that is not current may have resolved it: once this start's
-        run has begun, its upgrade is tried again."""
-        if self._system is None:
+        """Once this start's run has begun: a merged system change, whether the installation
+        or a curator merged it (MA-C1), moves the project's open change sets with it; any
+        other merge in a project that is not current may have resolved it, so its upgrade is
+        tried again."""
+        system = self._system
+        if system is None:
             return
         record = await self._change_sets.change_set(event.change_set_id)
-        if record.state is ChangeSetState.MERGED and await self._hold_of(event.project_id):
+        if record.state is not ChangeSetState.MERGED:
+            return
+        if record.opened_by == system.actor and (record.client_key or "").startswith(
+            f"{_CLIENT_KEY}:"
+        ):
+            found = await self._reads.preflight_at(
+                CollectionVersionRef(record.collection_id, record.base_commit)
+            )
+            await self._move_open_change_sets(
+                event.project_id, found, system.actor, await system.admission(event.project_id)
+            )
+        elif await self._hold_of(event.project_id):
             await self.upgrade_project(event.project_id)
 
     async def _hold_of(self, project_id: ProjectId) -> ProjectPreflight | None:
@@ -331,6 +349,13 @@ class ProcessOntologyUpgrade:
         change_set_id = view.record.change_set_id
         touched = await self._project_change_sets.touched_items(change_set_id)
         standing = await system.standing(project_id, touched)
+        if standing is None:
+            # Left open, as a change its review refused: its curators merge it (MA-C1).
+            _logger.info(
+                "The installation's system change waits for the project's curators",
+                extra=log_fields(project=str(project_id), change_set=str(change_set_id)),
+            )
+            return
         await self._reviews.merge(
             change_set_id,
             reviewed_head=view.diff.head,
@@ -340,8 +365,8 @@ class ProcessOntologyUpgrade:
             actor=system.actor,
             second_reviewer_required=standing.second_reviewer_required,
         )
+        # Its open change sets move with it, as `after_outcome` does for every system change.
         self._system_changes += 1
-        await self._move_open_change_sets(project_id, found, system.actor, admission)
 
     async def _move_open_change_sets(
         self, project_id: ProjectId, found: ProjectPreflight, actor: UserId, admission: PinAdmission

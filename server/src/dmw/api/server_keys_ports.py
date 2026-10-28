@@ -1,4 +1,4 @@
-"""Module A as server hosts need it (ADR-0023): pairing, revoking, the signed message."""
+"""Module A as server hosts need it (ADR-0023): pairing and the signed message."""
 
 from __future__ import annotations
 
@@ -21,9 +21,9 @@ SERVER_HOST_PLATFORM = ("dmw-server", "none")
 
 @final
 class AccountsServerHostAccounts:
-    """Pairs a server host as if its user had approved the pairing. The API checks first
-    that an account administrator asks and that the user is active; approving uses only
-    the user's ID, so their account role does not matter here."""
+    """Pairs a server host as if its user had approved the pairing, once module A lets the
+    user use the server's keys in some project (MA-C4); approving uses only the user's ID,
+    so their account role does not matter here."""
 
     __slots__ = ("_accounts",)
 
@@ -47,11 +47,6 @@ class AccountsServerHostAccounts:
             Principal(user_id=user_id, account_role=AccountRole.MEMBER), started.user_code
         )
         return device.id
-
-    async def revoke_server_host(self, connector_id: ConnectorId, *, revoked_by: UserId) -> None:
-        await self._accounts.connector_pairing.revoke(
-            Principal(user_id=revoked_by, account_role=AccountRole.ADMINISTRATOR), connector_id
-        )
 
     def authentication_message(self, connector_id: ConnectorId, nonce: str) -> bytes:
         return connector_signing_input(

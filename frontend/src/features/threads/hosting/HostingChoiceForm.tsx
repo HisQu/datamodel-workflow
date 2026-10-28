@@ -12,7 +12,6 @@ import PairCommand from "../../connectors/PairCommand";
 import ContextSizeField from "../../connectors/models/ContextSizeField";
 import ConnectorSetupButton from "../../connectors/setup/ConnectorSetupButton";
 import FallbackRoutesField from "./FallbackRoutesField";
-import HostPaysSwitch from "./HostPaysSwitch";
 import RefreshFactsButton from "./RefreshFactsButton";
 import RouteCapabilityDetails from "./RouteCapabilityDetails";
 import RouteFitNotice from "./RouteFitNotice";
@@ -26,7 +25,7 @@ interface HostingChoiceFormProps {
   /** The Thread that goes live: the server checks each model against its turns (Q-63). */
   threadId: string;
   /** The route, fallbacks and profile the Thread has now, preselected where the connector offers them. */
-  current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null; replyTools: readonly string[]; hostPaysServerKeys: boolean };
+  current: { route: AgentRoute | ApiKeyRoute | null; fallbackRoutes: readonly TurnRoute[]; permissionProfile: string; connectorId: string | null; replyTools: readonly string[] };
   submitLabel: string;
   submitting: boolean;
   onSubmit: (choice: HostingChoice) => void;
@@ -131,9 +130,6 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
   const onlyDefaultTools = hasOnlyDefaultReplyTools(current.replyTools);
   const dropsDefaultTools = onlyDefaultTools && replyLacksTools(optionOf(options, route));
   const fit = routeFitOf(options, route, onlyDefaultTools);
-  // Only a server route whose key allows it can have the host pay for others (ADR-0023); elsewhere the setting is off.
-  const [hostPays, setHostPays] = useState(current.hostPaysServerKeys);
-  const hostPaysAllowed = optionOf(options, route)?.hostPaysAllowed === true;
   const [fallbackRoutes, setFallbackRoutes] = useState(current.fallbackRoutes);
 
   return (
@@ -193,7 +189,6 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
       {optionsState.status === "loaded" ? (
         <RefreshFactsButton connectorId={connector.connectorId} route={route} reportReceivedAt={optionsState.value.reportReceivedAt} onReload={reloadOptions} />
       ) : null}
-      {hostPaysAllowed ? <HostPaysSwitch checked={hostPays} onChange={setHostPays} /> : null}
       <FallbackRoutesField choices={choices} own={route} value={fallbackRoutes} onChange={setFallbackRoutes} />
       <div className="flex justify-end gap-2">
         <AppButton variant="secondary" size="sm" onClick={onCancel} disabled={submitting}>{t("common.cancel")}</AppButton>
@@ -202,7 +197,7 @@ function RouteFields({ threadId, connector, current, submitLabel, submitting, on
           size="sm"
           disabled={submitting || route === null || profile === null || fit.kind === "lacks"}
           onClick={() => {
-            if (route !== null && profile !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)), dropsDefaultReplyTools: dropsDefaultTools, hostPaysServerKeys: hostPaysAllowed && hostPays });
+            if (route !== null && profile !== null) onSubmit({ connectorId: connector.connectorId, route, permissionProfile: profile, fallbackRoutes: fallbackRoutes.filter((fallback) => !sameRoute(fallback, route)), dropsDefaultReplyTools: dropsDefaultTools });
           }}
         >
           {submitLabel}

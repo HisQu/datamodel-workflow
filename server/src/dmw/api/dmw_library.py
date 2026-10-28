@@ -7,7 +7,8 @@ project "DMW" and admits the pins as the installation; module B writes them.
   so the server serves from the start: it finds or adopts the DMW project, has the shipped
   library loaded into it through the API, moves every project to the DMW process ontology
   this release ships (`upgrade_every_project`, V21; the installation's standing to merge
-  each system change is `installation_standing`), then reconciles every project
+  each system change is `installation_standing`, which the project's rules may withhold),
+  then reconciles every project
   (`keep_every_project_pinning`).
 - `start_new_project` gives a project just created the library, with its starters, once
   this start's load has published it (`PublishedDmwLibrary`): never a version still loading.
@@ -172,17 +173,31 @@ async def upgrade_every_project(
         [library, *(project for project in projects if project != library)],
         actor=installation.user_id,
         admission=partial(installation_admission, accounts),
-        standing=installation_standing,
+        standing=partial(installation_standing, accounts, library),
     )
 
 
 async def installation_standing(
-    _project_id: ProjectId, touched: Sequence[ItemLocation]
-) -> SystemMergeStanding:
+    accounts: AccountsModule,
+    library: ProjectId,
+    project_id: ProjectId,
+    touched: Sequence[ItemLocation],
+) -> SystemMergeStanding | None:
     """The installation's standing to merge its own system change in a project (V21): it
     covers the items the change touches, and as their only author needs no second curator.
-    The review's merge rules apply to it as to anyone. Who may merge in a team's project is
-    decided here, built provisionally, awaiting acceptance (AGENTS.md `provisional-builds`)."""
+    The review's merge rules apply to it as to anyone. `None` where the project's rule
+    `installation_merges_system_changes` is off (MA-C1, Johannes 2026-10-28: "accepted as
+    default and configurable in permissions"): the change waits for its curators. The DMW
+    library's own project, which only releases change, always merges. Who may merge in a
+    team's project is decided here, built provisionally, awaiting acceptance (AGENTS.md
+    `provisional-builds`)."""
+    if (
+        project_id != library
+        and not (
+            await accounts.project_settings.in_force(project_id)
+        ).installation_merges_system_changes
+    ):
+        return None
     return SystemMergeStanding(covered_items=frozenset(touched), second_reviewer_required=False)
 
 
