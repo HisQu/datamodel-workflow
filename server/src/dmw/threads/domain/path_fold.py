@@ -24,6 +24,7 @@ from dmw.threads.domain.entries import (
     ProblemPayload,
     SettingsChangedPayload,
     ThreadStartedPayload,
+    TitleChangedPayload,
     UserAuthor,
     WorkflowEventKind,
     WorkflowEventPayload,
@@ -136,6 +137,8 @@ class _Fold:
                 self._human_step_requested(entry, payload)
             case HumanInputPayload():
                 self._human_input(entry, payload, own=own)
+            case TitleChangedPayload():
+                self.header.title = payload.title
             case SettingsChangedPayload():
                 self.blocked.clear()
                 self.header.settings = payload.settings

@@ -46,6 +46,7 @@ from dmw.threads.domain.entries import (
     SettingsChangedPayload,
     ThreadEntry,
     ThreadStartedPayload,
+    TitleChangedPayload,
     WorkflowEventKind,
     WorkflowEventPayload,
     user_author,
@@ -502,6 +503,13 @@ class LogBuilder:
                 concerns=ProblemConcern(candidate=candidate, step_key=None, thread_id=None),
             ),
             SYSTEM_AUTHOR,
+        )
+
+    def retitled(self, title: str) -> int:
+        return self._add(
+            TitleChangedPayload(
+                kind="title_changed", title=title, previous_entry=self.first + len(self.entries) - 1
+            )
         )
 
     def settings_changed(self, policy: AnsweringPolicy) -> int:

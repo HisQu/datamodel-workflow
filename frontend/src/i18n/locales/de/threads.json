@@ -158,6 +158,7 @@
     "problem": "Problem",
     "settingsChanged": "Einstellungen geändert: antwortet {{policy}}, läuft über {{route}}, Profil {{profile}}.",
     "started": "„{{title}}“ gestartet.",
+    "titleChanged": "{{user}} hat den Thread in „{{title}}“ umbenannt.",
     "withWorkflow": "Workflow {{workflow}}.",
     "workflow": {
       "completed": "Workflow abgeschlossen.",
@@ -614,6 +615,7 @@
     },
     "working": "Der Agent arbeitet …"
   },
+  "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "search": {
     "entry": "Eintrag #{{number}}",
     "label": "Threads durchsuchen",

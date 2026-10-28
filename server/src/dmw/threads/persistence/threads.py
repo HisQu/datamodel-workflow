@@ -229,6 +229,7 @@ class ThreadRepository:
             {
                 "$set": {
                     "projected_through": view.last_number,
+                    "title": view.title,
                     "state": view.state.value,
                     "host": uuid.UUID(view.host),
                     "attached_connector": (

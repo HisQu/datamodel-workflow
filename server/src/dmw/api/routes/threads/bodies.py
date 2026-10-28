@@ -162,6 +162,11 @@ class ChangeSettingsBody(_Body):
     bindings: ThreadBindings
 
 
+class RenameBody(_Body):
+    expected_last_entry_number: int
+    title: Title
+
+
 class WorkflowActionBody(_Body):
     event: Literal[
         WorkflowEventKind.SKIPPED,

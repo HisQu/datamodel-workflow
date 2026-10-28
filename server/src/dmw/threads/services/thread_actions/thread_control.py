@@ -16,6 +16,7 @@ from dmw.threads.domain.entries import (
     HostingChangedPayload,
     HostingReason,
     SettingsChangedPayload,
+    TitleChangedPayload,
     WorkflowEventKind,
     WorkflowEventPayload,
     user_author,
@@ -169,6 +170,29 @@ class Hosting:
         await self._context.require_hub().close_thread_sessions(
             thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
         )
+        await self._context.runner.advance(thread_id)
+        return appended.entry
+
+    async def rename(
+        self, thread_id: ThreadId, *, title: str, expected_last_entry: int, actor: UserId
+    ) -> ThreadEntry:
+        """The host gives the Thread a title that fits its work (F68; built provisionally,
+        awaiting acceptance: who may rename is the host, as for its settings)."""
+        loaded = await self._context.runner.load(thread_id)
+        require_host(loaded.view, actor)
+        if loaded.view.state is ThreadState.CLOSED:
+            raise DmwError(ErrorCode.THREAD_NOT_LIVE, "The Thread is closed.")
+        appended = await self._context.log.append(
+            loaded.thread,
+            EntryDraft(
+                author=user_author(actor),
+                payload=TitleChangedPayload(
+                    kind="title_changed", title=title, previous_entry=expected_last_entry
+                ),
+            ),
+            expected_last=expected_last_entry,
+        )
+        # Advancing writes the list's projection, so every list shows the new title.
         await self._context.runner.advance(thread_id)
         return appended.entry
 

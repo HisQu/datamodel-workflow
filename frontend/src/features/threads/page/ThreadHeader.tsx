@@ -1,4 +1,5 @@
-import { useCallback, type ReactNode } from "react";
+import { PencilSquareIcon } from "@heroicons/react/24/outline";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { listForks } from "../../../api/threads/threadsApi";
@@ -7,7 +8,9 @@ import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
 import { useWorkspace } from "../../../shell/workspace";
 import { formatThreadEntryRef, parseThreadEntryRef } from "../../../shared/references/threadReferences";
+import IconButton from "../../../ui/buttons/IconButton";
 import CopyReference from "../../../ui/content/CopyReference";
+import RenameThreadDialog from "../hosting/RenameThreadDialog";
 import HostingLine from "../hosting/HostingLine";
 import ThreadStatusBadge from "../status/ThreadStatusBadge";
 import type { ThreadDisplayStatus } from "../status/threadStatus";
@@ -29,7 +32,7 @@ const SAID_BY_HOSTING_LINE: ReadonlySet<ThreadDisplayStatus> = new Set<ThreadDis
  */
 export default function ThreadHeader({ status, lastEntryNumber, actions }: ThreadHeaderProps) {
   const { t, i18n } = useTranslation();
-  const { threadId, overview } = useThreadContext();
+  const { threadId, overview, viewerIsHost } = useThreadContext();
   const imported = overview.importedExample;
   const parent = overview.parent === null ? null : parseThreadEntryRef(overview.parent);
 
@@ -37,6 +40,7 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
     <header className="space-y-2">
       <div className="flex flex-wrap items-start gap-2">
         <h2 className="app-title min-w-0 flex-1 text-xl font-bold">{overview.title}</h2>
+        {viewerIsHost && overview.state !== "closed" ? <RenameButton lastEntryNumber={lastEntryNumber} /> : null}
         {SAID_BY_HOSTING_LINE.has(status) ? null : <ThreadStatusBadge status={status} />}
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
@@ -64,6 +68,21 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
       )}
       <ForkLinks threadId={threadId} />
     </header>
+  );
+}
+
+/** Rename the Thread (F68): its host, for everyone in it. */
+function RenameButton({ lastEntryNumber }: { lastEntryNumber: number }) {
+  const { t } = useTranslation();
+  const { threadId, overview } = useThreadContext();
+  const [renaming, setRenaming] = useState(false);
+  return (
+    <>
+      <IconButton label={t("threads.rename.title")} title={t("threads.rename.title")} onClick={() => { setRenaming(true); }} className="h-7 w-7 p-1">
+        <PencilSquareIcon className="h-4 w-4" />
+      </IconButton>
+      {renaming ? <RenameThreadDialog threadId={threadId} title={overview.title} lastEntryNumber={lastEntryNumber} onClose={() => { setRenaming(false); }} /> : null}
+    </>
   );
 }
 

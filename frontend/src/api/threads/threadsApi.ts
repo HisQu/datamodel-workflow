@@ -356,6 +356,12 @@ export function answerHumanStep(threadId: string, request: HumanInputRequest): P
 }
 
 /** Replace settings, conditional on the last entry the host saw (host only). */
+/** Rename the Thread, conditional on the last entry seen (host only, F68). */
+export function renameThread(threadId: string, expectedLastEntryNumber: number, title: string): Promise<ThreadEntry> {
+  const body = { expected_last_entry_number: expectedLastEntryNumber, title } satisfies ApiSchema<"RenameBody">;
+  return requestJson({ method: "POST", path: threadPath(threadId, "/title"), body: jsonBody(body), decodeResponse: readThreadEntry });
+}
+
 export function changeSettings(
   threadId: string,
   expectedLastEntryNumber: number,

@@ -1,5 +1,5 @@
 import type { ThreadBindings, ThreadSettings } from "../../../api/threads/liveMessages";
-import { changeSettings } from "../../../api/threads/threadsApi";
+import { changeSettings, renameThread } from "../../../api/threads/threadsApi";
 import { toUiError, UiErrorException } from "../../../errors/uiError";
 
 /**
@@ -13,14 +13,24 @@ export async function changeThreadSettings(
   settings: ThreadSettings,
   bindings: ThreadBindings,
 ): Promise<void> {
+  await onTheNewestEntry(expectedLastEntryNumber, (expected) => changeSettings(threadId, expected, settings, bindings));
+}
+
+/** Rename the Thread (host only, F68); like a settings change, it doesn't depend on what was said meanwhile. */
+export async function changeThreadTitle(threadId: string, expectedLastEntryNumber: number, title: string): Promise<void> {
+  await onTheNewestEntry(expectedLastEntryNumber, (expected) => renameThread(threadId, expected, title));
+}
+
+/** `send` on the number the host saw, and once more on the server's newest if the log moved on. */
+async function onTheNewestEntry(expectedLastEntryNumber: number, send: (expected: number) => Promise<unknown>): Promise<void> {
   try {
-    await changeSettings(threadId, expectedLastEntryNumber, settings, bindings);
+    await send(expectedLastEntryNumber);
   } catch (caught) {
     const error = toUiError(caught);
     const reported = error.kind === "problem" && error.problem.code === "thread_log_conflict" ? error.problem.details["last_entry_number"] : undefined;
     if (typeof reported !== "number") {
       throw caught instanceof UiErrorException ? caught : new UiErrorException(error);
     }
-    await changeSettings(threadId, reported, settings, bindings);
+    await send(reported);
   }
 }

@@ -1,4 +1,4 @@
-import { ArchiveBoxArrowDownIcon, ArrowUturnUpIcon, BellAlertIcon, ClockIcon } from "@heroicons/react/24/outline";
+import { ArchiveBoxArrowDownIcon, ArrowUturnUpIcon, BellAlertIcon, ClockIcon, PencilSquareIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PersonPlacementEvent } from "../../../api/threads/placementsApi";
@@ -9,6 +9,7 @@ import PinIcon from "../../../ui/icons/PinIcon";
 import Field from "../../../ui/forms/Field";
 import ModalShell from "../../../ui/overlays/ModalShell";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
+import RenameThreadDialog from "../hosting/RenameThreadDialog";
 import { snoozePresets, type InboxPlace } from "./inboxPlacement";
 
 interface ThreadRowActionsProps {
@@ -19,10 +20,12 @@ interface ThreadRowActionsProps {
   /** From the list line, by module C's rule: neither working nor waiting for a person's input. */
   canSettleOrSnooze: boolean;
   onPlace: (event: PersonPlacementEvent, snoozedUntil?: Date) => void;
+  /** The viewer hosts it and it is open: they may rename it (F68), on the newest entry they listed. */
+  rename: { readonly threadId: string; readonly lastEntryNumber: number } | null;
 }
 
-const ICON_CLASS = "h-4 w-4";
-const BUTTON_CLASS = "h-7 w-7 p-1";
+const ICON_CLASS = "h-3.5 w-3.5";
+const BUTTON_CLASS = "h-5 w-5 p-0.5";
 
 /**
  * A listed Thread's own buttons (F44), as T3 Code's row actions: Pin or Unpin; Settle or
@@ -30,10 +33,21 @@ const BUTTON_CLASS = "h-7 w-7 p-1";
  * Wake now. The choice is a dialog, so a narrow, scrolling sidebar never cuts it off. A
  * working Thread, or one waiting for input, offers neither Settle nor Snooze (Johannes,
  * 27 Oct; T3 Code); Pin, Un-settle and Wake stay. Pinning a settled Thread un-settles it.
+ * Its host renames it here too (F68).
  */
-export default function ThreadRowActions({ title, place, pinned, canSettleOrSnooze, onPlace }: ThreadRowActionsProps) {
+export default function ThreadRowActions({ title, place, pinned, canSettleOrSnooze, onPlace, rename }: ThreadRowActionsProps) {
   const { t } = useTranslation();
   const [choosing, setChoosing] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const renameButton =
+    rename === null ? null : (
+      <>
+        <IconButton label={t("threads.rename.title")} title={t("threads.rename.title")} onClick={() => { setRenaming(true); }} className={BUTTON_CLASS}>
+          <PencilSquareIcon className={ICON_CLASS} />
+        </IconButton>
+        {renaming ? <RenameThreadDialog threadId={rename.threadId} title={title} lastEntryNumber={rename.lastEntryNumber} onClose={() => { setRenaming(false); }} /> : null}
+      </>
+    );
   const pinLabel = t(pinned ? "threads.list.placement.unpin" : "threads.list.placement.pin");
   const pin = (
     <IconButton label={pinLabel} title={pinLabel} aria-pressed={pinned} onClick={() => { onPlace(pinned ? "unpin" : "pin"); }} className={BUTTON_CLASS}>
@@ -44,6 +58,7 @@ export default function ThreadRowActions({ title, place, pinned, canSettleOrSnoo
   if (place === "settled") {
     return (
       <>
+        {renameButton}
         {pin}
         <IconButton label={t("threads.list.placement.unsettle")} title={t("threads.list.placement.unsettle")} onClick={() => { onPlace("unsettle"); }} className={BUTTON_CLASS}>
           <ArrowUturnUpIcon className={ICON_CLASS} />
@@ -53,6 +68,7 @@ export default function ThreadRowActions({ title, place, pinned, canSettleOrSnoo
   }
   return (
     <>
+      {renameButton}
       {pin}
       {place === "snoozed" ? (
         <IconButton label={t("threads.list.placement.wake")} title={t("threads.list.placement.wake")} onClick={() => { onPlace("wake"); }} className={BUTTON_CLASS}>

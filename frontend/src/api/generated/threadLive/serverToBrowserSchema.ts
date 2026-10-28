@@ -383,6 +383,7 @@ export const serverToBrowserSchema: object = {
         {"$ref": "#/$defs/HumanStepRequestedPayload"},
         {"$ref": "#/$defs/HumanInputPayload"},
         {"$ref": "#/$defs/SettingsChangedPayload"},
+        {"$ref": "#/$defs/TitleChangedPayload"},
         {"$ref": "#/$defs/WorkflowEventPayload"},
         {"$ref": "#/$defs/HostChangedPayload"},
         {"$ref": "#/$defs/HostingChangedPayload"},
@@ -1974,6 +1975,18 @@ export const serverToBrowserSchema: object = {
         "last_entry_number"
       ],
       "title": "ThreadStateMessage",
+      "type": "object"
+    },
+    "TitleChangedPayload": {
+      "additionalProperties": false,
+      "description": "The host renamed the Thread, for everyone in it (F68), as an issue tracker records a\nchanged title in its timeline.",
+      "properties": {
+        "kind": {"const": "title_changed", "title": "Kind", "type": "string"},
+        "previous_entry": {"minimum": 1, "title": "Previous Entry", "type": "integer"},
+        "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
+      },
+      "required": ["kind", "title", "previous_entry"],
+      "title": "TitleChangedPayload",
       "type": "object"
     },
     "ToolCallEvent": {

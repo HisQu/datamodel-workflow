@@ -144,6 +144,7 @@
     "problem": "Problem",
     "settingsChanged": "settings changed: answers {{policy}}, runs on {{route}}, profile {{profile}}.",
     "started": "Started “{{title}}”",
+    "titleChanged": "{{user}} renamed the Thread to “{{title}}”.",
     "withWorkflow": "with Workflow “{{workflow}}”.",
     "workflow": {
       "completed": "Workflow completed.",
@@ -600,6 +601,7 @@
     },
     "working": "The agent is working…"
   },
+  "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "search": {
     "entry": "Entry #{{number}}",
     "label": "Search Threads",
