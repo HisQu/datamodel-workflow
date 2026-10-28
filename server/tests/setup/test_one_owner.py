@@ -140,6 +140,28 @@ _WORKSPACE_WITNESSES: Final = {
             "features/threads/prepare/startPrepared.ts": _START,
         },
     ),
+    # ADR-0039: the lookups of SE-14 R1 to R4, before each view took its own element.
+    "view-lookup": (
+        {
+            "features/reviews/page/ReviewWorkspace.tsx": (
+                "        const target = document.getElementById(UNIT_DISCUSSION_ID);\n"
+            ),
+            "features/threads/page/currentStep/currentStepElement.ts": (
+                "  document.getElementById(CURRENT_STEP_ELEMENT_ID)?.scrollIntoView();\n"
+            ),
+            "features/annotation/AnnotationTextEditor.tsx": "    const selection = window.getSelection();\n",
+            "features/memories/keep/selectionPassages.ts": (
+                "  for (const body of document.querySelectorAll(`[data-entry-body]`)) {\n"
+            ),
+        },
+        {
+            "shared/selection/selectedRange.ts": "  const selection = window.getSelection();\n",
+            "features/threads/entries/EntryLog.tsx": (
+                "      const element = logRef.current?.querySelector(`[id=\"entry-4\"]`) ?? null;\n"
+            ),
+            "ui/overlays/MenuButton.tsx": "    document.getElementById(buttonId)?.focus();\n",
+        },
+    ),
 }
 
 

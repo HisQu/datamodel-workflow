@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useParams } from "react-router";
 import { getDataset } from "../../../api/knowledgeData/knowledgeDataApi";
@@ -51,9 +51,11 @@ export default function ReleasePage() {
   const { hash } = useLocation();
   const load = useCallback((signal: AbortSignal) => loadRelease(datasetId, signal), [datasetId]);
   const release = useLoad(load);
+  // In this series' list only: another tab may show another series with the same version numbers (ADR-0039).
+  const versions = useRef<HTMLElement>(null);
   useEffect(() => {
     if (release.state.status === "loaded" && hash.startsWith("#version-")) {
-      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "nearest" });
+      versions.current?.querySelector(`[id="${hash.slice(1)}"]`)?.scrollIntoView({ block: "nearest" });
     }
   }, [release.state, hash]);
   if (release.state.status !== "loaded") return <LoadStatus state={release.state} loadingLabel={t("common.loading")} loadingClassName="py-10" onRetry={release.reload} />;
@@ -76,7 +78,7 @@ export default function ReleasePage() {
         </dl>
         <p className="app-text-muted text-xs">{t("data.release.metadataInDialog")}</p>
       </section>
-      <section className="app-card space-y-2 p-3" aria-labelledby="release-versions">
+      <section ref={versions} className="app-card space-y-2 p-3" aria-labelledby="release-versions">
         <h3 id="release-versions" className="app-title text-base font-semibold">{t("data.release.versions")}</h3>
         <p className="app-text-muted text-xs">{t("data.dataset.versionsImmutable")}</p>
         <VersionList data={release.state.value} onPublished={() => { release.refresh(); notifyReleasesChanged(); }} />
