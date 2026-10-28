@@ -10,11 +10,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
     HostingChange,
     HostingChangedPayload,
     HostingReason,
+    RunValues,
     SettingsChangedPayload,
     TitleChangedPayload,
     WorkflowEventKind,
@@ -30,15 +32,17 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
 )
 from dmw.threads.preparation.preamble import check_preamble_method
+from dmw.threads.preparation.wiring_facts import wiring_facts, with_run_values
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Mapping
+
+    from pydantic import JsonValue
 
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
-    from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
@@ -207,11 +211,20 @@ class Hosting:
         workflow: VersionRef | None,
         expected_last_entry: int,
         actor: UserId,
+        input_values: Mapping[str, JsonValue] | None = None,
     ) -> ThreadEntry:
-        """Skip a step, leave or resume the Workflow, or attach one to a free Thread."""
+        """Skip a step, leave or resume the Workflow, attach one to a free Thread, or run it to
+        a step with the current step's typed values (PC-3)."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         view = loaded.view
+        if input_values and event is not WorkflowEventKind.RUN_TO:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "Only a run to a step takes values.",
+                details={"field": "input_values"},
+            )
+        run_values: RunValues | None = None
         match event:
             case WorkflowEventKind.SKIPPED:
                 progress = view.step_progress.get(step_key or "")
@@ -240,6 +253,7 @@ class Hosting:
                     raise DmwError(ErrorCode.INVALID_VALUE, "The Thread follows no Workflow.")
             case WorkflowEventKind.RUN_TO:
                 _require_run_target(view, step_key)
+                run_values = await self._run_values(view, input_values)
             case WorkflowEventKind.STARTED:
                 if view.workflow is not None or workflow is None:
                     raise DmwError(
@@ -270,12 +284,45 @@ class Hosting:
                     workflow=(
                         str(workflow) if event is WorkflowEventKind.STARTED and workflow else None
                     ),
+                    run_values=run_values,
                 ),
             ),
             expected_last=expected_last_entry,
         )
         await self._context.runner.advance(thread_id)
         return appended.entry
+
+    async def _run_values(
+        self, view: PathView, values: Mapping[str, JsonValue] | None
+    ) -> RunValues | None:
+        """The values a run to a step sends for the step due now (PC-3), as module B plans
+        that step with them, the check its draft's plan runs: one it can't run with is an
+        error, and nothing is written."""
+        if not values:
+            return None
+        due = StepProgressState.DUE
+        step_key = next((k for k, p in view.step_progress.items() if p.state is due), None)
+        if step_key is None or view.workflow is None:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "No step is due to take the values.",
+                details={"field": "input_values"},
+            )
+        plans = await self._context.content.process_contracts.step_plans(
+            CollectionVersionRef.parse(view.bindings.content_version),
+            VersionRef.parse(view.workflow),
+            with_run_values(wiring_facts(view), step_key, values),
+        )
+        reasons: list[JsonValue] = [
+            str(r.code) for plan in plans if plan.key == step_key for r in plan.reasons
+        ]
+        if reasons:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "The step can't run with these values.",
+                details={"field": "input_values", "step_key": step_key, "reasons": reasons},
+            )
+        return RunValues(step_key=step_key, values=dict(values))
 
     async def save_after_offline(
         self, thread_id: ThreadId, reason: HostingReason, *, connector_id: ConnectorId

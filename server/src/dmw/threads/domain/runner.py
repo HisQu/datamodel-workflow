@@ -159,6 +159,19 @@ def run_needs(outline: WorkflowOutline, target: str) -> frozenset[str]:
     return frozenset(needed)
 
 
+def run_skips(outline: WorkflowOutline) -> dict[str, tuple[str, ...]]:
+    """For each step, the steps on request before it that a run to it skips (`run_needs`)."""
+    skips: dict[str, tuple[str, ...]] = {}
+    for index, target in enumerate(outline.steps):
+        needed = run_needs(outline, target.key)
+        skips[target.key] = tuple(
+            step.key
+            for step in outline.steps[:index]
+            if step.start is StepStart.ON_REQUEST and step.key not in needed
+        )
+    return skips
+
+
 def _runs_to(outline: WorkflowOutline, target: str | None, key: str) -> bool:
     """The host runs the Workflow to `target` (F100), and `key` is at or before it."""
     keys = outline.keys

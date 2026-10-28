@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.process import OutputPartName, StepStart
 from dmw.kernel.ids import TurnId
-from dmw.threads.domain.entries import WorkflowEventKind, WorkflowEventPayload
+from dmw.threads.domain.entries import RunValues, WorkflowEventKind, WorkflowEventPayload
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_types import WorkflowOutline
 from dmw.threads.domain.path_view import fold_path
@@ -199,3 +199,31 @@ def test_a_run_runs_a_step_on_request_an_automatic_step_on_the_way_reads() -> No
 
     assert isinstance(decision, RequestAgentTurn)
     assert decision.step_key == "optional"
+
+
+def test_a_run_keeps_the_current_steps_typed_values_until_that_step_is_requested() -> None:
+    """PC-3: the values go with the run, so the runner's request of the step takes them."""
+    log = _reviewed()
+    log.appended(
+        WorkflowEventPayload(
+            kind="workflow_event",
+            event=WorkflowEventKind.RUN_TO,
+            step_key="propose",
+            workflow=None,
+            run_values=RunValues(step_key="propose", values={"note": "Fictional note"}),
+        )
+    )
+    view = _view(log)
+    assert dict(view.run_values_for("propose")) == {"note": "Fictional note"}
+    assert dict(view.run_values_for("review")) == {}
+
+    turn = TurnId.generate()
+    log.requested(turn, step_key="propose")
+    assert _view(log).run_values is None
+
+
+def test_a_run_without_values_writes_the_entry_as_before() -> None:
+    payload = WorkflowEventPayload(
+        kind="workflow_event", event=WorkflowEventKind.RUN_TO, step_key="propose", workflow=None
+    )
+    assert "run_values" not in payload.model_dump()

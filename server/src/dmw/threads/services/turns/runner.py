@@ -337,7 +337,9 @@ class Runner:
             step=step,
             covers=covers,
             input_entries=input_entries or {},
-            input_values=MappingProxyType(dict(input_values or {})),
+            input_values=MappingProxyType(
+                dict(input_values or loaded.view.run_values_for(step_key))
+            ),
             requested_by=str(requested_by) if requested_by is not None else None,
             choose_session=chooser,
             agent_setup=agent_setup,
