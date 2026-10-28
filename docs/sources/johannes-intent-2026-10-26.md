@@ -1237,3 +1237,8 @@ On F90, tabs and docking (the proposal recommended Design B: one window, a memor
 workspace owner, FlexLayout first and dockview as fallback behind one adapter, after a one-day trial build):
 
 > For F90 i just don't want a bunch of super complex code added it would be best if we had a component we can reuse and make our own and rely on it with little to no maintainance
+
+On F90's Design B with its defaults (Q1 replace WA-10's two panes, Q2 browser-style links, Q3 focus the newest tab,
+Q4 one sidebar per window, Q5 FlexLayout first, dockview as fallback):
+
+> I think your design is already that so just get it done yes
