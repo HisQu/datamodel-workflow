@@ -3,5 +3,6 @@
  * everything else in `shell/workspace/` is private.
  */
 export { usePaneSidebar, type PaneSidebar } from "./paneSidebar";
+export { default as TabOpenActions } from "./TabOpenActions";
 export { usePaneQuery, usePaneRedirect, useTabTitle, useWorkspace } from "./useWorkspace";
 export type { AppPath, OpenOptions, PaneQuery, PaneQueryOptions, Placement, TabId, Workspace } from "./workspaceTypes";

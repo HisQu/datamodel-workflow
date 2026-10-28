@@ -1,7 +1,7 @@
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMatch, useNavigate } from "react-router";
+import { useMatch } from "react-router";
 import type { CorpusSummary } from "../../../api/content/corporaApi";
 import { appPaths, ROUTE_PATTERNS } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
@@ -43,7 +43,6 @@ export default function SourcesSidebar() {
   const loaded = corpora?.status === "loaded" ? corpora.value : NO_CORPORA;
   const shown = loaded.filter((corpus) => !hiddenCorpusIds.has(corpus.corpusId));
   const startImport = useImportPreparation();
-  const navigate = useNavigate();
   const [navigationSlot, setNavigationSlot] = useState<HTMLDivElement | null>(null);
   const [attached, setAttached] = useState<AttachedFilter>(ANY_ATTACHED);
   const [order, setOrder] = useState<DocumentOrder>("creation");
@@ -71,7 +70,7 @@ export default function SourcesSidebar() {
           projectId={projects.selectedProjectId}
           corpora={{ list: loaded, excluded: hiddenCorpusIds }}
           attached={{ filter: attached, onFilterChange: setAttached }}
-          onSelectHit={(hit) => { void navigate(appPaths.sourceDocument(hit.document, hit.segmentPath)); }}
+          hitAction={{ kind: "open", routeOf: (hit) => appPaths.sourceDocument(hit.document, hit.segmentPath) }}
         />
       )}
       {corpora === null ? null : <LoadStatus state={corpora} loadingLabel={t("common.loading")} onRetry={reloadCorpora} compact />}
