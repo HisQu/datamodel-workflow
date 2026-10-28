@@ -12,7 +12,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.public.process import BundledTool
+from dmw.content.public.process import (
+    BundledTool,
+    EnumParameter,
+    IntegerParameter,
+    NumberParameter,
+    StringParameter,
+)
 from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import MessagePayload, ToolMention
@@ -21,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import AgentStepDefinition, ToolInterface
+    from dmw.content.public.process import AgentStepDefinition, ToolInterface, ToolParameter
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.protocol.turns import TurnTools
@@ -74,13 +80,13 @@ async def turn_item_tools(
                 reference=reference,
                 name=tool.name,
                 description=tool.description,
-                takes=_takes(tool.interface()),
+                takes=interface_text(tool.interface()),
             )
         )
     return with_run_tool(tools, given), tuple(given)
 
 
-def _takes(interface: ToolInterface) -> str:
+def interface_text(interface: ToolInterface) -> str:
     """`inputs: units (text_units, required); parameters: case_sensitive (boolean, default
     false)`, or `no inputs or parameters`."""
     inputs = [
@@ -89,8 +95,7 @@ def _takes(interface: ToolInterface) -> str:
         for name, declared in sorted(interface.inputs.items())
     ]
     parameters = [
-        f"{name} ({declared.type}"
-        f"{'' if declared.default is None else ', default ' + compact_json_text(declared.default)})"
+        f"{name} ({', '.join(_parameter_facts(declared))})"
         for name, declared in sorted(interface.parameters.items())
     ]
     parts = [
@@ -99,6 +104,31 @@ def _takes(interface: ToolInterface) -> str:
         if names
     ]
     return ", ".join(parts) or "no inputs or parameters"
+
+
+def _parameter_facts(parameter: ToolParameter) -> list[str]:
+    """What the header declares of a parameter, so a value the agent builds fits it: its
+    type, choices, bounds or pattern, and default."""
+    facts: list[str] = [parameter.type]
+    match parameter:
+        case EnumParameter(values=values):
+            facts.append("one of " + " | ".join(compact_json_text(value) for value in values))
+        case (
+            IntegerParameter(minimum=minimum, maximum=maximum)
+            | NumberParameter(minimum=minimum, maximum=maximum)
+        ):
+            facts.extend(
+                f"{label} {bound}"
+                for label, bound in (("at least", minimum), ("at most", maximum))
+                if bound is not None
+            )
+        case StringParameter(pattern=str() as pattern):
+            facts.append(f"matching {pattern}")
+        case _:
+            pass
+    if parameter.default is not None:
+        facts.append(f"default {compact_json_text(parameter.default)}")
+    return facts
 
 
 def mentioned_tools(path: Sequence[ThreadEntry], numbers: Iterable[int]) -> tuple[VersionRef, ...]:
