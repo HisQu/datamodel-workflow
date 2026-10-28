@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { postMessage } from "../../../api/threads/threadsApi";
 import i18n from "../../../i18n";
+import { sendToChat } from "../../chatReferences/referenceTray";
 import Composer from "./Composer";
 import type { ComposerFacts } from "./answeringState";
 
@@ -44,6 +45,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => { await Promise.resolve(); root.unmount(); });
   container.remove();
+  sessionStorage.clear();
   vi.clearAllMocks();
 });
 
@@ -66,6 +68,39 @@ const click = async (label: string) => {
   await act(async () => { button(label)?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
 };
 const sentMentions = () => vi.mocked(postMessage).mock.calls.at(-1)?.[1].mentions;
+
+describe("text selected in another view and sent to the chat (F96)", () => {
+  const ENTRY = "0190c2d4-1c2a-7b1e-9f00-0000000000b2#7";
+  const sentText = () => vi.mocked(postMessage).mock.calls.at(-1)?.[1].text;
+
+  it("goes with the next message as its reference and the quoted text, and leaves the chips", async () => {
+    await act(async () => {
+      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: "A written message" });
+      sendToChat("fictional-project", { reference: ENTRY, name: "Annotate", quote: null });
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain("Letter");
+    await type("Is this the right class?");
+    await click(i18n.t("threads.composer.send"));
+    expect(sentText()).toBe(`Is this the right class?\n\nhttps://example.invalid/fictional#Letter\n> A written message\n\n${ENTRY}`);
+    // A Thread entry it points at is a mention, as a typed one is.
+    expect(sentMentions()).toEqual([{ kind: "entry", entry: ENTRY }]);
+    expect(container.textContent).not.toContain("Letter");
+  });
+
+  it("can be dropped before sending", async () => {
+    await act(async () => {
+      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: null });
+      await Promise.resolve();
+    });
+    const remove = container.querySelector(`[aria-label="${i18n.t("chatReferences.remove", { name: "Letter" })}"]`);
+    await act(async () => { remove?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
+    expect(container.textContent).not.toContain("Letter");
+    await type("Hello");
+    await click(i18n.t("threads.composer.send"));
+    expect(sentText()).toBe("Hello");
+  });
+});
 
 describe("a tool picked into the message (W2-6)", () => {
   it("is given to the agent when `@` inserts it", async () => {

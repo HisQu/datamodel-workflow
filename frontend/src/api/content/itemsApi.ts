@@ -1,4 +1,4 @@
-import { requestJson } from "../http/httpClient";
+import { requestJson, withQuery } from "../http/httpClient";
 import { isJsonObject, readObject, readOneOf, readString, type JsonObject } from "../http/jsonDecoding";
 import { ITEM_KINDS, type ItemKind } from "./reviewDecoders";
 import { readableJsonText } from "../../shared/formatting/readableJson";
@@ -24,22 +24,38 @@ export function getItemVersion(reference: string, signal?: AbortSignal): Promise
     method: "GET",
     path: `/content/items/${encodeURIComponent(reference).replaceAll("%40", "@")}`,
     signal,
-    decodeResponse: (body) => {
-      const item = readObject(body, "item version");
-      const rdf = item["rdf"] === null || item["rdf"] === undefined ? null : readObject(item["rdf"], "RDF item");
-      const content = item["competency_question"] ?? item["few_shot_example"] ?? item["definition"] ?? null;
-      const itemReference = readString(item, "reference");
-      return {
-        reference: itemReference,
-        itemId: itemReference.split("@")[0] ?? itemReference,
-        kind: readOneOf(item, "kind", ITEM_KINDS),
-        name: readString(item, "name"),
-        text: rdf !== null ? readString(rdf, "turtle") : readableJsonText(content),
-        textIsTurtle: rdf !== null,
-        definition: isJsonObject(item["definition"]) ? item["definition"] : null,
-      };
-    },
+    decodeResponse: readItemVersion,
   });
+}
+
+/**
+ * The item with this ID at one commit of the project content, such as a change set's head
+ * (`GET /projects/{project}/content/items/by-id/{item}`): one read, where listing every item
+ * would page through all of them. `resource_not_found` when the commit holds no such item.
+ */
+export function getItemVersionById(projectId: string, itemId: string, commit: string, signal?: AbortSignal): Promise<ItemVersion> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`/projects/${encodeURIComponent(projectId)}/content/items/by-id/${encodeURIComponent(itemId)}`, { version: commit }),
+    signal,
+    decodeResponse: readItemVersion,
+  });
+}
+
+function readItemVersion(body: unknown): ItemVersion {
+  const item = readObject(body, "item version");
+  const rdf = item["rdf"] === null || item["rdf"] === undefined ? null : readObject(item["rdf"], "RDF item");
+  const content = item["competency_question"] ?? item["few_shot_example"] ?? item["definition"] ?? null;
+  const itemReference = readString(item, "reference");
+  return {
+    reference: itemReference,
+    itemId: itemReference.split("@")[0] ?? itemReference,
+    kind: readOneOf(item, "kind", ITEM_KINDS),
+    name: readString(item, "name"),
+    text: rdf !== null ? readString(rdf, "turtle") : readableJsonText(content),
+    textIsTurtle: rdf !== null,
+    definition: isJsonObject(item["definition"]) ? item["definition"] : null,
+  };
 }
 
 /** The two sides of a changed item. An added item has no `before`, a removed one no `after`. */

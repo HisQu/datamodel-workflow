@@ -20,6 +20,7 @@ import type { ItemKind } from "../../../api/content/reviewDecoders";
 import Field from "../../../ui/forms/Field";
 import { suggestionOptionId } from "../../../ui/forms/suggestionNavigation";
 import ToolRunForm from "./ToolRunForm";
+import { messageWithReferences, ReferenceChips, removeFromChat, takeFromChat, useChatReferences } from "../../chatReferences";
 
 /** What Add… finds: library items `@` also inserts, by the same reference. */
 const ADDABLE_KINDS: readonly ItemKind[] = ["artifact", "tool"];
@@ -42,7 +43,8 @@ interface ComposerProps {
  * references. `@` inserts context, documents, artifacts, tools and the writer's own memories;
  * `/` inserts skills and prompts (`suggestions.ts`); Add… finds an artifact or tool with the
  * library search and inserts it at the caret (F38). A tool inserted either way is given to the
- * agent, whose turn may run it, and can be run here (W2-6). Every message is a request to the
+ * agent, whose turn may run it, and can be run here (W2-6). What was selected in another view
+ * and sent to the chat shows as chips and goes with the next message (F96). Every message is a request to the
  * agent; people take part through the Workflow's person steps, not here. It says when the agent won't
  * answer at once, and keeps a message queued for the agent's next turn while it works (T-6).
  * Enter sends; Shift+Enter breaks.
@@ -58,6 +60,8 @@ export default function Composer({ facts, onFork }: ComposerProps) {
   const [runningTool, setRunningTool] = useState<string | null>(null);
   const [clientMessageId, setClientMessageId] = useState(newClientKey);
   const { state: sending, submit } = useSubmission();
+  // What was selected elsewhere and sent here (F96), carried by the next message.
+  const references = useChatReferences(projectId);
   const outlook = describeComposer(facts);
 
   const placeCaret = (next: number) => {
@@ -95,10 +99,12 @@ export default function Composer({ facts, onFork }: ComposerProps) {
   }
 
   const send = () => {
-    const message = text.trim();
+    const message = messageWithReferences(text, references);
     if (message === "" || sending.status === "submitting") return;
+    const sent = references;
     submit(async () => {
       await postMessage(threadId, { text: message, mentions: mentionsOf(message, pickedTools), clientMessageId });
+      takeFromChat(projectId, sent);
       setText("");
       setCaret(0);
       setPickedTools([]);
@@ -118,6 +124,7 @@ export default function Composer({ facts, onFork }: ComposerProps) {
   return (
     <div className="app-surface space-y-2 rounded border p-3">
       {outlook.agentBusy ? <TurnControls /> : null}
+      <ReferenceChips references={references} onRemove={(reference) => { removeFromChat(projectId, reference); }} />
       <div className="relative">
         <ComposerSuggestionList id={suggestionListId} suggestions={suggestions} activeIndex={activeIndex} onChoose={choose} />
         <Field id={`composer-${threadId}`} labelHidden label={t("threads.composer.label")}>
@@ -166,7 +173,7 @@ export default function Composer({ facts, onFork }: ComposerProps) {
           align="right"
           onPick={(item) => { insertReference(insertReferenceAt(text, caret, item.reference), item); }}
         />
-        <AppButton variant="primary" size="sm" onClick={send} disabled={text.trim() === "" || sending.status === "submitting"}>
+        <AppButton variant="primary" size="sm" onClick={send} disabled={(text.trim() === "" && references.length === 0) || sending.status === "submitting"}>
           <PaperAirplaneIcon className="h-4 w-4" aria-hidden="true" />
           {outlook.agentBusy ? t("threads.composer.queue") : t("threads.composer.send")}
         </AppButton>

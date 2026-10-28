@@ -9,15 +9,20 @@ import AppButton from "../../../ui/buttons/AppButton";
 import CopyReference from "../../../ui/content/CopyReference";
 import StatusMessage from "../../../ui/feedback/StatusMessage";
 import DiscussionPanel from "../../discussion/DiscussionPanel";
-import ProposeTermEditDialog from "../proposals/ProposeTermEditDialog";
-import type { TermEditRequest } from "../proposals/termEditDraft";
-import { targetModuleOf } from "../proposals/termPatches";
+import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
+import type { ChangeSetChoice } from "../../changeSets/changeSetChoice";
+import { AskInChatButton, SelectionToChat } from "../../chatReferences";
+import { EditSessionBar, useEditSession } from "../../editing";
+import AddSubclassDialog from "../proposals/AddSubclassDialog";
+import { targetModuleOf, type TermEdit } from "../proposals/termPatches";
+import { proposeTermEdits } from "../proposals/termProposals";
+import { addedStatements, nextAddedKey, type StatementSection } from "./termEditing";
 import { DetailSection, EntityChipList, EntityHeader, type EntityLookup } from "../viewer/detailParts";
 import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
 import TermRestrictionList from "./TermRestrictionList";
 import { USUAL_DEFINITION_PREDICATES, USUAL_LABEL_PREDICATES } from "./statementText";
-import TermStatementList from "./TermStatementList";
+import TermStatementList, { type StatementEditing } from "./TermStatementList";
 import TermUsageList from "./TermUsageList";
 import Chip from "../../../ui/feedback/Chip";
 import SourceView from "../../../ui/content/source/SourceView";
@@ -37,7 +42,9 @@ interface TermDetailCardProps {
 }
 
 /** One term at one model version, read from all its modules: what it is, how it relates,
- * where it is used, its Turtle, its discussion, and simple edits proposed for review. */
+ * where it is used, its Turtle, its discussion, and simple edits proposed for review. Its
+ * labels and definitions are edited in place and proposed by one Save; selecting text in it
+ * asks the agent about the term (F96). */
 export default function TermDetailCard({ projectId, commit, iri, canPropose, knownIris, modules, lookup }: TermDetailCardProps) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readOntologyTerm(projectId, commit, iri, signal), [projectId, commit, iri]);
@@ -55,8 +62,9 @@ interface TermDetailsViewProps extends Omit<TermDetailCardProps, "commit" | "iri
 export function TermDetailsView({ projectId, details, canPropose, knownIris, modules, lookup }: TermDetailsViewProps) {
   const { t, i18n } = useTranslation();
   const projects = useProjects();
-  const [request, setRequest] = useState<TermEditRequest | null>(null);
+  const [addingSubclass, setAddingSubclass] = useState(false);
   const [proposedIn, setProposedIn] = useState<string | null>(null);
+  const [unchanged, setUnchanged] = useState(false);
   const { term } = details;
   const name = orderedLabels(term.labels, i18n.language)[0]?.value ?? compactIri(term.iri);
   // What only inherited modules hold, such as the DMW basis's, is read-only here: an edit goes
@@ -67,23 +75,37 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
   const mayPropose = ownTerm && chosenProjectPermits(projects, "propose_change");
   const proposing = canPropose && mayPropose;
   const isProperty = term.kind === "object_property" || term.kind === "datatype_property" || term.kind === "annotation_property";
-  const action = (label: string, next: TermEditRequest) =>
+  const subject = { reference: term.iri, name };
+
+  // Labels and definitions are edited in place and proposed together by one Save (F96).
+  const defaultTitle = t("ontologyViewer.proposals.titles.edits", { name });
+  const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title: defaultTitle });
+  const session = useEditSession<TermEdit>(async (edits) => {
+    const outcome = await proposeTermEdits(projectId, details, edits, choice, ownModules);
+    setUnchanged(outcome.kind === "nothingToChange");
+    setProposedIn(outcome.kind === "proposed" ? outcome.changeSetId : null);
+  });
+  const editing = (section: StatementSection): StatementEditing | undefined =>
+    proposing ? { section, session, termIri: term.iri, isEditable: ownStatement, projectId, subject } : undefined;
+  const addAction = (label: string, section: StatementSection) =>
     proposing ? (
-      <AppButton
-        type="button"
-        variant="ghost"
-        size="xs"
-        onClick={() => {
-          setRequest(next);
-        }}
-      >
+      <AppButton type="button" variant="ghost" size="xs" disabled={session.saving.status === "submitting"} onClick={() => { session.open(nextAddedKey(session, section)); }}>
         {label}
       </AppButton>
     ) : undefined;
 
   return (
-    <div className="space-y-4">
-      <EntityHeader name={name} iri={term.iri} badge={<Chip>{t(`ontologyViewer.termKinds.${term.kind}`)}</Chip>}>
+    <SelectionToChat projectId={projectId} subject={subject} className="space-y-4">
+      <EntityHeader
+        name={name}
+        iri={term.iri}
+        badge={
+          <>
+            <Chip>{t(`ontologyViewer.termKinds.${term.kind}`)}</Chip>
+            <AskInChatButton projectId={projectId} subject={subject} />
+          </>
+        }
+      >
         <p className="app-text-muted flex flex-wrap items-center gap-x-1 text-xs">
           {t("ontologyViewer.declaredIn")}
           {details.declaredIn.map((module) => (
@@ -108,32 +130,16 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
         <p className="app-text-muted text-xs">{t("ontologyViewer.proposals.latestOnly")}</p>
       ) : null}
 
-      <DetailSection title={t("ontologyViewer.labels")} actions={action(t("ontologyViewer.proposals.addLabel"), { kind: "addLabel" })}>
-        <TermStatementList
-          statements={details.labels}
-          emptyText={t("ontologyViewer.noLabels")}
-          usualPredicates={USUAL_LABEL_PREDICATES}
-          editLabel={proposing ? t("ontologyViewer.proposals.rename") : undefined}
-          onEdit={(statement) => {
-            setRequest({ kind: "renameLabel", statement });
-          }}
-          isEditable={ownStatement}
-        />
+      {unchanged && session.saving.status === "succeeded" ? <StatusMessage tone="info">{t("ontologyViewer.proposals.nothingToChange")}</StatusMessage> : null}
+
+      <DetailSection title={t("ontologyViewer.labels")} actions={addAction(t("ontologyViewer.proposals.addLabel"), "label")}>
+        <TermStatementList statements={details.labels} emptyText={t("ontologyViewer.noLabels")} usualPredicates={USUAL_LABEL_PREDICATES} editing={editing("label")} />
       </DetailSection>
       <DetailSection
         title={t("ontologyViewer.definitions")}
-        actions={details.definitions.length === 0 ? action(t("ontologyViewer.proposals.addDefinition"), { kind: "editDefinition", statement: null }) : undefined}
+        actions={details.definitions.length === 0 && addedStatements(session, "definition").length === 0 ? addAction(t("ontologyViewer.proposals.addDefinition"), "definition") : undefined}
       >
-        <TermStatementList
-          statements={details.definitions}
-          emptyText={t("ontologyViewer.noDefinitions")}
-          usualPredicates={USUAL_DEFINITION_PREDICATES}
-          editLabel={proposing ? t("ontologyViewer.proposals.edit") : undefined}
-          onEdit={(statement) => {
-            setRequest({ kind: "editDefinition", statement });
-          }}
-          isEditable={ownStatement}
-        />
+        <TermStatementList statements={details.definitions} emptyText={t("ontologyViewer.noDefinitions")} usualPredicates={USUAL_DEFINITION_PREDICATES} editing={editing("definition")} />
       </DetailSection>
       {term.kind !== "individual" ? (
         <>
@@ -142,7 +148,13 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
           </DetailSection>
           <DetailSection
             title={t("ontologyViewer.children")}
-            actions={term.kind === "class" ? action(t("ontologyViewer.proposals.addSubclass"), { kind: "addSubclass" }) : undefined}
+            actions={
+              term.kind === "class" && proposing ? (
+                <AppButton type="button" variant="ghost" size="xs" onClick={() => { setAddingSubclass(true); }}>
+                  {t("ontologyViewer.proposals.addSubclass")}
+                </AppButton>
+              ) : undefined
+            }
           >
             <EntityChipList values={details.children} lookup={lookup} emptyText={t("ontologyViewer.noChildren")} />
           </DetailSection>
@@ -173,22 +185,25 @@ export function TermDetailsView({ projectId, details, canPropose, knownIris, mod
         <DiscussionPanel projectId={projectId} subject={{ kind: "ontology_term", value: term.iri }} />
       </DetailSection>
 
-      {request !== null ? (
-        <ProposeTermEditDialog
+      <EditSessionBar session={session} saveLabel={t("ontologyViewer.proposals.propose")} saveDisabled={choice.kind === "new" && choice.title.trim() === ""}>
+        <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={defaultTitle} />
+      </EditSessionBar>
+
+      {addingSubclass ? (
+        <AddSubclassDialog
           projectId={projectId}
           details={details}
-          request={request}
           knownIris={knownIris}
           ownModules={ownModules}
           onClose={() => {
-            setRequest(null);
+            setAddingSubclass(false);
           }}
           onProposed={(changeSetId) => {
-            setRequest(null);
+            setAddingSubclass(false);
             setProposedIn(changeSetId);
           }}
         />
       ) : null}
-    </div>
+    </SelectionToChat>
   );
 }

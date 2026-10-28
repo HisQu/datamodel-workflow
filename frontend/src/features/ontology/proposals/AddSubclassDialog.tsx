@@ -11,16 +11,15 @@ import { orderedLabels } from "../viewer/ontologyModel";
 import { compactIri } from "../viewer/types";
 import ChangeSetPicker from "../../changeSets/ChangeSetPicker";
 import type { ChangeSetChoice } from "../../changeSets/changeSetChoice";
-import { readDraft, replacedStatement, type TermEditDraft, type TermEditRequest } from "./termEditDraft";
+import { readDraft, type TermEditDraft, type TermEditRequest } from "./termEditDraft";
 import { patchOfTermEdit } from "./termPatches";
-import { proposeTermEdit } from "./termProposals";
+import { proposeTermEdits } from "./termProposals";
 import Field from "../../../ui/forms/Field";
 import SourceDiff from "../../../ui/content/source/SourceDiff";
 
-interface ProposeTermEditDialogProps {
+interface AddSubclassDialogProps {
   projectId: string;
   details: TermDetails;
-  request: TermEditRequest;
   knownIris: readonly string[];
   /** The project's own modules, the only ones an edit may go into. */
   ownModules: ReadonlySet<string>;
@@ -28,26 +27,24 @@ interface ProposeTermEditDialogProps {
   onProposed: (changeSetId: string) => void;
 }
 
-/** Propose one simple edit of a term as a triple patch in a change set, for review. */
-export default function ProposeTermEditDialog({ projectId, details, request, knownIris, ownModules, onClose, onProposed }: ProposeTermEditDialogProps) {
+const REQUEST: TermEditRequest = { kind: "addSubclass" };
+
+/** Propose a new subclass of a term, its label and IRI, as a triple patch in a change set, for
+ * review. Labels and definitions are edited in place on the term instead (F96). */
+export default function AddSubclassDialog({ projectId, details, knownIris, ownModules, onClose, onProposed }: AddSubclassDialogProps) {
   const { t, i18n } = useTranslation();
   const termName = orderedLabels(details.term.labels, i18n.language)[0]?.value ?? compactIri(details.term.iri);
-  const replaced = replacedStatement(request);
-  const [draft, setDraft] = useState<TermEditDraft>({
-    text: replaced?.text ?? "",
-    language: replaced?.language ?? i18n.language.split("-")[0] ?? "en",
-    iri: null,
-  });
-  const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title: t(`ontologyViewer.proposals.titles.${request.kind}`, { name: termName }) });
+  const title = t("ontologyViewer.proposals.titles.addSubclass", { name: termName });
+  const [draft, setDraft] = useState<TermEditDraft>({ text: "", language: i18n.language.split("-")[0] ?? "en", iri: null });
+  const [choice, setChoice] = useState<ChangeSetChoice>({ kind: "new", title });
   const submission = useSubmission();
   const [unchanged, setUnchanged] = useState(false);
-  const { edit, problem, subclassIri } = readDraft(request, draft, details.term.iri, new Set(knownIris));
+  const { edit, problem, subclassIri } = readDraft(REQUEST, draft, details.term.iri, new Set(knownIris));
   const patch = problem === null ? patchOfTermEdit(details.term.iri, edit) : null;
-  const languageFixed = replaced !== null;
 
   const submit = () => {
     submission.submit(async () => {
-      const outcome = await proposeTermEdit(projectId, details, edit, choice, ownModules);
+      const outcome = await proposeTermEdits(projectId, details, [edit], choice, ownModules);
       setUnchanged(outcome.kind === "nothingToChange");
       if (outcome.kind === "proposed") onProposed(outcome.changeSetId);
     });
@@ -55,7 +52,7 @@ export default function ProposeTermEditDialog({ projectId, details, request, kno
 
   return (
     <ModalShell
-      title={t(`ontologyViewer.proposals.titles.${request.kind}`, { name: termName })}
+      title={title}
       subtitle={t("ontologyViewer.proposals.subtitle")}
       onClose={onClose}
       closeDisabled={submission.state.status === "submitting"}
@@ -77,59 +74,44 @@ export default function ProposeTermEditDialog({ projectId, details, request, kno
       }
     >
       <div className="space-y-4">
-        <Field label={t(request.kind === "editDefinition" ? "ontologyViewer.proposals.definitionText" : "ontologyViewer.proposals.labelText")}>
-          {(control) =>
-            request.kind === "editDefinition" ? (
-              <textarea
-                {...control}
-                className={FORM_COMPACT_CONTROL_CLASS}
-                rows={4}
-                value={draft.text}
-                onChange={(event) => {
-                  setDraft({ ...draft, text: event.target.value });
-                }}
-              />
-            ) : (
-              <input
-                {...control}
-                className={FORM_COMPACT_CONTROL_CLASS}
-                value={draft.text}
-                onChange={(event) => {
-                  setDraft({ ...draft, text: event.target.value });
-                }}
-              />
-            )
-          }
+        <Field label={t("ontologyViewer.proposals.labelText")}>
+          {(control) => (
+            <input
+              {...control}
+              className={FORM_COMPACT_CONTROL_CLASS}
+              value={draft.text}
+              onChange={(event) => {
+                setDraft({ ...draft, text: event.target.value });
+              }}
+            />
+          )}
         </Field>
-        <Field label={t("ontologyViewer.proposals.language")} hint={t(languageFixed ? "ontologyViewer.proposals.languageKept" : "ontologyViewer.proposals.languageHint")}>
+        <Field label={t("ontologyViewer.proposals.language")} hint={t("ontologyViewer.proposals.languageHint")}>
           {(control) => (
             <input
               {...control}
               className={`${FORM_COMPACT_CONTROL_CLASS} max-w-[8rem]`}
               value={draft.language}
-              disabled={languageFixed}
               onChange={(event) => {
                 setDraft({ ...draft, language: event.target.value });
               }}
             />
           )}
         </Field>
-        {request.kind === "addSubclass" ? (
-          <Field label={t("ontologyViewer.proposals.newIri")}>
-            {(control) => (
-              <input
-                {...control}
-                className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`}
-                value={subclassIri}
-                onChange={(event) => {
-                  setDraft({ ...draft, iri: event.target.value });
-                }}
-              />
-            )}
-          </Field>
-        ) : null}
+        <Field label={t("ontologyViewer.proposals.newIri")}>
+          {(control) => (
+            <input
+              {...control}
+              className={`${FORM_COMPACT_CONTROL_CLASS} font-mono`}
+              value={subclassIri}
+              onChange={(event) => {
+                setDraft({ ...draft, iri: event.target.value });
+              }}
+            />
+          )}
+        </Field>
         {problem !== null && draft.text.trim() !== "" ? <p className="app-error-text text-sm">{t(`ontologyViewer.proposals.problems.${problem}`)}</p> : null}
-        <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={t(`ontologyViewer.proposals.titles.${request.kind}`, { name: termName })} />
+        <ChangeSetPicker projectId={projectId} choice={choice} onChange={setChoice} defaultTitle={title} />
         {patch !== null ? (
           <div className="space-y-1">
             <h3 className="app-subsection-title text-sm">{t("ontologyViewer.proposals.preview")}</h3>

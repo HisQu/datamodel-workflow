@@ -1,11 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { OntologyModule, TermDetails } from "../../../api/content/ontologyApi";
 import i18n from "../../../i18n";
 import { ProjectContext, type ProjectContextValue } from "../../../projects/projectContext";
 import { TermDetailsView } from "./TermDetailCard";
+
+vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
 
 const OWN: OntologyModule = { reference: "own@1", itemId: "own", name: "Fictional draft", graph: "model", core: false, library: null };
 const BASIS: OntologyModule = {
@@ -48,13 +50,18 @@ function shown(declaredIn: readonly string[], labelIn: readonly string[] = decla
   return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProjectContext.Provider, { value: projects }, view)));
 }
 
+/** The in-place edit of a label (F96), by its accessible name. */
+const EDIT_LABEL = 'aria-label="Edit Label"';
+
 describe("a term's details on the Data model page (D-08, H-09)", () => {
   beforeAll(async () => {
     await i18n.changeLanguage("en");
   });
 
   it("offer edits for a term one of the project's own modules declares", () => {
-    expect(shown(["own@1", "basis@1"])).toContain("Add label");
+    const markup = shown(["own@1", "basis@1"]);
+    expect(markup).toContain("Add label");
+    expect(markup).toContain(EDIT_LABEL);
   });
 
   it("are read-only for a term only an inherited module declares, such as the DMW basis's", () => {
@@ -65,6 +72,6 @@ describe("a term's details on the Data model page (D-08, H-09)", () => {
   it("offer no edit of a statement only an inherited module holds, on a term of its own (Sol r2)", () => {
     const markup = shown(["own@1", "basis@1"], ["basis@1"]);
     expect(markup).toContain("Add label");
-    expect(markup).not.toContain("Rename");
+    expect(markup).not.toContain(EDIT_LABEL);
   });
 });

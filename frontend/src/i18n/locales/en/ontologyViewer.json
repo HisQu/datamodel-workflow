@@ -98,13 +98,10 @@
     "addLabel": "Add label",
     "addSubclass": "Add subclass",
     "definitionText": "Definition",
-    "edit": "Edit",
-    "editStatement": "Change “{{text}}”",
     "existingChangeSet": "Add to an open change set",
     "labelText": "Label",
     "language": "Language",
     "languageHint": "A language tag such as en or de; leave empty for none.",
-    "languageKept": "The language stays as it is.",
     "latestOnly": "Changes are proposed on the latest version. Switch to it to propose one.",
     "newChangeSet": "New change set",
     "newIri": "IRI of the new class",
@@ -122,7 +119,6 @@
       "unchanged": "The text is unchanged."
     },
     "propose": "Propose",
-    "rename": "Rename",
     "sentTitle": "Proposal sent for review",
     "subtitle": "Your change becomes part of a change set. Curators review it before it enters the ontology.",
     "target": "Change set",
@@ -131,6 +127,7 @@
       "addLabel": "Add a label to {{name}}",
       "addSubclass": "Add a subclass of {{name}}",
       "editDefinition": "Edit the definition of {{name}}",
+      "edits": "Edit {{name}}",
       "renameLabel": "Rename a label of {{name}}"
     }
   },
