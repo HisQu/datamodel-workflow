@@ -10,9 +10,10 @@ import type { CurrentStep } from "../currentStep/stepFocus";
  * "Run to here" runs to one step once every step the run runs on the way has its inputs and
  * no person's step lies before it; the server stops the run there, as a notebook's "run to
  * here". A run skips the steps on request it doesn't need (PC-4): the server says which
- * (`skips`), so a skipped step's missing input holds nothing back. Both are offered while
- * the current step is ready or already running, never while it waits for an input or a
- * person, or failed. Module B's step plans say what lacks an input; this only reads them.
+ * (`skips`), so a skipped step's missing input holds nothing back, the current step's too.
+ * Both are offered while the current step is ready, needs an input or already runs, never
+ * while it waits for a person or failed. Module B's step plans say what lacks an input; this
+ * only reads them.
  * Pure, so each rule is tested in one place.
  */
 export interface RunReach {
@@ -40,7 +41,7 @@ export const NO_REACH: RunReach = { runTo: new Set(), runAll: null };
 const SETTLED: ReadonlySet<StepProgressState> = new Set<StepProgressState>(["done", "skipped"]);
 
 export function runReach({ progress, current, kindOf, startOf, plans, skips }: RunReachFacts): RunReach {
-  if (current === null || (current.state !== "ready" && current.state !== "running")) return NO_REACH;
+  if (current === null || current.state === "waitingForYou" || current.state === "failed") return NO_REACH;
   const ahead = Object.keys(progress)
     .slice(current.position - 1)
     .filter((stepKey) => stepKey === current.stepKey || !SETTLED.has(progress[stepKey] ?? "not_due"));

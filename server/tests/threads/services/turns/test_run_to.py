@@ -227,3 +227,26 @@ def test_a_run_without_values_writes_the_entry_as_before() -> None:
         kind="workflow_event", event=WorkflowEventKind.RUN_TO, step_key="propose", workflow=None
     )
     assert "run_values" not in payload.model_dump()
+
+
+def test_a_value_sent_with_the_run_lets_a_step_that_asks_a_person_start() -> None:
+    """Sol S1: the step waits for a person's input; the run brought it."""
+    base = _agents(("first", AUTO, None), ("target", AUTO, None))
+    asking = replace(base.steps[0], asks_person=frozenset({"note"}))
+    outline = WorkflowOutline(workflow=WORKFLOW, steps=(asking, base.steps[1]))
+    log = LogBuilder().started(workflow=True)
+    log.attached()
+    assert _decide(log, outline) == NoDecision()
+
+    log.appended(
+        WorkflowEventPayload(
+            kind="workflow_event",
+            event=WorkflowEventKind.RUN_TO,
+            step_key="target",
+            workflow=None,
+            run_values=RunValues(step_key="first", values={"note": "Fictional note"}),
+        )
+    )
+    decision = _decide(log, outline)
+    assert isinstance(decision, RequestAgentTurn)
+    assert decision.step_key == "first"

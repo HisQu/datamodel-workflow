@@ -59,7 +59,8 @@ describe("runReach", () => {
   });
 
   it("offers nothing while the current step itself needs an input", () => {
-    const result = reach({ annotate: "due", slice: "not_due" }, "annotate", [], "needsInput");
+    // "Needs input" is the current step's plan naming a missing input.
+    const result = reach({ annotate: "due", slice: "not_due" }, "annotate", ["annotate"], "needsInput");
     expect(result.runTo.size).toBe(0);
     expect(result.runAll).toBeNull();
   });
@@ -90,5 +91,12 @@ describe("runReach", () => {
     const result = reach(progress, "slice", ["assess"], "ready", { propose: ["assess"] });
     expect([...result.runTo]).toEqual(["propose"]);
     expect(result.runAll).toBe("propose");
+  });
+
+  it("runs past a current optional step lacking an input when the run skips it (Sol S2)", () => {
+    const progress: Record<string, StepProgressState> = { assess: "due", propose: "not_due" };
+    const result = reach(progress, "assess", ["assess"], "needsInput", { propose: ["assess"] });
+    expect([...result.runTo]).toEqual(["propose"]);
+    expect(reach(progress, "assess", ["assess"], "needsInput").runTo.size).toBe(0);
   });
 });

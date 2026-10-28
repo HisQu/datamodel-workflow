@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, final
 
+from dmw.content.public.process import as_destinations
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.domain.entries import (
@@ -32,7 +33,7 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
 )
 from dmw.threads.preparation.preamble import check_preamble_method
-from dmw.threads.preparation.wiring_facts import wiring_facts, with_run_values
+from dmw.threads.preparation.wiring_facts import available_types
 from dmw.threads.protocol.server_messages import AgentSessionCloseReason
 from dmw.threads.services.thread_log.guards import require_host, require_no_open_turn
 from dmw.threads.services.thread_log.log import EntryDraft
@@ -295,9 +296,9 @@ class Hosting:
     async def _run_values(
         self, view: PathView, values: Mapping[str, JsonValue] | None
     ) -> RunValues | None:
-        """The values a run to a step sends for the step due now (PC-3), as module B plans
-        that step with them, the check its draft's plan runs: one it can't run with is an
-        error, and nothing is written."""
+        """The values a run to a step sends for the step due now (PC-3), checked by module B as
+        a start's values for that step are: one that names no input of it, that the Thread's
+        bindings fill, or that doesn't fit is an error, and nothing is written."""
         if not values:
             return None
         due = StepProgressState.DUE
@@ -308,20 +309,12 @@ class Hosting:
                 "No step is due to take the values.",
                 details={"field": "input_values"},
             )
-        plans = await self._context.content.process_contracts.step_plans(
+        await self._context.content.process_contracts.start_values(
             CollectionVersionRef.parse(view.bindings.content_version),
             VersionRef.parse(view.workflow),
-            with_run_values(wiring_facts(view), step_key, values),
+            available_types(view.bindings),
+            as_destinations(step_key, values),
         )
-        reasons: list[JsonValue] = [
-            str(r.code) for plan in plans if plan.key == step_key for r in plan.reasons
-        ]
-        if reasons:
-            raise DmwError(
-                ErrorCode.INVALID_VALUE,
-                "The step can't run with these values.",
-                details={"field": "input_values", "step_key": step_key, "reasons": reasons},
-            )
         return RunValues(step_key=step_key, values=dict(values))
 
     async def save_after_offline(

@@ -27,6 +27,8 @@ interface StepRowProps {
   readonly onRunTo: (() => void) | null;
   /** The steps a run to this step skips, as the button's title (PC-4). */
   readonly runToTitle?: string;
+  /** Set for a step a run skipped: running it now is a rerun (PC-4). */
+  readonly onRun?: (() => void) | null;
   readonly busy: boolean;
 }
 
@@ -38,7 +40,7 @@ const NO_CHANGE = () => undefined;
  * here" where the Workflow can run to it. Opened, it shows what it reads and how its inputs
  * are filled, from module B's plan. Looking at one runs nothing.
  */
-export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, busy }: StepRowProps) {
+export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, onRun = null, busy }: StepRowProps) {
   const { t } = useTranslation();
   const definitionKind = step?.step?.kind ?? null;
   const kind = definitionKind === null ? null : stepKindOfDefinition(definitionKind);
@@ -52,6 +54,21 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
           {definitionKind === null ? null : <StepKindMark kind={definitionKind} />}
           {optional ? <OptionalChip text={t("workflows.node.onRequest")} /> : null}
           {state === undefined || state === "not_due" ? null : <StepStateChip state={state} />}
+          {onRun === null ? null : (
+            <AppButton
+              variant="secondary"
+              size="xs"
+              className="ml-auto"
+              disabled={busy}
+              onClick={(event) => {
+                // The button sits in the summary: run, without opening the row.
+                event.preventDefault();
+                onRun();
+              }}
+            >
+              {t("threads.current.run")}
+            </AppButton>
+          )}
           {onRunTo === null ? null : (
             <AppButton
               variant="secondary"

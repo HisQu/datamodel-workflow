@@ -92,6 +92,7 @@ export default function WorkflowSteps({ focus, progress, runTo, runner }: Workfl
       stepName={stepName}
       onRunTo={onRunTo}
       runToTitle={skipsTitle(stepKey)}
+      onRun={mayRun && progress[stepKey] === "skipped" ? () => { runner.run(stepKey); } : null}
       busy={submitting}
     />
   );
