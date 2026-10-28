@@ -5,9 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AgentProgramCheck } from "../../src/agentPrograms/agentPrograms.js";
 import type { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
-import { agentProgramOf } from "../../src/config/agentCatalogue.js";
+import { agentProgramOf, claudeAdapter } from "../../src/config/agentCatalogue.js";
 import { loadConfiguration } from "../../src/config/loadConfiguration.js";
-import { silentLogger } from "../../src/logging/logger.js";
+import { silentLogger, type Logger } from "../../src/logging/logger.js";
+import { PinnedDownloads } from "../../src/packaged/pinnedDownloads.js";
 import { RuntimeAgentControl } from "../../src/runtime/runtimeAgentControl.js";
 import { temporaryDirectory } from "../support/fixtures.js";
 
@@ -29,6 +30,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       configuration,
       configurationFile: file,
       signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
+      downloads: new PinnedDownloads({ logger: silentLogger }),
       logger: silentLogger,
     });
     control.attach(reporter);
@@ -72,10 +74,12 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
         onChange: () => undefined,
         recheckAgent: () => Promise.resolve(),
       } as unknown as CapabilityReporter;
+      const downloads = new PinnedDownloads({ logger: silentLogger });
       const control = new RuntimeAgentControl({
         configuration,
         configurationFile: file,
         signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
+        downloads,
         logger: silentLogger,
       });
       control.attach(reporter);
@@ -84,8 +88,48 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       expect(download("claude-code")).toBe("downloading");
       expect(download("codex")).toBe("idle");
       await control.stop();
+      await downloads.stop();
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("downloads a program two agents share once, and both see it arrive (batch-10 audit BA10-04)", async () => {
+    const file = path.join(temporaryDirectory("agent-control-alias"), "connector.toml");
+    // A second agent of the Claude adapter, an alias the configuration allows (agentConfiguration.test.ts).
+    fs.writeFileSync(file, `[agents.claude-code]\nprogram = "bundled"\n\n[agents.claude-work]\nadapter = "${claudeAdapter}"\nprofile = "user"\nprogram = "bundled"\n`, "utf8");
+    const configuration = loadConfiguration(file);
+    const notDownloaded = (agentId: string): AgentProgramCheck | null => {
+      const program = agentProgramOf(configuration.agents[agentId] ?? {});
+      return program === null ? null : { kind: "missing", program, choice: "bundled", bundled: { version: "1.0.0", present: false, downloadable: true }, installed: null };
+    };
+    const rechecked: string[] = [];
+    const reporter = {
+      agentStatus: () => ({ status: "not_installed", detail: null, title: null }),
+      agentProgram: notDownloaded,
+      agentCompatibility: () => null,
+      agentAdapter: () => null,
+      onChange: () => undefined,
+      recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
+    } as unknown as CapabilityReporter;
+    const started: string[] = [];
+    const logger: Logger = { log: (_level, event) => { if (event === "pinned_download_started") started.push(event); }, child: () => logger };
+    // From source the program's folder is already under node_modules, so its install ends at once, offline.
+    const downloads = new PinnedDownloads({ logger, fetch: vi.fn(() => Promise.reject(new Error("no network in tests"))) });
+    const control = new RuntimeAgentControl({
+      configuration,
+      configurationFile: file,
+      signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
+      downloads,
+      logger: silentLogger,
+    });
+    control.attach(reporter);
+    control.downloadChosenPrograms();
+    const download = (agentId: string) => control.entries().find((entry) => entry.agent_id === agentId)?.program?.bundled?.download;
+    expect([download("claude-code"), download("claude-work")]).toEqual(["downloading", "downloading"]);
+    await vi.waitFor(() => { expect([...rechecked].sort()).toEqual(["claude-code", "claude-work"]); });
+    expect(started).toHaveLength(1);
+    await control.stop();
+    await downloads.stop();
   });
 });

@@ -134,6 +134,22 @@ def test_ci_uses_the_pinned_tools_and_actions() -> None:
     assert problems == []
 
 
+def test_the_connector_downloads_the_pinned_uv_for_each_released_system() -> None:
+    uv = VERSIONS.tools["uv"]
+    entries = tomllib.loads(_read("versions.toml"))["connector_tool"]
+
+    assert {(e["os"], e["cpu"]) for e in entries if e["name"] == "uv"} >= {
+        ("win32", "x64"),
+        ("darwin", "arm64"),
+    }
+    for entry in entries:
+        assert entry["url"].startswith(
+            f"https://github.com/astral-sh/uv/releases/download/{uv}/uv-"
+        )
+        assert entry["checksum_source"] == f"{entry['url']}.sha256"
+        assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+
+
 def test_node_engines_and_the_web_build_image_follow_the_pinned_node() -> None:
     floor = f">={VERSIONS.node_major}.0.0"
     for package in ("frontend", "connector"):

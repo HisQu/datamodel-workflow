@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 import { localWheelConstraints } from "../../src/tools/python/localWheelSources.js";
 import { temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
+const sha256Of = (file: string): string => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+
 describe.skipIf(!uvIsInstalled())("internal wheels cannot be replaced by index namesakes", () => {
   it("locks and installs the local wheel with its hash, including a transitive use, and fails closed without it", () => {
     const folder = temporaryDirectory("wheel-squatting");
@@ -47,11 +49,11 @@ with zipfile.ZipFile(file, 'w') as z:
     expect(fs.readFileSync(lock, "utf8")).toContain(createHash("sha256").update(fs.readFileSync(hostile)).digest("hex"));
     for (const dependency of ["embedding==0.5.0", "fictional-parent==0.5.0"]) {
       fs.writeFileSync(input, dependency);
-      fs.writeFileSync(constraints, localWheelConstraints([local], [dependency]));
+      fs.writeFileSync(constraints, localWheelConstraints([local], [], [dependency]));
       compile();
       const locked = fs.readFileSync(lock, "utf8");
       expect(locked).toContain(pathToFileURL(trusted).href);
-      expect(locked).toContain(createHash("sha256").update(fs.readFileSync(trusted)).digest("hex"));
+      expect(locked).toContain(sha256Of(trusted));
       expect(locked).not.toContain(pathToFileURL(hostile).href);
     }
     const venv = path.join(folder, "venv");
@@ -60,10 +62,27 @@ with zipfile.ZipFile(file, 'w') as z:
     execFileSync("uv", ["pip", "sync", lock, "--python", interpreter, "--require-hashes", "--no-index", "--quiet"], { windowsHide: true });
     expect(execFileSync(interpreter, ["-I", "-c", "import embedding; print(embedding.SOURCE)"], { encoding: "utf8", windowsHide: true }).trim()).toBe("trusted-local");
     fs.writeFileSync(input, "embedding==0.5.0");
-    fs.writeFileSync(constraints, localWheelConstraints([], ["embedding==0.5.0"]));
+    fs.writeFileSync(constraints, localWheelConstraints([], [], ["embedding==0.5.0"]));
     expect(compile).toThrow();
-    fs.writeFileSync(constraints, localWheelConstraints([local], ["embedding==0.6.0"]));
+    fs.writeFileSync(constraints, localWheelConstraints([local], [], ["embedding==0.6.0"]));
     fs.writeFileSync(input, "embedding==0.6.0");
     expect(compile).toThrow();
+
+    // A wheel a release carries is pinned to the carried bytes: the same bytes in a wheel folder
+    // are one candidate, and a changed file on disk fails the install instead of running.
+    const carried = path.join(folder, "carried");
+    fs.mkdirSync(carried);
+    const carriedWheel = path.join(carried, path.basename(trusted));
+    fs.copyFileSync(trusted, carriedWheel);
+    const pin = { file: carriedWheel, sha256: sha256Of(trusted) };
+    fs.writeFileSync(constraints, localWheelConstraints([local], [pin], ["embedding==0.5.0"]));
+    expect(fs.readFileSync(constraints, "utf8")).toContain(`embedding @ ${pathToFileURL(carriedWheel).href}#sha256=${pin.sha256}`);
+    fs.writeFileSync(constraints, localWheelConstraints([], [pin], ["embedding==0.5.0"]));
+    fs.appendFileSync(carriedWheel, "changed after the release was built");
+    const sync = () => {
+      compile();
+      execFileSync("uv", ["pip", "sync", lock, "--python", interpreter, "--require-hashes", "--no-index", "--reinstall", "--quiet"], { windowsHide: true, stdio: "pipe" });
+    };
+    expect(sync).toThrow();
   }, 90_000);
 });

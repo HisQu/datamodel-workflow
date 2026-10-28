@@ -13,7 +13,7 @@ import { SourceInputCache } from "../../src/tools/sourceInputs/cache.js";
 import type { FrozenSourceScope, FrozenSourceUnit, SourceInputReader, SourceUnitText } from "../../src/tools/sourceInputs/types.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import type { ToolRunSpecification } from "../../src/tools/toolRunTypes.js";
-import { temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
+import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
 const contentVersion = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@" + "a".repeat(40);
 const corpusVersion = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@" + "b".repeat(40);
@@ -74,8 +74,9 @@ function specification(scope: FrozenSourceScope, index: number): ToolRunSpecific
 describe("frozen source inputs on the connector", () => {
   it.skipIf(!uvIsInstalled())("exposes the same local scoped iterator in a restricted Python tool", async () => {
     const dataDirectory = temporaryDirectory("python-source-inputs");
-    const environments = new PythonEnvironments({ purpose: "tools", uv: "uv", pythonPreference: "managed", findLinks: [], installTimeoutMilliseconds: 300_000, uvCacheDirectory: null, directory: path.join(dataDirectory, "environments"), logger: silentLogger });
-    const runtime = await PythonToolRuntime.detect("uv", environments);
+    const uv = await systemUv();
+    const environments = new PythonEnvironments({ purpose: "tools", uv, pythonPreference: "managed", findLinks: [], installTimeoutMilliseconds: 300_000, uvCacheDirectory: null, directory: path.join(dataDirectory, "environments"), logger: silentLogger });
+    const runtime = PythonToolRuntime.offer(uv, environments);
     if (runtime === null) throw new Error("uv did not start.");
     const runner = new ToolRunner({ dataDirectory, runtimes: [runtime], stderrLogBytes: 2048, logger: silentLogger });
     const fixture = corpus(32);

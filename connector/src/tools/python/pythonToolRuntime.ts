@@ -1,4 +1,3 @@
-import { execFile } from "node:child_process";
 import path from "node:path";
 import { bundledFilePath } from "../../packaged/bundledFiles.js";
 
@@ -9,6 +8,7 @@ import type { FailureMarkers, PreparedRuntime, RunAccess, RunFolderSupportFile, 
 import type { ToolRunLimits, ToolRuntimeIdentity, ToolRuntimeKind } from "../toolRunTypes.js";
 import { ToolEnvironmentRefused, type PythonEnvironment, type PythonEnvironments } from "./pythonEnvironments.js";
 import { readScriptMetadata } from "./scriptMetadata.js";
+import type { UvProgram } from "./uvProgram.js";
 
 /** The version `tool-sdk/python/dmw_tool_sdk.py` declares as `sdk_version`. */
 export const pythonToolSdkVersion = "dmw-tool-sdk/1";
@@ -42,7 +42,7 @@ export class PythonToolRuntime implements ToolRuntime {
   readonly supportFiles = pythonSupportFiles;
   readonly failureMarkers = pythonFailureMarkers;
 
-  /** Use `PythonToolRuntime.detect`, which finds uv first. */
+  /** Use `PythonToolRuntime.offer`, which asks uv first. */
   private constructor(
     private readonly environments: PythonEnvironments,
     uvVersion: string,
@@ -50,14 +50,14 @@ export class PythonToolRuntime implements ToolRuntime {
     this.identity = { runtime: "python", runtime_version: uvVersion, sdk_version: pythonToolSdkVersion };
   }
 
-  /** The runtime, or `null` when uv cannot be started: then this PC offers no Python. */
-  static async detect(uv: string, environments: PythonEnvironments): Promise<PythonToolRuntime | null> {
-    const version = await new Promise<string | null>((resolve) => {
-      execFile(uv, ["--version"], { windowsHide: true, timeout: 10_000 }, (error, stdout) => {
-        resolve(error === null ? stdout.trim() : null);
-      });
-    });
-    return version === null || version === "" ? null : new PythonToolRuntime(environments, version);
+  /**
+   * The runtime, or `null` when this PC has no uv and DMW pins none for it: then this PC
+   * offers no Python. A pinned uv not downloaded yet comes when the first tool needs it,
+   * before the tool's time starts (`environments` ask `uv` for it).
+   */
+  static offer(uv: UvProgram, environments: PythonEnvironments): PythonToolRuntime | null {
+    const version = uv.runtimeVersion;
+    return version === null ? null : new PythonToolRuntime(environments, version);
   }
 
   async prepare(toolSource: string, stopSignal: AbortSignal): Promise<RuntimePreparation> {

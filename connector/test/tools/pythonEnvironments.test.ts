@@ -9,7 +9,7 @@ import { silentLogger } from "../../src/logging/logger.js";
 import { childEnvironment } from "../../src/childProcess/environment.js";
 import { PythonEnvironments, wheelOnlyRefusal } from "../../src/tools/python/pythonEnvironments.js";
 import { PythonToolRuntime } from "../../src/tools/python/pythonToolRuntime.js";
-import { temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
+import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
 const fakePythonToolSource = fs.readFileSync(fileURLToPath(new URL("../fakes/fakePythonTool.py", import.meta.url)), "utf8");
 
@@ -37,9 +37,10 @@ describe("tool environments install without credentials and from wheels only (se
     async () => {
       const wheels = temporaryDirectory("source-only-links");
       fs.writeFileSync(path.join(wheels, "dmw_fictional_source_only-1.0.0.tar.gz"), gzipSync(Buffer.alloc(1024)));
+      const uv = await systemUv();
       const environments = new PythonEnvironments({
         purpose: "tools",
-        uv: "uv",
+        uv,
         pythonPreference: "managed",
         findLinks: [wheels],
         installTimeoutMilliseconds: 300_000,
@@ -47,7 +48,7 @@ describe("tool environments install without credentials and from wheels only (se
         directory: temporaryDirectory("source-only-environments"),
         logger: silentLogger,
       });
-      const runtime = await PythonToolRuntime.detect("uv", environments);
+      const runtime = PythonToolRuntime.offer(uv, environments);
       if (runtime === null) throw new Error("uv was found but did not start.");
       const source = fakePythonToolSource.replace("dependencies = []", 'dependencies = ["dmw-fictional-source-only==1.0.0"]');
       const preparation = await runtime.prepare(source, new AbortController().signal);

@@ -14,7 +14,7 @@ import { runFoldersDirectory } from "../../src/tools/runFolder.js";
 import { runFolderVariable } from "../../src/tools/toolEnvironment.js";
 import { ToolRunner } from "../../src/tools/toolRunner.js";
 import type { JsonValue, ToolOutputUploader, ToolRunResult, ToolRunSpecification } from "../../src/tools/toolRunTypes.js";
-import { temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
+import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures.js";
 
 const fakePythonToolSource = fs.readFileSync(fileURLToPath(new URL("../fakes/fakePythonTool.py", import.meta.url)), "utf8");
 const fakeToolReference = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bb2@0123456789abcdef0123456789abcdef01234567";
@@ -61,9 +61,10 @@ function userFolder(): { folder: string; note: string } {
 describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () => {
   beforeEach(async () => {
     dataDirectory = temporaryDirectory("python-tools");
+    const uv = await systemUv();
     const environments = new PythonEnvironments({
       purpose: "tools",
-      uv: "uv",
+      uv,
       pythonPreference: "managed",
       findLinks: [],
       installTimeoutMilliseconds: 300_000,
@@ -71,7 +72,7 @@ describe.skipIf(!uvIsInstalled())("the tool runner with the Python runtime", () 
       directory: toolEnvironmentsDirectory(dataDirectory),
       logger: silentLogger,
     });
-    const runtime = await PythonToolRuntime.detect("uv", environments);
+    const runtime = PythonToolRuntime.offer(uv, environments);
     if (runtime === null) throw new Error("uv was found but did not start.");
     pythonRuntime = runtime;
     runner = new ToolRunner({ dataDirectory, runtimes: [runtime], stderrLogBytes: 4096, logger: silentLogger, outputCheckMilliseconds: 50 });
