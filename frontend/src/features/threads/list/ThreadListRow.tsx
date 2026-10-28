@@ -44,8 +44,9 @@ export const THREAD_DRAG_TYPE = "application/x-dmw-thread";
 /**
  * One Thread in the sidebar: the title has the row's full width and wraps to two lines;
  * below it one line holds the status, the subject and, at the right, the last activity.
- * Settle and snooze show over the row's corner on hover or focus (F44, as in T3 Code); a
- * woken Thread carries "Woke" until it is opened.
+ * Pin, settle and snooze are small and take the last activity's place on hover or focus
+ * (F44, F68, as in T3 Code), so they never cover the title; a woken Thread carries "Woke"
+ * until it is opened.
  */
 export default function ThreadListRow({ summary, hostName, selected, place, snoozedUntil, pinned, onPlace, drag }: ThreadListRowProps) {
   const { t, i18n } = useTranslation();
@@ -119,17 +120,18 @@ export default function ThreadListRow({ summary, hostName, selected, place, snoo
               <ThreadSubjectLink subject={summary.subject} link={false} />
             </span>
           )}
-          <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} className="ml-auto max-w-full" />
+          <ThreadRowMeta hostName={hostName} lastActivityAt={facts.lastActivityAt} fork={summary.parent !== null} className="ml-auto max-w-full group-focus-within:invisible group-hover:invisible" />
         </span>
       </Link>
-      {/* Above the rows below it. */}
-      <span className="app-surface absolute right-1 top-1 z-10 flex items-center gap-0.5 rounded opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+      {/* On the second line's right, where the last activity is; above the rows below it. */}
+      <span className="absolute bottom-1 right-1 z-10 flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
         <ThreadRowActions
           title={summary.title}
           place={place}
           pinned={pinned}
           canSettleOrSnooze={summary.canSettleOrSnooze}
           onPlace={onPlace}
+          rename={hostName === null && summary.state !== "closed" ? { threadId: summary.threadId, lastEntryNumber: summary.lastEntryNumber } : null}
         />
       </span>
     </li>

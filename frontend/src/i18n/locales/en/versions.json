@@ -17,7 +17,6 @@
     "update": "Update {{workflow}} to {{version}}",
     "updateUnlabelled": "Update {{workflow}}"
   },
-  "exactReferences": "Exact references",
   "label": "{{name}} {{version}}",
   "merge": {
     "bumpFor": "Version change for {{subject}}",

@@ -17,7 +17,6 @@
     "update": "{{workflow}} auf {{version}} aktualisieren",
     "updateUnlabelled": "{{workflow}} aktualisieren"
   },
-  "exactReferences": "Genaue Referenzen",
   "label": "{{name}} {{version}}",
   "merge": {
     "bumpFor": "Versionsänderung für {{subject}}",

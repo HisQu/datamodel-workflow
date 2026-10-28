@@ -39,6 +39,27 @@ sha256 = "a1bc93654f31669fd964ea3011a5e5e9676b9b6f8adcd762606e5140632ea72d"
 checksum_source = "https://github.com/casey/just/releases/download/1.43.0/SHA256SUMS"
 bin = ["just"]
 
+# The uv a packaged connector downloads on a PC that has none, for Python tools (connector.md,
+# "uv on demand"): the [[tool]] uv version above, one release per system the connector is
+# released for, `os` and `cpu` as Node names them. Each sha256 is copied from the release's
+# own checksum file, named in `checksum_source`. The connector carries this file.
+
+[[connector_tool]]
+name = "uv"
+os = "win32"
+cpu = "x64"
+url = "https://github.com/astral-sh/uv/releases/download/0.9.17/uv-x86_64-pc-windows-msvc.zip"
+sha256 = "ebc76197bf3e1a58f9dac6f70f49b0ebd3e6907ab35289ce228bce5ba8a3f201"
+checksum_source = "https://github.com/astral-sh/uv/releases/download/0.9.17/uv-x86_64-pc-windows-msvc.zip.sha256"
+
+[[connector_tool]]
+name = "uv"
+os = "darwin"
+cpu = "arm64"
+url = "https://github.com/astral-sh/uv/releases/download/0.9.17/uv-aarch64-apple-darwin.tar.gz"
+sha256 = "a1e1464aa1d04d5e5fa700aa2f2e10397d1114e835dbd56be25ba65c9a31bd99"
+checksum_source = "https://github.com/astral-sh/uv/releases/download/0.9.17/uv-aarch64-apple-darwin.tar.gz.sha256"
+
 # Images by multi-platform manifest digest, so Docker still picks the host's platform. `tag`
 # names the build the digest was resolved from; an image no tag can name carries `hand_pinned`
 # with the reason instead, and is never refreshed.

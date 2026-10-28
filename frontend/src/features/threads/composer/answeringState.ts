@@ -1,9 +1,9 @@
-import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { ThreadState, TurnState } from "../../../api/threads/threadDecoders";
 
 /**
  * What the composer tells the user before they send (threads.md T-6, T-8; FR-THREAD-4, 7):
- * whether they may write, and whether the agent will answer this message, now or later.
+ * whether they may write, and whether the agent answers now or later: every message is to
+ * the agent (OW-01).
  * Pure, so the rules are tested in one place.
  */
 export interface ComposerFacts {
@@ -12,11 +12,8 @@ export interface ComposerFacts {
   readonly connectorAttached: boolean;
   readonly connectorOnline: boolean;
   readonly routeChosen: boolean;
-  readonly answeringPolicy: ThreadSettings["answering_policy"];
   /** The open turn's state; `undefined` when no turn is open, `null` while it is written. */
   readonly openTurnState: TurnState | null | undefined;
-  /** The message goes to the agent: "Message to: agent", or it names the agent. */
-  readonly toAgent: boolean;
 }
 
 export type ComposerAvailability =
@@ -24,11 +21,7 @@ export type ComposerAvailability =
   /** `savedNotHost`: only the host appends while saved; others fork (T-8). */
   | { readonly canWrite: false; readonly reason: "closed" | "savedNotHost" };
 
-/**
- * What the composer says beyond its "Message to" switch (F56): why the agent will not answer
- * at once. A message to people costs no model call, and one the agent takes now needs no
- * word; the switch says both.
- */
+/** Why the agent will not answer a message at once; one it takes now needs no word. */
 export type AgentOutlook =
   /** The agent is working; the message joins its next turn (no steering, T-6). */
   | "joinsNextTurn"
@@ -63,9 +56,6 @@ export function describeComposer(facts: ComposerFacts): ComposerOutlook {
 }
 
 function agentOutlookOf(facts: ComposerFacts, agentBusy: boolean): AgentOutlook | null {
-  if (facts.answeringPolicy === "addressed_or_step_due" && !facts.toAgent) {
-    return null;
-  }
   if (!facts.routeChosen) {
     return "needsRoute";
   }

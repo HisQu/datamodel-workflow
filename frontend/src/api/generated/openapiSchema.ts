@@ -4050,6 +4050,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rename the Thread, conditional on the last entry seen (host only) */
+        post: operations["rename_thread_api_threads__thread_id__title_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/turns": {
         parameters: {
             query?: never;
@@ -4870,6 +4887,14 @@ export interface components {
              */
             authorization_url: string;
         };
+        /**
+         * AutoSettleAfter
+         * @description After how long without activity a Thread settles itself in the person's own list (F69,
+         *     T3 Code's "Auto-settle inactive threads"). Fixed choices, so no half-typed number ever
+         *     applies (T3 Code issue 24041).
+         * @enum {string}
+         */
+        AutoSettleAfter: "off" | "one_day" | "three_days" | "one_week" | "one_month";
         /** AvatarBody */
         AvatarBody: {
             /** Version */
@@ -7311,7 +7336,7 @@ export interface components {
              */
             kind: "entry";
         };
-        EntryPayload: components["schemas"]["ThreadStartedPayload"] | components["schemas"]["ForkOriginPayload"] | components["schemas"]["MessagePayload"] | components["schemas"]["TurnRequestedPayload"] | components["schemas"]["ToolCallPayload"] | components["schemas"]["StepOutputPayload"] | components["schemas"]["TurnFinishedPayload"] | components["schemas"]["ToolTurnRequestedPayload"] | components["schemas"]["ToolTurnFinishedPayload"] | components["schemas"]["HumanStepRequestedPayload"] | components["schemas"]["HumanInputPayload"] | components["schemas"]["SettingsChangedPayload"] | components["schemas"]["WorkflowEventPayload"] | components["schemas"]["HostChangedPayload"] | components["schemas"]["HostingChangedPayload"] | components["schemas"]["ForkOfferedPayload"] | components["schemas"]["ProblemPayload"] | components["schemas"]["OutcomeNoticePayload"];
+        EntryPayload: components["schemas"]["ThreadStartedPayload"] | components["schemas"]["ForkOriginPayload"] | components["schemas"]["MessagePayload"] | components["schemas"]["TurnRequestedPayload"] | components["schemas"]["ToolCallPayload"] | components["schemas"]["StepOutputPayload"] | components["schemas"]["TurnFinishedPayload"] | components["schemas"]["ToolTurnRequestedPayload"] | components["schemas"]["ToolTurnFinishedPayload"] | components["schemas"]["HumanStepRequestedPayload"] | components["schemas"]["HumanInputPayload"] | components["schemas"]["SettingsChangedPayload"] | components["schemas"]["TitleChangedPayload"] | components["schemas"]["WorkflowEventPayload"] | components["schemas"]["HostChangedPayload"] | components["schemas"]["HostingChangedPayload"] | components["schemas"]["ForkOfferedPayload"] | components["schemas"]["ProblemPayload"] | components["schemas"]["OutcomeNoticePayload"];
         /** EnumParameter */
         EnumParameter: {
             /** Default */
@@ -10331,8 +10356,14 @@ export interface components {
         };
         /** OpenTurnBody */
         OpenTurnBody: {
+            executor: components["schemas"]["TurnExecutor"];
             /** Request Entry */
             request_entry: number;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
             state: components["schemas"]["TurnState"] | null;
             /** Step Key */
             step_key: string | null;
@@ -11957,6 +11988,13 @@ export interface components {
              * @enum {string}
              */
             operation: "remove";
+        };
+        /** RenameBody */
+        RenameBody: {
+            /** Expected Last Entry Number */
+            expected_last_entry_number: number;
+            /** Title */
+            title: string;
         };
         /** RenameTermBody */
         RenameTermBody: {
@@ -14279,6 +14317,22 @@ export interface components {
          */
         ThreadState: "saved" | "live" | "closed";
         /**
+         * TitleChangedPayload
+         * @description The host renamed the Thread, for everyone in it (F68), as an issue tracker records a
+         *     changed title in its timeline.
+         */
+        TitleChangedPayload: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "title_changed";
+            /** Previous Entry */
+            previous_entry: number;
+            /** Title */
+            title: string;
+        };
+        /**
          * ToolCallLine
          * @description A tool call in one plain line, what it did and what came back, in each UI language.
          */
@@ -14874,6 +14928,13 @@ export interface components {
             requirements: components["schemas"]["RequirementBasis"][];
         };
         /**
+         * TurnExecutor
+         * @description What runs a turn: the host's agent, or a pinned tool on the host's PC or the server
+         *     (processes.md P-1). A tool turn has no agent, so nobody says "Agent working" for it.
+         * @enum {string}
+         */
+        TurnExecutor: "agent" | "tool";
+        /**
          * TurnFinishedPayload
          * @description The result of a turn, appended once (key `turn-finished:<turn id>`).
          */
@@ -15321,6 +15382,8 @@ export interface components {
         };
         /** UserPreferencesBody */
         UserPreferencesBody: {
+            /** @description After how long without activity a Thread settles itself in your list. */
+            auto_settle_after: components["schemas"]["AutoSettleAfter"];
             /** Open Help In New Tab */
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
@@ -15333,6 +15396,7 @@ export interface components {
          * @description The settings to change; a setting left out stays as it is.
          */
         UserPreferencesChangeBody: {
+            auto_settle_after?: components["schemas"]["AutoSettleAfter"] | null;
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
@@ -37682,6 +37746,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    rename_thread_api_threads__thread_id__title_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadEntry"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `content_limit_exceeded`. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
                 };
             };
             /** @description Unexpected server error. */

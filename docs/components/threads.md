@@ -1303,3 +1303,33 @@ Built provisionally, awaiting acceptance.
   and the origin its `origin` input names (`attached_to`). A memory kept by an agent's
   `save_memory` or the HTTP keep route gets a "Review memories" run of its own, started by
   its owner: a proposal waits in its review step, an active one has it skipped.
+
+## As built: the Thread view, round 3 (F67 to F69, OW-01, OW-03, OW-04, OW-06, OW-08, OW-09, 2026-10-28)
+
+- **Going live without an agent.** Attach is the one place every go-live passes through. A
+  Thread with no route takes the connector's only ready route that runs every turn (an agent
+  with its own default model, or an API route that lists one model), as the host's own logged
+  settings change, before `went_live` (F55). With several or none, the host chooses; the
+  composer and a Problem entry about the missing route offer "Choose an agent". A source
+  update's Thread, started without settings, so gets the route a message needs (F67).
+- **Who runs the open turn.** The overview's and the live state's open turn state `executor`
+  (`agent` or `tool`) and `requested_at`, so a tool step never reads "Agent working" and its
+  elapsed time counts from its request (F67).
+- **A tool's count of its work.** A tool turn's progress may carry `work_progress` (`done`,
+  `total`), relayed like any progress and kept in the live snapshot; the open turn's line shows
+  the bar and the elapsed time ([connector-protocol.md](connector-protocol.md)).
+- **Renaming.** The host renames the Thread for everyone in it: a `title_changed` entry
+  (`title`, `previous_entry`), conditional on the entry seen, closed Threads refused. The fold
+  and the list's projection take the title (F68; who may rename, built provisionally, awaiting
+  acceptance).
+- **Settling instead of closing.** The web app no longer offers Go offline, "Agent answers
+  every message" or Close (F69). Detach, close and reopen stay in this module (T-8); a Thread
+  closed before can still be reopened by its host.
+- **Auto-settle.** A person's preference `auto_settle_after` (off, one day, three days, one
+  week, one month; off by default, provisional) settles, in their own list, the Threads of
+  their projects that are idle, unpinned and in the active list, with no entry and no return
+  by them since the cutoff. Module C's background round does it with the person's own settle,
+  decided under the Thread's lock; module A answers whose and which projects
+  (`AutoSettlePolicies`), as T3 Code's "Auto-settle inactive threads".
+- **Every message is to the agent** (OW-01): the composer sends each with the agent's mention;
+  the answering policy stays until F70 settles it.

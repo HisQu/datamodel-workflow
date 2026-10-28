@@ -34,7 +34,7 @@ export function gtaInstaller(configuration: ConnectorConfiguration, dataDirector
     gtaEnvironmentsDirectory(dataDirectory),
     logger.child({ component: "gta_environment" }),
     "connector",
-    [],
+    { findLinks: [] },
   );
   const { gta } = configuration;
   return async (signal) => {

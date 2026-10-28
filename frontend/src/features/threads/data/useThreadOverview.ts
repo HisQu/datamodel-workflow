@@ -8,6 +8,7 @@ import type { LiveThreadSnapshot } from "../live/threadLiveClient";
 /** Entries after which title, settings, host, connector or Workflow may read differently. */
 const OVERVIEW_CHANGING_KINDS: ReadonlySet<EntryKind> = new Set<EntryKind>([
   "settings_changed",
+  "title_changed",
   "host_changed",
   "hosting_changed",
   "workflow_event",
@@ -26,16 +27,7 @@ export function useThreadOverview(threadId: string, live: LiveThreadSnapshot | u
   const load = useCallback((signal: AbortSignal) => readThread(threadId, signal), [threadId]);
   const handle = useLoad(load);
   const { state, refresh } = handle;
-  const overview = state.status === "loaded" ? state.value : null;
-
-  const stale =
-    overview !== null &&
-    live !== undefined &&
-    (live.log.entries.some((entry) => entry.number > overview.lastEntryNumber && OVERVIEW_CHANGING_KINDS.has(entry.payload.kind)) ||
-      (live.state !== null &&
-        (live.state.host !== overview.host ||
-          live.state.attached_connector !== overview.attachedConnector ||
-          live.state.state !== overview.state)));
+  const stale = state.status === "loaded" && overviewIsStale(state.value, live);
 
   useEffect(() => {
     if (stale) {
@@ -44,4 +36,14 @@ export function useThreadOverview(threadId: string, live: LiveThreadSnapshot | u
   }, [stale, refresh]);
 
   return handle;
+}
+
+/** Whether the live log or state says more than the overview read: then it is read again. Pure. */
+export function overviewIsStale(overview: ThreadOverview, live: LiveThreadSnapshot | undefined): boolean {
+  return (
+    live !== undefined &&
+    (live.log.entries.some((entry) => entry.number > overview.lastEntryNumber && OVERVIEW_CHANGING_KINDS.has(entry.payload.kind)) ||
+      (live.state !== null &&
+        (live.state.host !== overview.host || live.state.attached_connector !== overview.attachedConnector || live.state.state !== overview.state)))
+  );
 }

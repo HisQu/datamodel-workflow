@@ -5,6 +5,7 @@ import type { AgentControl } from "./agentControl.js";
 import { ApprovalPageServer } from "./approvalPageServer.js";
 import { Throttle } from "./pageAccess.js";
 import { openInBrowser, removePageAddress, writePageAddress } from "./pageAddress.js";
+import type { ToolRuntimeControl } from "./toolRuntimeControl.js";
 
 /** Opening the browser unasked happens at most this often. */
 const unpromptedOpenIntervalMilliseconds = 10 * 60 * 1000;
@@ -47,6 +48,7 @@ export async function startApprovalPage(
   say: (line: string) => void,
   open: (url: string) => void = openInBrowser,
   agents?: AgentControl,
+  toolRuntimes?: ToolRuntimeControl,
 ): Promise<RunningApprovalPage> {
   if (!settings.page.enabled) return noPage;
   let page: ApprovalPageServer;
@@ -57,6 +59,7 @@ export async function startApprovalPage(
       webAppOrigin,
       logger: logger.child({ component: "approval_page" }),
       ...(agents === undefined ? {} : { agents }),
+      ...(toolRuntimes === undefined ? {} : { toolRuntimes }),
       onSignInLinkRequested: (link) => {
         say(`Sign-in link for the tool approval page (one use, 10 minutes): ${link}`);
         // `never` means the link is only printed: no browser opens, asked or not.

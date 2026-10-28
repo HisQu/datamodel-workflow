@@ -1147,6 +1147,12 @@
         "title": "AuthorizationBody",
         "type": "object"
       },
+      "AutoSettleAfter": {
+        "description": "After how long without activity a Thread settles itself in the person's own list (F69,\nT3 Code's \"Auto-settle inactive threads\"). Fixed choices, so no half-typed number ever\napplies (T3 Code issue 24041).",
+        "enum": ["off", "one_day", "three_days", "one_week", "one_month"],
+        "title": "AutoSettleAfter",
+        "type": "string"
+      },
       "AvatarBody": {
         "additionalProperties": false,
         "properties": {
@@ -5160,6 +5166,7 @@
             "settings_changed": "#/components/schemas/SettingsChangedPayload",
             "step_output": "#/components/schemas/StepOutputPayload",
             "thread_started": "#/components/schemas/ThreadStartedPayload",
+            "title_changed": "#/components/schemas/TitleChangedPayload",
             "tool_call": "#/components/schemas/ToolCallPayload",
             "tool_turn_finished": "#/components/schemas/ToolTurnFinishedPayload",
             "tool_turn_requested": "#/components/schemas/ToolTurnRequestedPayload",
@@ -5182,6 +5189,7 @@
           {"$ref": "#/components/schemas/HumanStepRequestedPayload"},
           {"$ref": "#/components/schemas/HumanInputPayload"},
           {"$ref": "#/components/schemas/SettingsChangedPayload"},
+          {"$ref": "#/components/schemas/TitleChangedPayload"},
           {"$ref": "#/components/schemas/WorkflowEventPayload"},
           {"$ref": "#/components/schemas/HostChangedPayload"},
           {"$ref": "#/components/schemas/HostingChangedPayload"},
@@ -10045,7 +10053,9 @@
       "OpenTurnBody": {
         "additionalProperties": false,
         "properties": {
+          "executor": {"$ref": "#/components/schemas/TurnExecutor"},
           "request_entry": {"title": "Request Entry", "type": "integer"},
+          "requested_at": {"format": "date-time", "title": "Requested At", "type": "string"},
           "state": {
             "anyOf": [
               {"$ref": "#/components/schemas/TurnState"},
@@ -10062,7 +10072,15 @@
           "turn_id": {"title": "Turn Id", "type": "string"},
           "turn_kind": {"$ref": "#/components/schemas/TurnKind"}
         },
-        "required": ["turn_id", "state", "turn_kind", "step_key", "request_entry"],
+        "required": [
+          "turn_id",
+          "state",
+          "turn_kind",
+          "executor",
+          "step_key",
+          "request_entry",
+          "requested_at"
+        ],
         "title": "OpenTurnBody",
         "type": "object"
       },
@@ -12584,6 +12602,16 @@
         },
         "required": ["operation", "kind", "item_id"],
         "title": "RemoveItemBody",
+        "type": "object"
+      },
+      "RenameBody": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_last_entry_number": {"title": "Expected Last Entry Number", "type": "integer"},
+          "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
+        },
+        "required": ["expected_last_entry_number", "title"],
+        "title": "RenameBody",
         "type": "object"
       },
       "RenameTermBody": {
@@ -16485,6 +16513,18 @@
         "title": "ThreadState",
         "type": "string"
       },
+      "TitleChangedPayload": {
+        "additionalProperties": false,
+        "description": "The host renamed the Thread, for everyone in it (F68), as an issue tracker records a\nchanged title in its timeline.",
+        "properties": {
+          "kind": {"const": "title_changed", "title": "Kind", "type": "string"},
+          "previous_entry": {"minimum": 1, "title": "Previous Entry", "type": "integer"},
+          "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
+        },
+        "required": ["kind", "title", "previous_entry"],
+        "title": "TitleChangedPayload",
+        "type": "object"
+      },
       "ToolCallLine": {
         "additionalProperties": false,
         "description": "A tool call in one plain line, what it did and what came back, in each UI language.",
@@ -17567,6 +17607,12 @@
         "title": "TurnCapabilityBasis",
         "type": "object"
       },
+      "TurnExecutor": {
+        "description": "What runs a turn: the host's agent, or a pinned tool on the host's PC or the server\n(processes.md P-1). A tool turn has no agent, so nobody says \"Agent working\" for it.",
+        "enum": ["agent", "tool"],
+        "title": "TurnExecutor",
+        "type": "string"
+      },
       "TurnFinishedPayload": {
         "additionalProperties": false,
         "description": "The result of a turn, appended once (key `turn-finished:<turn id>`).",
@@ -18427,6 +18473,10 @@
       "UserPreferencesBody": {
         "additionalProperties": false,
         "properties": {
+          "auto_settle_after": {
+            "$ref": "#/components/schemas/AutoSettleAfter",
+            "description": "After how long without activity a Thread settles itself in your list."
+          },
           "open_help_in_new_tab": {"title": "Open Help In New Tab", "type": "boolean"},
           "personal_memory_policy": {
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
@@ -18439,7 +18489,8 @@
           "workflow_graph_density",
           "personal_memory_policy",
           "workflow_graph_layout",
-          "open_help_in_new_tab"
+          "open_help_in_new_tab",
+          "auto_settle_after"
         ],
         "title": "UserPreferencesBody",
         "type": "object"
@@ -18448,6 +18499,12 @@
         "additionalProperties": false,
         "description": "The settings to change; a setting left out stays as it is.",
         "properties": {
+          "auto_settle_after": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AutoSettleAfter"},
+              {"type": "null"}
+            ]
+          },
           "open_help_in_new_tab": {
             "anyOf": [
               {"type": "boolean"},
@@ -41631,6 +41688,102 @@
           }
         },
         "summary": "Each step of the Thread's Workflow with what has run, and a run's values for one step if given: where each input's value comes from, which steps it waits for, and what it asks for on their behalf; writes nothing",
+        "tags": ["threads"]
+      }
+    },
+    "/api/threads/{thread_id}/title": {
+      "post": {
+        "operationId": "rename_thread_api_threads__thread_id__title_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {"title": "Thread Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RenameBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ThreadEntry"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`thread_log_conflict` (with `details.last_entry_number`), `idempotency_key_conflict`, `thread_not_live`, `thread_busy`, `invalid_fork_point`, `connector_offline` or `illegal_state_transition`."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`content_limit_exceeded`."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`request_validation_failed`, `invalid_value`, `secret_detected`, `capability_mismatch`, `context_limit_exceeded` or `output_invalid`."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Rename the Thread, conditional on the last entry seen (host only)",
         "tags": ["threads"]
       }
     },

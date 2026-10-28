@@ -21,11 +21,13 @@ from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.placements import (
     NEEDS_AN_IDLE_THREAD,
+    PlacementEvent,
     activity_of,
     listed_placements,
     pin_order_entries,
     placed,
     require_idle_for,
+    settles_by_inactivity,
 )
 from dmw.threads.events import ThreadPlacementChanged
 from dmw.threads.services.thread_actions.memory_answers import (
@@ -47,10 +49,10 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId, ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import PathView
-    from dmw.threads.domain.placements import ListedPlacement, PlacementEvent, ThreadPlacement
+    from dmw.threads.domain.placements import ListedPlacement, ThreadPlacement
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.persistence.threads import ThreadRecord
-    from dmw.threads.ports import PersonStepAudience
+    from dmw.threads.ports import AutoSettlePolicies, PersonStepAudience
     from dmw.threads.services.dependencies import ServiceContext
 
 _logger: Final = logging.getLogger(__name__)
@@ -79,7 +81,7 @@ def snooze_wake_of(entry: ThreadEntry) -> SnoozeWake | None:
 
 @final
 class ThreadPlacements:
-    __slots__ = ("_audience", "_context", "_events", "_memory_answers")
+    __slots__ = ("_audience", "_auto_settle", "_context", "_events", "_memory_answers")
 
     def __init__(
         self,
@@ -88,11 +90,13 @@ class ThreadPlacements:
         *,
         audience: PersonStepAudience | None = None,
         memory_answers: MemoryAnswering | None = None,
+        auto_settle: AutoSettlePolicies | None = None,
     ) -> None:
         self._context = context
         self._events = events
         self._audience = audience
         self._memory_answers = memory_answers
+        self._auto_settle = auto_settle
 
     async def of_project(self, user_id: UserId, project_id: ProjectId) -> list[ListedPlacement]:
         """The person's placed Threads in the project, their pins with their places; the
@@ -126,6 +130,39 @@ class ThreadPlacements:
             ThreadPlacementChanged(project_id=thread.project_id, user_ids=(user_id,))
         )
         return placement
+
+    async def settle_inactive(self) -> None:
+        """Settle, in each person's own list, the Threads their auto-settle time has passed
+        for (F69). The same settle a person makes, decided again under the Thread's lock, so
+        a Thread that started working meanwhile stays; a refusal waits for the next round."""
+        if self._auto_settle is None:
+            return
+        storage = self._context.storage
+        now = self._context.now()
+        for policy in await self._auto_settle.auto_settling():
+            cutoff = now - policy.inactive_for
+            for project_id in policy.project_ids:
+                quiet = await storage.threads.list_quiet_of_project(project_id, before=cutoff)
+                if not quiet:
+                    continue
+                placements = {
+                    placement.thread_id: placement
+                    for placement in await storage.placements.of_project(policy.user_id, project_id)
+                }
+                for record in quiet:
+                    if not settles_by_inactivity(
+                        placements.get(record.thread_id),
+                        record.activity(),
+                        last_entry_at=record.last_entry_at,
+                        cutoff=cutoff,
+                    ):
+                        continue
+                    try:
+                        await self.place(
+                            policy.user_id, record, PlacementEvent.SETTLE, snoozed_until=None
+                        )
+                    except DmwError:
+                        _logger.info("A Thread changed before it settled; the next round decides")
 
     async def order_pins(
         self, user_id: UserId, project_id: ProjectId, order: Sequence[ThreadId]

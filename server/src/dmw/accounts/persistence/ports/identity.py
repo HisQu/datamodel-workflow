@@ -20,7 +20,11 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.identifiers import EmailTokenId, InvitationId, SessionId
     from dmw.accounts.domain.invitations import Invitation, InvitationState
     from dmw.accounts.domain.member_suggestions import SuggestionQuery
-    from dmw.accounts.domain.preferences import UserPreferences, UserPreferencesChange
+    from dmw.accounts.domain.preferences import (
+        AutoSettleAfter,
+        UserPreferences,
+        UserPreferencesChange,
+    )
     from dmw.accounts.domain.scoped_tokens import ScopedToken, TokenScopeFilter
     from dmw.accounts.domain.sessions import Session, SessionState
     from dmw.accounts.domain.users import AccountRole, AccountState, User, UserCredentials
@@ -136,6 +140,10 @@ class UserRecords(Protocol):
     ) -> UserPreferences | None:
         """Set each setting `change` names, one field at a time, so that two changes of
         different settings never undo each other. None if there is no such user."""
+        ...
+
+    async def auto_settling(self) -> list[tuple[UserId, AutoSettleAfter]]:
+        """Active users whose Threads settle themselves, with after how long (F69)."""
         ...
 
     async def connector_setup_guide_of(self, user_id: UserId) -> ConnectorSetupGuide | None:

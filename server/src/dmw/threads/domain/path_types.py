@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
 
@@ -11,6 +12,7 @@ from dmw.content.public.process import OutputPartName
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from datetime import datetime
 
     from pydantic import JsonValue
 
@@ -92,11 +94,22 @@ class WorkflowOutline:
         return reviewer
 
 
+class TurnExecutor(StrEnum):
+    """What runs a turn: the host's agent, or a pinned tool on the host's PC or the server
+    (processes.md P-1). A tool turn has no agent, so nobody says "Agent working" for it."""
+
+    AGENT = "agent"
+    TOOL = "tool"
+
+
 @dataclass(frozen=True, slots=True)
 class OpenTurn:
     turn_id: str
     request_entry: int
+    requested_at: datetime
+    """When the request entry was appended: what a step's elapsed time counts from."""
     turn_kind: TurnKind
+    executor: TurnExecutor
     step_key: str | None
     covers: tuple[int, ...]
 

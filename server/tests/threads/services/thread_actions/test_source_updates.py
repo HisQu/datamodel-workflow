@@ -16,6 +16,7 @@ from dmw.content.public.corpus import SourceVersionChange
 from dmw.content.public.git_host import UpdatePolicy, UpdateRequestState
 from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import CollectionVersionRef
+from dmw.threads import AgentRoute
 from dmw.threads.domain.lifecycles import ThreadState
 from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.services.thread_actions.source_updates import WAITING_FOR_HOST
@@ -24,6 +25,7 @@ from tests.content.mongo_support import (
     mongo_test_settings,
 )
 from tests.support import at
+from tests.threads.fictional_threads import AGENT_ID
 from tests.threads.hub_support import connected
 from tests.threads.source_update_support import (
     ENTRIES_B,
@@ -120,7 +122,11 @@ async def test_upstream_b_imported_a_event_runs_once_with_server_provenance(
         assert request.new_commit == commit_b
         assert request.thread is not None
         loaded = await world.threads.runner.load(ThreadId.parse(request.thread))
-        assert loaded.view.bindings.content_version == str(latest_content)
+        # F55, F67: it went live with the connector's only ready agent, so a message runs.
+        assert (loaded.view.settings.route, loaded.view.bindings.content_version) == (
+            AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None),
+            str(latest_content),
+        )
         assert loaded.view.bindings.corpus_version == str(latest_corpus)
         assert loaded.view.bindings.source_version == str(version_b)
         await world.threads.source_updates.sweep()

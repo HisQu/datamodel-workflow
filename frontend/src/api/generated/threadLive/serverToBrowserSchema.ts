@@ -383,6 +383,7 @@ export const serverToBrowserSchema: object = {
         {"$ref": "#/$defs/HumanStepRequestedPayload"},
         {"$ref": "#/$defs/HumanInputPayload"},
         {"$ref": "#/$defs/SettingsChangedPayload"},
+        {"$ref": "#/$defs/TitleChangedPayload"},
         {"$ref": "#/$defs/WorkflowEventPayload"},
         {"$ref": "#/$defs/HostChangedPayload"},
         {"$ref": "#/$defs/HostingChangedPayload"},
@@ -958,6 +959,16 @@ export const serverToBrowserSchema: object = {
     "OpenTurnState": {
       "additionalProperties": false,
       "properties": {
+        "executor": {
+          "$ref": "#/$defs/TurnExecutor",
+          "description": "Who runs it: the agent, or a tool (no agent works on a tool step)."
+        },
+        "requested_at": {
+          "description": "When it was requested: what the step's elapsed time counts from.",
+          "format": "date-time",
+          "title": "Requested At",
+          "type": "string"
+        },
         "state": {
           "anyOf": [
             {"$ref": "#/$defs/TurnState"},
@@ -975,7 +986,7 @@ export const serverToBrowserSchema: object = {
         "turn_id": {"title": "Turn Id", "type": "string"},
         "turn_kind": {"title": "Turn Kind", "type": "string"}
       },
-      "required": ["turn_id", "state", "turn_kind", "step_key"],
+      "required": ["turn_id", "state", "turn_kind", "executor", "step_key", "requested_at"],
       "title": "OpenTurnState",
       "type": "object"
     },
@@ -1966,6 +1977,18 @@ export const serverToBrowserSchema: object = {
       "title": "ThreadStateMessage",
       "type": "object"
     },
+    "TitleChangedPayload": {
+      "additionalProperties": false,
+      "description": "The host renamed the Thread, for everyone in it (F68), as an issue tracker records a\nchanged title in its timeline.",
+      "properties": {
+        "kind": {"const": "title_changed", "title": "Kind", "type": "string"},
+        "previous_entry": {"minimum": 1, "title": "Previous Entry", "type": "integer"},
+        "title": {"maxLength": 200, "minLength": 1, "title": "Title", "type": "string"}
+      },
+      "required": ["kind", "title", "previous_entry"],
+      "title": "TitleChangedPayload",
+      "type": "object"
+    },
     "ToolCallEvent": {
       "properties": {
         "kind": {"const": "tool_call", "title": "Kind", "type": "string"},
@@ -2611,6 +2634,12 @@ export const serverToBrowserSchema: object = {
       "title": "TurnCapabilityBasis",
       "type": "object"
     },
+    "TurnExecutor": {
+      "description": "What runs a turn: the host's agent, or a pinned tool on the host's PC or the server\n(processes.md P-1). A tool turn has no agent, so nobody says \"Agent working\" for it.",
+      "enum": ["agent", "tool"],
+      "title": "TurnExecutor",
+      "type": "string"
+    },
     "TurnFinishedPayload": {
       "additionalProperties": false,
       "description": "The result of a turn, appended once (key `turn-finished:<turn id>`).",
@@ -2765,7 +2794,8 @@ export const serverToBrowserSchema: object = {
             "oneOf": [
               {"$ref": "#/$defs/MessageDeltaEvent"},
               {"$ref": "#/$defs/ToolCallEvent"},
-              {"$ref": "#/$defs/PlanEvent"}
+              {"$ref": "#/$defs/PlanEvent"},
+              {"$ref": "#/$defs/WorkProgressEvent"}
             ]
           },
           "title": "Events",
@@ -2956,7 +2986,15 @@ export const serverToBrowserSchema: object = {
           "type": "array"
         },
         "turn_id": {"title": "Turn Id", "type": "string"},
-        "type": {"const": "turn_snapshot", "title": "Type", "type": "string"}
+        "type": {"const": "turn_snapshot", "title": "Type", "type": "string"},
+        "work": {
+          "anyOf": [
+            {"$ref": "#/$defs/WorkProgressEvent"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "A tool's latest count of its work, for its progress bar (F67)."
+        }
       },
       "required": ["type", "thread_id", "turn_id", "progress_sequence", "messages", "tool_calls"],
       "title": "TurnSnapshotMessage",
@@ -3339,6 +3377,17 @@ export const serverToBrowserSchema: object = {
         "server_version"
       ],
       "title": "VersionsUsed",
+      "type": "object"
+    },
+    "WorkProgressEvent": {
+      "description": "A tool's own count of its work so far, such as documents converted of all (F67): what\na step's progress bar shows. The connector reads it about once a second.",
+      "properties": {
+        "done": {"minimum": 0, "title": "Done", "type": "integer"},
+        "kind": {"const": "work_progress", "title": "Kind", "type": "string"},
+        "total": {"minimum": 1, "title": "Total", "type": "integer"}
+      },
+      "required": ["kind", "done", "total"],
+      "title": "WorkProgressEvent",
       "type": "object"
     },
     "WorkflowEventKind": {

@@ -4,6 +4,7 @@ import net from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AgentControl, AgentPageEntry } from "../../src/approvalPage/agentControl.js";
+import type { ToolRuntimeControl, ToolRuntimePageEntry } from "../../src/approvalPage/toolRuntimeControl.js";
 import { ApprovalPageServer } from "../../src/approvalPage/approvalPageServer.js";
 import { PageAccess, requestProblem, sessionLifetimeMilliseconds, unlockTokenLifetimeMilliseconds } from "../../src/approvalPage/pageAccess.js";
 import { writePageAddress } from "../../src/approvalPage/pageAddress.js";
@@ -71,12 +72,12 @@ describe("the approval page server", () => {
   let page: ApprovalPageServer | null = null;
   afterEach(async () => { await page?.stop(); page = null; });
 
-  async function started(agents?: AgentControl) {
+  async function started(agents?: AgentControl, toolRuntimes?: ToolRuntimeControl) {
     const store = new ToolConsentStore(temporaryDirectory("approval-page"));
     const start = toolTurnStartMessage().payload;
     store.recordRequest(consentRequestOf({ ...start, provenance: { author: "Fictional author", reviewers: ["Fictional curator"] } }, null, new Date()));
     const links: string[] = [];
-    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => { links.push(link); return false; }, ...(agents === undefined ? {} : { agents }) });
+    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => { links.push(link); return false; }, ...(agents === undefined ? {} : { agents }), ...(toolRuntimes === undefined ? {} : { toolRuntimes }) });
     return { page, store, start, links };
   }
 
@@ -223,6 +224,22 @@ describe("the approval page server", () => {
     expect((await request(target, "POST", "/api/agents/program", bearer, { agent_id: "claude-code", program: "latest" })).status).toBe(400);
     expect((await request(target, "POST", "/api/agents/download", bearer, { agent_id: "claude-code" })).status).toBe(200);
     expect(calls).toEqual(["sign-in claude-code", "sign-in nobody", "opencode false", "check again", "claude-code own", "download claude-code"]);
+  });
+
+  it("shows whether Python tools can run here, and sets them up only for the owner signed in (plan CI-4.6)", async () => {
+    const downloads: string[] = [];
+    const entry: ToolRuntimePageEntry = { runtime: "python", state: "not_downloaded", version: "uv 0.9.17", size_bytes: 20_000_000, received_bytes: 0, problem: null };
+    const toolRuntimes: ToolRuntimeControl = { entries: () => [entry], download: (runtime) => { downloads.push(runtime); return true; } };
+    const { page: target } = await started(undefined, toolRuntimes);
+    const json = { "content-type": "application/json", origin: target.origin };
+    expect((await request(target, "POST", "/api/tool-runtimes/download", json, { runtime: "python" })).status).toBe(401);
+    const token = new URL(target.signInLink()).hash.replace("#unlock=", "");
+    const { session } = JSON.parse((await request(target, "POST", "/api/session", json, { token })).body) as { session: string };
+    const bearer = { ...json, authorization: `Bearer ${session}` };
+    expect(JSON.parse((await request(target, "GET", "/api/view", bearer)).body)).toMatchObject({ tool_runtimes: [entry] });
+    expect((await request(target, "POST", "/api/tool-runtimes/download", bearer, { runtime: "node" })).status).toBe(400);
+    expect((await request(target, "POST", "/api/tool-runtimes/download", bearer, { runtime: "python" })).status).toBe(200);
+    expect(downloads).toEqual(["python"]);
   });
 
   it("sends a sign-in link to the owner, never to the asker, at most every few seconds", async () => {

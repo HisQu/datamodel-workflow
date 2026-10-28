@@ -78,6 +78,17 @@ describe("the tool runner with the Node runtime", () => {
     expect(test.runner.identityOf("node")).toEqual({ runtime: "node", runtime_version: process.versions.node, sdk_version: nodeToolSdkVersion });
   });
 
+  it("hands on each new count a tool reports of its work while it runs (F67)", async () => {
+    const dataDirectory = temporaryDirectory("tools");
+    const runner = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 1024, logger: silentLogger, progressCheckMilliseconds: 50 });
+    const reported: { done: number; total: number }[] = [];
+    const result = await runner.run(specification("report_progress"), new AbortController().signal, null, null, (progress) => { reported.push(progress); });
+    expect(result.outcome).toEqual({ kind: "completed", outputs: { expanded: [] } });
+    // Progress is lossy: a count may be skipped, and the run may end before the last is read.
+    expect(reported.length).toBeGreaterThan(0);
+    expect([[{ done: 1, total: 2 }], [{ done: 2, total: 2 }], [{ done: 1, total: 2 }, { done: 2, total: 2 }]]).toContainEqual(reported);
+  });
+
   it("hands an embedding tool its local model in request.json", async () => {
     const model = { location: "local", id: "example-org/fictional-embedder", revision: "0123456789abcdef0123456789abcdef01234567", dimension: 8 } as const;
     const outputs = outputsOf(await setUp().run({ ...specification("echo"), model }));

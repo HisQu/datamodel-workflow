@@ -26,6 +26,8 @@ import DefinitionListItem from "../../../ui/layout/DefinitionListItem";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import BoundVersions from "../../versions/labels/BoundVersions";
 import { useThreadContext } from "../page/threadPageContext";
+import { describeUiError } from "../../../errors/errorDescriptions";
+import ChooseAgent from "../hosting/ChooseAgent";
 import { recordedProblemError } from "./recordedProblems";
 import { routeLabel } from "./routeLabels";
 
@@ -40,7 +42,6 @@ export function ThreadStartedBody({ payload }: { payload: ThreadStartedPayload }
     <>
       {t("threads.events.started", { title: payload.title })}
       {workflow === null ? ` ${t("threads.events.free")}` : ` ${t("threads.events.withWorkflow", { workflow })}`}
-      <BindingsDetails bindings={payload.bindings} workflow={payload.workflow} />
     </>
   );
 }
@@ -104,14 +105,21 @@ export function HostingChangedBody({ payload }: { payload: HostingChangedPayload
   return <>{t("threads.events.hostingLine", { change: t(`threads.events.hosting.${payload.change}`), reason: t(`threads.events.hostingReasons.${payload.reason}`) })}</>;
 }
 
+/**
+ * A problem in one line (F67: shorter): what went wrong and the server's own sentence for
+ * this case. Without an agent chosen, its host chooses one right here.
+ */
 export function ProblemBody({ payload }: { payload: ProblemPayload }) {
   const { t } = useTranslation();
-  const concern = payload.concerns.step_key ?? payload.concerns.candidate;
+  const description = describeUiError(recordedProblemError(payload.problem));
+  const missing = payload.problem.details["missing"];
+  const needsRoute = Array.isArray(missing) && missing.includes("route");
   return (
-    <div className="space-y-1">
-      {concern === null ? null : <p className="app-text-muted text-xs">{t("threads.events.problemConcerns", { concern })}</p>}
-      <ErrorNotice error={recordedProblemError(payload.problem)} />
-    </div>
+    <p className="flex flex-wrap items-center gap-x-2 text-sm">
+      <span className="app-status-text-error font-semibold">{t(description.titleKey, description.messageValues)}</span>
+      <span>{payload.problem.detail === "" ? t(description.messageKey, description.messageValues) : payload.problem.detail}</span>
+      {needsRoute ? <ChooseAgent /> : null}
+    </p>
   );
 }
 

@@ -71,6 +71,7 @@ class EntryKind(StrEnum):
     HUMAN_STEP_REQUESTED = "human_step_requested"
     HUMAN_INPUT = "human_input"
     SETTINGS_CHANGED = "settings_changed"
+    TITLE_CHANGED = "title_changed"
     WORKFLOW_EVENT = "workflow_event"
     HOST_CHANGED = "host_changed"
     HOSTING_CHANGED = "hosting_changed"
@@ -344,6 +345,15 @@ class SettingsChangedPayload(ThreadsModel):
     previous_entry: EntryNumber
 
 
+class TitleChangedPayload(ThreadsModel):
+    """The host renamed the Thread, for everyone in it (F68), as an issue tracker records a
+    changed title in its timeline."""
+
+    kind: Literal["title_changed"]
+    title: Title
+    previous_entry: EntryNumber
+
+
 class WorkflowEventKind(StrEnum):
     STARTED = "started"
     SKIPPED = "skipped"
@@ -444,6 +454,7 @@ type EntryPayload = Annotated[
     | HumanStepRequestedPayload
     | HumanInputPayload
     | SettingsChangedPayload
+    | TitleChangedPayload
     | WorkflowEventPayload
     | HostChangedPayload
     | HostingChangedPayload

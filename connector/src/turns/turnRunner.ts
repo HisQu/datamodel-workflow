@@ -229,6 +229,12 @@ export class TurnRunner {
     this.running.set(turn.turn_id, running);
     const startedAt = new Date();
     logger.log("info", "turn_started", { turn_id: turn.turn_id, route_kind: turn.route.kind, runtime: turn.route.runtime });
+    // The tool's count of its work, for the step's progress bar (F67): lossy, as all progress.
+    const progress = new ProgressBatcher(configuration.limits.progress_flush_milliseconds, (batch) => {
+      this.dependencies.outbound.send(
+        buildConnectorMessage("turn.progress", { turn_id: turn.turn_id, progress_sequence: batch.progressSequence, events: [...batch.events] }),
+      );
+    });
     let result: ToolRunResult | null = null;
     try {
       journal.markRunning(turn.turn_id);
@@ -236,9 +242,14 @@ export class TurnRunner {
       const upload = turn.output_upload;
       const uploader = upload === undefined || upload === null ? null : httpOutputUploader(upload, turn.tool.limits.timeout_seconds * 1000);
       const reader = turn.source_read == null ? null : httpSourceInputReader(turn.source_read, turn.tool.limits.timeout_seconds * 1000);
-      result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader, reader);
+      result = await tools.run(toolRunSpecificationOf(turn, configuration), running.stop.signal, uploader, reader, ({ done, total }) => {
+        progress.add({ kind: "work_progress", done, total });
+      });
     } catch (error) {
       logger.log("error", "tool_runner_threw", { turn_id: turn.turn_id, error_name: (error as Error).name });
+    } finally {
+      progress.flush();
+      progress.close();
     }
     this.deliver(toolTurnFinished({ turn, result, runtime: this.runtimeIdentityOf(turn), startMessageId, startedAt }));
   }

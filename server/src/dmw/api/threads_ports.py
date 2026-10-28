@@ -18,6 +18,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads import (
     AuthenticatedConnectorIdentity,
+    AutoSettlePolicy,
     CuratorStanding,
     IssuedSessionToken,
     MemoryRights,
@@ -158,6 +159,33 @@ class AccountsChangeSetCuration:
             grants=await caller.curation_grants_for(project_id, tuple(covered)),
             second_reviewer_required=await caller.second_reviewer_required(project_id),
         )
+
+
+@final
+class AccountsAutoSettlePolicies:
+    """Who chose auto-settle (their own preference, F69), and the projects each one lists."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def auto_settling(self) -> list[AutoSettlePolicy]:
+        policies: list[AutoSettlePolicy] = []
+        for user_id, after in await self._accounts.preferences.auto_settling():
+            principal = await self._accounts.users.active_principal(user_id)
+            inactive_for = after.inactive_for
+            if principal is None or inactive_for is None:
+                continue
+            projects = await self._accounts.projects.list_visible(principal)
+            policies.append(
+                AutoSettlePolicy(
+                    user_id=user_id,
+                    inactive_for=inactive_for,
+                    project_ids=tuple(project.id for project in projects),
+                )
+            )
+        return policies
 
 
 @final

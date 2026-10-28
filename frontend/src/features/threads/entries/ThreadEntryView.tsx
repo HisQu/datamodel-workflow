@@ -135,6 +135,12 @@ export default function ThreadEntryView({ entry, turnStep, reviewed }: ThreadEnt
           {author}: <SettingsChangedBody payload={payload} />
         </EntryFrame>
       );
+    case "title_changed":
+      return (
+        <EntryFrame entry={entry} authorLabel={author} layout="line">
+          {t("threads.events.titleChanged", { user: author, title: payload.title })}
+        </EntryFrame>
+      );
     case "workflow_event":
       return (
         <EntryFrame entry={entry} authorLabel={author} layout="line">

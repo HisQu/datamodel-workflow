@@ -1,7 +1,8 @@
 """`just mvp2-prepare`: what the connector needs for the MVP 2 example (README.md, "MVP 2").
 
-1. Builds the annual-report converter's wheel into `.local/dmw/wheels/`, the folder
-   `[tool_runtimes.python] find_links` names, so the reviewed converter tool can install it.
+1. Builds the annual-report converter's reviewed wheel (scripts/tool_wheels.py) into
+   `.local/dmw/wheels/`, the folder `[tool_runtimes.python] find_links` names, so the reviewed
+   converter tool can install it.
 2. Puts the six annual reports into `.local/dmw/workspace/annual-reports/`, the workspace
    the profile `annual-reports` opens to reviewed tools: PDFs already converted with
    `just reports-convert` are copied, the others downloaded; every one is checked against
@@ -26,12 +27,12 @@ from local_setup import (
     WHEELS_DIRECTORY,
     WORKSPACE_DIRECTORY,
 )
+from tool_wheels import checkout_wheel
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 CONVERTER_DIRECTORY: Final = REPOSITORY_ROOT / "tools" / "annual-reports"
-CONVERTER_WHEELS: Final = "dmw_annual_reports-*.whl"
 CONVERTED_PDF_DIRECTORY: Final = REPOSITORY_ROOT / ".local" / "annual-reports" / "pdf"
 REPORTS_DIRECTORY: Final = WORKSPACE_DIRECTORY / "annual-reports"
 """Where "Choose the report" expects them: `annual-reports/<report id>.pdf`."""
@@ -50,7 +51,7 @@ def main() -> int:
         say("Run `just configure-local` (or `just configure-local docker`) again, then this.")
         return 1
     say("1/2 Building the converter's wheel...")
-    wheel = build_converter_wheel(WHEELS_DIRECTORY)
+    wheel = checkout_wheel("dmw-annual-reports", WHEELS_DIRECTORY)
     say(f"    {wheel.name} in {WHEELS_DIRECTORY}")
     say("2/2 Putting the annual reports into the workspace...")
     copied = copy_converted_pdfs(CONVERTED_PDF_DIRECTORY, REPORTS_DIRECTORY)
@@ -64,28 +65,6 @@ def main() -> int:
     say("Restart `just connector-run` if it runs, so it reads the settings again.")
     say(f"Go live preselects the permission profile '{PROFILE}' for 'Ingest a report'.")
     return 0
-
-
-def build_converter_wheel(
-    wheels_directory: Path,
-    converter_directory: Path = CONVERTER_DIRECTORY,
-    wheel_pattern: str = CONVERTER_WHEELS,
-) -> Path:
-    """Build a converter's wheel (the annual-report converter's unless named), replacing
-    older builds, so the tool's pinned version is the one uv finds."""
-    wheels_directory.mkdir(parents=True, exist_ok=True)
-    for old in wheels_directory.glob(wheel_pattern):
-        old.unlink()
-    subprocess.run(  # noqa: S603 - fixed command, paths of this checkout
-        [_uv(), "build", "--wheel", "--quiet", "--out-dir", str(wheels_directory)],
-        cwd=converter_directory,
-        check=True,
-    )
-    built = sorted(wheels_directory.glob(wheel_pattern))
-    if len(built) != 1:
-        message = f"Expected one converter wheel in {wheels_directory}, found {len(built)}."
-        raise RuntimeError(message)
-    return built[0]
 
 
 def copy_converted_pdfs(source: Path, target: Path) -> list[str]:

@@ -10,8 +10,7 @@
     "artifactTypes": "Artifact types",
     "everything": "Everything",
     "filter": "Show",
-    "kinds": "Kinds",
-    "mainOnly": "Shows the library at main. Proposed items appear once merged."
+    "kinds": "Kinds"
   },
   "noHits": "Nothing found.",
   "searching": "Searching…",

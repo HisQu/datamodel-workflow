@@ -2,8 +2,8 @@ import { agentProgramOf, type AgentProgram } from "../config/agentCatalogue.js";
 import { ConfigurationWriter } from "../config/configurationWriter.js";
 import type { ConnectorConfiguration } from "../config/loadConfiguration.js";
 import { bundledOfferOf, installedProgramPath, type ProgramChoice } from "./agentPrograms.js";
-import { bundledProgramOf, type BundledProgram } from "./bundledPrograms.js";
-import { bundledProgramSize } from "./programDownload.js";
+import { pinnedDownloadSize } from "../packaged/pinnedDownloads.js";
+import { bundledProgramOf, pinnedDownloadOf, type BundledProgram } from "./bundledPrograms.js";
 
 /** The offer as the tray reads it from `dmw-connector agents offer`. */
 export const setupOfferFormat = "dmw-connector-agent-offer/1";
@@ -62,7 +62,7 @@ export async function programSetupOffer(
       const bundled = pinned === null ? null : bundledOfferOf(pinned, dataDirectory);
       if (pinned === null || bundled === null || !bundled.downloadable || bundled.present) return null;
       const ownPath = installedProgramPath(agent, program, options.environment);
-      const sizeBytes = await bundledProgramSize(pinned, options.fetch).catch(() => null);
+      const sizeBytes = await pinnedDownloadSize(pinnedDownloadOf(pinned), options.fetch).catch(() => null);
       const size = sizeBytes === null ? "" : ` (${String(Math.max(1, Math.round(sizeBytes / 1e6)))} MB)`;
       return {
         agent_id: agentId,

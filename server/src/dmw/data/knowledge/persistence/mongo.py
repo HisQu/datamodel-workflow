@@ -45,6 +45,7 @@ class MongoKnowledgeRecords:
         "_collections",
         "_ready",
         "_ready_lock",
+        "_version_documents",
         "admissions",
         "datasets",
         "exports",
@@ -74,8 +75,12 @@ class MongoKnowledgeRecords:
         self.exports: Final = MongoExportRecords(exports)
         self.publications: Final = MongoPublicationRecords(publications)
         self.admissions: Final = MongoAdmissionRecords(admissions)
+        self._version_documents: Final = versions
         self._ready: Final = asyncio.Event()
         self._ready_lock: Final = asyncio.Lock()
+
+    def report_size(self, report: dict[str, object]) -> int:
+        return self._version_documents.stored_size(report)
 
     async def ensure_ready(self) -> None:
         if self._ready.is_set():

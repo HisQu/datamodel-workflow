@@ -9,6 +9,7 @@ from dmw.content.process.discovery.library_search import list_items, search_item
 from dmw.content.process.discovery.ranking import rank_items
 from dmw.content.search.query import parse_search_query
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.project_libraries import library_closure
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
 from dmw.kernel.refs import VersionRef
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
 
     from dmw.content.process.discovery.index import ProcessIndex, ProcessUsage
     from dmw.content.process.discovery.library_search import FoundItem
-    from dmw.content.process.discovery.ranking import RankedItem
+    from dmw.content.process.discovery.ranking import DiscoverableItem, RankedItem
     from dmw.content.project.item_kinds import ProjectItemKind
     from dmw.content.services.context import ContentContext
     from dmw.kernel.refs import CollectionVersionRef
@@ -39,10 +40,9 @@ class ProcessDiscoveryService:
         self._context.checked_page_size(limit)
         if len(query) > self._context.maximum_search_query_characters:
             raise DmwError(ErrorCode.INVALID_VALUE, "The search query is too long.")
-        index = await self.index_at(version)
         items = (
             item
-            for item in index.items
+            for item in await self._usable_items(version)
             if item.kind.is_process_definition and (kinds is None or item.kind in kinds)
         )
         return rank_items(query, items, limit=limit)
@@ -69,10 +69,9 @@ class ProcessDiscoveryService:
                 f"A search query has 1 to {maximum} characters and at least one word.",
                 details={"field": "query", "setting": "content.maximum_search_query_characters"},
             )
-        index = await self.index_at(version)
         items = (
             item
-            for item in index.items
+            for item in await self._usable_items(version)
             if (item.kind.is_process_definition if kinds is None else item.kind in kinds)
             and (schemas is None or item.details.get("schema") in schemas)
         )
@@ -85,6 +84,16 @@ class ProcessDiscoveryService:
         key = str(VersionRef.parse(ref)) if "@" in ref else str(ItemId.parse(ref))
         index = await self.index_at(version)
         return index.usages.get(key, ())
+
+    async def _usable_items(self, version: CollectionVersionRef) -> list[DiscoverableItem]:
+        """The items a project can use at a content version: its own, then those of the
+        library versions it pins, nearest first (PG-5), as a run there resolves them."""
+        context = self._context
+        libraries = await in_worker_thread(lambda: library_closure(context, version))
+        items = list((await self.index_at(version)).items)
+        for library in libraries:
+            items.extend((await self.index_at(library.version)).items)
+        return items
 
     async def index_at(self, version: CollectionVersionRef) -> ProcessIndex:
         await self._context.collection(version.collection_id, CollectionKind.PROJECT_CONTENT)

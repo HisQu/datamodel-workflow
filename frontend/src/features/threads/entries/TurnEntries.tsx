@@ -61,7 +61,6 @@ export function TurnRequestedBody({ payload }: { payload: TurnRequestedPayload }
               {[...payload.tools.dmw, ...payload.tools.skill_servers, ...payload.tools.agent_skills].join(", ") || "–"}
             </DefinitionListItem>
             <DefinitionListItem term={t("threads.turn.basedOn")} valueClassName="font-mono">#{payload.based_on_entry}</DefinitionListItem>
-            <DefinitionListItem term={t("threads.turn.inputDigest")} valueClassName="break-all font-mono">{payload.input_digest}</DefinitionListItem>
           </dl>
           <VersionsUsedList versions={payload.versions_used} />
           {payload.input.map((block, index) => (
@@ -125,9 +124,7 @@ export function TurnFinishedBody({ entry, payload, turnStep = null }: { entry: T
           )}
           <DefinitionListItem term={t("threads.turn.permissionProfile")}>{payload.permission_profile}</DefinitionListItem>
           {setup === null ? null : <AgentSetupSummary setup={setup} />}
-          {payload.connector_id === null ? null : (
-            <DefinitionListItem term={t("threads.turn.connector")} valueClassName="font-mono">{payload.connector_id}</DefinitionListItem>
-          )}
+
         </dl>
         {payload.local_tool_calls.length === 0 ? null : (
           <ul className="mt-2 space-y-1 text-xs">

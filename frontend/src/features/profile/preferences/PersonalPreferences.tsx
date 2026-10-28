@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { PERSONAL_MEMORY_POLICIES, WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS } from "../../../api/userPreferencesApi";
+import { AUTO_SETTLE_CHOICES, PERSONAL_MEMORY_POLICIES, WORKFLOW_GRAPH_DENSITIES, WORKFLOW_GRAPH_LAYOUTS } from "../../../api/userPreferencesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useSession } from "../../../session/sessionContext";
 import { setSidebarLayout, SIDEBAR_LAYOUTS, useSidebarLayout } from "../../../shell/workspace";
@@ -41,6 +41,13 @@ export default function PersonalPreferences() {
           value={toolCallDisplay}
           options={TOOL_CALL_DISPLAYS.map((display) => ({ value: display, label: t(`profile.threadView.${display}`) }))}
           onChange={setToolCallDisplay}
+        />
+        <OptionCard
+          label={t("profile.threadView.autoSettle")}
+          value={preferences.autoSettleAfter}
+          options={AUTO_SETTLE_CHOICES.map((choice) => ({ value: choice, label: t(`profile.threadView.autoSettleChoices.${choice}`) }))}
+          onChange={(choice) => void changePreferences({ autoSettleAfter: choice })}
+          disabled={busy}
         />
         <OptionCard
           label={t("profile.workflowView.density")}

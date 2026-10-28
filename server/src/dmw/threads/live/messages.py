@@ -23,7 +23,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from dmw.kernel.errors import ProblemDetails
 from dmw.threads.domain.entries import ThreadEntry
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState, TurnState
-from dmw.threads.protocol.turns import ProgressEvent, ToolCallStatus, ToolKind
+from dmw.threads.domain.path_types import TurnExecutor
+from dmw.threads.protocol.turns import ProgressEvent, ToolCallStatus, ToolKind, WorkProgressEvent
 
 MAXIMUM_LISTED_THREADS: Final = 200
 
@@ -92,7 +93,11 @@ class OpenTurnState(LiveModel):
     state: TurnState | None
     """`None` while the turn's record is being written."""
     turn_kind: str
+    executor: TurnExecutor
+    """Who runs it: the agent, or a tool (no agent works on a tool step)."""
     step_key: str | None
+    requested_at: datetime
+    """When it was requested: what the step's elapsed time counts from."""
 
 
 class ThreadStateMessage(LiveModel):
@@ -133,6 +138,8 @@ class TurnSnapshotMessage(LiveModel):
     progress_sequence: int
     messages: list[str]
     tool_calls: list[ToolCallSnapshot]
+    work: WorkProgressEvent | None = None
+    """A tool's latest count of its work, for its progress bar (F67)."""
 
 
 class ListedOpenTurn(LiveModel):

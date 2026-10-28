@@ -35,9 +35,11 @@ import { WorkspaceManager } from "../workspaces/hosted/workspaceManager.js";
 import { removeLeftoverSessionFolders } from "../workspaces/workingFolders.js";
 import { connectorVersion } from "../config/connectorVersion.js";
 import { selfCommand } from "../packaged/packagedRuntime.js";
+import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import { ProcessLock } from "./processLock.js";
 import { runningStatus, type ConnectorStatus } from "./runtimeStatus.js";
 import { RuntimeAgentControl } from "./runtimeAgentControl.js";
+import { runtimeToolControl } from "./runtimeToolControl.js";
 
 export interface ConnectorRuntimeInput {
   readonly configuration: ConnectorConfiguration;
@@ -100,6 +102,8 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
   const lock = ProcessLock.acquire(input.serverDirectory);
   let approvalPage: RunningApprovalPage | null = null;
   let agentControl: RuntimeAgentControl | null = null;
+  // One installation per destination, for the agents' bundled programs and uv alike (BA10-04).
+  const downloads = new PinnedDownloads({ logger: logger.child({ component: "downloads" }) });
   try {
     const journal = TurnJournal.open(path.join(input.serverDirectory, "journal.json"));
     const recovered = journal.recoverInterruptedTurns((record) => interruptedTurnResult(record));
@@ -128,9 +132,11 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       configuration,
       configurationFile: input.configurationFile,
       signIn: { dataDirectory: input.dataDirectory, connectorVersion, initializeTimeoutMilliseconds },
+      downloads,
       logger: logger.child({ component: "agents" }),
     });
-    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined), undefined, agentControl);
+    const toolRuntimes = await offeredToolRuntimes(configuration, input.dataDirectory, logger, downloads);
+    const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined), undefined, agentControl, runtimeToolControl(toolRuntimes.uv));
     approvalPage = page;
     const reporter = new CapabilityReporter({
       configuration,
@@ -196,7 +202,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       tools: new ToolRunner({
         dataDirectory: input.dataDirectory,
         ...(configuration.cache === undefined ? {} : { maximumSourceCacheBytes: configuration.cache.maximum_megabytes * 1024 * 1024 }),
-        runtimes: await offeredToolRuntimes(configuration, input.dataDirectory, logger),
+        runtimes: toolRuntimes.runtimes,
         stderrLogBytes: configuration.limits.maximum_tool_stderr_log_bytes,
         logger: logger.child({ component: "tools" }),
       }),
@@ -316,6 +322,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     return reason;
   } finally {
     await agentControl?.stop();
+    await downloads.stop();
     await approvalPage?.stop();
     lock.release();
   }

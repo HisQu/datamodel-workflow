@@ -20,8 +20,9 @@ interface StartPlanProps {
  * The picked Workflow's steps before the start (Johannes, 27 Oct, point 8; ADR-0032 D7, built
  * provisionally): for each step, whether it can run, which step fills which input when it
  * runs, the defaults that fill the rest, and what the start asks for on behalf of the steps
- * waited for. The person fills each value once here; the start passes it to the step that
- * takes it. The server decides all of it; this view renders it.
+ * waited for. The person fills each value once, at the step that takes it; a later step that
+ * needs it names that step's field instead of a second editor (OW-04). The server decides
+ * all of it; this view renders it.
  */
 export default function StartPlan({ state, values, onValuesChange, disabled }: StartPlanProps) {
   const { t } = useTranslation();
@@ -51,7 +52,7 @@ export default function StartPlan({ state, values, onValuesChange, disabled }: S
               onChange={onValuesChange}
               keyOf={(input) => keyOf(plan.stepKey, input)}
             />
-            <StepReadiness plan={plan} plans={plans} stepName={stepName} values={disabled ? null : values} onChange={onValuesChange} keyOf={(input) => keyOf(input.stepKey, input)} />
+            <StepReadiness plan={plan} plans={plans} stepName={stepName} values={null} onChange={onValuesChange} asked="reference" />
           </li>
         ))}
       </ol>

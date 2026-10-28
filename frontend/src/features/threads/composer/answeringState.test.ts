@@ -7,19 +7,14 @@ const LIVE_AND_IDLE: ComposerFacts = {
   connectorAttached: true,
   connectorOnline: true,
   routeChosen: true,
-  answeringPolicy: "addressed_or_step_due",
   openTurnState: undefined,
-  toAgent: true,
 };
 
 const outlook = (changes: Partial<ComposerFacts>) => describeComposer({ ...LIVE_AND_IDLE, ...changes });
 
 describe("composer answering state", () => {
-  it("needs no word when the agent takes a message to it at once, or the message is to people (F56)", () => {
+  it("needs no word when the agent takes the message at once", () => {
     expect(outlook({})).toEqual({ availability: { canWrite: true }, agentOutlook: null, agentBusy: false });
-    expect(outlook({ toAgent: false }).agentOutlook).toBeNull();
-    // Under "every message" a message to people still reaches the agent, so what delays it is said.
-    expect(outlook({ toAgent: false, answeringPolicy: "every_message", connectorOnline: false }).agentOutlook).toBe("waitsForHost");
   });
 
   it("queues a message while the agent works", () => {

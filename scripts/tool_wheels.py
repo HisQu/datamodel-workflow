@@ -9,12 +9,19 @@ for each package in the manifest it fetches the pinned commit, builds the wheel 
 package. A wheel already built from the same commit is kept (`--rebuild` builds again).
 `built-from.json` in the folder records which commit each wheel came from.
 
+A package of this repository (`path`) is built from the checkout, and its wheel must have the
+digest the manifest pins: the reviewed wheel, byte for byte (uv's builds are reproducible for
+one uv version, versions.toml's). A connector release carries these wheels
+(`--release --out <folder>`, run by connector/scripts/package-sea.mjs), so an installed
+connector needs no wheel folder (plan CI-4.6).
+
 Standard library only; Git and uv do the work.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -33,6 +40,8 @@ RECORD_FILE_NAME: Final = "built-from.json"
 _COMMIT: Final = re.compile(r"^[0-9a-f]{40}$")
 _VERSION: Final = re.compile(r"^[A-Za-z0-9.+!_-]+$")
 _GIT_SOURCE: Final = re.compile(r"^(ssh://|git@|https://)")
+_SHA256: Final = re.compile(r"^[0-9a-f]{64}$")
+_CHECKOUT_PATH: Final = re.compile(r"^tools/[a-z0-9][a-z0-9-]*$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,27 +59,54 @@ class GitPackage:
         return f"{re.sub(r'[-_.]+', '_', self.name).lower()}-"
 
 
-def read_manifest(text: str) -> list[GitPackage]:
+@dataclass(frozen=True, slots=True)
+class CheckoutPackage:
+    """A package of this repository tools pin as `name==version`, pinned to its reviewed wheel."""
+
+    name: str
+    version: str
+    path: str
+    """Its folder, relative to the repository root, such as `tools/text-corpus`."""
+    sha256: str
+    """The reviewed wheel's digest: a build with any other is refused."""
+
+    @property
+    def wheel_prefix(self) -> str:
+        return f"{re.sub(r'[-_.]+', '_', self.name).lower()}-"
+
+
+Package = GitPackage | CheckoutPackage
+
+
+def read_manifest(text: str) -> list[Package]:
     """The packages of scripts/tool_wheels.toml; `ValueError` for anything not pinned."""
-    packages: list[GitPackage] = []
+    packages: list[Package] = []
     for entry in tomllib.loads(text).get("packages", []):
-        package = GitPackage(
-            name=str(entry.get("name", "")),
-            version=str(entry.get("version", "")),
-            git=str(entry.get("git", "")),
-            commit=str(entry.get("commit", "")),
-        )
-        if not package.name or _VERSION.fullmatch(package.version) is None:
+        name = str(entry.get("name", ""))
+        version = str(entry.get("version", ""))
+        if not name or _VERSION.fullmatch(version) is None:
             message = f"A package in {MANIFEST_FILE.name} names no name or version: {entry}"
             raise ValueError(message)
-        if _GIT_SOURCE.match(package.git) is None or _COMMIT.fullmatch(package.commit) is None:
-            message = f"{package.name}: give the Git repository and a full 40-character commit."
-            raise ValueError(message)
+        package: Package
+        if "path" in entry:
+            package = CheckoutPackage(
+                name=name, version=version, path=str(entry["path"]), sha256=str(entry.get("sha256", ""))
+            )
+            if _CHECKOUT_PATH.fullmatch(package.path) is None or _SHA256.fullmatch(package.sha256) is None:
+                message = f"{name}: give its folder under tools/ and its reviewed wheel's sha256."
+                raise ValueError(message)
+        else:
+            package = GitPackage(
+                name=name, version=version, git=str(entry.get("git", "")), commit=str(entry.get("commit", ""))
+            )
+            if _GIT_SOURCE.match(package.git) is None or _COMMIT.fullmatch(package.commit) is None:
+                message = f"{name}: give the Git repository and a full 40-character commit."
+                raise ValueError(message)
         packages.append(package)
     return packages
 
 
-def wheel_version(package: GitPackage, wheel: Path) -> str:
+def wheel_version(package: Package, wheel: Path) -> str:
     """The version a built wheel's file name carries."""
     if not wheel.name.lower().startswith(package.wheel_prefix):
         message = f"{wheel.name} is not a wheel of {package.name}."
@@ -78,8 +114,10 @@ def wheel_version(package: GitPackage, wheel: Path) -> str:
     return wheel.name[len(package.wheel_prefix) :].split("-", 1)[0]
 
 
-def build(package: GitPackage, wheels_directory: Path, *, rebuild: bool) -> tuple[Path, bool]:
+def build(package: Package, wheels_directory: Path, *, rebuild: bool) -> tuple[Path, bool]:
     """The package's wheel in `wheels_directory`, and whether it was built now."""
+    if isinstance(package, CheckoutPackage):
+        return _build_checkout(package, wheels_directory, rebuild=rebuild)
     record = _read_record(wheels_directory)
     existing = _wheels_of(package, wheels_directory)
     if not rebuild and len(existing) == 1 and record.get(existing[0].name) == package.commit:
@@ -116,7 +154,56 @@ def build(package: GitPackage, wheels_directory: Path, *, rebuild: bool) -> tupl
     return target, True
 
 
-def _wheels_of(package: GitPackage, wheels_directory: Path) -> list[Path]:
+def checkout_wheel(name: str, wheels_directory: Path) -> Path:
+    """The reviewed wheel of this repository's package `name`, built into `wheels_directory`."""
+    packages = read_manifest(MANIFEST_FILE.read_text(encoding="utf-8"))
+    package = next((p for p in packages if isinstance(p, CheckoutPackage) and p.name == name), None)
+    if package is None:
+        message = f"{MANIFEST_FILE.name} names no package {name} of this repository."
+        raise ValueError(message)
+    return _build_checkout(package, wheels_directory, rebuild=False)[0]
+
+
+def _build_checkout(
+    package: CheckoutPackage, wheels_directory: Path, *, rebuild: bool
+) -> tuple[Path, bool]:
+    """The reviewed wheel of a package of this checkout; a build of another digest is refused."""
+    existing = _wheels_of(package, wheels_directory)
+    if not rebuild and len(existing) == 1 and sha256_of(existing[0]) == package.sha256:
+        return existing[0], False
+    with tempfile.TemporaryDirectory(prefix="dmw-tool-wheel-") as scratch:
+        built = Path(scratch)
+        source = REPOSITORY_ROOT / package.path
+        _run([_uv(), "build", "--wheel", "--quiet", "--out-dir", str(built), str(source)])
+        wheels = sorted(built.glob("*.whl"))
+        if len(wheels) != 1:
+            message = f"{package.name}: expected one wheel, uv built {len(wheels)}."
+            raise RuntimeError(message)
+        version = wheel_version(package, wheels[0])
+        if version != package.version:
+            message = f"{package.path} builds version {version}, but tools pin {package.version}."
+            raise RuntimeError(message)
+        digest = sha256_of(wheels[0])
+        if digest != package.sha256:
+            message = (
+                f"{package.path} builds a wheel with sha256 {digest}, but {MANIFEST_FILE.name} "
+                f"pins the reviewed {package.sha256}. A changed package gets its new digest there, "
+                "in a reviewed commit; the build also depends on uv's version (versions.toml)."
+            )
+            raise RuntimeError(message)
+        wheels_directory.mkdir(parents=True, exist_ok=True)
+        for old in existing:
+            old.unlink()
+        target = wheels_directory / wheels[0].name
+        shutil.copy2(wheels[0], target)
+    return target, True
+
+
+def sha256_of(file: Path) -> str:
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def _wheels_of(package: Package, wheels_directory: Path) -> list[Path]:
     if not wheels_directory.is_dir():
         return []
     return sorted(
@@ -154,20 +241,30 @@ def say(text: str) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build the wheels DMW tools pin from Git.")
+    parser = argparse.ArgumentParser(description="Build the wheels DMW tools pin.")
     parser.add_argument("--rebuild", action="store_true", help="build again even if current")
+    parser.add_argument(
+        "--release", action="store_true", help="only this repository's packages, as a release carries them"
+    )
+    parser.add_argument("--out", type=Path, default=WHEELS_DIRECTORY, help="the wheel folder")
     arguments = parser.parse_args()
     packages = read_manifest(MANIFEST_FILE.read_text(encoding="utf-8"))
     for package in packages:
-        say(f"{package.name}=={package.version} from {package.commit[:12]}...")
+        if arguments.release and not isinstance(package, CheckoutPackage):
+            continue
+        source = package.path if isinstance(package, CheckoutPackage) else package.commit[:12]
+        say(f"{package.name}=={package.version} from {source}...")
         try:
-            wheel, built = build(package, WHEELS_DIRECTORY, rebuild=arguments.rebuild)
+            wheel, built = build(package, arguments.out, rebuild=arguments.rebuild)
         except (subprocess.CalledProcessError, RuntimeError) as error:
             say(f"    failed: {error}")
-            say("    Git needs SSH access to the repository (`git ls-remote <repository>`).")
+            if isinstance(package, GitPackage):
+                say("    Git needs SSH access to the repository (`git ls-remote <repository>`).")
             return 1
         say(f"    {'built' if built else 'current'}: {wheel.name}")
-    say(f"\nThe wheels are in {WHEELS_DIRECTORY}, the connector's find_links folder.")
+    if arguments.release:
+        return 0
+    say(f"\nThe wheels are in {arguments.out}, the connector's find_links folder.")
     say("Restart `just connector-run` if it runs, so tool environments see them.")
     return 0
 
