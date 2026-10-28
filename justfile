@@ -237,9 +237,12 @@ check-leaves:
     python scripts/check_leaves.py
 
 # DMW: helpers can't run /verify (2026-10-20); this runs its §1–2.
-# Verify before a commit (.claude/skills/verify/SKILL.md): every check of `just check` but the server suite; the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run); then one live Claude Code and one live Codex turn. The whole server suite runs in `just gate`.
-verify tests="" $DMW_CONNECTOR_DATA_DIRECTORY=(local / "connector-data"): check-except-server-tests connector-build
+# Verify before a commit (.claude/skills/verify/SKILL.md): one live Claude Code and one live Codex turn right after the connector build, so a missing configuration or login stops it at once (dedicated logins from the connector data folder given second, default DMW_CONNECTOR_DATA_DIRECTORY, else the shared checkout's, also from a package worktree); every check of `just check` but the server suite; the server tests at `tests` (paths under server/, space-separated) against a disposable MongoDB stack of their own, started and removed around them (scripts/mongo_search.py run). The whole server suite runs in `just gate`.
+verify tests="" $DMW_CONNECTOR_DATA_DIRECTORY=env("DMW_CONNECTOR_DATA_DIRECTORY", ""): connector-build (_live-turns DMW_CONNECTOR_DATA_DIRECTORY) check-except-server-tests
     {{ if tests == "" { "" } else { "python scripts/mongo_search.py run --owner verify dmw-verify-" + uuid() + " uv run --directory server pytest " + (if workers == "" { "" } else { "--numprocesses=" + workers + " --dist=loadgroup " }) + tests } }}
+
+[private]
+_live-turns $DMW_CONNECTOR_DATA_DIRECTORY:
     node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
