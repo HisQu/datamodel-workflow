@@ -8,8 +8,6 @@ so its index is kept for the few most recently read. No model is involved.
 
 from __future__ import annotations
 
-import threading
-from collections import OrderedDict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
@@ -18,6 +16,7 @@ from dmw.content.services.context import in_worker_thread
 from dmw.content.services.project.term_alignments import bound_vocabularies
 from dmw.content.term_alignment.vocabulary_index import vocabulary_index
 from dmw.content.term_alignment.vocabulary_search import concept_read, search_vocabularies
+from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.errors import DmwError, ErrorCode
 
 if TYPE_CHECKING:
@@ -67,12 +66,11 @@ class ReferenceConceptResult:
 
 @final
 class ReferenceVocabularyService:
-    __slots__ = ("_cache", "_cache_lock", "_context")
+    __slots__ = ("_context", "_indexes")
 
     def __init__(self, context: ContentContext) -> None:
         self._context = context
-        self._cache: OrderedDict[str, VocabularyIndex] = OrderedDict()
-        self._cache_lock = threading.Lock()
+        self._indexes: BoundedCache[str, VocabularyIndex] = BoundedCache(CACHED_VOCABULARIES)
 
     async def bound(self, content_version: CollectionVersionRef) -> BoundVocabularies:
         """Every vocabulary bound to the role at the version, read and indexed."""
@@ -135,29 +133,24 @@ class ReferenceVocabularyService:
         )
 
     def _index(self, vocabulary: BoundVocabulary) -> VocabularyIndex | None:
-        if vocabulary.reference is None or vocabulary.turtle is None:
+        turtle = vocabulary.turtle
+        if vocabulary.reference is None or turtle is None:
             return None
         key = f"{vocabulary.reference}|{vocabulary.name}|{','.join(vocabulary.trigger_properties)}"
-        with self._cache_lock:
-            cached = self._cache.get(key)
-            if cached is not None:
-                self._cache.move_to_end(key)
-                return cached
         rdf = self._context.item_files.rdf
-        parsed = rdf.syntax.parse_turtle(
-            vocabulary.turtle.encode(), maximum_triples=rdf.limits.maximum_item_triples
-        )
-        index = vocabulary_index(
-            vocabulary.name,
-            str(vocabulary.reference),
-            parsed.triples,
-            vocabulary.trigger_properties,
-        )
-        with self._cache_lock:
-            self._cache[key] = index
-            while len(self._cache) > CACHED_VOCABULARIES:
-                self._cache.popitem(last=False)
-        return index
+
+        def parsed() -> VocabularyIndex:
+            triples = rdf.syntax.parse_turtle(
+                turtle.encode(), maximum_triples=rdf.limits.maximum_item_triples
+            ).triples
+            return vocabulary_index(
+                vocabulary.name,
+                str(vocabulary.reference),
+                triples,
+                vocabulary.trigger_properties,
+            )
+
+        return self._indexes.get_or_build(key, parsed)
 
 
 def _summary(

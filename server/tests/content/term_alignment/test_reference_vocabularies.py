@@ -4,6 +4,8 @@ paged, within a budget, with a concept's neighbourhood. Fictional vocabularies o
 
 from __future__ import annotations
 
+import asyncio
+import threading
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, cast
 
@@ -41,6 +43,7 @@ if TYPE_CHECKING:
     from dmw.api.mcp.tool_framework import ToolContext
     from dmw.content import ContentModule
     from dmw.content.public.project import ChangeSetView, ItemEdit
+    from dmw.content.rdf.ports import ParsedTurtle
     from dmw.content.term_alignment.vocabulary_index import VocabularyIndex
     from dmw.kernel.refs import CollectionVersionRef
 
@@ -300,3 +303,31 @@ async def test_a_project_without_the_role_has_nothing_to_search_and_a_wrong_name
         await SearchReferenceVocabularies().run(
             bound, SearchReferenceInput(query="amt", vocabularies=["Not bound"])
         )
+
+
+@pytest.mark.asyncio
+async def test_first_readers_of_a_vocabulary_version_share_its_one_parse(
+    content_module: ContentModule, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Concurrent first reads of one vocabulary version parse it once (BA10-05)."""
+    version = await _project(content_module)
+    parses: list[bytes] = []
+    second_parse = threading.Event()
+    parse_turtle = OxigraphRdfSyntax.parse_turtle
+
+    def counted(syntax: OxigraphRdfSyntax, content: bytes, *, maximum_triples: int) -> ParsedTurtle:
+        if b"Kuriales_Amt" in content:
+            parses.append(content)
+            if len(parses) == 1:
+                second_parse.wait(0.5)  # a second parse would start meanwhile
+            else:
+                second_parse.set()
+        return parse_turtle(syntax, content, maximum_triples=maximum_triples)
+
+    monkeypatch.setattr(OxigraphRdfSyntax, "parse_turtle", counted)
+    service = content_module.reference_vocabularies
+    first, again = await asyncio.gather(service.bound(version), service.bound(version))
+
+    assert len(parses) == 1
+    assert first.indexes == again.indexes
+    assert first.indexes[0] is again.indexes[0]

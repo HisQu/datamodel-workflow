@@ -2,21 +2,27 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from dmw.content.process.discovery.index import ProcessIndexes
 from dmw.content.process.discovery.ranking import DiscoverableItem, rank_items
 from dmw.content.public.process import PromptContent, StepContent
 from dmw.content.public.project import CreateItem, ProjectItemKind, ReplaceItem
 from dmw.kernel.errors import DmwError
-from dmw.kernel.ids import ItemId, ProjectId, UserId
+from dmw.kernel.ids import CollectionId, ItemId, ProjectId, UserId
 from dmw.kernel.refs import CollectionVersionRef, GitObjectId, VersionRef
 from tests.content.fictional_definitions import new_reference, propose_annotation_workflow
 from tests.support import admit_any_pins
 
 if TYPE_CHECKING:
     from dmw.content import ContentModule
+    from dmw.content.process.catalogue import StepCatalogue
+    from dmw.content.project.item_files import ItemFileCodec
+    from dmw.content.versioning.ports import RepositoryPath, StoredFile, VersionStore
 
 
 def _item(name: str, description: str = "", **details: str) -> DiscoverableItem:
@@ -45,6 +51,38 @@ def test_ranking_prefers_names_then_descriptions_then_interfaces_and_is_stable()
     assert rank_items("...", items, limit=10) == ()
     assert rank_items("unknown", items, limit=10) == ()
     assert rank_items("", items, limit=10) == ()
+
+
+def test_a_cold_version_is_indexed_while_another_one_is_still_being_built() -> None:
+    """One slow version holds up no other version's index (BA10-05)."""
+    indexes = ProcessIndexes()
+    collection = CollectionId.generate()
+    slow, cold = (CollectionVersionRef(collection, GitObjectId(digit * 40)) for digit in "12")
+    started, release = threading.Event(), threading.Event()
+
+    class EmptyTrees:
+        def list_files(
+            self,
+            commit: GitObjectId,
+            directory: RepositoryPath | None,  # noqa: ARG002 - every directory is empty
+        ) -> list[StoredFile]:
+            if commit == slow.commit:
+                started.set()
+                assert release.wait(5)
+            return []
+
+    store = cast("VersionStore", EmptyTrees())
+    # An empty tree reads no item file and no step.
+    codec, catalogue = cast("ItemFileCodec", None), cast("StepCatalogue", None)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        building = pool.submit(indexes.at, slow, store, codec, catalogue)
+        assert started.wait(5)
+        reading = pool.submit(indexes.at, cold, store, codec, catalogue)
+        try:
+            assert reading.result(timeout=1).items == ()
+        finally:
+            release.set()
+        assert building.result(5).items == ()
 
 
 @pytest.mark.asyncio

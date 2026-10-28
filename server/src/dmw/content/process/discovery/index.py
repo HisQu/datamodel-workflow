@@ -8,10 +8,8 @@ The cache belongs to one content module; no data crosses installations or test s
 from __future__ import annotations
 
 import hashlib
-from collections import OrderedDict
 from dataclasses import dataclass
-from threading import Lock
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.domain.project_items import (
     CompetencyQuestionVersion,
@@ -26,6 +24,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.process.tool_steps import BuiltinToolRef, ToolStepDefinition
 from dmw.content.process.tools import ToolContent
 from dmw.content.project.project_repository import list_item_files, read_item_version
+from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.json_forms import compact_json_text, jcs_digest
 from dmw.kernel.refs import VersionRef
 
@@ -36,6 +35,8 @@ if TYPE_CHECKING:
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.refs import CollectionVersionRef
+
+MAXIMUM_INDEXED_VERSIONS: Final = 16
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,12 +52,14 @@ class ProcessIndex:
     usages: dict[str, tuple[ProcessUsage, ...]]
 
 
+@final
 class ProcessIndexes:
-    """At most 16 immutable versions retained; concurrent builds are coalesced."""
+    """The most recently read immutable versions' indexes; each is built once at a time."""
+
+    __slots__ = ("_versions",)
 
     def __init__(self) -> None:
-        self._versions: OrderedDict[str, ProcessIndex] = OrderedDict()
-        self._lock = Lock()
+        self._versions: BoundedCache[str, ProcessIndex] = BoundedCache(MAXIMUM_INDEXED_VERSIONS)
 
     def at(
         self,
@@ -65,14 +68,9 @@ class ProcessIndexes:
         codec: ItemFileCodec,
         catalogue: StepCatalogue,
     ) -> ProcessIndex:
-        with self._lock:
-            key = str(version)
-            if key not in self._versions:
-                self._versions[key] = _build_index(version, store, codec, catalogue)
-            self._versions.move_to_end(key)
-            while len(self._versions) > 16:
-                self._versions.popitem(last=False)
-            return self._versions[key]
+        return self._versions.get_or_build(
+            str(version), lambda: _build_index(version, store, codec, catalogue)
+        )
 
 
 def _build_index(
