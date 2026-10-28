@@ -1272,3 +1272,10 @@ review missed because it looked at its package against an older base:
 > - findign problems that migth be better fixed on other abstraction elvels
 > - Make sure it takes the bigger picture into account
 > Only that way we can make code quality overall go up i believe
+
+On the process ontology's version for tonight's release, after the argument for 2.0.0 (the header's rule: "major for a
+renamed, removed or redefined term"; `dmwp:LlmRoute` loses `rdfs:subClassOf dmwp:Data` and `a dmwp:BaseType`) and the
+options 2.0.0, 1.1.0 through deprecation, or 1.1.0 as it is:
+
+> ok let's make it 1.1.0 because nothing changed really
+> 1.1.0 as it is
