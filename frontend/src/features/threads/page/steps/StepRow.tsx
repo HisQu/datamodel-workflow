@@ -1,11 +1,13 @@
 import { useTranslation } from "react-i18next";
 import type { StepPlan } from "../../../../api/content/stepPlans";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
+import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import AppButton from "../../../../ui/buttons/AppButton";
 import { classNames } from "../../../../ui/styles/classNames";
 import { OptionalChip, StepNumber, StepStateChip } from "../../../workflows/graph/NodeControls";
 import StepKindMark from "../../../workflows/graph/StepKindMark";
 import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
+import RunsOnCard from "../../llmChoice/RunsOnCard";
 import PlannedInputsList from "../../stepPlans/PlannedInputsList";
 import StepReadiness from "../../stepPlans/StepReadiness";
 import type { StepInWorkflow } from "../currentStep/stepUses";
@@ -17,7 +19,7 @@ interface StepRowProps {
   readonly number: string;
   readonly step: StepInWorkflow | undefined;
   readonly state: StepProgressState | undefined;
-  readonly plan: StepPlan | undefined;
+  readonly plan: ThreadStepPlan | undefined;
   readonly plans: ReadonlyMap<string, StepPlan>;
   readonly bindings: string | null;
   readonly stepName: (stepKey: string) => string;
@@ -68,6 +70,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
           {step === undefined ? null : <StepReads reads={step.reads} bindings={bindings} />}
           {plan === undefined ? null : (
             <>
+              <RunsOnCard plan={plan} />
               <PlannedInputsList prompt={plan.prompt} inputs={plan.inputs} stepName={stepName} values={null} onChange={NO_CHANGE} />
               <StepReadiness plan={plan} plans={plans} stepName={stepName} values={null} onChange={NO_CHANGE} />
             </>
