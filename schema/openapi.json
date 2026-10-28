@@ -16251,6 +16251,13 @@
           },
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "kind": {"const": "talk", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},

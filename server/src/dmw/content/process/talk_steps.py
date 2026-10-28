@@ -22,7 +22,7 @@ from dmw.content.process.definition_values import (
     VersionRefText,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
-from dmw.content.process.vocabulary_types import ProjectTypes
+from dmw.content.process.vocabulary_types import KindOf, ProjectTypes
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -49,6 +49,8 @@ class TalkStepDefinition(DefinitionModel):
     """`None` is active (process-governance.md PG-6)."""
     types: ProjectTypes = None
     """Classes of the project's vocabulary this step is (processes.md P-18)."""
+    kind_of: KindOf = None
+    """The more general item this one is a kind of (P-19); `None` for none."""
     declared_inputs: DeclaredInputs = None
     """Always none: the review gives the changes and the person the request."""
     declared_outputs: DeclaredOutputs = None

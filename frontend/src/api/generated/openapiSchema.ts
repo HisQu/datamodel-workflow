@@ -14426,6 +14426,8 @@ export interface components {
              * @enum {string}
              */
             kind: "talk";
+            /** Kind Of */
+            kind_of?: string | null;
             lifecycle?: components["schemas"]["ItemLifecycle"] | null;
             name: components["schemas"]["ItemName"];
             /** Prompt */
