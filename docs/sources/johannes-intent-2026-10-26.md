@@ -1078,3 +1078,19 @@ On "Copyright and deletion for memories shared across projects. Memories quote s
 
 > Ifeel liek sharing memories is jsut off the table now, just go back to the functionign existing design on them, its been too much, memories are something for personal work only, i admit i needed to realize this first 8you can make sure the intent and decisiosn taken by me stay updated and consistant with my last takes)
 > -> and maybe answer some of those thigns by that that you come bringing up when i already answered it probably
+
+
+## The connector in its own public repository (28 Oct, night)
+
+On the GitHub plan refusing required reviewers for the updater key on the private repository:
+
+> maybe just publish the repo public
+
+> ok then if this actually isn'T needed to downlaod the connector, maybe we can have the connector in its own little public repo that the DMW conencts to?
+> modualr anyways
+
+On the split, the licence and the history:
+
+> i am only asking for that if it makes sense i don't want to contradict 006 but the connector seems like it kidna needs to be public, we can stil lfold it in alter again if its all done and dusted and released right?
+
+> We only do the public for the connector now and we can do MIT or Apache 2.0 your chocie, jsut one of them ,i trust you on it
