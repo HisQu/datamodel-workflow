@@ -4526,7 +4526,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys";
+        Action: "create_project" | "manage_accounts" | "read_project" | "comment" | "propose_change" | "manage_members" | "manage_curators" | "manage_project_settings" | "manage_installation" | "review_change" | "read_repository" | "push_repository" | "make_release" | "keep_project_memory" | "edit_project_memory" | "approve_project_memory" | "manage_server_keys" | "use_server_keys";
         /** @enum {string} */
         ActorMapping: "matched" | "invited" | "unmatched";
         /**
@@ -11647,12 +11647,17 @@ export interface components {
          * ProjectRuleName
          * @enum {string}
          */
-        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "memory_keep_roles" | "memory_edit_roles" | "memory_approve_roles";
+        ProjectRuleName: "new_member_role" | "merge_rules" | "personal_skills_in_shared_threads" | "publish_to_researchspace" | "pinning_projects" | "release_roles" | "memory_keep_roles" | "memory_edit_roles" | "memory_approve_roles" | "server_key_groups" | "installation_merges_system_changes";
         /**
          * ProjectRulesBody
          * @description A project's rules, or the rules a new project starts with.
          */
         ProjectRulesBody: {
+            /**
+             * Installation Merges System Changes
+             * @description The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).
+             */
+            installation_merges_system_changes: boolean;
             /**
              * Memory Approve Roles
              * @description The project roles that may confirm or discard proposed project memories (built provisionally).
@@ -11690,6 +11695,11 @@ export interface components {
              * @description The project roles that may make releases (F17, built provisionally).
              */
             release_roles: components["schemas"]["ProjectRole"][];
+            /**
+             * Server Key Groups
+             * @description The IDs of the groups whose members run agent turns here on the server's paid API keys: the project's own groups or installation groups (MA-C4, built provisionally).
+             */
+            server_key_groups: string[];
         };
         /** ProjectSettingsBody */
         ProjectSettingsBody: {

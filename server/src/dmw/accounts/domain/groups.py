@@ -150,6 +150,22 @@ def check_parent(group: Group, parent: Group | None, groups: Mapping[GroupId, Gr
         )
 
 
+def check_nameable(
+    group_ids: Iterable[GroupId], found: Mapping[GroupId, Group], project_id: ProjectId | None
+) -> None:
+    """Refuse a group a project's rule names that does not exist, or is another project's;
+    the rules a new project starts with (`project_id` None) name installation groups only."""
+    for group_id in group_ids:
+        group = found.get(group_id)
+        if group is None or group.project_id not in (None, project_id):
+            raise invalid_value(
+                field="server_key_groups",
+                rule="nameable_group",
+                message="A project's rule names its own groups or installation groups; the "
+                "rules new projects start with name installation groups only.",
+            )
+
+
 def check_grantable(group: Group, project_id: ProjectId) -> None:
     """A project group is given roles in its own project only."""
     if group.project_id is not None and group.project_id != project_id:

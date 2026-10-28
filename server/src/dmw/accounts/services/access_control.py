@@ -1,6 +1,6 @@
 """`AccessControl`: looks up a principal's project access (their own membership and the
-roles their groups hold, F18), the project's rules where an action depends on them (F17,
-ADR-0031 D5),
+roles their groups hold, F18), the project's rules and the principal's groups where an
+action depends on them (F17, ADR-0031 D5, MA-C4),
 the installation's member permissions (ST-1), and whether the project is the installation's
 core, which people only read (ADR-0037 D5), and asks the pure `can`."""
 
@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.accounts.domain.groups import strongest_role
 from dmw.accounts.domain.permissions import (
+    GROUP_RULED_ACTIONS,
     RULED_ACTIONS,
     Action,
     InstallationResource,
@@ -77,7 +78,9 @@ class AccessControl:
             principal,
             action,
             resource,
-            await self._project_access(principal, resource, with_rules=action in RULED_ACTIONS),
+            await self._project_access(
+                principal, resource, with_rules=action in RULED_ACTIONS | GROUP_RULED_ACTIONS
+            ),
             await self._member_permissions(resource),
         )
 
@@ -146,14 +149,21 @@ class AccessControl:
             if isinstance(resource, ItemResource)
             else []
         )
+        rules = (
+            await self._rules.of(project_id)
+            if with_rules and role is not None and isinstance(resource, ProjectResource)
+            else None
+        )
         return ProjectAccess(
             project_id=project_id,
             user_id=principal.user_id,
             role=role,
             curation_scopes=frozenset(assignment.scope for assignment in assignments),
-            rule_roles=(await self._rules.of(project_id)).rule_roles()
-            if with_rules and role is not None and isinstance(resource, ProjectResource)
-            else None,
+            rule_roles=rules.rule_roles() if rules is not None else None,
+            group_ids=await self._groups.group_ids_of(principal.user_id)
+            if rules is not None
+            else frozenset(),
+            rule_groups=rules.rule_groups() if rules is not None else None,
             release_only=await self._release_only(principal, project_id),
         )
 

@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from dmw.accounts.persistence.ports.history import PermissionEventRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
+    from dmw.accounts.services.group_access import GroupAccess
     from dmw.kernel.ids import UserId
 
 
@@ -72,7 +73,7 @@ class InstalledSettings:
 class InstallationSettingsService:
     """Reading and changing the installation's settings: administrators only."""
 
-    __slots__ = ("_access", "_events", "_installed")
+    __slots__ = ("_access", "_events", "_group_access", "_installed")
 
     def __init__(
         self,
@@ -80,10 +81,12 @@ class InstallationSettingsService:
         installed: InstalledSettings,
         events: PermissionEventRecords,
         access: AccessControl,
+        group_access: GroupAccess,
     ) -> None:
         self._installed = installed
         self._events = events
         self._access = access
+        self._group_access = group_access
 
     async def history(
         self, principal: Principal, *, limit: int
@@ -103,6 +106,7 @@ class InstallationSettingsService:
             raise invalid_value(
                 field="settings", rule="changed", message="The settings already have these values."
             )
+        await self._group_access.require_nameable(None, settings.new_projects.server_key_groups)
         await self._installed.record(
             settings, changed=changed, reason=reason, actor=principal.user_id
         )

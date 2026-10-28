@@ -196,6 +196,9 @@ class ProjectDefaultSettings(SettingsSection):
     """The project roles that may edit any project memory; its owner always may."""
     memory_approve_roles: tuple[Literal["reader", "contributor", "project_administrator"], ...]
     """The project roles that may confirm or discard proposed project memories."""
+    installation_merges_system_changes: bool
+    """MA-C1: the installation merges the system change it proposes in a project; off, the
+    change waits for the project's curators (built provisionally)."""
     merge_rules: dict[ChangeKind, MergeRuleSettings]
 
     @model_validator(mode="after")

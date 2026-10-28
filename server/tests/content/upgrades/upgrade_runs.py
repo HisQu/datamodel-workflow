@@ -24,7 +24,10 @@ if TYPE_CHECKING:
     from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.public.services import PinAdmission
     from dmw.content.upgrades.process_ontology_1.preflight import ProjectPreflight
-    from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgrade
+    from dmw.content.upgrades.process_ontology_1.upgrade import (
+        ProcessOntologyUpgrade,
+        StandingOf,
+    )
     from dmw.seeding import DmwApiClient
 
 
@@ -69,9 +72,16 @@ def runs(client: TestClient, project_id: str, actor: str) -> dict[ProjectId, Pro
             [ProjectId.parse(project_id)],
             actor=UserId.parse(actor),
             admission=admit_every_pin,
-            standing=installation_standing,
+            standing=installation_standing_of(client),
         )
     )
+
+
+def installation_standing_of(client: TestClient) -> StandingOf:
+    """The installation's standing as `upgrade_every_project` gives it. No fictional project
+    here is the DMW library's, so each project's rules decide."""
+    resources: ApplicationResources = client.app_state["application_resources"]
+    return partial(installation_standing, resources.accounts, ProjectId.generate())
 
 
 def run(client: TestClient, project_id: str, actor: str) -> ProjectPreflight:

@@ -118,6 +118,8 @@ class ProjectSettingsService:
             raise invalid_value(
                 field="settings", rule="changed", message="The rules already have these values."
             )
+        if ProjectRuleName.SERVER_KEY_GROUPS in changed:
+            await self._group_access.require_nameable(project_id, settings.server_key_groups)
         await self._history.settings_recorded(
             project_id,
             ProjectSettingsChange(settings=settings, changed=changed, reason=reason),

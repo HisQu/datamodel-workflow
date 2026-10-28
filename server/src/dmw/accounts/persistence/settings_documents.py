@@ -9,6 +9,7 @@ from typing import Final, Self
 
 from pydantic import Field
 
+from dmw.accounts.domain.identifiers import GroupId
 from dmw.accounts.domain.installation_settings import InstallationSettingName, InstallationSettings
 from dmw.accounts.domain.project_settings import MergeRule, ProjectSettings
 from dmw.accounts.domain.projects import ProjectRole
@@ -46,6 +47,11 @@ class ProjectSettingsDocument(StoredDocument):
         default_factory=lambda: [ProjectRole.CONTRIBUTOR, ProjectRole.PROJECT_ADMINISTRATOR]
     )
     """Absent from older records: the roles with `propose_change`, as before."""
+    server_key_groups: list[uuid.UUID] = Field(default_factory=list)
+    """Absent from records made before the rule existed: no group (MA-C4)."""
+    installation_merges_system_changes: bool = True
+    """Absent from records made before the rule existed: on, as the installation merged then
+    (MA-C1)."""
 
     @classmethod
     def of(cls, settings: ProjectSettings) -> Self:
@@ -66,6 +72,8 @@ class ProjectSettingsDocument(StoredDocument):
             memory_keep_roles=sorted(settings.memory_keep_roles),
             memory_edit_roles=sorted(settings.memory_edit_roles),
             memory_approve_roles=sorted(settings.memory_approve_roles),
+            server_key_groups=sorted(group.value for group in settings.server_key_groups),
+            installation_merges_system_changes=settings.installation_merges_system_changes,
         )
 
     def domain(self) -> ProjectSettings:
@@ -86,6 +94,8 @@ class ProjectSettingsDocument(StoredDocument):
             memory_keep_roles=frozenset(self.memory_keep_roles),
             memory_edit_roles=frozenset(self.memory_edit_roles),
             memory_approve_roles=frozenset(self.memory_approve_roles),
+            server_key_groups=frozenset(GroupId(group) for group in self.server_key_groups),
+            installation_merges_system_changes=self.installation_merges_system_changes,
         )
 
 

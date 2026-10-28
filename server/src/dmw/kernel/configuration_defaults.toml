@@ -157,6 +157,9 @@ release_roles = ["project_administrator"]
 memory_keep_roles = ["reader", "contributor", "project_administrator"]
 memory_edit_roles = ["project_administrator"]
 memory_approve_roles = ["contributor", "project_administrator"]
+# MA-C1: the installation merges the system change it proposes in a project (such as a move
+# to a new DMW process ontology release); off, the change waits for the project's curators.
+installation_merges_system_changes = true
 
 [accounts.project_defaults.merge_rules]
 editorial = { contributor = "allowed", project_administrator = "allowed" }

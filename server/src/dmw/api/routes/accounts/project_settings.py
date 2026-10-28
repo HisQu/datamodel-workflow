@@ -14,6 +14,7 @@ from pydantic import Field, PositiveInt, model_validator
 from dmw.accounts import (
     REASON_MAXIMUM_LENGTH,
     AccountsModule,
+    GroupId,
     InstallationSettingName,
     InstallationSettings,
     InstallationSettingsRecord,
@@ -82,6 +83,16 @@ class ProjectRulesBody(RequestBody):
         description="The project roles that may confirm or discard proposed project memories "
         "(built provisionally)."
     )
+    server_key_groups: list[str] = Field(
+        description="The IDs of the groups whose members run agent turns here on the server's "
+        "paid API keys: the project's own groups or installation groups (MA-C4, built "
+        "provisionally)."
+    )
+    installation_merges_system_changes: bool = Field(
+        description="The installation merges its own system change here, such as a move to a "
+        "new DMW process ontology release; off, the change waits for the project's curators "
+        "(MA-C1, built provisionally)."
+    )
 
     @model_validator(mode="after")
     def _every_kind_has_a_rule(self) -> Self:
@@ -109,6 +120,8 @@ class ProjectRulesBody(RequestBody):
             memory_keep_roles=sorted(settings.memory_keep_roles),
             memory_edit_roles=sorted(settings.memory_edit_roles),
             memory_approve_roles=sorted(settings.memory_approve_roles),
+            server_key_groups=sorted(str(group) for group in settings.server_key_groups),
+            installation_merges_system_changes=settings.installation_merges_system_changes,
         )
 
     def domain(self) -> ProjectSettings:
@@ -129,6 +142,8 @@ class ProjectRulesBody(RequestBody):
             memory_keep_roles=frozenset(self.memory_keep_roles),
             memory_edit_roles=frozenset(self.memory_edit_roles),
             memory_approve_roles=frozenset(self.memory_approve_roles),
+            server_key_groups=frozenset(GroupId.parse(group) for group in self.server_key_groups),
+            installation_merges_system_changes=self.installation_merges_system_changes,
         )
 
 

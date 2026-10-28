@@ -147,6 +147,7 @@
       "cellLabel": "{{kind}}, {{role}}",
       "fromDefaults": "{{rule}}: Vorgabe der Installation beim Anlegen des Projekts ({{at}})",
       "hint": "Wie dieses Projekt Änderungen prüft. Jede Änderung einer Regel braucht eine Begründung, und der Verlauf der Berechtigungen hält sie fest.",
+      "installationMergesSystemChangesHint": "Wenn eine DMW-Version Projekte auf eine neue Prozessontologie umstellt, führt DMW diese Änderung selbst zusammen. Aus: Die Änderung wartet auf die Kuratierenden dieses Projekts, und hier startet kein Thread, bis sie sie zusammengeführt haben.",
       "kindOfChange": "Art der Änderung",
       "lastChange": "{{rule}}: geändert von {{name}}, {{at}}: „{{reason}}“",
       "memoryApproveRolesHint": "Eine vorgeschlagene Projekterinnerung in ihrem Erinnerungs-Thread bestätigen oder verwerfen. Standardmäßig mitwirkende Personen und die Projektadministration.",
@@ -154,6 +155,7 @@
       "memoryKeepRolesHint": "Eine Projekterinnerung lenkt die Agenten aller Mitglieder. Jede Erinnerung wird in einem eigenen kleinen Thread behalten. Standardmäßig darf das jedes Mitglied.",
       "mergeRulesHint": "Ob die eigene Freigabe der Autorin oder des Autors zum Zusammenführen reicht, nach Art der Änderung und Rolle. Heute gilt nur die Zeile für Werkzeuge; die anderen gelten, sobald Reviews die Arten von Änderungen unterscheiden.",
       "names": {
+        "installation_merges_system_changes": "DMW führt seine eigenen Systemänderungen zusammen",
         "memory_approve_roles": "Wer Projekterinnerungen bestätigen darf",
         "memory_edit_roles": "Wer jede Projekterinnerung bearbeiten darf",
         "memory_keep_roles": "Wer Projekterinnerungen behalten darf",
@@ -162,7 +164,8 @@
         "personal_skills_in_shared_threads": "Persönliche Skills in geteilten Threads",
         "pinning_projects": "Projekte, die diese Bibliothek festlegen dürfen",
         "publish_to_researchspace": "Veröffentlichungen in ResearchSpace zeigen",
-        "release_roles": "Wer Veröffentlichungen erstellen darf"
+        "release_roles": "Wer Veröffentlichungen erstellen darf",
+        "server_key_groups": "Wer die API-Schlüssel des Servers nutzen darf"
       },
       "newMemberRoleHint": "Vorausgewählt, wenn jemand hinzugefügt oder eingeladen wird.",
       "personalSkillsHint": "Wer einen Thread hostet, darf persönliche Skills auch in einem mit anderen geteilten Thread nutzen. Wirkt, sobald es persönliche Skills gibt.",
@@ -172,6 +175,9 @@
       "pinningProjectsOnly": "Nur die hier aufgeführten Projekte dürfen dieses Projekt als Bibliothek festlegen",
       "publishToResearchSpaceHint": "Veröffentlichungen lassen sich dann in das ResearchSpace der Installation bringen, wo das Projekt eigene Graphen und Seiten bekommt. Ausschalten nimmt die Seiten des Projekts heraus; seine veröffentlichten Graphen bleiben. Gilt, sobald die Administration ResearchSpace verbunden hat.",
       "releaseRolesHint": "Eine Veröffentlichung macht die angenommenen Ergebnisse zur nächsten Version des Datensatzes des Projekts; dieselben Personen dürfen sie veröffentlichen. Standardmäßig darf das nur die Projektadministration.",
+      "serverKeyGroupOther": "Gruppe {{id}}",
+      "serverKeyGroupsHint": "Mitglieder dieser Gruppen lassen ihre Agenten hier über die bezahlten API-Schlüssel des Servers laufen, im Budget des jeweiligen Schlüssels. Alle anderen nutzen den Connector auf ihrem eigenen Rechner.",
+      "serverKeyGroupsNone": "Noch keine Gruppen. Lege zuerst unter Gruppen eine an.",
       "title": "Regeln"
     },
     "selfMerge": {

@@ -13,6 +13,7 @@ import pytest
 
 from dmw.accounts import (
     AccountRole,
+    GroupName,
     InstallationSettingName,
     InvitationTerms,
     InvitedMembership,
@@ -216,6 +217,63 @@ async def test_whoever_reads_a_library_pins_it_into_the_projects_it_admits(
         assert unlisted.value.code is ErrorCode.PERMISSION_DENIED
         assert unlisted.value.details["rule"] == ProjectRuleName.PINNING_PROJECTS.value
         assert unlisted.value.details["library"] == str(library.id)
+
+
+@pytest.mark.mongo_integration
+@pytest.mark.asyncio
+async def test_only_members_of_a_named_group_use_the_server_keys(
+    tmp_path: Path, clock: ControlledClock
+) -> None:
+    """MA-C4 (Johannes, 2026-10-28): a project's rule names the groups whose members may run
+    agent turns on the server's paid API keys; everyone else runs on their own connector. A
+    project names its own groups or installation groups, never another project's."""
+    async with signup_accounts(tmp_path, clock) as accounts:
+        administrator = await set_up_administrator(accounts)
+        admin = principal_of(administrator)
+        letters = await create_project(accounts, administrator, "Fictional Letters")
+        charters = await create_project(accounts, administrator, "Fictional Charters")
+        paid = principal_of(
+            await invite_and_accept(accounts, administrator, "pia.paid", project=letters)
+        )
+        unpaid = principal_of(
+            await invite_and_accept(accounts, administrator, "udo.unpaid", project=letters)
+        )
+        group = await accounts.groups.create(
+            admin, GroupName("Fictional key users"), project_id=letters.id, parent_id=None
+        )
+        elsewhere = await accounts.groups.create(
+            admin, GroupName("Fictional charters group"), project_id=charters.id, parent_id=None
+        )
+        await accounts.groups.add_member(admin, group.id, paid.user_id)
+        users = accounts.server_key_users
+        rules = accounts.project_settings
+        in_force = await rules.in_force(letters.id)
+        assert in_force.server_key_groups == frozenset()
+        assert not await users.may_use(paid.user_id, letters.id)
+
+        with pytest.raises(DmwError) as foreign:
+            await rules.change(
+                admin,
+                letters.id,
+                replace(in_force, server_key_groups=frozenset({elsewhere.id})),
+                reason="Fictional: the wrong group.",
+            )
+        changed = await rules.change(
+            admin,
+            letters.id,
+            replace(in_force, server_key_groups=frozenset({group.id})),
+            reason="Fictional: the key users.",
+        )
+
+        assert foreign.value.code is ErrorCode.INVALID_VALUE
+        assert changed.last_changes[ProjectRuleName.SERVER_KEY_GROUPS].reason == (
+            "Fictional: the key users."
+        )
+        assert await users.may_use(paid.user_id, letters.id)
+        assert not await users.may_use(unpaid.user_id, letters.id)
+        assert not await users.may_use(paid.user_id, charters.id)
+        assert not await users.may_use(admin.user_id, letters.id)
+        assert await users.everyone() == frozenset({paid.user_id})
 
 
 @pytest.mark.mongo_integration

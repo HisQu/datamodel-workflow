@@ -234,7 +234,8 @@
           "keep_project_memory",
           "edit_project_memory",
           "approve_project_memory",
-          "manage_server_keys"
+          "manage_server_keys",
+          "use_server_keys"
         ],
         "title": "Action",
         "type": "string"
@@ -11972,7 +11973,9 @@
           "release_roles",
           "memory_keep_roles",
           "memory_edit_roles",
-          "memory_approve_roles"
+          "memory_approve_roles",
+          "server_key_groups",
+          "installation_merges_system_changes"
         ],
         "title": "ProjectRuleName",
         "type": "string"
@@ -11981,6 +11984,11 @@
         "additionalProperties": false,
         "description": "A project's rules, or the rules a new project starts with.",
         "properties": {
+          "installation_merges_system_changes": {
+            "description": "The installation merges its own system change here, such as a move to a new DMW process ontology release; off, the change waits for the project's curators (MA-C1, built provisionally).",
+            "title": "Installation Merges System Changes",
+            "type": "boolean"
+          },
           "memory_approve_roles": {
             "description": "The project roles that may confirm or discard proposed project memories (built provisionally).",
             "items": {"$ref": "#/components/schemas/ProjectRole"},
@@ -12028,6 +12036,12 @@
             "items": {"$ref": "#/components/schemas/ProjectRole"},
             "title": "Release Roles",
             "type": "array"
+          },
+          "server_key_groups": {
+            "description": "The IDs of the groups whose members run agent turns here on the server's paid API keys: the project's own groups or installation groups (MA-C4, built provisionally).",
+            "items": {"type": "string"},
+            "title": "Server Key Groups",
+            "type": "array"
           }
         },
         "required": [
@@ -12039,7 +12053,9 @@
           "release_roles",
           "memory_keep_roles",
           "memory_edit_roles",
-          "memory_approve_roles"
+          "memory_approve_roles",
+          "server_key_groups",
+          "installation_merges_system_changes"
         ],
         "title": "ProjectRulesBody",
         "type": "object"

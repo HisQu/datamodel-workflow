@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from datetime import datetime
 
+    from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.permission_history import PermissionEvent
     from dmw.kernel.config import ProjectDefaultSettings
     from dmw.kernel.ids import ProjectId
@@ -41,6 +42,8 @@ class ProjectRuleName(StrEnum):
     MEMORY_KEEP_ROLES = "memory_keep_roles"
     MEMORY_EDIT_ROLES = "memory_edit_roles"
     MEMORY_APPROVE_ROLES = "memory_approve_roles"
+    SERVER_KEY_GROUPS = "server_key_groups"
+    INSTALLATION_MERGES_SYSTEM_CHANGES = "installation_merges_system_changes"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -85,6 +88,16 @@ class ProjectSettings:
     memory_approve_roles: frozenset[ProjectRole]
     """The roles that may confirm or discard proposed project memories. Shipped default:
     contributors and project administrators."""
+    server_key_groups: frozenset[GroupId]
+    """The groups whose members run their agent turns here on the server's paid API keys
+    (MA-C4; Johannes, 2026-10-28). Everyone else runs on their own PC's connector. The
+    project's own groups or installation groups; none by default. Built provisionally,
+    awaiting acceptance of ADR-0023."""
+    installation_merges_system_changes: bool
+    """The installation merges the system change it proposes here, such as a move to a new
+    DMW process ontology release, without a second curator (MA-C1; Johannes, 2026-10-28:
+    "accepted as default and configurable in permissions"). Off: the change stays open for
+    the project's curators, and the project waits for it. Built provisionally."""
 
     @classmethod
     def from_defaults(cls, defaults: ProjectDefaultSettings) -> Self:
@@ -107,6 +120,9 @@ class ProjectSettings:
             memory_approve_roles=frozenset(
                 ProjectRole(role) for role in defaults.memory_approve_roles
             ),
+            # Groups are records, which the first start has none of.
+            server_key_groups=frozenset(),
+            installation_merges_system_changes=defaults.installation_merges_system_changes,
         )
 
     def rule_roles(self) -> Mapping[Action, frozenset[ProjectRole]]:
@@ -119,6 +135,10 @@ class ProjectSettings:
                 Action.APPROVE_PROJECT_MEMORY: self.memory_approve_roles,
             }
         )
+
+    def rule_groups(self) -> Mapping[Action, frozenset[GroupId]]:
+        """The groups each group-ruled action's rule names (`permissions.GROUP_RULED_ACTIONS`)."""
+        return MappingProxyType({Action.USE_SERVER_KEYS: self.server_key_groups})
 
     def admits_pins_from(self, project_id: ProjectId) -> bool:
         """Whether, as a library, this project may be pinned into `project_id` (JD-2)."""

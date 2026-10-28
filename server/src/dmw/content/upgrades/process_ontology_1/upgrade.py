@@ -6,7 +6,8 @@ as to anyone, and a system change those refuse stays open with its findings, for
 curators. Only the installation's standing to merge it, which module A's composition gives
 (`SystemMergeStanding`), is the installation's; it decides who may merge in a team's
 project, so it is built provisionally, awaiting acceptance (V21; AGENTS.md
-`provisional-builds`).
+`provisional-builds`). A project whose rules withhold that standing (MA-C1) keeps the
+change open for its curators, and waits for it as for a refused one.
 
 The order: the DMW library first, then the other libraries, then every other project, so a
 project's pins move to libraries already moved. A project is
@@ -98,8 +99,11 @@ class SystemMergeStanding:
     second_reviewer_required: bool
 
 
-type StandingOf = Callable[[ProjectId, Sequence[ItemLocation]], Awaitable[SystemMergeStanding]]
-"""The installation's standing for a system change touching these items in one project."""
+type StandingOf = Callable[
+    [ProjectId, Sequence[ItemLocation]], Awaitable[SystemMergeStanding | None]
+]
+"""The installation's standing for a system change touching these items in one project;
+`None` where the project's rules leave its system changes to its curators (MA-C1)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -323,6 +327,13 @@ class ProcessOntologyUpgrade:
         change_set_id = view.record.change_set_id
         touched = await self._project_change_sets.touched_items(change_set_id)
         standing = await system.standing(project_id, touched)
+        if standing is None:
+            # Left open, as a change its review refused: its curators merge it (MA-C1).
+            _logger.info(
+                "The installation's system change waits for the project's curators",
+                extra=log_fields(project=str(project_id), change_set=str(change_set_id)),
+            )
+            return
         await self._reviews.merge(
             change_set_id,
             reviewed_head=view.diff.head,

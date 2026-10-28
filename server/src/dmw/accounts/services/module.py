@@ -47,6 +47,7 @@ from dmw.accounts.services.request_throttle import RequestThrottle
 from dmw.accounts.services.rules_in_force import RulesInForce
 from dmw.accounts.services.scoped_tokens import ScopedTokenService
 from dmw.accounts.services.seed_accounts import SeedAccountService
+from dmw.accounts.services.server_key_users import ServerKeyUsers
 from dmw.accounts.services.sessions import PasswordIdentityProvider, SessionService
 from dmw.accounts.services.user_preferences import UserPreferencesService
 from dmw.accounts.services.users import UserAdministrationService
@@ -106,6 +107,8 @@ class AccountsModule:
     """The project's rules, with history and a reason per change (ST-1)."""
     installation_settings: InstallationSettingsService
     """The installation's settings, with history and a reason per change (ST-1)."""
+    server_key_users: ServerKeyUsers
+    """Who may run agent turns on the server's paid API keys (MA-C4, built provisionally)."""
     registration: RegistrationService
     password_resets: PasswordResetService
     email_sender: EmailSender
@@ -330,6 +333,14 @@ def build_accounts_module(  # noqa: PLR0913 - collaborators by keyword
             installed=installed,
             events=storage.permission_events,
             access=access,
+            group_access=group_access,
+        ),
+        server_key_users=ServerKeyUsers(
+            users=storage.users,
+            projects=storage.projects,
+            access=access,
+            rules=rules,
+            group_access=group_access,
         ),
         registration=registration,
         password_resets=PasswordResetService(
