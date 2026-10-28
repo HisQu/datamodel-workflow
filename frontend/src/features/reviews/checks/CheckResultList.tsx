@@ -1,14 +1,7 @@
 import { useTranslation } from "react-i18next";
-import type { CheckResult, CheckStatus } from "../../../api/content/reviewDecoders";
+import type { CheckResult } from "../../../api/content/reviewDecoders";
 import Chip from "../../../ui/feedback/Chip";
-import type { ChipTone } from "../../../ui/styles/chipStyles";
-
-const STATUS_TONE: Readonly<Record<CheckStatus, ChipTone>> = {
-  pass: "success",
-  fail: "danger",
-  cannot_run: "warning",
-  not_checked: "neutral",
-};
+import { CHECK_STATUS_TONE } from "./checkStatusTone";
 
 /** At most this many findings are listed per check; the review's diff shows where they are. */
 const SHOWN_FINDINGS = 5;
@@ -36,7 +29,7 @@ export default function CheckResultList({ results }: { results: readonly CheckRe
       <ul className="space-y-1">
         {results.map((result) => (
           <li key={result.checkId} className="flex flex-wrap items-start gap-2">
-            <Chip tone={STATUS_TONE[result.status]}>{t(`reviews.checks.status.${result.status}`)}</Chip>
+            <Chip tone={CHECK_STATUS_TONE[result.status]}>{t(`reviews.checks.status.${result.status}`)}</Chip>
             <span className="min-w-0 flex-1">
               <span className="app-text-muted text-xs">{t(`reviews.checks.kinds.${result.kind}`, { defaultValue: result.kind })}</span>{" "}
               {result.title !== null ? <span className="font-medium">{result.title}</span> : null}

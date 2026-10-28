@@ -5,6 +5,7 @@
       "fail_other": "Checks: {{count}} fail",
       "failed": "Checks: can't load",
       "hint": "Reasoning, consistency, shapes and competency questions, run on this version",
+      "notChecked": "Checks: {{count}} not checked",
       "notRun": "Checks: not run",
       "pass": "Checks: all pass",
       "running": "Checks: running…"

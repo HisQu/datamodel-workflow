@@ -24,6 +24,13 @@ import ToolRunForm from "./ToolRunForm";
 /** What Add… finds: library items `@` also inserts, by the same reference. */
 const ADDABLE_KINDS: readonly ItemKind[] = ["artifact", "tool"];
 
+/** What `@` or Add… picked: an `@` suggestion or a library item. */
+interface PickedItem {
+  readonly kind: string;
+  readonly reference: string;
+  readonly name: string;
+}
+
 interface ComposerProps {
   /** Everything about the Thread except the draft. */
   facts: ComposerFacts;
@@ -59,19 +66,19 @@ export default function Composer({ facts, onFork }: ComposerProps) {
       textArea.current?.setSelectionRange(next, next);
     });
   };
+  /** The draft after `@` or Add… inserted a reference; a tool is remembered, so the message gives it to the agent. */
+  const insertReference = (inserted: { readonly text: string; readonly caret: number }, item: PickedItem) => {
+    setText(inserted.text);
+    setCaret(inserted.caret);
+    if (item.kind === "tool") setPickedTools((current) => [...current, { reference: item.reference, name: item.name }]);
+    placeCaret(inserted.caret);
+  };
   const suggestionListId = `composer-${threadId}-suggestions`;
   const { suggestions, activeIndex, someFailed, choose, handleKey } = useComposerSuggestions({
     text,
     caret,
     projectId,
-    onInsert: (inserted, suggestion) => {
-      setText(inserted.text);
-      setCaret(inserted.caret);
-      if (suggestion.kind === "tool") {
-        setPickedTools((current) => [...current, { reference: suggestion.reference, name: suggestion.name }]);
-      }
-      placeCaret(inserted.caret);
-    },
+    onInsert: insertReference,
   });
 
   if (!outlook.availability.canWrite) {
@@ -157,13 +164,7 @@ export default function Composer({ facts, onFork }: ComposerProps) {
           buttonLabel={t("threads.composer.add")}
           searchLabel={t("threads.composer.addSearch")}
           align="right"
-          onPick={(item) => {
-            const inserted = insertReferenceAt(text, caret, item.reference);
-            if (item.kind === "tool") setPickedTools((current) => [...current, { reference: item.reference, name: item.name }]);
-            setText(inserted.text);
-            setCaret(inserted.caret);
-            placeCaret(inserted.caret);
-          }}
+          onPick={(item) => { insertReference(insertReferenceAt(text, caret, item.reference), item); }}
         />
         <AppButton variant="primary" size="sm" onClick={send} disabled={text.trim() === "" || sending.status === "submitting"}>
           <PaperAirplaneIcon className="h-4 w-4" aria-hidden="true" />

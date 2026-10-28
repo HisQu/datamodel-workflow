@@ -69,8 +69,9 @@ class ResultAcceptances:
         self._curation = curation
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
-        """An acceptance step asked for a result claims it, unless another step did first;
-        a result not recorded yet is claimed by its first answer instead."""
+        """An acceptance step asked for a result of its project claims it, unless another
+        step did first; a result not recorded yet is claimed by its first answer instead,
+        and another project's result by none."""
         stored = await self._context.storage.entries.find(event.thread_id, event.number)
         payload = stored.entry().payload if stored is not None else None
         if (
@@ -81,7 +82,9 @@ class ResultAcceptances:
         ):
             return
         try:
-            source = decided_result(await self._context.runner.load(event.thread_id), payload)
+            source, _ = await self._admitted(
+                await self._context.runner.load(event.thread_id), payload
+            )
             await self._knowledge.claim_acceptance(
                 source, thread_id=event.thread_id, step_key=payload.step_key
             )
@@ -108,14 +111,7 @@ class ResultAcceptances:
                 "Accept the result, or reject it with a reason.",
                 details={"field": "choice"},
             )
-        source = decided_result(loaded, request)
-        record = await self._knowledge.view(source)
-        if record.facts.project_id != str(thread.project_id):
-            raise DmwError(
-                ErrorCode.OUTPUT_INVALID,
-                "The result belongs to another project than the Thread.",
-                details={"extraction": str(source)},
-            )
+        source, record = await self._admitted(loaded, request)
         await self.require_reviewed(record)
         subject = await self._knowledge.claim_acceptance(
             source, thread_id=thread.thread_id, step_key=request.step_key
@@ -134,6 +130,22 @@ class ResultAcceptances:
             curator=actor,
             answer_key=f"{thread.thread_id}:{answer_key}",
         )
+
+    async def _admitted(
+        self, loaded: LoadedThread, request: HumanStepRequestedPayload
+    ) -> tuple[ResultKey, ExtractionRecord]:
+        """The result the step may claim and decide: one of its Thread's project. Knowing
+        another project's key gives no right to claim it, so a foreign result is refused
+        before anything is claimed."""
+        source = decided_result(loaded, request)
+        record = await self._knowledge.view(source)
+        if record.facts.project_id != str(loaded.thread.project_id):
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "The result belongs to another project than the Thread.",
+                details={"extraction": str(source)},
+            )
+        return source, record
 
     async def require_reviewed(self, record: ExtractionRecord) -> None:
         """Refuse an agent's output that a review step of its own Workflow reviews: that
