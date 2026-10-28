@@ -828,7 +828,9 @@ setting `new_project_libraries`.
   (`POST /projects/{id}/start`, `start_with_own_content`; the seeder does at the end of a
   seed); until then no offer reaches it, so a seed that runs while the library loads or
   across a restart is not offered a pin it is about to write itself (D-11, 28 Oct). Both
-  starts record the same `refs/dmw/start`, from which its versions count at 1.0.0 (I-7). Module B's edit planning
+  starts record the same `refs/dmw/start`, from which its versions count at 1.0.0 (I-7). A
+  seed that names the DMW library first waits until this start has installed it
+  (`GET /dmw-library`), so it builds on and pins the version the release ships. Module B's edit planning
   refuses an edit that drops it (`required_libraries`, `DEFINITION_INVALID`, rule
   `required_library`; content.md). Every project may pin it, whatever `pinning_projects`
   says (JD-2). A seed's project starts empty (`start_with_dmw_library: false`), because the
