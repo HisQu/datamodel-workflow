@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Link } from "react-router";
 import { itemIdOf } from "../../../../api/content/processDefinitions";
-import { termLabel } from "../../../../api/content/processTermWords";
 import type { WorkflowListing, WorkflowSummary } from "../../../../api/content/workflowsApi";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import AppButton from "../../../../ui/buttons/AppButton";
@@ -16,6 +15,7 @@ import StatusMessage from "../../../../ui/feedback/StatusMessage";
 import ChoiceCard from "../../../../ui/forms/ChoiceCard";
 import FieldGroup from "../../../../ui/forms/FieldGroup";
 import { changePreferences, useUserPreferences } from "../../../profile/preferences/userPreferences";
+import { classText } from "../../../workflows/inputCards/typeWords";
 import { namesText } from "../../stepPlans/planText";
 import { workflowGroups, type WorkflowGroup } from "./workflowGroups";
 
@@ -119,7 +119,7 @@ export default function WorkflowChoice({ listing, workflow, cameWithWorkflow, re
 }
 
 /** A group's heading: its origin's, and for a kind group the kind in the server's words, the
- * general Workflow's name or its class's label (processes.md P-19). */
+ * general Workflow's name or its class's words (`classText`, processes.md P-19). */
 function groupTitle(group: WorkflowGroup, t: TFunction): string {
   const origin = t(`threads.prepare.run.groups.${group.name}`, { count: group.workflows.length });
   if (group.kind === null) {
@@ -127,7 +127,7 @@ function groupTitle(group: WorkflowGroup, t: TFunction): string {
   }
   const kind = "general" in group.kind
     ? group.kind.general.name ?? group.kind.general.reference
-    : termLabel(group.kind.classIri, t) ?? group.kind.classIri;
+    : classText(group.kind.classIri, t);
   return t("threads.prepare.run.groups.kind", { origin, kind });
 }
 
