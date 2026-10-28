@@ -1223,3 +1223,8 @@ On testing before he deploys:
 On the DMW process ontology:
 
 > Make sure the ontology model for the DMW is ALWAYS updated also with the rest of the DMW itself to stay consistant and adequate to build this upon
+
+On F106, Design C with the four recommended defaults (no LLM pinned in a Workflow; per-step choice; an unavailable
+LLM stops the step and offers the picker; stars follow the LLM on its route), and on the Terra review runs:
+
+> yes thats fine and the try outs by terra can just use in app luna or terra model so that they don't waste too much tokens on the testing
