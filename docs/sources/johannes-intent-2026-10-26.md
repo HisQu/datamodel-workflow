@@ -1228,3 +1228,7 @@ On F106, Design C with the four recommended defaults (no LLM pinned in a Workflo
 LLM stops the step and offers the picker; stars follow the LLM on its route), and on the Terra review runs:
 
 > yes thats fine and the try outs by terra can just use in app luna or terra model so that they don't waste too much tokens on the testing
+
+On what tonight's build leads to:
+
+> As soon as we have DMW v2 first full nightly we ll be able to fully develop the DMW inside itself :)
