@@ -2475,6 +2475,29 @@ integrated? Seems not really in the intended design?"
   DMW's components (F80, split brain).
 **Status:** for the orchestrator's design. The pin-not-copy integration stays; what the document page shows
 and how needs a design that meets F64's "fully in the Documents page".
+**Raw IDs at the "Technical" level (28 Oct, afternoon, second screenshot).** Beside the title
+"urn:dmw:entry:01a18288-…@9f57cdd0…", beside each part "urn:dmw:segment:…#head". "we don't want all these
+random ids and hashes all over the plaster no?" He asked what went wrong.
+**What went wrong, from the record:**
+1. **The mechanism was chosen without him.** The design pass proposed showing Daniel's own HTML page in a
+   frame, with DMW's colours mapped in, and keeping its detail switch as "its one control" (H-11, K-07). It
+   judged his words to settle this and withdrew the question (J-3). A foreign page in a frame can't use
+   DMW's components, so it can only look like a foreign page in DMW's colours. The other way, DMW showing
+   the regest with its own components and using Daniel's viewer for its form and logic, was never put to
+   him as an option, though `reuse-components` asks for options before reusing or rebuilding.
+2. **DMW itself made the IDs.** RG's tool names each entry and part `urn:dmw:entry:<id>@<commit>` and
+   `urn:dmw:segment:…` for the viewer (`server/seed/rg-library/items/tools/render-regests.py:185`, `:194`),
+   and Daniel's "Technical" level prints the names. Nobody checked what that level shows before keeping it.
+3. **Every check asked "does it work", none "is it what he meant".** Built and reviewed in one morning
+   (`ae053875` 10:36, `138d310d` 10:53, Sol round `dc40ddfb` 11:30): Sol reviews code. The demo build
+   screenshot the page (`.local/demo/evidence/batch15/04a-render-on-document.png`, 13:58) and counted it as
+   working. No step held the screen against his recorded rules (F77, F78: no technical IDs or system
+   labels; every word on screen helps the user).
+**Lesson (P-I, proposed): a screen is accepted against his intent, not only against its function.** The
+mechanical form: a check in the app's end-to-end run that fails on raw IDs, hashes and URNs in visible
+text, with a baseline for the few places that show one on purpose (the ratchet rule). Plus a look at each
+new screen against the recorded intent before a demo, by the big-picture audit (Opus agents on the live
+app).
 
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 

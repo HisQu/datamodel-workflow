@@ -1424,6 +1424,10 @@ With a screenshot of a document's "Added to this document" section: "Rendered Oc
 > Is this the way we incorporated the regest viewer from Daniel in the DMW and aligned it with our codebase and made it modular and more integrated?
 > Seems not really in the intended design?
 
+With a second screenshot, the same page at the "Technical" level: next to the title "urn:dmw:entry:01a18288-47b6-…@9f57cdd0…", next to each part "urn:dmw:segment:…#head" and "…#subentry.1":
+
+> especially as it does not fit design at all i want to udnerstand what went wrong here, we don't want all these random ids and hashes all over the plaster no?
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account
