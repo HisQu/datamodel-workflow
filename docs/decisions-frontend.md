@@ -1560,6 +1560,10 @@ derived from the underlying data model and machinery.
 **Found while explaining:** "units · Fehlt" in his screenshot is the text of the entry being worked
 on. The Thread was started from the Workflows page, so no document was ever chosen (F28, F31).
 
+**Superseded in part (28 Oct, design pass K-06).** "Leave Workflow" under "More" is superseded by
+F67 ("nothing crucial under More"), which is newer; there is nothing to build for it. The "Message
+to: people / agent" switch is superseded by F70, which removed it.
+
 **Passed on.** Yes, 27 Oct, after lunch (decided version).
 
 ## F57 · The connector flow, and the demo's revoked connectors
@@ -1932,6 +1936,11 @@ labels. No definitions. No parents. No children." for those OWL roots.
 
 **Passed on.** Yes, 28 Oct, with the vocabulary brief.
 
+**Term-kind labels (28 Oct, design pass H-22, following his V23 rule).** OWL's own labels: "Data
+properties", "Object properties", "Annotation properties", "Named individuals". The hints come from
+the data model, on hover or focus, and behave the same throughout the app. "Relation map" is DMW's
+own view, so it keeps a plain label.
+
 ## F78 · The Connectors page: text written for developers, test names, a PC list he doesn't need
 
 **At stake (28 Oct, his screenshots).** Profile › Connectors as seen by Cora:
@@ -2156,7 +2165,8 @@ It is built after wave 2, with an ADR and the `memory.md` amendment.
 
 **His direction (28 Oct).** The F81-style details wait for the next demo. At that demo he wants to
 review the Workflows working mode and use the tools himself. He wants to see:
-- that annotations work and show in Documents;
+- that annotations work and show in Documents (design pass K-11: annotations are built in Threads
+  and not yet shown on Documents);
 - that the regest viewer works in DMW's design;
 - that competency questions are created along the Workflow;
 - that the whole research workflow and data model flow work.
