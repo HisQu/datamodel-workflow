@@ -81,7 +81,7 @@ export default function SkillForm({ projectId, options }: { projectId: string; o
           defaultTitle={t("authoring.skill.addTitle", { name: draft.name || t("authoring.skill.unnamed") })}
           commits={commits}
           blockedBy={problems[0] === undefined ? null : t(`authoring.skill.problems.${problems[0]}`)}
-          onAdded={() => { markSaved(); }}
+          onSaved={markSaved}
           notice={<p className="app-help-text text-xs">{t("authoring.skill.newNotice")}</p>}
         />
       </div>

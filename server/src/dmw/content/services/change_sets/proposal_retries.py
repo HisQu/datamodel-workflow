@@ -1,5 +1,5 @@
-"""Reserve a proposal's retry key before creating its Git branch, and keep the head of
-each keyed write.
+"""Reserve a proposal's retry key before creating its Git branch, keep the head of each
+keyed write, and close a just opened proposal that `main` made empty.
 
 The unique record owns the ID and base even after a process stops. Git's compare-and-swap
 then lets only one initial commit win. Callers retry with the same proposal payload. The
@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.change_sets import ChangeSetOrigin
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
+    from dmw.content.services.change_sets.change_sets import ChangeSetService
     from dmw.content.services.context import ContentContext
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -159,6 +160,25 @@ async def complete_proposal(
             else replace(current, proposal_ready=True, last_keyed_commit=keyed)
         ),
     )
+
+
+async def scrap_unchanged(
+    change_sets: ChangeSetService, record: ChangeSetRecord, actor: UserId
+) -> bool:
+    """Scrap a change set just opened whose edits `main` took meanwhile, so none stays open
+    with nothing; only on its base, so a commit someone made to it since stays. False then."""
+    try:
+        await change_sets.scrap_change_set(
+            record.change_set_id,
+            actor=actor,
+            reason="Nothing to change.",
+            reviewed_head=record.base_commit,
+        )
+    except DmwError as error:
+        if error.code is not ErrorCode.CONTENT_VERSION_CONFLICT:
+            raise
+        return False
+    return True
 
 
 async def record_keyed_commit(

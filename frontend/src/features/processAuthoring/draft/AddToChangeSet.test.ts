@@ -63,15 +63,18 @@ it("says there was nothing to change and opens no change set when the draft matc
   const container = document.createElement("div");
   const root = createRoot(container);
   const saver = createRef<DraftSaveHandle>();
+  const onSaved = vi.fn();
   const onAdded = vi.fn();
   const answer = vi.fn();
-  const form = createElement(AddToChangeSet, { ref: saver, projectId: "fictional-project", defaultTitle: "Fictional edit", commits: () => [], blockedBy: null, onAdded });
+  const form = createElement(AddToChangeSet, { ref: saver, projectId: "fictional-project", defaultTitle: "Fictional edit", commits: () => [], blockedBy: null, onSaved, onAdded });
   const router = createMemoryRouter([{ path: "/", element: createElement(ChangeSetStepContext.Provider, { value: { answer } }, form) }]);
   try {
     await act(async () => { await Promise.resolve(); root.render(createElement(RouterProvider, { router })); });
     await act(async () => { expect(await saver.current?.save()).toBe(true); });
     expect(container.textContent).toContain("authoring.changeSet.nothingToChange");
     expect(container.textContent).not.toContain("authoring.changeSet.added");
+    // The draft is saved: what it holds is the latest version's, so it is no longer unsaved.
+    expect(onSaved).toHaveBeenCalledTimes(1);
     expect(onAdded).not.toHaveBeenCalled();
     expect(answer).not.toHaveBeenCalled();
     // Nothing opened, so the next save still proposes a new change set.

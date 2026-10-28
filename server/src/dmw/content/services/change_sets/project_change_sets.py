@@ -37,6 +37,7 @@ from dmw.content.services.change_sets.proposal_retries import (
     ensure_proposal_branch,
     record_keyed_commit,
     reserve_proposal,
+    scrap_unchanged,
 )
 from dmw.content.services.change_sets.question_imports import propose_question_import
 from dmw.content.services.context import in_worker_thread
@@ -165,10 +166,8 @@ class ProjectChangeSetService:
                 collection.collection_id, record.base_commit, edits, admit_pins
             )
         if await self._commit_plan(record, record.base_commit, plan, actor) is None:
-            # `main` took the same change meanwhile: no change set stays open with nothing.
-            await self._change_sets.scrap_change_set(
-                record.change_set_id, actor=actor, reason="Nothing to change."
-            )
+            if not await scrap_unchanged(self._change_sets, record, actor):
+                return await self.change_set_view(record.change_set_id)
             return NothingToChange(
                 version=CollectionVersionRef(record.collection_id, record.base_commit)
             )

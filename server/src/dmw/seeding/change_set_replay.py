@@ -68,15 +68,18 @@ def replay_change_set(
     if pins is not None and change_set.library_pins is not None:
         pins.restore(api, project_id, change_set.library_pins)
     revisions = _revisions(change_set)
-    edits = [_edit(api, project_id, item) for item in revisions[0]]
+    # A revision with no item (an export kept none of its items) writes nothing, as later
+    # ones do: the replay opens with the first that writes, which no empty change set does.
+    first = next((index for index, items in enumerate(revisions) if items), 0)
+    edits = [_edit(api, project_id, item) for item in revisions[first]]
     proposed = api.propose_change_set(
-        project_id, change_set.replay_title, edits, client_key=keys[0]
+        project_id, change_set.replay_title, edits, client_key=keys[first]
     )
     change_set_id = proposed.change_set.change_set_id
-    head = _own_head(proposed, keys[0])
+    head = _own_head(proposed, keys[first])
     if head is not None:
         head = _write_revisions(
-            api, project_id, change_set_id, change_set, _Progress(written=1, head=head)
+            api, project_id, change_set_id, change_set, _Progress(written=first + 1, head=head)
         )
     if head is None or not _finish_replay(
         api, change_set_id, change_set, "open", head, historical=historical

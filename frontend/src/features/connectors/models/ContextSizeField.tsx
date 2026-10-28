@@ -53,7 +53,6 @@ function ContextSizeQuestion({ subject }: { subject: ContextSizeSubject }) {
         defaultTitle={name}
         commits={commits}
         blockedBy={tokens === null ? t("connectors.models.contextSize.needsNumber") : null}
-        onAdded={() => undefined}
         notice={<p className="app-help-text text-xs">{t("connectors.models.contextSize.reviewNotice")}</p>}
       />
     </details>

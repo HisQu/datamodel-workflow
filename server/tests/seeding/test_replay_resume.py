@@ -15,7 +15,7 @@ from dmw.seeding import DmwApiClient, change_set_replay
 from dmw.seeding.change_set_history import ChangeSetHistory, HistorySource
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.saved_run_seeding import replay_history
-from dmw.seeding.saved_runs import recorded_change_set
+from dmw.seeding.saved_runs import ReplayedRevision, recorded_change_set
 from tests.seed.seed_files import SEED_DIRECTORY
 from tests.seeding.in_process import (
     CURATOR_EMAIL,
@@ -286,3 +286,35 @@ def test_a_commit_during_the_checks_of_a_replay_write_is_never_taken_as_its_own(
         assert other.review(still_open.change_set_id).review.head == their_head
         assert still_open.last_keyed_commit is not None
         assert still_open.last_keyed_commit.head != their_head
+
+
+@pytest.mark.mongo_integration
+def test_a_replay_whose_first_revision_kept_no_item_opens_with_the_next(
+    client: TestClient, tmp_path: Path
+) -> None:
+    # Sol S1: an export that keeps only some items can leave a first revision with none of
+    # them; the replay writes nothing for it and opens with the next, as no empty change set.
+    api = DmwApiClient(TestClientTransport(client))
+    api.log_in(CURATOR_EMAIL, PASSWORD)
+    history = _two_revision_history(api)
+    (recorded,) = history.change_sets
+    emptied = recorded.model_copy(
+        update={"revisions": (ReplayedRevision(items=()), recorded.revisions[-1])}
+    )
+    directory = tmp_path / "target"
+    directory.mkdir()
+    with running_application(directory) as target:
+        other = DmwApiClient(TestClientTransport(target))
+        other.log_in(CURATOR_EMAIL, PASSWORD)
+        target_project = other.create_project("Fictional restricted target").id
+
+        report = replay_history(
+            other, target_project, history.model_copy(update={"change_sets": (emptied,)})
+        )
+
+        assert report.change_sets_replayed == 1
+        (merged,) = other.change_sets(target_project, state="merged")
+        reference = other.item_reference(target_project, str(_ITEM.item_id))
+        assert reference is not None
+        assert other.item_file(reference).decode() == recorded.revisions[-1].items[0].file
+        assert merged.title == recorded.replay_title

@@ -10,6 +10,8 @@ import pytest
 
 from dmw.content.public.process import PromptContent
 from dmw.content.public.project import CreateItem, NothingToChange
+from dmw.content.public.versioning import ChangeSetState
+from dmw.content.services.change_sets.proposal_retries import scrap_unchanged
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId, UserId
 from tests.support import admit_any_pins
@@ -209,3 +211,29 @@ async def test_a_proposal_without_changes_opens_nothing_with_a_key_or_without(
             project_id=project, actor=actor, title="Empty", edits=[], admit_pins=admit_any_pins
         )
     assert refused.value.code is ErrorCode.INVALID_VALUE
+
+
+async def test_a_proposal_main_emptied_is_scrapped_only_while_no_one_committed_to_it(
+    content_module: ContentModule,
+) -> None:
+    # Sol S2: closing an empty proposal must never archive a commit someone made to it since.
+    actor = UserId.generate()
+    proposed = await content_module.project_change_sets.propose_change_set(
+        project_id=ProjectId.generate(),
+        title="Fictional prompt",
+        edits=[CreateItem(PromptContent(kind="prompt", name="First", text="Fictional"))],
+        actor=actor,
+        admit_pins=admit_any_pins,
+    )
+    committed_to = proposed.record
+    assert proposed.diff.head != committed_to.base_commit
+    empty = await content_module.change_sets.open_change_set(
+        collection_id=committed_to.collection_id, title="Fictional empty", actor=actor
+    )
+
+    assert not await scrap_unchanged(content_module.change_sets, committed_to, actor)
+    assert await scrap_unchanged(content_module.change_sets, empty, actor)
+
+    kept = await content_module.change_sets.change_set(committed_to.change_set_id)
+    scrapped = await content_module.change_sets.change_set(empty.change_set_id)
+    assert (kept.state, scrapped.state) == (ChangeSetState.OPEN, ChangeSetState.SCRAPPED)

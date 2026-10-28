@@ -83,7 +83,6 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
   };
 
   const added = async (changeSetId: string) => {
-    markSaved();
     if (onAdded !== undefined) {
       await referenceInChangeSet(projectId, changeSetId, target.itemId).then(
         (reference) => onAdded(changeSetId, reference),
@@ -143,6 +142,7 @@ export default function StepForm({ projectId, options, base, onAdded, closeRef }
           defaultTitle={t(base === null ? "authoring.step.addTitle" : "authoring.step.editTitle", { name: step.name.trim() || t("authoring.step.unnamed") })}
           commits={commits}
           blockedBy={blockedBy}
+          onSaved={markSaved}
           onAdded={added}
           // How items, versions and Workflows relate is Help's (OW-12); only what changes for others stays.
           notice={base === null ? undefined : <p className={FORM_HELP_TEXT_CLASS}>{t("authoring.step.versionNotice")}</p>}

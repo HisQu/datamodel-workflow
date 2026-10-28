@@ -179,6 +179,21 @@ def test_personal_memory_title_never_appears(title: str | None) -> None:
     assert line.de == "Erinnerung gespeichert → vorgeschlagen"
 
 
+def test_a_proposal_that_changes_nothing_says_so() -> None:
+    # Nothing was proposed, so the line names no items: people read it in the Thread.
+    arguments, summary = CALLS["propose_change_set"]
+    unchanged = {**summary, "outcome": "nothing_to_change", "change_set_id": None, "items": 0}
+    line = MCP_TOOLS["propose_change_set"].summarize(arguments, unchanged)
+    assert line is not None
+    assert line.en == 'Change set "Harbour vocabulary" → nothing to change, none proposed'
+    assert line.de == "Änderungssatz „Harbour vocabulary“ → nichts zu ändern, keiner vorgeschlagen"
+    proposed = MCP_TOOLS["propose_change_set"].summarize(
+        arguments, {**summary, "outcome": "proposed"}
+    )
+    assert proposed is not None
+    assert proposed.en.startswith('Proposed change set "Harbour vocabulary" →')
+
+
 def test_project_memory_uses_its_recorded_title() -> None:
     line = MCP_TOOLS["save_memory"].summarize(
         {"title": "Harbour rules", "scope": "project"}, {"state": "active"}

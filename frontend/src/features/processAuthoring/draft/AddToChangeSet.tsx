@@ -20,8 +20,11 @@ interface AddToChangeSetProps {
   commits: () => readonly CommitBuilder[];
   /** A reason the draft cannot be added yet, such as a missing name; `null` if it can. */
   blockedBy: string | null;
+  /** Called once the draft is saved: in a change set, or found to be what the latest
+   * version already holds, so nothing opened. The draft is no longer unsaved either way. */
+  onSaved?: () => void;
   /** Called with the change set once the draft is in it. */
-  onAdded: (changeSetId: string) => void | Promise<void>;
+  onAdded?: (changeSetId: string) => void | Promise<void>;
   /** What else the change set gets, said before saving (W-5's pin cascade). */
   notice?: ReactNode;
   /** A change set to suggest, such as the one a step made in the same session went into. */
@@ -34,7 +37,7 @@ interface AddToChangeSetProps {
  * an item" step's view, saving also answers the step, whose review tail decides the change
  * set in this Thread (ADR-0031 D2).
  */
-export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, blockedBy, onAdded, notice, initialChangeSetId = null }: AddToChangeSetProps) {
+export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, blockedBy, onSaved, onAdded, notice, initialChangeSetId = null }: AddToChangeSetProps) {
   const { t } = useTranslation();
   const step = useContext(ChangeSetStepContext);
   const [choice, setChoice] = useState<ChangeSetChoice>(initialChangeSetId === null ? { kind: "new", title: defaultTitle } : { kind: "existing", changeSetId: initialChangeSetId });
@@ -53,6 +56,7 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
         try {
           const outcome = await commitToChangeSet(projectId, shownChoice, commits());
           setUnchanged(outcome.kind === "nothingToChange");
+          onSaved?.();
           if (outcome.kind === "nothingToChange") {
             resolve(true);
             return;
@@ -60,7 +64,7 @@ export default function AddToChangeSet({ ref, projectId, defaultTitle, commits, 
           const { changeSetId } = outcome;
           setAdded(changeSetId);
           setChoice({ kind: "existing", changeSetId });
-          await onAdded(changeSetId);
+          await onAdded?.(changeSetId);
           await step?.answer(changeSetId);
           resolve(true);
         } catch (error) {

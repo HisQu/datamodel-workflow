@@ -93,7 +93,7 @@ export default function LabelListForm({ projectId, base }: { projectId: string; 
           defaultTitle={t(base === null ? "authoring.labelList.addTitle" : "authoring.labelList.editTitle", { name: content.name || t("authoring.labelList.unnamed") })}
           commits={commits}
           blockedBy={check.status !== "checked" || check.problems.length > 0 ? t("authoring.labelList.blocked") : null}
-          onAdded={() => { markSaved(); }}
+          onSaved={markSaved}
         />
       </div>
     </div>

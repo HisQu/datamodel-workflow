@@ -9,7 +9,13 @@ from typing import TYPE_CHECKING, Annotated, ClassVar, Literal, override
 from pydantic import Field
 
 from dmw.accounts import Action
-from dmw.api.mcp.tool_framework import CallLine, McpToolSchema, ToolResult, TypedTool
+from dmw.api.mcp.tool_framework import (
+    CallLine,
+    McpToolSchema,
+    ToolResult,
+    TypedTool,
+    fill_call_line,
+)
 from dmw.api.routes.content.change_sets.change_set_bodies import CheckRunBody
 from dmw.api.routes.content.dependencies import pin_admission
 from dmw.api.routes.content.project_content.project_bodies import (
@@ -32,8 +38,11 @@ from dmw.threads import (
 )
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
     from dmw.api.mcp.tool_framework import ToolContext
     from dmw.content.public.project import ChangeSetView
+    from dmw.threads import ToolCallLine
 
 
 class ProposeInput(McpToolSchema):
@@ -86,6 +95,18 @@ class ProposeChangeSet(TypedTool[ProposeInput]):
         en='Proposed change set "{title}" → {items:item|items}',
         de="Änderungssatz „{title}“ vorgeschlagen → {items:Element|Elemente}",
     )
+    unchanged_line: ClassVar[CallLine] = CallLine(
+        en='Change set "{title}" → nothing to change, none proposed',
+        de="Änderungssatz „{title}“ → nichts zu ändern, keiner vorgeschlagen",
+    )
+
+    @override
+    def summarize(
+        self, arguments: dict[str, JsonValue], result_summary: dict[str, JsonValue]
+    ) -> ToolCallLine | None:
+        if result_summary.get("outcome") == "nothing_to_change":
+            return fill_call_line(self.unchanged_line, arguments, result_summary)
+        return super().summarize(arguments, result_summary)
 
     @property
     @override

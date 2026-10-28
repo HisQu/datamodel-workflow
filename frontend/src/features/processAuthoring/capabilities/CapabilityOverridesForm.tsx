@@ -93,7 +93,7 @@ export default function CapabilityOverridesForm({ projectId, base, initial }: Ca
           defaultTitle={t(base === null ? "authoring.capabilities.addTitle" : "authoring.capabilities.editTitle", { name: draft.name.trim() || t("authoring.capabilities.unnamed") })}
           commits={commits}
           blockedBy={blockedBy}
-          onAdded={() => { markSaved(); }}
+          onSaved={markSaved}
           notice={<p className="app-help-text text-xs">{t("authoring.capabilities.reviewNotice")}</p>}
         />
       </div>

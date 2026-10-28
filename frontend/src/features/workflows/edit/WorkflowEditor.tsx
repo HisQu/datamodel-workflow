@@ -243,7 +243,7 @@ export default function WorkflowEditor({ projectId, base, process, options, dens
           defaultTitle={t("workflows.edit.changeSetTitle", { name: draft.name })}
           commits={commits}
           blockedBy={changes.length === 0 ? t("workflows.edit.nothingToAdd") : null}
-          onAdded={() => { markSaved(); }}
+          onSaved={markSaved}
           initialChangeSetId={stepChangeSetId}
           notice={<p className="app-help-text text-xs">{t(problems.count > 0 ? "workflows.edit.problemsNotice" : "workflows.edit.reviewNotice")}</p>}
         />
