@@ -1947,7 +1947,7 @@ labels. No definitions. No parents. No children." for those OWL roots.
   the demo script with the label 'Clickpath ' + pc (`scripts/demo/pc.mjs:16`). "Clickpath" is the
   name of the internal click-through test harness. The row shows the system, the connector version
   and "Online now", not the computer's name.
-**Proposal (pending his sign-off):**
+**Companion's sketch, input for the orchestrator, who designs it:**
 - A PC's name is the computer's own name by default; the user can rename it. The demo pairs no
   test-named connectors.
 - With one PC, show one line, "This PC: <name>, connected", as F49 already asked. List PCs only when
@@ -1961,7 +1961,7 @@ labels. No definitions. No parents. No children." for those OWL roots.
 **Added (28 Oct): the page's order.** On the intro sentence he said "But the placement like it
 feels completely all over the palce...". Today the order is title, sentence, Set up my PC, a
 developer paragraph, a terminal command, Enter a code, provider cards, Your PCs: setup steps,
-status and details mixed. Proposal (pending his sign-off; mockup shown in the thread):
+status and details mixed. Companion's sketch, input for the orchestrator, who designs it:
 - **Connected:** the title with the sentence as its subtitle; one status line, "This PC: <name>,
   connected", with Details; the provider cards with their action (Install, Sign in, Ready); then
   "Add an API key" and "Connect another PC" as small buttons at the end.
@@ -1982,7 +1982,7 @@ Preferences has no tab, and My memories has no menu entry. "My memories" is ther
 F23 answer (M-1, option A, PM-6): the memories agents keep about you across all projects, with
 your policy for them, belong to you rather than to a project. ChatGPT and Claude also keep memory
 under the user's settings. Nothing on the page says this.
-**Proposal (pending his sign-off):** one list of the person's own pages, with the same names in the
+**Companion's sketch, input for the orchestrator, who designs it:** one list of the person's own pages, with the same names in the
 menu and the tabs. Memories stay with the person, under a heading that says what they are.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
 
@@ -2022,7 +2022,7 @@ intuitive option cards, like language and theme"; this page doesn't follow it ye
 choices that are easy to grasp out of the gate and less sloppy"; information "given from hover over
 or some intuitive way"; "some sorting and organizing in the code … organization goes a long way to
 make sure we stay functional and modular".
-**Proposal (pending his sign-off):**
+**Companion's sketch, input for the orchestrator, who designs it:**
 - Each setting is one small card like Language and Theme: an icon, a short name, and a dropdown or
   segmented control showing the current choice. On/off settings get a switch.
 - What each choice means shows on hover and focus, and in the dropdown itself. Where the setting is
@@ -2042,7 +2042,7 @@ paragraph about connector permissions, which belongs to Connectors. Sign out sit
 the avatar menu. "Email me when someone signs up" is a setting among displays.
 **His direction:** "here i would expect actionable items not just dead displays"; "these things are
 all on SO MUCH SPACE".
-**Proposal (pending his sign-off):**
+**Companion's sketch, input for the orchestrator, who designs it:**
 - Name: edit in place. Email: Change, confirmed through a link to the new address. Password: Change
   password.
 - Connections: "Connect GitHub" when the installation offers it; otherwise no row for a user, and for
@@ -2068,7 +2068,7 @@ personal maybe they probably would live under skills and tools and so on and sho
   and are not on the Workflows page with skills, tools and prompts. A personal memory can't be
   shared, and no memory moves to another project.
 - V7 stays: a memory is its own type, not a skill.
-**Proposal (pending his decision):** memories become a kind in the project's library, beside skills,
+**Companion's sketch, input for the orchestrator, who designs it:** memories become a kind in the project's library, beside skills,
 tools and prompts:
 - versioned and reviewed like them, with PROV linking each one back to its Thread entries;
 - personal ones visible only to their owner;
@@ -2077,8 +2077,43 @@ tools and prompts:
 
 Profile › My memories goes; the person's policy stays an option card (F81). This moves an owner
 (module C to the content library), so `docs/components/memory.md` and the module boundary need an
-amendment, which the orchestrator drafts for his acceptance.
+amendment; ownership moves are ADR-level, so Johannes accepts that part.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#memories-as-project-data-beside-skills-and-tools-f83)
+
+## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
+
+His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
+just reviewing with me and noting down my intent … make sure that lessons learned and principles
+derived overall also go in". The F78 to F83 sketches are the companion's, not decisions. The
+orchestrator designs from his intent and these principles.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-companions-role-intent-not-design)
+
+- **P-A, no split brain in the UI either.** One shared part per job (page frame, title, page tabs,
+  cards, badges, option cards, rows with actions), each declared once and reused. Pages built one
+  by one are the UI form of the duplication he asked to remove in the backend. (F80; the Opus audit
+  `.local/ux-review/ui-consistency/report.md` lists the instances.)
+- **P-B, actions, not dead displays.** Whatever the user sees about their own things should offer
+  what they can do with it, or not be shown. (F82, F78's PC list, the GitHub "not configured".)
+- **P-C, show only what's needed now, details on demand.** Status first, then actions. Setup text
+  only while it is needed, and explanations on hover or focus rather than paragraphs. Technical
+  metadata goes behind Details. (F78, F81, F49.)
+- **P-D, compact and organized, in the UI and in the code.** Small option cards like Language and
+  Theme. Settings declared in one place in code, so they can be found and stay modular. (F81, F71.)
+- **P-E, one name for one thing everywhere.** The avatar menu and the page tabs use the same entries
+  and names. (F79; the same lesson as "model" in V4.)
+- **P-F, write for historians, keep the backup for experts.** The main path needs no console. The
+  copied command stays as the backup; build-from-source instructions are not a user path. Internal
+  names such as test labels never reach the screen. (F78, F47.)
+- **P-G, data lives with its owner and is shareable the same way.** Things made in Threads that are
+  reused later (memories) belong in the project's library beside skills and tools, under the same
+  versioning, review and sharing. (F83, F23, V7.)
+
+**Companion lessons (mine):**
+- I misstated his words twice: F47's "no console" applies to historians, with the command as the
+  backup; and memories have no cross-project scope.
+- I offered mockups and design proposals he hadn't asked for.
+- The fix: quote his decision before restating it, and check the spec before explaining how
+  something works.
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 

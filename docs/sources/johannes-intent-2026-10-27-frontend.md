@@ -1302,3 +1302,9 @@ On "\"Set up my PC\" and the text under it are wrong for a historian. They tell 
 On "\"My memories\" in your profile. These are the notes agents keep about you across all your projects, plus your rule for whether agents may save them. They're under your profile because they belong to you, not to a project.":
 
 > Ok fair enough but we create them with our Threads no? With specific workflows for them right? I would have expected them as part of the data for the project i am working on even if they are personal maybe they probably would live under skills and tools and so on and shoudl be shareable
+
+## The companion's role: intent, not design
+
+On "The mockup is a rough sketch in neutral colours, not the app's real theme, to show the layout.":
+
+> Didn'T ask for a mockup, the deciding decisions are made by the orchestrator, you are just reviewing with me and noting down my intent to colelct it all together and make sure that lessons learned and principles derived overall also go in so that we have the bigger pciture when sending the decisions off to the orchestrator, remember?
