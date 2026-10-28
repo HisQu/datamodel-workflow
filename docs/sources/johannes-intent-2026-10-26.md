@@ -1035,3 +1035,34 @@ On "Form pages about 1150 px, lists about 1280 px, workspaces (Threads, graph, D
 On the seven UI taste questions (UI-01 to UI-17) and their recommendations:
 
 > many of the taste questiosn sound a bit absolute to me, liek the recommendations, it depends, but most important for me is unified design elements so it is less all overthe place and the overall aestetic and styling works out better, for the questionable parts, don'T make super big changes just the obvious, i guess i agree on most of the recommendations from principle
+
+
+## Data model page, term names, R1, M6-4, F83 and `reasonable` (28 Oct, night)
+
+On where Checks, Instances and Releases live on the Data model page:
+
+> What is that you mean the subthigns on the Datamodel page?
+> what even is a check? Is Isntances just ABox?
+> Hope you come up with non redudnant stuff, because the documents corpus also has the regest viewer then (at least i asked you to fully incorporate it from Daniel, the newest version there) that applies both to annotations first i guess and then also to fully aboxed regests
+
+On the names of term kinds (a: OWL's words with a plain hint; b: plain words with OWL in the hint):
+
+> Well it depends on if the label is a standardized vocabulary then we use it, if its our choice we try to make sure the label fits what we would expect, write for historians doesn't mean they can't follow the basics, so i would expect a but hints not plastered all oer the place but subtle like hover over or so, depending on which way where what is written. Design language though needs to keep the same kinda user behavior throughout the app and not be inconsistent. IT could almost follow its own datamodel...
+
+On R1 (who releases ontologies later):
+
+> b
+
+On M6-4 (circular imports and conflicting versions of one ontology):
+
+> That should have been consistancy checked and that is a bug, any bugs that come up when reading in ontologies must be raised like industry standard way
+> so: I'd take **b**. W3C advises it too. It replaces today's "nearest pin wins" rule for ontologies; how the library looks up items is a separate question.
+
+On F83 (one memory kind in the library: personal memories in the owner's private area, quick, private and deletable; "Share" proposes it to the project as a change set, then a versioned library item, retired, never deleted):
+
+> Sounds good
+
+On the pull request to `reasonable`:
+
+> I don't see why we need that pull request when we will work towards repalcing all that wit hnrese anyways. reasonable is just an intermediary solution for OWL 2 RL
+> And we ll move to OWL 2 DL later
