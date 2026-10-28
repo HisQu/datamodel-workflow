@@ -1,18 +1,10 @@
 {
-  "actions": {
-    "close": "Schließen",
-    "detach": "Speichern (offline gehen)",
-    "handOff": "Übergeben …",
-    "more": "Mehr",
-    "reopen": "Wieder öffnen"
-  },
+  "actions": {"handOff": "Übergeben …", "reopen": "Wieder öffnen"},
   "answering": {
-    "everyMessage": "Agent antwortet auf jede Nachricht",
     "policies": {
       "addressed_or_step_due": "wenn angesprochen",
       "every_message": "auf jede Nachricht"
-    },
-    "whenAddressed": "Agent antwortet nur auf Nachrichten an ihn"
+    }
   },
   "composer": {
     "add": "Einfügen…",
@@ -23,10 +15,11 @@
       "closed": "Dieser Thread ist geschlossen. Forken Sie ihn, um weiterzumachen.",
       "savedNotHost": "Dieser Thread ist gespeichert: Der Host ist offline, also kann nur er schreiben. Forken Sie ihn, um selbst weiterzumachen."
     },
+    "chooseAgent": "Agenten wählen",
+    "hostChoosesAgent": "{{name}} hat noch keinen Agenten gewählt.",
     "label": "Nachricht",
     "outlook": {
       "joinsNextTurn": "Der Agent arbeitet. Ihre Nachricht wartet und geht mit seinem nächsten Zug mit.",
-      "needsRoute": "Der Host hat noch keinen Agenten gewählt.",
       "waitsForHost": "Der Agent antwortet, sobald der Connector des Hosts online ist."
     },
     "placeholder": "Nachricht schreiben. @ schlägt Personen, Dokumente, Artefakte, Werkzeuge und Erinnerungen vor; / schlägt Skills und Prompts vor.",
@@ -45,46 +38,11 @@
       },
       "label": "Vorschläge",
       "someFailed": "Einige Vorschläge konnten nicht geladen werden."
-    },
-    "to": {
-      "agent": "Agent",
-      "everyMessage": "Der Agent antwortet in diesem Thread auf jede Nachricht; ändern Sie das unter „Mehr“.",
-      "label": "Nachricht an",
-      "mentioned": "Die Nachricht nennt {{mention}}, also geht sie an den Agenten.",
-      "people": "Menschen"
     }
   },
   "current": {
     "cancelEdit": "Abbrechen",
     "change": "Schritt ändern",
-    "defaults": {
-      "apply": {
-        "attempt": "Für diesen Versuch behalten",
-        "workflow": "Neue Schrittversion vorschlagen…"
-      },
-      "legend": "Diese Werte behalten für",
-      "notYet": "Noch nicht angeboten: Es braucht Laufwerte und Vorgaben (ADR-0032), noch nicht angenommen.",
-      "open": "Beim nächsten Mal als Standard verwenden…",
-      "policy": "Ein Wert als Standard startet nie von selbst einen Schritt; das entscheidet die Startregel des Schritts.",
-      "scopes": {
-        "attempt": {
-          "description": "Die Werte gelten nur für diesen Lauf; kein späterer Lauf übernimmt sie.",
-          "title": "Diesen Versuch"
-        },
-        "project": {
-          "description": "Eine Projektvorgabe, mit der neue Threads beginnen.",
-          "title": "Neue Threads in diesem Projekt"
-        },
-        "thread": {
-          "description": "Spätere Läufe in diesem Thread verwenden sie.",
-          "title": "Den Rest dieses Threads"
-        },
-        "workflow": {
-          "description": "Eine neue Version des Schritts und damit des Workflows, zur Prüfung vorgeschlagen.",
-          "title": "Den Schritt selbst"
-        }
-      }
-    },
     "edit": "Diesen Schritt bearbeiten…",
     "editAndTryAgain": "Bearbeiten und erneut versuchen…",
     "editQuestion": "Ein geänderter Schritt ergibt eine neue Workflow-Version. Diesen Workflow aktualisieren oder einen neuen davon ableiten?",
@@ -170,9 +128,9 @@
       "send_back": "{{by}} hat den Änderungssatz zurückgegeben."
     },
     "problem": "Problem",
-    "problemConcerns": "Betrifft {{concern}}",
     "settingsChanged": "Einstellungen geändert: antwortet {{policy}}, läuft über {{route}}, Profil {{profile}}.",
     "started": "„{{title}}“ gestartet.",
+    "titleChanged": "{{user}} hat den Thread in „{{title}}“ umbenannt.",
     "withWorkflow": "Workflow {{workflow}}.",
     "workflow": {
       "completed": "Workflow abgeschlossen.",
@@ -260,6 +218,7 @@
     "takeOver": "Übernehmen",
     "theirPc": "PC von {{host}}",
     "withdraw": "Zurückziehen",
+    "workflow": "Workflow: {{name}}",
     "yourPc": "Ihrem PC"
   },
   "hostOffer": {
@@ -475,6 +434,7 @@
   "page": {"loading": "Thread wird geladen …"},
   "people": {"unknown": "Jemand (…{{id}})", "you": "Sie"},
   "plan": {
+    "askedAt": "Braucht {{inputs}} von „{{step}}“: oben bei diesem Schritt ausgefüllt.",
     "askedFor": "Hier abgefragt für „{{step}}“",
     "elseDefault": "Falls nichts kommt: {{value}}",
     "gaveNothing": "„{{step}}“ hat nichts geliefert, daher gilt der Standard",
@@ -628,6 +588,7 @@
     },
     "working": "Der Agent arbeitet …"
   },
+  "rename": {"label": "Titel", "save": "Umbenennen", "title": "Umbenennen"},
   "search": {
     "entry": "Eintrag #{{number}}",
     "label": "Threads durchsuchen",
@@ -664,15 +625,13 @@
   },
   "toolApproval": {
     "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben (n lehnt ab, Enter entscheidet später). Die Freigabe startet den Schritt nicht neu. Wenn ein Werkzeug mit einem Seed importiert wurde, ist sein Prüfverlauf in diesem Projekt möglicherweise nicht erfasst. Die lokale Freigabe ist weiterhin erforderlich.",
-    "approveOnThisPc": "Auf diesem PC freigeben",
     "copyCommand": "Befehl kopieren",
     "copyVersion": "Werkzeugversion kopieren",
     "inCheckout": "Läuft der Connector aus einem DMW-Checkout mit just, im Ordner v2:",
     "inTerminal": "Oder in einem Terminal auf diesem PC:",
     "message": "Dieser Schritt wartet auf eine Freigabe. Er führt eine neue Version eines Werkzeugs auf dem PC aus, dessen Connector diesen Thread hostet, und nur die Person, der dieser PC gehört, kann sie erlauben. Sie gibt diese Version einmal an ihrem Connector frei: auf seiner Freigabeseite oder in einem Terminal. Aus der Web-App kann niemand sie freigeben.",
-    "pageHint": "Öffnet die Freigabeseite Ihres Connectors. Sie funktioniert in einem Browser auf dem PC, auf dem der Connector läuft; die Seite fordert beim Connector einen Anmeldelink an, und von hier wird nichts freigegeben.",
-    "retry": "Schritt wiederholen",
-    "retryByHost": "Nach der Freigabe wiederholt, wer den Thread ausführt, den Schritt.",
+    "openOnPc": "Öffnen Sie DMW Connector auf {{pc}} und genehmigen Sie es dort.",
+    "returnToStep": "Zum fehlgeschlagenen Schritt",
     "title": "{{tool}} auf dem PC des Hosts freigeben",
     "version": "Werkzeug {{tool}}, Version {{version}}",
     "withConfig": "Wurde der Connector mit --config gestartet, geben Sie dieselbe Option an."
@@ -684,7 +643,6 @@
     "input": "Eingabe",
     "ok": "Erfolgreich",
     "output": "Ausgabe",
-    "read": "Gelesen: {{references}}",
     "summary": "Werkzeug {{tool}}: {{outcome}}, {{milliseconds}} ms"
   },
   "toolCalls": {
@@ -701,17 +659,16 @@
       "failed": "{{count}} fehlgeschlagen",
       "passed": "{{count}} bestanden"
     },
+    "code": "Code",
+    "codeOf": "Code von {{tool}}",
     "running": "running…"
   },
   "toolTurn": {
-    "builtInRuntime": "Eingebaut, Server {{version}}",
     "documents_one": "{{count}} Dokument für das Korpus des Threads, hochgeladen",
     "documents_other": "{{count}} Dokumente für das Korpus des Threads, hochgeladen",
     "duration": "Dauer",
-    "environmentLabel": "Umgebung",
     "inputFileLabel": "Datei im Arbeitsordner für {{input}}",
     "memoized": "Gespeicherte Ergebnisse wiederverwendet",
-    "modelUse": "Embedding-Modell-Nutzung",
     "more_one": "und {{count}} weiteres",
     "more_other": "und {{count}} weitere",
     "newItem": "Neues Element ({{kind}}), zur Prüfung vorzuschlagen",
@@ -721,18 +678,10 @@
     "output": "Ergebnis {{part}}",
     "outputs": "Ergebnisse:",
     "parameters": "Parameter",
-    "proposes": "Schlägt vor",
-    "ranOn": "Lief auf",
-    "reportedBy": "Gemeldet von",
-    "reporters": {"connector": "Connector", "server": "Server"},
     "requested": "Werkzeugschritt {{step}} angefordert, {{route}}:",
-    "runDigest": "Lauf-Prüfsumme",
-    "runtime": "{{runtime}} {{version}}",
     "score": "Wert {{score}}",
-    "sdk": "SDK {{version}}",
     "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} Dateien, {{bytes}} Bytes",
     "title": "Werkzeuglauf",
-    "tool": "Werkzeug",
     "value": "Wert anzeigen",
     "valueKinds": {
       "annotations": "Annotationen",
@@ -781,11 +730,9 @@
     "askedAgent": "Den Agenten gefragt: {{what}}",
     "basedOn": "Eingabe berücksichtigt bis",
     "capabilitiesUnknown": "DMW kannte {{capabilities}} des LLM beim Start dieses Turns nicht; er lief trotzdem.",
-    "connector": "Connector",
     "covers": "Übergibt {{entries}}.",
     "defaultModel": "Standard-LLM des Agenten",
     "details": "Details",
-    "inputDigest": "Prüfsumme der Eingabe",
     "inputPurposes": {
       "agent_instructions": "Anweisungen an den Agenten",
       "history_preamble": "Bisheriger Verlauf",
@@ -811,6 +758,7 @@
     "sessionModes": {"continue": "fortgesetzt", "fresh": "neu", "isolated": "isoliert"},
     "tools": "Werkzeuge"
   },
+  "turnActivity": {"toolRunning": "Werkzeug läuft", "workDone": "{{done}} von {{total}}"},
   "turnStates": {
     "cancelled": "Abgebrochen",
     "cancelling": "Wird abgebrochen",
@@ -828,7 +776,6 @@
     "unknown": "unbekannt"
   },
   "versions": {
-    "agentInstructions": "Anweisungen an den Agenten",
     "compaction": "Gekürzt",
     "contentVersion": "Inhaltsversion",
     "corpusVersion": "Korpusversion",
@@ -836,7 +783,6 @@
     "inputEntries": "Eingabe-Einträge",
     "prompt": "Prompt",
     "reduced": "gekürzt, Stufe {{level}}",
-    "serverVersion": "DMW-Server",
     "step": "Schritt",
     "subject": "Dokument",
     "workflow": "Workflow"

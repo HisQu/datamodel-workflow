@@ -25,6 +25,7 @@ from dmw.api.routes.threads.bodies import (
     HostOfferRequestBody,
     HostRequestBody,
     IncomingHostOfferBody,
+    RenameBody,
     ThreadBody,
     WorkflowActionBody,
 )
@@ -99,6 +100,22 @@ async def change_settings(thread_id: str, body: ChangeSettingsBody, caller: Call
         expected_last_entry=body.expected_last_entry_number,
         settings=body.settings,
         bindings=body.bindings,
+        actor=caller.principal.user_id,
+    )
+
+
+@hosting_router.post(
+    "/threads/{thread_id}/title",
+    summary="Rename the Thread, conditional on the last entry seen (host only)",
+    status_code=HTTPStatus.CREATED,
+    responses=THREAD_WRITE_RESPONSES,
+)
+async def rename_thread(thread_id: str, body: RenameBody, caller: Caller) -> ThreadEntry:
+    thread = await caller.thread(ThreadId.parse(thread_id), Action.READ_PROJECT)
+    return await caller.threads.hosting.rename(
+        thread.thread_id,
+        title=body.title,
+        expected_last_entry=body.expected_last_entry_number,
         actor=caller.principal.user_id,
     )
 

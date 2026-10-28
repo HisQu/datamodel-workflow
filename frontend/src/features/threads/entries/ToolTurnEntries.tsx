@@ -49,19 +49,11 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
       <details className="mt-1">
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <div className="mt-2 space-y-3 text-xs">
-          <dl className="space-y-1">
-            <DefinitionListItem term={t("threads.versions.step")} valueClassName="break-all font-mono">{payload.step}</DefinitionListItem>
-            <DefinitionListItem term={t("threads.toolTurn.tool")} valueClassName="break-all font-mono">{payload.run.tool}</DefinitionListItem>
-            {payload.versions_used.workflow === null ? null : (
-              <DefinitionListItem term={t("threads.versions.workflow")} valueClassName="break-all font-mono">{payload.versions_used.workflow}</DefinitionListItem>
-            )}
-            <DefinitionListItem term={t("threads.versions.contentVersion")} valueClassName="break-all font-mono">{payload.versions_used.content_version}</DefinitionListItem>
-            {payload.permission_profile === null ? null : <DefinitionListItem term={t("threads.turn.permissionProfile")}>{payload.permission_profile}</DefinitionListItem>}
-            <DefinitionListItem term={t("threads.toolTurn.modelUse")}>{payload.run.model_use}</DefinitionListItem>
-            {payload.proposes === null ? null : <DefinitionListItem term={t("threads.toolTurn.proposes")} valueClassName="font-mono">{payload.proposes}</DefinitionListItem>}
-            <DefinitionListItem term={t("threads.toolTurn.runDigest")} valueClassName="break-all font-mono">{payload.run.run_digest}</DefinitionListItem>
-            <DefinitionListItem term={t("threads.versions.serverVersion")} valueClassName="font-mono">{payload.versions_used.server_version}</DefinitionListItem>
-          </dl>
+          {payload.permission_profile === null ? null : (
+            <dl>
+              <DefinitionListItem term={t("threads.turn.permissionProfile")}>{payload.permission_profile}</DefinitionListItem>
+            </dl>
+          )}
           {Object.keys(payload.run.parameters).length === 0 ? null : (
             <div>
               <p className="app-text-muted text-[11px] font-semibold">{t("threads.toolTurn.parameters")}</p>
@@ -75,9 +67,6 @@ export function ToolTurnRequestedBody({ payload }: { payload: ToolTurnRequestedP
                 <li key={name}>
                   <span className="font-mono">{name}</span>{" "}
                   <Chip size="compact">{t(`threads.toolTurn.valueKinds.${value.kind}`)}</Chip>
-                  {use === undefined || use.references_read.length === 0 ? null : (
-                    <span className="app-text-muted break-all"> · {t("threads.toolCall.read", { references: use.references_read.join(", ") })}</span>
-                  )}
                   {use === undefined || use.input_entry === null ? null : <span className="app-text-muted"> · #{use.input_entry}</span>}
                 </li>
               );
@@ -93,7 +82,6 @@ export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPay
   const { t, i18n } = useTranslation();
   const { threadId } = useThreadContext();
   const duration = runDurationMilliseconds(payload.started_at, payload.finished_at);
-  const runtime = payload.runtime;
   return (
     <div className="space-y-2">
       {payload.problem === null ? null : <ErrorNotice error={recordedProblemError(payload.problem)} />}
@@ -113,32 +101,15 @@ export function ToolTurnFinishedBody({ payload }: { payload: ToolTurnFinishedPay
         <summary className="app-link cursor-pointer text-[11px]">{t("threads.turn.details")}</summary>
         <dl className="mt-2 space-y-1 text-xs">
           <DefinitionListItem term={t("threads.turn.outcome")}>{t(`threads.turn.outcomes.${payload.outcome}`)}</DefinitionListItem>
-          {runtime === null ? null : (
-            <DefinitionListItem term={t("threads.toolTurn.ranOn")}>
-              {runtime.runtime === "built_in"
-                ? t("threads.toolTurn.builtInRuntime", { version: runtime.version })
-                : t("threads.toolTurn.runtime", { runtime: runtime.runtime, version: runtime.version })}
-              {runtime.sdk_version === null ? null : `, ${t("threads.toolTurn.sdk", { version: runtime.sdk_version })}`}
-            </DefinitionListItem>
-          )}
           {duration === null ? null : <DefinitionListItem term={t("threads.toolTurn.duration")}>{formatDuration(duration, i18n.resolvedLanguage)}</DefinitionListItem>}
           {hasUsage(payload.usage) ? (
             <DefinitionListItem term={t("threads.usage.title")}><UsageLine usage={payload.usage} /></DefinitionListItem>
           ) : null}
-          {runtime?.environment_digest === undefined || runtime.environment_digest === null ? null : (
-            <DefinitionListItem term={t("threads.toolTurn.environmentLabel")} valueClassName="break-all font-mono">{runtime.environment_digest}</DefinitionListItem>
-          )}
           {Object.entries(payload.input_files ?? {}).map(([input, file]) => (
             <DefinitionListItem key={input} term={t("threads.toolTurn.inputFileLabel", { input })} valueClassName="break-all">
-              {file.path} <span className="font-mono">{file.sha256}</span>
+              {file.path}
             </DefinitionListItem>
           ))}
-          <DefinitionListItem term={t("threads.turn.answers")} valueClassName="font-mono">#{payload.request_entry}</DefinitionListItem>
-          <DefinitionListItem term={t("threads.turn.providerContact")}>{t(`threads.turn.providerContacts.${payload.provider_contact}`)}</DefinitionListItem>
-          <DefinitionListItem term={t("threads.toolTurn.reportedBy")}>{t(`threads.toolTurn.reporters.${payload.reported_by}`)}</DefinitionListItem>
-          {payload.connector_id === null ? null : (
-            <DefinitionListItem term={t("threads.turn.connector")} valueClassName="font-mono">{payload.connector_id}</DefinitionListItem>
-          )}
         </dl>
       </details>
     </div>

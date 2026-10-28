@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from pydantic import Field
 
 from dmw.accounts import (
+    AutoSettleAfter,
     PersonalMemoryPolicy,
     UserPreferences,
     UserPreferencesChange,
@@ -33,6 +34,9 @@ class UserPreferencesBody(ResponseBody):
     )
     workflow_graph_layout: WorkflowGraphLayout
     open_help_in_new_tab: bool
+    auto_settle_after: AutoSettleAfter = Field(
+        description="After how long without activity a Thread settles itself in your list."
+    )
 
     @classmethod
     def of(cls, preferences: UserPreferences) -> "UserPreferencesBody":
@@ -41,6 +45,7 @@ class UserPreferencesBody(ResponseBody):
             personal_memory_policy=preferences.personal_memory_policy,
             workflow_graph_layout=preferences.workflow_graph_layout,
             open_help_in_new_tab=preferences.open_help_in_new_tab,
+            auto_settle_after=preferences.auto_settle_after,
         )
 
 
@@ -51,6 +56,7 @@ class UserPreferencesChangeBody(RequestBody):
     personal_memory_policy: PersonalMemoryPolicy | None = None
     workflow_graph_layout: WorkflowGraphLayout | None = None
     open_help_in_new_tab: bool | None = None
+    auto_settle_after: AutoSettleAfter | None = None
 
 
 @preferences_router.get("", summary="Your own settings", responses=AUTHENTICATED_ROUTE_RESPONSES)
@@ -69,5 +75,6 @@ async def change_preferences(
         personal_memory_policy=body.personal_memory_policy,
         workflow_graph_layout=body.workflow_graph_layout,
         open_help_in_new_tab=body.open_help_in_new_tab,
+        auto_settle_after=body.auto_settle_after,
     )
     return UserPreferencesBody.of(await accounts.preferences.change(principal, change))

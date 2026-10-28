@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { closeThread, detachConnector, reopenThread } from "../../../api/threads/threadHostingApi";
-import type { ThreadSettings } from "../../../api/threads/liveMessages";
+import { reopenThread } from "../../../api/threads/threadHostingApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { chosenProjectPermits, useProjects } from "../../../projects/projectContext";
 import { useSubmission } from "../../../shared/state/useSubmission";
@@ -10,11 +9,9 @@ import ForkIcon from "../../../ui/icons/ForkIcon";
 import StartBatchDialog from "../../batches/StartBatchDialog";
 import SaveAsWorkflowDialog from "../../workflowSaving/SaveAsWorkflowDialog";
 import type { MemberCandidate } from "../composer/mentions";
-import { changeThreadSettings } from "../data/settingsChanges";
 import { notifyThreadListChanged } from "../data/threadListEvents";
 import HandOffDialog from "../hosting/HandOffDialog";
-import ActionMenu, { type ActionMenuItem } from "./ActionMenu";
-import { threadActionLayout, type ThreadMenuAction } from "./threadActionLayout";
+import { threadActionLayout, type ThreadAction } from "./threadActionLayout";
 import { useThreadContext } from "./threadPageContext";
 import type { StepRunner } from "./useStepRunner";
 
@@ -28,11 +25,10 @@ interface ThreadActionsProps {
 type OpenDialog = "handOff" | "batch" | "saveAsWorkflow" | null;
 
 /**
- * What can be done with the Thread, by weight (design review item 2): one primary action
- * for its state, Fork, and the rest in "More": the host leaves or resumes the Workflow, sets
- * whether the agent answers every message (F56), goes offline, hands off and closes or
- * reopens (T-8, T-9). Where it runs, and on which agent, is the header's hosting line (F55).
- * What shows beside the Thread is the split view's job, through the top bar (F34, WA-10).
+ * What can be done with the Thread, each one button on the header's row (F67): Fork, Save as
+ * Workflow, Run on many documents, Hand off, and leaving or resuming the Workflow (T-7, T-9).
+ * Where it runs, and on which agent, is the hosting line's (F55); what shows beside the
+ * Thread is the split view's, through the top bar (F34, WA-10).
  */
 export default function ThreadActions({ lastEntryNumber, members, runner }: ThreadActionsProps) {
   const { t } = useTranslation();
@@ -40,7 +36,6 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
   const projects = useProjects();
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const { state, submit } = useSubmission();
-  const busy = state.status === "submitting";
   // A batch runs this Thread's vetted Workflow, route and profile on its connector (UC-8).
   const batchSource =
     viewerIsHost && overview.workflow !== null && overview.attachedConnector !== null && overview.bindings.corpus_version !== null && overview.settings.route !== null
@@ -63,61 +58,49 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
     maySaveAsWorkflow: chosenProjectPermits(projects, "propose_change"),
     mayRunOnManyDocuments: batchSource !== null,
     workflow: overview.workflow === null ? "none" : overview.workflowCompleted ? "completed" : overview.workflowActive ? "active" : "left",
-    answeringPolicy: overview.settings.answering_policy,
   });
+  const runnerBusy = runner.state.status === "submitting";
 
-  const hosting = (action: (id: string) => Promise<unknown>) => {
-    submit(async () => {
-      await action(threadId);
-      notifyThreadListChanged();
-    });
-  };
-
-  const answer = (policy: ThreadSettings["answering_policy"]) => {
-    submit(() => changeThreadSettings(threadId, lastEntryNumber, { ...overview.settings, answering_policy: policy }, overview.bindings));
-  };
-
-  const menuItem = (action: ThreadMenuAction): ActionMenuItem => {
-    const item = (onSelect: () => void, disabled = false) => ({ id: action, label: t(MENU_LABEL_KEYS[action]), onSelect, disabled });
+  const act = (action: ThreadAction) => {
     switch (action) {
-      case "leaveWorkflow":
-        return item(() => { runner.act("left", null); }, runner.state.status === "submitting");
-      case "resumeWorkflow":
-        return item(() => { runner.act("resumed", null); }, runner.state.status === "submitting");
-      case "answerEveryMessage":
-        return item(() => { answer("every_message"); }, busy);
-      case "answerWhenAddressed":
-        return item(() => { answer("addressed_or_step_due"); }, busy);
-      case "goOffline":
-        return item(() => { hosting(detachConnector); }, busy);
-      case "handOff":
-        return item(() => { setDialog("handOff"); });
-      case "saveAsWorkflow":
-        return item(() => { setDialog("saveAsWorkflow"); });
-      case "runOnManyDocuments":
-        return item(() => { setDialog("batch"); });
-      case "close":
-        return item(() => { hosting(closeThread); }, busy);
       case "reopen":
-        return item(() => { hosting(reopenThread); }, busy);
+        submit(async () => {
+          await reopenThread(threadId);
+          notifyThreadListChanged();
+        });
+        return;
+      case "fork":
+        onForkAt?.(lastEntryNumber);
+        return;
+      case "saveAsWorkflow":
+      case "runOnManyDocuments":
+      case "handOff":
+        setDialog(action === "runOnManyDocuments" ? "batch" : action);
+        return;
+      case "leaveWorkflow":
+        runner.act("left", null);
+        return;
+      case "resumeWorkflow":
+        runner.act("resumed", null);
     }
   };
+  const disabled = (action: ThreadAction) => (action === "reopen" ? state.status === "submitting" : (action === "leaveWorkflow" || action === "resumeWorkflow") && runnerBusy);
 
   return (
     <>
-      {layout.primary === null ? null : (
-        // The one primary action is Reopen (`threadActionLayout`).
-        <AppButton variant="primary" size="sm" disabled={busy} onClick={() => { hosting(reopenThread); }}>
-          {t("threads.actions.reopen")}
+      {layout.actions.map((action) => (
+        <AppButton
+          key={action}
+          variant={layout.leading === action ? "primary" : "secondary"}
+          size="xs"
+          disabled={disabled(action)}
+          title={action === "fork" ? t("threads.fork.explanation") : undefined}
+          onClick={() => { act(action); }}
+        >
+          {action === "fork" ? <ForkIcon /> : null}
+          {t(ACTION_LABEL_KEYS[action])}
         </AppButton>
-      )}
-      {onForkAt === null ? null : (
-        <AppButton variant={layout.forkLeads ? "primary" : "secondary"} size="sm" title={t("threads.fork.explanation")} onClick={() => { onForkAt(lastEntryNumber); }}>
-          <ForkIcon />
-          {t("threads.fork.atLatest")}
-        </AppButton>
-      )}
-      <ActionMenu label={t("threads.actions.more")} items={layout.menu.map(menuItem)} />
+      ))}
       {state.status === "failed" ? <ErrorNotice error={state.error} compact={true} className="w-full text-xs" /> : null}
       {dialog === "batch" && batchSource !== null ? <StartBatchDialog source={batchSource} onClose={() => { setDialog(null); }} /> : null}
       {dialog === "handOff" ? <HandOffDialog members={members} lastEntryNumber={lastEntryNumber} onClose={() => { setDialog(null); }} /> : null}
@@ -126,15 +109,12 @@ export default function ThreadActions({ lastEntryNumber, members, runner }: Thre
   );
 }
 
-const MENU_LABEL_KEYS: Record<ThreadMenuAction, string> = {
-  leaveWorkflow: "threads.workflow.leave",
-  resumeWorkflow: "threads.workflow.resume",
-  answerEveryMessage: "threads.answering.everyMessage",
-  answerWhenAddressed: "threads.answering.whenAddressed",
-  goOffline: "threads.actions.detach",
-  handOff: "threads.actions.handOff",
+const ACTION_LABEL_KEYS: Record<ThreadAction, string> = {
+  reopen: "threads.actions.reopen",
+  fork: "threads.fork.atLatest",
   saveAsWorkflow: "workflowSaving.open",
   runOnManyDocuments: "batches.start.open",
-  close: "threads.actions.close",
-  reopen: "threads.actions.reopen",
+  handOff: "threads.actions.handOff",
+  leaveWorkflow: "threads.workflow.leave",
+  resumeWorkflow: "threads.workflow.resume",
 };

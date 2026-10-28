@@ -14,6 +14,7 @@ from dmw.accounts.domain.connector_setup_guide import (
 )
 from dmw.accounts.domain.credentials import PasswordHash
 from dmw.accounts.domain.preferences import (
+    AutoSettleAfter,
     PersonalMemoryPolicy,
     UserPreferences,
     UserPreferencesChange,
@@ -70,6 +71,7 @@ class _PreferencesDocument(StoredDocument):
     personal_memory_policy: PersonalMemoryPolicy = PersonalMemoryPolicy.KEEP
     workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
     open_help_in_new_tab: bool = True
+    auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
 
     def domain(self) -> UserPreferences:
         return UserPreferences(
@@ -77,6 +79,7 @@ class _PreferencesDocument(StoredDocument):
             personal_memory_policy=self.personal_memory_policy,
             workflow_graph_layout=self.workflow_graph_layout,
             open_help_in_new_tab=self.open_help_in_new_tab,
+            auto_settle_after=self.auto_settle_after,
         )
 
 
@@ -392,12 +395,31 @@ class UserRepository:
             fields["preferences.workflow_graph_layout"] = change.workflow_graph_layout.value
         if change.open_help_in_new_tab is not None:
             fields["preferences.open_help_in_new_tab"] = change.open_help_in_new_tab
+        if change.auto_settle_after is not None:
+            fields["preferences.auto_settle_after"] = change.auto_settle_after.value
         if not fields:
             return await self.preferences_of(user_id)
         document = await self._collection.find_one_and_update(
             {"_id": user_id.value}, {"$set": fields}
         )
         return _UserDocument.from_document(document).preferences.domain() if document else None
+
+    async def auto_settling(self) -> list[tuple[UserId, AutoSettleAfter]]:
+        """Active users whose Threads settle themselves, with after how long."""
+        documents = await self._collection.find_many(
+            {
+                "state": AccountState.ACTIVE.value,
+                # A missing setting reads as off, and `$ne` alone would match it.
+                "preferences.auto_settle_after": {
+                    "$exists": True,
+                    "$ne": AutoSettleAfter.OFF.value,
+                },
+            },
+            sort=(("_id", SortDirection.ASCENDING),),
+            limit=None,
+        )
+        found = [_UserDocument.from_document(document) for document in documents]
+        return [(UserId(user.id), user.preferences.auto_settle_after) for user in found]
 
     async def connector_setup_guide_of(self, user_id: UserId) -> ConnectorSetupGuide | None:
         """The guide's stored state; None if there is no such user."""

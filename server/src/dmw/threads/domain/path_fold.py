@@ -24,6 +24,7 @@ from dmw.threads.domain.entries import (
     ProblemPayload,
     SettingsChangedPayload,
     ThreadStartedPayload,
+    TitleChangedPayload,
     UserAuthor,
     WorkflowEventKind,
     WorkflowEventPayload,
@@ -47,6 +48,7 @@ from dmw.threads.domain.path_types import (
     OpenTurn,
     PartOutput,
     PathView,
+    TurnExecutor,
 )
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
@@ -123,7 +125,7 @@ class _Fold:
                         addresses_agent=payload.addresses_agent,
                     )
             case TurnRequestedPayload() | ToolTurnRequestedPayload():
-                self._turn_opened(entry.number, payload)
+                self._turn_opened(entry, payload)
             case StepOutputPayload():
                 parts = self.step_outputs.setdefault(payload.turn_id, {})
                 parts[payload.part] = (entry.number, payload.output)
@@ -135,6 +137,8 @@ class _Fold:
                 self._human_step_requested(entry, payload)
             case HumanInputPayload():
                 self._human_input(entry, payload, own=own)
+            case TitleChangedPayload():
+                self.header.title = payload.title
             case SettingsChangedPayload():
                 self.blocked.clear()
                 self.header.settings = payload.settings
@@ -238,7 +242,7 @@ class _Fold:
             self.progress.became_due(continue_with, own=False)
 
     def _turn_opened(
-        self, number: int, payload: TurnRequestedPayload | ToolTurnRequestedPayload
+        self, entry: ThreadEntry, payload: TurnRequestedPayload | ToolTurnRequestedPayload
     ) -> None:
         header = self.header
         if header.open_turn is not None:
@@ -251,10 +255,10 @@ class _Fold:
         if step_key is not None:
             self.kept_notes.pop(step_key, None)  # its kept result is being replaced
             self.sent_back.pop(step_key, None)  # this turn's input carries it
-        turn_kind, covers = (
-            (payload.turn_kind, payload.covers)
+        turn_kind, executor, covers = (
+            (payload.turn_kind, TurnExecutor.AGENT, payload.covers)
             if isinstance(payload, TurnRequestedPayload)
-            else (TurnKind.STEP, ())
+            else (TurnKind.STEP, TurnExecutor.TOOL, ())
         )
         self.blocked.clear()
         self.covers_of_open_turn = tuple(
@@ -263,8 +267,10 @@ class _Fold:
         header.last_turn_outcome = None
         header.open_turn = OpenTurn(
             turn_id=turn_id,
-            request_entry=number,
+            request_entry=entry.number,
+            requested_at=entry.at,
             turn_kind=turn_kind,
+            executor=executor,
             step_key=step_key,
             covers=covers,
         )

@@ -34,6 +34,7 @@ export type EntryPayload =
   | HumanStepRequestedPayload
   | HumanInputPayload
   | SettingsChangedPayload
+  | TitleChangedPayload
   | WorkflowEventPayload
   | HostChangedPayload
   | HostingChangedPayload
@@ -744,18 +745,21 @@ export type Note3 = string;
 export type SendBackTo = string | null;
 export type Kind21 = "settings_changed";
 export type PreviousEntry = number;
+export type Kind22 = "title_changed";
+export type PreviousEntry1 = number;
+export type Title4 = string;
 export type WorkflowEventKind = "started" | "skipped" | "left" | "resumed" | "completed";
-export type Kind22 = "workflow_event";
+export type Kind23 = "workflow_event";
 export type StepKey5 = string | null;
 export type Workflow4 = string | null;
 export type ConnectorId2 = string;
 export type FromUser = string;
-export type Kind23 = "host_changed";
+export type Kind24 = "host_changed";
 export type OfferId = string;
 export type ToUser = string;
 export type HostingChange = "went_live" | "saved" | "closed" | "reopened";
 export type ConnectorId3 = string | null;
-export type Kind24 = "hosting_changed";
+export type Kind25 = "hosting_changed";
 export type HostingReason =
   | "attached"
   | "detached"
@@ -766,7 +770,7 @@ export type HostingReason =
   | "closed_by_participant"
   | "reopened_by_host";
 export type AtEntry = number;
-export type Kind25 = "fork_offered";
+export type Kind26 = "fork_offered";
 export type ToUser1 = string;
 /**
  * The runner's candidate (`step:<key>` or `reply:<last message>`), if it blocked one.
@@ -774,10 +778,10 @@ export type ToUser1 = string;
 export type Candidate = string | null;
 export type StepKey6 = string | null;
 export type ThreadId = string | null;
-export type Kind26 = "problem";
+export type Kind27 = "problem";
 export type By1 = string;
 export type ChangeSetId1 = string;
-export type Kind27 = "outcome_notice";
+export type Kind28 = "outcome_notice";
 /**
  * For a merge: the change set head that was merged.
  */
@@ -795,6 +799,14 @@ export type AttachedConnector = string | null;
 export type ConnectorOnline = boolean;
 export type Host1 = string;
 export type LastEntryNumber1 = number;
+/**
+ * Who runs it: the agent, or a tool (no agent works on a tool step).
+ */
+export type TurnExecutor = "agent" | "tool";
+/**
+ * When it was requested: what the step's elapsed time counts from.
+ */
+export type RequestedAt = string;
 export type TurnState =
   "queued" | "dispatched" | "running" | "cancelling" | "completed" | "failed" | "cancelled";
 export type StepKey7 = string | null;
@@ -804,18 +816,21 @@ export type ThreadState = "saved" | "live" | "closed";
 export type ThreadId4 = string;
 export type Type2 = "thread_state";
 export type StepProgressState = "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
-export type Kind28 = "message_delta";
+export type Kind29 = "message_delta";
 export type MessageIndex = number;
 export type Text3 = string;
-export type Kind29 = "tool_call";
-export type Title4 = string;
+export type Kind30 = "tool_call";
+export type Title5 = string;
 export type ToolCallId1 = string;
 export type Content = string;
 export type PlanEntryPriority = "high" | "medium" | "low";
 export type PlanEntryStatus = "pending" | "in_progress" | "completed";
 export type Entries1 = PlanEntry[];
-export type Kind30 = "plan";
-export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent)[];
+export type Kind31 = "plan";
+export type Done = number;
+export type Kind32 = "work_progress";
+export type Total = number;
+export type Events = (MessageDeltaEvent | ToolCallEvent | PlanEvent | WorkProgressEvent)[];
 export type ProgressSequence = number;
 export type ThreadId5 = string;
 export type TurnId8 = string;
@@ -823,7 +838,7 @@ export type Type3 = "turn_progress";
 export type Messages = string[];
 export type ProgressSequence1 = number;
 export type ThreadId6 = string;
-export type Title5 = string;
+export type Title6 = string;
 export type ToolCallId2 = string;
 export type ToolCalls = ToolCallSnapshot[];
 export type TurnId9 = string;
@@ -860,7 +875,7 @@ export type Parent1 = string | null;
 export type ProjectId3 = string;
 export type Subject3 = string | null;
 export type ThreadId7 = string;
-export type Title6 = string;
+export type Title7 = string;
 export type WorkflowStepFailed = boolean;
 export type Threads = ThreadListing[];
 export type Type5 = "thread_list";
@@ -891,7 +906,7 @@ export type Status1 = number;
 /**
  * Short summary of the problem type; the same for every occurrence.
  */
-export type Title7 = string;
+export type Title8 = string;
 /**
  * URI of the problem type: urn:dmw:error:<code>.
  */
@@ -1787,16 +1802,25 @@ export interface SettingsChangedPayload {
   previous_entry: PreviousEntry;
   settings: ThreadSettings;
 }
+/**
+ * The host renamed the Thread, for everyone in it (F68), as an issue tracker records a
+ * changed title in its timeline.
+ */
+export interface TitleChangedPayload {
+  kind: Kind22;
+  previous_entry: PreviousEntry1;
+  title: Title4;
+}
 export interface WorkflowEventPayload {
   event: WorkflowEventKind;
-  kind: Kind22;
+  kind: Kind23;
   step_key: StepKey5;
   workflow: Workflow4;
 }
 export interface HostChangedPayload {
   connector_id: ConnectorId2;
   from_user: FromUser;
-  kind: Kind23;
+  kind: Kind24;
   offer_id: OfferId;
   to_user: ToUser;
 }
@@ -1806,12 +1830,12 @@ export interface HostChangedPayload {
 export interface HostingChangedPayload {
   change: HostingChange;
   connector_id: ConnectorId3;
-  kind: Kind24;
+  kind: Kind25;
   reason: HostingReason;
 }
 export interface ForkOfferedPayload {
   at_entry: AtEntry;
-  kind: Kind25;
+  kind: Kind26;
   to_user: ToUser1;
 }
 /**
@@ -1819,7 +1843,7 @@ export interface ForkOfferedPayload {
  */
 export interface ProblemPayload {
   concerns: ProblemConcern;
-  kind: Kind26;
+  kind: Kind27;
   problem: RecordedProblem;
 }
 /**
@@ -1838,7 +1862,7 @@ export interface ProblemConcern {
 export interface OutcomeNoticePayload {
   by: By1;
   change_set_id: ChangeSetId1;
-  kind: Kind27;
+  kind: Kind28;
   merged_head?: MergedHead;
   outcome: ChangeSetEvent;
   reason: Reason;
@@ -1864,6 +1888,8 @@ export interface ThreadStateMessage {
   workflow_progress: WorkflowProgress;
 }
 export interface OpenTurnState {
+  executor: TurnExecutor;
+  requested_at: RequestedAt;
   /**
    * `None` while the turn's record is being written.
    */
@@ -1886,25 +1912,34 @@ export interface TurnProgressMessage {
   type: Type3;
 }
 export interface MessageDeltaEvent {
-  kind: Kind28;
+  kind: Kind29;
   message_index: MessageIndex;
   text: Text3;
 }
 export interface ToolCallEvent {
-  kind: Kind29;
+  kind: Kind30;
   status: ToolCallStatus;
-  title: Title4;
+  title: Title5;
   tool_call_id: ToolCallId1;
   tool_kind: ToolKind;
 }
 export interface PlanEvent {
   entries: Entries1;
-  kind: Kind30;
+  kind: Kind31;
 }
 export interface PlanEntry {
   content: Content;
   priority: PlanEntryPriority;
   status: PlanEntryStatus;
+}
+/**
+ * A tool's own count of its work so far, such as documents converted of all (F67): what
+ * a step's progress bar shows. The connector reads it about once a second.
+ */
+export interface WorkProgressEvent {
+  done: Done;
+  kind: Kind32;
+  total: Total;
 }
 /**
  * The running turn so far, for a browser that subscribes mid-turn.
@@ -1916,10 +1951,14 @@ export interface TurnSnapshotMessage {
   tool_calls: ToolCalls;
   turn_id: TurnId9;
   type: Type4;
+  /**
+   * A tool's latest count of its work, for its progress bar (F67).
+   */
+  work?: WorkProgressEvent | null;
 }
 export interface ToolCallSnapshot {
   status: ToolCallStatus;
-  title: Title5;
+  title: Title6;
   tool_call_id: ToolCallId2;
   tool_kind: ToolKind;
 }
@@ -1952,7 +1991,7 @@ export interface ThreadListing {
   state: ThreadState;
   subject?: Subject3;
   thread_id: ThreadId7;
-  title: Title6;
+  title: Title7;
   workflow_step_failed: WorkflowStepFailed;
 }
 export interface ListedOpenTurn {
@@ -1995,7 +2034,7 @@ export interface ProblemDetails {
   instance: Instance;
   request_id: RequestId;
   status: Status1;
-  title: Title7;
+  title: Title8;
   type: Type8;
 }
 /**

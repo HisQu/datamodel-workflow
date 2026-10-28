@@ -160,6 +160,10 @@ class LogBuilder:
         )
         return number
 
+    def appended(self, payload: EntryPayload, *, by_system: bool = False) -> int:
+        """Any other entry, built by the test: a tool turn's request, a changed title."""
+        return self._add(payload, SYSTEM_AUTHOR if by_system else None)
+
     def started(
         self, *, workflow: bool, input_values: dict[str, JsonValue] | None = None
     ) -> LogBuilder:

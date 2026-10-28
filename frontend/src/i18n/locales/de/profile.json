@@ -76,6 +76,14 @@
     "on": "Senden"
   },
   "threadView": {
+    "autoSettle": "Inaktive Threads archivieren nach",
+    "autoSettleChoices": {
+      "off": "Nie",
+      "one_day": "1 Tag",
+      "one_month": "1 Monat",
+      "one_week": "1 Woche",
+      "three_days": "3 Tagen"
+    },
     "condensed": "Kompakt",
     "detailed": "Ausführlich",
     "hidden": "Ausgeblendet",

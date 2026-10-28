@@ -16,6 +16,7 @@ from dmw.threads.domain.entries import (
     HostingChangedPayload,
     HostingReason,
     SettingsChangedPayload,
+    TitleChangedPayload,
     WorkflowEventKind,
     WorkflowEventPayload,
     user_author,
@@ -34,6 +35,8 @@ from dmw.threads.services.thread_log.guards import require_host, require_no_open
 from dmw.threads.services.thread_log.log import EntryDraft
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.entries import ThreadEntry
@@ -45,16 +48,28 @@ if TYPE_CHECKING:
 
 @final
 class Hosting:
-    __slots__ = ("_context", "_starts")
+    __slots__ = ("_automatic_settings", "_context", "_starts")
 
-    def __init__(self, context: ServiceContext, starts: ThreadStarts) -> None:
+    def __init__(
+        self,
+        context: ServiceContext,
+        starts: ThreadStarts,
+        automatic_settings: Callable[
+            [ThreadId, ConnectorId, UserId, ThreadSettings], Awaitable[ThreadSettings | None]
+        ],
+    ) -> None:
         self._context = context
         self._starts = starts
+        self._automatic_settings = automatic_settings
+        """The route options' `automatic_settings`, handed in by the module (a sibling layer)."""
 
     async def attach(
         self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
     ) -> LoadedThread:
-        """Make the Thread live on one of the host's online connectors."""
+        """Make the Thread live on one of the host's online connectors. A Thread without a
+        route takes the connector's only ready one first, as the host's own settings change
+        (F55), so its replies and agent steps can run; with a choice to make, the host
+        makes it."""
         loaded = await self._context.runner.load(thread_id)
         require_host(loaded.view, actor)
         if loaded.view.state is ThreadState.LIVE and loaded.view.attached_connector == str(
@@ -69,6 +84,19 @@ class Hosting:
                 details={"connector_id": str(connector_id)},
             )
         THREAD_STATE_MACHINE.apply(loaded.view.state, ThreadEvent.ATTACH)
+        if loaded.view.settings.route is None:
+            settings = await self._automatic_settings(
+                thread_id, connector_id, actor, loaded.view.settings
+            )
+            if settings is not None:
+                await self.change_settings(
+                    thread_id,
+                    expected_last_entry=loaded.view.last_number,
+                    settings=settings,
+                    bindings=loaded.view.bindings,
+                    actor=actor,
+                )
+                loaded = await self._context.runner.load(thread_id)
         await self._hosting_entry(
             loaded, actor, HostingChange.WENT_LIVE, HostingReason.ATTACHED, connector_id
         )
@@ -145,6 +173,29 @@ class Hosting:
         await self._context.require_hub().close_thread_sessions(
             thread_id, AgentSessionCloseReason.SETTINGS_CHANGED
         )
+        await self._context.runner.advance(thread_id)
+        return appended.entry
+
+    async def rename(
+        self, thread_id: ThreadId, *, title: str, expected_last_entry: int, actor: UserId
+    ) -> ThreadEntry:
+        """The host gives the Thread a title that fits its work (F68; built provisionally,
+        awaiting acceptance: who may rename is the host, as for its settings)."""
+        loaded = await self._context.runner.load(thread_id)
+        require_host(loaded.view, actor)
+        if loaded.view.state is ThreadState.CLOSED:
+            raise DmwError(ErrorCode.THREAD_NOT_LIVE, "The Thread is closed.")
+        appended = await self._context.log.append(
+            loaded.thread,
+            EntryDraft(
+                author=user_author(actor),
+                payload=TitleChangedPayload(
+                    kind="title_changed", title=title, previous_entry=expected_last_entry
+                ),
+            ),
+            expected_last=expected_last_entry,
+        )
+        # Advancing writes the list's projection, so every list shows the new title.
         await self._context.runner.advance(thread_id)
         return appended.entry
 

@@ -21,18 +21,25 @@ export type PersonalMemoryPolicy = ApiSchema<"PersonalMemoryPolicy">;
 
 export const PERSONAL_MEMORY_POLICIES = enumMembers<PersonalMemoryPolicy>({ keep: true, confirm: true, off: true });
 
+export type AutoSettleAfter = ApiSchema<"AutoSettleAfter">;
+
+/** As the choice shows them: off, then shortest first. */
+export const AUTO_SETTLE_CHOICES = enumMembers<AutoSettleAfter>({ off: true, one_day: true, three_days: true, one_week: true, one_month: true });
+
 export interface UserPreferences {
   readonly workflowGraphDensity: WorkflowGraphDensity;
   readonly personalMemoryPolicy: PersonalMemoryPolicy;
   readonly workflowGraphLayout: WorkflowGraphLayout;
   /** Whether help opens in its own tab, or in place of the page (web-app.md WA-6). */
   readonly openHelpInNewTab: boolean;
+  /** After how long without activity a Thread settles itself in the person's list (F69). */
+  readonly autoSettleAfter: AutoSettleAfter;
 }
 
 export type UserPreferencesChange = Partial<UserPreferences>;
 
 /** What an account without stored settings reads as; the server's defaults. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep", openHelpInNewTab: true };
+export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep", openHelpInNewTab: true, autoSettleAfter: "off" };
 
 const PATH = "/accounts/users/me/preferences";
 
@@ -43,6 +50,7 @@ function decodePreferences(body: unknown): UserPreferences {
     personalMemoryPolicy: readOneOf(preferences, "personal_memory_policy", PERSONAL_MEMORY_POLICIES),
     workflowGraphLayout: readOneOf(preferences, "workflow_graph_layout", WORKFLOW_GRAPH_LAYOUTS),
     openHelpInNewTab: readBoolean(preferences, "open_help_in_new_tab"),
+    autoSettleAfter: readOneOf(preferences, "auto_settle_after", AUTO_SETTLE_CHOICES),
   };
 }
 
@@ -56,6 +64,7 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.personalMemoryPolicy === undefined ? {} : { personal_memory_policy: change.personalMemoryPolicy }),
     ...(change.workflowGraphLayout === undefined ? {} : { workflow_graph_layout: change.workflowGraphLayout }),
     ...(change.openHelpInNewTab === undefined ? {} : { open_help_in_new_tab: change.openHelpInNewTab }),
+    ...(change.autoSettleAfter === undefined ? {} : { auto_settle_after: change.autoSettleAfter }),
   };
   return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodePreferences });
 }

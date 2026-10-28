@@ -229,6 +229,7 @@ class ThreadRepository:
             {
                 "$set": {
                     "projected_through": view.last_number,
+                    "title": view.title,
                     "state": view.state.value,
                     "host": uuid.UUID(view.host),
                     "attached_connector": (
@@ -261,6 +262,17 @@ class ThreadRepository:
             {"project_id": project_id.value},
             sort=[("last_entry_at", SortDirection.DESCENDING)],
             limit=limit,
+        )
+        return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
+
+    async def list_quiet_of_project(
+        self, project_id: ProjectId, *, before: datetime
+    ) -> list[ThreadRecord]:
+        """The project's Threads whose newest entry is older than `before`, oldest first."""
+        found = await self._collection.find_many(
+            {"project_id": project_id.value, "last_entry_at": {"$lt": before}},
+            sort=[("last_entry_at", SortDirection.ASCENDING)],
+            limit=None,
         )
         return [ThreadRecord.of(StoredThread.from_document(document)) for document in found]
 

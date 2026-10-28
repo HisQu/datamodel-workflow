@@ -134,7 +134,6 @@ function PickerPanel({ projectId, kinds, searchLabel, onPick, onClose }: { proje
           placement="inPanel"
         />
       )}
-      <p className="app-help-text text-xs">{t("search.library.mainOnly")}</p>
     </>
   );
 }

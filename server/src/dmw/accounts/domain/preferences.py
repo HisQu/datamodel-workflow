@@ -10,7 +10,9 @@ defaults.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 from enum import StrEnum
+from typing import Final
 
 
 class WorkflowGraphDensity(StrEnum):
@@ -46,6 +48,31 @@ class WorkflowGraphLayout(StrEnum):
     split view."""
 
 
+class AutoSettleAfter(StrEnum):
+    """After how long without activity a Thread settles itself in the person's own list (F69,
+    T3 Code's "Auto-settle inactive threads"). Fixed choices, so no half-typed number ever
+    applies (T3 Code issue 24041)."""
+
+    OFF = "off"
+    ONE_DAY = "one_day"
+    THREE_DAYS = "three_days"
+    ONE_WEEK = "one_week"
+    ONE_MONTH = "one_month"
+
+    @property
+    def inactive_for(self) -> timedelta | None:
+        """`None` when the person settles their Threads only by hand."""
+        return _INACTIVE_FOR.get(self)
+
+
+_INACTIVE_FOR: Final = {
+    AutoSettleAfter.ONE_DAY: timedelta(days=1),
+    AutoSettleAfter.THREE_DAYS: timedelta(days=3),
+    AutoSettleAfter.ONE_WEEK: timedelta(days=7),
+    AutoSettleAfter.ONE_MONTH: timedelta(days=30),
+}
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserPreferences:
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
@@ -53,6 +80,8 @@ class UserPreferences:
     workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
     open_help_in_new_tab: bool = True
     """Whether the web app opens help in its own tab, or in place of the page (web-app.md WA-6)."""
+    auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
+    """Off until the person chooses (provisional): nobody's list changes by itself on update."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -63,3 +92,4 @@ class UserPreferencesChange:
     personal_memory_policy: PersonalMemoryPolicy | None = None
     workflow_graph_layout: WorkflowGraphLayout | None = None
     open_help_in_new_tab: bool | None = None
+    auto_settle_after: AutoSettleAfter | None = None

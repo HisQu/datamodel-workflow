@@ -84,6 +84,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
     from dmw.threads.ports import (
+        AutoSettlePolicies,
         ChangeSetCuration,
         ConnectorIdentity,
         LibraryPinPermission,
@@ -205,6 +206,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
     person_step_audience: PersonStepAudience | None = None,
+    auto_settle: AutoSettlePolicies | None = None,
     releases: KnowledgeReleases | None = None,
     release_permission: ReleasePermission | None = None,
     accepted_instance_data: AcceptedInstanceDataReads | None = None,
@@ -323,7 +325,9 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         now=now,
     )
     starts = ThreadStarts(context)
-    hosting = Hosting(context, starts)
+    hosting = Hosting(
+        context, starts, (options := RouteOptions(context, capabilities)).automatic_settings
+    )
     hub = ConnectorHub(
         policy=HubPolicy(
             mcp_endpoint_url=f"{hub_settings.public_origin}{mcp.path}",
@@ -400,7 +404,11 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     )
     memory_answers = MemoryStepAnswers(memories.memories, storage)
     placements = ThreadPlacements(
-        context, events, audience=person_step_audience, memory_answers=memory_answers
+        context,
+        events,
+        audience=person_step_audience,
+        memory_answers=memory_answers,
+        auto_settle=auto_settle,
     )
     # A placement write is announced on its own (ThreadPlacementChanged), so the order of
     # these two doesn't decide what a browser sees (Sol S5).
@@ -444,7 +452,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         offers=Offers(context, starts, hosting),
         reads=reads,
         placements=placements,
-        route_options=RouteOptions(context, capabilities),
+        route_options=options,
         tool_support=ToolSupport(
             context,
             maximum_calls_per_turn=mcp.maximum_tool_calls_per_turn,

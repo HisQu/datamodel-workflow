@@ -1,12 +1,19 @@
 import { createContext, useContext } from "react";
-import type { ThreadOverview, TurnState } from "../../../api/threads/threadDecoders";
+import type { ThreadOverview, TurnExecutor, TurnState } from "../../../api/threads/threadDecoders";
+import type { WorkProgress } from "../live/turnProgress";
 
-/** The turn the agent works on, from the live state (or the overview before it). */
+/** The open turn, from the live state (or the overview before it). */
 export interface OpenTurnView {
   readonly turnId: string;
   /** `null` while the server writes the turn's record. */
   readonly state: TurnState | null;
+  /** Who runs it: the agent, or a tool (no agent works on a tool step). */
+  readonly executor: TurnExecutor;
   readonly stepKey: string | null;
+  /** When it was requested: what its elapsed time counts from. */
+  readonly requestedAt: string;
+  /** A tool's latest count of its work, from the live progress; `null` before or without one. */
+  readonly work: WorkProgress | null;
 }
 
 /** What every entry of a shown Thread needs to know about it and about the viewer. */
@@ -18,6 +25,8 @@ export interface ThreadContextValue {
   readonly viewerIsHost: boolean;
   /** The entry the address names (`#12`), highlighted. */
   readonly highlightedEntry: number | null;
+  /** The host offer the address names (the link the host sent): its panel is open (OW-09). */
+  readonly addressedHostOffer: string | null;
   /** Fork at an entry; `null` when the viewer may not fork in this project. */
   readonly onForkAt: ((entryNumber: number) => void) | null;
   /** The human step waiting for an answer. */
@@ -31,11 +40,8 @@ export interface ThreadContextValue {
   readonly stepName: (stepKey: string | null, step?: string | null) => string;
   /** The Workflow's name, once read; `null` before or without one. */
   readonly workflowName: string | null;
-  /**
-   * Run a failed step again, or `null` when the viewer can't now: the Thread isn't live, the
-   * viewer may not write, a turn is open, or the step hasn't failed (FR-WF-4).
-   */
-  readonly retryFailedStep: (stepKey: string) => (() => void) | null;
+  /** The step's last attempt failed: the current step offers to run it again (FR-WF-4, OW-08). */
+  readonly stepFailed: (stepKey: string) => boolean;
 }
 
 export const ThreadContext = createContext<ThreadContextValue | null>(null);

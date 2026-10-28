@@ -12,7 +12,6 @@ import { nameOfStep, NO_STEP_NAMES, stepNamesOf } from "../data/stepNames";
 import { useThreadOverview } from "../data/useThreadOverview";
 import { useThreadProcess } from "../data/useThreadProcess";
 import EntryLog from "../entries/EntryLog";
-import HostOfferPanel from "../hosting/HostOfferPanel";
 import { useThreadLiveClient, useLiveThread } from "../live/threadLiveContext";
 import { useThreadPreparation } from "../prepare";
 import { appPaths } from "../../../shared/routing/appPaths";
@@ -82,10 +81,12 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
   const state = facts.state;
   const mayWrite = state === "live" || (state === "saved" && viewerIsHost);
   const liveOpenTurn = live?.state === null || live?.state === undefined ? undefined : live.state.open_turn;
+  const progress = live?.progress ?? null;
+  const workOf = (turnId: string) => (progress?.turnId === turnId ? progress.work : null);
   const openTurn: OpenTurnView | null =
     liveOpenTurn === undefined
-      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, stepKey: overview.openTurn.stepKey }
-      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, stepKey: liveOpenTurn.step_key };
+      ? overview.openTurn === null ? null : { turnId: overview.openTurn.turnId, state: overview.openTurn.state, executor: overview.openTurn.executor, stepKey: overview.openTurn.stepKey, requestedAt: overview.openTurn.requestedAt, work: workOf(overview.openTurn.turnId) }
+      : liveOpenTurn === null ? null : { turnId: liveOpenTurn.turn_id, state: liveOpenTurn.state, executor: liveOpenTurn.executor, stepKey: liveOpenTurn.step_key, requestedAt: liveOpenTurn.requested_at, work: workOf(liveOpenTurn.turn_id) };
   const members = useMemo(() => people.members.map((member) => ({ userId: member.userId, displayName: member.displayName })), [people.members]);
 
   // A cited entry before the entries held: read earlier pages until it is there.
@@ -117,6 +118,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     currentUserId: people.currentUserId,
     viewerIsHost,
     highlightedEntry,
+    addressedHostOffer: hostOfferId,
     onForkAt: mayFork ? forkAt : null,
     openHumanStepEntry: facts.openHumanStepEntry,
     supersededRequests: superseded,
@@ -124,16 +126,12 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     openTurn,
     stepName: (stepKey, step = null) => nameOfStep(stepNames, stepKey, step),
     workflowName: loadedProcess?.workflow.name ?? null,
-    retryFailedStep: (stepKey) =>
-      state === "live" && mayWrite && openTurn === null && facts.workflowProgress[stepKey] === "failed"
-        ? () => { runner.run(stepKey); }
-        : null,
+    stepFailed: (stepKey) => facts.workflowProgress[stepKey] === "failed",
   };
 
   return (
     <ThreadContext.Provider value={context}>
       <div className="flex min-h-full flex-col gap-4 pb-4">
-        {hostOfferId === null ? null : <HostOfferPanel offerId={hostOfferId} lastEntryNumber={lastEntryNumber} />}
         <ThreadHeader
           status={threadDisplayStatus(facts)}
           lastEntryNumber={lastEntryNumber}
@@ -153,7 +151,6 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
               connectorAttached: (live?.state?.attached_connector ?? overview.attachedConnector) !== null,
               connectorOnline: live?.state?.connector_online ?? overview.connectorOnline,
               routeChosen: overview.settings.route !== null,
-              answeringPolicy: overview.settings.answering_policy,
               openTurnState: openTurn === null ? undefined : openTurn.state,
             }}
             members={members}

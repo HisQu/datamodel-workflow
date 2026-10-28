@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from dmw.accounts import (
+    AutoSettleAfter,
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
@@ -89,3 +90,18 @@ async def test_an_account_stored_before_the_settings_existed_reads_the_defaults(
     change = UserPreferencesChange(workflow_graph_density=WorkflowGraphDensity.COMPACT)
     changed = await accounts.preferences.change(principal, change)
     assert changed.workflow_graph_density is WorkflowGraphDensity.COMPACT
+
+
+async def test_only_people_who_chose_auto_settle_are_listed_with_their_time(
+    accounts: AccountsModule,
+) -> None:
+    """F69: module C's sweep asks whose Threads settle themselves; off and unset are nobody's."""
+    administrator = await set_up_administrator(accounts)
+    member = await invite_and_accept(accounts, administrator, "bo.member")
+    weekly = UserPreferencesChange(auto_settle_after=AutoSettleAfter.ONE_WEEK)
+    await accounts.preferences.change(principal_of(member), weekly)
+    assert UserPreferences().auto_settle_after is AutoSettleAfter.OFF
+    assert await accounts.preferences.auto_settling() == [(member.id, AutoSettleAfter.ONE_WEEK)]
+    off = UserPreferencesChange(auto_settle_after=AutoSettleAfter.OFF)
+    await accounts.preferences.change(principal_of(member), off)
+    assert await accounts.preferences.auto_settling() == []

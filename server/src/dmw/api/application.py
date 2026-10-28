@@ -49,6 +49,7 @@ from dmw.api.routes.threads import THREADS_ROUTERS
 from dmw.api.security_headers import SecurityHeadersMiddleware
 from dmw.api.server_keys_ports import AccountsServerHostAccounts
 from dmw.api.threads_ports import (
+    AccountsAutoSettlePolicies,
     AccountsChangeSetCuration,
     AccountsConnectorIdentity,
     AccountsLibraryPinPermission,
@@ -117,6 +118,7 @@ async def run_threads_in_background(
             await threads.review_outcomes.sweep()
             await threads.batches.scheduler.sweep()
             await threads.source_updates.sweep()
+            await threads.placements.settle_inactive()
         except DmwError as error:
             _logger.warning(
                 "Threads background work failed; trying again",
@@ -218,6 +220,7 @@ def create_app(  # noqa: PLR0915 - the composition root wires every module and t
                 library_pin_permission=AccountsLibraryPinPermission(accounts),
                 change_set_curation=AccountsChangeSetCuration(accounts, content),
                 person_step_audience=AccountsPersonStepAudience(accounts, content),
+                auto_settle=AccountsAutoSettlePolicies(accounts),
                 # The release Workflow's built-in steps act through D, as A permits (K-12).
                 releases=KnowledgeDataReleases(data.knowledge),
                 release_permission=AccountsReleasePermission(accounts),

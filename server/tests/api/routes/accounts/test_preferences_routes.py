@@ -32,6 +32,7 @@ DEFAULTS = {
     "workflow_graph_layout": "horizontal",
     "personal_memory_policy": "keep",
     "open_help_in_new_tab": True,
+    "auto_settle_after": "off",
 }
 
 

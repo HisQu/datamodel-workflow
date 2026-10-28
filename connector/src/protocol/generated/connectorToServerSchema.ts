@@ -1856,7 +1856,8 @@ export const connectorToServerSchema: object = {
             "oneOf": [
               {"$ref": "#/$defs/MessageDeltaEvent"},
               {"$ref": "#/$defs/ToolCallEvent"},
-              {"$ref": "#/$defs/PlanEvent"}
+              {"$ref": "#/$defs/PlanEvent"},
+              {"$ref": "#/$defs/WorkProgressEvent"}
             ]
           },
           "title": "Events",
@@ -2239,6 +2240,17 @@ export const connectorToServerSchema: object = {
       ],
       "title": "ValueKind",
       "type": "string"
+    },
+    "WorkProgressEvent": {
+      "description": "A tool's own count of its work so far, such as documents converted of all (F67): what\na step's progress bar shows. The connector reads it about once a second.",
+      "properties": {
+        "done": {"minimum": 0, "title": "Done", "type": "integer"},
+        "kind": {"const": "work_progress", "title": "Kind", "type": "string"},
+        "total": {"minimum": 1, "title": "Total", "type": "integer"}
+      },
+      "required": ["kind", "done", "total"],
+      "title": "WorkProgressEvent",
+      "type": "object"
     }
   },
   "$id": "urn:dmw:schema:connector-protocol:1:connector-to-server",

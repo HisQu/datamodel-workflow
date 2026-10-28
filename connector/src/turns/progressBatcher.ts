@@ -8,7 +8,8 @@ export interface ProgressBatch {
 /**
  * Coalesces one turn's progress events and hands them out at most once per interval
  * (connector-protocol.md: `turn.progress` is lossy and rate-limited). Consecutive text of
- * the same message is joined; tool calls keep only their latest state.
+ * the same message is joined; tool calls, the plan and a tool's count of its work keep only
+ * their latest state.
  */
 export class ProgressBatcher {
   private pending: ProgressEvent[] = [];
@@ -54,8 +55,8 @@ function coalesce(pending: ProgressEvent[], event: ProgressEvent): ProgressEvent
   if (event.kind === "tool_call") {
     return [...pending.filter((earlier) => !(earlier.kind === "tool_call" && earlier.tool_call_id === event.tool_call_id)), event];
   }
-  if (event.kind === "plan") {
-    return [...pending.filter((earlier) => earlier.kind !== "plan"), event];
+  if (event.kind === "plan" || event.kind === "work_progress") {
+    return [...pending.filter((earlier) => earlier.kind !== event.kind), event];
   }
   return [...pending, event];
 }

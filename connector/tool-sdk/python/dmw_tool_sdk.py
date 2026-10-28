@@ -99,6 +99,21 @@ def write_result(outputs: dict[str, Any]) -> None:
     (OUTPUT_DIRECTORY / "result.json").write_text(result, encoding="utf-8")
 
 
+def report_progress(done: int, total: int) -> None:
+    """How much of its work the tool has done, such as documents converted of all: the
+    Thread's step shows it as a progress bar (F67). Cheap enough to call for every document;
+    the connector reads the latest count about once a second."""
+    file = RUN_FOLDER / "tmp" / "progress.json"
+    following = file.with_name("progress.json.next")
+    try:
+        following.write_text(json.dumps({"done": done, "total": total}), encoding="utf-8")
+        following.replace(file)
+    except OSError:
+        # Windows refuses the replace while the connector reads the count: progress is
+        # lossy, so this count is skipped and the next one goes through.
+        return
+
+
 def input_folder(name: str) -> Path:
     """The folder the connector put input `name`'s files in."""
     return INPUT_DIRECTORY / _checked_name(name)

@@ -75,6 +75,7 @@ from dmw.threads.domain.lifecycles import (
     ThreadState,
     TurnState,
 )
+from dmw.threads.domain.path_types import TurnExecutor
 from dmw.threads.domain.placements import (
     PERSON_PLACEMENT_EVENTS,
     PlacementEvent,
@@ -133,6 +134,7 @@ from dmw.threads.persistence.threads import ThreadRecord
 from dmw.threads.persistence.turns import TurnRecord
 from dmw.threads.ports import (
     AuthenticatedConnectorIdentity,
+    AutoSettlePolicy,
     ChangeSetCuration,
     ConnectorIdentity,
     CuratorStanding,
@@ -224,6 +226,7 @@ __all__ = [
     "ApiKeyRoute",
     "ApiKind",
     "AuthenticatedConnectorIdentity",
+    "AutoSettlePolicy",
     "BatchItemRecord",
     "BatchItemState",
     "BatchListing",
@@ -359,6 +362,7 @@ __all__ = [
     "ToolUploads",
     "ToolValueOutput",
     "TurnCapabilityBasis",
+    "TurnExecutor",
     "TurnFit",
     "TurnKind",
     "TurnOutcome",

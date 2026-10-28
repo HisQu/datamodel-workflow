@@ -4,16 +4,21 @@ whether or not anyone followed it, and each Thread event is folded once for all 
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import asyncio
+from typing import TYPE_CHECKING, override
 
 import pytest
 from pydantic import TypeAdapter
 
 from dmw.kernel.events import EventBus
 from dmw.threads.domain.entries import MessagePayload, user_author
-from dmw.threads.events import ThreadEntryAppended
+from dmw.threads.events import ThreadEntryAppended, ThreadStateChanged
 from dmw.threads.live.hub import LiveHub, LivePolicy
-from dmw.threads.live.messages import ServerToBrowserMessage, TurnSnapshotMessage
+from dmw.threads.live.messages import (
+    ServerToBrowserMessage,
+    ThreadStateMessage,
+    TurnSnapshotMessage,
+)
 from dmw.threads.services.thread_log.log import EntryDraft, ThreadLog
 from dmw.threads.services.thread_reads.reads import ThreadReads
 from tests.support import at
@@ -85,6 +90,8 @@ async def test_a_finished_turns_progress_is_gone_for_a_browser_that_returns_late
 
         socket.push("turn.finished", finished_payload(turn_id))
         await socket.wait_for("turn.finished.ack")
+        # Retired as the turn ends, though nobody follows the Thread (Sol round 3, S5).
+        assert not hub._snapshots  # noqa: SLF001 - what the hub keeps is the point
 
     after = Browser()
     connection = hub.open(after, world.host)
@@ -144,3 +151,75 @@ async def test_one_thread_event_is_folded_once_for_all_its_followers(
     for browser in browsers:
         assert [message.type for message in browser.messages] == ["entries", "thread_state"]
         assert browser.messages[1] == browsers[0].messages[1]
+
+
+class _HeldBrowser(Browser):
+    """A browser whose first Thread state waits until released (BA10-01's paused send)."""
+
+    def __init__(self, gate: asyncio.Event, entered: asyncio.Event) -> None:
+        super().__init__()
+        self._gate = gate
+        self._entered = entered
+
+    @override
+    async def send(self, text: str) -> None:
+        if '"type":"thread_state"' in text and not self._entered.is_set():
+            self._entered.set()
+            await self._gate.wait()
+        await super().send(text)
+
+
+async def test_every_follower_gets_a_threads_states_in_the_order_they_were_read(
+    world: World,
+) -> None:
+    """BA10-01: one handler read a state, paused on its first follower's send; a later state
+    reached the other follower first, which then got the older one: [2, 1]. Read and fan out
+    in one order per Thread."""
+    loaded = await world.threads.starts.start(
+        project_id=world.project_id,
+        title="Fictional discussion",
+        workflow=None,
+        bindings=world.bindings,
+        settings=world.settings(),
+        actor=world.host,
+        client_key="start",
+    )
+    thread_id = loaded.thread.thread_id
+    hub = LiveHub(
+        world.threads.reads,
+        LivePolicy(maximum_backfill_entries=1000, maximum_subscriptions_per_connection=5),
+    )
+    gate, entered = asyncio.Event(), asyncio.Event()
+    entered.set()  # subscribing sends its state without waiting
+    browsers = [_HeldBrowser(gate, entered) for _ in range(2)]
+    for browser in browsers:
+        await hub.subscribe(hub.open(browser, world.host), thread_id, 1)
+        browser.messages.clear()
+    entered.clear()
+
+    older = asyncio.create_task(hub.on_state_changed(ThreadStateChanged(thread_id=thread_id)))
+    await entered.wait()
+    log = ThreadLog(world.threads.storage, events=EventBus(), now=world.clock.now, retry_limit=10)
+    await log.append(
+        loaded.thread,
+        EntryDraft(
+            author=user_author(world.host),
+            payload=MessagePayload(
+                kind="message", text="Fictional note", mentions=(), addresses_agent=False
+            ),
+        ),
+        expected_last=None,
+    )
+    newer = asyncio.create_task(hub.on_state_changed(ThreadStateChanged(thread_id=thread_id)))
+    await asyncio.sleep(0.2)
+    gate.set()
+    await asyncio.gather(older, newer)
+
+    for browser in browsers:
+        numbers = [
+            message.last_entry_number
+            for message in browser.messages
+            if isinstance(message, ThreadStateMessage)
+        ]
+        assert numbers == sorted(numbers)
+        assert len(numbers) == 2

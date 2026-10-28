@@ -116,6 +116,25 @@ export function derivedWorkFolder(name) {
   return derivedFolder("work", name);
 }
 
+/**
+ * How much of its work the tool has done, such as documents converted of all: the Thread's
+ * step shows it as a progress bar (F67). Cheap enough to call for every document; the
+ * connector reads the latest count about once a second.
+ *
+ * @param {number} done
+ * @param {number} total
+ */
+export function reportProgress(done, total) {
+  const file = path.join(runFolder, "tmp", "progress.json");
+  try {
+    fs.writeFileSync(`${file}.next`, JSON.stringify({ done, total }), "utf8");
+    fs.renameSync(`${file}.next`, file);
+  } catch {
+    // Windows refuses the replace while the connector reads the count: progress is lossy,
+    // so this count is skipped and the next one goes through.
+  }
+}
+
 /** The PC's model files, fetched at install time; read only. */
 export function modelFolder() {
   return requestDocument().model_folder;

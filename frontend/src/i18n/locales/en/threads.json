@@ -1,15 +1,7 @@
 {
-  "actions": {
-    "close": "Close",
-    "detach": "Go offline",
-    "handOff": "Hand off…",
-    "more": "More",
-    "reopen": "Reopen"
-  },
+  "actions": {"handOff": "Hand off…", "reopen": "Reopen"},
   "answering": {
-    "everyMessage": "Agent answers every message",
-    "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"},
-    "whenAddressed": "Agent answers only messages to it"
+    "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"}
   },
   "composer": {
     "add": "Add…",
@@ -20,10 +12,11 @@
       "closed": "This Thread is closed. Fork it to continue.",
       "savedNotHost": "This Thread is saved: the host is offline, so only they can write. Fork it to continue on your own."
     },
+    "chooseAgent": "Choose an agent",
+    "hostChoosesAgent": "{{name}} hasn't chosen an agent yet.",
     "label": "Message",
     "outlook": {
       "joinsNextTurn": "The agent is working. Your message waits and is handed over with its next turn.",
-      "needsRoute": "The host has not chosen an agent yet.",
       "waitsForHost": "The agent answers once the host's connector is online."
     },
     "placeholder": "Write a message. @ suggests people, documents, artifacts, tools and memories; / suggests skills and prompts.",
@@ -42,43 +35,11 @@
       },
       "label": "Suggestions",
       "someFailed": "Some suggestions could not be loaded."
-    },
-    "to": {
-      "agent": "Agent",
-      "everyMessage": "The agent answers every message in this Thread; change it under More.",
-      "label": "Message to",
-      "mentioned": "The message names {{mention}}, so it goes to the agent.",
-      "people": "People"
     }
   },
   "current": {
     "cancelEdit": "Cancel",
     "change": "Change step",
-    "defaults": {
-      "apply": {"attempt": "Keep for this attempt", "workflow": "Propose a new step version…"},
-      "legend": "Keep these values for",
-      "notYet": "Not offered yet: it needs run values and presets (ADR-0032), not yet accepted.",
-      "open": "Use as default next time…",
-      "policy": "A value used as a default never starts a step on its own; the step's start policy decides.",
-      "scopes": {
-        "attempt": {
-          "description": "The values go into this run only; no later run inherits them.",
-          "title": "This attempt"
-        },
-        "project": {
-          "description": "A project preset that new Threads start from.",
-          "title": "New Threads in this project"
-        },
-        "thread": {
-          "description": "Later runs in this Thread use them.",
-          "title": "The rest of this Thread"
-        },
-        "workflow": {
-          "description": "A new version of the step, and so of the Workflow, proposed for review.",
-          "title": "The step itself"
-        }
-      }
-    },
     "edit": "Edit this step…",
     "editAndTryAgain": "Edit and try again…",
     "editQuestion": "Saving a changed step makes a new Workflow version. Update this Workflow, or save a new one derived from it?",
@@ -156,9 +117,9 @@
       "send_back": "{{by}} sent the change set back."
     },
     "problem": "Problem",
-    "problemConcerns": "Concerns {{concern}}",
     "settingsChanged": "settings changed: answers {{policy}}, runs on {{route}}, profile {{profile}}.",
     "started": "Started “{{title}}”",
+    "titleChanged": "{{user}} renamed the Thread to “{{title}}”.",
     "withWorkflow": "with Workflow “{{workflow}}”.",
     "workflow": {
       "completed": "Workflow completed.",
@@ -246,6 +207,7 @@
     "takeOver": "Take over",
     "theirPc": "{{host}}'s PC",
     "withdraw": "Withdraw",
+    "workflow": "Workflow: {{name}}",
     "yourPc": "your PC"
   },
   "hostOffer": {
@@ -461,6 +423,7 @@
   "page": {"loading": "Loading Thread…"},
   "people": {"unknown": "Someone (…{{id}})", "you": "You"},
   "plan": {
+    "askedAt": "Needs {{inputs}} of “{{step}}”: filled at that step above.",
     "askedFor": "Asked here for “{{step}}”",
     "elseDefault": "If it gives nothing: {{value}}",
     "gaveNothing": "“{{step}}” gave nothing, so the default applies",
@@ -614,6 +577,7 @@
     },
     "working": "The agent is working…"
   },
+  "rename": {"label": "Title", "save": "Rename", "title": "Rename"},
   "search": {
     "entry": "Entry #{{number}}",
     "label": "Search Threads",
@@ -650,15 +614,13 @@
   },
   "toolApproval": {
     "answer": "Check the author, reviewers, runtime and dependencies it shows, then type y to approve (n declines, Enter decides later). Approving does not restart the step. If a tool was imported with a seed, its review history may not be recorded in this project. Local approval is still required.",
-    "approveOnThisPc": "Approve on this PC",
     "copyCommand": "Copy the command",
     "copyVersion": "Copy the tool version",
     "inCheckout": "If that connector runs from a DMW checkout with just, in its v2 folder:",
     "inTerminal": "Or in a terminal on that PC:",
     "message": "This step waits for an approval. It runs a new version of a tool on the PC whose connector hosts this Thread, and only that PC's owner can allow it. They approve this version once, on their connector: on its approval page, or in a terminal. Nobody can approve it from the web app.",
-    "pageHint": "Opens your connector's approval page. It works in a browser on the PC where the connector runs; the page asks the connector for a sign-in link, and nothing is approved from here.",
-    "retry": "Retry step",
-    "retryByHost": "After the approval, whoever runs the Thread retries the step.",
+    "openOnPc": "Open DMW Connector on {{pc}} and approve it there.",
+    "returnToStep": "Return to failed step",
     "title": "Approve {{tool}} on the host's PC",
     "version": "Tool {{tool}}, version {{version}}",
     "withConfig": "If the connector was started with --config, add the same option."
@@ -670,7 +632,6 @@
     "input": "Input",
     "ok": "Succeeded",
     "output": "Output",
-    "read": "Read: {{references}}",
     "summary": "Tool {{tool}}: {{outcome}}, {{milliseconds}} ms"
   },
   "toolCalls": {
@@ -687,17 +648,16 @@
       "failed": "{{count}} failed",
       "passed": "{{count}} passed"
     },
+    "code": "Code",
+    "codeOf": "Code of {{tool}}",
     "running": "running…"
   },
   "toolTurn": {
-    "builtInRuntime": "Built in, server {{version}}",
     "documents_one": "{{count}} document for the Thread's corpus, uploaded",
     "documents_other": "{{count}} documents for the Thread's corpus, uploaded",
     "duration": "Duration",
-    "environmentLabel": "Environment",
     "inputFileLabel": "Workspace file for {{input}}",
     "memoized": "Recorded outputs reused",
-    "modelUse": "Embedding model use",
     "more_one": "and {{count}} more",
     "more_other": "and {{count}} more",
     "newItem": "A new {{kind}}, to be proposed for review",
@@ -707,18 +667,10 @@
     "output": "Output {{part}}",
     "outputs": "Outputs:",
     "parameters": "Parameters",
-    "proposes": "Proposes",
-    "ranOn": "Ran on",
-    "reportedBy": "Reported by",
-    "reporters": {"connector": "Connector", "server": "Server"},
     "requested": "{{step}} requested, {{route}}:",
-    "runDigest": "Run digest",
-    "runtime": "{{runtime}} {{version}}",
     "score": "score {{score}}",
-    "sdk": "SDK {{version}}",
     "sourceVersionSummary": "{{source}} · {{commit}} · {{files}} files, {{bytes}} bytes",
     "title": "Tool run",
-    "tool": "Tool",
     "value": "Show the value",
     "valueKinds": {
       "annotations": "Annotations",
@@ -767,11 +719,9 @@
     "askedAgent": "Asked the agent: {{what}}",
     "basedOn": "Input reflects up to",
     "capabilitiesUnknown": "DMW did not know the LLM's {{capabilities}} when this turn started; it ran anyway.",
-    "connector": "Connector",
     "covers": "Hands over {{entries}}.",
     "defaultModel": "the agent's default LLM",
     "details": "Details",
-    "inputDigest": "Input digest",
     "inputPurposes": {
       "agent_instructions": "Agent instructions",
       "history_preamble": "History so far",
@@ -793,6 +743,7 @@
     "sessionModes": {"continue": "continued", "fresh": "fresh", "isolated": "isolated"},
     "tools": "Tools"
   },
+  "turnActivity": {"toolRunning": "Tool running", "workDone": "{{done}} of {{total}}"},
   "turnStates": {
     "cancelled": "Cancelled",
     "cancelling": "Cancelling",
@@ -810,7 +761,6 @@
     "unknown": "unknown"
   },
   "versions": {
-    "agentInstructions": "Agent instructions",
     "compaction": "Shortened",
     "contentVersion": "Content version",
     "corpusVersion": "Corpus version",
@@ -818,7 +768,6 @@
     "inputEntries": "Input entries",
     "prompt": "Prompt",
     "reduced": "shortened, level {{level}}",
-    "serverVersion": "DMW server",
     "step": "Step",
     "subject": "Document",
     "workflow": "Workflow"

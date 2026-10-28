@@ -92,6 +92,7 @@ from dmw.accounts.domain.permissions import (
     can,
 )
 from dmw.accounts.domain.preferences import (
+    AutoSettleAfter,
     PersonalMemoryPolicy,
     UserPreferences,
     UserPreferencesChange,
@@ -190,6 +191,7 @@ __all__ = [
     "Action",
     "AuthenticatedConnector",
     "AuthenticatedSession",
+    "AutoSettleAfter",
     "AvatarMediaType",
     "AvatarPicture",
     "ClientAddress",

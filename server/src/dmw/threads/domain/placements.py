@@ -172,6 +172,26 @@ def require_idle_for(event: PlacementEvent, activity: ThreadActivity) -> None:
         )
 
 
+def settles_by_inactivity(
+    placement: ThreadPlacement | None,
+    activity: ThreadActivity,
+    *,
+    last_entry_at: datetime,
+    cutoff: datetime,
+) -> bool:
+    """Whether the person's auto-settle settles the Thread now (F69, T3 Code's "Auto-settle
+    inactive threads"): it is in their active list, unpinned, idle, and nothing happened
+    in it, nor did they bring it back, since `cutoff`. Pinned, snoozed, woken and settled
+    Threads keep their place."""
+    if placement is not None and (
+        placement.state is not PlacementState.ACTIVE or placement.pinned_at is not None
+    ):
+        return False
+    returned_at = placement.returned_at if placement is not None else None
+    last_active = last_entry_at if returned_at is None else max(last_entry_at, returned_at)
+    return can_settle_or_snooze(activity) and last_active < cutoff
+
+
 MAXIMUM_PIN_ORDER: Final = 1000
 """The most pins one new order may name."""
 
