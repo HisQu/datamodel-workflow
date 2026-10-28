@@ -240,6 +240,15 @@ hand for now.
 Follows from this, to confirm with him: the installation's GitHub mirror (SC-20, SC-21) and
 F8's write-back also wait, since both need the outside connection.
 
+**Revised (27 Oct).** "Out of scope for now" was said to stop chasing it on 26 Oct ("otherwise
+we ll chase this too long, it should jsut be kept in midn to be possible later"). The next
+morning he asked for the connection: "I would like github auth connection"; on its design,
+ADR-0035: "Ok good enough for now"
+([verbatim](sources/johannes-intent-2026-10-26.md), 27 Oct). ADR-0035 is built provisionally,
+awaiting acceptance. The project backup to an outside account and F8's write-back no longer
+wait on scope; they are re-opened on ADR-0035's connection. Until then the save checkpoint to
+disk stays the backup.
+
 **Passed on.** Yes, 26 Oct, evening.
 
 ## F7 · Help inside the app
