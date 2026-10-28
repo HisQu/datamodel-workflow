@@ -345,8 +345,8 @@ package-connector:
 # A tool with its own uv.lock syncs its environment first, whatever UV_NO_SYNC says, so a fresh one has its dev tools; none of these environments is one a running server uses.
 check-tools: check-tool-researchspace-config check-tool-rg check-tool-annual-reports check-tool-text-corpus check-tool-nrese-check-ab check-tool-ontology-slice-eval
 
-# The server runs this tool from its .venv (scripts/local_setup.py), so its checks sync one of their own.
-check-tool-researchspace-config $UV_PROJECT_ENVIRONMENT=".venv-check":
+# The server runs this tool from its .venv (scripts/local_setup.py), so its checks sync one of their own, under .local where no source scan looks.
+check-tool-researchspace-config $UV_PROJECT_ENVIRONMENT=(justfile_directory() / ".local" / "check-environments" / "researchspace-config"):
     uv sync --directory tools/researchspace-config --locked
     uv run --directory tools/researchspace-config ruff check
     uv run --directory tools/researchspace-config ruff format --check
