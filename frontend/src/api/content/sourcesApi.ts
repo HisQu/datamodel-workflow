@@ -144,15 +144,19 @@ export function findLatestDocumentVersion(documentId: string, signal?: AbortSign
   });
 }
 
-/** A document chosen at random from a corpus version of `totalDocumentCount` documents. */
+/**
+ * A document chosen at random from the `totalDocumentCount` documents of a corpus version that
+ * `attached` keeps: the same population the count was taken from.
+ */
 export async function pickRandomDocument(
   corpusVersion: CollectionVersionRef,
   totalDocumentCount: number,
+  attached: AttachedFilter,
 ): Promise<SourceDocumentSummary | null> {
   if (totalDocumentCount === 0) {
     return null;
   }
   const offset = Math.floor(Math.random() * totalDocumentCount);
-  const page = await listSourceDocuments({ corpusVersion, offset, limit: 1 });
+  const page = await listSourceDocuments({ corpusVersion, attached, offset, limit: 1 });
   return page.documents[0] ?? null;
 }

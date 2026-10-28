@@ -24,10 +24,10 @@ from dmw.content.services.change_sets.change_set_heads import displayed_head_of
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import SegmentRef, VersionRef
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
     from pydantic import JsonValue
 
@@ -181,36 +181,44 @@ class AnnotatedDocuments:
     """What a set's content says it annotates. The content is the Thread's set as it was
     proposed; B stores it unchecked, so what is not a reference is left out."""
 
-    documents: frozenset[ItemId]
-    """The documents of the versions it annotates, alone or in a batch."""
+    labels: Mapping[ItemId, frozenset[str]]
+    """Each document of the versions it annotates, alone or in a batch, with the label keys
+    of its annotations on that document."""
     label_list: VersionRef | None
-    labels: frozenset[str]
-    """The label keys its annotations use."""
 
 
 def annotated_documents(content: JsonValue) -> AnnotatedDocuments:
     if not isinstance(content, dict):
-        return AnnotatedDocuments(frozenset(), None, frozenset())
+        return AnnotatedDocuments({}, None)
     listed = content.get("documents")
     named = [content.get("document"), *(listed if isinstance(listed, list) else [])]
+    labels: dict[ItemId, set[str]] = {
+        reference.item_id: set() for reference in map(_version_ref, named) if reference is not None
+    }
     annotations = content.get("annotations")
-    labels = frozenset(
-        label
-        for annotation in (annotations if isinstance(annotations, list) else [])
-        if isinstance(annotation, dict) and isinstance(label := annotation.get("label"), str)
-    )
-    label_list = _version_ref(content.get("label_list"))
+    for annotation in annotations if isinstance(annotations, list) else []:
+        if not isinstance(annotation, dict):
+            continue
+        label, segment = annotation.get("label"), _segment_ref(annotation.get("segment"))
+        if isinstance(label, str) and segment is not None and segment.document.item_id in labels:
+            labels[segment.document.item_id].add(label)
     return AnnotatedDocuments(
-        documents=frozenset(
-            reference.item_id for reference in map(_version_ref, named) if reference is not None
-        ),
-        label_list=label_list,
-        labels=labels,
+        labels={document: frozenset(keys) for document, keys in labels.items()},
+        label_list=_version_ref(content.get("label_list")),
     )
 
 
 def _names_document(content: JsonValue, document_id: ItemId) -> bool:
-    return document_id in annotated_documents(content).documents
+    return document_id in annotated_documents(content).labels
+
+
+def _segment_ref(value: JsonValue) -> SegmentRef | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return SegmentRef.parse(value)
+    except DmwError:
+        return None
 
 
 def _version_ref(value: JsonValue) -> VersionRef | None:

@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.content.public.corpus import AttachedData, AttachedKind, AttachedState, LabelRef
-from dmw.data import CurationState, model_terms_of
+from dmw.data import CurationState, uses_by_document
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -31,23 +31,27 @@ class KnowledgeRecordedResults:
 
     async def attached_to_documents(self, project_id: ProjectId) -> Sequence[AttachedData]:
         records = await self._knowledge.extractions.attached_to_documents(project_id)
-        return [_attached(record) for record in records]
+        return [data for record in records for data in _attached(record)]
 
 
-def _attached(record: ExtractionRecord) -> AttachedData:
+def _attached(record: ExtractionRecord) -> list[AttachedData]:
+    """One per document the result names, with what it says on that document alone."""
     facts = record.facts
     label_list = None if facts.label_list is None else VersionRef.parse(facts.label_list)
-    return AttachedData(
-        documents=frozenset(
-            VersionRef.parse(document).item_id for document in facts.documents or (facts.document,)
-        ),
-        kind=AttachedKind.ANNOTATION if label_list is not None else AttachedKind.EXTRACTION_RESULT,
-        state=_STATES[record.state],
-        label_list=label_list,
-        labels=(
-            frozenset()
-            if label_list is None
-            else frozenset(LabelRef(label_list.item_id, label.key) for label in facts.labels)
-        ),
-        terms=frozenset(term.value for term in model_terms_of(facts)),
-    )
+    return [
+        AttachedData(
+            document=document,
+            kind=AttachedKind.ANNOTATION
+            if label_list is not None
+            else AttachedKind.EXTRACTION_RESULT,
+            state=_STATES[record.state],
+            label_list=label_list,
+            labels=(
+                frozenset()
+                if label_list is None
+                else frozenset(LabelRef(label_list.item_id, key) for key in use.labels)
+            ),
+            terms=frozenset(term.value for term in use.terms),
+        )
+        for document, use in uses_by_document(facts).items()
+    ]

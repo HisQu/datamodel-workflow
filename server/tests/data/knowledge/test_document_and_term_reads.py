@@ -15,12 +15,13 @@ import pytest_asyncio
 from dmw.data import (
     CurationDecisionKind,
     CurationState,
+    DocumentUse,
     HumanGeneration,
     InstanceDataFacts,
     RecordedEvidence,
     RecordedStatement,
-    model_terms_of,
     open_data_module,
+    uses_by_document,
 )
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -153,8 +154,11 @@ async def test_what_is_attached_is_the_live_results_with_the_terms_they_use(
     knowledge: KnowledgeData,
 ) -> None:
     """F88's filters: proposed and accepted results count, rejected ones don't. A result
-    uses its statements' classes and properties, or the terms its labels stand for."""
-    annotations = fictional.agent_facts(output_entry=3)
+    uses its statements' classes and properties, or the terms its labels stand for, on the
+    document its spans are on: a batch's labels don't count on its other documents."""
+    annotations = fictional.agent_facts(output_entry=3).model_copy(
+        update={"documents": tuple(sorted((fictional.DOCUMENT, OTHER_DOCUMENT)))}
+    )
     typed = _instance_data(
         5,
         fictional.DOCUMENT,
@@ -171,7 +175,10 @@ async def test_what_is_attached_is_the_live_results_with_the_terms_they_use(
         typed.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=curator
     )
     await knowledge.extractions.decide(
-        rejected.source, kind=CurationDecisionKind.REJECT, comment="", curator=curator
+        rejected.source,
+        kind=CurationDecisionKind.REJECT,
+        comment="Fictional: the wrong person.",
+        curator=curator,
     )
 
     attached = await knowledge.extractions.attached_to_documents(PROJECT)
@@ -180,8 +187,12 @@ async def test_what_is_attached_is_the_live_results_with_the_terms_they_use(
         typed.key: CurationState.ACCEPTED,
         annotations.key: CurationState.PROPOSED,
     }
-    assert model_terms_of(typed) == {Iri(PERSON), Iri(NAME)}
-    assert model_terms_of(annotations) == {Iri(fictional.PERSON_TERM)}
+    other = ItemId.parse(OTHER_DOCUMENT.split("@")[0])
+    assert uses_by_document(typed)[DOCUMENT_ID].terms == {Iri(PERSON), Iri(NAME)}
+    by_document = uses_by_document(annotations)
+    assert Iri(fictional.PERSON_TERM) in by_document[DOCUMENT_ID].terms
+    assert by_document[DOCUMENT_ID].labels
+    assert by_document[other] == DocumentUse(labels=frozenset(), terms=frozenset())
 
 
 async def test_one_documents_accepted_data_is_what_was_accepted_on_that_version(
@@ -318,3 +329,6 @@ async def test_a_correction_that_leaves_a_document_out_leaves_it_nothing_to_read
     assert on_left_out.results == (), "the head no longer names it"
     assert '"ada"' not in on_left_out.n_triples
     assert on_kept.results == (str(correction.key),)
+    # F88: the replaced revision is no longer attached to the document it named (Sol S2).
+    attached = await knowledge.extractions.attached_to_documents(PROJECT)
+    assert [record.facts.key for record in attached] == [correction.key]

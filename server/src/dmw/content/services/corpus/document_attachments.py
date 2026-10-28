@@ -71,8 +71,9 @@ class DocumentAttachmentsService:
     async def attached(self, project_id: ProjectId) -> list[AttachedData]:
         """Every set of data attached to the project's documents, accepted or proposed."""
         content = [
-            await self._content_data(found)
+            data
             for found in await self._annotation_sets.of_project(project_id)
+            for data in await self._content_data(found)
         ]
         recorded = await self._context.recorded_results.attached_to_documents(project_id)
         return [*content, *recorded]
@@ -126,30 +127,30 @@ class DocumentAttachmentsService:
             },
         )
 
-    async def _content_data(self, found: DocumentAnnotationSet) -> AttachedData:
+    async def _content_data(self, found: DocumentAnnotationSet) -> list[AttachedData]:
+        """One per document the set annotates, with the labels of its spans on that document
+        alone and the model terms those labels stand for."""
         annotated = annotated_documents(found.content)
-        terms: frozenset[str] = frozenset()
-        labels: frozenset[LabelRef] = frozenset()
-        if annotated.label_list is not None:
-            by_label = await self._terms_of_labels(annotated.label_list)
-            labels = frozenset(
-                LabelRef(annotated.label_list.item_id, key) for key in annotated.labels
-            )
-            terms = frozenset(
-                term for key in annotated.labels for term in by_label.get(key, frozenset())
-            )
-        return AttachedData(
-            documents=annotated.documents,
-            kind=AttachedKind.ANNOTATION,
-            label_list=annotated.label_list,
-            state=(
-                AttachedState.ACCEPTED
-                if found.state is AnnotationSetState.MERGED
-                else AttachedState.PROPOSED
-            ),
-            labels=labels,
-            terms=terms,
+        label_list = annotated.label_list
+        by_label = {} if label_list is None else await self._terms_of_labels(label_list)
+        state = (
+            AttachedState.ACCEPTED
+            if found.state is AnnotationSetState.MERGED
+            else AttachedState.PROPOSED
         )
+        return [
+            AttachedData(
+                document=document,
+                kind=AttachedKind.ANNOTATION,
+                label_list=label_list,
+                state=state,
+                labels=frozenset()
+                if label_list is None
+                else frozenset(LabelRef(label_list.item_id, key) for key in keys),
+                terms=frozenset(term for key in keys for term in by_label.get(key, frozenset())),
+            )
+            for document, keys in annotated.labels.items()
+        ]
 
     async def _terms_of_labels(self, label_list: VersionRef) -> Mapping[str, frozenset[str]]:
         """Each label's model terms in the list version; none if it can't be read."""

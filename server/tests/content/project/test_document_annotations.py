@@ -98,7 +98,8 @@ async def test_merged_sets_attach_accepted_annotations_and_proposed_sets_propose
     content_module: ContentModule,
 ) -> None:
     """F88: what the attached-data filters count from project content. A label is named by its
-    label list and key; a list that can't be read leaves its labels without model terms."""
+    label list and key and counts only on the document its span is on; a list that can't be
+    read leaves its labels without model terms."""
     project_id = ProjectId.generate()
     merged = await _propose(
         content_module, project_id, _annotation_set(f"{DOCUMENT_ID}@{'1' * 40}", "Ada")
@@ -109,19 +110,22 @@ async def test_merged_sets_attach_accepted_annotations_and_proposed_sets_propose
         actor=AUTHOR,
         reason="Fictional.",
     )
-    other = ItemId.generate()
-    await _propose(content_module, project_id, _annotation_set(f"{other}@{'3' * 40}", "Cy"))
+    other, unlabelled = ItemId.generate(), ItemId.generate()
+    batch = _annotation_set(f"{other}@{'3' * 40}", "Cy")
+    assert isinstance(batch.content, dict)
+    batch = batch.model_copy(
+        update={"content": {**batch.content, "documents": [f"{unlabelled}@{'4' * 40}"]}}
+    )
+    await _propose(content_module, project_id, batch)
 
     attached = await content_module.document_attachments.attached(project_id)
 
     person = LabelRef(VersionRef.parse(LABEL_LIST).item_id, "person")
-    assert sorted(
-        ((next(iter(data.documents)), data.state, data.labels, data.terms) for data in attached),
-        key=lambda found: found[1].value,
-    ) == [
+    assert {(data.document, data.state, data.labels, data.terms) for data in attached} == {
         (DOCUMENT_ID, AttachedState.ACCEPTED, frozenset({person}), frozenset()),
         (other, AttachedState.PROPOSED, frozenset({person}), frozenset()),
-    ]
+        (unlabelled, AttachedState.PROPOSED, frozenset(), frozenset()),
+    }
     assert {data.kind for data in attached} == {AttachedKind.ANNOTATION}
 
 

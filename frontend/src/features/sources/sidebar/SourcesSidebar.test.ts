@@ -102,6 +102,9 @@ describe("Documents sidebar with several corpora", () => {
     const random = [...host.querySelectorAll("button")].find((button) => button.textContent === "Random");
     await act(async () => { random?.click(); await Promise.resolve(); });
     expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[0]).toEqual({ collectionId: "plays", commit: "v1" });
+    // F88 (Sol S3): Random draws from the documents the list keeps, the population its count is of.
+    const listedWith = vi.mocked(sourcesApi.listSourceDocuments).mock.calls.find(([query]) => query.corpusVersion.collectionId === "plays")?.[0].attached;
+    expect(vi.mocked(sourcesApi.pickRandomDocument).mock.lastCall?.[2]).toEqual(listedWith);
   });
 
   // Spec: F20 with WA-10's split view, whose panes are separate windows sharing one stored choice.

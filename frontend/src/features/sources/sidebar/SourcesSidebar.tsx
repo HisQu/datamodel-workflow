@@ -133,7 +133,7 @@ function CorpusDocuments({ corpus, navigationSlot, onHoldsOpenDocument, listed }
   const { selectCorpus } = useCorpusSelection();
   const selectedDocumentId = useSelectedDocumentId();
   const list = useDocumentList(corpus.latestVersion, listed.attached, listed.order);
-  const navigation = useDocumentNavigation(corpus.latestVersion, list.totalDocumentCount, list.documents, selectedDocumentId);
+  const navigation = useDocumentNavigation(corpus.latestVersion, list.totalDocumentCount, list.documents, selectedDocumentId, listed.attached);
   const listAvailable = list.firstPage.status === "loaded";
   const holdsOpenDocument = selectedDocumentId !== null && list.documents.some((document) => document.ref.documentId === selectedDocumentId);
   useEffect(() => {

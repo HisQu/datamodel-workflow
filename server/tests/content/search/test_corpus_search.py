@@ -356,7 +356,7 @@ def _data(
 ) -> AttachedData:
     label_lists = {label.label_list for label in labels or ()}
     return AttachedData(
-        documents=frozenset({document}),
+        document=document,
         kind=kind,
         state=state,
         label_list=next(

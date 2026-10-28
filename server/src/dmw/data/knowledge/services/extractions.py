@@ -302,14 +302,17 @@ class Extractions:
         )
 
     async def attached_to_documents(self, project_id: ProjectId) -> list[ExtractionRecord]:
-        """Every result of the project that is still attached to its documents: proposed
-        or accepted, of both kinds. Unlimited: the attached-data filters count them all."""
+        """Every result of the project still attached to its documents, of both kinds: the
+        accepted head of each lineage (an accepted revision a correction replaced is not),
+        and every proposal. Unlimited: the attached-data filters count them all."""
         records = self._context.records.extractions
-        return [
-            record
-            for state in (CurationState.ACCEPTED, CurationState.PROPOSED)
-            for record in await records.list_of_project(project_id, state=state, limit=None)
-        ]
+        accepted = await records.list_of_project(
+            project_id, state=CurationState.ACCEPTED, limit=None
+        )
+        proposed = await records.list_of_project(
+            project_id, state=CurationState.PROPOSED, limit=None
+        )
+        return [*accepted_heads(accepted), *proposed]
 
     async def of_document(
         self, project_id: ProjectId, document_id: ItemId

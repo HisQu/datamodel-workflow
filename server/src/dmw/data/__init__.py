@@ -82,7 +82,11 @@ from dmw.data.knowledge.graphs.identifiers import (
     TermsIri,
     ThreadIri,
 )
-from dmw.data.knowledge.graphs.instance_assertions import model_terms_of, named_triples
+from dmw.data.knowledge.graphs.instance_assertions import (
+    DocumentUse,
+    named_triples,
+    uses_by_document,
+)
 from dmw.data.knowledge.graphs.mapping import ProvenanceMapping, load_provenance_mapping
 from dmw.data.knowledge.graphs.packages import PackageFormat
 from dmw.data.knowledge.graphs.release_graphs import ModelModule, SourceDocument, SourceSegment
@@ -140,6 +144,7 @@ __all__ = [
     "DatasetVersion",
     "DatasetView",
     "DecidedExtraction",
+    "DocumentUse",
     "EmbeddedCheckEngine",
     "ExportId",
     "ExportRecord",
@@ -196,7 +201,7 @@ __all__ = [
     "build_check_engine",
     "evidence_spans",
     "load_provenance_mapping",
-    "model_terms_of",
     "named_triples",
     "open_data_module",
+    "uses_by_document",
 ]

@@ -107,10 +107,10 @@ class LabelRef:
 
 @dataclass(frozen=True, slots=True)
 class AttachedData:
-    """One set of data attached to documents: a content annotation set, or one result
-    recorded in knowledge data."""
+    """Data attached to one document: what a content annotation set, or one result recorded
+    in knowledge data, says on it. A set or result on several documents gives one each."""
 
-    documents: frozenset[ItemId]
+    document: ItemId
     kind: AttachedKind
     state: AttachedState
     label_list: VersionRef | None
@@ -141,12 +141,11 @@ def attachments_by_document(attached: Iterable[AttachedData]) -> dict[ItemId, Do
     labels: dict[ItemId, set[LabelRef]] = {}
     terms: dict[ItemId, set[str]] = {}
     for data in attached:
-        for document in data.documents:
-            held = states.setdefault(document, {})
-            if held.get(data.kind) is not AttachedState.ACCEPTED:
-                held[data.kind] = data.state
-            labels.setdefault(document, set()).update(data.labels)
-            terms.setdefault(document, set()).update(data.terms)
+        held = states.setdefault(data.document, {})
+        if held.get(data.kind) is not AttachedState.ACCEPTED:
+            held[data.kind] = data.state
+        labels.setdefault(data.document, set()).update(data.labels)
+        terms.setdefault(data.document, set()).update(data.terms)
     return {
         document: DocumentAttachments(
             states=kinds, labels=frozenset(labels[document]), terms=frozenset(terms[document])
