@@ -24,6 +24,8 @@ from .common import (
     OPT_IN_EXCLUSIONS,
     OUTCOME_REPORT,
     ROOT,
+    RUN_LABEL,
+    STARTED_LABEL,
     TRACKED_FILES,
     VISIBLE_IDS_RECIPE,
     GateError,
@@ -34,7 +36,7 @@ from .common import (
 from .containers import TEST_STACK, Exchange, test_against_databases
 from .outcomes import forbidden_outcomes
 from .phases import PhaseLog, Scope
-from .runs import GateRun
+from .runs import GateRun, remove_run
 from .snapshot import claimed_snapshot, install_node_packages, refresh_snapshot, remove_tree
 from .static_checks import WORKERS_BESIDE_TESTS, run_static_checks, static_checks_beside
 from .watch import SAMPLE_SECONDS
@@ -268,9 +270,7 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
                 message = "required tests skipped or xfailed:\n  " + "\n  ".join(skipped)
                 raise GateError(message)
             if not arguments.tests:
-                # After the server tests' stack is gone: it starts a MongoDB of its own.
-                with phases.phase(VISIBLE_IDS_RECIPE) as phase:
-                    run([tool("just"), VISIBLE_IDS_RECIPE], checkout, phase=phase)
+                visible_ids(checkout, docker, gate_run, phases)
         finally:
             remove_tree(temporary)
 
@@ -288,6 +288,27 @@ def gate(arguments: argparse.Namespace, snapshot: Path, results: Path, gate_run:
     )
     phases = PhaseLog(gate_run.run_id, commit, scope)
     return run_in_snapshot(arguments, snapshot, results, phases, steps, verdict, server_tests)
+
+
+def visible_ids(checkout: Path, docker: str, gate_run: GateRun, phases: PhaseLog) -> None:
+    """P-I's check as a phase of its own, after the server tests' stack is gone: it starts a
+    MongoDB of its own. That stack carries the run's labels, and whatever of it is left on any
+    exit, an interrupt that ends its launcher at once included, goes like the run's others."""
+    labels = f"{RUN_LABEL}={gate_run.run_id} {STARTED_LABEL}={gate_run.started}"
+    failure: BaseException | None = None
+    try:
+        with phases.phase(VISIBLE_IDS_RECIPE) as phase:
+            command = [tool("just"), f"stack_labels={labels}", VISIBLE_IDS_RECIPE]
+            run(command, checkout, phase=phase)
+    except BaseException as error:
+        failure = error
+        raise
+    finally:
+        if cleanup_errors := remove_run(docker, gate_run.run_id):
+            message = "cleanup failed: " + "; ".join(cleanup_errors)
+            if failure is not None:
+                message = f"{failure}; {message}"
+            raise GateError(message) from failure
 
 
 def run_in_snapshot(  # noqa: PLR0913
