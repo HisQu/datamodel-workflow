@@ -1295,3 +1295,51 @@ package `dmw-converter-support` that all three use; (b) keep the copies under a 
 
 > Yes we want exactly that (a)
 > please go through these in the next message and make recommendations that are guided by industry standard ways of dealing with these
+
+On the morning list, answered item by item (1 ADR-0038 items as kinds of items; 2 ADR-0039 work tabs with FlexLayout and
+the rule that each view looks only inside itself; 3 ADR-0023 server-held API keys with the NFR-6 wording; 4 ADR-0035 D10
+the GitHub App writing releases; 5 ADR-0015 guard 2 as "reachable from main with its recorded reviews", signing later;
+6 the NFR-17 amendment; 7 shipping the release Workflow's files the ODK way; 8 view rules in SHACL shapes with DASH
+hints and three DMW terms; 9 each package's provisional choices):
+
+> 1. accept
+> 2. yes use those react modules, i accept recommendation
+> 3. accept
+> 4. accept
+> 5. yes ofc accept
+> 6. The NFR-17 amendment: when HisQu code is reused or moved i mean is this still practical? If this is pracctical we migth need to merge the refactor branches to update the dependant code there
+> 7. yes follow the ODK standards all the way
+> 8. that sounds reasonable, any impacts that might make this difficult? How does this work in practice
+> 9. please make a full draft and proposal here, i agree with the two chocies already, make sure its sound and reviewed
+> What else is there for me to decide?
+
+On NFR-17 in practice (DMW pins GTA's `dev`, 64 commits ahead of `main`, and MongoDBAPI 28 ahead; "upstream first"
+recommended), on item 8 (view rules), item 9 (the provisional choices; "Run to here" skipping optional steps) and the
+other open decisions (1 MA-C7 the DMW library at 1.0.0; 2 in-place term edits; 3 the ADR-0028 amendment; 4 Daniel's
+viewer; 5 the design proposals' questions; 6 a check of every MVP requirement against the code):
+
+> Can't we make sure in the pyproject toml it pins to the branch for the refactor and we do just make sure we do the merging all in one sweep when we finally release the refactored version.
+>
+> for item 8, can you propose a sound industry standard robust design that fits with the philosophy of the DMW all together then i'll accept
+> -> and for item 9 i agree with your assessment too: We want to not do unecessary work
+>
+> 1. yes make it 1.0.0
+> 2. i would have thought that editing usually is a staged and then cicking save somewhere makes the actual change so that the intermediary cahnges are proposed. Did i understand that correctly?
+> 3. yes thats correct
+> 4. we should just make that our own and own it, i ll talk with him about it alter and can give him the authority on working on that code, can you just make sure it makes more sense in the DMW and not just take slop in, we need to make a sound design of the purpose and intent of that and have it work with the mechanisms and already accepted design patterns
+> 5. do i need to be more elaborately informed or can you take charge to just take industry standard as the reference and only elevate whats really important here that is ambigue otherwise, don't want to micromanage this, i think you got it
+> 6. **Optional:** a background check of every MVP requirement against the code. -> do a big SOL sweep just for checking, we don'T need to do all that, and we can maybe try to check also for full spec what is still not there
+
+On in-place edits (keep ADR-0031 D2 and build CP-06: the in-place editor becomes the view of the "Edit an item" step),
+the keychain (postpone), the provisional-choices proposal, a design review of the whole package, and deploying v2 at
+the v1 address:
+
+> can you also review the overall design like the full package from multiple angles? I take the recommendations here, but we should make sure the overall DMW is also a round package of how the design patters are reused and properly layed out and combined with the vocabulary
+> i want thigns to work and feel consistant with the intent
+>
+> so do this now
+> > **Corrected recommendation:** don't amend ADR-0031; keep D2 and build CP-06. [...]
+>
+> And review the package together, see what design patterns are used and if its properly grounded in the DMW ontology and overall codebase
+>
+> and yes keychain postpone i will pick it up myself when it is time, no need to bring it up now until like all is done and dusted. Canc you when its all done so far, all the things we discussed implemented (hope you working on it with opus implementation and design agents that take the overall design patterns, ownership level and abstraction serious, and make sure we have the DMW Ontology being up to date with what the DMW has, like when its all done, then please make sure you backup/save the status of the currently deployed DMW app so it could just be started up again, and replace it with a v2, so i can use the same webaddress for the prototype reviewal and i ll be able to test the connector stuff and all with the next revision. I ll be in the office in like 1-2 hours then i can test it and discuss with DMW Grilling
