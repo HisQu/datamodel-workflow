@@ -7,6 +7,7 @@ import type {
 import {
   ONTOLOGY_ROOT_IRIS,
   entityDisplayName,
+  topLevelEntities,
 } from "./types";
 import { classNames } from "../../../ui/styles/classNames";
 import { readStoredStringSet, writeStoredStringSet } from "../../../shared/storage/storedStringSet";
@@ -34,14 +35,7 @@ export default function OntologyHierarchyTree({
     () => new Map(entities.map((entity) => [entity.iri, entity])),
     [entities]
   );
-  const roots = useMemo(() => {
-    const rootIri = ONTOLOGY_ROOT_IRIS[entityType];
-    const root = entitiesByIri.get(rootIri);
-    if (root) {
-      return [root];
-    }
-    return entities.filter((entity) => entity.parents.length === 0);
-  }, [entities, entitiesByIri, entityType]);
+  const topLevel = useMemo(() => topLevelEntities(entities, entityType), [entities, entityType]);
 
   const [expanded, setExpanded] = useState<Set<string>>(
     () => readStoredStringSet(storageKey) ?? new Set([ONTOLOGY_ROOT_IRIS[entityType]]),
@@ -148,13 +142,13 @@ export default function OntologyHierarchyTree({
     );
   };
 
-  if (entities.length === 0) {
+  if (topLevel.length === 0) {
     return <p className="app-text-muted p-3 text-sm">{t("ontologyViewer.noEntities")}</p>;
   }
 
   return (
     <ul className="space-y-0.5">
-      {roots.map((root) => renderNode(root, 0, new Set([root.iri])))}
+      {topLevel.map((entity) => renderNode(entity, 0, new Set([entity.iri])))}
     </ul>
   );
 }

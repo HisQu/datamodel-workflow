@@ -117,11 +117,12 @@
     "warningTitle": "Approve only a pairing you started yourself"
   },
   "providers": {
-    "addKey": "Add its key in a terminal on the PC:",
+    "addKey": "Add its key in a terminal on {{pcs}}:",
     "connect": "Set up on this PC",
     "kinds": {"agent": "Agent", "api_key": "API key"},
     "models_one": "{{count}} LLM",
     "models_other": "{{count}} LLMs",
+    "neededOn": "Needed on {{pcs}}. The button opens the connector of this PC; for another PC, open DMW there.",
     "none": "No PC has reported its agents yet. Set up your PC, and they show up here.",
     "onPc": "{{pc}}: {{state}}",
     "orInstall": "The PC's own page says how to install it.",

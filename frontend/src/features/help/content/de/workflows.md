@@ -38,6 +38,12 @@ Element erzeugen, durch den Agenten oder von Hand.
 Threads, die schon laufen, behalten die Versionen, mit denen sie begannen. Neue Threads und
 Abzweigungen nutzen die neue Version.
 
+Ein neuer Schritt läuft erst, wenn ein Workflow ihn einsetzt, im Bearbeitungsmodus des
+Graphen; diese Änderung kann in denselben Änderungssatz. Ein Workflow oder Schritt, der eine
+Version eines Elements fixiert, behält sie, bis er die neue fixiert; ein gleitender liest die
+neue Version, sobald sie übernommen ist. Die Kuratoren eines Artefakts prüfen es wie
+jedes andere Element.
+
 ## Kompetenzfragen schreiben {#competency-questions}
 
 Eine Kompetenzfrage sagt, was die fertigen Daten beantworten müssen, mit einer Abfrage, die

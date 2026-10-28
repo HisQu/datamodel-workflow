@@ -28,7 +28,7 @@ function agent(agentId: string, status: ReportedAgent["status"], models = 0): Re
 const route: ReportedApiRoute = { routeId: "openai", status: "ready", baseUrlHost: "api.openai.com", keyPresent: false, models: [], api: "openai", providerState: null, problem: null, omittedFacts: 0 };
 
 describe("one card per provider on the person's PCs (F49)", () => {
-  it("joins an agent across PCs, shows its best state and connects it on a PC where it is not ready", () => {
+  it("joins an agent across PCs, shows its best state, and names every PC where it needs repair (OW-05)", () => {
     const cards = providerCardsOf([
       pc("one", { agents: [agent("codex", "ready", 8), agent("claude-code", "not_logged_in")] }),
       pc("two", { agents: [agent("claude-code", "not_logged_in"), agent("codex", "not_logged_in", 2)], apiRoutes: [route] }),
@@ -38,8 +38,12 @@ describe("one card per provider on the person's PCs (F49)", () => {
       ["agent:codex", "ready", 8, 2],
       ["api_key:openai", "needs_key", 0, 1],
     ]);
-    // One link, which the PC the browser runs on answers (CI-4.8): no card has to name a PC.
-    expect(cards.map((card) => card.connectable)).toEqual([true, false, false]);
+    // Ready on one PC does not hide the sign-in another PC needs; the card names that PC.
+    expect(cards.map((card) => card.repairOn.map((onPc) => [onPc.pcLabel, onPc.hasPage]))).toEqual([
+      [["fictional-one", true], ["fictional-two", true]],
+      [["fictional-two", true]],
+      [["fictional-two", false]],
+    ]);
   });
 
   it("offers no PC page while the PC is offline, and leaves out server hosts and revoked PCs", () => {
@@ -48,6 +52,6 @@ describe("one card per provider on the person's PCs (F49)", () => {
       pc("server", { agents: [agent("server-only", "ready")] }, { hostedByServer: true }),
       pc("gone", { agents: [agent("revoked-only", "ready")] }, { state: "revoked" }),
     ]);
-    expect(cards.map((card) => [card.key, card.state, card.connectable])).toEqual([["agent:claude-code", "offline", false]]);
+    expect(cards.map((card) => [card.key, card.state, card.repairOn.length])).toEqual([["agent:claude-code", "offline", 0]]);
   });
 });

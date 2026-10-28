@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
+import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
 import { editIntent, useHerePath, useThreadPreparation, type ItemAtVersion } from "../../threads/prepare";
@@ -19,6 +20,9 @@ interface ProcessViewProps {
   process: LoadedProcess;
   display: ProcessDisplay;
   onDisplayChange: (display: ProcessDisplay) => void;
+  /** How much the cards show: the view's own choice (F76). */
+  density: WorkflowGraphDensity;
+  onDensityChange: (density: WorkflowGraphDensity) => void;
   /** A Thread's step progress by flattened key, for the live overlay; `null` outside a Thread. */
   progress: Readonly<Record<string, StepProgressState>> | null;
   /** In a Thread: the address of a step's latest entry, or `null` while it has none. */
@@ -44,15 +48,13 @@ const ContextGraphView = lazy(() => import("../context/ContextGraphView"));
  * every input open at the detailed density. The user opens inputs one by one, or all at
  * once, opens a card on its settings, and can switch to the list view.
  */
-export default function ProcessView({ process, display, onDisplayChange, progress, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
+export default function ProcessView({ process, display, onDisplayChange, density, onDensityChange, progress, stepLinkInThread, canvas, contextProjectId = null }: ProcessViewProps) {
   const { t } = useTranslation();
-  const { preferences, status } = useUserPreferences();
-  const density = preferences.workflowGraphDensity;
-  const orientation = preferences.workflowGraphLayout;
+  const orientation = useUserPreferences().preferences.workflowGraphLayout;
   const allExpandable = useMemo(() => expandableNodeIds(process.workflow, process.catalogue), [process]);
   const [expandedByUser, setExpandedByUser] = useState<ReadonlySet<string> | null>(null);
   // Until the user opens or closes an input, the density decides: all open when detailed.
-  const startOpen = status === "loaded" && density === "detailed";
+  const startOpen = density === "detailed";
   const expanded = expandedByUser ?? (startOpen ? allExpandable : NOTHING);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const [showContext, setShowContext] = useState(false);
@@ -120,7 +122,7 @@ export default function ProcessView({ process, display, onDisplayChange, progres
               {allOpen ? t("workflows.view.collapseAll") : t("workflows.view.expandAll")}
             </AppButton>
           )}
-          {display === "graph" ? <DensityControl /> : null}
+          {display === "graph" ? <DensityControl density={density} onChange={onDensityChange} /> : null}
           {display === "graph" ? <GraphLegend /> : null}
         </div>
         {display === "graph" ? (

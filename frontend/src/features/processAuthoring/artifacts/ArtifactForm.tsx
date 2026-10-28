@@ -145,7 +145,8 @@ export default function ArtifactForm({ projectId, options, base }: { projectId: 
           commits={commits}
           blockedBy={artifact.name.trim() === "" ? t("authoring.artifact.blockedName") : null}
           onAdded={() => { markSaved(); }}
-          notice={<p className="app-help-text text-xs">{t(base === null ? "authoring.artifact.newNotice" : "authoring.artifact.versionNotice")}</p>}
+          // How items, versions and reviews relate is Help's (OW-12); only what changes for others stays.
+          notice={base === null ? undefined : <p className="app-help-text text-xs">{t("authoring.artifact.versionNotice")}</p>}
         />
       </div>
     </div>

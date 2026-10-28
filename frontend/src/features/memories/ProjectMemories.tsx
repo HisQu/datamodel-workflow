@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listMemories, type MemoryScope, type MemoryState } from "../../api/threads/memoriesApi";
 import { useLoad } from "../../shared/loading/useLoad";
 import { FORM_SELECT_CLASS } from "../../ui/styles/formStyles";
-import { CATALOGUE_STATES } from "./memoryActions";
+import { CATALOGUE_STATES, deferredToItsThread } from "./memoryActions";
 import MemoryRow from "./MemoryRow";
 import SegmentedControl from "../../ui/navigation/SegmentedControl";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -55,7 +55,7 @@ export default function ProjectMemories({ projectId, initialView = "active", onl
       {memories.state.status === "loaded" && memories.state.value.length > 0 ? (
         <ul className="space-y-3">
           {memories.state.value.map((memory) => (
-            <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={memories.refresh} />
+            <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={memories.refresh} underReview={deferredToItsThread(memory)} />
           ))}
         </ul>
       ) : null}

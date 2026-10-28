@@ -74,8 +74,9 @@ export default function DecisionBar({
           <Chip tone={open > 0 ? "warning" : "success"} className="ml-2 whitespace-nowrap">{t("reviews.curation.openDecisions", { count: open })}</Chip>
         </p>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
-          <AppButton size="sm" variant="ghost" disabled={open === 0} title={t("reviews.summary.openItems", { count: open })} onClick={onNextOpen}>
-            {t("reviews.summary.nextOpen")}
+          {/* The one way to the next open decision (OW-10); `n` does the same. */}
+          <AppButton size="sm" variant="ghost" disabled={open === 0} aria-keyshortcuts="n" title={t("reviews.summary.openItems", { count: open })} onClick={onNextOpen}>
+            {t("reviews.curation.nextUnresolved")}
           </AppButton>
           {actions.map((action) => (
             <AppButton

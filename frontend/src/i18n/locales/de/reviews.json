@@ -546,7 +546,6 @@
       "merged": "Dieser Änderungssatz ist übernommen: Seine Elemente sind neue feste Versionen. Die Befunde unten zeigen den Stand der übernommenen Version.",
       "scrapped": "Dieser Änderungssatz ist verworfen. Beitragende können ihn wieder öffnen."
     },
-    "nextOpen": "Nächstes offenes Element",
     "nothingBlocking": "Keine Konflikte und keine fehlgeschlagenen Prüfungen",
     "openItems_one": "{{count}} Element zum Ansehen",
     "openItems_other": "{{count}} Elemente zum Ansehen"

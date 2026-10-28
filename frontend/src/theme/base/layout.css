@@ -18,6 +18,19 @@
   background: color-mix(in srgb, var(--app-text-inverse) 22%, transparent);
 }
 
+/* The avatar is its own round control: no square behind it (F66). */
+.app-topbar-avatar {
+  display: inline-flex;
+  border-radius: 9999px;
+  padding: 2px;
+  background: transparent;
+  color: var(--app-text-inverse);
+}
+
+.app-topbar-avatar:hover .app-avatar {
+  box-shadow: 0 0 0 2.5px var(--app-text-inverse);
+}
+
 .app-topbar-nav-button {
   display: inline-flex;
   align-items: center;
@@ -86,6 +99,29 @@
 .app-topbar-view-button.app-topbar-nav-button-active-pane {
   background: color-mix(in srgb, var(--app-text-inverse) 38%, transparent);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--app-text-inverse) 85%, transparent);
+}
+
+/* Each section is bounded by a divider in the bar's own colours, so a two-word name such
+   as "Data model" reads as one section (F65). A filled or hovered section needs none. */
+.app-topbar-section {
+  padding-inline: var(--app-space-2);
+}
+
+.app-topbar-section + .app-topbar-section::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  border-left: var(--app-border-width) solid color-mix(in srgb, var(--app-text-inverse) 40%, transparent);
+  pointer-events: none;
+}
+
+.app-topbar-section:hover::before,
+.app-topbar-section:hover + .app-topbar-section::before,
+.app-topbar-section.app-topbar-nav-button-open::before,
+.app-topbar-section.app-topbar-nav-button-open + .app-topbar-section::before {
+  border-left-color: transparent;
 }
 
 /* "L" or "R" in a filled section's lower corner: which pane shows it. */
