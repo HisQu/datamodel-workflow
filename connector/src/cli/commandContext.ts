@@ -7,9 +7,11 @@ import { defaultConnectorPaths, serverDataDirectory, type ConnectorPaths } from 
 import { parseServerOrigin, type ServerOrigin } from "../config/serverOrigin.js";
 import { InstallationDeviceKeyStore } from "../identity/installationDeviceKeyStore.js";
 import { RotatingFileSink, StructuredLogger, type Logger } from "../logging/logger.js";
+import { PinnedDownloads } from "../packaged/pinnedDownloads.js";
 import { LocalFirstApiKeyResolver, type ApiKeyResolver } from "../secrets/apiKeyResolver.js";
 import { OsKeychainSecretStore } from "../secrets/osKeychainSecretStore.js";
 import { secretServices, type SecretStore } from "../secrets/secretStore.js";
+import { UvProgram } from "../tools/python/uvProgram.js";
 
 /** Flags every command understands. */
 export interface CommonFlags {
@@ -76,10 +78,14 @@ export async function withCommandGta<T>(
     apiKeys: new LocalFirstApiKeyResolver(context.apiKeys),
   },
 ): Promise<T> {
-  const gta = createConnectorGta(routes.configuration, context.paths.dataDirectory, routes.apiKeys, context.logger);
+  // The command's own process gets its own uv owner; a pinned uv's folder appears whole or not at all.
+  const downloads = new PinnedDownloads({ logger: context.logger.child({ component: "downloads" }) });
+  const uv = await UvProgram.ofConnector(routes.configuration.tool_runtimes.python, context.paths.dataDirectory, downloads);
+  const gta = createConnectorGta(routes.configuration, context.paths.dataDirectory, routes.apiKeys, context.logger, uv);
   try {
     return await use(gta);
   } finally {
     await gta.stop();
+    await downloads.stop();
   }
 }

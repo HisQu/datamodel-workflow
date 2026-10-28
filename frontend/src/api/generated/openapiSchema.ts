@@ -3781,6 +3781,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/automatic-host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where this Thread would run for you without asking, or null when you choose
+         * @description F55, decided by the server alone (BA12-02): on the connector and route you last ran a
+         *     Thread on, else on your only ready one, when it runs every turn the Thread asks for.
+         */
+        get: operations["read_automatic_host_api_threads__thread_id__automatic_host_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/close": {
         parameters: {
             query?: never;
@@ -4972,6 +4993,19 @@ export interface components {
          * @enum {string}
          */
         AutoSettleAfter: "off" | "one_day" | "three_days" | "one_week" | "one_month";
+        /**
+         * AutomaticHostBody
+         * @description Where the Thread would run for you without asking (F55), as the server decides it
+         *     alone (BA12-02): your online connector and its route, and the Thread's settings with
+         *     that choice; `settings` is left out when the choice changes none.
+         */
+        AutomaticHostBody: {
+            /** Connector Id */
+            connector_id: string;
+            /** Route */
+            route: components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"];
+            settings: components["schemas"]["ThreadSettings"] | null;
+        };
         /** AvatarBody */
         AvatarBody: {
             /** Version */
@@ -10815,7 +10849,7 @@ export interface components {
          * PlacementEvent
          * @enum {string}
          */
-        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke";
+        PlacementEvent: "settle" | "unsettle" | "snooze" | "wake" | "pin" | "unpin" | "thread_woke" | "auto_settle";
         /**
          * PlacementState
          * @enum {string}
@@ -12754,6 +12788,8 @@ export interface components {
             overrides_used: string[];
             /** Report Received At */
             report_received_at: string | null;
+            /** Suggested Permission Profile */
+            suggested_permission_profile: string;
             /** Workspace File Steps */
             workspace_file_steps: string[];
         };
@@ -36353,6 +36389,77 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_automatic_host_api_threads__thread_id__automatic_host_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomaticHostBody"] | null;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

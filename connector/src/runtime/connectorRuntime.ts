@@ -29,6 +29,7 @@ import { autoApprovalWarning } from "../tools/consent/autoApproval.js";
 import { ToolConsentStore, type ToolConsentRequest } from "../tools/consent/consentStore.js";
 import { toolConsentGate } from "../tools/consent/toolConsent.js";
 import { offeredToolRuntimes } from "../tools/offeredToolRuntimes.js";
+import { UvProgram } from "../tools/python/uvProgram.js";
 import { removeLeftoverRunFolders } from "../tools/runFolder.js";
 import { ToolRunner } from "../tools/toolRunner.js";
 import { interruptedTurnResult, TurnRunner } from "../turns/turnRunner.js";
@@ -120,8 +121,10 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
     }
 
     const apiKeys = new LocalFirstApiKeyResolver(input.apiKeyStore);
+    // One uv for GTA and Python tools, also with Python tools off (BA12-04).
+    const uv = await UvProgram.ofConnector(configuration.tool_runtimes.python, input.dataDirectory, downloads);
     // Started on first use of an API-key route, and stopped with the connector (ADR-0020).
-    const gta = createConnectorGta(configuration, input.dataDirectory, apiKeys, logger);
+    const gta = createConnectorGta(configuration, input.dataDirectory, apiKeys, logger, uv);
     gta.onStateChange((state) => { logger.log("info", "gta_state", { state }); });
     const factStore = new FactStore(input.dataDirectory);
     const unsupportedFacts = factStore.unsupportedFormat();
@@ -136,7 +139,7 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
       downloads,
       logger: logger.child({ component: "agents" }),
     });
-    const toolRuntimes = await offeredToolRuntimes(configuration, input.dataDirectory, logger, downloads);
+    const toolRuntimes = offeredToolRuntimes(configuration, input.dataDirectory, logger, uv);
     const page = await startApprovalPage(configuration.tool_consent, consentStore, input.serverDirectory, input.origin, logger, input.say ?? (() => undefined), undefined, agentControl, runtimeToolControl(toolRuntimes.uv));
     approvalPage = page;
     const reporter = new CapabilityReporter({

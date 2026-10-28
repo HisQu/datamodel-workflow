@@ -21,10 +21,10 @@ commit = "7144980daa9232c85c7efe5f08cb27fd3ee4aed4"
 
 [[packages]]
 name = "dmw-text-corpus"
-version = "0.1.0"
+version = "0.2.0"
 path = "tools/text-corpus"
-sha256 = "57044325395ab0b3042d7541c3f9e8f305f2a080cfb2e8b0e14569b55ce96a31"
-# "Ingest text documents" pins `dmw-text-corpus==0.1.0` (convert-text-documents.py).
+sha256 = "41a22e861979e65122fcc1a5dd96ce618c019a5c3598db7fa6edd1f0b873a877"
+# "Ingest text documents" pins `dmw-text-corpus==0.2.0` (convert-text-documents.py).
 
 [[packages]]
 name = "dmw-annual-reports"

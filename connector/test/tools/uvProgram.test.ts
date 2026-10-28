@@ -5,6 +5,8 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { parseConfiguration } from "../../src/config/loadConfiguration.js";
+import { gtaInstaller } from "../../src/gta/gtaInstallation.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { PinnedDownloads } from "../../src/packaged/pinnedDownloads.js";
 import { pinnedUvOf, UvProgram } from "../../src/tools/python/uvProgram.js";
@@ -76,6 +78,18 @@ describe("uv on demand (plan CI-4.6)", () => {
     await expect(uv.ensure(new AbortController().signal)).rejects.toThrow(/does not match its pinned digest/);
     expect(uv.readiness()).toMatchObject({ kind: "failed", problem: expect.stringMatching(/does not match its pinned digest/) as unknown });
     expect(fs.existsSync(pinned?.folder ?? "")).toBe(false);
+  });
+
+  it("installs GTA with the connector's uv, fetched on demand on a PC without one (BA12-04)", async () => {
+    const dataDirectory = temporaryDirectory("gta-uv-on-demand");
+    const bytes = fictionalRelease();
+    const fetchRelease = serving(bytes);
+    const uv = await UvProgram.find({ configured: missingUv, pinned: pinnedUvOf(dataDirectory, versionsPinning(bytes)), downloads: new PinnedDownloads({ logger: silentLogger, fetch: fetchRelease, tar }) });
+    const configuration = parseConfiguration(`[tool_runtimes.python]\nenabled = false\nuv = "${missingUv}"\n`, "fictional.toml");
+    // The fictional uv is no program, so the install fails after the download; before, it ran the missing configured uv.
+    await expect(gtaInstaller(configuration, dataDirectory, silentLogger, uv)(new AbortController().signal)).rejects.toThrow();
+    expect(vi.mocked(fetchRelease).mock.calls.filter(([, init]) => init?.method !== "HEAD")).toHaveLength(1);
+    expect(uv.readiness()).toEqual({ kind: "ready", version: "uv 0.0.1" });
   });
 
   it("offers no Python where the PC has no uv and none is pinned for it", async () => {
