@@ -32,6 +32,7 @@ light_mode_settings := justfile_directory() / "light-mode.env"
 python_version := "3.13"
 script := "uv run --no-project --python " + python_version
 setup := script + " scripts/local_setup.py"
+deploy := script + " scripts/deploy_setup.py"
 connector := "node connector/dist/cli/main.js"
 connector_config := local / "connector.toml"
 # The embedding package (HisQu/Embedding, branch dev) that fetches models for local tools: its wheel from `just tool-wheels` (commit in scripts/tool_wheels.toml).
@@ -104,6 +105,57 @@ up *options:
 # Stop the containers (the data volumes stay).
 down:
     docker compose down
+
+# ---------------------------------------------------------------- a server installation (docs/deploy.md)
+
+# Pack this commit for a server: a .tar.gz of the tracked files under .local/ (copy it over and unpack it there).
+deploy-archive:
+    git archive --format=tar.gz --prefix=dmw/ --output ".local/dmw-$(git rev-parse --short=12 HEAD).tar.gz" HEAD
+
+# Write the installation's folder (.local/deploy, or DEPLOY_DIRECTORY): MongoDB's secrets, the vault's key, the setup token and the server's configuration for https://<domain>. `tls` is the ACME email address, or `internal` for Caddy's own CA. Keeps what it wrote before.
+deploy-configure domain tls *options:
+    {{deploy}} configure {{quote(domain)}} {{quote(tls)}} {{options}}
+
+# Check the installation's configuration without starting it: its files on this host, then the server's own loader inside the built server image (`--host-only` skips the build).
+deploy-check *options:
+    {{deploy}} check {{options}}
+
+# Check, build and start the installation (compose.yaml with compose.production.yml), and wait until it is healthy.
+deploy-up:
+    {{deploy}} up
+
+# Stop the installation (the data volumes stay).
+deploy-down:
+    {{deploy}} compose down
+
+# Restart the services named, such as `server` after an edit of dmw.toml.
+deploy-restart +services:
+    {{deploy}} compose restart {{services}}
+
+# Follow the installation's logs, of every service or the ones named.
+deploy-logs *services:
+    {{deploy}} compose logs --follow --tail 200 {{services}}
+
+# Print the first administrator's setup token.
+deploy-setup-token:
+    {{deploy}} setup-token
+
+# Back up the database and the server's files into the installation's backups/ (the server stops for it).
+deploy-backup:
+    {{deploy}} backup
+
+# Put a backup back, replacing the database and the server's files (the server stops for it).
+[confirm("Replace the installation's database and files with this backup? [y/N]")]
+deploy-restore folder:
+    {{deploy}} restore {{quote(folder)}}
+
+# Rehearse a deploy of a commit on this PC under a fleet hold (FLEET_OWNER = your thread): the production stack with Caddy's own CA on https://localhost:18443, labelled, memory sampled, taken down at the end (`--hours 2`; `--keep` keeps its volumes and images). .local/rehearsals/<name>/ready.json appears once it runs.
+deploy-rehearse commit="HEAD" *options:
+    {{script}} scripts/deploy_rehearse.py submit {{commit}} {{options}}
+
+# End a rehearsal early: its hold takes the stack down within half a minute.
+deploy-rehearse-stop name:
+    {{script}} scripts/deploy_rehearse.py stop {{quote(name)}}
 
 # ---------------------------------------------------------------- use it
 
@@ -328,6 +380,10 @@ check-distribution:
 # Build the platform source zip without project packages (docs/distribution.md).
 package-platform output=".local/dmw/platform.zip":
     python scripts/package_platform.py --output "{{output}}"
+
+# Build an unsigned Windows release of the connector (tray and installer) into a folder a server offers (docs/connector-release.md RE-6); Windows warns at install. Copy its version folder and `current` into the server's connector-releases/.
+connector-release-unsigned folder=(local / "connector-releases"):
+    node connector/packaging/tray/scripts/build-unsigned-release.mjs {{quote(folder)}}
 
 # Lint, format check, types, import rules and tests of the server.
 check-server: check-server-static check-server-tests

@@ -1,0 +1,21 @@
+# The TLS proxy of a server installation (compose.production.yml, docs/deploy.md). It ends
+# https and wss for the one public origin and forwards everything to `web`, which serves the
+# app and forwards /api/... (WebSockets too) and /id/... to the server (frontend/README.md).
+#
+# Caddy keeps the browser's Host, so the server's own-origin check of WebSockets holds, and
+# sets X-Forwarded-For to the client's address alone; `web` trusts it from this container's
+# fixed address only (frontend/nginx.conf, set_real_ip_from).
+#
+# DEPLOY_DOMAIN and DEPLOY_TLS come from the installation's deploy.env (`just deploy-configure`).
+# DEPLOY_TLS is the ACME account's email address (Let's Encrypt, automatic renewal), or
+# `internal` for Caddy's own certificate authority on a test machine.
+
+{
+	# The admin API stays inside the container; the health check reads it.
+	admin localhost:2019
+}
+
+{$DEPLOY_DOMAIN} {
+	tls {$DEPLOY_TLS}
+	reverse_proxy web:8080
+}

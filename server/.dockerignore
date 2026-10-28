@@ -5,8 +5,10 @@
 .ruff_cache/
 .import_linter_cache/
 tests/
-# Loadable data travels separately from the runtime image and its build context.
-seed/
+# Loadable data travels separately from the runtime image and its build context, except the
+# DMW library, which every start installs (ADR-0037 D1; server.dmw_library_seed_directory).
+seed/*
+!seed/library/
 *.local.toml
 Dockerfile
 .dockerignore

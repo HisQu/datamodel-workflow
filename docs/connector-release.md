@@ -100,3 +100,15 @@ To withdraw a release, write the previous version into `current`. The release ch
 installer the way the release job does, writes the manifests, and checks the signature as the
 tray's updater does: accepted, refused when changed, bound to its version. The folder and key
 are deleted on every exit.
+
+## RE-6 · An unsigned release before the key exists
+
+Until RE-1 is done, a Windows PC can build a release without the updater key:
+`just connector-release-unsigned` (default folder `.local/dmw/connector-releases`). It runs the
+release job's Windows steps on this PC (Rust and Node needed) and writes `<version>/` with the
+installer, `downloads.json` and `SHA256SUMS`, and `current`. Offer it as in RE-3; the web app's
+Download button then serves it.
+
+Such a tray checks no updates, and the folder has no `latest.json`, so no tray is offered one.
+Its installer carries no code signature, so Windows warns as in RE-4. When the first signed
+release comes, people install it once by hand over the unsigned one; updates work from then on.

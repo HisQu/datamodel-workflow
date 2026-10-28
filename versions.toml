@@ -128,6 +128,13 @@ repository = "ghcr.io/astral-sh/uv"
 tag = "0.9.17"
 digest = "sha256:5cb6b54d2bc3fe2eb9a8483db958a0b9eebf9edff68adedb369df8e7b98711a2"
 
+# The TLS proxy of a server installation (compose.production.yml, docs/deploy.md).
+[[image]]
+name = "caddy"
+repository = "caddy"
+tag = "2.11.7"
+digest = "sha256:5e5286cb37d44086d651a5363f05f43a692ce4d649d88fb1bd844579f45fa9e8"
+
 # GitHub Actions the workflows use. `just check-ci` checks that each ref exists on GitHub.
 
 [[action]]
