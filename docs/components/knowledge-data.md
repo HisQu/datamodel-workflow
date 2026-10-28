@@ -504,7 +504,7 @@ A release is a dataset version (K-5); only the place and the steps change.
   `builtin:release_dataset@1` (checks, then freezes) and `builtin:export_release@1`
   (ResearchSpace, if asked). Both run as the person who confirmed, after module A answers
   `make_release` again; a refused release fails its step with the check report. The
-  release, with its **file download** (N-Quads, TriG), is on the Releases tab.
+  release, with its **file download** (N-Quads, TriG), is on the Releases page.
 - **Server.** `POST /projects/{p}/releases` takes the metadata, the members, the model
   version (`model_version`, a commit on the project content's `main`; empty: the newest)
   and `expected_latest_version` (0 for the first release). It checks the members first; a

@@ -19,6 +19,8 @@ export interface ProviderOnPc {
   readonly state: ProviderState;
   /** Why it does not work there, as the connector says. */
   readonly problem: string | null;
+  /** The PC is online and runs its own page, where an agent is signed in or set up. */
+  readonly hasPage: boolean;
 }
 
 export interface ProviderCard {
@@ -33,15 +35,10 @@ export interface ProviderCard {
   readonly models: number;
   readonly pcs: readonly ProviderOnPc[];
   /**
-   * Where the person connects it, for an agent not ready on a card that is not ready: each
-   * online PC's own page, at its agents (connector.md TA-4, F49), named by PC. The address is
-   * the PC's loopback, so it opens only in a browser on that PC; the page asks for sign-in.
+   * The online PCs where it needs repair, whatever the card's best state says (OW-05): a
+   * sign-in, a set-up or a key. The repair belongs to each of those PCs; the card names them.
    */
-  /**
-   * Whether a PC that runs its page has it not ready: then the card offers the page's link,
-   * `dmw-connector://agents`, which the PC the browser runs on answers (CI-4.8).
-   */
-  readonly connectable: boolean;
+  readonly repairOn: readonly ProviderOnPc[];
 }
 
 const AGENT_STATES: Readonly<Record<AgentStatus, ProviderState>> = {
@@ -55,33 +52,31 @@ interface Sighting {
   readonly card: Pick<ProviderCard, "key" | "kind" | "routeId" | "name">;
   readonly pc: ProviderOnPc;
   readonly models: number;
-  readonly hasPage: boolean;
 }
 
 function sightingsOf(connector: ListedConnector): Sighting[] {
   const { status } = connector;
-  const hasPage = status.online && status.approvalPageUrl !== null;
-  const onPc = (state: ProviderState, problem: string | null): ProviderOnPc => ({
+  const onPc = (state: ProviderState, problem: string | null, hasPage: boolean): ProviderOnPc => ({
     connectorId: connector.connectorId,
     pcLabel: connector.device.label,
     state: status.online || state === "not_installed" ? state : "offline",
     problem,
+    hasPage: hasPage && status.online,
   });
+  const pageOnPc = status.approvalPageUrl !== null;
   return [
     ...status.agents.map((agent) => ({
       card: { key: `agent:${agent.agentId}`, kind: "agent" as const, routeId: agent.agentId, name: agent.title ?? agent.agentId },
-      pc: onPc(AGENT_STATES[agent.status], agent.status === "ready" ? null : agent.problem),
+      pc: onPc(AGENT_STATES[agent.status], agent.status === "ready" ? null : agent.problem, pageOnPc),
       models: agent.models.length,
-      hasPage,
     })),
     ...status.apiRoutes.map((route) => {
       const blocked = route.providerState === "invalid_key" || route.providerState === "insufficient_credits";
       const state: ProviderState = !route.keyPresent || blocked ? "needs_key" : route.status === "ready" ? "ready" : "not_working";
       return {
         card: { key: `api_key:${route.routeId}`, kind: "api_key" as const, routeId: route.routeId, name: route.routeId },
-        pc: onPc(state, state === "ready" ? null : route.problem),
+        pc: onPc(state, state === "ready" ? null : route.problem, false),
         models: route.models.length,
-        hasPage: false,
       };
     }),
   ];
@@ -101,7 +96,7 @@ export function providerCardsOf(connectors: readonly ListedConnector[]): Provide
       state: best.pc.state,
       models: Math.max(...sightings.map((sighting) => sighting.models)),
       pcs: sightings.map((sighting) => sighting.pc),
-      connectable: best.pc.state !== "ready" && sightings.some((sighting) => sighting.hasPage && sighting.pc.state !== "ready"),
+      repairOn: sightings.map((sighting) => sighting.pc).filter((pc) => pc.state !== "ready" && pc.state !== "offline"),
     };
   });
   return cards.sort((left, right) => (left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === "agent" ? -1 : 1));

@@ -1,46 +1,54 @@
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import type { VersionLabel } from "../../../api/content/versionDecoders";
 import type { ContentVersion } from "../../../api/content/workflowsApi";
-import { formatDateTime } from "../../../shared/formatting/dateTimes";
+import type { LoadState } from "../../../shared/loading/useLoad";
 import { shortReference } from "../../../shared/references/shortReferences";
+import Chip from "../../../ui/feedback/Chip";
 import VersionSelector from "../../../ui/controls/VersionSelector";
-import { resolveModelVersion, versionName } from "../modelVersions";
-import { dataModelTabPath, type VersionedTab } from "./dataModelTabs";
+import { labelOf } from "../../versions/labels/useVersionLabels";
+import { modelVersionText } from "../../versions/labels/versionChoiceText";
+import { resolveModelVersion } from "../modelVersions";
+import { dataModelPagePath, type VersionedPage } from "./dataModelPages";
 
 interface ModelVersionPickerProps {
-  tab: VersionedTab;
+  page: VersionedPage;
   /** Newest first. */
   versions: readonly ContentVersion[];
+  labels: LoadState<ReadonlyMap<string, VersionLabel | null>>;
   chosenVersion: string | null;
 }
 
-/** The header's model version picker, as GitHub's branch picker above the content: it applies
- * to Model and Checks, and every choice pins an exact version in the address (NFR-16). */
-export default function ModelVersionPicker({ tab, versions, chosenVersion }: ModelVersionPickerProps) {
+/** The header's model version picker, as GitHub's branch picker above the content and v1's
+ * version selector: the one place the version shows, by release number (F77). Every choice
+ * pins an exact version in the address (NFR-16). */
+export default function ModelVersionPicker({ page, versions, labels, chosenVersion }: ModelVersionPickerProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { search } = useLocation();
   const resolved = resolveModelVersion(versions, chosenVersion);
   if (resolved === null) return null;
-  const label = (version: ContentVersion, index: number) =>
-    `${versionName(version.message)} (${formatDateTime(version.committedAt, i18n.language)})${index === 0 ? ` · ${t("ontologyViewer.latestVersion")}` : ""}`;
   return (
-    <div className="w-full max-w-md">
+    <div className="flex w-full max-w-sm items-end gap-2">
       <VersionSelector
         id="data-model-version"
         label={t("ontologyViewer.version")}
         value={resolved.commit}
         options={[
-          ...versions.map((version, index) => ({ value: version.commit, label: label(version, index) })),
+          ...versions.map((version, index) => ({
+            value: version.commit,
+            label: modelVersionText(labelOf(labels, version.reference), version, index === 0 ? [t("ontologyViewer.latestVersion")] : [], i18n.resolvedLanguage),
+          })),
           // A pinned version older than the listed page stays choosable.
           ...(resolved.listed === undefined ? [{ value: resolved.commit, label: shortReference("gitObject", resolved.commit) }] : []),
         ]}
         onChange={(version) => {
-          // Model keeps its view (display, pane, module); a term of another version may not exist.
-          if (version !== "") void navigate(`${dataModelTabPath(tab, version)}${tab === "model" ? search : ""}`);
+          // The terms keep their view (display, kind, module); a term of another version may not exist.
+          if (version !== "") void navigate(`${dataModelPagePath(page, version)}${page === "terms" ? search : ""}`);
         }}
         placeholder={t("ontologyViewer.chooseVersion")}
       />
+      {resolved.isLatest ? null : <Chip tone="warning" className="shrink-0">{t("ontologyViewer.olderVersion")}</Chip>}
     </div>
   );
 }

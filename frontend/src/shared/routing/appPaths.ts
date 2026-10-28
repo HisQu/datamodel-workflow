@@ -58,12 +58,13 @@ export const ROUTE_PATTERNS = {
    * redirect to Documents. */
   legacySources: "/sources/*",
   /** The Data model section (F19, WA-10); the code keeps its older name "ontology" (I-10).
-   * Its tabs (F11): Model at the section's own address and a version below it, and three
-   * fixed segments, which the router prefers to a version. */
+   * One navigation level (F77): the terms at the section's own address and a version below
+   * it, and fixed segments for the pages its header opens, which the router prefers to a
+   * version. */
   ontology: "/data-model",
   ontologyVersion: "/data-model/:ontologyVersion",
   ontologyTerm: "/data-model/:ontologyVersion/terms/:termIri",
-  /** The Instances tab: extraction results by curation state (`?state=`), and one result. */
+  /** The Instances page: extraction results by curation state (`?state=`), and one result. */
   instances: "/data-model/instances",
   extraction: "/data-model/instances/:threadId/:entry",
   ontologyChecks: "/data-model/checks",
@@ -184,7 +185,7 @@ export const appPaths = {
     const documentPath = `${ROUTE_PATTERNS.sources}/${encodePathSegment(formatDocumentAddress(address))}`;
     return segmentPath === null ? documentPath : `${documentPath}${SEGMENT_SEPARATOR}${encodeURI(segmentPath)}`;
   },
-  /** The Data model's Model tab, at the latest version or at `location`. */
+  /** The Data model's terms, at the latest version or at `location`. */
   ontology: (location?: OntologyLocation) => {
     if (location === undefined) {
       return ROUTE_PATTERNS.ontology;
@@ -252,7 +253,7 @@ export const appPaths = {
   item: (reference: string) => `/items/${encodePathSegment(reference)}`,
   /** A form for the next version of a step or an artifact, starting from this version. */
   itemEdit: (reference: string) => `/items/${encodePathSegment(reference)}/edit`,
-  /** The Instances tab: extraction results in one curation state, or in all (knowledge-data.md). */
+  /** The Instances page: extraction results in one curation state, or in all (knowledge-data.md). */
   instances: (state: InstanceStateFilter = DEFAULT_INSTANCE_STATE) =>
     state === DEFAULT_INSTANCE_STATE ? ROUTE_PATTERNS.instances : `${ROUTE_PATTERNS.instances}?${new URLSearchParams({ [INSTANCE_STATE_PARAMETER]: state }).toString()}`,
   /** "Report a problem", with the reference of the error it is about. */
@@ -263,7 +264,7 @@ export const appPaths = {
   /** An extraction result, named by the Thread entry that holds its output. */
   extraction: (threadId: string, entry: number) =>
     `${ROUTE_PATTERNS.instances}/${encodePathSegment(threadId)}/${String(entry)}`,
-  /** The Data model's Releases tab (K-12). */
+  /** The Data model's Releases page (K-12). */
   releases: () => ROUTE_PATTERNS.releases,
   /** A release series: its versions, `#version-<n>` for one. */
   release: (datasetId: string, number?: number) =>
@@ -291,7 +292,7 @@ function encodePathSegment(text: string): string {
 const RENAMED_SECTIONS: readonly (readonly [string, string])[] = [
   ["/sources", ROUTE_PATTERNS.sources],
   ["/ontology", ROUTE_PATTERNS.ontology],
-  // The Data section became the Data model's Instances tab (F11); its results first.
+  // The Data section became the Data model's Instances page (F11); its results first.
   ["/data/extractions", ROUTE_PATTERNS.instances],
   ["/data", ROUTE_PATTERNS.instances],
 ];

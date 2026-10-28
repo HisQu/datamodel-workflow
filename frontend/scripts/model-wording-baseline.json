@@ -4,33 +4,9 @@
     "count": 1,
     "reason": "The verb (to model), not a model noun."
   },
-  "de ontologyViewer.regests.intro": {
-    "count": 1,
-    "reason": "Names the Data model page's Model tab; changes with that tab's label."
-  },
-  "de ontologyViewer.tabs.model": {
-    "count": 1,
-    "reason": "The Data model page's tab label; renaming it (proposed: Terms) is Johannes's UI decision."
-  },
   "en landing.header.subtitle": {"count": 1, "reason": "The verb (to model), not a model noun."},
   "en landing.workflow.steps.2.desc": {
     "count": 1,
     "reason": "The verb (to model), not a model noun."
-  },
-  "en ontologyViewer.regests.intro": {
-    "count": 1,
-    "reason": "Names the Data model page's Model tab; changes with that tab's label."
-  },
-  "en ontologyViewer.tabs.model": {
-    "count": 1,
-    "reason": "The Data model page's tab label; renaming it (proposed: Terms) is Johannes's UI decision."
-  },
-  "help/de/data-model.md": {
-    "count": 2,
-    "reason": "Names the Data model page's Model tab; changes with that tab's label."
-  },
-  "help/en/data-model.md": {
-    "count": 2,
-    "reason": "Names the Data model page's Model tab; changes with that tab's label."
   }
 }

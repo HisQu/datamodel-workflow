@@ -11,20 +11,24 @@ import type { WorkspaceOwner } from "./workspace/useWorkspaceOwner";
 import type { PaneId } from "./workspace/workspaceTypes";
 
 /**
- * The one top bar, full width over both panes and their sidebars (F34, WA-10): the project,
- * the sections, the split view's controls, help and the account. Language and theme live in
- * Personal preferences, Administration in the account menu (F14, option A).
+ * The one top bar, full width over both panes and their sidebars (F34, WA-10): the project
+ * on the left; the sections and the split view's controls together in the middle (F65);
+ * help and the account on the right. Language and theme live in Personal preferences,
+ * Administration in the account menu (F14, option A).
  */
 export default function TopBar({ owner }: { owner: WorkspaceOwner }) {
   const { t } = useTranslation();
   const splitOpen = owner.state.side !== null;
 
   return (
-    <header className="app-topbar relative z-50 flex h-16 shrink-0 items-center">
-      <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
-      <ProjectMenu className="ml-3" />
-      <SectionBar owner={owner} />
-      <div className="mr-1 flex items-center gap-1">
+    <header className="app-topbar relative z-50 flex h-16 shrink-0 items-center gap-2">
+      {/* The two sides grow alike, so the middle stays centred while they have room. */}
+      <div className="flex min-w-max flex-1 basis-0 items-center">
+        <h1 className="ml-4 text-xl font-semibold">{t("app.title")}</h1>
+        <ProjectMenu className="ml-3" />
+      </div>
+      <div className="flex min-w-0 items-center gap-1">
+        <SectionBar owner={owner} />
         {splitOpen && !owner.wide ? <PaneToggle shown={owner.state.active} onShow={owner.activate} /> : null}
         <TopbarControl
           className={classNames("px-2", splitOpen && "app-topbar-nav-button-active")}
@@ -41,9 +45,11 @@ export default function TopBar({ owner }: { owner: WorkspaceOwner }) {
           </TopbarControl>
         ) : null}
       </div>
-      <ConnectionIndicator className="mr-1" />
-      <HelpMenu className="mr-1" />
-      <AccountMenu className="mr-3" />
+      <div className="flex min-w-max flex-1 basis-0 items-center justify-end">
+        <ConnectionIndicator className="mr-1" />
+        <HelpMenu className="mr-1" />
+        <AccountMenu className="mr-3" />
+      </div>
     </header>
   );
 }

@@ -19,6 +19,7 @@ from dmw.kernel.checks import (
     ContextGraph,
     InferenceMode,
     RdfGraphSource,
+    ReasoningProfile,
     ShapesCheck,
 )
 from tests.data.shacl_engines import ENGINE_UNDER_TEST
@@ -101,7 +102,10 @@ async def _run(
     limits: CheckLimits = LIMITS,
 ) -> CheckReport:
     engine = EmbeddedCheckEngine(
-        limits, shacl_engine=ENGINE_UNDER_TEST.engine, maximum_concurrent_runs=1
+        limits,
+        shacl_engine=ENGINE_UNDER_TEST.engine,
+        reasoning_profile=ReasoningProfile.OWL_2_RL,
+        maximum_concurrent_runs=1,
     )
     engine.start()
     try:

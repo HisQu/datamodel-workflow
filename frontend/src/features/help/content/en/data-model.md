@@ -2,14 +2,15 @@
 
 The **data model** describes the project's world: the kinds of things (classes, such as
 *Benefice*), their relations (properties, such as *holds office*), the shapes data must
-follow, and the competency questions it must answer. **Data model** has four tabs: **Model**,
-**Instances**, **Checks** and **Releases**.
+follow, and the competency questions it must answer. **Data model** shows its terms; the
+page's header opens **Checks**, **Instances** and **Releases**.
 
 ## Browse a version {#versions}
 
-**Model** shows the latest version; the version picker above it lists the others, one per
-merged change set, newest first. Choose one to see the data model as it was then: its
-classes, relations and values, as a structured view or as Turtle text.
+The version picker in the header shows the latest version by its release number, and lists
+the others, newest first. Choose one to see the data model as it was then: its classes,
+relations, attributes, annotations and individuals, each kind in its own tree beside the
+chosen term's details, or as Turtle text.
 
 Every term has its own web address (IRI). The data model is kept in modules.
 

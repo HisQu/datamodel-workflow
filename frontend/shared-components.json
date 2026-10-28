@@ -17,11 +17,6 @@
     },
     {
       "check": "field",
-      "file": "ui/controls/LanguageThemeControls.tsx",
-      "reason": "Top-bar selects with their own compact look; move to the choice control's compact variant (audit rank 9)."
-    },
-    {
-      "check": "field",
       "file": "ui/controls/VersionSelector.tsx",
       "reason": "Its custom listbox branch labels a button; the choice control (audit rank 9) replaces it."
     },

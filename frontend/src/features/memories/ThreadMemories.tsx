@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listMemories, type Memory } from "../../api/threads/memoriesApi";
 import { useLoad } from "../../shared/loading/useLoad";
 import LoadStatus from "../../ui/feedback/LoadStatus";
+import { deferredToItsThread } from "./memoryActions";
 import MemoryRow from "./MemoryRow";
 import { onMemoriesChanged } from "./memoryEvents";
 
@@ -11,6 +12,8 @@ interface ThreadMemoriesProps {
   readonly threadId: string;
   /** Changes when the Thread's log shows a new memory save, so the list reads again. */
   readonly revision: number;
+  /** The memory whose review step waits in this Thread (`memoryUnderReview`): its card only shows it. */
+  readonly reviewedHere: string | null;
 }
 
 interface ThreadMemoryLists {
@@ -25,7 +28,7 @@ interface ThreadMemoryLists {
  * Thread, each linked to its own small Thread. It reads again when a memory changes in
  * either pane or the log shows a new save. Nothing shows while there are none.
  */
-export default function ThreadMemories({ projectId, threadId, revision }: ThreadMemoriesProps) {
+export default function ThreadMemories({ projectId, threadId, revision, reviewedHere }: ThreadMemoriesProps) {
   const { t } = useTranslation();
   const load = useCallback(
     async (signal: AbortSignal): Promise<ThreadMemoryLists & { readonly revision: number }> => {
@@ -49,7 +52,7 @@ export default function ThreadMemories({ projectId, threadId, revision }: Thread
         <section className="app-card space-y-2 p-3" aria-label={t("memories.inThread.keptHere")}>
           <h3 className="app-title text-sm font-semibold">{t("memories.inThread.keptHere")}</h3>
           <ul className="space-y-3">
-            {keptHere.map((memory) => <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={refresh} />)}
+            {keptHere.map((memory) => <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={refresh} underReview={memory.memoryId === reviewedHere} />)}
           </ul>
         </section>
       )}
@@ -57,7 +60,7 @@ export default function ThreadMemories({ projectId, threadId, revision }: Thread
         <details className="app-card p-3">
           <summary className="app-title cursor-pointer text-sm font-semibold">{t("memories.inThread.title", { count: keptFromHere.length })}</summary>
           <ul className="mt-2 space-y-3">
-            {keptFromHere.map((memory) => <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={refresh} />)}
+            {keptFromHere.map((memory) => <MemoryRow key={memory.memoryId} projectId={projectId} memory={memory} onChanged={refresh} underReview={deferredToItsThread(memory)} />)}
           </ul>
         </details>
       )}

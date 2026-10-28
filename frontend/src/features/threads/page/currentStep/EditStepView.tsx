@@ -90,5 +90,5 @@ function WorkflowEditorOf({ reference, projectId }: { reference: string; project
   if (process.state.status !== "loaded") return <LoadStatus state={process.state} loadingLabel={t("workflows.edit.loading")} onRetry={process.reload} />;
   if (process.state.value === null) return null;
   // Leaving the editor leaves the step waiting; the step's own controls stay above.
-  return <WorkflowEditMode projectId={projectId} reference={reference} process={process.state.value} onClose={() => undefined} />;
+  return <WorkflowEditMode projectId={projectId} reference={reference} process={process.state.value} />;
 }

@@ -23,6 +23,16 @@ export function memoryActions(memory: Memory): readonly MemoryAction[] {
   }
 }
 
+/**
+ * Whether a reference card (a Thread's "kept from here", "My memories") leaves a proposed
+ * memory to its own Thread (OW-07): it shows it and links there, and doesn't word or decide it.
+ * In its own Thread the waiting review step decides; with no step waiting there, the Thread's
+ * own card does (`memoryUnderReview`), so one place to decide always remains.
+ */
+export function deferredToItsThread(memory: Memory): boolean {
+  return memory.state === "proposed" && memory.keptIn !== null;
+}
+
 /** The first characters of a passage, for a catalogue row. */
 export function passagePreview(text: string, limit = 200): string {
   return text.length <= limit ? text : `${text.slice(0, limit - 1).trimEnd()}…`;

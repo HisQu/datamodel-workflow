@@ -1,7 +1,6 @@
 {
   "checks": {
     "engine": "Geprüft mit {{engine}}",
-    "intro": "Die Shapes, Kompetenzfragen und Konsistenzprüfungen des ganzen Datenmodells, so ausgeführt wie in einem Review. Eine neue Datenmodellversion wird geprüft, wenn sie hier zum ersten Mal geöffnet wird.",
     "overall": "Insgesamt: {{status}}",
     "running": "Die Prüfungen laufen…",
     "title": "Prüfungen von „{{version}}“"
@@ -15,20 +14,24 @@
   "definitions": "Definitionen",
   "displayMode": "Ansicht",
   "domain": "Gilt für (Domain)",
+  "empty": {
+    "body": "Diese Version hat kein Ontologie-Modul. Ihre Begriffe erscheinen hier, sobald ein Änderungssatz eines hinzufügt.",
+    "title": "Noch kein Datenmodell"
+  },
   "entityTypeChoice": "Art der Entität",
   "entityTypeHints": {
-    "annotationProperties": "OWL-Annotationseigenschaften: Hinweise und Bezeichnungen",
-    "classes": "OWL-Klassen: Arten von Dingen",
-    "dataProperties": "OWL-Dateneigenschaften: Werte von Dingen",
-    "individuals": "OWL-Individuen, die das Datenmodell selbst festlegt, etwa feste Werte",
-    "objectProperties": "OWL-Objekteigenschaften: Beziehungen zwischen Dingen",
-    "relations": "Wie die Klassen zusammenhängen"
+    "annotationProperties": "Angaben zu Begriffen, etwa Bezeichnungen und Definitionen (OWL-Annotationseigenschaften)",
+    "classes": "Arten von Dingen, vom Allgemeinen zum Besonderen (OWL-Klassen)",
+    "dataProperties": "Werte, die ein Ding hat, etwa ein Datum oder ein Name (OWL-Dateneigenschaften)",
+    "individuals": "Einzelne benannte Dinge, die das Datenmodell selbst festlegt, etwa feste Werte (OWL-Individuen)",
+    "objectProperties": "Wie ein Ding mit einem anderen zusammenhängt (OWL-Objekteigenschaften)",
+    "relations": "Welche Klassen die Beziehungen verbinden"
   },
   "entityTypes": {
     "annotationProperties": "Annotationen",
     "classes": "Klassen",
-    "dataProperties": "Werte",
-    "individuals": "Individuen im Datenmodell",
+    "dataProperties": "Attribute",
+    "individuals": "Individuen",
     "objectProperties": "Beziehungen",
     "relations": "Relationsübersicht"
   },
@@ -64,6 +67,13 @@
   "olderVersion": "Ältere Version, nur lesbar",
   "openEntity": "{{name}} öffnen",
   "outgoingRelations": "Ausgehende Relationen",
+  "pages": {
+    "checks": "Prüfungen",
+    "instances": "Instanzen",
+    "label": "Seiten des Datenmodells",
+    "regests": "Regesten (Prototyp)",
+    "releases": "Veröffentlichungen"
+  },
   "parents": "Übergeordnet",
   "predicates": {
     "altLabel": "other label",
@@ -121,7 +131,7 @@
     "emptyBody": "Für diese Datenmodellversion wurde noch keine Seite erzeugt. „Erzeugen…“ führt den Workflow, der die Regesten erzeugt, in einem Thread aus; der Connector seines Hosts braucht im Arbeitsordner einen Klon von HisQu/Ontology-Development am festgelegten Commit.",
     "emptyTitle": "Noch keine Regestenseite",
     "frameTitle": "Seite des Regestenbetrachters: {{title}}",
-    "intro": "Daniels Regestenbetrachter über die angenommenen Instanzdaten des Projekts, mit den Termen dieser Datenmodellversion. Ein Termlink öffnet den Term im Reiter Modell.",
+    "intro": "Daniels Regestenbetrachter über die angenommenen Instanzdaten des Projekts, mit den Termen dieser Version. Ein Termlink öffnet den Term auf der Seite Datenmodell.",
     "loading": "Die neueste Seite wird geladen…",
     "noWorkflowBody": "Das Projekt hat keinen Workflow, der eine HTML-Seite erzeugt. „Render the regests“ aus der DMW-Bibliothek ist einer.",
     "noWorkflowTitle": "Kein Workflow erzeugt die Regesten",
@@ -161,14 +171,6 @@
     "searching": "Suche läuft …"
   },
   "structured": "Strukturiert",
-  "tabs": {
-    "checks": "Prüfungen",
-    "instances": "Instanzen",
-    "label": "Teile des Datenmodells",
-    "model": "Modell",
-    "regests": "Regesten (Prototyp)",
-    "releases": "Veröffentlichungen"
-  },
   "termKinds": {
     "annotation_property": "Hinweis (Annotation Property)",
     "class": "Klasse",
@@ -183,6 +185,6 @@
     "title": "Wo er verwendet wird",
     "via": "über"
   },
-  "version": "Datenmodellversion",
+  "version": "Version",
   "versions": "Versionen"
 }

@@ -852,11 +852,12 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   an agent turned off ends with its Thread. `dmw-connector agents list | enable | disable |
   login` do the same in a terminal; a running connector applies those when it starts again.
 - **The web app** shows one card per agent and API route across the person's PCs, with its
-  best state; a card that is not ready links to each online PC's own page at `#agents`
-  (TA-4's link rules), named by PC when there are several, with the command as the
-  alternative. The address is that PC's loopback, so it opens only in a browser on that PC;
-  the web app cannot tell which PC the browser is on (TA-4's **Approve on this PC** has the
-  same limit). Agents turned off are not in the capability report, so the web shows no card
+  best state as a summary. The repair belongs to each PC that needs it (OW-05): the card names
+  every online PC where it needs a sign-in, a set-up or a key, also when another PC has it
+  ready, and offers **Sign in on this PC** or **Set up on this PC**, which opens the DMW
+  Connector app on the PC the browser runs on (`dmw-connector://agents`), with the command as
+  the alternative on each PC. The web app cannot tell which PC the browser is on (TA-4's
+  **Approve on this PC** has the same limit), so the text says to open DMW on another PC. Agents turned off are not in the capability report, so the web shows no card
   for them; the PC's own page lists them, and turns them on.
 
 ## As built: consent to each tool version

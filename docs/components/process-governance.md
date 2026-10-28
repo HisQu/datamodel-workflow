@@ -215,11 +215,13 @@ omitted when `model`, so existing files keep their bytes and pins. When a change
 touches a process item, a process shapes item or a process question, module B builds a
 **second check request**: the process graph at the head and the vocabulary as model, the
 change context as data, every shapes and question item with `graph: process` from the
-project and its pinned libraries, and no consistency checks. Its report joins the same
-check run as a second section, so ontology shapes never see process triples and the other
-way round. Severities as in [checks.md](checks.md): only `sh:Violation` fails a check; a
-failed process check is an open finding that needs the merging curator's acknowledgement
-(R-3, Q-40). Inconsistency stays the only thing that blocks a merge.
+project and its pinned libraries, and the consistency checks, which run first on the
+closure (F72, decided 28 Oct; the pipeline in [checks.md](checks.md)). Its report joins the
+same check run as a second section, so ontology shapes never see process triples and the
+other way round. Severities as in [checks.md](checks.md): only `sh:Violation` fails a check;
+a failed process check, an inconsistent process graph included, is an open finding that
+needs the merging curator's acknowledgement (R-3, Q-40). The data model's inconsistency
+stays the only thing that blocks a merge.
 
 **Split with definition checks.** What the runner needs to run an item stays a definition
 check in code (W-12, P-2) and is refused at commit: formats, placeholders, interfaces,
@@ -599,7 +601,7 @@ assignments only.
 `"graph": "process"`; both are omitted for the model, so existing files keep their bytes.
 A change set touching a process item, a shapes item or a question gets the second request
 when the project holds process checks: model = the vocabulary, data = the process graph and
-the change context, no consistency checks (`content/project/check_requests.py`). The check
+the change context, the consistency checks first (`content/project/check_requests.py`). The check
 run stores it as `process_report` (MongoDB: nested, absent on older runs); the API shows it
 as `checks.process`, a check step's `check_report` value as `process_results`. Open findings
 count both reports; only the model's inconsistency blocks a merge.

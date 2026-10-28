@@ -3,6 +3,7 @@ import { useTheme } from "../../theme/themeContext";
 import type { AppTheme } from "../../theme/themeTypes";
 import { APP_THEMES } from "../../theme/themeTypes";
 import { classNames } from "../styles/classNames";
+import OptionCard from "../forms/OptionCard";
 
 interface LanguageThemeControlsProps {
   className?: string;
@@ -35,70 +36,50 @@ export default function LanguageThemeControls({
 
   const language = i18n.resolvedLanguage?.startsWith("de") ? "de" : "en";
   const selectClass = classNames(
-    "app-input app-select app-locale-theme-select",
+    "app-input app-select app-option-card-select",
     layout === "grid" ? "w-full" : "",
     compact ? "app-input-compact text-xs" : ""
   );
   const labelClass = classNames(
-    "app-text-muted app-locale-theme-label text-xs font-medium",
+    "app-text-muted app-option-card-label text-xs font-medium",
     subtle ? "opacity-85" : ""
   );
-  const controlClass = "app-locale-theme-control app-card-muted";
+  const symbol = (kind: "language" | "theme") =>
+    showSymbols ? <span className={`app-control-symbol app-control-symbol-${kind}`} aria-hidden={true} /> : undefined;
 
   return (
     <div
       className={classNames(
-        "app-locale-theme-controls",
-        layout === "inline" ? "app-locale-theme-controls-inline" : "app-locale-theme-controls-grid",
-        subtle && "app-locale-theme-controls-subtle",
-        slim && "app-locale-theme-controls-slim",
+        "app-option-cards",
+        layout === "inline" ? "app-option-cards-inline" : "app-option-cards-grid",
+        subtle && "app-option-cards-subtle",
+        slim && "app-option-cards-slim",
         className
       )}
     >
-      <label className={controlClass}>
-        <span className="app-locale-theme-meta">
-          {showSymbols ? (
-            <span
-              className="app-control-symbol app-control-symbol-language"
-              aria-hidden={true}
-            />
-          ) : null}
-          {showLabels ? <span className={labelClass}>{t("app.language")}</span> : <span className="sr-only">{t("app.language")}</span>}
-        </span>
-        <select
-          value={language}
-          onChange={(event) => void i18n.changeLanguage(event.target.value)}
-          className={selectClass}
-          aria-label={t("app.language")}
-        >
-          <option value="de">{t("app.german")}</option>
-          <option value="en">{t("app.english")}</option>
-        </select>
-      </label>
-
-      <label className={controlClass}>
-        <span className="app-locale-theme-meta">
-          {showSymbols ? (
-            <span
-              className="app-control-symbol app-control-symbol-theme"
-              aria-hidden={true}
-            />
-          ) : null}
-          {showLabels ? <span className={labelClass}>{t("app.theme")}</span> : <span className="sr-only">{t("app.theme")}</span>}
-        </span>
-        <select
-          value={theme}
-          onChange={(event) => { setTheme(event.target.value as AppTheme); }}
-          className={selectClass}
-          aria-label={t("app.theme")}
-        >
-          {APP_THEMES.map((themeName) => (
-            <option key={themeName} value={themeName}>
-              {t(THEME_LABEL_KEY[themeName])}
-            </option>
-          ))}
-        </select>
-      </label>
+      <OptionCard
+        label={t("app.language")}
+        symbol={symbol("language")}
+        showLabel={showLabels}
+        labelClassName={labelClass}
+        selectClassName={selectClass}
+        value={language}
+        options={[
+          { value: "de", label: t("app.german") },
+          { value: "en", label: t("app.english") },
+        ]}
+        onChange={(next) => void i18n.changeLanguage(next)}
+      />
+      <OptionCard
+        label={t("app.theme")}
+        symbol={symbol("theme")}
+        showLabel={showLabels}
+        labelClassName={labelClass}
+        selectClassName={selectClass}
+        value={theme}
+        options={APP_THEMES.map((themeName) => ({ value: themeName, label: t(THEME_LABEL_KEY[themeName]) }))}
+        onChange={setTheme}
+      />
     </div>
   );
 }

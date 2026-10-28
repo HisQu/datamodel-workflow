@@ -1,7 +1,6 @@
 {
   "checks": {
     "engine": "Checked by {{engine}}",
-    "intro": "The shapes, competency questions and consistency checks of the whole data model, run as a review runs them. A new data model version is checked when it is first opened here.",
     "overall": "Overall: {{status}}",
     "running": "Running the checks…",
     "title": "Checks of “{{version}}”"
@@ -15,20 +14,24 @@
   "definitions": "Definitions",
   "displayMode": "View",
   "domain": "Applies to (domain)",
+  "empty": {
+    "body": "This version has no ontology module. Its terms appear here once a change set adds one.",
+    "title": "No data model yet"
+  },
   "entityTypeChoice": "Kind of entity",
   "entityTypeHints": {
-    "annotationProperties": "OWL annotation properties: notes and labels",
-    "classes": "OWL classes: kinds of things",
-    "dataProperties": "OWL data properties: values of things",
-    "individuals": "OWL individuals the data model itself declares, such as fixed values",
-    "objectProperties": "OWL object properties: relations between things",
-    "relations": "How the classes connect"
+    "annotationProperties": "Notes on terms, such as labels and definitions (OWL annotation properties)",
+    "classes": "Kinds of things, from general to specific (OWL classes)",
+    "dataProperties": "Values a thing has, such as a date or a name (OWL data properties)",
+    "individuals": "Single named things the data model itself declares, such as fixed values (OWL individuals)",
+    "objectProperties": "How one thing relates to another (OWL object properties)",
+    "relations": "Which classes the relations connect"
   },
   "entityTypes": {
     "annotationProperties": "Annotations",
     "classes": "Classes",
-    "dataProperties": "Values",
-    "individuals": "Individuals in the data model",
+    "dataProperties": "Attributes",
+    "individuals": "Individuals",
     "objectProperties": "Relations",
     "relations": "Relation map"
   },
@@ -64,6 +67,13 @@
   "olderVersion": "Older version, read only",
   "openEntity": "Open {{name}}",
   "outgoingRelations": "Outgoing relations",
+  "pages": {
+    "checks": "Checks",
+    "instances": "Instances",
+    "label": "Pages of the data model",
+    "regests": "Regests (prototype)",
+    "releases": "Releases"
+  },
   "parents": "Parents",
   "predicates": {
     "altLabel": "other label",
@@ -121,7 +131,7 @@
     "emptyBody": "No page has been rendered at this data model version yet. Render… runs the Workflow that renders the regests in a Thread; its host's connector needs a clone of HisQu/Ontology-Development at the pinned commit in its workspace.",
     "emptyTitle": "No regest page yet",
     "frameTitle": "Regest viewer page: {{title}}",
-    "intro": "Daniel's regest viewer, run on the project's accepted instance data with this data model version's terms. A term link opens the term on the Model tab.",
+    "intro": "Daniel's regest viewer, run on the project's accepted instance data with this version's terms. A term link opens the term on the Data model page.",
     "loading": "Loading the newest page…",
     "noWorkflowBody": "The project has no Workflow that renders an HTML page. The DMW library's \"Render the regests\" is one.",
     "noWorkflowTitle": "No Workflow renders the regests",
@@ -161,14 +171,6 @@
     "searching": "Searching…"
   },
   "structured": "Structured",
-  "tabs": {
-    "checks": "Checks",
-    "instances": "Instances",
-    "label": "Parts of the data model",
-    "model": "Model",
-    "regests": "Regests (prototype)",
-    "releases": "Releases"
-  },
   "termKinds": {
     "annotation_property": "Note (annotation property)",
     "class": "Class",
@@ -183,6 +185,6 @@
     "title": "Where it is used",
     "via": "through"
   },
-  "version": "Data model version",
+  "version": "Version",
   "versions": "Versions"
 }
