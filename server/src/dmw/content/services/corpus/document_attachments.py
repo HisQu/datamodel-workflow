@@ -46,23 +46,32 @@ if TYPE_CHECKING:
         DocumentAnnotationSet,
         DocumentAnnotationSets,
     )
+    from dmw.content.services.project.project_content import ProjectContentService
     from dmw.kernel.ids import ItemId, ProjectId
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
 @final
 class DocumentAttachmentsService:
-    __slots__ = ("_annotation_sets", "_context", "_corpora", "_label_terms", "_process_items")
+    __slots__ = (
+        "_annotation_sets",
+        "_context",
+        "_corpora",
+        "_label_terms",
+        "_process_items",
+        "_project_content",
+    )
 
     def __init__(
         self,
         context: ContentContext,
-        *,
         annotation_sets: DocumentAnnotationSets,
         process_items: ProcessItemService,
         corpora: CorpusService,
+        project_content: ProjectContentService,
     ) -> None:
         self._context = context
+        self._project_content = project_content
         self._annotation_sets = annotation_sets
         self._process_items = process_items
         self._corpora = corpora
@@ -88,7 +97,12 @@ class DocumentAttachmentsService:
         return restriction, attachments_by_document(attached)
 
     async def choices(self, project_id: ProjectId) -> AttachedChoices:
-        return choices_of(await self.attached(project_id))
+        """The choices, with the model version to name their terms by (PC-5)."""
+        content = await self._project_content.find_project_content(project_id)
+        named_at = (
+            None if content is None else await self._project_content.latest_version(project_id)
+        )
+        return choices_of(await self.attached(project_id), terms_named_at=named_at)
 
     async def list_documents(  # noqa: PLR0913 - one version and the page's terms
         self,
