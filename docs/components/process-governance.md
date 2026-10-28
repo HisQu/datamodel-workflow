@@ -292,6 +292,13 @@ own versioning
   rewrite would change what they mean (AR-05: a project class extending an old text class,
   a query on the old terms). A project with findings is held until they are fixed: Thread
   starts and merges are refused, except a change set that fixes the named items.
+- **The start hold is read from stored content.** A project whose latest content, or a
+  library version it pins, is not current refuses Thread starts, before the start's run,
+  after one that failed, or where none runs. In a current project, a change set opened on
+  the earlier basis merges only once its own items are current. The merge hold keeps to the
+  repair only in a project the upgrade has found held since this start, because a seed's
+  history replay passes through such states on purpose (built provisionally, awaiting
+  acceptance).
 - **Finished Threads are not rewritten.** They have no next version. An installation whose
   Thread history the fictional seeds can't rebuild is reseeded with 1.0.0; the only live v2
   instance today is the demo, which is rebuilt from the seeds (V21 check).

@@ -3,13 +3,15 @@ MongoDB (V13, V15, V21): a project on release 2 gets one system change, "Process
 1.0.0", in which every item that named an old term gets its next version and every pin of
 a replaced version moves; its open change sets move with it; a second run changes nothing;
 a project whose content needs judgement is held with its items named, refusing Thread
-starts and merges until a repair that edits only those items merges; and the library seed's
-history still replays on a 1.0.0 server, leaving a library that needs no system change.
-Fictional projects and items only."""
+starts and merges until a repair that edits only those items merges, and the hold is read
+from its stored content, so it holds before any run; and the library seed's history still
+replays on a 1.0.0 server, leaving a library that needs no system change. Fictional projects
+and items only."""
 
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -40,10 +42,13 @@ from tests.seed.seed_files import item_file_codec
 from tests.seeding.in_process import CURATOR_EMAIL, PASSWORD, TestClientTransport
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from fastapi.testclient import TestClient
     from pydantic import JsonValue
 
     from dmw.api.resources import ApplicationResources
+    from dmw.content.domain.change_sets import ChangeSetRecord
     from dmw.content.public.services import PinAdmission
     from dmw.content.upgrades.process_ontology_1.preflight import ProjectPreflight
     from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgrade
@@ -64,6 +69,24 @@ async def _admit_every_pin(_project: ProjectId) -> PinAdmission:
 def _upgrade(client: TestClient) -> ProcessOntologyUpgrade:
     resources: ApplicationResources = client.app_state["application_resources"]
     return resources.content.process_ontology
+
+
+@contextmanager
+def _stored_by_a_release_2_server(client: TestClient) -> Iterator[None]:
+    """Merges as a release 2 server made them: without this server's hold, which would
+    refuse them, since content in release 2's terms is not current."""
+    resources: ApplicationResources = client.app_state["application_resources"]
+
+    async def admit_every_merge(_record: ChangeSetRecord) -> None:
+        return None
+
+    resources.content.change_sets.admit_merges_with(admit_every_merge)
+    try:
+        yield
+    finally:
+        resources.content.change_sets.admit_merges_with(
+            resources.content.process_ontology.require_mergeable
+        )
 
 
 def _run(client: TestClient, project_id: str, actor: str) -> ProjectPreflight:
@@ -88,10 +111,16 @@ def _project(api: DmwApiClient, name: str) -> str:
     return api.create_project(name).id
 
 
-def _release_2_project(api: DmwApiClient) -> str:
+def _release_2_project(api: DmwApiClient, client: TestClient) -> str:
     """A step whose prose names old terms, a Workflow pinning it, a shape and a question in
     release 2's terms."""
     project_id = _project(api, "Fictional release 2")
+    with _stored_by_a_release_2_server(client):
+        _release_2_items(api, project_id)
+    return project_id
+
+
+def _release_2_items(api: DmwApiClient, project_id: str) -> None:
     _merged(
         api,
         project_id,
@@ -124,7 +153,6 @@ def _release_2_project(api: DmwApiClient) -> str:
             }
         ],
     )
-    return project_id
 
 
 def _stale_items(api: DmwApiClient, project_id: str, version: str) -> list[str]:
@@ -144,7 +172,7 @@ def _latest(api: DmwApiClient, project_id: str) -> str:
 def test_a_release_2_project_moves_in_one_system_change(client: TestClient) -> None:
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
-    project_id = _release_2_project(api)
+    project_id = _release_2_project(api, client)
     assert _stale_items(api, project_id, _latest(api, project_id))
     # An open change set on the earlier basis, editing the step.
     step = api.item_reference(project_id, STEP_ID)
@@ -198,31 +226,35 @@ def test_a_project_that_needs_judgement_is_held_until_its_repair_merges(
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     project_id = _project(api, "Fictional held project")
-    _merged(
-        api,
-        project_id,
-        "Fictional release 2 items",
-        [
-            {
-                "operation": "create",
-                "item_id": HELD_SHAPES_ID,
-                "content": shapes("Fictional step inputs", INPUT_VARIABLES_OF_DEFINITIONS),
-            },
-            {
-                "operation": "create",
-                "item_id": QUESTION_ID,
-                "content": content_of(QUESTION_FILE),
-            },
-        ],
-    )
+    with _stored_by_a_release_2_server(client):
+        _merged(
+            api,
+            project_id,
+            "Fictional release 2 items",
+            [
+                {
+                    "operation": "create",
+                    "item_id": HELD_SHAPES_ID,
+                    "content": shapes("Fictional step inputs", INPUT_VARIABLES_OF_DEFINITIONS),
+                },
+                {
+                    "operation": "create",
+                    "item_id": QUESTION_ID,
+                    "content": content_of(QUESTION_FILE),
+                },
+            ],
+        )
     before = _latest(api, project_id)
+    assert client.portal is not None
+    # Held by its stored content alone, before any run has looked at it.
+    with pytest.raises(DmwError, match="held for the DMW process ontology"):
+        client.portal.call(_upgrade(client).require_runnable, ProjectId.parse(project_id))
 
     held = _run(client, project_id, user.id)
 
     assert held.state is UpgradeState.HELD
     assert [str(finding.location.item_id) for finding in held.findings] == [HELD_SHAPES_ID]
     assert _latest(api, project_id) == before
-    assert client.portal is not None
     with pytest.raises(DmwError) as refused:
         client.portal.call(_upgrade(client).require_runnable, ProjectId.parse(project_id))
     assert refused.value.details["rule"] == "process_ontology_upgrade"
@@ -260,6 +292,49 @@ def test_a_project_that_needs_judgement_is_held_until_its_repair_merges(
     merged = [change.title for change in api.change_sets(project_id, state="merged")]
     assert merged.count(SYSTEM_CHANGE_TITLE) == 1
     client.portal.call(_upgrade(client).require_runnable, ProjectId.parse(project_id))
+
+
+def test_a_pin_of_an_older_version_in_old_terms_holds_the_project(client: TestClient) -> None:
+    """AR-01's reachable references: the latest files name only 1.0.0's terms, but the
+    Workflow still pins the step's earlier version, which a run would read."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    project_id = _project(api, "Fictional older pin")
+    with _stored_by_a_release_2_server(client):
+        _merged(
+            api,
+            project_id,
+            "Fictional step",
+            [{"operation": "create", "item_id": STEP_ID, "content": content_of(STEP_FILE)}],
+        )
+        older = api.item_reference(project_id, STEP_ID)
+        assert older is not None
+        _merged(
+            api,
+            project_id,
+            "Fictional Workflow and step",
+            [
+                {
+                    "operation": "create",
+                    "item_id": WORKFLOW_ID,
+                    "content": content_of(workflow_file(older)),
+                },
+                {
+                    "operation": "replace",
+                    "item_id": STEP_ID,
+                    "content": content_of({**STEP_FILE, "instructions": "Name the input."}),
+                    "based_on": older.split("@", 1)[1],
+                },
+            ],
+        )
+    assert _stale_items(api, project_id, _latest(api, project_id)) == []
+    assert client.portal is not None
+
+    with pytest.raises(DmwError, match="held for the DMW process ontology"):
+        client.portal.call(_upgrade(client).require_runnable, ProjectId.parse(project_id))
+    held = _run(client, project_id, user.id)
+    assert held.state is UpgradeState.HELD
+    assert [str(finding.location.item_id) for finding in held.findings] == [WORKFLOW_ID]
 
 
 @pytest.mark.library_seed

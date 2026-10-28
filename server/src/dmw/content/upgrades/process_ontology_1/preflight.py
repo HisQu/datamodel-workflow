@@ -49,7 +49,7 @@ from dmw.kernel.rdf_vocabularies import RDFS
 from dmw.kernel.refs import GitObjectId
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, MutableMapping, Sequence
 
     from pydantic import JsonValue
 
@@ -126,13 +126,57 @@ class ProjectPreflight:
     included: what an open change set's pins move to."""
 
 
-def is_current(store: VersionStore, commit: GitObjectId, codec: ItemFileCodec) -> bool:
+def is_current(
+    store: VersionStore,
+    commit: GitObjectId,
+    codec: ItemFileCodec,
+    known: MutableMapping[GitObjectId, bool],
+    others: Sequence[VersionStore] = (),
+) -> bool:
     """Whether a content version names only terms the running ontology declares, and no
-    process item says `inference: none`."""
+    process item says `inference: none`, in its items and in every version they pin,
+    looked up in `store` and `others` (`reaches_old_terms`). `known` holds each answer by
+    blob, which no commit changes, so only files new since an earlier answer are read."""
+    stores = (store, *others)
     return not any(
-        needs_next_version(_required(store, stored.file.blob), codec)
+        reaches_old_terms(stored.file.blob, stores, codec, known)
         for stored in _files(store, commit)
     )
+
+
+def reaches_old_terms(
+    blob: GitObjectId,
+    stores: Sequence[VersionStore],
+    codec: ItemFileCodec,
+    known: MutableMapping[GitObjectId, bool],
+) -> bool:
+    """Whether an item version needs a next version, or a version it pins does, however far
+    down: what a run of it reads (AR-01's reachable references). A version none of `stores`
+    holds, or that does not read as an item, counts as current; `known` caches by blob."""
+    cached = known.get(blob)
+    if cached is not None:
+        return cached
+    content = next((found for found in (s.read_blob(blob) for s in stores) if found), None)
+    try:
+        reaches = content is not None and (
+            needs_next_version(content, codec)
+            or any(
+                reaches_old_terms(GitObjectId(match["version"]), stores, codec, known)
+                for match in _pins_of(content)
+            )
+        )
+    except DmwError:
+        reaches = False
+    known[blob] = reaches
+    return reaches
+
+
+def _pins_of(content: bytes) -> list[re.Match[str]]:
+    item = read_item_file(content).content
+    if isinstance(item, OntologyModuleContent | ShapesContent):
+        return []
+    texts = _pin_texts(item.model_dump(mode="json", by_alias=True))
+    return [match for text in sorted(texts) if (match := _PIN.fullmatch(text)) is not None]
 
 
 def needs_next_version(content: bytes, codec: ItemFileCodec) -> bool:
@@ -190,7 +234,14 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
         and needs_next_version(contents[stored.file.blob], codec)
     }
     stale_libraries = [library for library in libraries if not library.pinned_is_current]
-    if not stale and not stale_libraries and not moved:
+    stores = (store, *(library.store for library in libraries))
+    reached: dict[GitObjectId, bool] = {}
+    pins_stale = any(
+        reaches_old_terms(stored.file.blob, stores, codec, reached)
+        for stored in stored_files
+        if stored.location.item_id in rewritten and stored.location.item_id not in stale
+    )
+    if not stale and not stale_libraries and not moved and not pins_stale:
         return ProjectPreflight(version=version, state=UpgradeState.CURRENT)
     findings = _Findings()
     items: dict[ItemId, _Item] = {}
@@ -220,14 +271,7 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
         ),
     }
     _repin_to_fixpoint(items, rewritten, pins, store, codec)
-    _judge_older_pins(
-        items,
-        rewritten,
-        pins,
-        stores=(store, *(library.store for library in libraries)),
-        codec=codec,
-        findings=findings,
-    )
+    _judge_older_pins(items, rewritten, pins, stores=stores, codec=codec, findings=findings)
     named = frozenset(stale | set(findings.by_item))
     if findings.by_item:
         return ProjectPreflight(
@@ -384,7 +428,8 @@ def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the fin
     codec: ItemFileCodec,
     findings: _Findings,
 ) -> None:
-    """A pin no move covers, of a version that names an old term."""
+    """A pin no move covers, of a version that names an old term or pins one that does."""
+    reached: dict[GitObjectId, bool] = {}
     for item_id, item in items.items():
         if (
             item_id not in rewritten
@@ -403,7 +448,7 @@ def _judge_older_pins(  # noqa: PLR0913 - the project, its libraries and the fin
             )
             if target is not None and target.stored_blob == blob:
                 continue
-            if any(_names_old_terms(source, blob, codec) for source in stores):
+            if reaches_old_terms(blob, stores, codec, reached):
                 findings.add(item_id, Judgement(TermUse.PIN, text, _OLDER_PIN))
 
 
@@ -415,16 +460,6 @@ def _pin_texts(value: JsonValue) -> set[str]:
     if isinstance(value, str) and _PIN.fullmatch(value):
         return {value}
     return set()
-
-
-def _names_old_terms(store: VersionStore, blob: GitObjectId, codec: ItemFileCodec) -> bool:
-    content = store.read_blob(blob)
-    if content is None:
-        return False
-    try:
-        return bool(undeclared_process_terms(content, codec))
-    except DmwError:
-        return False
 
 
 def _files(store: VersionStore, commit: GitObjectId) -> list[StoredItemFile]:

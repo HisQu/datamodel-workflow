@@ -99,8 +99,6 @@ async def installing_dmw_library(
         yield state
         return
     stop = threading.Event()
-    # Until this start's upgrade settles, no project runs on an older basis (V13, V21).
-    resources.content.process_ontology.expect_run()
     task = asyncio.create_task(
         install_dmw_library(
             application,
