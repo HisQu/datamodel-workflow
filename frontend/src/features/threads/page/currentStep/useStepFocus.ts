@@ -13,6 +13,8 @@ export interface StepFocusView extends StepFocus {
   readonly plans: ReadonlyMap<string, StepPlan>;
   /** The open person step's request, when the log holds it. */
   readonly waitingRequest: ThreadEntry | null;
+  /** The project's bindings artifact the Workflow's roles resolved through; `null` without one. */
+  readonly bindings: string | null;
 }
 
 interface StepFocusInput {
@@ -26,7 +28,7 @@ interface StepFocusInput {
 
 const NO_STEPS: ReadonlyMap<string, StepInWorkflow> = new Map();
 
-/** The current step and the upcoming ones, from the runner's progress and module B's step plans. */
+/** The current step, every step of the Workflow and its plan, from the runner's progress and module B's step plans. */
 export function useStepFocus({ process, progress, entries, runningStep, openHumanStepEntry, plans }: StepFocusInput): StepFocusView {
   const steps = useMemo(() => (process === null ? NO_STEPS : stepsInWorkflow(process)), [process]);
   const waitingRequest = useMemo(
@@ -41,8 +43,7 @@ export function useStepFocus({ process, progress, entries, runningStep, openHuma
       waitingStep,
       // Run waits while module B names a reason: a required input with no value, or one that does not fit.
       lacksInput: (stepKey) => (plans.get(stepKey)?.reasons.length ?? 0) > 0,
-      startOf: (stepKey) => steps.get(stepKey)?.start ?? null,
     });
-    return { ...focus, steps, plans, waitingRequest };
-  }, [progress, runningStep, waitingRequest, steps, plans]);
+    return { ...focus, steps, plans, waitingRequest, bindings: process?.catalogue.bindings ?? null };
+  }, [progress, runningStep, waitingRequest, steps, plans, process]);
 }

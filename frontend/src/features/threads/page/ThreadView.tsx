@@ -22,8 +22,7 @@ import ThreadActions from "./ThreadActions";
 import ThreadHeader from "./ThreadHeader";
 import { ThreadContext, type OpenTurnView, type ThreadContextValue } from "./threadPageContext";
 import { useStepRunner } from "./useStepRunner";
-import CurrentStep from "./currentStep/CurrentStep";
-import UpcomingSteps from "./currentStep/UpcomingSteps";
+import WorkflowSteps from "./steps/WorkflowSteps";
 import { useStepFocus } from "./currentStep/useStepFocus";
 import { useStepPlans } from "./currentStep/useStepPlans";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
@@ -42,7 +41,7 @@ export interface ThreadViewProps {
   hostOfferId: string | null;
 }
 
-/** One Thread: header, the live log, the current step, the composer, and the steps to come (F33). */
+/** One Thread: header, the live log, the Workflow's steps with the current one open (F33, F100), and the composer. */
 export default function ThreadView(props: ThreadViewProps) {
   const { t } = useTranslation();
   const [startAfter, setStartAfter] = useState<number | null>(null);
@@ -121,6 +120,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
     addressedHostOffer: hostOfferId,
     onForkAt: mayFork ? forkAt : null,
     openHumanStepEntry: facts.openHumanStepEntry,
+    requestInStep: followsWorkflow && focus.current?.state === "waitingForYou" ? (focus.waitingRequest?.number ?? null) : null,
     supersededRequests: superseded,
     mayWrite,
     openTurn,
@@ -140,7 +140,7 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
         <div className="flex-1">
           <EntryLog threadId={threadId} live={live} highlightedEntry={highlightedEntry} />
         </div>
-        {followsWorkflow ? <CurrentStep focus={focus} progress={facts.workflowProgress} runner={runner} /> : null}
+        {followsWorkflow ? <WorkflowSteps focus={focus} progress={facts.workflowProgress} runTo={facts.workflowRunTo} runner={runner} /> : null}
         <ThreadMemories projectId={overview.projectId} threadId={threadId} revision={memorySaves} reviewedHere={memoryUnderReview(entries, facts.openHumanStepEntry, facts.state === "closed")} />
         <KeepAsMemory projectId={overview.projectId} threadId={threadId} entries={entries} />
         <div className="sticky bottom-0 z-10 pb-2">
@@ -156,7 +156,6 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
             }}
             onFork={() => { forkAt(lastEntryNumber); }}
           />
-          {followsWorkflow ? <UpcomingSteps upcoming={focus.upcoming} plans={focus.plans} /> : null}
         </div>
       </div>
     </ThreadContext.Provider>

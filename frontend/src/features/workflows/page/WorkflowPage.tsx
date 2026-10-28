@@ -1,12 +1,16 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
-import { appPaths } from "../../../shared/routing/appPaths";
+import { readThread } from "../../../api/threads/threadsApi";
+import { useLoad } from "../../../shared/loading/useLoad";
+import { appPaths, WORKFLOW_THREAD_PARAMETER } from "../../../shared/routing/appPaths";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { parseDocumentVersionRef } from "../../../shared/references/contentReferences";
 import { useProjects } from "../../../projects/projectContext";
 import CopyReference from "../../../ui/content/CopyReference";
 import { useProcess } from "../data/useProcess";
 import WorkflowEditMode from "../edit/WorkflowEditMode";
+import type { StepProgressState } from "../../../api/threads/threadDecoders";
 import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import { useUserPreferences } from "../../profile/preferences/userPreferences";
 import {
@@ -22,7 +26,11 @@ import ProcessView from "../view/ProcessView";
 import WorkflowActions from "./WorkflowActions";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 
-/** `/workflows/<item id>@<version>`: one Workflow version, pipeline first (P-14). */
+/**
+ * `/workflows/<item id>@<version>`: one Workflow version, pipeline first (P-14); with
+ * `?thread=<id>`, a Thread's run of it (F103), each step with its state in that Thread and
+ * a link to it there.
+ */
 export default function WorkflowPage() {
   const { workflowAddress = "" } = useParams();
   // A Workflow is always one exact version (FR-WF-2); the form is the same as a document's.
@@ -41,6 +49,7 @@ function WorkflowVersion({ reference }: { reference: string }) {
   const editing = searchParams.get(PROCESS_MODE_PARAMETER) === EDIT_MODE;
   const projectId = useProjects().selectedProjectId;
   const { state, reload } = useProcess(reference);
+  const run = useThreadRun(searchParams.get(WORKFLOW_THREAD_PARAMETER), reference);
   // Edit mode is reached by its address: the edit Thread's manual way opens it (F51).
   const closeEditing = () => {
     setSearchParams(
@@ -91,6 +100,11 @@ function WorkflowVersion({ reference }: { reference: string }) {
               <Link to={appPaths.item(reference)} className="app-link underline">{t("workflows.view.definition")}</Link>
               <CopyReference value={reference} />
             </p>
+            {run === null ? null : (
+              <p className="text-sm">
+                <Link to={appPaths.thread(run.threadId)} className="app-link underline">{t("workflows.view.inThread", { title: run.title })}</Link>
+              </p>
+            )}
             {projectId === null || editing ? null : (
               <WorkflowActions projectId={projectId} reference={reference} name={state.value.workflow.name} />
             )}
@@ -104,8 +118,8 @@ function WorkflowVersion({ reference }: { reference: string }) {
               onDisplayChange={setDisplay}
               density={density}
               onDensityChange={setDensity}
-              progress={null}
-              stepLinkInThread={null}
+              progress={run?.progress ?? null}
+              stepLinkInThread={run === null ? null : (progressKey) => appPaths.threadStep(run.threadId, progressKey)}
               canvas="page"
               contextProjectId={projectId}
             />
@@ -114,4 +128,18 @@ function WorkflowVersion({ reference }: { reference: string }) {
       ) : null}
     </div>
   );
+}
+
+interface ThreadRun {
+  readonly threadId: string;
+  readonly title: string;
+  readonly progress: Readonly<Record<string, StepProgressState>>;
+}
+
+/** The Thread's run of this Workflow version, from the server's overview; `null` without one, or when the Thread runs another version. */
+function useThreadRun(threadId: string | null, reference: string): ThreadRun | null {
+  const load = useCallback((signal: AbortSignal) => (threadId === null ? Promise.resolve(null) : readThread(threadId, signal)), [threadId]);
+  const { state } = useLoad(load);
+  const thread = state.status === "loaded" ? state.value : null;
+  return thread === null || thread.workflow !== reference ? null : { threadId: thread.threadId, title: thread.title, progress: thread.workflowProgress };
 }

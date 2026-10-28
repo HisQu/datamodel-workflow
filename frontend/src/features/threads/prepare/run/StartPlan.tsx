@@ -7,6 +7,7 @@ import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
 import PlannedInputsList, { type GivenValues } from "../../stepPlans/PlannedInputsList";
 import { namesText } from "../../stepPlans/planText";
 import StepReadiness from "../../stepPlans/StepReadiness";
+import StepKindMark from "../../../workflows/graph/StepKindMark";
 import type { PreparedStartState } from "./usePreparedStart";
 
 interface StartPlanProps {
@@ -41,7 +42,7 @@ export default function StartPlan({ state, values, onValuesChange, disabled }: S
           <li key={plan.stepKey} className="app-card space-y-1.5 p-2">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-semibold">{index + 1}. {plan.name}</span>
-              <Chip size="compact">{t(`threads.current.kinds.${plan.stepKind}`)}</Chip>
+              <StepKindMark kind={plan.stepKind} />
               <ReadinessChip plan={plan} stepName={stepName} />
             </div>
             <PlannedInputsList

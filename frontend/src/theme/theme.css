@@ -15,5 +15,6 @@
 @import "./base/markdown-scrollbar.css";
 @import "./base/help.css";
 @import "./base/workflow-graph.css";
+@import "./base/step-kinds.css";
 @import "./base/workflow-graph-legend.css";
 @import "./base/workflow-context.css";

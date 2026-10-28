@@ -26,6 +26,7 @@ const process: LoadedProcess = {
     declaredProducers: new Map(),
     selectorValueKinds: new Map(),
     versions: new Map(),
+    bindings: null,
   },
 };
 

@@ -67,7 +67,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(focus: Partial<StepFocusView>, progress: Readonly<Record<string, string>> = { extract: "failed" }): Promise<void> {
-  const view: StepFocusView = { current: null, upcoming: [], total: 3, steps: new Map(), plans: new Map(), waitingRequest: null, ...focus };
+  const view: StepFocusView = { current: null, steps: new Map(), plans: new Map(), waitingRequest: null, bindings: null, ...focus };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(CurrentStep, { focus: view, progress: progress as never, runner })));
     await Promise.resolve();
@@ -96,7 +96,7 @@ afterEach(async () => {
 it("offers a failed step's recovery under Change step, and tries again only when asked", async () => {
   await show({ current: { stepKey: "extract", position: 1, state: "failed" } });
   expect(container.textContent).toContain("threads.current.states.failed");
-  expect(labels()).toEqual(["threads.current.position", "threads.current.tryAgain", "threads.current.change"]);
+  expect(labels()).toEqual(["threads.current.tryAgain", "threads.current.change"]);
   await click("threads.current.change");
   expect(labels()).toEqual(expect.arrayContaining(["threads.current.skip", "threads.current.editAndTryAgain", "threads.current.recoveryStep", "threads.current.newStep"]));
   expect(runner.run).not.toHaveBeenCalled();
@@ -138,7 +138,7 @@ it("asks Which entry? when the Thread works on none, and makes the picked one it
 });
 
 it("asks Update or Derive when the step is to be edited, and swapping opens a Thread, never the editor (F33, F56)", async () => {
-  await show({ current: { stepKey: "extract", position: 1, state: "ready" }, steps: new Map([["extract", { inWorkflow: "workflow@1", inWorkflowName: "Fictional Workflow", stepKey: "extract", step: null } as never]]) });
+  await show({ current: { stepKey: "extract", position: 1, state: "ready" }, steps: new Map([["extract", { inWorkflow: "workflow@1", inWorkflowName: "Fictional Workflow", stepKey: "extract", step: null, reads: [] } as never]]) });
   expect(container.textContent).not.toContain("update-or-derive");
   await click("threads.current.change");
   await click("threads.current.edit");
@@ -176,11 +176,4 @@ it("shows a prefilled item by its class, version and origin, with Edit opening i
   expect(button("pick-an-item")?.dataset["label"]).toBe("Fictional guide");
   await click("workflows.inputCard.edit");
   expect(prepare).toHaveBeenCalledExactlyOnceWith({ kind: "edit", projectId: "fictional-project", item: { itemKind: "artifact", name: "Fictional guide", reference: GUIDE } });
-});
-
-it("still offers Run again from an earlier step once no step is current, as when the Workflow is done", async () => {
-  await show({ current: null }, { extract: "done" });
-  await click("threads.current.runAgain");
-  await click("threads.current.runAgainFrom");
-  expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract", undefined);
 });

@@ -1,0 +1,33 @@
+/*
+ * The step kind's mark (StepKindMark) and the strip of a step's row outside the graph (the
+ * list view, a Thread's steps): the same theme colours as the cards. The icon takes the
+ * kind's colour, the word keeps the muted text colour, so contrast holds. An optional
+ * step's strip is dotted, as its card's border is.
+ */
+.app-step-kind-tool {
+  --app-step-kind: var(--app-step-tool);
+}
+
+.app-step-kind-agent {
+  --app-step-kind: var(--app-step-agent);
+}
+
+.app-step-kind-person {
+  --app-step-kind: var(--app-step-person);
+}
+
+.app-step-kind-mark {
+  color: var(--app-text-muted);
+}
+
+.app-step-kind-icon {
+  color: var(--app-step-kind);
+}
+
+.app-step-strip {
+  border-left: 3px solid var(--app-step-kind, var(--app-border));
+}
+
+.app-step-strip.app-step-optional {
+  border-left-style: dotted;
+}

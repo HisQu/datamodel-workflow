@@ -369,7 +369,7 @@
       "readsSaved": "Reads a saved input",
       "then": "Then",
       "unused": "Output not used later",
-      "waitsForRun": "Waits for Run"
+      "waitsForRun": "Optional, on request"
     }
   },
   "library": {
@@ -438,7 +438,7 @@
     "madeBy": "Made by “{{workflow}}”",
     "madeByHand": "Made by hand",
     "number": "Step {{number}}",
-    "onRequest": "Waits for Run",
+    "onRequest": "Optional, on request",
     "openProducer": "Workflow",
     "openProducerNamed": "Open the Workflow that makes {{name}}",
     "openProducerThread": "Thread",
@@ -504,6 +504,7 @@
     "display": "Display",
     "displays": {"graph": "Graph", "list": "List"},
     "expandAll": "Expand all inputs",
+    "inThread": "In the Thread “{{title}}”",
     "loading": "Loading the Workflow…",
     "run": "Run this Workflow…"
   }

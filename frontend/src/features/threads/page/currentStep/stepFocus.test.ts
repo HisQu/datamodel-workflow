@@ -7,15 +7,12 @@ const facts = (progress: Record<string, StepProgressState>, more: Partial<StepFo
   runningStep: null,
   waitingStep: null,
   lacksInput: () => false,
-  startOf: (stepKey) => (stepKey === "publish" ? "on_request" : "automatic"),
   ...more,
 });
 
-it("puts the Thread at its first due step, Ready, with the unsettled later steps below", () => {
+it("puts the Thread at its first due step, Ready", () => {
   const focus = stepFocus(facts({ extract: "done", review: "due", build: "not_due", publish: "not_due" }));
   expect(focus.current).toEqual({ stepKey: "review", position: 2, state: "ready" });
-  expect(focus.upcoming).toEqual([{ stepKey: "build", start: "automatic" }, { stepKey: "publish", start: "on_request" }]);
-  expect(focus.total).toBe(4);
 });
 
 it("says Needs input, never Due, when a due step lacks a required input", () => {
@@ -33,7 +30,6 @@ it("prefers the running step, then the person step waiting, then the first faile
 it("has no current step once every step settled", () => {
   const focus = stepFocus(facts({ extract: "done", review: "skipped" }));
   expect(focus.current).toBeNull();
-  expect(focus.upcoming).toEqual([]);
 });
 
 it("lets changed values make a step Ready or Needs input only as module B answers for them, and holds Run while it answers", () => {

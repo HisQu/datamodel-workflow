@@ -202,6 +202,7 @@ export function fixtureCatalogue(overrides: Partial<ProcessCatalogue> = {}): Pro
     declaredProducers: new Map(),
     selectorValueKinds: new Map([["label_list@1", null], ["item@1", "item"]]),
     versions: new Map([[GUIDELINE.reference, "1.2.0"], [CORPUS_DESCRIPTION.reference, "1.0.0"], [LABEL_LIST.reference, "2.1.0"]]),
+    bindings: null,
     ...overrides,
   };
 }

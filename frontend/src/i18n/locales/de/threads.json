@@ -62,10 +62,8 @@
       "required": "erforderlich",
       "reset": "Zurücksetzen"
     },
-    "kinds": {"agent": "Agentenschritt", "human": "Personenschritt", "tool": "Werkzeugschritt"},
     "label": "Aktueller Schritt",
     "newStep": "Neuer Schritt…",
-    "position": "Schritt {{position}} von {{total}} · {{workflow}}",
     "recoveryStep": "Einen Wiederherstellungsschritt verwenden…",
     "run": "Ausführen",
     "runAgain": "Erneut ausführen ab …",
@@ -73,18 +71,7 @@
     "skip": "Überspringen",
     "states": {"failed": "Fehlgeschlagen", "running": "Läuft", "waitingForYou": "Eingabe"},
     "swap": "Gegen einen anderen Schritt tauschen…",
-    "tryAgain": "Erneut versuchen",
-    "upcoming": {
-      "all": "Alle {{count}} kommenden zeigen",
-      "fewer": "Weniger zeigen",
-      "label": "Kommende Schritte",
-      "next": "Als Nächstes:",
-      "starts": {
-        "automatic": "startet automatisch",
-        "on_request": "startet, wenn Sie ihn ausführen"
-      },
-      "then": "Danach:"
-    }
+    "tryAgain": "Erneut versuchen"
   },
   "editStep": {"noItem": "Dieser Bearbeitungsschritt nennt kein Element zum Bearbeiten."},
   "entry": {
@@ -334,6 +321,7 @@
     "confirm": "Bestätigen",
     "confirmedResult": "hat das geprüfte Ergebnis bestätigt",
     "editedResult": "hat das geprüfte Ergebnis bearbeitet",
+    "inCurrentStep": "Die Eingaben stehen im aktuellen Schritt.",
     "input": "Eingabe {{slot}}",
     "requested": "Schritt {{step}} fragt eine beteiligte Person:",
     "reviewAnnotationsHint": "Markieren Sie Text, um eine Annotation hinzuzufügen, oder wählen Sie eine Annotation im Text, um ihr Label zu ändern oder sie zu entfernen. Um eine Spanne zu ändern, entfernen Sie sie und markieren Sie den richtigen Text. Bestätigen Sie die Annotationen unverändert oder senden Sie Ihre Änderungen.",
@@ -616,6 +604,21 @@
       "label": "Gespeichert"
     },
     "working": {"explanation": "Der Agent arbeitet an einem Zug.", "label": "Arbeitet"}
+  },
+  "steps": {
+    "before_one": "{{count}} Schritt davor",
+    "before_other": "{{count}} Schritte davor",
+    "bindingsName": "Projektbindungen",
+    "boundBy": "{{slot}}: {{role}} des Projekts",
+    "changeBound": "Ändern",
+    "changeBoundHint": "Andere Elemente für {{items}} in den Bindungen des Projekts wählen",
+    "label": "Workflow-Schritte",
+    "openRun": "Diesen Lauf neben dem Thread öffnen",
+    "reads": "Liest",
+    "runAll": "Alle ausführen",
+    "runToHere": "Bis hier ausführen",
+    "runningTo": "Läuft bis {{step}}",
+    "stop": "Anhalten"
   },
   "takeOver": {
     "ask": "{{host}} fragen",

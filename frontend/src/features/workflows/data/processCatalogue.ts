@@ -12,7 +12,7 @@ import {
   type WorkflowDefinition,
 } from "../../../api/content/processDefinitions";
 import type { ValueKind } from "../../../api/content/authoring/selectorDecoders";
-import type { ListedItem, ProcessItem } from "../../../api/content/processItemsApi";
+import type { ListedItem, ProcessItem, RoleBindings } from "../../../api/content/processItemsApi";
 import { isAbortError } from "../../../api/http/httpClient";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 
@@ -28,8 +28,8 @@ export interface ProcessReader {
   readItem(reference: string): Promise<ProcessItem>;
   /** The latest version, kind and name of floating items; a missing one has no version. */
   findLatestItems(itemIds: ReadonlySet<string>): Promise<ReadonlyMap<string, ListedItem>>;
-  /** Role name → item ID from the project's bindings (PG-5); empty without them. */
-  findRoleBindings(): Promise<ReadonlyMap<string, string>>;
+  /** The project's bindings (PG-5): the artifact that holds them, and role name → item ID. */
+  findRoleBindings(): Promise<RoleBindings>;
   /** The `VersionRef`s of the project's Workflows. */
   listWorkflows(): Promise<readonly string[]>;
   /** The built-in tools by `builtin:<name>@<version>`; empty without a project. */
@@ -63,11 +63,12 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
   const readsSelectors = [...catalogue.steps.values()].some((step) => step.selectorReads.length > 0);
   // The input cards show the items read by their readable version (F61, ADR-0033).
   const read = [...[...catalogue.artifacts.values()].map((artifact) => artifact.reference), ...[...catalogue.namedItems.values()].map((item) => item.reference)];
-  const [tools, itemCounts, selectorValueKinds, versions] = await Promise.all([
+  const [tools, itemCounts, selectorValueKinds, versions, bindings] = await Promise.all([
     readTools(catalogue, reader),
     counts,
     readsSelectors ? orNothing(reader.readSelectorValueKinds()) : null,
     read.length === 0 ? null : orNothing(reader.readVersions(read)),
+    catalogue.bindingsRead(),
   ]);
   return {
     workflow: root.workflow,
@@ -81,6 +82,7 @@ export async function loadProcess(reference: string, reader: ProcessReader): Pro
       declaredProducers,
       selectorValueKinds: selectorValueKinds ?? new Map(),
       versions: versions ?? new Map(),
+      bindings,
     },
   };
 }
@@ -100,7 +102,7 @@ class CatalogueReader {
   readonly artifacts = new Map<string, ArtifactSummary>();
   readonly namedItems = new Map<string, NamedItem>();
   private readonly requested = new Set<string>();
-  private roles: Promise<ReadonlyMap<string, string>> | null = null;
+  private roles: Promise<RoleBindings> | null = null;
 
   constructor(
     private readonly reader: ProcessReader,
@@ -143,7 +145,7 @@ class CatalogueReader {
       case "version":
         return itemIdOf(target.version);
       case "role":
-        return (await this.roleBindings()).get(target.role) ?? null;
+        return (await this.roleBindings()).roles.get(target.role) ?? null;
     }
   }
 
@@ -202,9 +204,14 @@ class CatalogueReader {
     return pending;
   }
 
-  private roleBindings(): Promise<ReadonlyMap<string, string>> {
+  private roleBindings(): Promise<RoleBindings> {
     this.roles ??= this.reader.findRoleBindings();
     return this.roles;
+  }
+
+  /** The bindings artifact, once a role was resolved through it; `null` when none was. */
+  async bindingsRead(): Promise<string | null> {
+    return this.roles === null ? null : (await this.roles).reference;
   }
 }
 

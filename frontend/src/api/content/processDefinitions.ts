@@ -180,6 +180,11 @@ export interface ProcessCatalogue {
    * `VersionRef`, where it has one. Empty without a project or when it could not be read.
    */
   readonly versions: ReadonlyMap<string, string>;
+  /**
+   * The project's bindings artifact (PG-5) a role was resolved through, by `VersionRef`:
+   * where a role's item is changed. `null` when no read named a role, or without bindings.
+   */
+  readonly bindings: string | null;
 }
 
 /** The key of a selector version in `selectorValueKinds`: `<kind>@<version>`. */

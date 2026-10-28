@@ -1,0 +1,128 @@
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import type { StepProgressState } from "../../../../api/threads/threadDecoders";
+import ErrorNotice from "../../../../errors/ErrorNotice";
+import { appPaths } from "../../../../shared/routing/appPaths";
+import { useWorkspace } from "../../../../shell/workspace";
+import AppButton from "../../../../ui/buttons/AppButton";
+import Chip from "../../../../ui/feedback/Chip";
+import { stepKindOfDefinition } from "../../../workflows/graph/stepKind";
+import { useThreadContext } from "../threadPageContext";
+import type { StepRunner } from "../useStepRunner";
+import { RunAgainMenu } from "../currentStep/ChangeStepMenu";
+import CurrentStep from "../currentStep/CurrentStep";
+import { mayRunStep } from "../currentStep/stepRunPermission";
+import type { StepFocusView } from "../currentStep/useStepFocus";
+import { runReach } from "./runReach";
+import StepRow from "./StepRow";
+
+interface WorkflowStepsProps {
+  readonly focus: StepFocusView;
+  readonly progress: Readonly<Record<string, StepProgressState>>;
+  /** The step the host runs the Workflow to, from the server; `null` when no run to a step goes on. */
+  readonly runTo: string | null;
+  readonly runner: StepRunner;
+}
+
+/**
+ * The Thread's Workflow as its steps, like a notebook (Johannes, 28 Oct, F100): the current
+ * step open, the steps before it folded into one line, the steps after it one line each.
+ * The Workflow's name opens this run beside the Thread, with every step's state and what it
+ * reads (F103). The host runs one step at a time, all of them ("Run all"), or up to a step
+ * ("Run to here"); the server runs the steps up to it (`run_to`), and this shows how far it
+ * runs, with Stop.
+ */
+export default function WorkflowSteps({ focus, progress, runTo, runner }: WorkflowStepsProps) {
+  const { t } = useTranslation();
+  const { threadId, overview, viewerIsHost, mayWrite, openTurn, stepName, workflowName } = useThreadContext();
+  const workspace = useWorkspace();
+  const order = Object.keys(progress);
+  const { current, steps, plans } = focus;
+  const numberOf = (stepKey: string) => steps.get(stepKey)?.number ?? String(order.indexOf(stepKey) + 1);
+  const reach = useMemo(
+    () =>
+      runReach({
+        progress,
+        current,
+        kindOf: (stepKey) => {
+          const kind = steps.get(stepKey)?.step?.kind;
+          return kind === undefined ? null : stepKindOfDefinition(kind);
+        },
+        plans,
+      }),
+    [progress, current, steps, plans],
+  );
+  if (overview.workflow === null) return null;
+  const workflow = overview.workflow;
+  const mayRun = viewerIsHost && mayRunStep(mayWrite, overview.state, null);
+  const submitting = runner.state.status === "submitting";
+  const runAll = mayRun && runTo === null ? reach.runAll : null;
+  const position = current === null ? order.length : current.position - 1;
+  const before = order.slice(0, position);
+  const after = current === null ? [] : order.slice(current.position);
+  const earlier = order.filter((stepKey) => progress[stepKey] === "done");
+  const row = (stepKey: string, onRunTo: (() => void) | null) => (
+    <StepRow
+      key={stepKey}
+      stepKey={stepKey}
+      number={numberOf(stepKey)}
+      step={steps.get(stepKey)}
+      state={progress[stepKey]}
+      plan={plans.get(stepKey)}
+      plans={plans}
+      bindings={focus.bindings}
+      stepName={stepName}
+      onRunTo={onRunTo}
+      busy={submitting}
+    />
+  );
+
+  return (
+    <section aria-label={t("threads.steps.label")} className="app-card space-y-2 p-3">
+      <header className="flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" className="app-link font-semibold" title={t("threads.steps.openRun")} onClick={() => { workspace.open(appPaths.workflowRun(workflow, threadId), { placement: "beside" }); }}>
+          {workflowName ?? workflow}
+        </button>
+        {overview.workflowActive && !overview.workflowCompleted ? null : (
+          <Chip>{overview.workflowCompleted ? t("threads.workflow.completed") : t("threads.workflow.left")}</Chip>
+        )}
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          {runTo === null ? null : (
+            <>
+              <Chip tone="info" size="compact">{t("threads.steps.runningTo", { step: `${numberOf(runTo)}. ${stepName(runTo)}` })}</Chip>
+              {viewerIsHost ? (
+                <AppButton variant="ghost" size="xs" disabled={submitting} onClick={() => { runner.act("run_to", null); }}>
+                  {t("threads.steps.stop")}
+                </AppButton>
+              ) : null}
+            </>
+          )}
+          {runAll === null ? null : (
+            <AppButton variant="secondary" size="xs" disabled={submitting} onClick={() => { runner.act("run_to", runAll); }}>
+              {t("threads.steps.runAll")}
+            </AppButton>
+          )}
+          {/* With no step current, as when the Workflow is done, earlier steps can still run again. */}
+          {current !== null || !mayRun || earlier.length === 0 ? null : (
+            <RunAgainMenu earlier={earlier} stepName={stepName} busy={submitting || openTurn !== null} onRunAgainFrom={(stepKey) => { runner.run(stepKey); }} />
+          )}
+        </span>
+      </header>
+      {before.length === 0 ? null : current === null ? (
+        <ol className="space-y-0.5">{before.map((stepKey) => row(stepKey, null))}</ol>
+      ) : (
+        <details>
+          <summary className="app-text-muted cursor-pointer text-xs">{t("threads.steps.before", { count: before.length })}</summary>
+          <ol className="mt-1 space-y-0.5">{before.map((stepKey) => row(stepKey, null))}</ol>
+        </details>
+      )}
+      <CurrentStep focus={focus} progress={progress} runner={runner} />
+      {after.length === 0 ? null : (
+        <ol className="space-y-0.5">
+          {after.map((stepKey) => row(stepKey, mayRun && runTo !== stepKey && reach.runTo.has(stepKey) ? () => { runner.act("run_to", stepKey); } : null))}
+        </ol>
+      )}
+      {current === null && runner.state.status === "failed" ? <ErrorNotice error={runner.state.error} compact={true} /> : null}
+    </section>
+  );
+}

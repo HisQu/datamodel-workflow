@@ -74,19 +74,30 @@ const BINDINGS_READ_BATCH = 8;
  * given artifacts (`VersionRef`s, from the project's listing) a batch at a time until it
  * finds it; empty if the project has none.
  */
-export async function readRoleBindings(artifacts: readonly string[], signal?: AbortSignal): Promise<ReadonlyMap<string, string>> {
+export async function readRoleBindings(artifacts: readonly string[], signal?: AbortSignal): Promise<RoleBindings> {
   for (let start = 0; start < artifacts.length; start += BINDINGS_READ_BATCH) {
     const batch = artifacts.slice(start, start + BINDINGS_READ_BATCH);
     const roles = await Promise.all(
       batch.map((reference) => requestJson({ method: "GET", path: itemPath(reference), signal, decodeResponse: decodeRoleBindings })),
     );
-    const found = roles.find((candidate) => candidate !== null);
-    if (found !== undefined) {
-      return found;
+    const index = roles.findIndex((candidate) => candidate !== null);
+    const found = roles[index];
+    const reference = batch[index];
+    if (found !== undefined && found !== null && reference !== undefined) {
+      return { reference, roles: found };
     }
   }
-  return new Map();
+  return NO_ROLE_BINDINGS;
 }
+
+/** The project's bindings: the artifact version that holds them, and role name → item ID. */
+export interface RoleBindings {
+  /** `VersionRef` of the bindings artifact; `null` when the project has none. */
+  readonly reference: string | null;
+  readonly roles: ReadonlyMap<string, string>;
+}
+
+export const NO_ROLE_BINDINGS: RoleBindings = { reference: null, roles: new Map() };
 
 /** The roles of a bindings artifact; `null` for any other item. */
 function decodeRoleBindings(body: unknown): ReadonlyMap<string, string> | null {
