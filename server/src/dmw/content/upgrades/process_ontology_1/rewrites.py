@@ -6,15 +6,17 @@ Only meaning-preserving rewrites are made:
 - a declared type reference (`type`), and prose, take the replacement, literal types
   included;
 - an item class (`types`, `holds`) or any other field holding one IRI, an RDF term, and a
-  query token take a renamed class or property;
-- a query's prefixed names keep the query's own prefixes, and a replacement outside the
-  process namespace is written with a prefix the query binds to it, else in full.
+  query's term take a renamed class or property;
+- a query's terms are the IRIs and prefixed names its own and its graph's prefixes resolve,
+  never its strings or comments (`rewritten_sparql_terms`); a replacement keeps the term's
+  prefix, else takes another the query declares, else is written in full.
 
 Everything else is a `Judgement` for the item's curators, and the item is not rewritten:
 release 2's value classes anywhere but a type reference (a class extending one stays an
 entity class, AR-05), `derivedFrom` and `defaultValue` (`NOT_MECHANICAL`), a term the
-ontology never declared, tool code, and `p-plan:hasInputVar`/`hasOutputVar` in a shape or
-query whose subject may be a definition (VR-4). Turtle is parsed and rewritten term by term,
+ontology never declared, tool code, a `dmwp:` name a query does not declare, and
+`p-plan:hasInputVar`/`hasOutputVar` in a shape or query whose subject may be a definition
+(VR-4). Turtle is parsed and rewritten term by term,
 never searched as text.
 """
 
@@ -25,7 +27,11 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
+from dmw.content.process.graph.vocabulary import (
+    DMWP,
+    PROCESS_NAMESPACE,
+    PROCESS_VOCABULARY_PREFIX,
+)
 from dmw.content.project.item_contents import (
     CheckedGraph,
     CompetencyQuestionContent,
@@ -35,6 +41,7 @@ from dmw.content.project.item_contents import (
 )
 from dmw.content.project.item_files import read_item_file
 from dmw.content.rdf.canonical_graphs import canonical_graph
+from dmw.content.rdf.sparql_terms import rewritten_sparql_terms, sparql_term_tokens
 from dmw.content.rdf.terms import SHACL_NAMESPACE, Iri, Literal, RdfTriple
 from dmw.content.rdf.turtle_writer import turtle_text
 from dmw.content.upgrades.process_ontology_1.term_map import (
@@ -49,8 +56,6 @@ from dmw.content.upgrades.undeclared_process_terms import (
     SPARQL_FIELD,
     SPARQL_PREDICATES,
     is_process_term,
-    process_prefixes,
-    query_prefixes,
     shacl_declared_prefixes,
     terms_in_text,
 )
@@ -134,6 +139,10 @@ _LITERAL_USE: Final = (
 _NOT_MECHANICAL_USE: Final = (
     "Its replacement changes more than the name; decide whether it still says what you mean."
 )
+_UNDECLARED_PREFIX: Final = (
+    "The query writes dmwp: without declaring it, so what it names depends on where it runs. "
+    "Declare the prefix, then name 1.0.0's term."
+)
 _INPUT_VARIABLE_USE: Final = (
     "p-plan:hasInputVar and hasOutputVar belong to Workflow steps in 1.0.0; definitions "
     "declare parameters with dmwp:hasSlot. Say which one this means."
@@ -208,7 +217,7 @@ def _rewritten_string(value: str, key: str, rewriting: _Rewriting) -> str:
         use = TermUse.TYPE_REFERENCE if key == _TYPE_FIELD else TermUse.ITEM_CLASS
         return _rewritten_iri(value, use, rewriting)
     if key == _CODE_FIELD:
-        for name in sorted(terms_in_text(value, process_prefixes({})) - DMWP.declared):
+        for name in sorted(terms_in_text(value) - DMWP.declared):
             rewriting.judge(
                 TermUse.TOOL_CODE,
                 process_iri(name),
@@ -256,36 +265,27 @@ def _rewritten_text(text: str, rewriting: _Rewriting) -> str:
 
 
 def _rewritten_query(query: str, declared: Mapping[str, str], rewriting: _Rewriting) -> str:
-    """A SPARQL query: full old IRIs and prefixed names under the prefixes it binds to the
-    process namespace; a replacement elsewhere takes a prefix the query binds, else `<…>`."""
-    prefixes = query_prefixes(query, declared)
-    process = process_prefixes(prefixes)
-    named = terms_in_text(query, process)
-    if _names_input_variables(query, prefixes) and (
-        named & _local_names(STEP_DEFINITION_CLASSES)
-        or not named & _local_names(WORKFLOW_STEP_CLASSES)
+    """A SPARQL query: the terms it writes, as its prefixes resolve them, never its strings
+    or comments (`rewritten_sparql_terms`). A `dmwp:` name it does not declare needs
+    judgement, since no scan can tell what it names."""
+    scanned = sparql_term_tokens(query, declared)
+    named = {term.iri for term in scanned.terms if term.iri is not None}
+    if named & _INPUT_VARIABLES and (
+        named & STEP_DEFINITION_CLASSES or not named & WORKFLOW_STEP_CLASSES
     ):
         rewriting.judge(TermUse.QUERY, P_PLAN["hasInputVar"].value, _INPUT_VARIABLE_USE)
-    for name in sorted(named & _local_names(LITERAL_TYPES)):
-        rewriting.judge(TermUse.QUERY, process_iri(name), _LITERAL_USE)
-    token = re.compile(
-        r"<(?P<iri>[^<>\s]*)>|(?<![\w.:-])(?P<prefix>"
-        + "|".join(re.escape(prefix) for prefix in sorted(process))
-        + r"):(?P<name>[A-Za-z][A-Za-z0-9]*)(?![\w-])"
-    )
+    for term in scanned.terms:
+        if (
+            term.iri is None
+            and term.prefix == PROCESS_VOCABULARY_PREFIX
+            and term.local not in DMWP.declared
+        ):
+            rewriting.judge(TermUse.QUERY, process_iri(term.local), _UNDECLARED_PREFIX)
 
-    def replace(match: re.Match[str]) -> str:
-        iri = match.group("iri")
-        if iri is None:
-            iri = process_iri(match.group("name"))
-        elif not iri.startswith(PROCESS_NAMESPACE):
-            return match.group(0)
-        replacement = _rewritten_iri(iri, TermUse.QUERY, rewriting)
-        if replacement == iri:
-            return match.group(0)
-        return _prefixed(replacement, prefixes) or f"<{replacement}>"
+    def replacement_of(iri: str) -> str | None:
+        return _rewritten_iri(iri, TermUse.QUERY, rewriting) if is_process_term(iri) else None
 
-    return token.sub(replace, query)
+    return rewritten_sparql_terms(query, replacement_of, declared)[0]
 
 
 def _rewritten_turtle(
@@ -362,23 +362,6 @@ def _shapes_input_variables_of_definitions(triples: list[RdfTriple]) -> bool:
             if not targets or not targets <= WORKFLOW_STEP_CLASSES:
                 return True
     return False
-
-
-def _names_input_variables(query: str, prefixes: Mapping[str, str]) -> bool:
-    p_plan = P_PLAN[""].value
-    if any(f"<{iri}>" in query for iri in _INPUT_VARIABLES):
-        return True
-    return any(
-        re.search(rf"(?<![\w.:-]){re.escape(prefix)}:has(?:Input|Output)Var(?![\w-])", query)
-        for prefix, namespace in prefixes.items()
-        if namespace == p_plan
-    )
-
-
-def _local_names(iris: frozenset[str]) -> frozenset[str]:
-    return frozenset(
-        iri.removeprefix(PROCESS_NAMESPACE) for iri in iris if iri.startswith(PROCESS_NAMESPACE)
-    )
 
 
 def _prefixed(iri: str, prefixes: Mapping[str, str]) -> str | None:

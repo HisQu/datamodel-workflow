@@ -9,7 +9,6 @@ import pytest
 
 from dmw.content.conflicts.findings import CheckRegression, conflict_outcome
 from dmw.content.conflicts.model import ConflictRules, FindingItem
-from dmw.content.conflicts.sparql_terms import sparql_terms
 from dmw.content.public.project import (
     CompetencyQuestionContent,
     CreateItem,
@@ -19,6 +18,7 @@ from dmw.content.public.project import (
     ReplaceItem,
 )
 from dmw.content.public.reviews import ConflictLevel, FindingKind, TermChangeKind
+from dmw.content.rdf.sparql_terms import sparql_terms
 from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.refs import GitObjectId, VersionRef
 from tests.fictional_ontologies import FICTIONAL_NAMESPACE, PREFIXES

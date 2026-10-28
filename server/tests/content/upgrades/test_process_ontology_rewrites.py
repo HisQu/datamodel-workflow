@@ -111,6 +111,53 @@ def test_a_query_whose_meaning_would_change_needs_judgement(
     assert {judgement.use for judgement in rewrite.judgements} == {use}
 
 
+DOMAIN: Final = "https://example.invalid/domain#"
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        # A prefix the query binds elsewhere names no process term.
+        (
+            f"PREFIX dmwp: <{DOMAIN}>\nASK {{ ?s a dmwp:Step }}\n",
+            f"PREFIX dmwp: <{DOMAIN}>\nASK {{ ?s a dmwp:Step }}\n",
+        ),
+        # Strings and comments are data: only the term is rewritten.
+        (
+            f'PREFIX dmwp: <{PROCESS}>\n# dmwp:Step\nASK {{ ?s a dmwp:Step ; ?p "dmwp:Step" }}',
+            f"PREFIX dmwp: <{PROCESS}>\n# dmwp:Step\n"
+            'ASK { ?s a dmwp:StepDefinition ; ?p "dmwp:Step" }',
+        ),
+        # Any prefix the query binds to the process namespace, and a full IRI.
+        (
+            f"PREFIX p: <{PROCESS}>\nASK {{ ?s a p:Step ; <{PROCESS}curatedBy> ?c }}\n",
+            f"PREFIX p: <{PROCESS}>\nASK {{ ?s a p:StepDefinition ; <{PROCESS}hasCurator> ?c }}\n",
+        ),
+    ],
+    ids=["rebound-prefix", "strings-and-comments", "other-prefix-and-full-iri"],
+)
+def test_a_query_rewrite_changes_only_its_process_terms(
+    codec: ItemFileCodec, query: str, expected: str
+) -> None:
+    question = file_bytes({**QUESTION_FILE, "sparql": query, "inference": "owl_2_rl"})
+    rewrite = rewrite_item(question, codec)
+    assert rewrite.judgements == ()
+    rewritten = query if rewrite.content is None else json.loads(_next(codec, question))["sparql"]
+    assert rewritten == expected
+    assert needs_next_version(question, codec) is (query != expected)
+
+
+def test_a_query_naming_dmwp_without_declaring_it_needs_judgement(codec: ItemFileCodec) -> None:
+    """What an undeclared prefix names depends on where the query runs, so no scan settles
+    it: its curators do."""
+    question = {**QUESTION_FILE, "sparql": "ASK { ?s a dmwp:Step }\n"}
+    rewrite = rewrite_item(file_bytes(question), codec)
+    assert rewrite.content is None
+    assert [(judgement.use, judgement.term) for judgement in rewrite.judgements] == [
+        (TermUse.QUERY, f"{PROCESS}Step")
+    ]
+
+
 def test_a_class_extending_a_value_class_needs_judgement(codec: ItemFileCodec) -> None:
     """AR-05: a project class under `dmwp:Text` is an entity class, not a datatype."""
     module_id = ItemId.parse("019a1111-0000-7000-8000-0000000000a2")

@@ -29,7 +29,6 @@ from dmw.content.candidates.model import (
     RewrittenItem,
 )
 from dmw.content.candidates.statements import Statement, statements, triples_of
-from dmw.content.conflicts.sparql_terms import rewritten_sparql, sparql_terms
 from dmw.content.ontology.model_graph import (
     LABEL_PREDICATES,
     RDFS_SUBCLASS_OF,
@@ -43,6 +42,7 @@ from dmw.content.project.item_contents import (
 )
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.canonical_graphs import CanonicalGraph
+from dmw.content.rdf.sparql_terms import rewritten_sparql, sparql_terms
 from dmw.content.rdf.terms import RDF_TYPE, SKOS_NAMESPACE, Iri, Literal, RdfTriple, n_triples_line
 from dmw.content.rdf.turtle_writer import turtle_text
 from dmw.kernel.errors import DmwError, ErrorCode
