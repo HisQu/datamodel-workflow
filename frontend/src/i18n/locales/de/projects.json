@@ -176,6 +176,7 @@
       "publishToResearchSpaceHint": "Veröffentlichungen lassen sich dann in das ResearchSpace der Installation bringen, wo das Projekt eigene Graphen und Seiten bekommt. Ausschalten nimmt die Seiten des Projekts heraus; seine veröffentlichten Graphen bleiben. Gilt, sobald die Administration ResearchSpace verbunden hat.",
       "releaseRolesHint": "Eine Veröffentlichung macht die angenommenen Ergebnisse zur nächsten Version des Datensatzes des Projekts; dieselben Personen dürfen sie veröffentlichen. Standardmäßig darf das nur die Projektadministration.",
       "serverKeyGroupOther": "Gruppe {{id}}",
+      "serverKeyGroupWithdrawn": "{{name}}: Freigabe zurückgenommen, ohne Wirkung; Kreuz entfernen, um sie zu streichen",
       "serverKeyGroupsHint": "Mitglieder dieser Gruppen lassen ihre Agenten hier über die bezahlten API-Schlüssel des Servers laufen, im Budget des jeweiligen Schlüssels. Alle anderen nutzen den Connector auf ihrem eigenen Rechner. Wählbar sind nur Gruppen, die die Kontoadministration freigegeben hat.",
       "serverKeyGroupsNone": "Noch ist keine Gruppe für die Schlüssel des Servers freigegeben. Die Kontoadministration gibt Gruppen unter Administration › Installation frei.",
       "title": "Regeln"

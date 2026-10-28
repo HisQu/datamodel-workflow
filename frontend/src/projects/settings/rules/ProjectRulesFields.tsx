@@ -31,8 +31,8 @@ interface ProjectRulesFieldsProps {
   rules: ProjectRules;
   /** The projects a library may list as pinning it; omitted for the installation's defaults. */
   pinningChoices?: readonly ProjectSummary[];
-  /** The approved groups the project may name for the server's keys; omitted for the installation's defaults, which name none. */
-  serverKeyGroupChoices?: readonly Group[];
+  /** The groups the user can see and those approved for the server's keys (Q-SK-1); the rule offers only approved ones. */
+  serverKeyGroups: { readonly groups: readonly Group[]; readonly approved: ReadonlySet<string> };
   /** Omitted: the rules are shown read-only. */
   onChange?: (rules: ProjectRules) => void;
 }
@@ -46,7 +46,7 @@ interface ProjectRulesFieldsProps {
  * merges its own system changes (MA-C1; both built provisionally). The project's settings and
  * the installation's defaults for new projects use it.
  */
-export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGroupChoices, onChange }: ProjectRulesFieldsProps) {
+export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGroups, onChange }: ProjectRulesFieldsProps) {
   const { t } = useTranslation();
   const roleName = (role: ProjectRole) => t(`permissionHistory.roles.${role}`);
   const selfMergeName = (value: SelfMerge) => t(`projects.settings.selfMerge.${value}`);
@@ -151,11 +151,10 @@ export default function ProjectRulesFields({ rules, pinningChoices, serverKeyGro
         <p className={FORM_HELP_TEXT_CLASS}>{t("projects.settings.rules.installationMergesSystemChangesHint")}</p>
       </div>
 
-      {serverKeyGroupChoices === undefined ? null : (
-        <ServerKeyGroupsField legend={ruleName(t, "server_key_groups")} hint={t("projects.settings.rules.serverKeyGroupsHint")}
-          none={t("projects.settings.rules.serverKeyGroupsNone")} groupIds={rules.serverKeyGroups} choices={serverKeyGroupChoices}
-          onChange={onChange === undefined ? undefined : (serverKeyGroups) => { onChange({ ...rules, serverKeyGroups }); }} />
-      )}
+      <ServerKeyGroupsField legend={ruleName(t, "server_key_groups")} hint={t("projects.settings.rules.serverKeyGroupsHint")}
+        none={t("projects.settings.rules.serverKeyGroupsNone")} groupIds={rules.serverKeyGroups}
+        groups={serverKeyGroups.groups} offered={serverKeyGroups.approved}
+        onChange={onChange === undefined ? undefined : (named) => { onChange({ ...rules, serverKeyGroups: named }); }} />
 
       <LibraryPinningField pinningProjects={rules.pinningProjects} choices={pinningChoices}
         onChange={onChange === undefined ? undefined : (pinningProjects) => { onChange({ ...rules, pinningProjects }); }} />

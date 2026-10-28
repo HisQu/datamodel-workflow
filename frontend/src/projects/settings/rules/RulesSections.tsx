@@ -42,8 +42,7 @@ export default function RulesSections({ projectId, settings, permitted, onChange
   );
   const { state: groups } = useLoad(loadGroups);
   // Only groups account administrators approved may be named (Q-SK-1).
-  const approved = new Set(settings.installation.serverKeyGroups);
-  const serverKeyGroupChoices = groups.status === "loaded" ? groups.value.filter((group) => approved.has(group.groupId)) : [];
+  const serverKeyGroups = { groups: groups.status === "loaded" ? groups.value : [], approved: new Set(settings.installation.serverKeyGroups) };
   return (
     <>
       <Section title={t("projects.settings.rules.title")} hint={t("projects.settings.rules.hint")}>
@@ -52,7 +51,7 @@ export default function RulesSections({ projectId, settings, permitted, onChange
           mayChange={mayChange}
           onSave={async (rules, reason) => { await changeProjectRules(projectId, rules, reason); onChanged(); }}
         >
-          {(rules, onChange) => <ProjectRulesFields rules={rules} pinningChoices={pinningChoices} serverKeyGroupChoices={serverKeyGroupChoices} onChange={onChange} />}
+          {(rules, onChange) => <ProjectRulesFields rules={rules} pinningChoices={pinningChoices} serverKeyGroups={serverKeyGroups} onChange={onChange} />}
         </ReasonedChangeForm>
         <ul className="app-text-muted space-y-0.5 text-xs">
           {PROJECT_RULE_NAMES.map((name) => {

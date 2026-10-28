@@ -54,6 +54,7 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
   const readOnly = onChange === undefined;
   const loadGroups = useCallback((signal: AbortSignal) => listInstallationGroups(signal), []);
   const { state: groups } = useLoad(loadGroups);
+  const installationGroups = groups.status === "loaded" ? groups.value : [];
   return (
     <div className="space-y-4 text-sm">
       <OptionLabel>
@@ -78,12 +79,12 @@ function InstallationFields({ settings, onChange }: { settings: InstallationSett
       </OptionLabel>
       <ServerKeyGroupsField legend={t("administration.installation.serverKeyGroups")} hint={t("administration.installation.serverKeyGroupsHint")}
         none={t("administration.installation.serverKeyGroupsNone")} groupIds={settings.serverKeyGroups}
-        choices={groups.status === "loaded" ? groups.value : []}
+        groups={installationGroups} offered={null}
         onChange={readOnly ? undefined : (serverKeyGroups) => { onChange({ ...settings, serverKeyGroups }); }} />
       <div className="space-y-2">
         <p className="app-title font-semibold">{t("administration.installation.newProjects")}</p>
         <p className="app-help-text">{t("administration.installation.newProjectsHint")}</p>
-        <ProjectRulesFields rules={settings.newProjects} onChange={onChange === undefined ? undefined : (rules) => { onChange({ ...settings, newProjects: rules }); }} />
+        <ProjectRulesFields rules={settings.newProjects} serverKeyGroups={{ groups: installationGroups, approved: new Set(settings.serverKeyGroups) }} onChange={onChange === undefined ? undefined : (rules) => { onChange({ ...settings, newProjects: rules }); }} />
       </div>
     </div>
   );

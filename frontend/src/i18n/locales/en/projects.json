@@ -176,6 +176,7 @@
       "publishToResearchSpaceHint": "Releases can then be published to the installation's ResearchSpace, where the project gets its own graphs and pages. Switching it off takes the project's pages out; its published graphs stay. Applies once an administrator has connected ResearchSpace.",
       "releaseRolesHint": "A release makes the accepted results the next version of the project's dataset; the same people may publish it. By default only project administrators may.",
       "serverKeyGroupOther": "Group {{id}}",
+      "serverKeyGroupWithdrawn": "{{name}}: approval withdrawn, no effect; untick to remove",
       "serverKeyGroupsHint": "Members of these groups run their agents here on the server's paid API keys, within each key's budget. Everyone else runs on their own computer's connector. Only groups an account administrator approved can be chosen.",
       "serverKeyGroupsNone": "No group is approved for the server's keys yet. An account administrator approves groups in Administration › Installation.",
       "title": "Rules"

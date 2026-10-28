@@ -11,8 +11,14 @@ interface ServerKeyGroupsFieldProps {
   /** Shown when there is nothing to choose. */
   none: string;
   groupIds: readonly string[];
-  /** The groups that can be chosen. */
-  choices: readonly Group[];
+  /** The groups whose names the user can see. */
+  groups: readonly Group[];
+  /**
+   * The IDs that may be chosen: the approved groups, for a project's rule. A chosen group
+   * outside them is shown as having no effect, so it can be removed. `null`: every group in
+   * `groups`, for the approval itself.
+   */
+  offered: ReadonlySet<string> | null;
   /** Omitted: shown read-only. */
   onChange?: (groupIds: readonly string[]) => void;
 }
@@ -20,15 +26,23 @@ interface ServerKeyGroupsFieldProps {
 /**
  * Groups for the server's paid API keys (MA-C4, Q-SK-1; built provisionally): the
  * installation's approved groups, which account administrators choose, or a project's rule
- * `server_key_groups`, chosen among them. A chosen group the user cannot see is shown by its ID.
+ * `server_key_groups`, chosen among them. A chosen group the user cannot see is shown by its
+ * ID; one whose approval was withdrawn says it has no effect.
  */
-export default function ServerKeyGroupsField({ legend, hint, none, groupIds, choices, onChange }: ServerKeyGroupsFieldProps) {
+export default function ServerKeyGroupsField({ legend, hint, none, groupIds, groups, offered, onChange }: ServerKeyGroupsFieldProps) {
   const { t } = useTranslation();
   const named = new Set(groupIds);
-  const known = new Set(choices.map((group) => group.groupId));
+  const byId = new Map(groups.map((group) => [group.groupId, group]));
+  const isOffered = (id: string) => offered === null || offered.has(id);
+  const nameOf = (id: string) => {
+    const group = byId.get(id);
+    return group === undefined ? t("projects.settings.rules.serverKeyGroupOther", { id }) : groupPathName(group, groups);
+  };
   const rows = [
-    ...choices.map((group) => ({ id: group.groupId, name: groupPathName(group, choices) })),
-    ...groupIds.filter((id) => !known.has(id)).map((id) => ({ id, name: t("projects.settings.rules.serverKeyGroupOther", { id }) })),
+    ...groups.filter((group) => isOffered(group.groupId)).map((group) => ({ id: group.groupId, name: nameOf(group.groupId) })),
+    ...groupIds
+      .filter((id) => !byId.has(id) || !isOffered(id))
+      .map((id) => ({ id, name: isOffered(id) ? nameOf(id) : t("projects.settings.rules.serverKeyGroupWithdrawn", { name: nameOf(id) }) })),
   ];
   const setNamed = (id: string, on: boolean) => {
     const next = new Set(named);
