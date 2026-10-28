@@ -68,6 +68,8 @@ def preserved_folders(root: Path) -> list[Path]:
     """Installed packages worth keeping between snapshots, relative to `root`."""
     found = [Path("server/.venv"), Path("connector/node_modules"), Path("frontend/node_modules")]
     found += [Path("tools") / tool.name / ".venv" for tool in (root / "tools").glob("*")]
+    # The tool checks' own environments (justfile, check-tool-researchspace-config).
+    found += [Path(".local/check-environments")]
     return [relative for relative in found if (root / relative).is_dir()]
 
 
