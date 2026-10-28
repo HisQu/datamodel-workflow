@@ -241,6 +241,26 @@ def test_only_display_hints_make_a_shapes_change_editorial(
     assert _class(ProjectItemKind.SHAPES, before, _shapes(BASE_SHAPES + added)) is change_kind
 
 
+ANONYMOUS_SHAPES: Final = (
+    "ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;\n"
+    '    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:name "Name"@en ] .\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "change_kind"),
+    [
+        ('sh:name "Name"@en', 'sh:name "Full name"@en', ChangeKind.EDITORIAL),
+        ("sh:minCount 1", "sh:minCount 2", ChangeKind.DATA_MODEL),
+    ],
+)
+def test_an_anonymous_shapes_display_hint_is_editorial(
+    before: str, after: str, change_kind: ChangeKind
+) -> None:
+    edited = _shapes(ANONYMOUS_SHAPES.replace(before, after))
+    assert _class(ProjectItemKind.SHAPES, _shapes(ANONYMOUS_SHAPES), edited) is change_kind
+
+
 @pytest.mark.parametrize(
     "headers", [{"inference": "owl_2_rl"}, {"graph": "process"}], ids=["inference", "graph"]
 )

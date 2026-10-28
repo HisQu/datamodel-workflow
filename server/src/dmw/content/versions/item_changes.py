@@ -32,6 +32,7 @@ from dmw.content.process.steps import StepContent
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_kinds import ProjectItemKind
+from dmw.content.rdf.canonical_graphs import canonical_graph
 from dmw.content.rdf.terms import (
     DASH_NAMESPACE,
     RDF_TYPE,
@@ -52,6 +53,8 @@ if TYPE_CHECKING:
 
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.project.rdf_item_files import RdfItemCodec, StoredRdfItem
+    from dmw.content.rdf.canonical_graphs import CanonicalGraph
+    from dmw.content.rdf.ports import RdfSyntax
     from dmw.content.rdf.terms import RdfTriple
 
 
@@ -138,7 +141,7 @@ def change_reasons(
 ) -> frozenset[ChangeReason]:
     """Each way the item changed from `base` to `head`; empty if nothing that counts did."""
     if kind.is_rdf_graph:
-        return _rdf_reasons(kind, rdf.parse(base), rdf.parse(head))
+        return _rdf_reasons(kind, rdf.parse(base), rdf.parse(head), rdf.syntax)
     if kind is ProjectItemKind.COMPETENCY_QUESTION:
         before = parse_competency_question(base).content.model_dump()
         after = parse_competency_question(head).content.model_dump()
@@ -220,7 +223,7 @@ def _kind_class(kind: ProjectItemKind, content: bytes | None) -> ChangeKind:
 
 
 def _rdf_reasons(
-    kind: ProjectItemKind, base: StoredRdfItem, head: StoredRdfItem
+    kind: ProjectItemKind, base: StoredRdfItem, head: StoredRdfItem, syntax: RdfSyntax
 ) -> frozenset[ChangeReason]:
     if kind is ProjectItemKind.SHAPES and (base.header.inference, base.header.graph) != (
         head.header.inference,
@@ -234,7 +237,7 @@ def _rdf_reasons(
         return frozenset({ChangeReason.EDITORIAL}) if renamed else frozenset()
     changed = (*diff.added_triples, *diff.removed_triples)
     if kind is ProjectItemKind.SHAPES:
-        if all(_is_display_triple(triple) for triple in changed):
+        if _constraints(base.graph, syntax) == _constraints(head.graph, syntax):
             return frozenset({ChangeReason.EDITORIAL})
         shapes_at_base = {t.subject for t in base.graph.triples if isinstance(t.subject, Iri)}
         tightened = bool(diff.removed_triples) or any(
@@ -249,6 +252,14 @@ def _rdf_reasons(
         return frozenset({ChangeReason.EDITORIAL})
     reasons = {_TERM_REASONS[term_kind] for term_kind in term_kinds}
     return frozenset(reasons or {ChangeReason.STATEMENTS_CHANGED})
+
+
+def _constraints(graph: CanonicalGraph, syntax: RdfSyntax) -> CanonicalGraph:
+    """A shapes graph without its display triples, labelled again. A hint inside an anonymous
+    shape relabels its whole component, so the triple diff alone can't tell."""
+    return canonical_graph(
+        (triple for triple in graph.triples if not _is_display_triple(triple)), syntax
+    )
 
 
 def _is_display_triple(triple: RdfTriple) -> bool:
