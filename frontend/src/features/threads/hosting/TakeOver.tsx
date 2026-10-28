@@ -13,7 +13,7 @@ import { askToTakeOver, askToTakeOverAutomatically } from "./automaticHosting";
 import HostingChoiceForm from "./HostingChoiceForm";
 import HostOfferPanel from "./HostOfferPanel";
 import HostingRow from "./HostingRow";
-import { openHostOffers, useHostOfferInbox } from "./incomingHostOffers";
+import { openHostOffers, shownHostOffer, useHostOfferInbox } from "./incomingHostOffers";
 
 /** How often an open request looks for the host's answer. */
 const ANSWER_POLL_MILLISECONDS = 10_000;
@@ -24,11 +24,12 @@ const ANSWER_POLL_MILLISECONDS = 10_000;
  * confirmation that it then runs on your PC and subscription; the host approves with one
  * click. When the host doesn't hand it over, you fork it and run your copy (Q-19: picking up
  * "is a fork"); a saved Thread offers the fork at once, as its host may be away, and asking
- * still, as its host may only have stopped running it.
+ * still, as its host may only have stopped running it. An offer has one confirmation, here:
+ * opened by Take over or by the offer's link, never twice (OW-09).
  */
 export default function TakeOver({ overview, lastEntryNumber }: { overview: ThreadOverview; lastEntryNumber: number }) {
   const { t } = useTranslation();
-  const { nameOf, onForkAt } = useThreadContext();
+  const { nameOf, onForkAt, addressedHostOffer } = useThreadContext();
   const offer = openHostOffers(useHostOfferInbox()).find((candidate) => candidate.threadId === overview.threadId && candidate.state === "pending") ?? null;
   const request = useOwnRequest(overview.threadId);
   const [confirming, setConfirming] = useState(false);
@@ -46,14 +47,18 @@ export default function TakeOver({ overview, lastEntryNumber }: { overview: Thre
     </AppButton>
   );
 
-  if (offer !== null) {
+  const shownOffer = shownHostOffer(addressedHostOffer, confirming, offer?.offerId ?? null);
+  if (offer !== null || shownOffer !== null) {
     return (
       <>
         <HostingRow>
           <span>{where}</span>
-          {confirming ? null : takeOver}
+          {shownOffer === null ? takeOver : null}
         </HostingRow>
-        {confirming ? <HostOfferPanel offerId={offer.offerId} lastEntryNumber={lastEntryNumber} onClose={() => { setConfirming(false); }} /> : null}
+        {shownOffer === null ? null : (
+          // From the link, closing leaves its address; from Take over, it only closes.
+          <HostOfferPanel offerId={shownOffer} lastEntryNumber={lastEntryNumber} onClose={shownOffer === addressedHostOffer ? undefined : () => { setConfirming(false); }} />
+        )}
       </>
     );
   }

@@ -25,6 +25,8 @@ export interface ThreadContextValue {
   readonly viewerIsHost: boolean;
   /** The entry the address names (`#12`), highlighted. */
   readonly highlightedEntry: number | null;
+  /** The host offer the address names (the link the host sent): its panel is open (OW-09). */
+  readonly addressedHostOffer: string | null;
   /** Fork at an entry; `null` when the viewer may not fork in this project. */
   readonly onForkAt: ((entryNumber: number) => void) | null;
   /** The human step waiting for an answer. */
