@@ -1258,3 +1258,8 @@ releases as the OBO Foundry and ODK publish them; CQs, shapes and a gate report 
 On publishing the test release as a draft pull request on `HisQu/hisqu.github.io`:
 
 > Yes and the adding, let me know what i need to do, is it enough to add the repo in the secret?
+
+On Workflows (and all item types) being more specific kinds of more general ones, after the answer that the process
+ontology has versions, composition and derivation but no specialization yet:
+
+> We shoulkd have that also covered in v1.1 and find the appropriate design based on the ontologies out there for these kinds, not only for workflows but for any type of item, we have kind of properties right, its like instatiation but not all the way, like a more specific kind of like a subclass, maybe we don'T need to invent the wheel here, just the impolications for our own software should be encoded, if subclass of is enough here then its fine
