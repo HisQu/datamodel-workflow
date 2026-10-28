@@ -1350,3 +1350,7 @@ draft pull request on the DMW repository, as the ontology release does, reusing 
 releases stay the only way changes reach installations; this amends ADR-0037 D7 for the authoring installation only:
 
 > Agree let's do it
+
+On Terra's role (29 Oct, night), after Terra ran in-app review flows on the round-B stack:
+
+> And reminder: Terra not for review overall, only with VERY clear isntructions for COmputeruse only to test in app workflows working as intended, and with the instruction to be design critical and question it, even if it questions it ofc, you have the last say and can reasonable explain how thigns work and that existing design patterns are grounded in spec or industry standard
