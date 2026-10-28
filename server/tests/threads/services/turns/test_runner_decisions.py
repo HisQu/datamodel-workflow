@@ -101,6 +101,19 @@ def test_on_a_server_host_each_sender_gets_their_own_turn() -> None:
     assert decision.requested_by == OTHER
 
 
+def test_a_senders_recorded_problem_holds_up_no_one_else() -> None:
+    """Sol S2: a participant's reply that could not be prepared doesn't stall the host."""
+    log = LogBuilder().started(workflow=False).attached()
+    theirs = log.message("A request too large for the window.", by=OTHER)
+    log.problem(f"reply:{theirs}")
+    own = log.message("A short one.")
+
+    decision = _decide(_view(log, workflow=False), None, serves_participants=True)
+
+    assert isinstance(decision, RequestAgentTurn)
+    assert [message.number for message in decision.covers] == [own]
+
+
 def test_after_a_hand_off_the_new_hosts_waiting_messages_run() -> None:
     log = LogBuilder().started(workflow=False).attached()
     theirs = log.message("Please summarise.", by=OTHER)

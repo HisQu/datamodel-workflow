@@ -37,20 +37,16 @@ def runs_now(message: UncoveredMessage, *, host: str, serves_participants: bool)
     return runs_for(message.author_user_id, host=host, serves_participants=serves_participants)
 
 
-def next_reply(
+def replies(
     uncovered: Sequence[UncoveredMessage], *, host: str, serves_participants: bool
-) -> tuple[UncoveredMessage, ...]:
-    """The messages the next reply turn hands over, in log order: every uncovered message
-    of the first sender whose turn may run now. Empty when none may."""
-    runnable = [
-        message
-        for message in uncovered
-        if runs_now(message, host=host, serves_participants=serves_participants)
-    ]
-    if not runnable:
-        return ()
-    sender = runnable[0].author_user_id
-    return tuple(message for message in runnable if message.author_user_id == sender)
+) -> tuple[tuple[UncoveredMessage, ...], ...]:
+    """The reply turns that may run now, first sender first: each one sender's uncovered
+    messages, in log order."""
+    by_sender: dict[str, list[UncoveredMessage]] = {}
+    for message in uncovered:
+        if runs_now(message, host=host, serves_participants=serves_participants):
+            by_sender.setdefault(message.author_user_id, []).append(message)
+    return tuple(tuple(messages) for messages in by_sender.values())
 
 
 def own_messages(uncovered: Sequence[UncoveredMessage], user: str) -> tuple[UncoveredMessage, ...]:

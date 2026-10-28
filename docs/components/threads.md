@@ -1373,7 +1373,7 @@ agent's mention" and the M3 answering policy (T-6, Q-19, Q-64).
   (the seeded saved runs end with such notes) starts no turn nobody asked for. Its mentions of
   people and the agent are read away; the text still shows the name.
 - **Dispatch (R2).** `domain/answering.py` owns whose turn may run where (`runs_for`,
-  `next_reply`, `own_messages`, `waiting_for_sender`); `decide(view, outline,
+  `replies`, `own_messages`, `waiting_for_sender`); `decide(view, outline,
   serves_participants=…)` uses it, and the guard `require_own_route` refuses a participant's
   explicit agent run on the host's PC. `services/turns/route_sharing.py` answers whether the
   attached connector serves participants, asking server keys (`ParticipantRoutes`, connected

@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING
 
 from dmw.content.public.process import StepStart, at_step
 from dmw.kernel.ids import UserId
-from dmw.threads.domain.answering import next_reply, own_messages
+from dmw.threads.domain.answering import own_messages, replies
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
 from dmw.threads.protocol.turns import TurnKind
 
@@ -98,10 +98,12 @@ def decide(
         workflow_decision = _workflow_decision(view, outline, host_messages)
         if workflow_decision is not None:
             return workflow_decision
-    reply = next_reply(
+    if view.attached_connector is None:
+        return NOTHING
+    # A sender whose reply the log records a problem for holds up no one else (Sol S2).
+    for reply in replies(
         view.uncovered_messages, host=view.host, serves_participants=serves_participants
-    )
-    if reply and view.attached_connector is not None:
+    ):
         candidate = reply_candidate(reply[-1].number)
         if candidate not in view.blocked_candidates:
             return RequestAgentTurn(
