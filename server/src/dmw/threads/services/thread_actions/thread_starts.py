@@ -23,6 +23,7 @@ from dmw.content.public.services import PrepareIntent, RunScope
 from dmw.content.public.versioning import CollectionKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId, ProjectId, ThreadId
+from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.persistence.documents import InsertOutcome
 from dmw.kernel.refs import CollectionVersionRef, ThreadEntryRef, VersionRef
 from dmw.threads.domain.entries import ThreadStartedPayload, user_author
@@ -148,8 +149,9 @@ class ThreadStarts:
             if record.thread_id != thread_id
             else None
         )
-        if intent is not None and intent != started.model_dump(mode="json"):
-            # The key's earlier start was meant otherwise, whether or not its entry 1 is in.
+        if intent is not None and jcs_digest(intent) != jcs_digest(started.model_dump(mode="json")):
+            # The key's earlier start was meant otherwise, whether or not its entry 1 is in;
+            # compared as the log compares entries, so JSON's `true` is not `1` (Sol F1).
             raise DmwError(
                 ErrorCode.IDEMPOTENCY_KEY_CONFLICT,
                 "This idempotency key was used before with other content.",
