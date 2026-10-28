@@ -234,6 +234,13 @@ class ProjectBody(ResponseBody):
         )
 
 
+class ProjectStartBody(ResponseBody):
+    started_at: str = Field(
+        description="The project content version the project started at, "
+        "`<collection id>@<commit>`: its versions count from here, at 1.0.0."
+    )
+
+
 class ProjectOverviewBody(ResponseBody):
     project: ProjectBody
     permitted_actions: list[Action]

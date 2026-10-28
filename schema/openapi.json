@@ -11389,7 +11389,7 @@
           "name": {"title": "Name", "type": "string"},
           "start_with_dmw_library": {
             "default": true,
-            "description": "Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings says false: they pin the DMW library, or the server pins it into the project at its next start.",
+            "description": "Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings, which pin the DMW library, says false and starts the project once they are loaded (`POST /projects/{id}/start`).",
             "title": "Start With Dmw Library",
             "type": "boolean"
           }
@@ -11671,6 +11671,19 @@
         },
         "required": ["rules", "reason"],
         "title": "ProjectSettingsChangeBody",
+        "type": "object"
+      },
+      "ProjectStartBody": {
+        "additionalProperties": false,
+        "properties": {
+          "started_at": {
+            "description": "The project content version the project started at, `<collection id>@<commit>`: its versions count from here, at 1.0.0.",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": ["started_at"],
+        "title": "ProjectStartBody",
         "type": "object"
       },
       "PromptCapabilities": {
@@ -37234,6 +37247,85 @@
         },
         "summary": "Create a source repository DMW hosts",
         "tags": ["git host"]
+      }
+    },
+    "/api/projects/{project_id}/start": {
+      "post": {
+        "description": "For a project made with `start_with_dmw_library` false, once its own content, whose bindings pin the DMW library, is loaded: it starts at its latest version, where its versions begin at 1.0.0, and from then on it is offered the DMW library's newer versions (ADR-0037). A project that has started keeps its start. For project administrators.",
+        "operationId": "start_project_api_projects__project_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProjectStartBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: project, account or member."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`illegal_state_transition`: the project starts with the DMW library, so the server starts it."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Start a project whose content its creator loaded, such as a seed's",
+        "tags": ["projects"]
       }
     },
     "/api/projects/{project_id}/thread-placements": {

@@ -19,6 +19,7 @@ from dmw.content.project.item_kinds import item_location_of_path
 from dmw.content.reviews.model import ReviewDecisionKind
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.project_libraries import bindings_at
+from dmw.content.services.process.project_starts import recorded_start
 from dmw.content.versioning.blob_reads import required_blob
 from dmw.content.versioning.branch_operations import CHANGE_SET_TRAILER
 from dmw.content.versioning.ports import FileChangeKind
@@ -28,6 +29,7 @@ from dmw.content.versions.label_history import (
     Confirmation,
     HistoryStep,
     ItemStep,
+    LabelIndex,
     whole_proposal,
 )
 from dmw.content.versions.reasons import ChangeReason
@@ -42,7 +44,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.process_items import ProcessItemService
     from dmw.content.versioning.ports import CommitSummary, VersionStore
-    from dmw.content.versions.label_history import LabelIndex, VersionLabel
+    from dmw.content.versions.label_history import VersionLabel
     from dmw.content.versions.semantic_versions import SemanticVersion
     from dmw.kernel.ids import CollectionId
     from dmw.kernel.refs import GitObjectId
@@ -110,16 +112,23 @@ class VersionLabelService:
             )
         entry = self._context.version_labels.entry(collection_id)
         async with entry.lock:
-            index = entry.index
             context = self._context
-            known = index.head
+            folded = entry.index
 
-            def read_new_steps() -> list[_RawStep]:
+            def read_new_steps() -> tuple[GitObjectId | None, list[_RawStep]]:
                 store = context.open_store(collection_id)
                 head = store.read_reference(context.main_branch)
-                return _new_steps(store, head, known, record.kind, context.item_files)
+                start = recorded_start(store)
+                # An index folded before the project started is folded again from its start.
+                known = folded.head if folded.start == start else None
+                return start, _new_steps(
+                    store, head, known, start=start, kind=record.kind, codec=context.item_files
+                )
 
-            raw_steps = await in_worker_thread(read_new_steps)
+            start, raw_steps = await in_worker_thread(read_new_steps)
+            if start != folded.start:
+                entry.index = LabelIndex(start=start)
+            index = entry.index
             for raw in raw_steps:
                 index.apply(await self._step(raw))
             return index
@@ -280,14 +289,17 @@ class VersionLabelService:
         )
 
 
-def _new_steps(
+def _new_steps(  # noqa: PLR0913 - the history's bounds, then how to read it
     store: VersionStore,
     head: GitObjectId | None,
     known: GitObjectId | None,
+    *,
+    start: GitObjectId | None,
     kind: CollectionKind,
     codec: ItemFileCodec,
 ) -> list[_RawStep]:
-    """The main-branch commits after `known`, oldest first, read from Git."""
+    """The main-branch commits after `known`, oldest first, read from Git: none before the
+    project's `start`, which is read as a first commit, all its items added."""
     if head is None or head == known:
         return []
     page = _FIRST_HISTORY_PAGE
@@ -297,12 +309,15 @@ def _new_steps(
         if known in commits:
             summaries = summaries[: commits.index(known)]
             break
+        if start in commits:
+            summaries = summaries[: commits.index(start) + 1]
+            break
         if len(summaries) < page:
             break
         page *= 4
     steps: list[_RawStep] = []
     for summary in reversed(summaries):
-        parent = summary.parents[0] if summary.parents else None
+        parent = summary.parents[0] if summary.parents and summary.commit != start else None
         if kind is CollectionKind.PROJECT_CONTENT:
             items = _item_steps(store, parent, summary.commit, codec)
             whole = whole_proposal(items)

@@ -1,6 +1,8 @@
 """The label index of one collection, folded from its main branch's history (ADR-0033). Pure.
 
-Every commit on the main branch's first-parent history is one step, oldest first. The
+Every commit on the main branch's first-parent history is one step, oldest first, from the
+project's start (`refs/dmw/start`, recorded by its start owner) where it has one: a seed's
+project starts after the history its content was loaded with, which earns no label. The
 first step labels everything 1.0.0: the collection as a whole and each item in it
 (Johannes, F29: "initial version on first project start at 1.0.0 for all things"). A later
 step labels what it changed: a modified item gets its previous label bumped, an added item
@@ -90,8 +92,10 @@ class HistoryStep:
 
 @dataclass(slots=True)
 class LabelIndex:
-    """Labels of one collection, up to `head`. Lists are oldest first."""
+    """Labels of one collection, from `start` up to `head`. Lists are oldest first."""
 
+    start: GitObjectId | None = None
+    """The project's start, its first step; `None`: the collection's first commit."""
     head: GitObjectId | None = None
     whole: list[VersionLabel] = field(default_factory=list)
     items: dict[ItemId, list[VersionLabel]] = field(default_factory=dict)

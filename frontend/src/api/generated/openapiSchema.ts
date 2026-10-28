@@ -3271,6 +3271,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a project whose content its creator loaded, such as a seed's
+         * @description For a project made with `start_with_dmw_library` false, once its own content, whose bindings pin the DMW library, is loaded: it starts at its latest version, where its versions begin at 1.0.0, and from then on it is offered the DMW library's newer versions (ADR-0037). A project that has started keeps its start. For project administrators.
+         */
+        post: operations["start_project_api_projects__project_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/thread-placements": {
         parameters: {
             query?: never;
@@ -11116,7 +11136,7 @@ export interface components {
             name: string;
             /**
              * Start With Dmw Library
-             * @description Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings says false: they pin the DMW library, or the server pins it into the project at its next start.
+             * @description Whether the project starts pinning the DMW library, with its starters (ADR-0037 D2). A seed that brings its own bindings, which pin the DMW library, says false and starts the project once they are loaded (`POST /projects/{id}/start`).
              * @default true
              */
             start_with_dmw_library: boolean;
@@ -11277,6 +11297,14 @@ export interface components {
             /** Reason */
             reason: string;
             rules: components["schemas"]["ProjectRulesBody"];
+        };
+        /** ProjectStartBody */
+        ProjectStartBody: {
+            /**
+             * Started At
+             * @description The project content version the project started at, `<collection id>@<commit>`: its versions count from here, at 1.0.0.
+             */
+            started_at: string;
         };
         /** PromptCapabilities */
         PromptCapabilities: {
@@ -33327,6 +33355,87 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProblemDetails"];
                     "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    start_project_api_projects__project_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectStartBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: project, account or member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `illegal_state_transition`: the project starts with the DMW library, so the server starts it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Unexpected server error. */

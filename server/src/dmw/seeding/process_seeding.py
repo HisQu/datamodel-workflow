@@ -78,6 +78,8 @@ class SeedReport:
     """The change set histories replayed before the items."""
     library_pins: tuple[str, ...] = ()
     """The library versions the bindings pin, as `<name> at <content version>`."""
+    started_at: str | None = None
+    """The content version the project started at; `None` for the installation's load."""
 
     @property
     def items_added(self) -> int:
@@ -132,6 +134,7 @@ def seed_processes(
     or the project `project_id`, as the server loads the DMW library into its own project.
     `SeedingFailedError` if a step fails; what was done before stays (and is skipped on
     the next run)."""
+    loads_by_name = project_id is None
     project_id, project_created = (
         (project_id, False) if project_id is not None else _project(api, project_name)
     )
@@ -174,6 +177,9 @@ def seed_processes(
     )
     if pins is not None and seed.saved_runs:
         library_pins = pin_libraries(api, project_id, seed)  # the runs' replays pinned older
+    # The project starts once loaded, its versions at 1.0.0 (I-7); the installation starts
+    # its own project.
+    started_at = api.start_project(project_id) if loads_by_name else None
     return SeedReport(
         project_id=project_id,
         project_created=project_created,
@@ -183,6 +189,7 @@ def seed_processes(
         saved_runs=saved_runs,
         history=history,
         library_pins=library_pins,
+        started_at=started_at,
     )
 
 

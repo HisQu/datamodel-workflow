@@ -10,7 +10,8 @@ project "DMW" and admits the pins as the installation; module B writes them.
 - `start_new_project` gives a project just created the library, with its starters, once
   this start's load has published it (`PublishedDmwLibrary`): never a version still loading.
   Only a project whose creator asked for it gets it (`Project.starts_with_dmw_library`): a
-  seed's project starts empty, for its own bindings.
+  seed's project starts empty, for its own bindings, and `start_with_own_content` starts it
+  once they are loaded. Both are module B's one project start (`ProjectStartService`).
 - `RequiredDmwLibrary` tells module B which library no project may unpin.
 """
 
@@ -22,9 +23,10 @@ import threading
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Final, Protocol, final
 
+from dmw.accounts import Action, ProjectResource
 from dmw.api.in_process import InProcessApi
 from dmw.api.resources import APPLICATION_RESOURCES_STATE_KEY, ApplicationResources
-from dmw.kernel.errors import DmwError
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.structured_logging import log_fields
 
 if TYPE_CHECKING:
@@ -32,10 +34,11 @@ if TYPE_CHECKING:
 
     from starlette.types import ASGIApp
 
-    from dmw.accounts import AccountsModule
+    from dmw.accounts import AccountsModule, Principal
     from dmw.content import ContentModule
     from dmw.content.public.services import PinAdmission
     from dmw.kernel.ids import ItemId, ProjectId, UserId
+    from dmw.kernel.refs import CollectionVersionRef
 
 _logger: Final = logging.getLogger(__name__)
 OFFER_TITLE: Final = "Pin the DMW library"
@@ -184,29 +187,52 @@ async def start_new_project(
         )
 
 
+async def start_with_own_content(
+    resources: ApplicationResources, principal: Principal, project_id: ProjectId
+) -> CollectionVersionRef:
+    """A project made for its creator's own content (not `starts_with_dmw_library`), such
+    as a seed's, starts when its project administrators say that content is loaded: at its
+    latest version, once; from then on it is offered the DMW library's versions (D3).
+    `ILLEGAL_STATE_TRANSITION` for a project the server starts with the library."""
+    accounts = resources.accounts
+    overview = await accounts.projects.get(principal, project_id)
+    await accounts.access.require(
+        principal, Action.MANAGE_PROJECT_SETTINGS, ProjectResource(project_id)
+    )
+    if overview.project.starts_with_dmw_library:
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "This project starts with the DMW library; the server starts it.",
+            details={"project_id": str(project_id)},
+        )
+    return await resources.content.project_starts.start_with_own_content(project_id)
+
+
 async def keep_every_project_pinning(
     accounts: AccountsModule, content: ContentModule, library: ProjectId
 ) -> None:
     """Every project pins the DMW library (D2). An empty one whose creator asked for it
-    (`starts_with_dmw_library`) starts from it now, on the creator's behalf. One with items,
-    whether it pins no version or an older one, is offered the latest as a change set for
-    its curators to review (D3), once per version. Nothing is written into a project without
-    its creator's ask or its review: an empty project otherwise stays as its creator made
-    it, such as a seed's, whose own bindings pin the library. A project that fails is logged
-    and tried again at the next start."""
+    (`starts_with_dmw_library`) starts from it now, on the creator's behalf. One with items
+    that has started, whether it pins no version or an older one, is offered the latest as a
+    change set for its curators to review (D3), once per version. Nothing is written into a
+    project without its creator's ask or its review: a project made for its creator's own
+    content, such as a seed's, whose own bindings pin the library, stays as they made it
+    until they start it (`start_with_own_content`). A project that fails is logged and tried
+    again at the next start."""
     installation = await accounts.installation.principal()
     for project in await accounts.projects.list_visible(installation):
         if project.id == library:
             continue
         try:
             admission = await installation_admission(accounts, project.id)
-            if project.starts_with_dmw_library and (
-                await content.project_starts.start(
+            if project.starts_with_dmw_library:
+                started = await content.project_starts.start(
                     project.id, library, actor=project.created_by, admit_pins=admission
                 )
-                is not None
-            ):
-                continue
+                if started is not None:
+                    continue
+            elif await content.project_starts.started_at(project.id) is None:
+                continue  # its creator is still loading its content, such as a seed's
             # A start finds items its creator added meanwhile: then it is offered, as any.
             if await content.project_starts.holds_items(project.id):
                 await _offer_the_latest(

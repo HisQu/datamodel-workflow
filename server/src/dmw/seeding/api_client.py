@@ -83,6 +83,10 @@ class ProjectSummary(_Read):
     installation_owned: bool = False
 
 
+class _ProjectStartRead(_Read):
+    started_at: str
+
+
 class CuratorAssignment(_Read):
     user_id: str
     item_kind: str
@@ -229,10 +233,15 @@ class DmwApiClient:
         raise SeedingFailedError(message)
 
     def create_project(self, name: str) -> ProjectSummary:
-        """A new project that starts empty: a seed brings its own bindings, which pin the
-        DMW library, or the server pins it at its next start (ADR-0037 D2)."""
+        """A new project made empty: a seed brings its own bindings, which pin the DMW
+        library, and starts it once loaded (`start_project`, ADR-0037 D2)."""
         body: JsonValue = {"name": name, "start_with_dmw_library": False}
         return self._call("POST", "/projects", ProjectSummary, json_body=body)
+
+    def start_project(self, project_id: str) -> str:
+        """Start the project its seed has loaded, at its latest version, or the version it
+        started at already; that version."""
+        return self._call("POST", f"/projects/{project_id}/start", _ProjectStartRead).started_at
 
     def curator_assignments(self, project_id: str) -> list[CuratorAssignment]:
         return self._call_list("GET", f"/projects/{project_id}/curators", CuratorAssignment)

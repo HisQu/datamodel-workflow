@@ -111,6 +111,11 @@ Option B, and:
   line, the bump of the content as a whole, and now a bump per modified item). Without one,
   DMW's proposal stands. Dropping the index and reading again gives the same labels. Once this
   ADR is accepted, the same fold reads the confirmations from trailers instead.
+- **From the project's start** (28 Oct, demo-seeds, H-14). Where a project content repository
+  records its start (`refs/dmw/start`, content.md), the fold begins there and reads the start
+  as a first commit, so a seed's project is at 1.0.0 after its seed, whatever history its
+  load replayed; the commits before carry no label. A repository without a start folds from
+  its first commit, as before.
 - **One owner for the reasons.** `change_reasons` reads both versions of an item once;
   ADR-0028-D2's `change_class` (accepted, not built before) and D3's `version_bump` both judge
   those reasons, so the merge rules and the labels cannot disagree. Steps are judged by the
