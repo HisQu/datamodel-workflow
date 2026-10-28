@@ -1377,6 +1377,11 @@ With a screenshot of Threads › Prepare › Start work in RG, showing "The serv
 
 > this happens after starting the thread for a doc and hitting the "open here" menu. open in split view seems to work. this happens also when i click on "new thread" in the thread view. loading already live threads also does not work
 
+On F87 (the profile pages have no back link):
+
+> Consistant navigation on that part goes a long way here, and we might have some consistant space to put it on the top left of the page?
+> What do you suggest based on idustry leading design ways of other apps
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

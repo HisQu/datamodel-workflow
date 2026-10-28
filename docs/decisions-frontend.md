@@ -2271,6 +2271,24 @@ profile, not back to the work.
 **What it shows.** The profile area is a detour from work: one step in, one step back to the page he came
 from. With F79 (the profile menu and the page tabs disagree) it is the second navigation finding in the
 profile area.
+**His intent (28 Oct, afternoon).** "Consistant navigation on that part goes a long way here", in "some
+consistant space … on the top left of the page". He asked what leading apps do.
+**What the code does.** The profile pages sit inside the app shell (`frontend/src/app/appRoutes.tsx:133-140`),
+so the top bar stays. But its sections lead to a section's start, not back to the Thread or document he
+left, and no section is marked while he is in the profile.
+**Industry practice, as input for the orchestrator, who designs it:**
+- **Settings as an ordinary page under the app's bar** (GitHub, GitLab, Vercel): no back control; the bar is
+  the way out. That works when the bar takes you back to your place, which DMW's doesn't.
+- **Settings as a detour with one fixed exit** (Linear's "Back to app" at the top left of its settings,
+  Notion's and Figma's settings dialogs with a close button, Discord's close with Esc): the exit is always in
+  the same place, Esc works too, and it returns to exactly where you were.
+- **Platform conventions** (Apple's Human Interface Guidelines, Material Design): the back control sits at
+  the leading edge, top left, of the page's header.
+- **The companion's reading:** the profile area is a detour like Linear's settings. The common pattern is
+  one back control at the top left of the page header, in the same place on every page reached as a detour
+  (also the review, item and release pages), returning to the exact previous place, with Esc and browser
+  back working too. Making it part of the shared page frame (F80) keeps it consistent by construction rather
+  than per page.
 
 ## F88 · The regest list doesn't show which regests are already annotated or modelled
 
