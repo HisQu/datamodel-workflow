@@ -47,25 +47,14 @@
   "displayName": "Name",
   "email": "E-Mail",
   "helpView": {
-    "newTab": "Hilfe in einem neuen Tab öffnen",
-    "newTabDescription": "Die Hilfe öffnet sich neben der App, und „?“ in der Hilfe schließt sie. Ausgeschaltet ersetzt die Hilfe die Seite, und „?“ bringt Sie zurück.",
-    "title": "Hilfe"
+    "newTab": "In einem neuen Tab",
+    "opens": "Hilfe öffnet sich",
+    "samePage": "Anstelle der Seite"
   },
   "logout": "Abmelden",
   "memories": {
-    "personalPolicy": "Erinnerungen, die Ihre Agenten nur für Sie speichern",
-    "policies": {
-      "confirm": "Auf meine Bestätigung warten",
-      "keep": "Sofort behalten",
-      "off": "Agenten nicht speichern lassen"
-    },
-    "policyHelp": {
-      "confirm": "Jede wartet in ihrem Erinnerungs-Thread, bis Sie sie bestätigen oder verwerfen.",
-      "keep": "Die Erinnerung eines Agenten ist sofort aktiv; Sie können sie weiterhin zurückziehen.",
-      "off": "Agenten können die Erinnerungen, die Sie selbst behalten, weiterhin lesen."
-    },
-    "saved": "Wird mit Ihrem Konto gespeichert, für jedes Projekt.",
-    "title": "Erinnerungen"
+    "personalPolicy": "Erinnerungen, die Agenten für Sie speichern",
+    "policies": {"confirm": "Erst mich fragen", "keep": "Sofort behalten", "off": "Aus"}
   },
   "notifySignUps": "E-Mail bei neuen Registrierungen (wenn für diese Installation aktiviert)",
   "pages": {
@@ -77,28 +66,20 @@
   "personalPermissions": "Welche Werkzeuge auf Ihrem PC laufen dürfen und was Agenten dort dürfen, legen Sie auf diesem PC fest: im Berechtigungsprofil Ihres Connectors und wenn ein Thread Sie fragt. Siehe",
   "preferences": {"title": "Persönliche Einstellungen"},
   "sidebarLayout": {
-    "activePane": "Nur auf der Seite, an der Sie arbeiten",
-    "activePaneDescription": "Die Seite, in die Sie zuletzt geklickt haben, zeigt ihre Seitenleiste; die andere nutzt die ganze Breite.",
+    "activePane": "Nur die Seite, an der Sie arbeiten",
     "eachPane": "Auf jeder Seite",
-    "eachPaneDescription": "Beide Seiten der geteilten Ansicht behalten ihre eigene Seitenleiste.",
-    "legend": "Seitenleisten in der geteilten Ansicht",
-    "saved": "In diesem Browser gespeichert, wie Sprache und Design."
+    "legend": "Seitenleisten in der geteilten Ansicht"
   },
   "threadView": {
     "condensed": "Kompakt",
-    "condensedDescription": "Die Aufrufe jedes Turns sind in einer aufklappbaren Zeile zusammengefasst.",
     "detailed": "Ausführlich",
-    "detailedDescription": "Jeder Aufruf wird mit seiner Tätigkeit aufgelistet.",
     "hidden": "Ausgeblendet",
-    "hiddenDescription": "Nur die Nachrichten des Agenten und Schrittergebnisse. Ein Hinweis zeigt die Anzahl der Aufrufe.",
-    "title": "Thread-Ansicht",
-    "toolCalls": "Werkzeugaufrufe"
+    "toolCalls": "Werkzeugaufrufe in Threads"
   },
   "title": "Profil",
   "workflowView": {
-    "density": "Wie viel jede Karte zeigt",
-    "layout": "Wie der Graph verläuft",
-    "saved": "Mit Ihrem Konto gespeichert, also auf jedem Gerät gleich.",
-    "title": "Workflow-Graph"
+    "density": "Workflow-Karten",
+    "densityHint": "Die Vorgabe für eine Workflow-Seite; ihre Werkzeugleiste ändert nur diese Seite.",
+    "layout": "Richtung des Workflow-Graphen"
   }
 }

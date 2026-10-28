@@ -347,10 +347,6 @@
     "version": "Version {{version}}"
   },
   "layout": {
-    "help": {
-      "horizontal": "Die Hauptlinie von links nach rechts, ihre Eingaben darüber",
-      "vertical": "Die Hauptlinie links von oben nach unten, ihre Eingaben daneben: für Telefone und die geteilte Ansicht"
-    },
     "options": {"horizontal": "Waagerecht", "vertical": "Senkrecht"}
   },
   "legend": {

@@ -347,10 +347,6 @@
     "version": "Version {{version}}"
   },
   "layout": {
-    "help": {
-      "horizontal": "The main line left to right, its inputs above it",
-      "vertical": "The main line top to bottom on the left, its inputs beside it: for phones and the split view"
-    },
     "options": {"horizontal": "Horizontal", "vertical": "Vertical"}
   },
   "legend": {
