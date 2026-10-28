@@ -70,7 +70,6 @@ class BaseType(StrEnum):
     DOCUMENT = DMWP.term("Document").value
     SEGMENT = DMWP.term("Segment").value
     CORPUS = DMWP.term("Corpus").value
-    LLM_ROUTE = DMWP.term("LlmRoute").value
     ONTOLOGY_SLICE = DMWP.term("OntologySlice").value
     MEMORY = DMWP.term("Memory").value
 
@@ -118,7 +117,6 @@ REPRESENTATIONS: Final[Mapping[BaseType, Representation]] = MappingProxyType(
         BaseType.DOCUMENT: Representation(binding=True),
         BaseType.SEGMENT: Representation(binding=True, segment_type=True),
         BaseType.CORPUS: Representation(binding=True),
-        BaseType.LLM_ROUTE: Representation(binding=True),
         BaseType.ONTOLOGY_SLICE: Representation(value_kind=ValueKind.TEXT),
         BaseType.MEMORY: Representation(),
     }

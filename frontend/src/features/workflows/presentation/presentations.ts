@@ -44,7 +44,7 @@ function registered<Operation extends PresentationOperation, Name extends string
 
 /** A step kind (`AgentStepDefinition` …) takes `StepDefinition`'s view through its lineage. */
 const ITEM_CLASSES: readonly ProcessTerm[] = ["ItemVersion", "Workflow", "StepDefinition", "Prompt", "Tool", "Skill", "Artifact", "LabelList", "OntologyModule", "ShapesGraph", "CompetencyQuestion", "FewShotExample", "CapabilityOverrides"];
-const THREAD_BINDINGS: readonly ProcessTerm[] = ["CorpusEntry", "Document", "Segment", "Corpus", "SourceVersion", "LlmRoute"];
+const THREAD_BINDINGS: readonly ProcessTerm[] = ["CorpusEntry", "Document", "Segment", "Corpus", "SourceVersion"];
 
 export const PRESENTATIONS: readonly Presentation[] = [
   ...registered("edit", literalType, { boolean: "checkbox", integer: "integer", decimal: "number", string: "text" }),

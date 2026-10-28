@@ -14099,6 +14099,26 @@
         "title": "RuleSetBody",
         "type": "object"
       },
+      "RunsWithBody": {
+        "additionalProperties": false,
+        "description": "An agent step's execution slot (`dmwp:runsWith`, F106): who carries it out, not an\ninput. The Thread's settings choose the route; the step only says what it needs.",
+        "properties": {
+          "requirements": {
+            "description": "What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).",
+            "items": {"$ref": "#/components/schemas/CapabilityRequirement"},
+            "title": "Requirements",
+            "type": "array"
+          },
+          "route_type": {
+            "description": "What it runs with: the range of `dmwp:runsWith`.",
+            "title": "Route Type",
+            "type": "string"
+          }
+        },
+        "required": ["route_type", "requirements"],
+        "title": "RunsWithBody",
+        "type": "object"
+      },
       "RuntimeStatus": {
         "enum": ["running", "stopped", "unreachable"],
         "title": "RuntimeStatus",
@@ -15620,6 +15640,13 @@
             "items": {"$ref": "#/components/schemas/DisabledReasonBody"},
             "title": "Reasons",
             "type": "array"
+          },
+          "runs_with": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RunsWithBody"},
+              {"type": "null"}
+            ],
+            "description": "An agent step's LLM route slot; `null` for other steps."
           },
           "step_key": {"title": "Step Key", "type": "string"},
           "step_kind": {

@@ -42,6 +42,7 @@ from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import NO_REPLACEMENT, lifecycle_of
 from dmw.content.process.prompts import PromptContent
+from dmw.content.process.requirements import AtLeastRequirement
 from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
@@ -93,6 +94,7 @@ if TYPE_CHECKING:
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.definition_values import ItemSelector
+    from dmw.content.process.requirements import CapabilityRequirement
     from dmw.content.process.selectors import Selector
     from dmw.content.process.step_inputs import PlaceholderSource
     from dmw.content.process.steps import OutputContract
@@ -335,6 +337,7 @@ def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris
             _bindings(triples, subject, definition.placeholders, iris)
             _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             _proposals(triples, subject, definition.output)
+            _requirements(triples, subject, definition.requirements)
         case HumanStepDefinition():
             _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             response = definition.response
@@ -348,6 +351,26 @@ def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris
                 triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
         case ToolStepDefinition():
             _tool_step(triples, subject, definition, iris)
+
+
+def _requirements(
+    triples: _Triples, subject: Iri, requirements: tuple[CapabilityRequirement, ...]
+) -> None:
+    """What an agent step needs of the LLM it runs with (`dmwp:requiresCapability`, F106):
+    each capability by its key, with the value it must equal or its least value."""
+    for requirement in requirements:
+        node = subject.child("requirements", quote(requirement.capability, safe=""))
+        triples.add(subject, DMWP.term("requiresCapability"), node)
+        triples.types(node, DMWP.term("CapabilityRequirement"))
+        triples.add(node, SCHEMA["propertyID"], Literal(requirement.capability))
+        if isinstance(requirement, AtLeastRequirement):
+            triples.add(node, SCHEMA["minValue"], Literal(str(requirement.at_least), XSD_INTEGER))
+        elif isinstance(requirement.equals, bool):
+            triples.add(node, SCHEMA["value"], _TRUE if requirement.equals else _FALSE)
+        elif isinstance(requirement.equals, int):
+            triples.add(node, SCHEMA["value"], Literal(str(requirement.equals), XSD_INTEGER))
+        else:
+            triples.add(node, SCHEMA["value"], Literal(requirement.equals))
 
 
 def _tool_step(

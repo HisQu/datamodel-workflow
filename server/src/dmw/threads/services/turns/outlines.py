@@ -96,12 +96,10 @@ class OutlineReader:
         plans = await self._content.process_contracts.step_plans(
             CollectionVersionRef.parse(content_version), reference, WiringFacts()
         )
-        asked = {plan.key: _asks_person(plan) for plan in plans}
+        by_key = {plan.key: plan for plan in plans}
         outline = WorkflowOutline(
             workflow=reference,
-            steps=tuple(
-                _outline_step(step, asked.get(step.key, frozenset())) for step in flat.steps
-            ),
+            steps=tuple(_outline_step(step, by_key.get(step.key)) for step in flat.steps),
         )
         self._cache[key] = outline
         while len(self._cache) > CACHED_OUTLINES:
@@ -118,7 +116,9 @@ def _asks_person(plan: StepPlan) -> frozenset[str]:
     )
 
 
-def _outline_step(step: FlatStep, asks_person: frozenset[str] = frozenset()) -> OutlineStep:
+def _outline_step(step: FlatStep, plan: StepPlan | None = None) -> OutlineStep:
+    """`plan`: module B's plan of the step before anything ran, which says what a person gives
+    and what an agent step needs of its LLM."""
     definition = step.definition
     kind: StepKind
     match definition:
@@ -136,7 +136,7 @@ def _outline_step(step: FlatStep, asks_person: frozenset[str] = frozenset()) -> 
         role=step.role,
         input_bindings=MappingProxyType(dict(step.input_bindings)),
         requirements=(
-            tuple(definition.requirements) if isinstance(definition, AgentStepDefinition) else None
+            None if plan is None or plan.runs_with is None else plan.runs_with.requirements
         ),
         runs_on_server=isinstance(definition, ToolStepDefinition)
         and isinstance(definition.tool_reference, BuiltinToolRef),
@@ -148,5 +148,5 @@ def _outline_step(step: FlatStep, asks_person: frozenset[str] = frozenset()) -> 
             and isinstance(definition.response, ReviewOutputResponse)
             else None
         ),
-        asks_person=asks_person,
+        asks_person=frozenset() if plan is None else _asks_person(plan),
     )

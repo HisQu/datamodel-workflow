@@ -11,12 +11,15 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from dmw.content.public.process import (
+    ROUTE_TYPE,
     AskedInput,
+    CapabilityRequirement,
     DisabledCode,
     DisabledReason,
     InputDeclaration,
     OutputDeclaration,
     PlannedInput,
+    RunsWith,
     StepPlan,
     TypeLineage,
     TypeRef,
@@ -180,6 +183,20 @@ class AskedInputBody(PlannedInputBody):
         )
 
 
+class RunsWithBody(Body):
+    """An agent step's execution slot (`dmwp:runsWith`, F106): who carries it out, not an
+    input. The Thread's settings choose the route; the step only says what it needs."""
+
+    route_type: str = Field(description="What it runs with: the range of `dmwp:runsWith`.")
+    requirements: list[CapabilityRequirement] = Field(
+        description="What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5)."
+    )
+
+    @classmethod
+    def of(cls, runs_with: RunsWith) -> Self:
+        return cls(route_type=ROUTE_TYPE, requirements=list(runs_with.requirements))
+
+
 class StepPlanBody(Body):
     step_key: str
     name: str
@@ -199,6 +216,9 @@ class StepPlanBody(Body):
         description="An agent step's prewritten prompt, where it was read: a step's plan "
         "in a Thread, or `prepare` for the Workflow it names.",
     )
+    runs_with: RunsWithBody | None = Field(
+        default=None, description="An agent step's LLM route slot; `null` for other steps."
+    )
 
     @classmethod
     def of(cls, plan: StepPlan) -> Self:
@@ -212,4 +232,5 @@ class StepPlanBody(Body):
             inputs=[PlannedInputBody.of_planned(item) for item in plan.inputs],
             asked=[AskedInputBody.of_asked(item) for item in plan.asked],
             prompt=plan.prompt,
+            runs_with=None if plan.runs_with is None else RunsWithBody.of(plan.runs_with),
         )
