@@ -2033,6 +2033,15 @@ model full width) and the audit's options a to c, he said "ok we should have som
 That is his intent: one unified rule, built once in the page frame. He picked no option, so which
 rule is the orchestrator's to propose (the audit recommends c).
 [His words](sources/johannes-intent-2026-10-27-frontend.md#page-width-f80)
+**The orchestrator's choice (28 Oct), following his "unified way": option c.** There is one rule, in
+one page frame (`ui/layout/PageFrame`):
+- Every page is centred, at one of two widths: reading (3xl) for forms and settings, wide (5xl) for
+  lists. Graphs and the Data model use the full width.
+- The frame owns padding and spacing, and a check flags any page that sets its own width.
+- The header keeps its height when actions such as the version picker come and go.
+
+It is built in the UI consistency package, page frame and title first, after the F84 design pass.
+The six other taste questions come to him with that pass's findings.
 
 ## F81 · Personal preferences as compact option cards, not radio lists with paragraphs
 
