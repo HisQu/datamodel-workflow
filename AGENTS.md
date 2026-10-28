@@ -98,8 +98,8 @@ as the functionality still works and the result is cleaner.
   through the lock commit tool, today `../.local/relay2/safe-commit.sh`, which reads HEAD
   inside its lock; without it, don't commit: ask the orchestrator. In a worktree that is
   yours alone, plain `git commit` is fine. Never stash, reset others' files, amend or
-  rewrite commits. While any agent's server runs, use `uv run --no-sync` (`UV_NO_SYNC=1`
-  for `just`).
+  rewrite commits. While any agent's server runs from this shared checkout, use
+  `uv run --no-sync` (`UV_NO_SYNC=1` for `just`); a package worktree doesn't need it.
 - **Checks before every commit.** <!-- rule:pre-commit-checks -->
   <!-- DMW: helpers skipped /verify as "not available to me"; commits said "full just check pending: other agents' WIP" (audit AUD-54). -->
   Run `/simplify` (or
