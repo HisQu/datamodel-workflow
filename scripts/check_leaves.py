@@ -39,6 +39,8 @@ def run_leaves(directory: Path) -> int:
 
 
 def main() -> int:
+    # The checks print UTF-8; a redirected Windows console would encode it as cp1252 (as cli.py).
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--directory", type=Path, default=ROOT, help="the checkout whose justfile to run"
