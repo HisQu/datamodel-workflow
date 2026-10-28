@@ -3,18 +3,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, inject, it } from "vitest";
 
 import { gtaResponseSchemas, gtaEventSchema, gtaErrorSchema } from "../../src/gta/generated/runtimeSchemas.js";
 import { gtaContractVersion } from "../../src/gta/gtaContract.js";
 import { temporaryDirectory } from "../support/fixtures.js";
-import { installTestGta, uvIsInstalled } from "../support/gtaTestInstallation.js";
+import { uvIsInstalled } from "../support/gtaTestInstallation.js";
 
 const committedSchemas = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../schema/gta");
 
 describe.skipIf(!uvIsInstalled())("GTA's stdio contract (ADR-0020)", () => {
-  it("is exactly what the pinned GTA exports, so the generated types match it", async () => {
-    const installation = await installTestGta();
+  it("is exactly what the pinned GTA exports, so the generated types match it", () => {
+    const installation = inject("gtaInstallation");
     const exported = temporaryDirectory("gta-schema");
     execFileSync(installation.interpreter, ["-I", "-m", "gta", "schema", "export", exported], { windowsHide: true });
     const names = fs.readdirSync(exported).sort();
