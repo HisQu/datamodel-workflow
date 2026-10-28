@@ -556,6 +556,7 @@
       "loadingWorkflows": "Workflows werden geladen…",
       "missing": "Zum Starten fehlt {{items}}.",
       "missingEntry": "der Eintrag, an dem gearbeitet wird",
+      "missingLlm": "Zum Starten fehlt ein LLM für seine Agentenschritte.",
       "newThread": "Neuer Thread",
       "newest": "Neueste",
       "noContentBody": "Dieses Projekt ist neu: Es hat noch keine Inhaltsversion und keine Workflows. Starten Sie jetzt ein freies Gespräch; das legt die erste, leere Inhaltsversion des Projekts an.",

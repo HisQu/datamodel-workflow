@@ -4,6 +4,7 @@ import type { CollectionVersionSummary } from "../../../../api/content/contentDe
 import { itemIdOf } from "../../../../api/content/processDefinitions";
 import { listContentVersions, listWorkflows, type WorkflowListing } from "../../../../api/content/workflowsApi";
 import ErrorNotice from "../../../../errors/ErrorNotice";
+import ConnectorSetupButton from "../../../connectors/setup/ConnectorSetupButton";
 import { useLoad } from "../../../../shared/loading/useLoad";
 import { formatCollectionVersionRef, type CollectionVersionRef } from "../../../../shared/references/contentReferences";
 import { useSubmission } from "../../../../shared/state/useSubmission";
@@ -139,8 +140,11 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
   // Whether the start needs an LLM is the server's answer (route options' `needsRoute`), asked before any PC is chosen.
   // Only then does it choose LLMs; its Start waits until the PCs are read, so the first agent step never runs on one nobody saw.
   const choosesRoutes = workflow !== null && routeNeed.status === "loaded" && routeNeed.value;
-  const ready = workflow === null || (prepared.status === "loaded" && prepared.value.ready && routeNeed.status === "loaded" && (!choosesRoutes || routeDraft !== undefined));
-  const missing = ready ? null : (blockers?.text ?? null);
+  // An LLM the start needs and nobody chose, with none to choose until a PC connects: Start asks for it (TR-B5-01, F101).
+  const lacksLlm = choosesRoutes && routeDraft === null;
+  const ready = workflow === null || (prepared.status === "loaded" && prepared.value.ready && routeNeed.status === "loaded" && (!choosesRoutes || (routeDraft !== undefined && routeDraft !== null)));
+  const missingSentences = [blockers?.text ?? null, lacksLlm ? t("threads.prepare.run.missingLlm") : null].filter((sentence) => sentence !== null);
+  const missing = ready || missingSentences.length === 0 ? null : missingSentences.join(" ");
 
   // After a person picks a Workflow, the focus goes to its first input once its plan is shown (F98).
   const inputsRef = useRef<HTMLDivElement>(null);
@@ -230,6 +234,7 @@ function RunSetup({ intent, requestKey, onStarted, versions, version, onVersionC
       <StartRoutes />
       <div ref={startRef} className="flex flex-wrap items-center justify-end gap-3">
         {missing === null ? null : <p id={`${requestKey}-missing`} className={FORM_HELP_TEXT_CLASS}>{missing}</p>}
+        {lacksLlm ? <ConnectorSetupButton inline={true} /> : null}
         <AppButton variant="primary" size="sm" onClick={start} disabled={starting || chosenMissing || !ready} aria-describedby={missing === null ? undefined : `${requestKey}-missing`}>
           {starting ? t("threads.prepare.starting") : t("threads.prepare.run.start")}
         </AppButton>
