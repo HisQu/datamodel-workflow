@@ -155,6 +155,9 @@ async def install_dmw_library(  # noqa: PLR0913 - the application and the module
         finally:
             await accounts.installation.close_session(started.session)
         if not stop.is_set():
+            # It starts once, at the end of its first load: the history that load replayed
+            # earns no label, so every new server reads 1.0.0 (ADR-0033 D2, MA-C7).
+            await content.project_starts.start_with_own_content(project)
             published.project = project
             await upgrade_every_project(accounts, content, project)
             await keep_every_project_pinning(accounts, content, project)
