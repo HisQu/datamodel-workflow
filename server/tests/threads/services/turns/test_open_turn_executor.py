@@ -8,13 +8,19 @@ from dmw.kernel.ids import TurnId
 from dmw.threads.domain.path_types import TurnExecutor
 from dmw.threads.domain.path_view import fold_path
 from tests.threads.log_builder import OUTLINE, LogBuilder
+from tests.threads.tool_turn_log import built_in_tool_request
 
 
 def test_a_tool_turn_is_run_by_a_tool_and_an_agent_turn_by_the_agent() -> None:
     log = LogBuilder().started(workflow=True)
     log.attached()
     tool_turn = TurnId.generate()
-    tool_request = log.tool_requested(tool_turn, step_key="annotate")
+    tool_request = log.appended(
+        built_in_tool_request(
+            tool_turn, step_key="annotate", based_on_entry=log.entries[-1].number
+        ),
+        by_system=True,
+    )
 
     tool_view = fold_path(log.entries, OUTLINE, first_own_number=1)
     agent_log = LogBuilder().started(workflow=True)

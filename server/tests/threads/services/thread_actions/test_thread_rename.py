@@ -25,7 +25,9 @@ if TYPE_CHECKING:
 
 def test_a_changed_title_is_the_threads_title_from_then_on() -> None:
     log = LogBuilder().started(workflow=True)
-    log.retitled("Sonstwo, second pass")
+    log.appended(
+        TitleChangedPayload(kind="title_changed", title="Sonstwo, second pass", previous_entry=1)
+    )
 
     assert fold_path(log.entries, OUTLINE, first_own_number=1).title == "Sonstwo, second pass"
 
