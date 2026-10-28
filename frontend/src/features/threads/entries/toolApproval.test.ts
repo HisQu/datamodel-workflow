@@ -10,7 +10,6 @@ describe("toolApprovalOf", () => {
       toolName: "expand_abbreviations",
       toolReference: TOOL.reference,
       connectorCommand: "dmw-connector tools approve --server http://127.0.0.1:5173",
-      approveCommand: "just connector-approve-tool",
     });
   });
 
