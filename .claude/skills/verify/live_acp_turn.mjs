@@ -1,17 +1,44 @@
 // Live check (fictional data): one real turn per agent through the connector's ACP route,
 // against a local fictional MCP server with one tool.
-// Usage: node .claude/skills/verify/live_acp_turn.mjs connector <claude-code|codex> [connector.toml]
+// Usage: node .claude/skills/verify/live_acp_turn.mjs connector <claude-code|codex> [connector.toml] [--ready]
+// `--ready` only checks that the turn can run (its configuration, and a dedicated agent's login),
+// so `just verify` fails before its long checks rather than after them.
+// The logins come from DMW_CONNECTOR_DATA_DIRECTORY, else from the shared checkout's connector
+// data: a package worktree has none of its own. They are linked, never copied or written.
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { randomBytes } from "node:crypto";
 
-const [connectorArgument, agentId, configurationFile] = process.argv.slice(2);
+const readyOnly = process.argv.includes("--ready");
+const [connectorArgument, agentId, configurationFile] = process.argv.slice(2).filter((argument) => argument !== "--ready");
+if (configurationFile !== undefined && !fs.existsSync(configurationFile)) {
+  console.error(`No connector configuration at ${configurationFile}. Run \`just configure-local\` in this checkout first: it writes this local test configuration.`);
+  process.exit(1);
+}
 // `createRequire` takes an absolute path only; the recipe passes `connector`.
 const connectorDirectory = path.resolve(connectorArgument);
+// The shared checkout is the one on this branch (AGENTS.md, rule:one-checkout); package
+// worktrees under .local/wt/ are on wt/ branches.
+const sharedCheckoutBranch = "refs/heads/v2";
+
+/** The shared checkout's folder, as `git worktree list` names it. */
+function sharedCheckout() {
+  const listing = execFileSync("git", ["worktree", "list", "--porcelain"], { cwd: path.dirname(connectorDirectory), encoding: "utf8", timeout: 15_000 });
+  const entry = listing.split(/\r?\n\r?\n/).map((block) => block.split(/\r?\n/)).find((lines) => lines.includes(`branch ${sharedCheckoutBranch}`));
+  const folder = entry?.find((line) => line.startsWith("worktree "))?.slice("worktree ".length);
+  if (folder === undefined) {
+    console.error(`No checkout of ${sharedCheckoutBranch} in \`git worktree list\`, so no agent logins to use. Name the connector data folder that holds them: \`just verify "<tests>" <folder>\`.`);
+    process.exit(1);
+  }
+  return path.resolve(folder);
+}
+
+const connectorDataDirectory = process.env.DMW_CONNECTOR_DATA_DIRECTORY || path.join(sharedCheckout(), ".local", "dmw", "connector-data");
 const dist = (relative) => pathToFileURL(path.join(connectorDirectory, "dist", relative)).href;
 const require = createRequire(path.join(connectorDirectory, "package.json"));
 const { McpServer } = await import(pathToFileURL(require.resolve("@modelcontextprotocol/sdk/server/mcp.js")).href);
@@ -27,6 +54,39 @@ const { silentLogger } = await import(dist("logging/logger.js"));
 const { silentAgentObservations } = await import(dist("capabilities/agentObservations.js"));
 const { newMessageId } = await import(dist("protocol/identifiers.js"));
 const { OsKeychainSecretStore } = await import(dist("secrets/osKeychainSecretStore.js"));
+const { agentProfileDirectory, effectiveAgentSetup } = await import(dist("routes/acp/adapterLaunch.js"));
+
+const configuration = parseConfiguration(
+  configurationFile ? fs.readFileSync(configurationFile, "utf8") : `
+  [agents.claude-code]
+  adapter = "@agentclientprotocol/claude-agent-acp"
+  profile = "user"
+  restrictive_mode = "default"
+
+  [agents.codex]
+  adapter = "@agentclientprotocol/codex-acp"
+  profile = "user"
+  restrictive_mode = "read-only"
+  `,
+  configurationFile ?? "live.toml",
+);
+const agent = configuration.agents[agentId];
+if (agent === undefined) {
+  console.error(`${configurationFile ?? "The built-in configuration"} has no [agents.${agentId}].`);
+  process.exit(1);
+}
+// A dedicated profile keeps its agent's login in the connector's data folder
+// (`agent-profiles/<agent>`). Without it the turn would end as agent_unavailable, and the
+// connector would create the folder, empty, inside the data folder the logins live in.
+const connectorProfiles = path.join(connectorDataDirectory, "agent-profiles");
+if (effectiveAgentSetup(agent) === "dmw_only" && !fs.existsSync(agentProfileDirectory(connectorDataDirectory, agentId))) {
+  console.error(`${agentId} has no dedicated login in ${connectorProfiles}. Log it in once there (\`just connector-login ${agentId}\` in the checkout that owns that folder), or name the connector data folder that has it: \`just verify "<tests>" <folder>\`.`);
+  process.exit(1);
+}
+if (readyOnly) {
+  console.log(`${agentId}: ready, ${effectiveAgentSetup(agent) === "dmw_only" ? `its login from ${connectorProfiles}` : "the user's own login"}.`);
+  process.exit(0);
+}
 
 // A fresh value per run: the protocol requires the MCP prefix, and no fixed token sits in the source.
 const token = `dmwm_${randomBytes(16).toString("hex")}`;
@@ -58,29 +118,10 @@ try {
   await new Promise((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
   const mcpUrl = `http://127.0.0.1:${httpServer.address().port}/mcp`;
 
-  const configuration = parseConfiguration(
-    configurationFile ? fs.readFileSync(configurationFile, "utf8") : `
-  [agents.claude-code]
-  adapter = "@agentclientprotocol/claude-agent-acp"
-  profile = "user"
-  restrictive_mode = "default"
-
-  [agents.codex]
-  adapter = "@agentclientprotocol/codex-acp"
-  profile = "user"
-  restrictive_mode = "read-only"
-  `,
-    configurationFile ?? "live.toml",
-  );
   dataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "dmw-live-acp-"));
-  // A dedicated profile keeps its agent's login in the connector's data folder
-  // (`agent-profiles/<agent>`); link it in, so the check runs the agent as the connector would.
-  const profilesLink = path.join(dataDirectory, "agent-profiles");
-  const connectorProfiles = process.env.DMW_CONNECTOR_DATA_DIRECTORY
-    ? path.join(process.env.DMW_CONNECTOR_DATA_DIRECTORY, "agent-profiles")
-    : undefined;
-  if (connectorProfiles !== undefined && fs.existsSync(connectorProfiles)) {
-    fs.symlinkSync(connectorProfiles, profilesLink, "junction");
+  // Link the logins in, so the check runs the agent as the connector would.
+  if (fs.existsSync(connectorProfiles)) {
+    fs.symlinkSync(connectorProfiles, path.join(dataDirectory, "agent-profiles"), "junction");
   }
   const route = new AcpTurnRoute({
     configuration,

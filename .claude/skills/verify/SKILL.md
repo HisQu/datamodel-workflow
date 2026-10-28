@@ -60,12 +60,23 @@ node .claude/skills/verify/live_acp_turn.mjs connector codex .local/dmw/connecto
 
 The optional third argument loads the local connector settings, including per-agent
 `env` / `env_passthrough` and the selected `CLAUDE_CONFIG_DIR`. Without it, the script
-uses its fictional minimal configuration.
+uses its fictional minimal configuration, with the user's own logins (`profile = "user"`).
+`just verify` passes `.local/dmw/connector.toml`; a fresh checkout has none until
+`just configure-local` writes it.
 
-Each runs one turn through `AcpTurnRoute` with the user's own login (`profile = "user"`),
-against a local fictional MCP server with one tool. Pass: `outcome` `completed`,
-`mcp_tool_calls` `["doc-1"]`, an answer naming Sonstwo. The script removes its data
-folder; the agent processes end with their isolated session.
+<!-- DMW: three package worktrees' live Claude Code turns ended as agent_unavailable: their own connector data has no logins (2026-10-28). -->
+A dedicated profile's login lives in the connector data folder (`agent-profiles/<agent>`).
+The script links that folder into its own temporary data folder; it never copies or writes
+it. The folder is `DMW_CONNECTOR_DATA_DIRECTORY` (`just verify "<tests>" <folder>`), else
+the shared checkout's `.local/dmw/connector-data`, the checkout on branch `v2`, so a package
+worktree uses the logins made there. `just verify` checks the configuration and the logins
+right after the connector build (`--ready`) and stops there, naming the fix, if one is
+missing.
+
+Each runs one turn through `AcpTurnRoute` against a local fictional MCP server with one
+tool. Pass: `outcome` `completed`, `mcp_tool_calls` `["doc-1"]`, an answer naming Sonstwo.
+The script removes its data folder, unlinking the junction without following it; the agent
+processes end with their isolated session.
 
 ## 3. With your own API key (optional, may be billed)
 
