@@ -56,6 +56,8 @@ export function useEditSession<Edit>(write: (edits: readonly Edit[]) => Promise<
   const writeEdits = useCallback(async (saved: StagedEdits<Edit>) => {
     await latest.current.write(saved.map((staged) => staged.edit));
     setEdits((now) => now.filter((staged) => !saved.includes(staged)));
+    // An open edit that was saved closes: Cancel must not bring back what came before it (Sol R1).
+    setOpened((now) => (now !== null && saved.some((staged) => staged.key === now.key) ? null : now));
   }, []);
 
   useEffect(() => {
