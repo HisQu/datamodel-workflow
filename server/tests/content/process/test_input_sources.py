@@ -28,6 +28,7 @@ from dmw.content.process.declarations.model import InputDeclaration, WorkflowInp
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.declarations.workflow_declarations import WorkflowDeclarations
 from dmw.content.process.flattening import FlatStep, FlatWorkflow
+from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.tools import parse_tool
 from dmw.content.process.value_kinds import ValueKind
 from dmw.content.process.workflows import StepStart, WorkflowRole
@@ -254,6 +255,7 @@ def test_a_start_value_by_an_exposed_inputs_destination_is_checked_as_that_input
         },
         flat=CHAIN,
         workflow_defaults={},
+        kind_class=DMWP.term("Workflow").value,
     )
 
     def reasons(values: dict[str, JsonValue]) -> list[tuple[DisabledCode, str | None]]:

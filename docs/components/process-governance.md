@@ -451,6 +451,7 @@ lifecycle. No rule lives in both places.
 | PS-11 | Dependency direction: a library item never pins or binds a project item; a project pins only its declared library versions. | violation |
 | PS-12 | Every process item kind in the project has at least one curator (`dmwp:hasCurator`); a library has at least two tool curators (four eyes needs two). | warning |
 | PS-13 | Every use of a step that proposes new terms (`dmwp:OntologyModule`, with a required input) feeds a required input from a step that reads the role `reference_vocabularies` (term candidates; [checks.md TA-5](checks.md#ta-5--term-candidates-are-a-required-input-ps-13)); imports of pinned upstream modules are left out. | violation (touched); warning (untouched) |
+| PS-14 | An item that is a more specific kind of another (`kind_of`, [processes.md P-19](processes.md#p-19--an-item-is-a-more-specific-kind-of-another)) keeps the general item's contract: each required input and each output of the general item's version, by key. An input may become optional. No two items are kinds of each other. Built provisionally, awaiting acceptance (ADR-0038). | violation (either item touched); warning (untouched) |
 
 **Shapes are reviewed items.** The base shapes item lives in the DMW library and changes
 through review there. A project adds its own `graph: process` shapes items (stricter
@@ -474,6 +475,7 @@ appears. The first set:
 | PCQ-6 | Which Workflows read artifact A, directly or through a role? | none |
 | PCQ-7 | Which tools call an LLM (`dmwp:modelUse`), and which steps reach them? | none |
 | PCQ-8 | Which skills apply to LLM M? (needs `applies_to`, SK-3) | none; second set |
+| PCQ-10 | Which items are a more specific kind of another item, directly or through others (`rdfs:subClassOf` between items on the OWL 2 RL closure; P-19)? | none; asked on demand |
 
 Questions with no expected result report their count, so the same machinery gives the
 metrics of PG-8. **As built (H-01, 28 Oct):** they are `not_checked`, with their count: never

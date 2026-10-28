@@ -46,6 +46,7 @@ from dmw.content.process.graph.item_classes import (
     MODULE_CLASSES,
     PROPOSAL_CLASSES,
     STEP_KIND_CLASSES,
+    WORKFLOW_PURPOSE_CLASSES,
 )
 from dmw.content.process.graph.item_triples import START_MODES, STEP_ROLES
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE, PROCESS_ONTOLOGY
@@ -54,6 +55,7 @@ from dmw.content.process.requirements import CapabilityKey
 from dmw.content.process.steps import StepDefinition
 from dmw.content.process.tool_steps import AnyProposalTarget
 from dmw.content.process.value_kinds import ValueKind
+from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.process.workflows import StepStart, WorkflowRole
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
@@ -129,6 +131,7 @@ _PROJECTIONS: Final[Mapping[str, Projection]] = {
     _name(StepStart): _projection(START_MODES, "StartMode"),
     _name(WorkflowRole): _projection(STEP_ROLES, "StepRole"),
     _name(ModuleKind): _projection(MODULE_CLASSES, "Module"),
+    _name(WorkflowPurpose): _projection(WORKFLOW_PURPOSE_CLASSES, "Workflow"),
     _name(ValueKind): _projection({kind: Iri(stored_type(kind).base.value) for kind in ValueKind}),
     _name(AttachedKind): _projection({kind: kind.iri for kind in AttachedKind}),
     _name(AttachedState): _projection(

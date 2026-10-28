@@ -204,7 +204,8 @@
   },
   "item": {
     "edit": "Edit",
-    "editHint": "Opens the Thread view: edit it by hand or with the agent. Saving proposes the next version for review."
+    "editHint": "Opens the Thread view: edit it by hand or with the agent. Saving proposes the next version for review.",
+    "kindOf": "Kind of"
   },
   "labelList": {
     "about": "About this label list",

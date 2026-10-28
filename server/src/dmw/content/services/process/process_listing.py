@@ -22,10 +22,11 @@ from dmw.content.process.declarations.workflow_declarations import (
 )
 from dmw.content.process.definition_files import parse_definition
 from dmw.content.process.flattening import tool_interface
+from dmw.content.process.graph.item_triples import version_class
 from dmw.content.process.steps import StepContent, reads_source_version
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
-from dmw.content.process.workflows import SubWorkflowUse, WorkflowContent, WorkflowPurpose
+from dmw.content.process.workflows import SubWorkflowUse, WorkflowContent
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.process.run_versions import definition_reader, flatten_in
@@ -42,6 +43,7 @@ if TYPE_CHECKING:
     from dmw.content.process.flattening import DefinitionReader, FlatWorkflow
     from dmw.content.process.steps import StepDefinition
     from dmw.content.process.tools import ToolInterface
+    from dmw.content.process.workflow_purposes import WorkflowPurpose
     from dmw.content.services.context import ContentContext
     from dmw.content.services.process.project_libraries import SearchedModules
     from dmw.kernel.ids import ProjectId
@@ -69,6 +71,15 @@ class ListingScope:
 
 
 @dataclass(frozen=True, slots=True)
+class GeneralItem:
+    """The more general item a listed item is a kind of (processes.md P-19)."""
+
+    reference: VersionRef
+    name: str | None
+    """Its name at the pinned version; `None` where the pin does not resolve here."""
+
+
+@dataclass(frozen=True, slots=True)
 class WorkflowListingEntry:
     reference: VersionRef
     name: str
@@ -83,6 +94,8 @@ class WorkflowListingEntry:
     workflow_defaults: Mapping[str, JsonValue]
     """The Workflow default of each destination that has one, nested Workflows included
     (`workflow_defaults_by_destination`): what `prepare` takes, as a run does."""
+    kind_class: str
+    """The IRI of its most specific DMW class: `dmwp:Workflow`, or its purpose's class."""
     library: ProjectId | None = None
     """The library project the Workflow comes from; `None` for the project's own (PG-5)."""
     reads_source_version: bool = False
@@ -97,6 +110,8 @@ class WorkflowListingEntry:
     """The listed Workflows with a step that runs this one, any version of it
     (`dmwp:usesDefinition`): it is a part of them (F97). Empty for a Workflow no listed one
     runs."""
+    kind_of: GeneralItem | None = None
+    """The more general Workflow it is a kind of (`kind_of`, P-19); `None` for none."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -231,7 +246,17 @@ def workflow_entry(  # noqa: PLR0913 - one Workflow version and where it was lis
         runs_in_project=runs_in_project,
         purpose=workflow.purpose,
         part_of=part_of,
+        kind_class=version_class(workflow).value,
+        kind_of=_general_item(workflow.kind_of, read),
     )
+
+
+def _general_item(kind_of: str | None, read: DefinitionReader) -> GeneralItem | None:
+    if kind_of is None:
+        return None
+    reference = VersionRef.parse(kind_of)
+    general = read(reference)
+    return GeneralItem(reference=reference, name=None if general is None else general.name)
 
 
 def step_entries(

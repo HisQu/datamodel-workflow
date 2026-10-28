@@ -4,7 +4,7 @@
 # inference: owl_2_rl
 # graph: process
 
-# The base shapes of the process graph (process-governance.md PG-3, PS-1 to PS-13). They
+# The base shapes of the process graph (process-governance.md PG-3, PS-1 to PS-14). They
 # say what a team wants of its process items: conventions, reuse and lifecycle. What the
 # runner needs to run an item is a definition check in code and refuses a commit, so it is
 # not repeated here: formats, placeholders, interfaces, pins that resolve, no cycles,
@@ -27,6 +27,7 @@
 @prefix dmwps: <https://w3id.org/hisqu/dmw/process/shapes#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix p-plan: <http://purl.org/net/p-plan#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix schema: <https://schema.org/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix wfdesc: <http://purl.org/wf4ever/wfdesc#> .
@@ -38,7 +39,8 @@ dmwps:prefixes a owl:Ontology ;
         [ sh:prefix "wfdesc" ; sh:namespace "http://purl.org/wf4ever/wfdesc#"^^xsd:anyURI ] ,
         [ sh:prefix "schema" ; sh:namespace "https://schema.org/"^^xsd:anyURI ] ,
         [ sh:prefix "dcterms" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
-        [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] .
+        [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
+        [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] .
 
 # PS-1 · A name and a one-sentence description of at most 200 characters.
 dmwps:PS-1 a sh:NodeShape ;
@@ -187,6 +189,11 @@ dmwps:PS-6 a sh:NodeShape ;
                     ?source dmwp:versionOf ?item .
                     ?derived dmwp:versionOf/dmwp:lifecycle ?state .
                     FILTER(?state IN (dmwp:Active, dmwp:Draft))
+                }
+                FILTER NOT EXISTS {
+                    ?kind rdfs:subClassOf ?item ;
+                        dmwp:lifecycle ?state .
+                    FILTER(?kind != ?item && ?state IN (dmwp:Active, dmwp:Draft))
                 }
             }
         """ ;
@@ -392,6 +399,100 @@ dmwps:PS-13-untouched a sh:NodeShape ;
                             wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:usesDefinition/dmwp:usesTool/dmwp:modelUse "none" .
                     }
                 }
+            }
+        """ ;
+    ] .
+
+# PS-14 · A more specific kind keeps the contract of the general item (processes.md P-19):
+# each required input and each output of the general item's version, by key, so it can stand
+# where the general one is asked for. An input may become optional. No two items are kinds of
+# each other. A violation where the change set touches the items, a warning for what was
+# already there.
+dmwps:PS-14 a sh:NodeShape ;
+    sh:targetSubjectsOf dmwp:contentDigest ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-14: this item is a kind of {?general} but lacks its required input or output {?value}." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?general ?value WHERE {
+                $this dmwp:contentDigest ?digest ;
+                    a ?general .
+                ?general a dmwp:Item .
+                FILTER NOT EXISTS { $this dmwp:versionOf ?general }
+                ?generalVersion dmwp:versionOf ?general ;
+                    dmwp:contentDigest ?generalDigest .
+                {
+                    ?generalVersion wfdesc:hasInput ?input .
+                    ?input schema:valueRequired true ;
+                        dmwp:key ?value .
+                    FILTER NOT EXISTS { $this wfdesc:hasInput/dmwp:key ?value }
+                } UNION {
+                    ?generalVersion wfdesc:hasOutput/dmwp:key ?value .
+                    FILTER NOT EXISTS { $this wfdesc:hasOutput/dmwp:key ?value }
+                }
+                FILTER ((EXISTS { $this dmwp:touchedIn ?head }
+                    || EXISTS { ?generalVersion dmwp:touchedIn ?generalHead }))
+            }
+        """ ;
+    ] , [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-14: this item and {?value} are each a kind of the other." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                $this dmwp:contentDigest ?digest ;
+                    dmwp:versionOf ?item .
+                ?item rdfs:subClassOf ?value .
+                ?value rdfs:subClassOf ?item ;
+                    a dmwp:Item .
+                FILTER(?value != ?item)
+                FILTER (EXISTS { $this dmwp:touchedIn ?head })
+            }
+        """ ;
+    ] .
+
+dmwps:PS-14-untouched a sh:NodeShape ;
+    sh:targetSubjectsOf dmwp:contentDigest ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-14: this item is a kind of {?general} but lacks its required input or output {?value}." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?general ?value WHERE {
+                $this dmwp:contentDigest ?digest ;
+                    a ?general .
+                ?general a dmwp:Item .
+                FILTER NOT EXISTS { $this dmwp:versionOf ?general }
+                ?generalVersion dmwp:versionOf ?general ;
+                    dmwp:contentDigest ?generalDigest .
+                {
+                    ?generalVersion wfdesc:hasInput ?input .
+                    ?input schema:valueRequired true ;
+                        dmwp:key ?value .
+                    FILTER NOT EXISTS { $this wfdesc:hasInput/dmwp:key ?value }
+                } UNION {
+                    ?generalVersion wfdesc:hasOutput/dmwp:key ?value .
+                    FILTER NOT EXISTS { $this wfdesc:hasOutput/dmwp:key ?value }
+                }
+                FILTER (!(EXISTS { $this dmwp:touchedIn ?head }
+                    || EXISTS { ?generalVersion dmwp:touchedIn ?generalHead }))
+            }
+        """ ;
+    ] , [
+        a sh:SPARQLConstraint ;
+        sh:message "PS-14: this item and {?value} are each a kind of the other." ;
+        sh:prefixes dmwps:prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                $this dmwp:contentDigest ?digest ;
+                    dmwp:versionOf ?item .
+                ?item rdfs:subClassOf ?value .
+                ?value rdfs:subClassOf ?item ;
+                    a dmwp:Item .
+                FILTER(?value != ?item)
+                FILTER (!EXISTS { $this dmwp:touchedIn ?head })
             }
         """ ;
     ] .

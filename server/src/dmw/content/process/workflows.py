@@ -29,35 +29,10 @@ from dmw.content.process.definition_values import (
     is_unset,
 )
 from dmw.content.process.lifecycle import OptionalLifecycle
-from dmw.content.process.vocabulary_types import DerivationSources, ProjectTypes
+from dmw.content.process.vocabulary_types import DerivationSources, KindOf, ProjectTypes
+from dmw.content.process.workflow_purposes import WorkflowPurpose
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.refs import ThreadEntryRef, VersionRef
-
-
-class WorkflowPurpose(StrEnum):
-    """The job a shipped Workflow does, so the web app finds it without knowing its name or
-    ID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these
-    Workflows explicitly; built provisionally, awaiting acceptance)."""
-
-    # SEAM(types-ontology): becomes a `types` class reaching `dmwp:Workflow` (ADR-0032 D1).
-    EDIT_ITEM = "edit_item"
-    """"Edit an item": a person edits one item version; its review tail decides (D2)."""
-    KEEP_MEMORY = "keep_memory"
-    """"Keep a memory": a person keeps passages as a memory; the policy decides a review
-    (D5)."""
-    REVIEW_MEMORIES = "review_memories"
-    """"Review memories": a person confirms or discards a proposed memory (D5)."""
-    DRAFT_QUESTIONS = "draft_questions"
-    """"Draft competency questions": a Thread forked at reviewed annotations drafts questions
-    from those entries (D-05; built provisionally, awaiting acceptance)."""
-    ACCEPT_RESULTS = "accept_results"
-    """"Accept the knowledge data": curators accept or reject one result that no Workflow's
-    own acceptance step decides (ADR-0026 slice 3a, D3)."""
-    PRESENT_DOCUMENTS = "present_documents"
-    """A project's presentation of its documents with what was added to them, as the page
-    its `page` output renders; Documents shows the newest (F84 K-07). The project owns
-    it; Documents owns the slot."""
-
 
 MAXIMUM_STEPS_OF_ANY_WORKFLOW: Final = 1000
 """A schema bound; `content.maximum_workflow_steps` is the configured one."""
@@ -136,6 +111,8 @@ class WorkflowContent(DefinitionModel):
     """`None` is active (process-governance.md PG-6)."""
     types: ProjectTypes = None
     """Classes of the project's vocabulary this Workflow is (processes.md P-18)."""
+    kind_of: KindOf = None
+    """The more general item this one is a kind of (P-19); `None` for none."""
     declared_inputs: DeclaredWorkflowInputs = None
     """The inputs it exposes, each with the step input it fills (ADR-0032 D3); `None`
     derives them on read. Its outputs are its exports."""

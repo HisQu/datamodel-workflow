@@ -60,7 +60,7 @@ from dmw.content.process.step_responses import (
 from dmw.content.process.talk_steps import TalkStepDefinition
 from dmw.content.process.tool_steps import ToolStepDefinition
 from dmw.content.process.value_kinds import ValueKind
-from dmw.content.process.vocabulary_types import ProjectTypes
+from dmw.content.process.vocabulary_types import KindOf, ProjectTypes
 from dmw.content.project.item_kinds import ProjectItemKind
 
 if TYPE_CHECKING:
@@ -199,6 +199,8 @@ class AgentStepDefinition(DefinitionModel):
     """`None` is active (process-governance.md PG-6)."""
     types: ProjectTypes = None
     """Classes of the project's vocabulary this step is (processes.md P-18)."""
+    kind_of: KindOf = None
+    """The more general item this one is a kind of (P-19); `None` for none."""
     declared_inputs: DeclaredInputs = None
     """What the step takes (ADR-0032 D2); `None` derives it on read."""
     declared_outputs: DeclaredOutputs = None
@@ -264,6 +266,8 @@ class HumanStepDefinition(DefinitionModel):
     """`None` is active (process-governance.md PG-6)."""
     types: ProjectTypes = None
     """Classes of the project's vocabulary this step is (processes.md P-18)."""
+    kind_of: KindOf = None
+    """The more general item this one is a kind of (P-19); `None` for none."""
     declared_inputs: DeclaredInputs = None
     """What the step takes (ADR-0032 D2); `None` derives it on read."""
     declared_outputs: DeclaredOutputs = None

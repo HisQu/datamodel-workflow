@@ -5,8 +5,11 @@ base, so they are cached per blob and a new commit rebuilds only changed items.
 No blank nodes: every node is an IRI built from the version's IRI (K-4), so the bytes are
 canonical without a blank-node algorithm. Each node gets only its most specific DMW class:
 the classes the vocabulary puts it under, the aligned standard classes included, are derived
-with OWL 2 RL by whoever reads it, and an export materialises them (VR-7). A step definition
-takes its slots with `dmwp:hasSlot` and gives its outputs with `wfdesc:hasOutput`;
+with OWL 2 RL by whoever reads it, and an export materialises them (VR-7). Each item is
+also the class of its versions (OWL 2 punning), and an item's `kind_of` makes it
+`rdfs:subClassOf` the more general item, so `?v a <item>` finds the versions of every kind of
+it (processes.md P-19). A step definition takes its slots with `dmwp:hasSlot` and gives its
+outputs with `wfdesc:hasOutput`;
 P-Plan's variable properties stay on workflow steps, whose domain they are (VR-4). A
 workflow step has its start mode and step role (V22). Declared inputs and outputs, and a
 tool's interface, are `declaration_triples.py`'s; this adds only what no declaration says. What
@@ -22,7 +25,7 @@ from urllib.parse import quote
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.bindings import ProjectBindings, project_bindings_of
 from dmw.content.process.declarations.step_declarations import step_declarations
-from dmw.content.process.definition_files import lifecycle_field
+from dmw.content.process.definition_files import kind_of_field, lifecycle_field
 from dmw.content.process.definition_values import (
     FloatingItemSelector,
     PinnedItemSelector,
@@ -38,6 +41,7 @@ from dmw.content.process.graph.item_classes import (
     LIFECYCLE_STATES,
     PROPOSAL_CLASSES,
     STEP_KIND_CLASSES,
+    WORKFLOW_PURPOSE_CLASSES,
 )
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.label_lists import LabelListContent
@@ -78,6 +82,7 @@ from dmw.kernel.rdf_vocabularies import (
     P_PLAN,
     PROV,
     RDF_TYPE,
+    RDFS,
     SCHEMA,
     WFDESC,
     XSD_BOOLEAN,
@@ -143,7 +148,9 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
     triples = _Triples(subject)
     item = iris.item(version.reference.item_id)
     content = version.content
-    triples.types(subject, version_class(content), *(Iri(iri) for iri in project_types(content)))
+    triples.types(
+        subject, version_class(content), *(Iri(iri) for iri in project_types(content)), item
+    )
     triples.add(subject, DMWP.term("versionOf"), item)
     triples.add(subject, SCHEMA["name"], Literal(content.name))
     description = _description(content)
@@ -180,6 +187,8 @@ def version_class(content: ProcessContent) -> Iri:
             return DMWP.term("Bindings")
         case ArtifactContent(schema_name=schema) if schema == ANNOTATION_SET_SCHEMA:
             return DMWP.term("AnnotationSet")
+        case WorkflowContent(purpose=purpose) if purpose is not None:
+            return WORKFLOW_PURPOSE_CLASSES[purpose]
         case _:
             return KIND_CLASSES[content.item_kind]
 
@@ -220,7 +229,15 @@ def _description(content: ProcessContent) -> str | None:
 
 def _item_state(triples: _Triples, item: Iri, content: ProcessContent, iris: InstanceIris) -> None:
     lifecycle = lifecycle_of(lifecycle_field(content))
-    triples.types(item, DMWP.term("Item"))
+    triples.types(item, DMWP.term("Item"), OWL["Class"])
+    general = kind_of_field(content)
+    if general is not None:
+        # The item is the class of its versions; a more specific kind is its subclass (P-19).
+        reference = VersionRef.parse(general)
+        general_item = iris.item(reference.item_id)
+        triples.add(item, RDFS["subClassOf"], general_item)
+        triples.types(general_item, OWL["Class"])
+        triples.add(iris.item_version(reference), DMWP.term("versionOf"), general_item)
     triples.add(item, DMWP.term("lifecycle"), LIFECYCLE_STATES[lifecycle.state])
     if lifecycle.state.ended:
         triples.add(item, OWL["deprecated"], _TRUE)

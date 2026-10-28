@@ -204,7 +204,8 @@
   },
   "item": {
     "edit": "Bearbeiten (neue Version)",
-    "editHint": "Öffnet die Thread-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zur Prüfung vor."
+    "editHint": "Öffnet die Thread-Ansicht: von Hand oder mit dem Agenten bearbeiten. Speichern schlägt die nächste Version zur Prüfung vor.",
+    "kindOf": "Eine Art von"
   },
   "labelList": {
     "about": "Über diese Labelliste",

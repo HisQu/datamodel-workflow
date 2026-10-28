@@ -42,6 +42,7 @@ from dmw.content.process.definition_values import DefinitionModel, KeyName
 from dmw.content.process.lifecycle import LIFECYCLE_FIELD, OptionalLifecycle
 from dmw.content.process.tool_environments import PythonEnvironment, python_environment_problems
 from dmw.content.process.value_kinds import ValueKind, tool_value_kinds
+from dmw.content.process.vocabulary_types import KIND_OF_FIELD, KindOf
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ItemId
@@ -201,6 +202,8 @@ class ToolContent(DefinitionModel):
     """The script after the header, stored byte for byte."""
     lifecycle: OptionalLifecycle = None
     """`None` is active (process-governance.md PG-6)."""
+    kind_of: KindOf = None
+    """The more general item this one is a kind of (processes.md P-19); `None` for none."""
 
     @model_validator(mode="after")
     def _interface_is_consistent(self) -> Self:
@@ -390,6 +393,7 @@ def serialise_tool(item_id: ItemId, tool: ToolContent) -> bytes:
         f"description = {_toml_value(tool.description)}",
         f"runtime = {_toml_value(tool.runtime.value)}",
         f"model_use = {_toml_value(tool.model_use.value)}",
+        *(() if tool.kind_of is None else (f"{KIND_OF_FIELD} = {_toml_value(tool.kind_of)}",)),
     ]
     tables: list[tuple[str, dict[str, JsonValue]]] = [
         *((f"inputs.{name}", _fields(value)) for name, value in sorted(tool.inputs.items())),

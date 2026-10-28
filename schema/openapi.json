@@ -748,6 +748,13 @@
             "type": "object"
           },
           "kind": {"const": "agent", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -1037,6 +1044,13 @@
             "title": "Description"
           },
           "kind": {"const": "artifact", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -6603,6 +6617,27 @@
         "title": "FrozenUnit",
         "type": "object"
       },
+      "GeneralItemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "Its name at that version; none where the pin does not resolve.",
+            "title": "Name"
+          },
+          "reference": {
+            "description": "The exact version of the more general item.",
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": ["reference", "name"],
+        "title": "GeneralItemBody",
+        "type": "object"
+      },
       "Generation": {
         "discriminator": {
           "mapping": {
@@ -7424,6 +7459,13 @@
           },
           "instructions": {"maxLength": 20000, "title": "Instructions", "type": "string"},
           "kind": {"const": "human", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -9168,6 +9210,13 @@
         "properties": {
           "description": {"maxLength": 20000, "title": "Description", "type": "string"},
           "kind": {"const": "label_list", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "labels": {
             "items": {"$ref": "#/components/schemas/Label"},
             "minItems": 1,
@@ -12207,6 +12256,13 @@
             "title": "Description"
           },
           "kind": {"const": "prompt", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -15163,6 +15219,13 @@
             "type": "array"
           },
           "kind": {"const": "skill", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -17498,6 +17561,13 @@
             "type": "object"
           },
           "kind": {"const": "tool", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -18027,6 +18097,13 @@
             "type": "object"
           },
           "kind": {"const": "tool", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -19828,6 +19905,13 @@
             "type": "object"
           },
           "kind": {"const": "workflow", "title": "Kind", "type": "string"},
+          "kind_of": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "title": "Kind Of"
+          },
           "lifecycle": {
             "anyOf": [
               {"$ref": "#/components/schemas/ItemLifecycle"},
@@ -20030,6 +20114,18 @@
             "title": "Inputs",
             "type": "array"
           },
+          "kind_class": {
+            "description": "The IRI of its most specific DMW class: `dmwp:Workflow`, or the class of its purpose (`dmwp:EditItemWorkflow` …). The process terms name it (processes.md P-19).",
+            "title": "Kind Class",
+            "type": "string"
+          },
+          "kind_of": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/GeneralItemBody"},
+              {"type": "null"}
+            ],
+            "description": "The more general Workflow it is a more specific kind of (`kind_of`, processes.md P-19); none for none."
+          },
           "library": {
             "anyOf": [
               {"type": "string"},
@@ -20079,7 +20175,8 @@
           "reads_source_version",
           "runs_in_project",
           "inputs",
-          "outputs"
+          "outputs",
+          "kind_class"
         ],
         "title": "WorkflowListingEntryBody",
         "type": "object"
