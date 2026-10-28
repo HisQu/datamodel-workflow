@@ -133,8 +133,10 @@ class ProjectAccess:
     names; read only for those actions."""
     release_only: bool = False
     """The project is the installation's core "DMW" and the principal is not the
-    installation: its content changes only through software releases, so they may only
-    read it (ADR-0037 D5; decided by Johannes 2026-10-27)."""
+    installation: its content changes only through software releases, so account
+    administrators may only read it, and nobody else may open it (ADR-0037 D5, decided by
+    Johannes 2026-10-27; Amendment 2's D5, F62, built provisionally, awaiting acceptance).
+    Its items stay readable through every project that pins it (JD-2)."""
 
 
 ACTION_RESOURCE_KINDS: Final[Mapping[Action, ResourceKind]] = MappingProxyType(
@@ -194,7 +196,8 @@ ADMINISTRATOR_PROJECT_ACTIONS: Final = frozenset(
 """Project actions an account administrator may take in every project."""
 
 RELEASE_ONLY_ACTIONS: Final = frozenset({Action.READ_PROJECT, Action.READ_REPOSITORY})
-"""What people may do in the installation's core, which only releases change."""
+"""What account administrators may do in the installation's core, which only releases
+change; other people may do nothing there (F62)."""
 
 
 def resource_kind_of(resource: Resource) -> ResourceKind:
@@ -229,12 +232,10 @@ def can(
     installation's (ST-1), given exactly when the resource is the installation.
     """
     _check_question(principal, action, resource, project_access, member_permissions)
-    if (
-        project_access is not None
-        and project_access.release_only
-        and action not in RELEASE_ONLY_ACTIONS
-    ):
-        return False
+    if project_access is not None and project_access.release_only:
+        return (
+            principal.account_role is AccountRole.ADMINISTRATOR and action in RELEASE_ONLY_ACTIONS
+        )
     return _granted(principal, action, resource, project_access, member_permissions)
 
 

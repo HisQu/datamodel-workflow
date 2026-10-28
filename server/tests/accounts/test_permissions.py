@@ -238,3 +238,32 @@ def test_member_permissions_are_given_exactly_for_the_installation() -> None:
         can(MEMBER, Action.READ_PROJECT, THE_PROJECT, READER, MEMBERS_CREATE_PROJECTS)
     with pytest.raises(DmwError):
         can(MEMBER, Action.CREATE_PROJECT, INSTALLATION, None, None)
+
+
+THE_CORE_AS_ITS_ADMINISTRATOR: Final = ProjectAccess(
+    project_id=PROJECT,
+    user_id=USER,
+    role=ProjectRole.PROJECT_ADMINISTRATOR,
+    curation_scopes=frozenset(),
+    release_only=True,
+)
+
+
+@pytest.mark.parametrize(
+    ("principal", "action", "expected"),
+    [
+        # Account administrators read the core and its repository; nobody changes it.
+        (ADMINISTRATOR, Action.READ_PROJECT, True),
+        (ADMINISTRATOR, Action.READ_REPOSITORY, True),
+        (ADMINISTRATOR, Action.PROPOSE_CHANGE, False),
+        (ADMINISTRATOR, Action.MANAGE_MEMBERS, False),
+        # Anyone else can't open it, whatever role they hold there (F62; BA11-01).
+        (MEMBER, Action.READ_PROJECT, False),
+        (MEMBER, Action.READ_REPOSITORY, False),
+        (MEMBER, Action.COMMENT, False),
+    ],
+)
+def test_the_core_is_for_account_administrators_only(
+    principal: Principal, action: Action, *, expected: bool
+) -> None:
+    assert can(principal, action, THE_PROJECT, THE_CORE_AS_ITS_ADMINISTRATOR, None) is expected
