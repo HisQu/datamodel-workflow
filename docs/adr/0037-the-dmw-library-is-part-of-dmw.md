@@ -148,6 +148,53 @@ converter shipped to every project.
   It is reviewed there and reaches every installation with the next release, which offers it
   to each project for review (D3). DMW opens no pull request by itself.
 
+## Amendment 2 (28 Oct): project-specific items, an administrators-only core, and the release executor
+
+- Status: **built provisionally, awaiting acceptance** (the orchestrator, under Johannes's
+  overnight delegation of 28 Oct,
+  [his words](../sources/johannes-intent-2026-10-26.md#overnight-decisions-and-memories-back-to-their-existing-design-28-oct-night)).
+  Records F63, F62 and R1 ([decisions-frontend.md](../decisions-frontend.md)). Nothing of it is
+  built yet. The first amendment (27 Oct, evening) is in the status line above.
+- **D4, project-specific items live in their project (F63).** Items that serve one domain still
+  leave the DMW library. They live in the project that uses them, not in a library of their own:
+  RG's "Update the source" (with its step and the tool `convert_rg_source`) and "Render the
+  regests" (with its step and the tool `render_regests`) move into the RG project. A library
+  project exists only for items several projects share; the DMW core stays a library. Every new
+  project pins the DMW basis by default at its first setup, and the projects overview shows which
+  basis each project pins. A project moves to a newer basis by a reviewed swap of its pin (D3), or
+  adds another basis itself (PG-5's library pins). History stays: the RG library's versions
+  remain, and every recorded pin to them resolves. The items move as new items with
+  `derived_from` the old ones, as in D4's first move; no historical identity is rewritten. This
+  replaces D4's "They move to an RG library" and "The RG seed pins both".
+  [His words](../sources/johannes-intent-2026-10-27-frontend.md#names-reasoning-first-memories-the-dmw-basis-chat-with-the-agent-only-v4-to-v8-f63-to-f72)
+- **D5, the core is for administrators (F62).** Opening the DMW project itself (its pages,
+  history and repository clone) is for account administrators. Other people see it in the
+  project list greyed out, marked as protected basis tooling, and can't open it. Its items stay
+  readable through every project that pins it (the reference scope of JD-2 and M-3), so no pin,
+  run or start changes. This replaces D5's "People, its members and account administrators
+  alike, may read it and clone its repository".
+  [His words](../sources/johannes-intent-2026-10-27-frontend.md#demo-round-3-continued-28-oct-after-midnight-bfo-the-rg-library-the-top-bar-the-thread-view-f62-onward)
+- **D8, releasing the core's ontology (R1, option b).** Johannes alone authorises releases of the
+  process ontology. Until the path below is built, the core changes only through software
+  releases (D5).
+  [His words](../sources/johannes-intent-2026-10-26.md#data-model-page-term-names-r1-m6-4-f83-and-reasonable-28-oct-night)
+  - The release is a Workflow of the DMW project (V14): it takes the vocabulary module at a
+    version, runs the gate (reasoning, consistency, SHACL, competency questions), generates the
+    documentation and publishes the release files. Its run is recorded like every run (V6, V16).
+  - The installation executes it. Johannes starts and authorises the run in a designated DMW
+    authoring installation. The run records him as the authorising person and the installation
+    as the executor. Authorising a release grants no right to propose, review or edit core
+    content: the core stays read-only for people.
+  - Ordinary installations keep a read-only core and receive releases through software releases
+    (D3).
+  - A project ontology is released by a person who holds its home project's explicit release
+    permission (F17's make-releases permission), through the same kind of Workflow, under the
+    existing review rules. Permission to propose edits does not imply it.
+- **Open:** the old RG library project is kept, retired, so recorded pins resolve; "admins" are
+  account administrators; the authoring installation is named by an installation setting listing
+  the accounts that may authorise core releases, empty by default. Publishing through the GitHub
+  connection also depends on ADR-0035 (proposed).
+
 ## Migration of an existing installation
 
 The demo's prepared data has the library as a project that a person's account loaded and owns.
