@@ -11,6 +11,7 @@ import pytest
 
 from dmw.kernel.checks import CheckKind, CheckStatus
 from tests.seed.seed_checks import model_report
+from tests.support import clear_dmw_environment
 
 if TYPE_CHECKING:
     from dmw.kernel.checks import CheckReport
@@ -25,7 +26,11 @@ RUNNABLE_QUESTIONS: Final = frozenset(
 
 @pytest.fixture(scope="module")
 def report() -> CheckReport:
-    return model_report("rg")
+    # Module scope runs before the autouse `isolated_environment`, so it keeps the
+    # environment out itself.
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        clear_dmw_environment(monkeypatch)
+        return model_report("rg")
 
 
 def test_rg_merges_with_no_failing_or_unrunnable_check(report: CheckReport) -> None:
