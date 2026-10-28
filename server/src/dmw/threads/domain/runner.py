@@ -27,17 +27,20 @@ While the host runs the Workflow to a step (`run_to`, F100), every step up to it
 itself, also one that starts on request or became due outside this Thread's progress; a
 person's step still asks its person, and a failed step still waits to be tried again. Once
 the step is reached, the run stops there: the next step waits to be run, even one that starts
-by itself (the fold, as a notebook's "run to here").
+by itself (the fold, as a notebook's "run to here"). On the way, a step that starts on request
+runs only if the run needs it (`run_needs`); otherwise the runner records it as skipped
+(PC-4, Johannes, 28 Oct: "We want to not do unecessary work").
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final, Literal
 
 from dmw.content.public.process import StepStart, at_step
 from dmw.kernel.ids import UserId
 from dmw.threads.domain.answering import own_messages, replies
+from dmw.threads.domain.entries import WorkflowEventKind
 from dmw.threads.domain.lifecycles import StepProgressState, ThreadState
 from dmw.threads.protocol.turns import TurnKind
 
@@ -71,8 +74,15 @@ class RequestHumanStep:
 
 
 @dataclass(frozen=True, slots=True)
-class CompleteWorkflow:
-    """Every step is done or skipped: record the Workflow as completed."""
+class RecordWorkflowEvent:
+    """The runner records a workflow event itself: the Workflow completed, as every step is
+    done or skipped, or `step_key` was skipped, as a run to a step doesn't need it (PC-4)."""
+
+    event: Literal[WorkflowEventKind.COMPLETED, WorkflowEventKind.SKIPPED]
+    step_key: str | None = None
+
+
+COMPLETE_WORKFLOW: Final = RecordWorkflowEvent(WorkflowEventKind.COMPLETED)
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,7 +91,7 @@ class NoDecision:
 
 
 type Decision = (
-    RequestAgentTurn | RequestToolTurn | RequestHumanStep | CompleteWorkflow | NoDecision
+    RequestAgentTurn | RequestToolTurn | RequestHumanStep | RecordWorkflowEvent | NoDecision
 )
 
 NOTHING = NoDecision()
@@ -125,6 +135,30 @@ def decide(
     return NOTHING
 
 
+def run_needs(outline: WorkflowOutline, target: str) -> frozenset[str]:
+    """The steps a run to `target` runs (PC-4): the target, every step before it that starts
+    by itself, and every step whose output one of those reads, directly or through another.
+    Every other step before it that starts on request is skipped on the way."""
+    keys = outline.keys
+    if target not in keys:
+        return frozenset()
+    before = {step.key: step for step in outline.steps[: keys.index(target) + 1]}
+    needed = {
+        key for key, step in before.items() if key == target or step.start is StepStart.AUTOMATIC
+    }
+    pending = list(needed)
+    while pending:
+        step = before[pending.pop()]
+        reads = {source for source, _part in step.input_bindings.values()}
+        if step.reviews is not None:
+            reads.add(step.reviews[0])
+        for source in reads - needed:
+            if source in before:
+                needed.add(source)
+                pending.append(source)
+    return frozenset(needed)
+
+
 def _runs_to(outline: WorkflowOutline, target: str | None, key: str) -> bool:
     """The host runs the Workflow to `target` (F100), and `key` is at or before it."""
     keys = outline.keys
@@ -143,7 +177,7 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
     if not view.workflow_completed and all(
         state in {StepProgressState.DONE, StepProgressState.SKIPPED} for state in states
     ):
-        return CompleteWorkflow()
+        return COMPLETE_WORKFLOW
     for step in outline.steps:
         progress = view.step_progress[step.key]
         retry = progress.state is StepProgressState.FAILED and progress.retry_fresh
@@ -161,14 +195,15 @@ def _workflow_decision(  # noqa: PLR0911 - each rule ends the decision
             continue
         candidate = step_candidate(step.key)
         run_to = _runs_to(outline, view.run_to, step.key)
+        if run_to and view.run_to is not None and step.key not in run_needs(outline, view.run_to):
+            return RecordWorkflowEvent(WorkflowEventKind.SKIPPED, step.key)
         if not (progress.automatic_eligible or run_to) or candidate in view.blocked_candidates:
             return None
         if not step.asks_person <= at_step(view.start_values, step.key).keys():
             return None  # a person gives an input first, then runs it (F33, point 8)
         if step.kind == "human":
-            if view.open_human_step is not None:
-                return None
-            return RequestHumanStep(step_key=step.key, candidate=candidate)
+            waiting = view.open_human_step is not None
+            return None if waiting else RequestHumanStep(step_key=step.key, candidate=candidate)
         starts = step.start is StepStart.AUTOMATIC or run_to
         if step.kind == "tool":
             connector_ready = step.runs_on_server or view.attached_connector is not None

@@ -16,7 +16,7 @@ from dmw.threads.domain.entries import HostChangedPayload, ThreadEntry
 from dmw.threads.domain.lifecycles import StepProgressState
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import (
-    CompleteWorkflow,
+    COMPLETE_WORKFLOW,
     Decision,
     NoDecision,
     RequestAgentTurn,
@@ -342,7 +342,7 @@ def test_skipping_every_step_completes_the_workflow() -> None:
     for key in ("annotate", "review", "propose"):
         log.skipped(key)
 
-    assert isinstance(_decide(_view(log), OUTLINE), CompleteWorkflow)
+    assert _decide(_view(log), OUTLINE) == COMPLETE_WORKFLOW
 
 
 def test_a_log_that_does_not_fit_the_machines_is_a_defect() -> None:

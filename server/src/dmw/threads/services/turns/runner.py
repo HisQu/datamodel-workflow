@@ -30,14 +30,13 @@ from dmw.threads.domain.entries import (
     ProblemConcern,
     ProblemPayload,
     UserAuthor,
-    WorkflowEventKind,
     WorkflowEventPayload,
     user_author,
 )
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import (
-    CompleteWorkflow,
     NoDecision,
+    RecordWorkflowEvent,
     RequestAgentTurn,
     RequestHumanStep,
     RequestToolTurn,
@@ -196,14 +195,14 @@ class Runner:
             match decision:
                 case NoDecision():
                     return
-                case CompleteWorkflow():
+                case RecordWorkflowEvent():
                     draft = EntryDraft(
                         author=SYSTEM_AUTHOR,
                         payload=WorkflowEventPayload(
                             kind="workflow_event",
-                            event=WorkflowEventKind.COMPLETED,
-                            step_key=None,
-                            workflow=loaded.view.workflow,
+                            event=decision.event,
+                            step_key=decision.step_key,
+                            workflow=loaded.view.workflow if decision.step_key is None else None,
                         ),
                     )
                 case RequestHumanStep():
