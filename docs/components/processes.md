@@ -661,7 +661,7 @@ if subclass of is enough here then its fine". Recorded in
 
 | Field | On | Value | Rule |
 |---|---|---|---|
-| `kind_of` | every process item: a Workflow, a step's `definition`, a prompt, tool, skill, artifact or label list (a header line in Markdown items and tools) | the exact version (`<item>@<blob>`) of the more general item, or left out | the general item is another item of the same kind (a step of the same step kind), in the project or a library it pins; its own chain of general items does not lead back |
+| `kind_of` | every process item: a Workflow, a step's `definition`, a prompt, tool, skill, artifact or label list (a header line in Markdown items and tools) | the exact version (`<item>@<blob>`) of the more general item, or left out | the general item is another item of the same kind (a step of the same step kind), in the project or a library it pins, and not the item itself |
 
 - **Process graph:** each item is also the class of its versions (OWL 2 punning): every
   version is `rdf:type` its item, and the item is `owl:Class`. `kind_of` makes the item
@@ -673,8 +673,10 @@ if subclass of is enough here then its fine". Recorded in
   version may change it, through review.
 - **Contract:** a kind keeps the general item's required inputs and its outputs, by key
   (PS-14), so it can stand where the general item is asked for. An input may become
-  optional. A later version of the general item that breaks a kind is a finding on the
-  change set that touches it.
+  optional. No two items are kinds of each other (PS-14 too: the hierarchy is the graph's,
+  of the items' current versions). A later version of the general item that breaks a kind
+  is a finding on the change set that touches it. An item a kind specialises is in use
+  (PS-6).
 - **Libraries:** a project may make a library item more specific; the pin resolves through
   its pinned libraries (PG-5).
 - **Not derivation, not composition:** `derived_from` (P-16) says what a version was copied

@@ -58,9 +58,12 @@ Option B, with A unchanged beside it.
   every cross-item reference does. The graph states `<item> rdfs:subClassOf <general item>`,
   so it holds at the item level and across versions. It resolves through pinned libraries,
   so projects can specialise library items. The general item is of the same kind (a step of
-  the same step kind), and its chain of general items does not lead back (a definition rule).
+  the same step kind) and not the item itself (a definition rule).
 - **D3 · A kind keeps the general item's contract** (PS-14): each required input and each
-  output, by key. An input may become optional.
+  output, by key. An input may become optional. No two items are kinds of each other: the
+  graph's hierarchy of current versions is checked, not the pinned versions' chain, which
+  two separate edits can close into a cycle. A general item is in use through its kinds
+  (PS-6).
 - **D4 · Workflow purposes are classes** under `dmwp:Workflow`, one per `purpose`, and a
   Workflow of one is typed with its class.
 - **D5 · Not derivation, not composition.** `derived_from` is version → version history.

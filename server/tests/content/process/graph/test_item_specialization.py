@@ -116,7 +116,7 @@ def _problems(content: ProcessContent, item_id: ItemId, *known: ProcessItemVersi
     ]
 
 
-def test_the_general_item_is_another_item_of_the_same_kind_that_does_not_lead_back() -> None:
+def test_the_general_item_is_another_item_of_the_same_kind() -> None:
     general = new_version(PROMPT)
     own = ItemId.generate()
     assert _problems(_kind_of(PROMPT, general.reference), own, general) == []
@@ -126,11 +126,6 @@ def test_the_general_item_is_another_item_of_the_same_kind_that_does_not_lead_ba
     labels = new_version(LABELS)
     assert _problems(_kind_of(PROMPT, labels.reference), own, labels) == [
         "The reference names a label_list, not a prompt."
-    ]
-    above = new_version(_kind_of(PROMPT, f"{own}@{'6' * 40}"))
-    middle = new_version(_kind_of(PROMPT, above.reference))
-    assert _problems(_kind_of(PROMPT, middle.reference), own, middle, above) == [
-        "The general item is, through its own general items, a kind of this item."
     ]
 
 
@@ -203,6 +198,27 @@ async def test_ps14_a_kind_keeps_the_general_items_outputs(settings: DmwSettings
         if finding.message.startswith("PS-14:")
     ]
     assert any(dropped in message for message in messages)
+
+
+@pytest.mark.asyncio
+async def test_ps14_no_two_items_are_kinds_of_each_other(settings: DmwSettings) -> None:
+    # Two edits, each valid when saved: A becomes a kind of B's first version, then B a kind
+    # of A's first version. The current versions make each a kind of the other.
+    first_a, first_b = new_version(PROMPT), new_version(PROMPT)
+    a = new_version(_kind_of(PROMPT, first_b.reference), first_a.reference.item_id)
+    b = new_version(_kind_of(PROMPT, first_a.reference), first_b.reference.item_id)
+    report = await report_on(settings, graph_of([a, b]), [b])
+    assert findings_of(report, "PS-14", b) == ["violation"]
+    assert findings_of(report, "PS-14", a) == ["warning"]
+
+
+@pytest.mark.asyncio
+async def test_ps6_a_general_item_is_used_by_its_kinds(settings: DmwSettings) -> None:
+    general = new_version(PROMPT)
+    specific = new_version(_kind_of(PROMPT, general.reference))
+    report = await report_on(settings, graph_of([general, specific]))
+    assert findings_of(report, "PS-6", general) == []
+    assert findings_of(report, "PS-6", specific) != []
 
 
 @pytest.mark.asyncio

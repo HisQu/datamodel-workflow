@@ -2,8 +2,9 @@
 (processes.md P-18, P-16, P-19): each type extends the item's DMW class in the project's
 model; each Workflow source is another Workflow's exact version; the general item of
 `kind_of` is an exact version of another item of the same kind (a step of the same step
-kind), whose own chain of general items does not lead back. That a specific item keeps the
-general's inputs and outputs is PS-14's, on the process graph."""
+kind). The hierarchy of items is the graph's, from each item's current version, so that a
+kind keeps the general item's inputs and outputs and that no two items are kinds of each
+other is PS-14's, on the process graph."""
 
 from __future__ import annotations
 
@@ -94,30 +95,7 @@ def _kind_of_problems(
                     f"dmwp:{own}.",
                 )
             )
-    if item_id is not None and _leads_back(resolved.definition, item_id, context):
-        problems.append(
-            DefinitionProblem(
-                general_path,
-                "The general item is, through its own general items, a kind of this item.",
-            )
-        )
     return problems
-
-
-def _leads_back(general: ProcessContent, item_id: ItemId, context: DefinitionContext) -> bool:
-    """Whether the chain of general items above `general` reaches `item_id`. Each item is
-    visited once, so a cycle elsewhere in the chain ends the walk."""
-    seen: set[ItemId] = set()
-    current: ProcessContent | None = general
-    while current is not None and (text := kind_of_field(current)) is not None:
-        reference = VersionRef.parse(text)
-        if reference.item_id == item_id:
-            return True
-        if reference.item_id in seen:
-            return False
-        seen.add(reference.item_id)
-        current = context.read(reference)
-    return False
 
 
 def _derivation_problems(
