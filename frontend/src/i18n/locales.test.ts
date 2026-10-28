@@ -69,6 +69,7 @@ const SAMPLE_ERRORS: Record<UiError["kind"], UiError> = {
   },
   serverUnreachable: { kind: "serverUnreachable" },
   unexpectedResponse: { kind: "unexpectedResponse", status: 502, reason: "notProblemDetails" },
+  appOutdated: { kind: "appOutdated" },
   featureUnavailable: { kind: "featureUnavailable", feature: "issueReports", schedule: "M2" },
   invalidAddress: { kind: "invalidAddress", address: "/nowhere" },
   unexpected: { kind: "unexpected", cause: new Error("fictional") },

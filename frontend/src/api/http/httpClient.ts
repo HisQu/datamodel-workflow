@@ -1,4 +1,5 @@
-import { isProblemWithCode, UiErrorException } from "../../errors/uiError";
+import { isProblemWithCode, UiErrorException, type UiError } from "../../errors/uiError";
+import { servedBuildIsNewer } from "../../serverStatus/appBuild";
 import { apiUrl, resolverUrl } from "./apiConfiguration";
 import { JsonContractError } from "./jsonDecoding";
 import { PROBLEM_JSON_MEDIA_TYPE } from "./problemDetails";
@@ -76,11 +77,7 @@ export async function requestJson<TResponse>(request: JsonRequest<TResponse>): P
     if (isAbortError(error)) {
       throw error;
     }
-    throw new UiErrorException({
-      kind: "unexpectedResponse",
-      status: response.status,
-      reason: "invalidJson",
-    });
+    throw await outOfStepChecked({ kind: "unexpectedResponse", status: response.status, reason: "invalidJson" });
   }
 
   try {
@@ -88,14 +85,22 @@ export async function requestJson<TResponse>(request: JsonRequest<TResponse>): P
   } catch (error) {
     if (error instanceof JsonContractError) {
       console.error(`Response of ${request.method} ${request.path} breaks the API contract.`, error);
-      throw new UiErrorException({
-        kind: "unexpectedResponse",
-        status: response.status,
-        reason: "contractViolation",
-      });
+      throw await outOfStepChecked({ kind: "unexpectedResponse", status: response.status, reason: "contractViolation" });
     }
     throw error;
   }
+}
+
+/** Answers that mean the request or the answer doesn't fit the API this tab was built for. */
+const CONTRACT_PROBLEM_CODES: ReadonlySet<string> = new Set(["route_not_found", "request_validation_failed", "malformed_request"]);
+
+/**
+ * A failure that a tab on an older build would meet. When a newer build of the app is served,
+ * the tab is the one out of step, so the error says to reload (F89); otherwise it stays as it is.
+ */
+async function outOfStepChecked(error: UiError): Promise<UiErrorException> {
+  const contractBroken = error.kind === "unexpectedResponse" || (error.kind === "problem" && CONTRACT_PROBLEM_CODES.has(error.problem.code));
+  return new UiErrorException(contractBroken && (await servedBuildIsNewer()) ? { kind: "appOutdated" } : error);
 }
 
 /** Send a request whose success answer has no body (204), such as logging out. */
@@ -150,7 +155,7 @@ async function send(request: ApiRequest): Promise<Response> {
     if (isProblemWithCode(error, "authentication_required")) {
       reportEndedSession();
     }
-    throw new UiErrorException(error);
+    throw await outOfStepChecked(error);
   }
   return response;
 }

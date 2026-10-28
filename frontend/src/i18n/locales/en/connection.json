@@ -7,6 +7,7 @@
     "faulty": "The answer does not match what this version of the app expects. The app and the server may be out of step.",
     "unreachable": "The DMW server does not answer. Check that it is running and that this computer is online."
   },
+  "reloadToUpdate": "Reload to update",
   "status": {
     "checking": "Checking server",
     "connected": "Server connected",

@@ -1,22 +1,38 @@
 import react from "@vitejs/plugin-react";
-import { loadEnv } from "vite";
+import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 const FORWARDED_PATH_PREFIXES = ["/api", "/id", "/git"] as const;
 const DEFAULT_DEVELOPMENT_SERVER_URL = "http://127.0.0.1:8000";
+
+/**
+ * Each build's id, also written to `build.json` beside `index.html`, so a tab left open across
+ * an update can tell it runs an older build and offer a reload (F89, `src/serverStatus/appBuild.ts`).
+ */
+function buildStamp(buildId: string): Plugin {
+  return {
+    name: "dmw-build-stamp",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "build.json", source: `${JSON.stringify({ build: buildId })}\n` });
+    },
+  };
+}
 
 // In development the browser talks only to Vite, the one origin of app and API (Q-35). Vite
 // forwards `/api/*`, the public IRIs `/id/*` and the hosted workspaces' Git endpoint `/git/*`
 // (a connector's sync) to the DMW server as they are, so no CORS set-up is needed (see README,
 // "Configuration"). WebSockets are forwarded too; the server
 // checks their Origin against threads.live_updates.allowed_origins.
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const environment = loadEnv(mode, process.cwd(), "DMW_");
   const developmentServerUrl = environment["DMW_DEV_SERVER_URL"] ?? DEFAULT_DEVELOPMENT_SERVER_URL;
+  const buildId = command === "build" ? new Date().toISOString() : "";
 
   return {
-    plugins: [react()],
+    plugins: [react(), buildStamp(buildId)],
     envPrefix: "VITE_DMW_",
+    define: { "import.meta.env.VITE_DMW_BUILD": JSON.stringify(buildId) },
     server: {
       host: "127.0.0.1",
       port: 5173,

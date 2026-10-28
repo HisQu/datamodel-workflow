@@ -30,7 +30,10 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
   const description = describeUiError(error);
   const title = t(description.titleKey, description.messageValues);
   const message = t(description.messageKey, description.messageValues);
-  const retry = description.retryable ? onRetry : undefined;
+  // A tab on an older build recovers by loading the new one (F89), never by asking again.
+  const reload = error.kind === "appOutdated" ? () => { window.location.reload(); } : undefined;
+  const retry = reload ?? (description.retryable ? onRetry : undefined);
+  const retryLabel = t(reload === undefined ? "errors.retry" : "errors.reload");
 
   if (compact) {
     return (
@@ -40,7 +43,7 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
         {description.technicalDetail ? <p className="app-text-muted break-words font-mono">{description.technicalDetail}</p> : null}
         {retry ? (
           <AppButton type="button" variant="secondary" size="xs" className="mt-2" onClick={retry}>
-            {t("errors.retry")}
+            {retryLabel}
           </AppButton>
         ) : null}
       </div>
@@ -57,7 +60,7 @@ export default function ErrorNotice({ error, onRetry, compact = false, className
         {description.requestId ? <RequestReference requestId={description.requestId} /> : null}
         {retry ? (
           <AppButton type="button" variant="secondary" size="sm" className="mt-3" onClick={retry}>
-            {t("errors.retry")}
+            {retryLabel}
           </AppButton>
         ) : null}
       </StatusMessage>

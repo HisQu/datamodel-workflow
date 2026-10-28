@@ -16,6 +16,8 @@ export type UiError =
       readonly status: number;
       readonly reason: UnexpectedResponseReason;
     }
+  /** An answer this tab could not read, while a newer build of the app is served (F89). */
+  | { readonly kind: "appOutdated" }
   /** The v2 server does not serve this feature yet; `schedule` says when it arrives. */
   | {
       readonly kind: "featureUnavailable";
@@ -94,6 +96,7 @@ export function reportUiError(error: UiError): void {
       }
       return;
     case "serverUnreachable":
+    case "appOutdated":
     case "featureUnavailable":
     case "invalidAddress":
       return;

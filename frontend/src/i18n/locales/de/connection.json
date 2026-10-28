@@ -7,6 +7,7 @@
     "faulty": "Die Antwort passt nicht zu dem, was diese Version der App erwartet. App und Server passen womöglich nicht zusammen.",
     "unreachable": "Der DMW-Server antwortet nicht. Prüfen Sie, ob er läuft und ob dieser Rechner online ist."
   },
+  "reloadToUpdate": "Neu laden für das Update",
   "status": {
     "checking": "Server wird geprüft",
     "connected": "Server verbunden",

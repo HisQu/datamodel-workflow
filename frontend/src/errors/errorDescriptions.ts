@@ -161,6 +161,9 @@ export function describeUiError(error: UiError): UiErrorDescription {
         ...simpleDescription("unexpectedResponse", "error", true),
         messageValues: { status: error.status },
       };
+    case "appOutdated":
+      // Retrying can't help; `ErrorNotice` offers the reload instead.
+      return simpleDescription("appOutdated", "warning", false);
     case "featureUnavailable":
       return error.schedule === "unscheduled"
         ? {
