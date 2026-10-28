@@ -2810,6 +2810,8 @@ orchestrator designs from his intent and these principles.
 **His close of the review (28 Oct, afternoon):** "ok i think this is enough to work through for now for the
 orchestrator and work with me to get the actual demo stable and useable for the workflows to be used by actual
 historians under some guideance by me, especailly makint sure the connector works :)". Passed on.
+**All of F86 to F106 and P-I to P-K passed on** (28 Oct, afternoon, on his word "please pass your findings all to
+the orchestrator"), in batches and then as one index message.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-review-closes-a-stable-demo-for-historians-with-a-working-connector)
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
