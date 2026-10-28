@@ -1957,6 +1957,8 @@ labels. No definitions. No parents. No children." for those OWL roots.
 - Provider cards use product names (Claude Code, Codex, OpenCode).
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
 
+**Accepted (28 Oct):** "F78 and F79 accepted".
+
 ## F79 · The profile area: the menu and the page tabs disagree, and memories sit there unexplained
 
 **At stake.** The avatar menu offers "Profile and account", "Personal preferences" and "Connectors".
@@ -1968,6 +1970,8 @@ under the user's settings. Nothing on the page says this.
 **Proposal (pending his sign-off):** one list of the person's own pages, with the same names in the
 menu and the tabs. Memories stay with the person, under a heading that says what they are.
 [His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-the-profile-area-and-ui-split-brain-f78-to-f80)
+
+**Accepted (28 Oct):** "F78 and F79 accepted".
 
 ## F80 · UI split brain: pages built one by one instead of from shared parts
 
