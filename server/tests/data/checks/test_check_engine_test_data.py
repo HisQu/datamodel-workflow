@@ -209,6 +209,28 @@ async def test_a_violation_of_the_model_itself_is_not_held_against_test_data() -
     assert named.status is CheckStatus.PASSED
 
 
+async def test_a_violation_on_a_literal_of_test_data_counts_against_it() -> None:
+    # Spec: X-05; NFR-5: only an IRI can be the model's, so a literal's violation is never
+    # left out to make test data pass.
+    short_codes = ShapesCheck(
+        check_id="codes",
+        shapes=RdfGraphSource(
+            name="codes",
+            turtle=(
+                PREFIXES + "ex:CodeShape a sh:NodeShape ; sh:targetObjectsOf ex:code ;"
+                " sh:minLength 3 .\n"
+            ).encode(),
+        ),
+        inference=InferenceMode.NONE,
+    )
+    coded = RdfGraphSource(name="coded", turtle=(PREFIXES + 'ex:gerold ex:code "x" .\n').encode())
+    report = await _run(
+        replace(_request(test_data=(_test_data("coded", coded),)), shapes_checks=(short_codes,))
+    )
+
+    assert report.results[-1].status is CheckStatus.FAILED
+
+
 async def test_a_question_asked_over_test_data_reads_the_model_and_that_data_only() -> None:
     # Spec: X-05: a question may name the test data it runs on.
     other = RdfGraphSource(

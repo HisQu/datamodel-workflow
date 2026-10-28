@@ -3,9 +3,10 @@ what it expects. Data that must conform expects nothing; data that must fail nam
 violation by its focus node and constraint, so a shape that stops firing fails the check.
 
 Every shapes check of the request runs on the test data's own graphs, each with its own
-inference. Only violations on the test data's own nodes count, an IRI as subject or object
-of one of its triples: a violation of the model itself is the model's shapes check's to
-report, not every test data's. A violation without a named focus always counts.
+inference. A violation whose focus is an IRI counts only if the test data names that IRI,
+as subject or object of one of its triples: a violation of the model itself is the model's
+shapes check's to report, not every test data's. Every other violation counts, on a literal,
+a blank node or no focus: none is left out to pass.
 """
 
 from __future__ import annotations
@@ -72,10 +73,10 @@ def _nodes_of(graph: Graph) -> frozenset[str]:
 
 
 def _is_own(finding: CheckFinding, own_nodes: frozenset[str]) -> bool:
-    """A blank node has no name the data and the finding share, so its violation always
-    counts: never a pass by leaving one out (NFR-5)."""
+    """Only an IRI can be told to be the model's; a literal's or a blank node's violation
+    always counts: never a pass by leaving one out (NFR-5)."""
     focus = finding.focus
-    return focus is None or focus.startswith("_:") or focus in own_nodes
+    return focus is None or not focus.startswith("<") or focus in own_nodes
 
 
 def _summary(check: TestDataCheck, findings: list[CheckFinding]) -> str:

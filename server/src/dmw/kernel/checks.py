@@ -152,7 +152,8 @@ class CompetencyQuestionCheck:
     query: str | None
     """`None`: the question has no query yet, so it is `NOT_CHECKED`."""
     expected: ExpectedAnswer | None
-    """`None`: the query runs, but the question is `NOT_CHECKED`."""
+    """`None`: the query still runs, so a query that cannot run is `CANNOT_RUN` like any
+    other; one that runs leaves the question `NOT_CHECKED`."""
     inference: InferenceMode
     test_data: str | None = None
     """The check ID of the test data it is asked over, with the model, instead of the
