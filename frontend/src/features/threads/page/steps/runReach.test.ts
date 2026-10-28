@@ -24,12 +24,23 @@ function plan(stepKey: string, missing = false): StepPlan {
   };
 }
 
-function reach(progress: Record<string, StepProgressState>, currentKey: string, missing: readonly string[] = [], state: "ready" | "needsInput" | "running" = "ready") {
+/** Steps that start only when someone starts them; the rest start by themselves. */
+const ON_REQUEST: ReadonlySet<string> = new Set(["assess"]);
+
+function reach(
+  progress: Record<string, StepProgressState>,
+  currentKey: string,
+  missing: readonly string[] = [],
+  state: "ready" | "needsInput" | "running" = "ready",
+  skips: Readonly<Record<string, readonly string[]>> = {},
+) {
   return runReach({
     progress,
     current: { stepKey: currentKey, position: Object.keys(progress).indexOf(currentKey) + 1, state },
     kindOf: (stepKey) => KINDS[stepKey] ?? null,
+    startOf: (stepKey) => (ON_REQUEST.has(stepKey) ? "on_request" : "automatic"),
     plans: new Map(Object.keys(progress).map((stepKey) => [stepKey, plan(stepKey, missing.includes(stepKey))])),
+    skips,
   });
 }
 
@@ -67,5 +78,17 @@ describe("runReach", () => {
   it("leaves out the steps already done after a rerun's current step", () => {
     const result = reach({ annotate: "due", slice: "done", plan: "not_due" }, "annotate");
     expect([...result.runTo]).toEqual(["plan"]);
+  });
+
+  it("runs all to the last step that starts by itself, not to an optional one after it (PC-4)", () => {
+    const result = reach({ propose: "due", check: "not_due", assess: "not_due" }, "propose");
+    expect(result.runAll).toBe("check");
+  });
+
+  it("holds nothing back for an optional step the run skips, even one lacking an input (PC-4)", () => {
+    const progress: Record<string, StepProgressState> = { slice: "due", assess: "not_due", propose: "not_due" };
+    const result = reach(progress, "slice", ["assess"], "ready", { propose: ["assess"] });
+    expect([...result.runTo]).toEqual(["propose"]);
+    expect(result.runAll).toBe("propose");
   });
 });

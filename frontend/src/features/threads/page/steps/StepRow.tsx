@@ -25,6 +25,8 @@ interface StepRowProps {
   readonly stepName: (stepKey: string) => string;
   /** Set when "Run to here" may run to this step: what it does. */
   readonly onRunTo: (() => void) | null;
+  /** The steps a run to this step skips, as the button's title (PC-4). */
+  readonly runToTitle?: string;
   readonly busy: boolean;
 }
 
@@ -36,7 +38,7 @@ const NO_CHANGE = () => undefined;
  * here" where the Workflow can run to it. Opened, it shows what it reads and how its inputs
  * are filled, from module B's plan. Looking at one runs nothing.
  */
-export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, busy }: StepRowProps) {
+export default function StepRow({ stepKey, number, step, state, plan, plans, bindings, stepName, onRunTo, runToTitle, busy }: StepRowProps) {
   const { t } = useTranslation();
   const definitionKind = step?.step?.kind ?? null;
   const kind = definitionKind === null ? null : stepKindOfDefinition(definitionKind);
@@ -55,6 +57,7 @@ export default function StepRow({ stepKey, number, step, state, plan, plans, bin
               variant="secondary"
               size="xs"
               className="ml-auto"
+              title={runToTitle}
               disabled={busy}
               onClick={(event) => {
                 // The button sits in the summary: run, without opening the row.

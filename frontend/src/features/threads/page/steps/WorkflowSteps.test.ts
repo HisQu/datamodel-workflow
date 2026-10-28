@@ -15,9 +15,15 @@ import WorkflowSteps from "./WorkflowSteps";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../../../../shell/workspace", () => ({ useWorkspace: () => ({ open: vi.fn() }), usePaneQuery: () => [new URLSearchParams(), vi.fn()] }));
 vi.mock("../currentStep/CurrentStep", () => ({ default: () => "the-current-step" }));
+vi.mock("./StepReads", () => ({ default: () => null }));
+// The values typed into the current step (PC-3), as the step list's draft holds them.
+const typed = vi.hoisted((): { values: Record<string, unknown> } => ({ values: {} }));
+vi.mock("../currentStep/useRunDraft", () => ({
+  useRunDraft: (_thread: string, current: unknown) => ({ current, values: typed.values, plan: null, pending: false, change: () => undefined }),
+}));
 
 const runner: StepRunner = { state: { status: "idle" }, run: vi.fn(), act: vi.fn() };
-const overview = { workflow: "workflow@1", workflowActive: true, workflowCompleted: false, state: "live", projectId: "fictional-project" } as unknown as ThreadOverview;
+const overview = { workflow: "workflow@1", workflowActive: true, workflowCompleted: false, state: "live", projectId: "fictional-project", lastEntryNumber: 9, workflowRunSkips: {} } as unknown as ThreadOverview;
 const context = {
   threadId: "thread-1",
   overview,
@@ -36,7 +42,9 @@ let container: HTMLDivElement;
 let root: Root;
 
 async function show(progress: Record<string, StepProgressState>, current: StepFocusView["current"], runTo: string | null = null): Promise<void> {
-  const focus: StepFocusView = { current, steps: new Map(), plans: new Map(Object.keys(progress).map((key) => [key, plan(key)])), waitingRequest: null, bindings: null };
+  // Every step starts by itself here.
+  const steps = new Map(Object.keys(progress).map((key) => [key, { start: "automatic", step: null } as never]));
+  const focus: StepFocusView = { current, steps, plans: new Map(Object.keys(progress).map((key) => [key, plan(key)])), waitingRequest: null, bindings: null };
   await act(async () => {
     root.render(createElement(ThreadContext.Provider, { value: context }, createElement(WorkflowSteps, { focus, progress, runTo, runner })));
     await Promise.resolve();
@@ -51,6 +59,7 @@ const click = async (element: HTMLButtonElement | undefined) => {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
+  typed.values = {};
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -66,14 +75,14 @@ it("folds the steps before the current one, and lists the later ones each with R
   expect(container.textContent).toContain("the-current-step");
   expect(button("threads.steps.runToHere")).toHaveLength(2);
   await click(button("threads.steps.runToHere")[0]);
-  expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "plan");
+  expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "plan", {});
   expect(runner.run).not.toHaveBeenCalled();
 });
 
 it("runs all steps through the server's run to the last step, and Stop ends that run", async () => {
   await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready" });
   await click(button("threads.steps.runAll")[0]);
-  expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "propose");
+  expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "propose", {});
 
   vi.clearAllMocks();
   await show({ slice: "in_progress", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "running" }, "propose");
@@ -88,4 +97,19 @@ it("still offers Run again from an earlier step once no step is current, as when
   await click(button("threads.current.runAgain")[0]);
   await click(button("threads.current.runAgainFrom")[0]);
   expect(runner.run).toHaveBeenCalledExactlyOnceWith("extract");
+});
+
+it("sends the values typed into the current step with the run to a step, in the one action (PC-3)", async () => {
+  typed.values = { note: "Fictional note" };
+  await show({ slice: "due", plan: "not_due", propose: "not_due" }, { stepKey: "slice", position: 1, state: "ready" });
+  await click(button("threads.steps.runToHere")[1]);
+  expect(runner.act).toHaveBeenCalledExactlyOnceWith("run_to", "propose", { note: "Fictional note" });
+  expect(runner.run).not.toHaveBeenCalled();
+});
+
+it("runs a step a run skipped again, as a done one (PC-4)", async () => {
+  await show({ extract: "done", assess: "skipped" }, null);
+  await click(button("threads.current.runAgain")[0]);
+  await click(button("threads.current.runAgainFrom")[1]);
+  expect(runner.run).toHaveBeenCalledExactlyOnceWith("assess");
 });
