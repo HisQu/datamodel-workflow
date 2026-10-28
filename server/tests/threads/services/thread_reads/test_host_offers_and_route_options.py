@@ -373,3 +373,14 @@ async def test_route_options_name_what_each_turn_lacks_and_warn_on_unknown(
     with pytest.raises(DmwError) as foreign:
         await options.for_thread(thread_id, world.connector_id, UserId.generate())
     assert foreign.value.code is ErrorCode.RESOURCE_NOT_FOUND
+
+    # One agent step's own route is matched with that step's requirements alone (F106).
+    step_only = await options.for_thread(
+        thread_id, world.connector_id, world.host, step_key="annotate"
+    )
+    assert {tuple(fit.step_key for fit in option.fits) for option in step_only.options} == {
+        ("annotate",)
+    }
+    with pytest.raises(DmwError) as no_agent_step:
+        await options.for_thread(thread_id, world.connector_id, world.host, step_key="nothing")
+    assert no_agent_step.value.code is ErrorCode.RESOURCE_NOT_FOUND

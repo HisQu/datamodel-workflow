@@ -67,6 +67,12 @@ class AgentRoute(ProtocolModel):
     agent_id: LocalName
     model_id: ModelIdentifier | None
     """`null` keeps the agent's default model."""
+    reasoning_effort: ModelIdentifier | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """One of the reasoning efforts the agent reported (`AgentReport.reasoning_efforts`), set
+    before the first prompt like the model (F106); left out keeps the agent's own. Absent
+    from routes stored before it, so their bytes stay as they are."""
 
 
 class ApiKeyRoute(ProtocolModel):

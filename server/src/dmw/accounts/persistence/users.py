@@ -16,6 +16,8 @@ from dmw.accounts.domain.credentials import PasswordHash
 from dmw.accounts.domain.preferences import (
     AutoSettleAfter,
     PersonalMemoryPolicy,
+    StarredLlm,
+    StarredRouteKind,
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
@@ -64,6 +66,12 @@ USER_INDEXES: Final = (
 )
 
 
+class _StarredLlmDocument(StoredDocument):
+    route_kind: StarredRouteKind
+    route: str
+    model_id: str
+
+
 class _PreferencesDocument(StoredDocument):
     """The user's own view settings; each one added later reads as its default."""
 
@@ -72,6 +80,7 @@ class _PreferencesDocument(StoredDocument):
     workflow_graph_layout: WorkflowGraphLayout = WorkflowGraphLayout.HORIZONTAL
     open_help_in_new_tab: bool = True
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
+    starred_llms: list[_StarredLlmDocument] = Field(default_factory=list)
 
     def domain(self) -> UserPreferences:
         return UserPreferences(
@@ -80,6 +89,10 @@ class _PreferencesDocument(StoredDocument):
             workflow_graph_layout=self.workflow_graph_layout,
             open_help_in_new_tab=self.open_help_in_new_tab,
             auto_settle_after=self.auto_settle_after,
+            starred_llms=tuple(
+                StarredLlm(route_kind=star.route_kind, route=star.route, model_id=star.model_id)
+                for star in self.starred_llms
+            ),
         )
 
 
@@ -397,6 +410,15 @@ class UserRepository:
             fields["preferences.open_help_in_new_tab"] = change.open_help_in_new_tab
         if change.auto_settle_after is not None:
             fields["preferences.auto_settle_after"] = change.auto_settle_after.value
+        if change.starred_llms is not None:
+            fields["preferences.starred_llms"] = [
+                {
+                    "route_kind": star.route_kind.value,
+                    "route": star.route,
+                    "model_id": star.model_id,
+                }
+                for star in change.starred_llms
+            ]
         if not fields:
             return await self.preferences_of(user_id)
         document = await self._collection.find_one_and_update(

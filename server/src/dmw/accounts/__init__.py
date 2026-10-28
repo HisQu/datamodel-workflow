@@ -92,8 +92,11 @@ from dmw.accounts.domain.permissions import (
     can,
 )
 from dmw.accounts.domain.preferences import (
+    MAXIMUM_STARRED_LLMS,
     AutoSettleAfter,
     PersonalMemoryPolicy,
+    StarredLlm,
+    StarredRouteKind,
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
@@ -179,6 +182,7 @@ from dmw.accounts.services.sessions import (
 __all__ = [
     "AVATAR_LIMIT_TEXT",
     "AVATAR_MAXIMUM_BYTES",
+    "MAXIMUM_STARRED_LLMS",
     "REASON_MAXIMUM_LENGTH",
     "RULED_ACTIONS",
     "SIGN_IN_PAGE",
@@ -298,6 +302,8 @@ __all__ = [
     "SessionId",
     "SessionState",
     "SessionTransport",
+    "StarredLlm",
+    "StarredRouteKind",
     "StartedDeviceAuthorization",
     "StartedSession",
     "SystemClock",

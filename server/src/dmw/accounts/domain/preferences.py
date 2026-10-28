@@ -73,6 +73,26 @@ _INACTIVE_FOR: Final = {
 }
 
 
+MAXIMUM_STARRED_LLMS: Final = 200
+
+
+class StarredRouteKind(StrEnum):
+    AGENT = "agent"
+    API_KEY = "api_key"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StarredLlm:
+    """An LLM the person starred in the LLM picker (F106): by its route, an agent or a
+    provider, never by PC, so the star follows them to every PC with the same agent or
+    provider (T3 Code keys favourites by provider instance and model)."""
+
+    route_kind: StarredRouteKind
+    route: str
+    """The agent's ID, such as `codex`; for an API key, the provider's host."""
+    model_id: str
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserPreferences:
     workflow_graph_density: WorkflowGraphDensity = WorkflowGraphDensity.STANDARD
@@ -82,6 +102,8 @@ class UserPreferences:
     """Whether the web app opens help in its own tab, or in place of the page (web-app.md WA-6)."""
     auto_settle_after: AutoSettleAfter = AutoSettleAfter.OFF
     """Off until the person chooses (provisional): nobody's list changes by itself on update."""
+    starred_llms: tuple[StarredLlm, ...] = ()
+    """In the order starred."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -93,3 +115,5 @@ class UserPreferencesChange:
     workflow_graph_layout: WorkflowGraphLayout | None = None
     open_help_in_new_tab: bool | None = None
     auto_settle_after: AutoSettleAfter | None = None
+    starred_llms: tuple[StarredLlm, ...] | None = None
+    """The whole list: a star or unstar sends it."""

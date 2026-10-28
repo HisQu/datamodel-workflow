@@ -108,6 +108,15 @@
             {"type": "null"}
           ]
         },
+        "default_model_id": {
+          "anyOf": [
+            {"maxLength": 200, "minLength": 1, "type": "string"},
+            {"type": "null"}
+          ],
+          "default": null,
+          "description": "The model a new session starts with, as the most recent session showed it (F106);\n`null` before any, or from connectors that predate it.",
+          "title": "Default Model Id"
+        },
         "mcp_transports": {
           "anyOf": [
             {"$ref": "#/$defs/McpTransports"},
@@ -158,6 +167,12 @@
             {"$ref": "#/$defs/PromptCapabilities"},
             {"type": "null"}
           ]
+        },
+        "reasoning_efforts": {
+          "description": "The reasoning efforts the agent offers for its default model, from the same session;\nempty when it offers none, or from connectors that predate it.",
+          "items": {"$ref": "#/$defs/OfferedEffort"},
+          "title": "Reasoning Efforts",
+          "type": "array"
         },
         "runtime": {"$ref": "#/$defs/AgentRuntime", "default": "acp"},
         "status": {"$ref": "#/$defs/AgentStatus"}
@@ -943,6 +958,21 @@
       "enum": ["configured", "provider_list"],
       "title": "ModelListSource",
       "type": "string"
+    },
+    "OfferedEffort": {
+      "description": "A reasoning effort an agent offers: a value of its ACP `thought_level` option.",
+      "properties": {
+        "display_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "effort_id": {"maxLength": 200, "minLength": 1, "title": "Effort Id", "type": "string"}
+      },
+      "required": ["effort_id", "display_name"],
+      "title": "OfferedEffort",
+      "type": "object"
     },
     "OfferedModel": {
       "properties": {

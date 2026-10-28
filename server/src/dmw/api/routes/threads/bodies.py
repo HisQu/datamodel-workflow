@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints
 
+from dmw.api.routes.content.project_content.declaration_bodies import StepPlanBody
 from dmw.api.routes.threads.memory_bodies import KeepMemoryBody
 from dmw.content.public.reviews import ReviewDecisionKind
 from dmw.kernel import reference_texts
@@ -35,9 +36,11 @@ from dmw.threads import (
     ThreadOverview,
     ThreadSettings,
     ThreadState,
+    ThreadStepPlan,
     TurnExecutor,
     TurnKind,
     TurnRecord,
+    TurnRoute,
     TurnState,
     WorkflowEventKind,
 )
@@ -100,6 +103,33 @@ class StepPlansBody(_Body):
         description="A run's values for `step_key`'s inputs, by name, as the step run would "
         "send them: the plans say what they would fill.",
     )
+
+
+class StepRouteBody(_Body):
+    route: TurnRoute | None = Field(
+        description="The route the step runs on; `null` until the host picks a default."
+    )
+    own: bool = Field(
+        description="The step's own choice (`step_routes`), not the Thread's default route."
+    )
+
+
+class ThreadStepPlanBody(StepPlanBody):
+    runs_on: StepRouteBody | None = Field(
+        default=None,
+        description="An agent step's route from the Thread's settings (F106); `null` for "
+        "other steps.",
+    )
+
+    @classmethod
+    def of_thread(cls, planned: ThreadStepPlan) -> Self:
+        runs_on = planned.runs_on
+        return cls(
+            **StepPlanBody.of(planned.plan).model_dump(),
+            runs_on=None
+            if runs_on is None
+            else StepRouteBody(route=runs_on.route, own=runs_on.own),
+        )
 
 
 class PostMessageBody(_Body):

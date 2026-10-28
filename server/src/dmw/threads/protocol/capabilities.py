@@ -141,6 +141,13 @@ class OfferedModel(ProtocolModel):
     display_name: ShortText
 
 
+class OfferedEffort(ProtocolModel):
+    """A reasoning effort an agent offers: a value of its ACP `thought_level` option."""
+
+    effort_id: ModelIdentifier
+    display_name: ShortText
+
+
 class AgentInfo(ProtocolModel):
     """What the agent said about itself in ACP `initialize`."""
 
@@ -201,6 +208,12 @@ class AgentReport(ProtocolModel):
     models: list[OfferedModel]
     models_observed_at: Timestamp | None
     """When the model list was seen, in the most recent session; `null` before any."""
+    default_model_id: ModelIdentifier | None = None
+    """The model a new session starts with, as the most recent session showed it (F106);
+    `null` before any, or from connectors that predate it."""
+    reasoning_efforts: list[OfferedEffort] = Field(default_factory=list)
+    """The reasoning efforts the agent offers for its default model, from the same session;
+    empty when it offers none, or from connectors that predate it."""
     profile_kind: AgentProfileKind
     runtime: AgentRuntime = AgentRuntime.ACP
     model_catalogue: ModelCatalogueReport | None = None

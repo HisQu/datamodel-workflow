@@ -513,6 +513,14 @@
               {"type": "null"}
             ]
           },
+          "default_model_id": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The model a new session starts with, as the most recent session showed it (F106);\n`null` before any, or from connectors that predate it.",
+            "title": "Default Model Id"
+          },
           "mcp_transports": {
             "anyOf": [
               {"$ref": "#/components/schemas/McpTransports"},
@@ -563,6 +571,12 @@
               {"type": "null"}
             ]
           },
+          "reasoning_efforts": {
+            "description": "The reasoning efforts the agent offers for its default model, from the same session;\nempty when it offers none, or from connectors that predate it.",
+            "items": {"$ref": "#/components/schemas/OfferedEffort"},
+            "title": "Reasoning Efforts",
+            "type": "array"
+          },
           "runtime": {"$ref": "#/components/schemas/AgentRuntime", "default": "acp"},
           "status": {"$ref": "#/components/schemas/AgentStatus"}
         },
@@ -598,6 +612,14 @@
             ],
             "description": "`null` keeps the agent's default model.",
             "title": "Model Id"
+          },
+          "reasoning_effort": {
+            "anyOf": [
+              {"maxLength": 200, "minLength": 1, "type": "string"},
+              {"type": "null"}
+            ],
+            "description": "One of the reasoning efforts the agent reported (`AgentReport.reasoning_efforts`), set\nbefore the first prompt like the model (F106); left out keeps the agent's own. Absent\nfrom routes stored before it, so their bytes stay as they are.",
+            "title": "Reasoning Effort"
           }
         },
         "required": ["kind", "agent_id", "model_id"],
@@ -3682,6 +3704,12 @@
         "additionalProperties": false,
         "description": "Presence and the latest capability report (connector-protocol.md, Pairing).",
         "properties": {
+          "blocked_api_routes": {
+            "description": "The API-key routes whose provider status fails every turn now: a refused key or no credit left (Q-93). A turn skips them; a picker offers none of their models.",
+            "items": {"type": "string"},
+            "title": "Blocked Api Routes",
+            "type": "array"
+          },
           "last_seen_at": {
             "anyOf": [
               {"format": "date-time", "type": "string"},
@@ -3705,7 +3733,13 @@
             "title": "Report Received At"
           }
         },
-        "required": ["online", "last_seen_at", "report_received_at", "report"],
+        "required": [
+          "online",
+          "last_seen_at",
+          "report_received_at",
+          "report",
+          "blocked_api_routes"
+        ],
         "title": "ConnectorStatusBody",
         "type": "object"
       },
@@ -10026,6 +10060,21 @@
         "title": "NumberParameter",
         "type": "object"
       },
+      "OfferedEffort": {
+        "description": "A reasoning effort an agent offers: a value of its ACP `thought_level` option.",
+        "properties": {
+          "display_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "effort_id": {"maxLength": 200, "minLength": 1, "title": "Effort Id", "type": "string"}
+        },
+        "required": ["effort_id", "display_name"],
+        "title": "OfferedEffort",
+        "type": "object"
+      },
       "OfferedModel": {
         "properties": {
           "display_name": {
@@ -15318,6 +15367,28 @@
         "title": "SplitRule",
         "type": "object"
       },
+      "StarredLlmBody": {
+        "additionalProperties": false,
+        "properties": {
+          "model_id": {"maxLength": 200, "minLength": 1, "title": "Model Id", "type": "string"},
+          "route": {
+            "description": "The agent's ID, or for an API key the provider's host: never a PC.",
+            "maxLength": 253,
+            "minLength": 1,
+            "title": "Route",
+            "type": "string"
+          },
+          "route_kind": {"$ref": "#/components/schemas/StarredRouteKind"}
+        },
+        "required": ["route_kind", "route", "model_id"],
+        "title": "StarredLlmBody",
+        "type": "object"
+      },
+      "StarredRouteKind": {
+        "enum": ["agent", "api_key"],
+        "title": "StarredRouteKind",
+        "type": "string"
+      },
       "StartPreparationBody": {
         "additionalProperties": false,
         "properties": {
@@ -15698,6 +15769,39 @@
         "enum": ["not_due", "due", "in_progress", "done", "failed", "skipped"],
         "title": "StepProgressState",
         "type": "string"
+      },
+      "StepRouteBody": {
+        "additionalProperties": false,
+        "properties": {
+          "own": {
+            "description": "The step's own choice (`step_routes`), not the Thread's default route.",
+            "title": "Own",
+            "type": "boolean"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "agent": "#/components/schemas/AgentRoute",
+                    "api_key": "#/components/schemas/ApiKeyRoute"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {"$ref": "#/components/schemas/AgentRoute"},
+                  {"$ref": "#/components/schemas/ApiKeyRoute"}
+                ]
+              },
+              {"type": "null"}
+            ],
+            "description": "The route the step runs on; `null` until the host picks a default.",
+            "title": "Route"
+          }
+        },
+        "required": ["route", "own"],
+        "title": "StepRouteBody",
+        "type": "object"
       },
       "StepStart": {
         "enum": ["automatic", "on_request"],
@@ -17082,6 +17186,80 @@
         "enum": ["saved", "live", "closed"],
         "title": "ThreadState",
         "type": "string"
+      },
+      "ThreadStepPlanBody": {
+        "additionalProperties": false,
+        "properties": {
+          "asked": {
+            "description": "The required inputs nothing fills of the steps it waits for, recursively: asked here, each passed to the step that takes it.",
+            "items": {"$ref": "#/components/schemas/AskedInputBody"},
+            "title": "Asked",
+            "type": "array"
+          },
+          "inputs": {
+            "items": {"$ref": "#/components/schemas/PlannedInputBody"},
+            "title": "Inputs",
+            "type": "array"
+          },
+          "name": {"title": "Name", "type": "string"},
+          "prompt": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "An agent step's prewritten prompt, where it was read: a step's plan in a Thread, or `prepare` for the Workflow it names.",
+            "title": "Prompt"
+          },
+          "ready": {
+            "description": "It can run now: it waits for no step and lacks nothing.",
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "reasons": {
+            "description": "Why it cannot run, apart from waiting.",
+            "items": {"$ref": "#/components/schemas/DisabledReasonBody"},
+            "title": "Reasons",
+            "type": "array"
+          },
+          "runs_on": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/StepRouteBody"},
+              {"type": "null"}
+            ],
+            "description": "An agent step's route from the Thread's settings (F106); `null` for other steps."
+          },
+          "runs_with": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/RunsWithBody"},
+              {"type": "null"}
+            ],
+            "description": "An agent step's LLM route slot; `null` for other steps."
+          },
+          "step_key": {"title": "Step Key", "type": "string"},
+          "step_kind": {
+            "enum": ["agent", "human", "tool"],
+            "title": "Step Kind",
+            "type": "string"
+          },
+          "waits_for": {
+            "description": "The earlier steps that fill its pending inputs when they run, in order.",
+            "items": {"type": "string"},
+            "title": "Waits For",
+            "type": "array"
+          }
+        },
+        "required": [
+          "step_key",
+          "name",
+          "step_kind",
+          "ready",
+          "waits_for",
+          "reasons",
+          "inputs",
+          "asked"
+        ],
+        "title": "ThreadStepPlanBody",
+        "type": "object"
       },
       "TitleChangedPayload": {
         "additionalProperties": false,
@@ -19080,6 +19258,12 @@
             "$ref": "#/components/schemas/PersonalMemoryPolicy",
             "description": "What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved."
           },
+          "starred_llms": {
+            "description": "The LLMs you starred in the LLM picker, in the order starred (F106).",
+            "items": {"$ref": "#/components/schemas/StarredLlmBody"},
+            "title": "Starred Llms",
+            "type": "array"
+          },
           "workflow_graph_density": {"$ref": "#/components/schemas/WorkflowGraphDensity"},
           "workflow_graph_layout": {"$ref": "#/components/schemas/WorkflowGraphLayout"}
         },
@@ -19088,7 +19272,8 @@
           "personal_memory_policy",
           "workflow_graph_layout",
           "open_help_in_new_tab",
-          "auto_settle_after"
+          "auto_settle_after",
+          "starred_llms"
         ],
         "title": "UserPreferencesBody",
         "type": "object"
@@ -19115,6 +19300,18 @@
               {"$ref": "#/components/schemas/PersonalMemoryPolicy"},
               {"type": "null"}
             ]
+          },
+          "starred_llms": {
+            "anyOf": [
+              {
+                "items": {"$ref": "#/components/schemas/StarredLlmBody"},
+                "maxItems": 200,
+                "type": "array"
+              },
+              {"type": "null"}
+            ],
+            "description": "The whole list of starred LLMs, replacing the stored one.",
+            "title": "Starred Llms"
           },
           "workflow_graph_density": {
             "anyOf": [
@@ -42592,7 +42789,7 @@
     },
     "/api/threads/{thread_id}/route-options": {
       "get": {
-        "description": "For choosing the Thread's default route before it goes live (Q-63): every\ncapability with the source of its value, and per turn how each requirement was decided\nand what is missing or unknown (capabilities.md CAP-3).",
+        "description": "For choosing the Thread's default route before it goes live (Q-63), or one agent\nstep's own route with `step_key` (F106): every capability with the source of its value,\nand per turn how each requirement was decided and what is missing or unknown\n(capabilities.md CAP-3).",
         "operationId": "list_route_options_api_threads__thread_id__route_options_get",
         "parameters": [
           {
@@ -42606,6 +42803,18 @@
             "name": "connector_id",
             "required": true,
             "schema": {"title": "Connector Id", "type": "string"}
+          },
+          {
+            "in": "query",
+            "name": "step_key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {"maxLength": 200, "type": "string"},
+                {"type": "null"}
+              ],
+              "title": "Step Key"
+            }
           }
         ],
         "responses": {
@@ -42786,7 +42995,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {"$ref": "#/components/schemas/StepPlanBody"},
+                  "items": {"$ref": "#/components/schemas/ThreadStepPlanBody"},
                   "title": "Response Read Step Plans Api Threads  Thread Id  Step Plans Post",
                   "type": "array"
                 }

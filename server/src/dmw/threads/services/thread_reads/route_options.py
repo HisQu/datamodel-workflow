@@ -4,9 +4,11 @@ capabilities.md CAP-3).
 The same check as preparation (T-4): each route the connector's latest report offers is
 resolved from its facts and the overrides of the Thread's bound content, then matched with
 what each turn the Thread's default route would run requires: `reply` turns, and every
-agent step of its Workflow without a route of its own. Every capability keeps its source,
-so the web app can show where each fact came from. A gap is a requirement not met: one
-known to fall short blocks the route, an unknown one is shown as a warning (D17).
+agent step of its Workflow without a route of its own. Asked for one agent step, the
+options are matched with that step's requirements alone: its own route's choices (F106).
+Every capability keeps its source, so the web app can show where each fact came from. A
+gap is a requirement not met: one known to fall short blocks the route, an unknown one is
+shown as a warning (D17).
 """
 
 from __future__ import annotations
@@ -91,10 +93,15 @@ class RouteOptions:
         return self._checker.vocabulary
 
     async def for_thread(
-        self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
+        self,
+        thread_id: ThreadId,
+        connector_id: ConnectorId,
+        actor: UserId,
+        *,
+        step_key: str | None = None,
     ) -> RouteOptionListing:
-        """The routes `actor`'s connector offers, as the Thread's default route. Empty
-        before the connector's first report."""
+        """The routes `actor`'s connector offers, as the Thread's default route, or as
+        `step_key`'s own route when given. Empty before the connector's first report."""
         stored = await self._context.storage.reports.find(connector_id)
         if stored is not None and stored.user_id != actor.value:
             raise DmwError(
@@ -120,7 +127,11 @@ class RouteOptions:
             )
         report = stored.capability_report()
         profiles = tuple(report.permission_profiles)
-        requirements = _default_route_requirements(loaded)
+        requirements = (
+            _default_route_requirements(loaded)
+            if step_key is None
+            else _step_route_requirements(loaded, step_key)
+        )
         options: list[RouteOption] = []
         for route in offered_routes(report):
             checks = [
@@ -167,6 +178,26 @@ def suggested_profile(
 
 def _opens_workspace_to_tools(profile: ProfileReport | None) -> bool:
     return profile is not None and profile.item_tools_workspace is not ItemToolsWorkspace.NONE
+
+
+def _step_route_requirements(
+    loaded: LoadedThread, step_key: str
+) -> list[tuple[str | None, tuple[CapabilityRequirement, ...]]]:
+    step = next(
+        (
+            found
+            for found in (loaded.outline.steps if loaded.outline is not None else ())
+            if found.key == step_key and found.requirements is not None
+        ),
+        None,
+    )
+    if step is None or step.requirements is None:
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "The Thread's Workflow has no agent step with this key.",
+            details={"resource_kind": "step", "step_key": step_key},
+        )
+    return [(step.key, step.requirements)]
 
 
 def _default_route_requirements(
