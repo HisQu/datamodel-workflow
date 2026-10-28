@@ -52,7 +52,9 @@ export default function LlmPicker({ threadId, connectors, stepKey, value, onChoo
   const { state, refresh, reload } = useLoad(load);
   const { preferences } = useUserPreferences();
   const stars = preferences.starredLlms;
-  const [tab, setTab] = useState<Tab>(stars.length > 0 ? "starred" : "all");
+  // Until the person picks a tab: Starred once their stars are read, if they have any.
+  const [pickedTab, setTab] = useState<Tab | null>(null);
+  const tab = pickedTab ?? (stars.length > 0 ? "starred" : "all");
   const [search, setSearch] = useState("");
   const [active, setActive] = useState(0);
   const listId = useId();
