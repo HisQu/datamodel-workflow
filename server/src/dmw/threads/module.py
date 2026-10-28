@@ -448,6 +448,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         tool_support=ToolSupport(
             context,
             maximum_calls_per_turn=mcp.maximum_tool_calls_per_turn,
+            calls_per_minute_per_token=mcp.calls_per_minute_per_token,
             maximum_annotations=mcp.maximum_annotations_per_submission,
         ),
         connector_hub=hub,
