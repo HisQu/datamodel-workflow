@@ -55,6 +55,7 @@ from dmw.content.upgrades.process_ontology_1.preflight import (
     UpgradeState,
     is_current,
     preflight_project,
+    reached_through,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
@@ -364,6 +365,13 @@ class ProcessOntologyUpgrade:
         latest = {
             library: await self._project_content.latest_version(library) for library in pinned
         }
+        closure = await self._libraries.library_versions(version)
+        closures_of = {
+            library: await self._libraries.library_versions(pin) for library, pin in pinned.items()
+        }
+        latest_closures = {
+            library: await self._libraries.library_versions(at) for library, at in latest.items()
+        }
         # Content versions never change: a preflight is one of its inputs' versions.
         key = (
             str(version),
@@ -376,26 +384,42 @@ class ProcessOntologyUpgrade:
             return cached
 
         def read() -> ProjectPreflight:
-            codec = self._context.item_files
             store = self._context.open_store(version.collection_id)
-            libraries = []
+            opened = {version.collection_id: store}
+
+            def open_store(at: CollectionVersionRef) -> VersionStore:
+                if at.collection_id not in opened:
+                    opened[at.collection_id] = self._context.open_store(at.collection_id)
+                return opened[at.collection_id]
+
+            def all_current(
+                versions: Iterable[CollectionVersionRef], closure_of: Sequence[CollectionVersionRef]
+            ) -> bool:
+                """Each of `versions` current, what it pins read across `closure_of`."""
+                others = [open_store(at) for at in closure_of]
+                return all(self._is_current(open_store(at), at, others) for at in versions)
+
+            members = [member.version for member in closure]
+            through = reached_through(pinned, closure, closures_of)
+            libraries: list[PinnedLibrary] = []
             for library, pin in pinned.items():
-                library_store = self._context.open_store(pin.collection_id)
+                newest = (latest[library], *(m.version for m in latest_closures[library]))
                 libraries.append(
                     PinnedLibrary(
                         project_id=library,
                         pinned=pin,
                         latest=latest[library],
-                        store=library_store,
-                        pinned_is_current=self._is_current(library_store, pin),
-                        latest_is_current=self._is_current(library_store, latest[library]),
+                        store=open_store(pin),
+                        pinned_is_current=all_current((pin, *through[library]), members),
+                        latest_is_current=all_current(newest, newest),
                     )
                 )
             return preflight_project(
                 store,
                 version,
-                codec,
+                self._context.item_files,
                 libraries=libraries,
+                closure_stores=[open_store(at) for at in members],
                 closure_modules=lambda: tuple(
                     model_closure(self._context, version, store).modules()
                 ),

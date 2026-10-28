@@ -3,13 +3,16 @@ written (V13, V21, AR-01). Pure over the stores it is given; synchronous, for a 
 thread.
 
 A project is **current** when its latest content names no term outside the ontology and
-every library version it pins is current too. Otherwise its preflight plans the edits of
-one system change:
+every library version of its pinned closure is current too. A version deeper in the closure
+counts for the library the project pins directly and reaches it through
+(`reached_through`), so a failure anywhere in the closure is one of a direct pin. Otherwise
+its preflight plans the edits of one system change:
 
 - each item that names a release 2 term gets its next version in 1.0.0's terms
   (`rewrites.py`);
 - each pinned library version that is not current moves to the library's latest, if that
-  is current; the project's pins of a library item at the pinned version move with it;
+  and its own closure are current; the project's pins of a library item at the pinned
+  version move with it. No pin of a library the project reaches only indirectly is added;
 - the cascade: every item pinning a version the change replaces pins the new one, until
   nothing changes (pins name exact blobs, so the order of versions is a DAG);
 - the fingerprints are the store's own (`blob_id_of` over the codec's canonical bytes), the
@@ -57,7 +60,10 @@ if TYPE_CHECKING:
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.project.item_kinds import ItemLocation
     from dmw.content.project.project_repository import StoredItemFile
-    from dmw.content.services.process.project_libraries import OntologyModuleVersion
+    from dmw.content.services.process.project_libraries import (
+        LibraryVersion,
+        OntologyModuleVersion,
+    )
     from dmw.content.versioning.ports import VersionStore
     from dmw.kernel.ids import ItemId, ProjectId
     from dmw.kernel.refs import CollectionVersionRef
@@ -104,7 +110,32 @@ class PinnedLibrary:
     latest: CollectionVersionRef
     store: VersionStore
     pinned_is_current: bool
+    """The pinned version and every version of the project's closure reached through it."""
     latest_is_current: bool
+    """The latest version and its own closure."""
+
+
+def reached_through(
+    pinned: Mapping[ProjectId, CollectionVersionRef],
+    closure: Sequence[LibraryVersion],
+    closures_of: Mapping[ProjectId, Sequence[LibraryVersion]],
+) -> dict[ProjectId, tuple[CollectionVersionRef, ...]]:
+    """Each version of a project's library closure (`library_closure`) the project does not
+    pin itself, by the library it pins directly and reaches it through: each whose own
+    closure (`closures_of`) holds that version, else each whose closure names that library.
+    Every such version counts for at least one direct pin."""
+    found: dict[ProjectId, list[CollectionVersionRef]] = {library: [] for library in pinned}
+    for member in closure:
+        if member.project_id in pinned:
+            continue
+        holding = [library for library in pinned if member in closures_of[library]] or [
+            library
+            for library in pinned
+            if any(other.project_id == member.project_id for other in closures_of[library])
+        ]
+        for library in holding:
+            found[library].append(member.version)
+    return {library: tuple(versions) for library, versions in found.items()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,15 +270,17 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
     codec: ItemFileCodec,
     *,
     libraries: Sequence[PinnedLibrary],
+    closure_stores: Sequence[VersionStore],
     closure_modules: Callable[[], Iterable[OntologyModuleVersion]],
     only: frozenset[ItemId] | None = None,
     moved: Mapping[str, str] | None = None,
 ) -> ProjectPreflight:
     """The preflight at `version`: a project's latest content, or with `only`, the items an
     open change set changed, at its head, after `moved` (the project's system change)
-    replaced versions they may pin. `closure_modules` reads the pinned model closure
-    (`model_closure`), for classes extending release 2's value classes through other
-    classes."""
+    replaced versions they may pin. `libraries` are the ones it pins directly;
+    `closure_stores` hold the libraries it reaches through them, where a version its items
+    pin may be. `closure_modules` reads the pinned model closure (`model_closure`), for
+    classes extending release 2's value classes through other classes."""
     stored_files = _files(store, version.commit)
     contents = {stored.file.blob: _required(store, stored.file.blob) for stored in stored_files}
     rewritten = {
@@ -262,7 +295,7 @@ def preflight_project(  # noqa: PLR0913 - one project's reads, by keyword
         and needs_next_version(contents[stored.file.blob], codec)
     }
     stale_libraries = [library for library in libraries if not library.pinned_is_current]
-    stores = (store, *(library.store for library in libraries))
+    stores = (store, *(library.store for library in libraries), *closure_stores)
     reached: dict[GitObjectId, bool] = {}
     pins_stale = any(
         reaches_old_terms(stored.file.blob, stores, codec, reached)

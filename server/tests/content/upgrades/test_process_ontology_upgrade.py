@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -388,6 +389,112 @@ def test_a_pin_of_an_older_version_in_old_terms_holds_the_project(client: TestCl
     held = _run(client, project_id, user.id)
     assert held.state is UpgradeState.HELD
     assert [str(finding.location.item_id) for finding in held.findings] == [WORKFLOW_ID]
+
+
+def _bindings(module: str, libraries: dict[str, JsonValue]) -> JsonValue:
+    return {
+        "kind": "artifact",
+        "name": "Project bindings",
+        "description": "The fictional project's libraries.",
+        "media_type": "application/json",
+        "schema": "dmw-bindings/1",
+        "derived_from": [],
+        "content": {"module": module, "libraries": libraries},
+    }
+
+
+def _pinning(api: DmwApiClient, name: str, module: str, libraries: dict[str, JsonValue]) -> str:
+    """A new project whose bindings pin these library versions."""
+    project_id = _project(api, name)
+    _merged(
+        api,
+        project_id,
+        f"{name} bindings",
+        [{"operation": "create", "content": _bindings(module, libraries)}],
+    )
+    return project_id
+
+
+def _repair_inputs(api: DmwApiClient, project_id: str) -> None:
+    """The curators' repair of `INPUT_VARIABLES_OF_DEFINITIONS`."""
+    held = api.item_reference(project_id, HELD_SHAPES_ID)
+    assert held is not None
+    _merged(
+        api,
+        project_id,
+        "Fictional repair",
+        [
+            {
+                "operation": "replace",
+                "item_id": HELD_SHAPES_ID,
+                "content": shapes("Fictional step inputs", WORKFLOW_STEPS_ONLY),
+                "based_on": held.split("@", 1)[1],
+            }
+        ],
+    )
+
+
+def test_a_library_reached_through_another_holds_by_the_one_pinned(client: TestClient) -> None:
+    """The project P pins the library A, which pins the library B; only B names old terms.
+    P is held while its closure is not current, named by its pin of A, and moves once A has
+    moved; P never pins B itself."""
+    api = DmwApiClient(TestClientTransport(client))
+    user = api.log_in(CURATOR_EMAIL, PASSWORD)
+    library_b = _project(api, "Fictional library B")
+    with _stored_by_a_release_2_server(client):
+        _merged(
+            api,
+            library_b,
+            "Fictional release 2 items",
+            [
+                {"operation": "create", "content": _bindings("library", {})},
+                {
+                    "operation": "create",
+                    "item_id": HELD_SHAPES_ID,
+                    "content": shapes("Fictional step inputs", INPUT_VARIABLES_OF_DEFINITIONS),
+                },
+            ],
+        )
+    old_b = _latest(api, library_b)
+    library_a = _pinning(api, "Fictional library A", "library", {library_b: old_b})
+    pinned_a = _latest(api, library_a)
+    project = _pinning(api, "Fictional project P", "project", {library_a: pinned_a})
+    upgrade = _upgrade(client)
+    portal = client.portal
+    assert portal is not None
+
+    def held_by() -> list[str]:
+        found = portal.call(upgrade.preflight, ProjectId.parse(project))
+        assert found is not None
+        assert found.state is UpgradeState.HELD
+        with pytest.raises(DmwError, match="held for the DMW process ontology"):
+            portal.call(upgrade.require_runnable, ProjectId.parse(project))
+        return [judgement.term for finding in found.findings for judgement in finding.judgements]
+
+    # B is held: P is held, by its pin of A.
+    assert held_by() == [pinned_a]
+    # B is repaired, but A still pins the old B: P is still held, by its pin of A.
+    _repair_inputs(api, library_b)
+    assert held_by() == [pinned_a]
+    # A moves to the repaired B, then P to that A.
+    results = portal.call(
+        partial(
+            upgrade.upgrade_installation,
+            [ProjectId.parse(p) for p in (library_b, library_a, project)],
+            actor=UserId.parse(user.id),
+            admission=_admit_every_pin,
+        )
+    )
+    assert {result.state for result in results.values()} == {UpgradeState.CURRENT}
+    portal.call(upgrade.require_runnable, ProjectId.parse(project))
+    bindings = next(
+        entry.reference
+        for entry in api.items(project, _latest(api, project).rsplit("@", 1)[-1])
+        if entry.name == "Project bindings"
+    )
+    assert json.loads(api.item_file(bindings))["content"]["libraries"] == {
+        library_a: _latest(api, library_a)
+    }
 
 
 EDIT_STEP_ID: Final = "019a1111-0000-7000-8000-000000000011"
