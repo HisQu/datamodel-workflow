@@ -37,6 +37,7 @@ from dmw.threads.domain.turn_entries import (
     ToolCallPayload,
     TurnRequestedPayload,
 )
+from dmw.threads.preparation.given_tools import RUN_TOOL
 from dmw.threads.preparation.step_catalogue.catalogue import step_dmw_tools
 from dmw.threads.services.output_checks.annotations import anchor_annotations
 from dmw.threads.services.output_checks.instance_data_submission import (
@@ -172,13 +173,14 @@ class ToolSupport:
 
     async def session_tools(self, thread_id: ThreadId, session_key: AgentSessionKey) -> list[str]:
         """For `tools/list`: an isolated session's step tools; otherwise every tool the
-        Thread's Workflow steps and reply settings allow."""
+        Thread's Workflow steps and reply settings allow, and `run_tool`, since any turn of
+        the session may be given a tool to run while the agent lists tools once."""
         session = await self._context.storage.sessions.find(session_key)
         if session is not None and session.isolated:
             open_turn = await self._open_turn_of_session(thread_id, session_key)
             return list(open_turn.request.tools.dmw) if open_turn is not None else []
         loaded = await self._context.runner.load(thread_id)
-        tools = set(loaded.view.settings.reply_tools.dmw)
+        tools = {*loaded.view.settings.reply_tools.dmw, RUN_TOOL}
         if loaded.outline is not None:
             for step in loaded.outline.steps:
                 opened = await self._context.content.process_items.open_step(step.step)

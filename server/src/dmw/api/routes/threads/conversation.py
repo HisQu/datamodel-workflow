@@ -251,7 +251,7 @@ async def post_message(thread_id: str, body: PostMessageBody, caller: Caller) ->
 
 @threads_router.post(
     "/threads/{thread_id}/turns",
-    summary="Run the agent now: a reply, a step by key, a rerun, or a step version ad hoc",
+    summary=("Run now: a reply, a step by key, a rerun, a step version ad hoc, or a tool version"),
     status_code=HTTPStatus.CREATED,
     responses=THREAD_WRITE_RESPONSES,
 )
@@ -267,6 +267,8 @@ async def request_turn(thread_id: str, body: RequestTurnBody, caller: Caller) ->
         client_key=body.client_request_id,
         actor=caller.principal.user_id,
         agent_setup=body.agent_setup,
+        tool=VersionRef.parse(body.tool) if body.tool is not None else None,
+        parameters=body.parameters,
     )
 
 

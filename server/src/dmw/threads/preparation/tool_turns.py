@@ -16,6 +16,10 @@ model: the tool loads it from the connector's model folder, so it needs no route
 and no payment (vector-search.md V-4). Its model identity goes into the run and its
 digest. Embeddings over an API are refused until they go through GTA (ADR-0020).
 
+A tool version runs without a step too (W2-6, `build_tool_run`): a participant's run, or
+the agent's `run_tool` call. Its values are given whole and checked against the tool's
+header, the same reviewed-only rule applies, and the tool's own limits.
+
 Anything that keeps the turn from being requested raises a `DmwError`; the runner records
 it as a `problem` entry and the step stays due (NFR-5).
 """
@@ -29,14 +33,10 @@ from dmw.content.public.process import (
     BuiltinToolRef,
     CorpusProposalTarget,
     InputSource,
-    ModelLocation,
-    ModelUse,
     ProposeOutput,
     SelectorSource,
     ToolStepDefinition,
-    ValueKind,
     step_declarations,
-    value_problems,
 )
 from dmw.content.public.project import ProjectItemKind
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -50,6 +50,12 @@ from dmw.threads.domain.tool_turn_entries import (
     ToolVersionsUsed,
 )
 from dmw.threads.preparation.step_catalogue.catalogue import BUILTIN_TOOLS
+from dmw.threads.preparation.tool_values import (
+    given_value,
+    given_value_problems,
+    model_identity,
+    tool_value,
+)
 from dmw.threads.preparation.turn_inputs import (
     InputContext,
     fitted_values,
@@ -57,14 +63,12 @@ from dmw.threads.preparation.turn_inputs import (
     slot_value,
 )
 from dmw.threads.protocol.tool_turns import (
-    ToolModelIdentity,
     ToolModelUse,
     ToolRunLimits,
     ToolRuntimeKind,
     ToolRuntimeRoute,
     ToolValue,
     tool_run_digest,
-    tool_value_digest,
 )
 
 if TYPE_CHECKING:
@@ -147,7 +151,7 @@ class ToolTurnBuilder:
                 "to no corpus. Start it on a corpus.",
                 details={"step_key": plan.step_key},
             )
-        model = _model_identity(interface, tool_text)
+        model = model_identity(interface, tool_text)
         inputs = await self._inputs(
             view,
             outline=outline,
@@ -207,6 +211,90 @@ class ToolTurnBuilder:
             requested_by=plan.requested_by,
         )
 
+    async def build_tool_run(
+        self,
+        view: PathView,
+        *,
+        plan: TurnPlan,
+        tool: VersionRef,
+        parameters: Mapping[str, JsonValue],
+        called_in: str | None,
+    ) -> ToolTurnRequestedPayload:
+        """A tool version run without a step (W2-6): a participant's run, or the agent's
+        `run_tool` call inside the turn `called_in`. The values are given whole, so no
+        selector or slot fills an input; the tool's own limits apply."""
+        interface, tool_text, tool_name, route = await self._item_tool(tool)
+        model = model_identity(interface, tool_text)
+        problems = given_value_problems(interface, parameters, plan.input_values)
+        if problems:
+            raise DmwError(
+                ErrorCode.INVALID_VALUE,
+                "The values do not fit the tool's parameters and inputs.",
+                details={"problems": list(problems), "tool": tool_text},
+            )
+        inputs = {
+            name: _Input(
+                value=tool_value(kind, value),
+                use=ToolInputUse(
+                    input=name,
+                    source="input",
+                    selector_kind=None,
+                    selector_version=None,
+                    references_read=(),
+                    input_entry=None,
+                ),
+            )
+            for name, (kind, value, _entry) in (
+                (name, given_value(name, interface.inputs[name].accepts, value))
+                for name, value in sorted(plan.input_values.items())
+            )
+        }
+        self._check_inline_size(inputs)
+        filled: dict[str, JsonValue] = {
+            name: parameters.get(name, declared.default)
+            for name, declared in sorted(interface.parameters.items())
+        }
+        input_values = {name: entry.value for name, entry in inputs.items()}
+        return ToolTurnRequestedPayload(
+            kind="tool_turn_requested",
+            turn_id=plan.turn_id,
+            step_key=None,
+            step=None,
+            based_on_entry=view.last_number,
+            route=route,
+            permission_profile=view.settings.permission_profile,
+            run=ToolRunPlan(
+                tool=tool_text,
+                tool_name=tool_name,
+                model_use=ToolModelUse(interface.model_use.value),
+                model=model,
+                parameters=filled,
+                inputs=input_values,
+                outputs=dict(interface.outputs),
+                limits=self._limits(interface, None),
+                run_digest=tool_run_digest(
+                    tool_text,
+                    route.runtime,
+                    filled,
+                    {name: value.digest for name, value in input_values.items()},
+                    model=model,
+                ),
+            ),
+            versions_used=ToolVersionsUsed(
+                workflow=None,
+                step=None,
+                tool=tool_text,
+                content_version=view.bindings.content_version,
+                corpus_version=view.bindings.corpus_version,
+                subject=view.bindings.subject,
+                inputs=tuple(entry.use for entry in inputs.values()),
+                server_version=self._policy.server_version,
+            ),
+            proposes=None,
+            requested_by=plan.requested_by,
+            called_in=called_in,
+        )
+
     async def _tool(
         self, step: ToolStepDefinition
     ) -> tuple[ToolInterface, str, str, ToolRuntimeRoute | BuiltinToolRoute]:
@@ -221,6 +309,13 @@ class ToolTurnBuilder:
                     details={"tool": str(reference)},
                 )
             return interface, str(reference), reference.name, BuiltinToolRoute(kind="built_in")
+        return await self._item_tool(reference)
+
+    async def _item_tool(
+        self, reference: VersionRef
+    ) -> tuple[ToolInterface, str, str, ToolRuntimeRoute]:
+        """A tool item version that runs on the host's connector: only one merged into
+        `main` (P-5)."""
         process_items = self._content.process_items
         if not await process_items.is_reviewed(reference, ProjectItemKind.TOOL):
             raise DmwError(
@@ -257,7 +352,7 @@ class ToolTurnBuilder:
                     project_id=ProjectId.parse(view.project_id),
                 )
                 inputs[name] = _Input(
-                    value=_tool_value(rendered.kind, rendered.value),
+                    value=tool_value(rendered.kind, rendered.value),
                     use=ToolInputUse(
                         input=name,
                         source="selector",
@@ -269,7 +364,7 @@ class ToolTurnBuilder:
                 )
             elif isinstance(source, InputSource):
                 bound = (
-                    _given(name, declared.accepts, plan.input_values[source.input])
+                    given_value(name, declared.accepts, plan.input_values[source.input])
                     if source.input in plan.input_values
                     else slot_value(
                         InputContext(view=view, outline=outline, path=path, plan=plan),
@@ -290,7 +385,7 @@ class ToolTurnBuilder:
                         details={"input": name, "value_kind": kind.value},
                     )
                 inputs[name] = _Input(
-                    value=_tool_value(kind, value),
+                    value=tool_value(kind, value),
                     use=ToolInputUse(
                         input=name,
                         source="input",
@@ -335,42 +430,3 @@ class ToolTurnBuilder:
                     "setting": "threads.tools.maximum_inline_input_bytes",
                 },
             )
-
-
-def _model_identity(interface: ToolInterface, tool_text: str) -> ToolModelIdentity | None:
-    """The model an embedding tool runs, or `None` for a tool that uses none; refuses
-    embeddings over an API, which go through GTA once built (ADR-0020)."""
-    if interface.model_use is ModelUse.NONE:
-        return None
-    model = interface.model
-    if model is None or model.location is not ModelLocation.LOCAL:
-        raise DmwError(
-            ErrorCode.TOOL_RUNTIME_UNAVAILABLE,
-            "Only embedding tools that run a local model from the connector's model folder "
-            "run. Embeddings over an API go through GTA, which is not built yet.",
-            details={
-                "tool": tool_text,
-                "model_use": interface.model_use.value,
-                "model_location": model.location.value if model is not None else None,
-            },
-        )
-    return ToolModelIdentity.model_validate(model.model_dump(mode="json"))
-
-
-def _given(
-    tool_input: str, accepts: tuple[ValueKind, ...], value: JsonValue
-) -> tuple[ValueKind, JsonValue, int | None]:
-    """A value module B resolved for a slot, as a value of the first kind the tool input
-    accepts that it is; it came from no entry."""
-    kind = next((kind for kind in accepts if not value_problems(kind, value)), None)
-    if kind is None:
-        raise DmwError(
-            ErrorCode.DEFINITION_INVALID,
-            f"Input '{tool_input}' got a value of no kind the tool accepts.",
-            details={"input": tool_input},
-        )
-    return kind, value, None
-
-
-def _tool_value(kind: ValueKind, value: JsonValue) -> ToolValue:
-    return ToolValue(kind=kind, value=value, digest=tool_value_digest(value))

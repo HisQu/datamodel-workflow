@@ -11,18 +11,20 @@ that name the candidate, so the same thing is not tried again until something ch
 from __future__ import annotations
 
 import logging
-import uuid
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.content.public.process import HumanStepDefinition, ToolStepDefinition, step_declarations
+from dmw.content.public.project import ProjectItemKind
+from dmw.content.public.services import RunScope
 from dmw.kernel.background_tasks import BackgroundTasks
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import AgentSessionKey, ThreadId, TurnId, UserId
+from dmw.kernel.ids import ThreadId, TurnId, UserId
 from dmw.kernel.keyed_locks import KeyedLocks
 from dmw.kernel.structured_logging import log_fields
 from dmw.threads.domain.entries import (
     SYSTEM_AUTHOR,
+    AgentAuthor,
     HumanStepRequestedPayload,
     ProblemConcern,
     ProblemPayload,
@@ -31,7 +33,6 @@ from dmw.threads.domain.entries import (
     WorkflowEventPayload,
     user_author,
 )
-from dmw.threads.domain.lifecycles import TurnState
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.domain.runner import (
     CompleteWorkflow,
@@ -41,14 +42,12 @@ from dmw.threads.domain.runner import (
     RequestToolTurn,
     decide,
 )
-from dmw.threads.domain.tool_turn_entries import BuiltinToolRoute, ToolTurnRequestedPayload
+from dmw.threads.domain.tool_turn_entries import ToolTurnRequestedPayload
 from dmw.threads.domain.turn_entries import RecordedProblem, TurnRequestedPayload
 from dmw.threads.events import ThreadListingChanged
-from dmw.threads.persistence.turns import StoredTurn
 from dmw.threads.preparation.turn_builder import TurnPlan
 from dmw.threads.preparation.turn_inputs import fitted_values, human_step_inputs
 from dmw.threads.protocol.turns import (
-    AgentSessionMode,
     AgentSessionRequest,
     AgentSetupKind,
     TurnKind,
@@ -61,6 +60,7 @@ from dmw.threads.services.turns.sessions import (
     ensure_capable,
     stored_report,
 )
+from dmw.threads.services.turns.turn_records import create_turn_record, ensure_turn_records
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Mapping
@@ -69,7 +69,7 @@ if TYPE_CHECKING:
 
     from dmw.kernel.refs import VersionRef
     from dmw.threads.domain.answering import UncoveredMessage
-    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.entries import Author, ThreadEntry
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.turns import TurnRoute
     from dmw.threads.services.turns.runner_parts import (
@@ -176,7 +176,7 @@ class Runner:
         projected = await self._parts.storage.threads.project(
             loaded.view, last_entry_at=loaded.path[-1].at
         )
-        await self._ensure_turn_record(loaded)
+        await ensure_turn_records(self._parts.storage, loaded, now=self._parts.now())
         if projected:
             await self._parts.events.publish(
                 ThreadListingChanged(thread_id=thread_id, project_id=loaded.thread.project_id)
@@ -245,14 +245,51 @@ class Runner:
         )
 
     async def record(self, loaded: LoadedThread, draft: EntryDraft) -> ThreadEntry:
-        """Append a decision on the loaded path; create the turn record of a request."""
+        """Append a decision on the loaded path; create the turn record of a request. A
+        run an agent's `run_tool` call asks for is appended whatever came since: its agent
+        turn goes on writing beside it, and it decides nothing about the path."""
+        called = isinstance(draft.payload, ToolTurnRequestedPayload) and (
+            draft.payload.called_in is not None
+        )
         appended = await self._parts.log.append(
-            loaded.thread, draft, expected_last=loaded.view.last_number
+            loaded.thread, draft, expected_last=None if called else loaded.view.last_number
         )
         payload = appended.entry.payload
         if isinstance(payload, TurnRequestedPayload | ToolTurnRequestedPayload):
-            await self._create_turn_record(loaded, appended.entry.number, payload)
+            await create_turn_record(
+                self._parts.storage, loaded, appended.entry.number, payload, now=self._parts.now()
+            )
         return appended.entry
+
+    async def tool_run_draft(
+        self,
+        loaded: LoadedThread,
+        plan: TurnPlan,
+        *,
+        tool: VersionRef,
+        parameters: Mapping[str, JsonValue],
+        called_in: TurnId | None,
+    ) -> EntryDraft:
+        """Prepare a run of a tool version without a step (W2-6): a participant's, or the
+        agent's `run_tool` call inside its turn `called_in`. A withdrawn tool does not run."""
+        await self._parts.content.process_lifecycles.require_runnable(
+            ((ProjectItemKind.TOOL, tool),), scope=RunScope.RUNNING_WORK
+        )
+        payload = await self._parts.tool_builder.build_tool_run(
+            loaded.view,
+            plan=plan,
+            tool=tool,
+            parameters=parameters,
+            called_in=str(called_in) if called_in is not None else None,
+        )
+        author: Author = (
+            AgentAuthor(kind="agent", turn_id=str(called_in))
+            if called_in is not None
+            else user_author(plan.requested_by)
+            if plan.requested_by is not None
+            else SYSTEM_AUTHOR
+        )
+        return EntryDraft(author=author, payload=payload, turn_id=TurnId.parse(plan.turn_id))
 
     def plan(  # noqa: PLR0913 - keyword-only parts of one plan
         self,
@@ -444,53 +481,3 @@ class Runner:
             if isinstance(entry.author, UserAuthor)
         }
         return await self._parts.participants.display_names(authors)
-
-    async def _create_turn_record(
-        self,
-        loaded: LoadedThread,
-        number: int,
-        payload: TurnRequestedPayload | ToolTurnRequestedPayload,
-    ) -> TurnRecord:
-        """A tool turn has no agent session; a built-in one is never sent to a connector."""
-        now = self._parts.now()
-        session = payload.session if isinstance(payload, TurnRequestedPayload) else None
-        return await self._parts.storage.turns.insert(
-            StoredTurn(
-                turn_id=uuid.UUID(payload.turn_id),
-                thread_id=loaded.thread.thread_id.value,
-                project_id=loaded.thread.project_id.value,
-                request_entry=number,
-                host=uuid.UUID(loaded.view.host),
-                state=TurnState.QUEUED,
-                attempt=1,
-                connector_id=None,
-                session_key=(
-                    AgentSessionKey.parse(session.key).value if session is not None else None
-                ),
-                session_mode=AgentSessionMode(session.mode) if session is not None else None,
-                runs_on_server=isinstance(payload, ToolTurnRequestedPayload)
-                and isinstance(payload.route, BuiltinToolRoute),
-                created_at=now,
-                dispatched_at=None,
-                accepted_at=None,
-                finished_entry=None,
-                cancel_reason=None,
-                updated_at=now,
-            )
-        )
-
-    async def _ensure_turn_record(self, loaded: LoadedThread) -> None:
-        """A turn whose request entry exists has a record, even if the server stopped
-        between the two writes (T-11)."""
-        open_turn = loaded.view.open_turn
-        if open_turn is None:
-            return
-        if await self._parts.storage.turns.find(TurnId.parse(open_turn.turn_id)) is not None:
-            return
-        request = next(
-            (entry for entry in loaded.path if entry.number == open_turn.request_entry), None
-        )
-        if request is not None and isinstance(
-            request.payload, TurnRequestedPayload | ToolTurnRequestedPayload
-        ):
-            await self._create_turn_record(loaded, request.number, request.payload)

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Literal
 from pydantic import Field, JsonValue, StringConstraints
 
 from dmw.content.public.process import AnnotationDestination, ValueKind
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.json_forms import JcsDigest
 from dmw.threads.domain.capability_basis import TurnCapabilityBasis
 from dmw.threads.domain.values import (
@@ -48,7 +49,6 @@ from dmw.threads.protocol.turns import (
 )
 
 if TYPE_CHECKING:
-    from dmw.kernel.errors import DmwError
     from dmw.threads.protocol.values import Problem
 
 MAXIMUM_ANNOTATION_NOTE: Final = 2000
@@ -84,6 +84,13 @@ class RecordedProblem(ThreadsModel):
             status=error.code.http_status.value,
             detail=error.message,
             details=dict(error.details),
+        )
+
+    def error(self, unknown: ErrorCode) -> DmwError:
+        """The problem as the kernel's error again; `unknown` for a code this server does
+        not know."""
+        return DmwError(
+            ErrorCode.of_identifier(self.code) or unknown, self.detail, details=self.details
         )
 
 
@@ -202,6 +209,11 @@ class TurnRequestedPayload(ThreadsModel):
     )
     """This run's values for the step's declared inputs (ADR-0032 D7), frozen with the
     turn; each is rendered into the prompt block, so `input_digest` covers it. Absent when
+    there are none, so earlier turns keep their bytes."""
+    item_tools: tuple[VersionRefText, ...] = Field(default=(), exclude_if=lambda value: not value)
+    """The tool versions the agent may run through `run_tool` in this turn (W2-6): its
+    step's `tools.item_tools`, the tools its skills bundle, and the tools the messages it
+    answers give it. The turn note names them, so `input_digest` covers them. Absent when
     there are none, so earlier turns keep their bytes."""
 
 

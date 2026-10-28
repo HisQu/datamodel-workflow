@@ -64,13 +64,14 @@ if TYPE_CHECKING:
 
 _logger: Final = logging.getLogger(__name__)
 _OPEN_STATES: Final = (TurnState.DISPATCHED, TurnState.RUNNING, TurnState.CANCELLING)
-_CODES: Final = {code.identifier: code for code in ErrorCode}
 
 
 def error_from_problem(problem: Problem) -> DmwError:
     """A connector's problem as the kernel's error, keeping its code and facts."""
     return DmwError(
-        _CODES.get(problem.code, ErrorCode.AGENT_FAILED), problem.detail, details=problem.details
+        ErrorCode.of_identifier(problem.code) or ErrorCode.AGENT_FAILED,
+        problem.detail,
+        details=problem.details,
     )
 
 

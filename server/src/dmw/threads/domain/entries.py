@@ -205,7 +205,17 @@ class EntryMention(ThreadsModel):
     entry: ThreadEntryRefText
 
 
-type Mention = Annotated[UserMention | AgentMention | EntryMention, Field(discriminator="kind")]
+class ToolMention(ThreadsModel):
+    """A tool version given to the agent ("Add… a tool"): the turn answering the message
+    may run it through `run_tool` (W2-6)."""
+
+    kind: Literal["tool"]
+    tool: VersionRefText
+
+
+type Mention = Annotated[
+    UserMention | AgentMention | EntryMention | ToolMention, Field(discriminator="kind")
+]
 
 
 class MessagePayload(ThreadsModel):

@@ -48,6 +48,7 @@ from dmw.threads.screening import SecretScreening
 from dmw.threads.services.dependencies import ServiceContext, ThreadsPolicy
 from dmw.threads.services.mcp_calls.annotation_proposals import ContentAnnotationProposals
 from dmw.threads.services.mcp_calls.mcp_tool_calls import ToolSupport
+from dmw.threads.services.mcp_calls.tool_runs import AgentToolRuns
 from dmw.threads.services.thread_actions.change_set_reviews import ChangeSetReviewAnswers
 from dmw.threads.services.thread_actions.conversation import Conversation
 from dmw.threads.services.thread_actions.imports import ThreadImports
@@ -101,12 +102,7 @@ if TYPE_CHECKING:
 TURN_MARGIN: Final = timedelta(minutes=5)
 """A continued session's token must outlive the turn's timeout by this much (T-5)."""
 BUSY_RETRY_AFTER: Final = timedelta(seconds=5)
-_UNFINISHED_STATES: Final = (
-    TurnState.QUEUED,
-    TurnState.DISPATCHED,
-    TurnState.RUNNING,
-    TurnState.CANCELLING,
-)
+_UNFINISHED_STATES: Final = tuple(state for state in TurnState if not state.is_final)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -126,6 +122,7 @@ class ThreadsModule:
     """Where each person keeps a Thread in their list: settled or snoozed (F44)."""
     route_options: RouteOptions
     tool_support: ToolSupport
+    tool_runs: AgentToolRuns
     connector_hub: ConnectorHub
     live: LiveHub
     presence: ConnectorPresence
@@ -459,6 +456,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             calls_per_minute_per_token=mcp.calls_per_minute_per_token,
             maximum_annotations=mcp.maximum_annotations_per_submission,
         ),
+        tool_runs=AgentToolRuns(context, start_seconds=mcp.run_tool_start_seconds),
         connector_hub=hub,
         live=live,
         presence=presence,

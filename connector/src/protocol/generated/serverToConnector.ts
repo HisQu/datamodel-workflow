@@ -379,7 +379,8 @@ export type RequestEntryNumber1 = number;
 export type Kind2 = "tool_runtime";
 export type ToolRuntimeKind = "node" | "python";
 /**
- * A tool turn is always a Workflow step.
+ * The Workflow step the run belongs to, or `ad_hoc` for a run of a tool without a
+ * step. The connector does not read it.
  */
 export type StepKey1 = string;
 export type ThreadId1 = string;

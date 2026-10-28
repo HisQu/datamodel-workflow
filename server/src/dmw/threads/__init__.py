@@ -148,10 +148,12 @@ from dmw.threads.ports import (
     ToolUploadGrant,
     ToolUploadTokens,
 )
+from dmw.threads.preparation.given_tools import RUN_TOOL
 from dmw.threads.preparation.step_catalogue.catalogue import DMW_TOOLS, ThreadsStepCatalogue
 from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.protocol.page_messages import PageOpening, PageSection
 from dmw.threads.protocol.schema_export import write_connector_protocol_schemas
+from dmw.threads.protocol.tool_turns import tool_value_digest
 from dmw.threads.protocol.turns import (
     AgentRoute,
     AgentSetupKind,
@@ -216,6 +218,7 @@ from dmw.threads.workflow_saving.service import SavedStep, SavedWorkflow, Workfl
 __all__ = [
     "DMW_TOOLS",
     "PERSON_PLACEMENT_EVENTS",
+    "RUN_TOOL",
     "WEBSOCKET_SUBPROTOCOL",
     "ActiveTurn",
     "AgentMemoryPolicy",
@@ -396,6 +399,7 @@ __all__ = [
     "may_change",
     "may_confirm",
     "nothing_newer",
+    "tool_value_digest",
     "write_connector_protocol_schemas",
     "write_thread_live_schemas",
 ]

@@ -15,7 +15,6 @@ from dmw.threads.domain.answering import UncoveredMessage
 from dmw.threads.domain.entries import (
     ForkOriginPayload,
     HostChangedPayload,
-    HostingChange,
     HostingChangedPayload,
     HumanInputPayload,
     HumanStepRequestedPayload,
@@ -37,8 +36,8 @@ from dmw.threads.domain.lifecycles import (
 )
 from dmw.threads.domain.path_progress import WorkflowProgress
 from dmw.threads.domain.path_rules import (
-    HOSTING_EVENTS,
     FoldHeader,
+    apply_hosting,
     apply_thread,
     output_value_kind,
     session_was_gone,
@@ -96,6 +95,8 @@ class _Fold:
     results_by_entry: dict[int, PartOutput] = field(default_factory=dict)
     """Each structured result by its output entry and, for an agent turn, by the turn's
     result entry too: what a fork at that entry binds as `@fork_point` (W-11)."""
+    called_runs: dict[str, int] = field(default_factory=dict)
+    """Turn ID → request entry of each agent `run_tool` run not finished yet (W2-6)."""
 
     def __post_init__(self) -> None:
         self.progress = WorkflowProgress(outline=self.outline)
@@ -124,6 +125,9 @@ class _Fold:
                         text=payload.text,
                         addresses_agent=payload.addresses_agent,
                     )
+            case ToolTurnRequestedPayload(called_in=str()):
+                # Runs inside its agent turn: it opens no turn and moves no step.
+                self.called_runs[payload.turn_id] = entry.number
             case TurnRequestedPayload() | ToolTurnRequestedPayload():
                 self._turn_opened(entry, payload)
             case StepOutputPayload():
@@ -152,7 +156,8 @@ class _Fold:
                 header.attached_connector = payload.connector_id
                 header.state = apply_thread(header.state, ThreadEvent.HAND_OFF_ACCEPTED)
             case HostingChangedPayload():
-                self._hosting_changed(payload)
+                if apply_hosting(self.header, payload):
+                    self.blocked.clear()
             case ProblemPayload():
                 if payload.concerns.candidate is not None:
                     self.blocked.add(payload.concerns.candidate)
@@ -199,6 +204,7 @@ class _Fold:
         else:
             self.outputs.pop((FORK_POINT_STEP, OutputPartName.RESULT), None)
         self.uncovered.clear()
+        self.called_runs.clear()  # the parent's runs finish on the parent's path
         self.kept_notes = {}
         for change in payload.kept_input_changes:
             self.kept_notes[change.step_key] = (*self.kept_notes.get(change.step_key, ()), change)
@@ -313,9 +319,11 @@ class _Fold:
             self.progress.retry_fresh(key)
 
     def _tool_turn_finished(self, payload: ToolTurnFinishedPayload, *, own: bool) -> None:
+        if self.called_runs.pop(payload.turn_id, None) is not None:
+            return  # an agent's `run_tool` run: its turn stays open, no step moves
         key = self._turn_closed(payload.turn_id, payload.outcome, payload.provider_contact)
         if key is None:
-            raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A tool turn ran no step.")
+            return  # a participant's run of a tool: its outputs are its entries, no step's
         if payload.outcome is TurnOutcome.COMPLETED:
             for part, (number, structured) in self.step_outputs.get(payload.turn_id, {}).items():
                 self.outputs[(key, part)] = PartOutput(
@@ -449,21 +457,6 @@ class _Fold:
         if self.progress.tracks(open_step.step_key):
             self.progress.event(open_step.step_key, StepProgressEvent.SUPERSEDED)
 
-    def _hosting_changed(self, payload: HostingChangedPayload) -> None:
-        header = self.header
-        event = HOSTING_EVENTS.get((payload.change, payload.reason))
-        if event is None:
-            raise DmwError(
-                ErrorCode.THREAD_LOG_INVALID,
-                "A hosting change names an unknown reason for its change.",
-            )
-        if payload.change is HostingChange.WENT_LIVE:
-            self.blocked.clear()
-            header.attached_connector = payload.connector_id
-        elif event is ThreadEvent.DETACH:
-            header.attached_connector = None
-        header.state = apply_thread(header.state, event)
-
     def result(self) -> PathView:
         header = self.header
         return PathView(
@@ -494,4 +487,5 @@ class _Fold:
             ),
             latest_outcome=self.latest_outcome,
             sent_back_comments=MappingProxyType(dict(self.sent_back)),
+            open_called_runs=MappingProxyType(dict(self.called_runs)),
         )

@@ -106,11 +106,17 @@ class RequestTurnBody(_Body):
     step_key: str | None = None
     step: VersionRefText | None = None
     """A step version run ad hoc, instead of a step key of the Workflow."""
+    tool: VersionRefText | None = None
+    """A tool version run without a step (kind `step`, no step key or step): its inputs come
+    from `input_values`, its parameters from `parameters` (W2-6)."""
+    parameters: dict[str, JsonValue] = Field(default_factory=dict)
+    """The parameters of a `tool` run, by name; a missing one takes its default."""
     input_entries: dict[str, int] = Field(default_factory=dict)
     input_values: dict[str, JsonValue] = Field(
         default_factory=dict,
         description="Values for the step's declared inputs, by input name (ADR-0032 D7): "
-        "each fills the input slot a placeholder reads, instead of an entry's output.",
+        "each fills the input slot a placeholder reads, instead of an entry's output. For a "
+        "`tool` run, the tool's inputs.",
     )
     client_request_id: ClientKey
     agent_setup: AgentSetupKind = AgentSetupKind.EXTEND

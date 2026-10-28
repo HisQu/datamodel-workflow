@@ -64,6 +64,8 @@ SOURCE_VERSIONS_FEATURE: Final = "source_versions/1"
 """Tool inputs of kind `source_version`: the connector stages and checks one exact
 commit of a hosted source (processes.md P-6)."""
 SOURCE_INPUTS_FEATURE: Final = "source_inputs/1"
+AD_HOC_TOOL_RUN_KEY: Final = "ad_hoc"
+"""The step key a `turn.start` names for a run of a tool without a step (W2-6)."""
 
 ToolValueName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
 """The name of a tool's input, parameter or output, as its header declares it."""
@@ -260,7 +262,8 @@ class ToolTurnStart(ProtocolModel):
     request_entry_number: Annotated[int, Field(ge=1)]
     based_on_entry_number: Annotated[int, Field(ge=1)]
     step_key: StepKey
-    """A tool turn is always a Workflow step."""
+    """The Workflow step the run belongs to, or `ad_hoc` for a run of a tool without a
+    step. The connector does not read it."""
     route: ToolRuntimeRoute
     permission_profile: LocalName
     """Its `item_tools` setting decides whether reviewed item tools run at all (P-5)."""

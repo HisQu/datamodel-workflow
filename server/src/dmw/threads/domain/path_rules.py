@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from dmw.threads.domain.entries import ThreadEntry
+    from dmw.threads.domain.entries import HostingChangedPayload, ThreadEntry
     from dmw.threads.domain.path_types import OpenHumanStep, OpenTurn
     from dmw.threads.domain.settings import ThreadBindings, ThreadSettings
     from dmw.threads.domain.turn_entries import RecordedProblem, StructuredOutput
@@ -81,6 +81,23 @@ def apply_thread(state: ThreadState, event: ThreadEvent) -> ThreadState:
         return THREAD_STATE_MACHINE.apply(state, event)
     except IllegalStateTransitionError as error:
         raise DmwError(ErrorCode.THREAD_LOG_INVALID, error.message) from error
+
+
+def apply_hosting(header: FoldHeader, payload: HostingChangedPayload) -> bool:
+    """Move the header along a hosting change; whether the Thread went live, which unblocks
+    every candidate."""
+    event = HOSTING_EVENTS.get((payload.change, payload.reason))
+    if event is None:
+        raise DmwError(
+            ErrorCode.THREAD_LOG_INVALID, "A hosting change names an unknown reason for its change."
+        )
+    went_live = payload.change is HostingChange.WENT_LIVE
+    if went_live:
+        header.attached_connector = payload.connector_id
+    elif event is ThreadEvent.DETACH:
+        header.attached_connector = None
+    header.state = apply_thread(header.state, event)
+    return went_live
 
 
 @dataclass(slots=True)

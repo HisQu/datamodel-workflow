@@ -31,6 +31,7 @@ from dmw.threads.domain.turn_entries import (
     ToolValueOutput,
     TurnFinishedPayload,
 )
+from dmw.threads.preparation.given_tools import given_tools_line
 from dmw.threads.preparation.rendering import structured_output_text
 from dmw.threads.preparation.wiring_facts import wiring_facts
 from dmw.threads.protocol.tool_turns import tool_value_digest
@@ -52,6 +53,7 @@ if TYPE_CHECKING:
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.path_types import OutlineStep, PathView, WorkflowOutline
     from dmw.threads.domain.turn_entries import StructuredOutput, TurnSkill
+    from dmw.threads.preparation.given_tools import GivenTool
     from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.protocol.turns import TurnTools
 
@@ -171,12 +173,17 @@ def expected_output(
     )
 
 
-def turn_note(tools: TurnTools, skills: Sequence[TurnSkill] = ()) -> str:
+def turn_note(
+    tools: TurnTools, skills: Sequence[TurnSkill] = (), given: Sequence[GivenTool] = ()
+) -> str:
     lines = [
         f"DMW tools in this turn: {', '.join(tools.dmw)}."
         if tools.dmw
         else "No DMW tools are available in this turn."
     ]
+    given_line = given_tools_line(given)
+    if given_line is not None:
+        lines.append(given_line)
     if skills:
         lines.append(
             "Skills in this turn (read one with the DMW tool read_skill before you use it): "
