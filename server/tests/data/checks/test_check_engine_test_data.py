@@ -28,6 +28,7 @@ from dmw.kernel.checks import (
 )
 from tests.data.shacl_engines import ENGINE_UNDER_TEST
 from tests.fictional_ontologies import (
+    CLASS_LABEL_SHAPES_TURTLE,
     CORE_TURTLE,
     EXAMPLES_TURTLE,
     GEROLD,
@@ -182,6 +183,30 @@ async def test_test_data_never_joins_the_checked_data_or_other_test_data() -> No
     assert names.status is CheckStatus.PASSED
     assert (nameless.status, named.status) == (CheckStatus.PASSED, CheckStatus.PASSED)
     assert persons.status is CheckStatus.FAILED
+
+
+async def test_a_violation_of_the_model_itself_is_not_held_against_test_data() -> None:
+    # Spec: X-05: test data expects what the shapes report on its own nodes; the model's
+    # own violations are the model's shapes check's.
+    unlabelled = RdfGraphSource(
+        name="unlabelled", turtle=(PREFIXES + "ex:Abbey a owl:Class .\n").encode()
+    )
+    labels = ShapesCheck(
+        check_id="labels",
+        shapes=RdfGraphSource(name="labels", turtle=CLASS_LABEL_SHAPES_TURTLE.encode()),
+        inference=InferenceMode.NONE,
+    )
+    report = await _run(
+        replace(
+            _request(test_data=(_test_data("named", NAMED_GEROLD),)),
+            model=(CORE, unlabelled),
+            shapes_checks=(NAMES, labels),
+        )
+    )
+    _, model_labels, named = report.results
+
+    assert model_labels.status is CheckStatus.FAILED
+    assert named.status is CheckStatus.PASSED
 
 
 async def test_a_question_asked_over_test_data_reads_the_model_and_that_data_only() -> None:

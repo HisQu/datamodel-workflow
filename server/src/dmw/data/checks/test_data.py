@@ -3,7 +3,9 @@ what it expects. Data that must conform expects nothing; data that must fail nam
 violation by its focus node and constraint, so a shape that stops firing fails the check.
 
 Every shapes check of the request runs on the test data's own graphs, each with its own
-inference; only violations count, as in a shapes check.
+inference. Only violations on the test data's own nodes count, an IRI as subject or object
+of one of its triples: a violation of the model itself is the model's shapes check's to
+report, not every test data's. A violation without a named focus always counts.
 """
 
 from __future__ import annotations
@@ -11,6 +13,9 @@ from __future__ import annotations
 from collections import Counter
 from typing import TYPE_CHECKING
 
+from rdflib import URIRef
+
+from dmw.data.checks.check_graphs import parse_turtle_graph
 from dmw.data.checks.outcomes import finished_result, plural
 from dmw.data.checks.shapes import shapes_findings
 from dmw.kernel.checks import (
@@ -21,6 +26,8 @@ from dmw.kernel.checks import (
 )
 
 if TYPE_CHECKING:
+    from rdflib import Graph
+
     from dmw.data.checks.check_graphs import CheckGraphs
     from dmw.data.checks.outcomes import CheckLimits
     from dmw.data.checks.shacl.validators import ShaclValidator
@@ -36,11 +43,12 @@ def run_test_data_check(
     validator: ShaclValidator,
 ) -> CheckResult:
     """`graphs` hold the model and this test data only."""
+    own_nodes = _nodes_of(parse_turtle_graph(check.data))
     reported = [
         finding
         for shapes_check in shapes_checks
         for finding in shapes_findings(shapes_check, graphs, validator)[0]
-        if finding.severity is FindingSeverity.VIOLATION
+        if finding.severity is FindingSeverity.VIOLATION and _is_own(finding, own_nodes)
     ]
     actual = Counter(_violation_of(finding) for finding in reported)
     wanted = Counter(check.expected_violations)
@@ -54,6 +62,20 @@ def run_test_data_check(
         findings=findings,
         maximum_listed=limits.maximum_findings_per_check,
     )
+
+
+def _nodes_of(graph: Graph) -> frozenset[str]:
+    """Every IRI the data names, in the N-Triples form findings use."""
+    return frozenset(
+        node.n3() for triple in graph for node in (triple[0], triple[2]) if isinstance(node, URIRef)
+    )
+
+
+def _is_own(finding: CheckFinding, own_nodes: frozenset[str]) -> bool:
+    """A blank node has no name the data and the finding share, so its violation always
+    counts: never a pass by leaving one out (NFR-5)."""
+    focus = finding.focus
+    return focus is None or focus.startswith("_:") or focus in own_nodes
 
 
 def _summary(check: TestDataCheck, findings: list[CheckFinding]) -> str:
