@@ -1543,6 +1543,14 @@ On the review step's Comment and Confirm:
 
 > ok i think this is enough to work through for now for the orchestrator and work with me to get the actual demo stable and useable for the workflows to be used by actual historians under some guideance by me, especailly makint sure the connector works :)
 
+## No model input on agent steps; the ontology-generated input cards (F106)
+
+Sent with his close of the review, repeated:
+
+> And very important: I see no model input, like when we have a model step, we should have the agent actually beign set up right, so the agent needs a model to be chosen from a dropdown, with the user being able to aslo star some models, you can check how t3 code does it, and make it also similar to that. but i feel liek the problem is, the input fields cards generated from the ontology udnerlying it is not working. So either the ontology vocabulary is insufficient, or the design forthe generator is broken, either or needs to be discussed and soem good design proposals for a state of the art app here should be proposed by the orchestrator, giving me a good overall design!
+>
+> ok i think this is enough to work through for now for the orchestrator and work with me to get the actual demo stable and useable for the workflows to be used by actual historians under some guideance by me, especailly makint sure the connector works :)
+
 On the companion's two checks (Ctrl+Shift+R, and which account):
 
 > Ctrl shift r worked and with thecora account

@@ -2720,6 +2720,26 @@ annotations as the starting point) to the step's input, recorded in the Thread. 
 also reuses the provider's prompt cache. A conversational fix-up belongs to a Thread-session step that the Workflow
 offers after the review.
 
+### F106 · An agent step shows no model choice; the ontology-generated input cards don't carry it
+
+**His finding ("very important").** An agent step has no model input. The agent needs a model "chosen from a
+dropdown", and users can star models, "similar to" T3 Code. He suspects the cause is deeper: "the input fields cards
+generated from the ontology udnerlying it is not working. So either the ontology vocabulary is insufficient, or the
+design forthe generator is broken". The orchestrator discusses which, and proposes "a good overall design" for "a
+state of the art app".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#no-model-input-on-agent-steps-the-ontology-generated-input-cards-f106)
+**Evidence.**
+- The model is chosen per Thread, not per step: the header's **Change** opens the hosting choice (PC, agent or API
+  route, LLM, profile; `frontend/src/features/threads/hosting/HostingChoiceForm.tsx:107-160`). With an agent route
+  the LLM defaults to "the agent's default LLM" (`threads.json:734`); his Thread showed "agent codex", no model.
+- Steps declare requirements (text, reasoning, tools, at least 128,000 context tokens), not a model; DMW checks the
+  Thread's LLM against them (the step items' `requirements`).
+- No starring or favourites exist anywhere in the web app.
+- V22 decided the process ontology grounds the Thread's input fields (`sh:in` choices, type alternatives, start
+  controls). The model isn't among the fields generated for a step, which fits his suspicion: either the vocabulary
+  has no term for "the LLM this step runs on", or the generator doesn't show it.
+**Status:** for the orchestrator: diagnose vocabulary versus generator, then a design proposal for him.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
