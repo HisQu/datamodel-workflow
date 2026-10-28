@@ -35,6 +35,12 @@ it("refuses an address without a valid intent or request key", () => {
   expect(readPreparationAddress(withoutKey)).toBeNull();
 });
 
+it("reads a memory preparation saved before passages carried their exact entry, as that version cited it (BA16-01, Sol M1)", () => {
+  const saved = { kind: "memory", projectId: "fictional-project", returnTo: null, threadId: "thread-1", passages: [{ entryNumber: 4, quote: "a fictional quote", occurrence: 2 }], skipped: 0 };
+  const address = readPreparationAddress(new URLSearchParams({ intent: JSON.stringify(saved), request: "request-1" }));
+  expect(address).toEqual({ intent: { ...saved, passages: [{ entry: "thread-1#4", quote: "a fictional quote", occurrence: 2 }] }, requestKey: "request-1" });
+});
+
 it("goes back only to a path of this app", () => {
   for (const returnTo of ["//elsewhere.example/x", "https://elsewhere.example/x", "javascript:alert(1)"]) {
     const intent: ThreadIntent = { kind: "import", projectId: "fictional-project", returnTo, corpusId: null };
