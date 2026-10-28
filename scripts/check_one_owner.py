@@ -77,10 +77,21 @@ _PROCESS_CODE: Final = "server/src/dmw/content/process/"
 _CODE_SOURCES: Final = frozenset({".py", ".ts", ".tsx", ".mjs"})
 _PREFIX: Final = re.compile(r"@prefix\s+([\w-]*):\s*<([^>]+)>\s*\.")
 _SUBCLASS_OF: Final = re.compile(r"rdfs:subClassOf\s+((?:[\w-]+:\w+\s*,\s*)*[\w-]+:\w+)")
-_NAMESPACE_INDEX: Final = re.compile(r"^(\w+):\s*Final\s*=\s*Namespace\(\"([^\"]+)\"\)", re.MULTILINE)
-_INDEXED_TERM: Final = re.compile(r"\b(\w+)\[\"(\w+)\"\]")
-# A term IRI built from the namespace constant instead of through the loader.
-_PASTED_TERM: Final = re.compile(r"\{PROCESS_NAMESPACE\}|PROCESS_NAMESPACE\s*\+|\$\{processVocabulary\.namespace\}")
+_NAMESPACE_INDEX: Final = re.compile(
+    r"^(\w+):\s*Final\s*=\s*Namespace\(\"([^\"]+)\"\)", re.MULTILINE
+)
+_INDEXED_TERM: Final = re.compile(r"""\b(\w+)\[\s*["'](\w+)["']\s*\]""")
+# The namespace constant, and a name a file binds it to, such as `_P = PROCESS_NAMESPACE` or
+# `const { namespace } = processVocabulary`: pasting a term name onto any of them builds an IRI
+# past the loader's check.
+_NAMESPACE_CONSTANTS: Final = ("PROCESS_NAMESPACE", "processVocabulary.namespace")
+_NAMESPACE_ALIAS: Final = re.compile(
+    r"\b(\w+)\s*(?::[^=\n]+)?=\s*(?:PROCESS_NAMESPACE|processVocabulary\.namespace)\s*(?:;|$)",
+    re.MULTILINE,
+)
+_DESTRUCTURED_NAMESPACE: Final = re.compile(
+    r"\{[^}]*\bnamespace\b[^}]*\}\s*=\s*processVocabulary\b"
+)
 
 
 def _import_of(module: str) -> re.Pattern[str]:
@@ -227,19 +238,34 @@ def _vocabulary_facts(repository: Path) -> tuple[str, frozenset[str], dict[str, 
     return prefixes["dmwp"], frozenset(aligned), indexes
 
 
+def _pasted_term(text: str) -> re.Pattern[str]:
+    """A name pasted onto the namespace or one of this file's names for it."""
+    names = {*_NAMESPACE_CONSTANTS, *_NAMESPACE_ALIAS.findall(text)}
+    if _DESTRUCTURED_NAMESPACE.search(text):
+        names.add("namespace")
+    alternatives = "|".join(re.escape(name) for name in sorted(names))
+    return re.compile(
+        rf"\{{(?:{alternatives})\}}"
+        rf"|(?<![\w.])(?:{alternatives})\s*\+"
+        rf"|\+\s*(?:{alternatives})(?![\w.])"
+    )
+
+
 def process_vocabulary_sites(path: Path) -> Iterator[int]:
     repository = _repository_of(path)
     if path.suffix not in _CODE_SOURCES or repository is None:
         return
     namespace, aligned, indexes = _vocabulary_facts(repository)
     in_process_code = path.relative_to(repository).as_posix().startswith(_PROCESS_CODE)
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    text = path.read_text(encoding="utf-8")
+    pasted = _pasted_term(text)
+    for number, line in enumerate(text.splitlines(), 1):
         named = {
             indexes[index] + name for index, name in _INDEXED_TERM.findall(line) if index in indexes
         }
         if (
             namespace.removesuffix("#") in line
-            or _PASTED_TERM.search(line)
+            or pasted.search(line)
             or (in_process_code and (named & aligned or any(iri in line for iri in aligned)))
         ):
             yield number

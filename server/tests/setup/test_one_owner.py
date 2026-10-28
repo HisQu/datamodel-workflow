@@ -221,14 +221,25 @@ def test_the_process_vocabulary_is_named_only_through_its_file(
         "server/src/dmw/content/process/graph/writer.py",
         'types(use, DMWP.term("Workflow"), P_PLAN["Plan"])\n'
         'types(link, WFDESC["DataLink"])\n'
-        'TEXT = f"{PROCESS_NAMESPACE}Text"\n',
+        'TEXT = f"{PROCESS_NAMESPACE}Text"\n'
+        "ALIGNED = (P_PLAN['Plan'],)\n",
+    )
+    # Before V5, `base_types.py` named the namespace once and pasted names onto that alias.
+    _write(
+        tmp_path,
+        "server/src/dmw/content/process/datatypes/base_types.py",
+        "_P: Final = PROCESS_NAMESPACE\n"
+        'DATA_CLASS: Final = f"{_P}Data"\n'
+        "known = iri.startswith(_P)\n",
     )
     _write(tmp_path, "server/src/dmw/data/provenance.py", 'add(plan, RDF_TYPE, P_PLAN["Plan"])\n')
     _write(
         tmp_path,
         "frontend/src/api/content/workflowsApi.ts",
         'export const NAMESPACE = "https://w3id.org/hisqu/dmw/process#";\n'
-        "const term = `${processVocabulary.namespace}Text`;\n",
+        "const term = `${processVocabulary.namespace}Text`;\n"
+        "const { namespace } = processVocabulary;\n"
+        'const choice = namespace + "Choice";\n',
     )
     _write(
         tmp_path,
@@ -241,8 +252,9 @@ def test_the_process_vocabulary_is_named_only_through_its_file(
     }
 
     assert found == {
-        ("process-vocabulary", "server/src/dmw/content/process/graph/writer.py"): [1, 3],
-        ("process-vocabulary", "frontend/src/api/content/workflowsApi.ts"): [1, 2],
+        ("process-vocabulary", "server/src/dmw/content/process/graph/writer.py"): [1, 3, 4],
+        ("process-vocabulary", "server/src/dmw/content/process/datatypes/base_types.py"): [2],
+        ("process-vocabulary", "frontend/src/api/content/workflowsApi.ts"): [1, 2, 4],
     }
 
 
