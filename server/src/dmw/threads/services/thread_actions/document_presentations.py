@@ -14,8 +14,10 @@ in `threads_presentations_due` before the answer is appended (BA15C-02, the outb
 `ReviewOutcomes`). The appended answer is the fast path; startup and every maintenance round
 deliver what is still due, whether its Thread is open or closed. A record goes once a run of each
 document the result names exists; runs are keyed by result and document, so delivering again
-starts nothing twice. Each document is delivered on its own, and a run made earlier that is
-still saved is attached.
+starts nothing twice. Each document is delivered on its own. Whether a document's run exists
+is `ThreadStarts`' answer (`resume`): a complete run as it was started, one cut off before its
+first entry completed as it was meant (BA15D-01); a record goes only once each run loads. A
+run still saved is attached.
 """
 
 from __future__ import annotations
@@ -180,11 +182,12 @@ class DocumentPresentations:
         for document in facts.documents or (facts.document,):
             key = f"present-{facts.key}-{document}"
             try:
-                # A run made earlier keeps the bindings it was started with; only a missing
-                # one is started at today's model and source (Sol F1).
-                made = await self._context.storage.threads.find_by_creation_key(actor, key)
+                # The start owner answers for a run made earlier: complete, it keeps the
+                # bindings it was started with (Sol F1); cut off, it is completed as meant
+                # (BA15D-01). Only a missing one starts at today's model and source.
+                made = await self._starts.resume(actor, key)
                 thread_id = (
-                    made.thread_id
+                    made.thread.thread_id
                     if made is not None
                     else await self._run(
                         project_id,

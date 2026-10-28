@@ -6,6 +6,11 @@ as module B resolved them, by destination (ADR-0032 D7; built provisionally, awa
 acceptance). A fork at entry `n` refers to its parent instead
 of copying it: its own numbers continue at `n + 1`, its host is the forker, it starts
 saved, and nothing runs at a fork. Both are idempotent by the client's key.
+
+The record and entry 1 are two writes. A start's record keeps what entry 1 is to say (its
+start intent), so this owner alone decides whether a keyed start is complete and completes
+one cut off between the two, as it was meant (`resume`, BA15D-01): callers ask it, never
+the record.
 """
 
 from __future__ import annotations
@@ -116,6 +121,16 @@ class ThreadStarts:
             str(workflow) if workflow is not None else None, bindings.content_version
         )
         start_values = await self._start_values(workflow, bindings, input_values or {})
+        started = ThreadStartedPayload(
+            kind="thread_started",
+            project_id=str(project_id),
+            title=title,
+            host=str(actor),
+            bindings=bindings,
+            workflow=str(workflow) if workflow is not None else None,
+            settings=chosen,
+            input_values=dict(start_values),
+        )
         thread_id = ThreadId.generate()
         record = await self._insert(
             thread_id=thread_id,
@@ -125,25 +140,50 @@ class ThreadStarts:
             first_own_number=1,
             actor=actor,
             client_key=client_key,
-            workflow=str(workflow) if workflow is not None else None,
+            workflow=started.workflow,
+            start_intent=started,
         )
-        # A retry with the same key writes the same first entry, or finds it written.
+        intent = (
+            await context.storage.threads.start_intent(record.thread_id)
+            if record.thread_id != thread_id
+            else None
+        )
+        if intent is not None and intent != started.model_dump(mode="json"):
+            # The key's earlier start was meant otherwise, whether or not its entry 1 is in.
+            raise DmwError(
+                ErrorCode.IDEMPOTENCY_KEY_CONFLICT,
+                "This idempotency key was used before with other content.",
+                details={"thread_id": str(record.thread_id)},
+            )
+        return await self._complete(record, started)
+
+    async def resume(self, actor: UserId, client_key: str) -> LoadedThread | None:
+        """The run the actor's start with this key made, loadable: a complete start as it was
+        made, whatever its source or model did since; one cut off between its record and its
+        first entry completed as it was meant (BA15D-01). `None` when no start used the key,
+        or for a record this cannot complete (a fork's, or one from before starts kept their
+        intent), which a start with the key completes."""
+        storage = self._context.storage
+        record = await storage.threads.find_by_creation_key(actor, client_key)
+        if record is None:
+            return None
+        if await storage.entries.find(record.thread_id, record.first_own_number) is not None:
+            return await self._context.runner.load(record.thread_id)
+        intent = await storage.threads.start_intent(record.thread_id)
+        if record.parent is not None or intent is None:
+            return None
+        return await self._complete(record, ThreadStartedPayload.model_validate(intent))
+
+    async def _complete(self, record: ThreadRecord, started: ThreadStartedPayload) -> LoadedThread:
+        """Entry 1 of a started Thread, then its first step: a repeat finds it written."""
+        context = self._context
         await context.log.append(
             record,
             EntryDraft(
-                author=user_author(actor),
-                payload=ThreadStartedPayload(
-                    kind="thread_started",
-                    project_id=str(project_id),
-                    title=title,
-                    host=str(actor),
-                    bindings=bindings,
-                    workflow=str(workflow) if workflow is not None else None,
-                    settings=chosen,
-                    input_values=dict(start_values),
-                ),
+                author=user_author(record.created_by),
+                payload=started,
                 idempotency_key=STARTED_KEY,
-                search_text=title,
+                search_text=started.title,
             ),
             expected_last=0,
         )
@@ -249,6 +289,7 @@ class ThreadStarts:
             actor=actor,
             client_key=client_key,
             workflow=plan.workflow,
+            start_intent=None,
         )
         await context.log.append(
             record,
@@ -363,6 +404,7 @@ class ThreadStarts:
         actor: UserId,
         client_key: str | None,
         workflow: str | None,
+        start_intent: ThreadStartedPayload | None,
     ) -> ThreadRecord:
         """Insert the record; with a client key used before, the record made then."""
         now = self._context.now()
@@ -387,6 +429,7 @@ class ThreadStarts:
             workflow_step_failed=False,
             last_entry_number=first_own_number - 1,
             last_entry_at=now,
+            start_intent=start_intent.model_dump(mode="json") if start_intent is not None else None,
         )
         storage = self._context.storage
         if await storage.threads.insert(stored) is InsertOutcome.DUPLICATE_KEY:

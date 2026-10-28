@@ -26,6 +26,7 @@ from dmw.kernel.ids import ItemId, ProjectId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
 from dmw.kernel.rdf import canonical_n_triples
 from dmw.kernel.refs import VersionRef
+from dmw.threads.frozen_scopes.models import UNIT_BYTES
 from tests.content.mongo_support import (
     mongo_test_settings,
     release_test_database,
@@ -41,8 +42,6 @@ if TYPE_CHECKING:
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
-UNIT_BYTES: Final = 1024 * 1024
-"""A frozen unit's bound (`frozen_scopes/models.py`)."""
 OA: Final = Namespace("http://www.w3.org/ns/oa#")
 NAME: Final = URIRef("http://example.invalid/fictional#name")
 

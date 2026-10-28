@@ -1118,7 +1118,9 @@ latest holds that document version, bound to the one hosted source of the projec
 result starts a run for the result's document, hosted by the curator, in the corpus version
 the result's Thread bound (key `present-<result>`). A project without such a Workflow starts
 nothing; a failed start is logged and the acceptance stands. *Open:* the run's tool turn runs
-when the curator's PC attaches the Thread, as any Thread's does.
+when the curator's PC attaches the Thread, as any Thread's does. The runs are due in
+`threads_presentations_due` until each document's run loads, as its start owner answers it
+(`ThreadStarts.resume`; BA15C-02, BA15D-01, threads.md).
 
 **RG's projection** (`render-regests.py`). The real accepted result the design was made
 against (RG 10300058; Thread `01a181be-2acc-77d3-bed5-73bd9605e430`, result `#41`; 15

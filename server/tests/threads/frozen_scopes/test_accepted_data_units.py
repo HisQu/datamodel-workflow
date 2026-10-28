@@ -7,7 +7,7 @@ graph, and only a connector that reads statement units is sent one. Fictional da
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -32,9 +32,6 @@ if TYPE_CHECKING:
     from tests.threads.support import World
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
-
-INLINE_BYTES: Final = 262_144
-"""`threads.tools.maximum_inline_input_bytes`, which RG's accepted data outgrew."""
 
 
 @pytest.fixture
@@ -87,7 +84,8 @@ def _union(bodies: list[str]) -> str:
 async def test_a_document_with_what_rg_accepted_on_it_starts_its_run(world: World) -> None:
     """The demo's entry: 38 accepted statements, more than the server sends inline."""
     accepted = rg_sized(38)
-    assert len(accepted.n_triples.encode()) > INLINE_BYTES
+    inline = world.dmw_settings.threads.tools.maximum_inline_input_bytes
+    assert len(accepted.n_triples.encode()) > inline, "more than this server sends inline"
 
     _turn, scope = await _frozen(world, accepted)
 
