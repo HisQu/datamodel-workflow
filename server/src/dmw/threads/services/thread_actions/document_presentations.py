@@ -49,7 +49,12 @@ class DocumentPresentations:
     ) -> ThreadId:
         """A run of the project's presentation Workflow at its latest model version about
         `subject`, a document version of `corpus_version`, or of its corpus's latest version,
-        which must still hold it; the same key returns the same Thread."""
+        which must still hold it; the same key returns the same Thread. The start owner answers
+        for an earlier start with the key, complete or cut off, as it was meant (Sol R3-2, as
+        BA16-06); only a missing one reads today's model, corpus and source."""
+        made = await self._starts.resume(actor, client_key)
+        if made is not None:
+            return made.thread.thread_id
         if corpus_version is None:
             latest = await self._content.corpora.latest_document_version(
                 VersionRef.parse(subject).item_id

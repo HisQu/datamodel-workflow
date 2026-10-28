@@ -1433,8 +1433,9 @@ in. What the intent holds comes from the start's request: its title, Workflow, b
 settings as given (or the policy's default settings), and its input values as module B
 resolves them at the pinned model version; nothing generated per call. So a start retried with
 the same request, after the model moved on, returns its Thread (`test_thread_start_retries.py`).
-Callers ask the start owner, never the record: a presentation's delivery (its due record
-goes only once each document's run loads) and a batch item's child Thread. A record from
+Callers ask the start owner, never the record: a curator's acceptance review (BA16-06), a
+document's presentation started on request, and a batch item's child Thread; only an absent
+start reads today's model and Workflow. A record from
 before starts kept their intent, or a fork's, is completed by a start with the key, as
 before. The other form, making the record and entry 1 durable together, needs a multi-document
 transaction, which DMW's persistence does not use.

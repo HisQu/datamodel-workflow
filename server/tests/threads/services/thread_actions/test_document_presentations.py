@@ -28,7 +28,8 @@ from tests.threads.presentation_support import (
     second_document,
 )
 from tests.threads.process_support import TOOL_RUNS
-from tests.threads.source_update_support import source
+from tests.threads.source_update_support import advance, source
+from tests.threads.start_support import cut_off_after_the_record
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -79,6 +80,39 @@ async def test_documents_starts_a_presentation_bound_to_the_source_it_reads(
     assert loaded.view.bindings.corpus_version == bindings.corpus_version
     assert loaded.view.bindings.subject == bindings.subject
     assert loaded.view.bindings.source_version == str(version)
+
+
+async def test_a_presentation_start_cut_off_is_completed_as_meant_after_its_source_moved(
+    world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol R3-2, as BA16-06: the same request after a stop returns the run it began, bound
+    to the source it was meant with, not refused for today's source."""
+    upstream, version = await source(world, tmp_path)
+    await presentation_workflow(world, "README.md")
+    subject = world.bindings.subject
+    assert subject is not None
+    presentations = world.threads.knowledge.presentations
+    cut_off_after_the_record(monkeypatch, subject)
+    with pytest.raises(DmwError):
+        await presentations.start(
+            world.project_id,
+            corpus_version=None,
+            subject=subject,
+            actor=world.host,
+            client_key="render-3",
+        )
+    await advance(world, upstream, version)
+
+    started = await presentations.start(
+        world.project_id,
+        corpus_version=None,
+        subject=subject,
+        actor=world.host,
+        client_key="render-3",
+    )
+
+    loaded = await world.threads.runner.load(started)
+    assert loaded.view.bindings.source_version == str(version), "as it was meant"
 
 
 async def test_no_source_holding_what_it_reads_starts_nothing(world: World, tmp_path: Path) -> None:
