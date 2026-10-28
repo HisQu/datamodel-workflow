@@ -2172,4 +2172,7 @@ and the R7/R8/R9 syntheses beside it.
   for now; Daniel may be added later, without asking him now. FCO and RGO are Daniel's, published by
   him, so their creator line is not copied. His ORCID IRI is asked for in the thread; until then the
   draft keeps a marked placeholder. [His words](sources/johannes-intent-2026-10-27-frontend.md#the-vocabularys-creator-vr-8)
+  **ORCID (28 Oct).** At his request a Sol helper looked up his ORCID iD in the public registry:
+  `https://orcid.org/0009-0004-3579-1399` (Johannes Mitschunas; affiliation matches his HisQu
+  profile). Passed to the 3.0.0 draft as `dcterms:creator`; his confirmation asked.
 
