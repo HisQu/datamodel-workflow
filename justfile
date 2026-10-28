@@ -352,6 +352,10 @@ check-distribution:
 package-platform output=".local/dmw/platform.zip":
     python scripts/package_platform.py --output "{{output}}"
 
+# Build an unsigned Windows release of the connector (tray and installer) into a folder a server offers (docs/connector-release.md RE-6); Windows warns at install. Copy its version folder and `current` into the server's connector-releases/.
+connector-release-unsigned folder=(local / "connector-releases"):
+    node connector/packaging/tray/scripts/build-unsigned-release.mjs {{quote(folder)}}
+
 # Lint, format check, types, import rules and tests of the server.
 check-server: check-server-static check-server-tests
 

@@ -12,13 +12,16 @@
 //   serves it with its own address in front, so the same folder works on any server;
 // - downloads.json: what the web app's download button offers, per system;
 // - SHA256SUMS: every file's hash, shown beside the download (trust on first use, CI-9).
+// With --unsigned (a build without the updater key, docs/connector-release.md RE-6), the
+// installers are offered for download only: no latest.json, so no tray is offered an update.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-const [folder, version, notes = ""] = process.argv.slice(2);
+const unsigned = process.argv.includes("--unsigned");
+const [folder, version, notes = ""] = process.argv.slice(2).filter((argument) => argument !== "--unsigned");
 if (folder === undefined || version === undefined || !/^\d+\.\d+\.\d+$/.test(version)) {
-  throw new Error("Usage: node write-release-manifest.mjs <release folder> <major.minor.patch version> [<notes>]");
+  throw new Error("Usage: node write-release-manifest.mjs [--unsigned] <release folder> <major.minor.patch version> [<notes>]");
 }
 const prefix = `dmw-connector-${version}-`;
 const files = fs.readdirSync(folder).filter((name) => name.startsWith(prefix) && !name.endsWith(".sig")).sort();
@@ -43,7 +46,7 @@ for (const name of files) {
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   sums.push(`${sha256}  ${name}`);
   const { platform, os, arch, purpose } = describe(name);
-  if (purpose === "both" || purpose === "update") {
+  if (!unsigned && (purpose === "both" || purpose === "update")) {
     const signatureFile = path.join(folder, `${name}.sig`);
     if (!fs.existsSync(signatureFile)) throw new Error(`${name} has no signature: the release job signs every update.`);
     platforms[platform] = { signature: fs.readFileSync(signatureFile, "utf8").trim(), url: name };
@@ -52,7 +55,8 @@ for (const name of files) {
 }
 
 const write = (name, value) => fs.writeFileSync(path.join(folder, name), `${JSON.stringify(value, null, 2)}\n`);
-write("latest.json", { version, notes, pub_date: new Date().toISOString(), platforms });
+if (!unsigned) write("latest.json", { version, notes, pub_date: new Date().toISOString(), platforms });
 write("downloads.json", { format: "dmw-connector-downloads/1", version, downloads });
 fs.writeFileSync(path.join(folder, "SHA256SUMS"), `${sums.join("\n")}\n`);
-console.log(`wrote latest.json (${Object.keys(platforms).join(", ")}), downloads.json and SHA256SUMS for ${version}`);
+const manifests = unsigned ? "no latest.json (unsigned)" : `latest.json (${Object.keys(platforms).join(", ")})`;
+console.log(`wrote ${manifests}, downloads.json and SHA256SUMS for ${version}`);
