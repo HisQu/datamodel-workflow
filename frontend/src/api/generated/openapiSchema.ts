@@ -5045,10 +5045,10 @@ export interface components {
         /** AttachedChoicesBody */
         AttachedChoicesBody: {
             /**
-             * Forms
+             * Kinds
              * @description The most developed first.
              */
-            forms: components["schemas"]["AttachedKindCountBody"][];
+            kinds: components["schemas"]["AttachedKindCountBody"][];
             /** Labels */
             labels: components["schemas"]["AttachedLabelCountBody"][];
             /** Terms */
@@ -5071,7 +5071,7 @@ export interface components {
         AttachedKindCountBody: {
             /**
              * Documents
-             * @description Documents whose most developed form it is.
+             * @description Documents with it attached.
              */
             documents: number;
             /** Kind */

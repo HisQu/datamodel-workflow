@@ -217,8 +217,8 @@ def restriction_of(attached: Sequence[AttachedData], wanted: AttachedFilter) -> 
 class AttachedChoices:
     """What a filter can name in a project, each with how many documents have it."""
 
-    forms: Mapping[AttachedKind, int]
-    """Documents by their most developed form."""
+    kinds: Mapping[AttachedKind, int]
+    """Documents with each kind attached, the most developed kind first."""
     labels: Mapping[LabelRef, int]
     label_lists: Mapping[ItemId, VersionRef]
     """A version of each label list the labels are in, to name them by."""
@@ -230,18 +230,18 @@ def choices_of(attached: Sequence[AttachedData]) -> AttachedChoices:
     label_lists = {
         data.label_list.item_id: data.label_list for data in attached if data.label_list is not None
     }
-    forms: dict[AttachedKind, int] = {}
+    kinds: dict[AttachedKind, int] = {}
     labels: dict[LabelRef, int] = {}
     terms: dict[str, int] = {}
     for attachments in by_document:
-        most_developed, _ = attachments.forms[0]
-        forms[most_developed] = forms.get(most_developed, 0) + 1
+        for kind in attachments.states:
+            kinds[kind] = kinds.get(kind, 0) + 1
         for label in attachments.labels:
             labels[label] = labels.get(label, 0) + 1
         for term in attachments.terms:
             terms[term] = terms.get(term, 0) + 1
     return AttachedChoices(
-        forms={kind: forms[kind] for kind in DEVELOPMENT_ORDER if kind in forms},
+        kinds={kind: kinds[kind] for kind in DEVELOPMENT_ORDER if kind in kinds},
         labels=dict(sorted(labels.items())),
         label_lists=label_lists,
         terms=dict(sorted(terms.items())),

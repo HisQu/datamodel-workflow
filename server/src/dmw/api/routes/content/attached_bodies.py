@@ -87,7 +87,7 @@ class AttachedKindCountBody(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     kind: str
-    documents: int = Field(description="Documents whose most developed form it is.")
+    documents: int = Field(description="Documents with it attached.")
 
 
 class AttachedLabelCountBody(BaseModel):
@@ -111,16 +111,16 @@ class AttachedTermCountBody(BaseModel):
 class AttachedChoicesBody(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    forms: list[AttachedKindCountBody] = Field(description="The most developed first.")
+    kinds: list[AttachedKindCountBody] = Field(description="The most developed first.")
     labels: list[AttachedLabelCountBody]
     terms: list[AttachedTermCountBody]
 
     @classmethod
     def of(cls, choices: AttachedChoices) -> Self:
         return cls(
-            forms=[
+            kinds=[
                 AttachedKindCountBody(kind=kind.iri.value, documents=count)
-                for kind, count in choices.forms.items()
+                for kind, count in choices.kinds.items()
             ],
             labels=[
                 AttachedLabelCountBody(

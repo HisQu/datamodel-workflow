@@ -1128,10 +1128,10 @@
       "AttachedChoicesBody": {
         "additionalProperties": false,
         "properties": {
-          "forms": {
+          "kinds": {
             "description": "The most developed first.",
             "items": {"$ref": "#/components/schemas/AttachedKindCountBody"},
-            "title": "Forms",
+            "title": "Kinds",
             "type": "array"
           },
           "labels": {
@@ -1145,7 +1145,7 @@
             "type": "array"
           }
         },
-        "required": ["forms", "labels", "terms"],
+        "required": ["kinds", "labels", "terms"],
         "title": "AttachedChoicesBody",
         "type": "object"
       },
@@ -1171,7 +1171,7 @@
         "additionalProperties": false,
         "properties": {
           "documents": {
-            "description": "Documents whose most developed form it is.",
+            "description": "Documents with it attached.",
             "title": "Documents",
             "type": "integer"
           },
