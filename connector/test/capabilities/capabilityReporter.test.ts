@@ -158,6 +158,19 @@ describe("the agents' models before the first turn (CN-4)", () => {
     expect(agent?.models.length).toBeGreaterThan(0);
   });
 
+  it("count an agent that opens sessions signed out as not logged in, by its own login report (F86)", async () => {
+    const statusAfterStart = async (scenario: string) => {
+      const { reporter } = reporterFor("", listed, {});
+      useFakeAgent(scenario);
+      await reporter.discoverAgents();
+      await reporter.observeUnknownModels();
+      return reporter.buildReport("0192f0d0-0000-7000-8000-000000000008").agents[0]?.status;
+    };
+    // Claude's adapter opens the session and refuses only the turn; it reports "none" itself.
+    expect(await statusAfterStart("auth_status_none")).toBe("not_logged_in");
+    expect(await statusAfterStart("auth_status_signed_in")).toBe("ready");
+  });
+
   it("leave the connector running when a probe throws: the agent is reported failed (F-1)", async () => {
     const { reporter, dataDirectory } = reporterFor("", listed, {});
     await reporter.discoverAgents();
