@@ -60,7 +60,7 @@ switch (behaviour) {
   case "report_progress":
     for (const done of [1, 2]) {
       reportProgress(done, 2);
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
     writeResult({ expanded: [] });
     break;

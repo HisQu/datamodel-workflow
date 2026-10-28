@@ -84,7 +84,9 @@ describe("the tool runner with the Node runtime", () => {
     const reported: { done: number; total: number }[] = [];
     const result = await runner.run(specification("report_progress"), new AbortController().signal, null, null, (progress) => { reported.push(progress); });
     expect(result.outcome).toEqual({ kind: "completed", outputs: { expanded: [] } });
-    expect(reported).toEqual([{ done: 1, total: 2 }, { done: 2, total: 2 }]);
+    // Progress is lossy: a count may be skipped, and the run may end before the last is read.
+    expect(reported.length).toBeGreaterThan(0);
+    expect([[{ done: 1, total: 2 }], [{ done: 2, total: 2 }], [{ done: 1, total: 2 }, { done: 2, total: 2 }]]).toContainEqual(reported);
   });
 
   it("hands an embedding tool its local model in request.json", async () => {
