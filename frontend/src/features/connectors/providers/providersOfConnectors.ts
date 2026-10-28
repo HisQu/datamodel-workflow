@@ -8,10 +8,8 @@ import { pcConnectorsOf } from "../setup/setupProgress";
  * names, statuses and models are what the connectors reported (CN-4); nothing is assumed.
  */
 
-/** How a provider stands, best first: a card shows its best PC. */
+/** How a provider stands on one PC. */
 export type ProviderState = "ready" | "needs_sign_in" | "needs_key" | "not_installed" | "not_working" | "offline";
-
-const STATE_ORDER: readonly ProviderState[] = ["ready", "needs_sign_in", "needs_key", "not_installed", "not_working", "offline"];
 
 export interface ProviderOnPc {
   readonly connectorId: string;
@@ -30,13 +28,17 @@ export interface ProviderCard {
   readonly routeId: string;
   /** What the agent calls itself, else its ID on the PC. */
   readonly name: string;
-  readonly state: ProviderState;
+  /**
+   * Its state on every PC, or `null` when its PCs differ (F86): ready on one PC never stands
+   * for the card while another needs a sign-in. Each PC then says its own.
+   */
+  readonly state: ProviderState | null;
   /** The most models one PC offers through it. */
   readonly models: number;
   readonly pcs: readonly ProviderOnPc[];
   /**
-   * The online PCs where it needs repair, whatever the card's best state says (OW-05): a
-   * sign-in, a set-up or a key. The repair belongs to each of those PCs; the card names them.
+   * The online PCs where it needs repair (OW-05): a sign-in, a set-up or a key. The repair
+   * belongs to each of those PCs; the card names them.
    */
   readonly repairOn: readonly ProviderOnPc[];
 }
@@ -84,19 +86,20 @@ function sightingsOf(connector: ListedConnector): Sighting[] {
 
 /** The cards for the person's active PC connectors, agents first, each group by name. */
 export function providerCardsOf(connectors: readonly ListedConnector[]): ProviderCard[] {
-  const byKey = new Map<string, Sighting[]>();
+  const byKey = new Map<string, [Sighting, ...Sighting[]]>();
   for (const sighting of pcConnectorsOf(connectors).flatMap(sightingsOf)) {
-    byKey.set(sighting.card.key, [...(byKey.get(sighting.card.key) ?? []), sighting]);
+    const known = byKey.get(sighting.card.key);
+    byKey.set(sighting.card.key, known === undefined ? [sighting] : [...known, sighting]);
   }
-  const rank = (state: ProviderState) => STATE_ORDER.indexOf(state);
-  const cards = [...byKey.values()].map((sightings): ProviderCard => {
-    const best = sightings.reduce((left, right) => (rank(right.pc.state) < rank(left.pc.state) ? right : left));
+  const cards = [...byKey.values()].map(([first, ...more]): ProviderCard => {
+    const sightings = [first, ...more];
+    const pcs = sightings.map((sighting) => sighting.pc);
     return {
-      ...best.card,
-      state: best.pc.state,
+      ...first.card,
+      state: pcs.every((onPc) => onPc.state === first.pc.state) ? first.pc.state : null,
       models: Math.max(...sightings.map((sighting) => sighting.models)),
-      pcs: sightings.map((sighting) => sighting.pc),
-      repairOn: sightings.map((sighting) => sighting.pc).filter((pc) => pc.state !== "ready" && pc.state !== "offline"),
+      pcs,
+      repairOn: pcs.filter((onPc) => onPc.state !== "ready" && onPc.state !== "offline"),
     };
   });
   return cards.sort((left, right) => (left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === "agent" ? -1 : 1));

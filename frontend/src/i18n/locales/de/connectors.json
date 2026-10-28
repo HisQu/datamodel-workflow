@@ -5,6 +5,11 @@
     "not_logged_in": "nicht angemeldet",
     "ready": "bereit"
   },
+  "connect": {
+    "download": "DMW Connector herunterladen und installieren",
+    "enterCode": "Den angezeigten Code eingeben",
+    "open": "Ihn öffnen"
+  },
   "device": {
     "keyFingerprint": "Schlüssel-Fingerabdruck",
     "label": "PC-Name",
@@ -18,7 +23,7 @@
     "macNote": "Nicht von Apple signiert: macOS blockiert ihn beim ersten Mal. Öffnen Sie Systemeinstellungen › Datenschutz & Sicherheit und wählen Sie Trotzdem öffnen.",
     "none": "Fragen Sie Ihre Administration nach dem DMW Connector.",
     "noneForSystem": "Für dieses System gibt es noch kein Installationsprogramm. Nutzen Sie den Befehl unten in einem Terminal.",
-    "nothingOpened": "Nichts geöffnet? Installieren Sie oben den DMW Connector, oder koppeln Sie mit einem Code.",
+    "nothingOpened": "Nichts geöffnet? Installieren Sie zuerst den DMW Connector und versuchen Sie es dann erneut.",
     "otherSystems": "Andere Systeme:",
     "windowsNote": "Noch nicht signiert: Windows meldet „Der Computer wurde durch Windows geschützt“. Wählen Sie Weitere Informationen, dann Trotzdem ausführen. Er wird nur für Sie installiert, ohne Administratorrechte."
   },
@@ -38,10 +43,10 @@
     "intro": "Ihr PC führt die Agenten Ihrer Threads aus, mit Ihren eigenen Konten.",
     "lastSeen": "Zuletzt gesehen {{when}}",
     "neverSeen": "Noch nicht verbunden",
-    "noPc": "Noch ist kein PC verbunden.",
+    "noPc": "Dieser PC ist nicht verbunden",
     "online": "Verbunden",
     "pairedAt": "Gekoppelt",
-    "pcsTitle_one": "Ihr PC",
+    "pcsTitle_one": "Dieser PC",
     "pcsTitle_other": "Ihre PCs",
     "revoke": "Widerrufen",
     "revokeConfirm": "Connector widerrufen",
@@ -130,7 +135,7 @@
     "models_one": "{{count}} LLM",
     "models_other": "{{count}} LLMs",
     "none": "Noch kein PC hat seine Agenten gemeldet. Richten Sie Ihren PC ein, dann erscheinen sie hier.",
-    "onPc": "{{pc}}: {{state}}",
+    "perPc": "Auf jedem PC",
     "setUpOn": "Auf {{pc}} einrichten",
     "signInOn": "Auf {{pc}} anmelden",
     "states": {
@@ -193,19 +198,15 @@
       "title": "Dieser PC ist bereit"
     },
     "followCurrent": "Zum aktuellen Schritt",
-    "get": {"title": "DMW Connector holen"},
     "later": "Später erledigen",
     "orCommand": "Oder mit einem Befehl:",
     "pair": {
-      "body": "Öffnen Sie den DMW Connector auf diesem PC. Er zeigt einen Code: Geben Sie ihn hier ein.",
-      "title": "Koppeln",
       "waiting": "Warte auf Ihren Connector …"
     },
     "serverAddress": {
       "administrator": "Setzen Sie threads.connector_hub.public_origin auf die öffentliche Adresse dieses Servers und starten Sie den Server neu. Connectoren koppeln sich mit dieser Adresse.",
       "member": "Ihre Administration muss erst die Serveradresse festlegen."
     },
-    "setUpMyPc": "Meinen PC einrichten",
     "start": {"body": "Starten Sie den DMW Connector auf {{pcs}}. Er verbindet sich von selbst."},
     "status": {
       "current": "aktueller Schritt",

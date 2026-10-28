@@ -28,14 +28,14 @@ function agent(agentId: string, status: ReportedAgent["status"], models = 0): Re
 const route: ReportedApiRoute = { routeId: "openai", status: "ready", baseUrlHost: "api.openai.com", keyPresent: false, models: [], api: "openai", providerState: null, problem: null, omittedFacts: 0 };
 
 describe("one card per provider on the person's PCs (F49)", () => {
-  it("joins an agent across PCs, shows its best state, and names every PC where it needs repair (OW-05)", () => {
+  it("joins an agent across PCs, claims one state only where its PCs agree (F86), and names every PC where it needs repair (OW-05)", () => {
     const cards = providerCardsOf([
       pc("one", { agents: [agent("codex", "ready", 8), agent("claude-code", "not_logged_in")] }),
       pc("two", { agents: [agent("claude-code", "not_logged_in"), agent("codex", "not_logged_in", 2)], apiRoutes: [route] }),
     ]);
     expect(cards.map((card) => [card.key, card.state, card.models, card.pcs.length])).toEqual([
       ["agent:claude-code", "needs_sign_in", 0, 2],
-      ["agent:codex", "ready", 8, 2],
+      ["agent:codex", null, 8, 2],
       ["api_key:openai", "needs_key", 0, 1],
     ]);
     // Ready on one PC does not hide the sign-in another PC needs; the card names that PC.

@@ -5,6 +5,11 @@
     "not_logged_in": "not logged in",
     "ready": "ready"
   },
+  "connect": {
+    "download": "Download and install the DMW Connector",
+    "enterCode": "Enter the code it shows",
+    "open": "Open it"
+  },
   "device": {
     "keyFingerprint": "Key fingerprint",
     "label": "PC name",
@@ -18,7 +23,7 @@
     "macNote": "Not signed by Apple: macOS blocks it the first time. Open System Settings › Privacy & Security and choose Open Anyway.",
     "none": "Ask your administrator for the DMW Connector.",
     "noneForSystem": "There is no installer for this system yet. Use the command below in a terminal.",
-    "nothingOpened": "Nothing opened? Install the DMW Connector above, or pair with a code.",
+    "nothingOpened": "Nothing opened? Install the DMW Connector first, then try again.",
     "otherSystems": "Other systems:",
     "windowsNote": "Not signed yet: Windows says “Windows protected your PC”. Choose More info, then Run anyway. It installs for you alone, without administrator rights."
   },
@@ -38,10 +43,10 @@
     "intro": "Your PC runs the agents of your Threads, with your own accounts.",
     "lastSeen": "Last seen {{when}}",
     "neverSeen": "Not connected yet",
-    "noPc": "No PC is connected yet.",
+    "noPc": "This PC is not connected",
     "online": "Connected",
     "pairedAt": "Paired",
-    "pcsTitle_one": "Your PC",
+    "pcsTitle_one": "This PC",
     "pcsTitle_other": "Your PCs",
     "revoke": "Revoke",
     "revokeConfirm": "Revoke connector",
@@ -130,7 +135,7 @@
     "models_one": "{{count}} LLM",
     "models_other": "{{count}} LLMs",
     "none": "No PC has reported its agents yet. Set up your PC, and they show up here.",
-    "onPc": "{{pc}}: {{state}}",
+    "perPc": "On each PC",
     "setUpOn": "Set up on {{pc}}",
     "signInOn": "Sign in on {{pc}}",
     "states": {
@@ -191,19 +196,15 @@
       "title": "This PC is ready"
     },
     "followCurrent": "Go to the current step",
-    "get": {"title": "Get the DMW Connector"},
     "later": "Do this later",
     "orCommand": "Or use a command:",
     "pair": {
-      "body": "Open the DMW Connector on this PC. It shows a code: enter it here.",
-      "title": "Pair",
       "waiting": "Waiting for your connector…"
     },
     "serverAddress": {
       "administrator": "Set threads.connector_hub.public_origin to this server's public address, then restart the server. Connectors pair with that address.",
       "member": "Waiting for your administrator to set the server address."
     },
-    "setUpMyPc": "Set up my PC",
     "start": {"body": "Start the DMW Connector on {{pcs}}. It connects by itself."},
     "status": {
       "current": "current step",
