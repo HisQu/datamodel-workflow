@@ -86,7 +86,7 @@ describe("composer suggestions", () => {
     if (query === null) return;
     const inserted = insertSuggestion(text, query, 7, { kind: "member", member: BORIS });
     expect(inserted).toEqual({ text: "Ask @Boris Imaginary  about it", caret: 21 });
-    expect(mentionsOf(inserted.text, [BORIS], "@agent")).toEqual([{ kind: "user", user_id: BORIS.userId }]);
+    expect(mentionsOf(inserted.text, [BORIS])).toEqual([{ kind: "agent" }, { kind: "user", user_id: BORIS.userId }]);
   });
 
   it("replaces a / query with the skill's request word", () => {

@@ -7,12 +7,11 @@ import { useSubmission } from "../../../shared/state/useSubmission";
 import AppButton from "../../../ui/buttons/AppButton";
 import ForkIcon from "../../../ui/icons/ForkIcon";
 import { FORM_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 import ChooseAgent from "../hosting/ChooseAgent";
 import { useThreadContext } from "../page/threadPageContext";
 import { describeComposer, type ComposerFacts } from "./answeringState";
 import ComposerSuggestionList from "./ComposerSuggestionList";
-import { addressesAgent, mentionsOf, type MemberCandidate } from "./mentions";
+import { mentionsOf, type MemberCandidate } from "./mentions";
 import TurnControls from "./TurnControls";
 import { useComposerSuggestions } from "./useComposerSuggestions";
 import { insertReferenceAt } from "./suggestions";
@@ -26,7 +25,7 @@ const ADDABLE_KINDS: readonly ItemKind[] = ["artifact", "tool"];
 
 interface ComposerProps {
   /** Everything about the Thread except the draft. */
-  facts: Omit<ComposerFacts, "toAgent">;
+  facts: ComposerFacts;
   members: readonly MemberCandidate[];
   onFork: () => void;
 }
@@ -34,10 +33,10 @@ interface ComposerProps {
 /**
  * Write in the Thread (FR-THREAD-3): Markdown, agent (Q-64) and `@member` mentions, and entry
  * references; `@` and `/` suggest what to insert (F21, `suggestions.ts`), and Add… finds an
- * artifact or tool with the library search and inserts it at the caret (F38). One switch says
- * whom the message is to, people or the agent (F56); a message to people costs no model
- * call. It says when the agent won't answer at once, and keeps a message queued for the
- * agent's next turn while it works (T-6). Enter sends; Shift+Enter breaks.
+ * artifact or tool with the library search and inserts it at the caret (F38). Every message
+ * is to the agent (OW-01): the chat is for working with it. It says when the agent won't
+ * answer at once, and keeps a message queued for the agent's next turn while it works (T-6).
+ * Enter sends; Shift+Enter breaks.
  */
 export default function Composer({ facts, members, onFork }: ComposerProps) {
   const { t } = useTranslation();
@@ -48,12 +47,8 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
   const [caret, setCaret] = useState(0);
   const [picked, setPicked] = useState<MemberCandidate[]>([]);
   const [clientMessageId, setClientMessageId] = useState(newClientKey);
-  const [toAgentChosen, setToAgentChosen] = useState(false);
   const { state: sending, submit } = useSubmission();
-  const namesAgent = addressesAgent(text, agentMention);
-  const everyMessage = facts.answeringPolicy === "every_message";
-  const toAgent = toAgentChosen || namesAgent || everyMessage;
-  const outlook = describeComposer({ ...facts, toAgent });
+  const outlook = describeComposer(facts);
 
   const placeCaret = (next: number) => {
     requestAnimationFrame(() => {
@@ -95,11 +90,10 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
     const message = text.trim();
     if (message === "" || sending.status === "submitting") return;
     submit(async () => {
-      await postMessage(threadId, { text: message, mentions: mentionsOf(message, picked, agentMention, toAgentChosen), clientMessageId });
+      await postMessage(threadId, { text: message, mentions: mentionsOf(message, picked), clientMessageId });
       setText("");
       setCaret(0);
       setPicked([]);
-      setToAgentChosen(false);
       setClientMessageId(newClientKey());
     });
   };
@@ -144,18 +138,6 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
       </div>
       {sending.status === "failed" ? <ErrorNotice error={sending.error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="app-text-muted text-xs" aria-hidden="true">{t("threads.composer.to.label")}</span>
-        <SegmentedControl
-          label={t("threads.composer.to.label")}
-          size="small"
-          selected={toAgent ? "agent" : "people"}
-          onSelect={(chosen) => { setToAgentChosen(chosen === "agent"); }}
-          options={[
-            // The Thread's policy, or the message itself, may send it to the agent whatever is chosen.
-            { key: "people", label: t("threads.composer.to.people"), disabled: everyMessage || namesAgent, title: everyMessage ? t("threads.composer.to.everyMessage") : namesAgent ? t("threads.composer.to.mentioned", { mention: agentMention }) : undefined },
-            { key: "agent", label: t("threads.composer.to.agent") },
-          ]}
-        />
         <p className="app-text-muted min-w-0 flex-1 text-xs" aria-live="polite">
           {outlook.agentOutlook === null ? null : outlook.agentOutlook === "needsRoute" ? <ChooseAgent /> : t(`threads.composer.outlook.${outlook.agentOutlook}`)}
         </p>
@@ -174,7 +156,7 @@ export default function Composer({ facts, members, onFork }: ComposerProps) {
         />
         <AppButton variant="primary" size="sm" onClick={send} disabled={text.trim() === "" || sending.status === "submitting"}>
           <PaperAirplaneIcon className="h-4 w-4" aria-hidden="true" />
-          {outlook.agentBusy && addressesAgent(text, agentMention) ? t("threads.composer.queue") : t("threads.composer.send")}
+          {outlook.agentBusy ? t("threads.composer.queue") : t("threads.composer.send")}
         </AppButton>
       </div>
     </div>

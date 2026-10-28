@@ -38,13 +38,6 @@
       },
       "label": "Vorschläge",
       "someFailed": "Einige Vorschläge konnten nicht geladen werden."
-    },
-    "to": {
-      "agent": "Agent",
-      "everyMessage": "Der Agent antwortet in diesem Thread auf jede Nachricht; ändern Sie das unter „Mehr“.",
-      "label": "Nachricht an",
-      "mentioned": "Die Nachricht nennt {{mention}}, also geht sie an den Agenten.",
-      "people": "Menschen"
     }
   },
   "current": {

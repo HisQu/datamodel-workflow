@@ -35,13 +35,6 @@
       },
       "label": "Suggestions",
       "someFailed": "Some suggestions could not be loaded."
-    },
-    "to": {
-      "agent": "Agent",
-      "everyMessage": "The agent answers every message in this Thread; change it under More.",
-      "label": "Message to",
-      "mentioned": "The message names {{mention}}, so it goes to the agent.",
-      "people": "People"
     }
   },
   "current": {

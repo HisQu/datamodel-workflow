@@ -152,7 +152,6 @@ function LoadedThreadView({ threadId, highlightedEntry, hostOfferId, overview, l
               connectorAttached: (live?.state?.attached_connector ?? overview.attachedConnector) !== null,
               connectorOnline: live?.state?.connector_online ?? overview.connectorOnline,
               routeChosen: overview.settings.route !== null,
-              answeringPolicy: overview.settings.answering_policy,
               openTurnState: openTurn === null ? undefined : openTurn.state,
             }}
             members={members}
