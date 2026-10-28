@@ -17,6 +17,13 @@ marked **proposed** become ADRs only when Johannes accepts them (§3). Structure
 | Low memory, no Java, local or server | C-1, C-2, NFR-10 | Few processes, native libraries, no JVM, bounded work. |
 | Few components, swappable dependencies, central concerns | NFR-11 to 15 | One backend with four modules; every external library behind a port. |
 
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), driver "Model calls only
+> from users' PCs"** (28 Oct, spec consistency SC-08; with FR-CONN-3 and C-3). The row keeps its
+> text until he accepts. New row: "Model calls from users' PCs; server API keys only for approved
+> users | C-3, FR-CONN-1 to 4 | Connectors do the work with users' subscriptions and keys. The
+> server holds no user's key. It calls providers only with administrator-held API keys, for users
+> an administrator approved, within budgets (ADR-0023)."
+
 ## 2. System context
 
 ```mermaid
@@ -175,6 +182,13 @@ with that history as context. Nothing reruns by itself.
 | **Memory bounds** | Checks and exports run with explicit size and time limits and stream large data. A bounded scheduler for heavy checks is designed in as a port and filled after the MVP (NFR-10). |
 | **Observability** | Structured logs with Thread, step and request IDs; no prompt bodies or secrets in logs. |
 | **Search** | MongoDB text index over Thread entries and item metadata for the MVP; behind a port so a better engine can follow. |
+
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), Security** (28 Oct, spec
+> consistency SC-08). The row keeps its text until he accepts. New text: "Passwords hashed with
+> Argon2. Users' keys never reach the server in readable form; the optional account keychain
+> stores only client-side-encrypted blobs. Administrator-held server keys are encrypted at rest
+> with a key kept outside the database and used only for approved grants (ADR-0023). MCP tokens
+> are scoped to one Thread and expire."
 
 ## 8. Quality scenarios
 

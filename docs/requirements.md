@@ -203,6 +203,19 @@ All rows were agreed on 2026-10-19 [S26].
 | FR-CONN-6 | Offer only models with the capabilities a step needs (reasoning, text, tools/MCP, skills); later, add scores from reviewed outputs. | must | A model without tool use cannot be picked for a step that uses tools. | [S14] |
 | FR-CONN-7 | Record usage metadata for every call where available. | must | Each step shows its model, route, tokens and cost where the provider reports them. | [S25 point 6] |
 
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), FR-CONN-3 and FR-CONN-4**
+> (28 Oct, spec consistency SC-08; his revision of 21 Oct,
+> [verbatim](sources/johannes-intent-2026-10-21.md#server-keys-batching-memory-profiles-source-control-same-morning-verbatim)).
+> The rows above keep their text until he accepts.
+> - **FR-CONN-3:** "Provider traffic leaves from the user's PC, with one exception: an account
+>   administrator may hold API keys on the server, and the server calls providers with them only as
+>   API keys (never a subscription, consumer login, agent CLI or connector), for users an
+>   administrator approved for key use, within budgets (ADR-0023)." *Acceptance:* "With the
+>   connector offline and no approved server grant, no model call happens anywhere; with a grant,
+>   the call uses only an administrator's API key and is charged to the grant's budget."
+> - **FR-CONN-4, acceptance only:** "The server holds no readable user key; administrator-held
+>   server keys follow FR-CONN-3."
+
 ### 6.7 Extraction and data (DATA)
 
 | ID | Requirement | Priority | Acceptance criterion | Source |
@@ -285,6 +298,13 @@ They are collected in [Q-27](open-questions.md#q-27--measurable-quality-targets-
 | C-5 | Built-in Git-based versioning with DMW's own reviews, issues and comments. | Accepted decision. | [ADR-0003] |
 | C-6 | The current frontend stays as it is until the backend is rebuilt. | Avoid locking in a design early. | [S25 point 7] |
 | C-7 | Competency questions live in DMW; the CQ Manager is imported once, not integrated live. | Decided. | [S10] |
+
+> **Proposed amendment (provisional, awaiting Johannes's acceptance), C-3** (28 Oct, spec
+> consistency SC-08; with FR-CONN-3). The row above keeps its text until he accepts.
+> "Model calls through users' subscriptions and own keys go from users' PCs, from their IPs. The
+> only server-side calls use administrator-held API keys for approved users (FR-CONN-3)." *Why:*
+> "Users bring their own subscriptions and keys; administrator-held keys keep the app usable from
+> the browser at demo stages and for first use, within providers' terms."
 
 ## 9. Assumptions and dependencies
 
