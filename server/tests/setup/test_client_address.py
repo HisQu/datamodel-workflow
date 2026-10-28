@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 
 REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[3]
 COMPOSE: Final = (REPOSITORY_ROOT / "compose.yaml").read_text(encoding="utf-8")
+PRODUCTION: Final = (REPOSITORY_ROOT / "compose.production.yml").read_text(encoding="utf-8")
+SERVER_INSTALLATION: Final = (REPOSITORY_ROOT / "deploy" / "dmw.toml").read_text(encoding="utf-8")
 NGINX: Final = (REPOSITORY_ROOT / "frontend" / "nginx.conf").read_text(encoding="utf-8")
 WEB_ADDRESS: Final = "172.28.71.10"
 
@@ -66,12 +68,18 @@ def test_compose_trusts_the_web_containers_fixed_address_only() -> None:
     assert web is not None
     assert trusted[1] == web[1] == WEB_ADDRESS
     assert '"*"' not in COMPOSE
+    # A server installation names the same address in its one configuration file.
+    assert f'trusted_proxy_addresses = ["{WEB_ADDRESS}"]' in SERVER_INSTALLATION
 
 
-def test_nginx_takes_the_client_from_the_gateway_only_and_overwrites_the_header() -> None:
+def test_nginx_takes_the_client_from_the_proxies_in_front_only_and_overwrites_the_header() -> None:
+    # The host's TLS proxy reaches `web` through the gateway; a server installation's Caddy
+    # sits inside the network at its fixed address (compose.production.yml).
     gateway = re.search(r"gateway: (\S+)", COMPOSE)
+    caddy = re.search(r"ipv4_address: (\S+)", PRODUCTION)
     assert gateway is not None
-    assert re.findall(r"set_real_ip_from (\S+);", NGINX) == [gateway[1]]
+    assert caddy is not None
+    assert re.findall(r"set_real_ip_from (\S+);", NGINX) == [gateway[1], caddy[1]]
     assert "real_ip_recursive on;" in NGINX
     assert "$proxy_add_x_forwarded_for" not in NGINX
     assert "limit_req_zone $binary_remote_addr" in NGINX

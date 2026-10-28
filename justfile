@@ -200,7 +200,7 @@ rg_sample := "--per-volume " + rg_per_volume
 # Load the RG project: the RG library first, then RG's data and bindings pinning it and the DMW library the server installs, 40 entries from each of RG 1 to 9, and the saved example Threads (docs/demo/rg/README.md); asks for the password.
 seed-rg email project="RG" *flags: (_seed-rg email project rg_sample "sample.jsonl" flags)
 
-# The same with all 72,070 RG entries: about 37 minutes on a Windows PC.
+# The same with every RG entry (72,696 in the current RG_data): about 37 minutes on a Windows PC.
 seed-rg-full email project="RG" *flags: (_seed-rg email project "--all" "all.jsonl" flags)
 
 [private]

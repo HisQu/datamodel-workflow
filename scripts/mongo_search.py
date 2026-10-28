@@ -70,11 +70,15 @@ memory: in the gate, with the tests' data, it pushed mongod past its limit (OOM-
 dmw-gate-56d1202c, 27 Oct 2026). 512 MB keeps a window far beyond what mongot lags behind."""
 
 MONGOT_START: Final = (
-    'printf %s "$MONGOT_PASSWORD" > /run/mongot/passwordFile'
+    "if [ -r /run/secrets/mongot.env ];"
+    ' then sed -n "s/^MONGOT_PASSWORD=//p" /run/secrets/mongot.env | tr -d "\\r\\n";'
+    ' else printf %s "$MONGOT_PASSWORD"; fi > /run/mongot/passwordFile'
     " && chmod 400 /run/mongot/passwordFile && unset MONGOT_PASSWORD"
     " && exec /mongot-community/mongot --config /etc/mongot/mongot.yml"
 )
-"""mongot's start, run by bash: its password file from the environment, then mongot."""
+"""mongot's start, run by bash: its password file, then mongot. compose.yaml mounts mongot.env
+read-only at /run/secrets/mongot.env, so `docker inspect` shows no password; the disposable
+stacks here pass it in the environment."""
 
 
 class SearchStackError(Exception):

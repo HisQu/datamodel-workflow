@@ -160,7 +160,8 @@ def hold(arguments: argparse.Namespace) -> int:
     )
     if configured != 0:
         return configured
-    compose = [*installation.compose(), "--file", str(_labels(folder, installation))]
+    overrides = _overrides(folder, installation, arguments.http_port, arguments.https_port)
+    compose = [*installation.compose(), "--file", str(overrides)]
     started = time.monotonic()
     up = _logged([*compose, "up", "--build", "--detach", "--wait"], results / "up.log")
     result: dict[str, object] = {"up_exit": up, "up_seconds": round(time.monotonic() - started)}
@@ -196,8 +197,11 @@ def hold(arguments: argparse.Namespace) -> int:
     return up or int(result["down_exit"])  # type: ignore[call-overload]
 
 
-def _labels(folder: Path, installation: deploy_setup.Installation) -> Path:
-    """A compose file that labels every service with the job, so the fleet can prove they're its."""
+def _overrides(
+    folder: Path, installation: deploy_setup.Installation, http_port: int, https_port: int
+) -> Path:
+    """A compose file that labels every service with the job, so the fleet can prove they're
+    its, and publishes Caddy on this PC's loopback alone: a rehearsal is no server."""
     services = subprocess.run(
         [*installation.compose(), "config", "--services"],
         capture_output=True,
@@ -213,7 +217,14 @@ def _labels(folder: Path, installation: deploy_setup.Installation) -> Path:
             f'      fleet.job: "{job}"',
             f"      dmw.owner: {OWNER_LABEL}",
         ]
-    path = folder / "labels.yml"
+        if service == "caddy":
+            lines += [
+                "    ports: !override",
+                f'      - "127.0.0.1:{http_port}:80"',
+                f'      - "127.0.0.1:{https_port}:443"',
+                f'      - "127.0.0.1:{https_port}:443/udp"',
+            ]
+    path = folder / "overrides.yml"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 
