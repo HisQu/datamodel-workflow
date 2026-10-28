@@ -60,7 +60,8 @@ dmwp:versionOf a owl:ObjectProperty ;
     rdfs:range dmwp:Item .
 
 dmwp:Workflow a owl:Class ;
-    rdfs:subClassOf dmwp:ItemVersion , p-plan:Plan , wfdesc:Workflow .
+    rdfs:subClassOf dmwp:ItemVersion , p-plan:Plan , wfdesc:Workflow ;
+    rdfs:label "Workflow"@en , "Workflow"@de .
 
 dmwp:Step a owl:Class ;
     rdfs:subClassOf dmwp:ItemVersion , prov:Plan ;
