@@ -2349,6 +2349,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/automatic-host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Where a start of a Workflow would run for you without asking, or null when you choose
+         * @description F106, TR-A2-04: the choice automatic hosting would make for the Thread, made before it
+         *     exists, so the start form begins from it instead of a choice of its own. Writes nothing.
+         */
+        post: operations["read_start_automatic_host_api_projects__project_id__automatic_host_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/batches": {
         parameters: {
             query?: never;
@@ -14120,9 +14141,18 @@ export interface components {
             subject: string;
         };
         /**
+         * StartQuestionBody
+         * @description A start not made yet (F106, TR-A2-04): the Workflow and the content version it would bind.
+         */
+        StartQuestionBody: {
+            /** Content Version */
+            content_version: string;
+            /** Workflow */
+            workflow: string;
+        };
+        /**
          * StartRouteOptionsBody
-         * @description The route options of a start not made yet (F106, TR-A2-04): the Workflow and the
-         *     content version it would bind, and the LLM routes chosen so far.
+         * @description The route options of a start not made yet, and the LLM routes chosen so far.
          */
         StartRouteOptionsBody: {
             /** Connector Id */
@@ -28368,6 +28398,81 @@ export interface operations {
                 };
             };
             /** @description `resource_not_found`: corpus, version or document. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    read_start_automatic_host_api_projects__project_id__automatic_host_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartQuestionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomaticHostBody"] | null;
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `resource_not_found`: Thread, entry, turn or offer. */
             404: {
                 headers: {
                     [name: string]: unknown;

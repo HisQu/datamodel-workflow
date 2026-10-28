@@ -24,9 +24,10 @@ from dmw.threads.protocol.turns import AgentRoute
 from dmw.threads.services.thread_reads.route_options import suggested_profile
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.kernel.ids import ConnectorId, ThreadId, UserId
+    from dmw.kernel.refs import VersionRef
     from dmw.threads.capabilities.matching import RequirementEvaluation
     from dmw.threads.domain.settings import ThreadSettings
     from dmw.threads.protocol.turns import TurnRoute
@@ -68,7 +69,33 @@ class AutomaticHosting:
     ) -> AutomaticHost | None:
         """Where `actor` would run the Thread without asking, on one of their online
         connectors, or on `connector_id` alone when they named one; `None` when they choose."""
-        online = sorted(
+        settings = (await self._context.runner.load(thread_id)).view.settings
+
+        async def listing(connector: ConnectorId) -> RouteOptionListing:
+            return await self._route_options.for_thread(thread_id, connector, actor)
+
+        return await self._chosen(settings, listing, actor, self._online(actor, connector_id))
+
+    async def for_start(
+        self, *, workflow: VersionRef, content_version: str, settings: ThreadSettings, actor: UserId
+    ) -> AutomaticHost | None:
+        """The same choice before a Thread exists (F106, TR-A2-04): where a start of
+        `workflow` at `content_version` with `settings` would run without asking, so the
+        start form begins from the choice hosting would make."""
+
+        async def listing(connector: ConnectorId) -> RouteOptionListing:
+            return await self._route_options.for_start(
+                workflow=workflow,
+                content_version=content_version,
+                settings=settings,
+                connector_id=connector,
+                actor=actor,
+            )
+
+        return await self._chosen(settings, listing, actor, self._online(actor, None))
+
+    def _online(self, actor: UserId, connector_id: ConnectorId | None) -> list[ConnectorId]:
+        return sorted(
             (
                 connector.connector_id
                 for connector in self._context.presence.online_of(actor)
@@ -76,20 +103,27 @@ class AutomaticHosting:
             ),
             key=str,
         )
-        return await self._chosen(thread_id, actor, online)
 
     async def settings_on(
         self, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
     ) -> ThreadSettings | None:
         """The Thread's settings for going live on `connector_id` with no route chosen: the
         automatic choice there; `None` when the host chooses or nothing changes."""
-        host = await self._chosen(thread_id, actor, (connector_id,))
+        settings = (await self._context.runner.load(thread_id)).view.settings
+
+        async def listing(connector: ConnectorId) -> RouteOptionListing:
+            return await self._route_options.for_thread(thread_id, connector, actor)
+
+        host = await self._chosen(settings, listing, actor, (connector_id,))
         return host.settings if host is not None and host.changes_settings else None
 
     async def _chosen(
-        self, thread_id: ThreadId, actor: UserId, connectors: Sequence[ConnectorId]
+        self,
+        settings: ThreadSettings,
+        listing_of: Callable[[ConnectorId], Awaitable[RouteOptionListing]],
+        actor: UserId,
+        connectors: Sequence[ConnectorId],
     ) -> AutomaticHost | None:
-        settings = (await self._context.runner.load(thread_id)).view.settings
         tools = settings.reply_tools.dmw
         only_defaults = bool(tools) and set(tools) <= set(self._context.policy.default_reply_tools)
         last = await self._context.storage.last_hosts.find(actor)
@@ -104,7 +138,7 @@ class AutomaticHosting:
         remembered: _Candidate | None = None
         ready: list[_Candidate] = []
         for connector_id in connectors:
-            listing = await self._route_options.for_thread(thread_id, connector_id, actor)
+            listing = await listing_of(connector_id)
             models_per_api_route = Counter(
                 option.route.route_id
                 for option in listing.options

@@ -7,8 +7,13 @@ import type { TurnRoute } from "../hosting/routeChoices";
  * the step's own choice off, so it runs on the Thread's default again.
  */
 export function settingsWithStepRoute(settings: ThreadSettings, stepKey: string, route: TurnRoute | null): ThreadSettings {
-  const { [stepKey]: _replaced, ...others } = settings.step_routes;
-  return { ...settings, step_routes: route === null ? others : { ...others, [stepKey]: route } };
+  return { ...settings, step_routes: withStepRoute(settings.step_routes, stepKey, route) };
+}
+
+/** Agent steps' own routes with `stepKey`'s set, or taken off with `null`: the one edit rule for a Thread's settings and a start's draft. */
+export function withStepRoute(stepRoutes: Readonly<Record<string, TurnRoute>>, stepKey: string, route: TurnRoute | null): Record<string, TurnRoute> {
+  const { [stepKey]: _replaced, ...others } = stepRoutes;
+  return route === null ? others : { ...others, [stepKey]: route };
 }
 
 /** How many steps run on a route of their own, not the Thread's default. */

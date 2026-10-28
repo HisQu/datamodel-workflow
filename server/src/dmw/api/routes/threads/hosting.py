@@ -25,6 +25,7 @@ from dmw.api.routes.threads.bodies import (
     HostRequestBody,
     IncomingHostOfferBody,
     RenameBody,
+    StartQuestionBody,
     StartRouteOptionsBody,
     ThreadBody,
     WorkflowActionBody,
@@ -242,14 +243,8 @@ async def list_start_route_options(
     """F106, TR-A2-04: the same check as a Thread's route options, for the Workflow a start
     would follow at the content version it would bind, so the LLMs are chosen before the
     first agent step can run. Writes nothing."""
-    project = ProjectId.parse(project_id)
-    await caller.require(Action.READ_PROJECT, project)
-    workflow = VersionRef.parse(body.workflow)
-    # What the start names is this project's, as a start checks it (security review M-3).
-    starts = caller.threads.starts
-    await starts.check_content_version(project, body.content_version)
-    await starts.check_references(project, workflow)
-    defaults = starts.default_settings()
+    workflow = await _checked_start(project_id, body, caller)
+    defaults = caller.threads.starts.default_settings()
     settings = (
         defaults
         if body.routes is None
@@ -264,6 +259,37 @@ async def list_start_route_options(
         step_key=body.step_key,
     )
     return RouteOptionsBody.of(listing, caller.threads.route_options.vocabulary)
+
+
+@hosting_router.post(
+    "/projects/{project_id}/automatic-host",
+    summary="Where a start of a Workflow would run for you without asking, or null when you choose",
+    responses=THREAD_RESPONSES,
+)
+async def read_start_automatic_host(
+    project_id: str, body: StartQuestionBody, caller: Caller
+) -> AutomaticHostBody | None:
+    """F106, TR-A2-04: the choice automatic hosting would make for the Thread, made before it
+    exists, so the start form begins from it instead of a choice of its own. Writes nothing."""
+    workflow = await _checked_start(project_id, body, caller)
+    host = await caller.threads.automatic_hosting.for_start(
+        workflow=workflow,
+        content_version=body.content_version,
+        settings=caller.threads.starts.default_settings(),
+        actor=caller.principal.user_id,
+    )
+    return None if host is None else AutomaticHostBody.of(host)
+
+
+async def _checked_start(project_id: str, body: StartQuestionBody, caller: Caller) -> VersionRef:
+    """The Workflow of a start not made yet, once the caller may read the project and what the
+    start names is the project's own, as a start checks it (security review M-3)."""
+    project = ProjectId.parse(project_id)
+    await caller.require(Action.READ_PROJECT, project)
+    workflow = VersionRef.parse(body.workflow)
+    await caller.threads.starts.check_content_version(project, body.content_version)
+    await caller.threads.starts.check_references(project, workflow)
+    return workflow
 
 
 @hosting_router.get(

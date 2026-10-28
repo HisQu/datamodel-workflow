@@ -139,12 +139,16 @@ class ThreadStepPlanBody(StepPlanBody):
         )
 
 
-class StartRouteOptionsBody(_Body):
-    """The route options of a start not made yet (F106, TR-A2-04): the Workflow and the
-    content version it would bind, and the LLM routes chosen so far."""
+class StartQuestionBody(_Body):
+    """A start not made yet (F106, TR-A2-04): the Workflow and the content version it would bind."""
 
     workflow: VersionRefText
     content_version: reference_texts.CollectionVersionRefText
+
+
+class StartRouteOptionsBody(StartQuestionBody):
+    """The route options of a start not made yet, and the LLM routes chosen so far."""
+
     connector_id: str
     step_key: str | None = Field(
         default=None, description="An agent step's own route, matched with its requirements alone."

@@ -194,6 +194,15 @@ def test_a_starts_route_options_read_only_this_projects_workflow_and_content(
     assert allowed.status_code == 200, allowed.text
     assert foreign_content.status_code >= 400, foreign_content.text
     assert foreign_workflow.status_code == 404, foreign_workflow.text
+    # The start's first LLM, automatic hosting's choice, reads under the same checks (Sol R1).
+    question = {"workflow": own["workflow"], "content_version": own["content_version"]}
+    host_path = f"/api/projects/{world.project_id}/automatic-host"
+    own_host = world.client.post(host_path, headers=world.headers, json=question)
+    foreign_host = world.client.post(
+        host_path, headers=world.headers, json={**question, "workflow": elsewhere}
+    )
+    assert own_host.status_code == 200, own_host.text
+    assert foreign_host.status_code == 404, foreign_host.text
 
 
 def test_mcp_tools_check_turn_tool_and_token_and_are_recorded(api_world: ApiWorld) -> None:

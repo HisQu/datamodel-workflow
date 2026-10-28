@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { searchCorpora } from "../../../../api/content/searchApi";
 import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
 import { listConnectors } from "../../../../api/connectorsApi";
+import { readStartAutomaticHost } from "../../../../api/threads/threadHostingApi";
 import { prepareStart, startThread } from "../../../../api/threads/threadsApi";
 import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
 import RunPreparation from "./RunPreparation";
@@ -46,7 +47,8 @@ vi.mock("../../../../api/threads/threadsApi", () => ({
   prepareStart: vi.fn(),
 }));
 vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
-vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn() }));
+vi.mock("../../../../api/connectorsApi", () => ({ listConnectors: vi.fn().mockResolvedValue([]) }));
+vi.mock("../../../../api/threads/threadHostingApi", () => ({ readStartAutomaticHost: vi.fn() }));
 /** Whether the annotation Workflow's agent step runs with an LLM (F106), as the server plans an agent step. */
 const agentStep = vi.hoisted(() => ({ runsWith: false }));
 const starred = vi.hoisted(() => new Set<string>());
@@ -174,14 +176,15 @@ it("finds the entry with the search Documents uses, in another corpus too, and s
 // Spec: F106 with TR-A2-04 (Sol S1): a Workflow with an agent step starts only once its LLMs are read, so its first agent step never runs on one nobody saw.
 it("holds Start until the start's PCs are read when a step runs with an LLM", async () => {
   agentStep.runsWith = true;
-  let answer: (connectors: never[]) => void = () => undefined;
-  vi.mocked(listConnectors).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  // Automatic hosting's choice for this start, the first LLM the form shows (Sol round 3 R1).
+  let answer: (host: null) => void = () => undefined;
+  vi.mocked(readStartAutomaticHost).mockReturnValue(new Promise((resolve) => { answer = resolve; }));
   // The server finds the start ready: only the LLM choice can hold it.
   vi.mocked(prepareStart).mockResolvedValue(annotation("charter-7"));
   await choose("Fictional annotation");
 
   expect(startButton().disabled).toBe(true);
-  await act(async () => { answer([]); await settle(); });
+  await act(async () => { answer(null); await settle(); });
   expect(startButton().disabled).toBe(false);
 });
 
@@ -191,6 +194,7 @@ it("asks for no LLM and sends no routes where no step runs with one", async () =
   await act(async () => { startButton().click(); await settle(0); });
 
   expect(listConnectors).not.toHaveBeenCalled();
+  expect(readStartAutomaticHost).not.toHaveBeenCalled();
   expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ workflow: "guideline@1", routes: null }));
 });
 

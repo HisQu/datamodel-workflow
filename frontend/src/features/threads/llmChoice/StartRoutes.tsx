@@ -2,9 +2,11 @@ import { useCallback, useContext, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { StepPlan } from "../../../api/content/stepPlans";
 import { listStartRouteOptions, type StartRouteQuestion } from "../../../api/threads/routeOptions";
+import { readStartAutomaticHost } from "../../../api/threads/threadHostingApi";
+import { useLoad } from "../../../shared/loading/useLoad";
 import { picksLlm } from "./llmOptions";
 import RunsOnRow from "./RunsOnRow";
-import { draftWithDefault, draftWithStepRoute, firstDraft, startRoutesOf, type StartRouteDraft } from "./startRouteDraft";
+import { draftWithDefault, draftWithStepRoute, startRoutesOf, type StartRouteDraft } from "./startRouteDraft";
 import { StartRoutesContext, type StartRoutesValue } from "./startRoutesContext";
 import { useLlmChoices } from "./useLlmChoices";
 
@@ -29,10 +31,16 @@ function StartDefault({ value }: { value: StartRoutesValue }) {
   const optionsOf = useCallback((id: string, signal: AbortSignal) => listStartRouteOptions(question, id, signal), [question]);
   const { state, refresh } = useLlmChoices("online", optionsOf);
   const choices = state.status === "loaded" ? state.value : [];
-  // Read once: the preparation holds Start until then, so no start runs on an LLM nobody saw.
+  // The first choice is automatic hosting's for this start, the same owner as for a Thread;
+  // the preparation holds Start until it is read, so no start runs on an LLM nobody saw.
+  const { projectId, workflow, contentVersion } = value;
+  const readHost = useCallback((signal: AbortSignal) => readStartAutomaticHost({ projectId, workflow, contentVersion }, signal), [projectId, workflow, contentVersion]);
+  const { state: host } = useLoad(readHost);
   useEffect(() => {
-    if (draft === undefined && state.status === "loaded") onDraftChange(firstDraft(state.value));
-  }, [draft, state, onDraftChange]);
+    if (draft !== undefined || host.status === "loading") return;
+    const chosen = host.status === "loaded" ? host.value : null;
+    onDraftChange(chosen === null ? null : { connectorId: chosen.connectorId, route: chosen.route, stepRoutes: {} });
+  }, [draft, host, onDraftChange]);
   const differ = draft === null || draft === undefined ? 0 : Object.keys(draft.stepRoutes).length;
 
   return (

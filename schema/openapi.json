@@ -15691,9 +15691,20 @@
         "title": "StartPresentationBody",
         "type": "object"
       },
+      "StartQuestionBody": {
+        "additionalProperties": false,
+        "description": "A start not made yet (F106, TR-A2-04): the Workflow and the content version it would bind.",
+        "properties": {
+          "content_version": {"title": "Content Version", "type": "string"},
+          "workflow": {"maxLength": 200, "minLength": 3, "title": "Workflow", "type": "string"}
+        },
+        "required": ["workflow", "content_version"],
+        "title": "StartQuestionBody",
+        "type": "object"
+      },
       "StartRouteOptionsBody": {
         "additionalProperties": false,
-        "description": "The route options of a start not made yet (F106, TR-A2-04): the Workflow and the\ncontent version it would bind, and the LLM routes chosen so far.",
+        "description": "The route options of a start not made yet, and the LLM routes chosen so far.",
         "properties": {
           "connector_id": {"title": "Connector Id", "type": "string"},
           "content_version": {"title": "Content Version", "type": "string"},
@@ -32196,6 +32207,90 @@
         },
         "summary": "What the attached-data filters can name in the project, with document counts",
         "tags": ["project content"]
+      }
+    },
+    "/api/projects/{project_id}/automatic-host": {
+      "post": {
+        "description": "F106, TR-A2-04: the choice automatic hosting would make for the Thread, made before it\nexists, so the start form begins from it instead of a choice of its own. Writes nothing.",
+        "operationId": "read_start_automatic_host_api_projects__project_id__automatic_host_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {"title": "Project Id", "type": "string"}
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/StartQuestionBody"}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {"$ref": "#/components/schemas/AutomaticHostBody"},
+                    {"type": "null"}
+                  ],
+                  "title": "Response Read Start Automatic Host Api Projects  Project Id  Automatic Host Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`resource_not_found`: Thread, entry, turn or offer."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/HTTPValidationError"}
+              }
+            },
+            "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "Where a start of a Workflow would run for you without asking, or null when you choose",
+        "tags": ["threads"]
       }
     },
     "/api/projects/{project_id}/batches": {

@@ -42,16 +42,27 @@ export function readAutomaticHost(threadId: string, signal?: AbortSignal, connec
     method: "GET",
     path: connectorId === null ? threadPath(threadId, "/automatic-host") : withQuery(threadPath(threadId, "/automatic-host"), { connector_id: connectorId }),
     signal,
-    decodeResponse: (body) => {
-      if (body === null) return null;
-      const host = readObject(body, "automatic host");
-      return {
-        connectorId: readString(host, "connector_id"),
-        route: decodeRoute(readObject(host["route"], "route")),
-        settings: host["settings"] === null ? null : readThreadSettings(host["settings"]),
-      };
-    },
+    decodeResponse: decodeAutomaticHost,
   });
+}
+
+/**
+ * The same before a Thread exists (F106, TR-A2-04): where a start of the Workflow would run for
+ * you without asking, so the start form begins from hosting's own choice. `null` when you choose.
+ */
+export function readStartAutomaticHost(question: { readonly projectId: string; readonly workflow: string; readonly contentVersion: string }, signal?: AbortSignal): Promise<AutomaticHost | null> {
+  const body = { workflow: question.workflow, content_version: question.contentVersion } satisfies ApiSchema<"StartQuestionBody">;
+  return requestJson({ method: "POST", path: `/projects/${encodeURIComponent(question.projectId)}/automatic-host`, body: jsonBody(body), signal, decodeResponse: decodeAutomaticHost });
+}
+
+function decodeAutomaticHost(body: unknown): AutomaticHost | null {
+  if (body === null) return null;
+  const host = readObject(body, "automatic host");
+  return {
+    connectorId: readString(host, "connector_id"),
+    route: decodeRoute(readObject(host["route"], "route")),
+    settings: host["settings"] === null ? null : readThreadSettings(host["settings"]),
+  };
 }
 
 /** Make the Thread live on one of the host's online connectors. */
