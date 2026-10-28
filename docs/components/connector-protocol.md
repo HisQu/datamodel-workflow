@@ -217,7 +217,7 @@ at transport level. State is rebuilt from the hello:
 | `turn.finished` | `TurnFinished` (below) | reliable |
 | `turn.cancel.ack` | `turn_id`, `state`: `cancelling`, `already_finished`, `unknown` | |
 | `agent_session.closed` | `session_key`, `reason`: `closed_by_server`, `agent_exited`, `connector_restarted` | |
-| `page.opened` | feature `pages/1`: `outcome`: `opened`, `too_soon`, `browser_never`, `no_display`, `no_page` | `in_reply_to` the `page.open`; the connector makes the one-time sign-in link itself, so it never reaches the server; it is also printed in the connector's window |
+| `page.opened` | feature `pages/1`: `outcome`: `opened`, `too_soon`, `browser_never`, `no_browser`, `no_page` | `in_reply_to` the `page.open`; the connector makes the one-time sign-in link itself, so it never reaches the server; it is also printed in the connector's window |
 | `heartbeat` | `running_turn_ids`, `free_turn_slots` | lossy |
 | `error` | `problem` | |
 | `keychain.get`, `keychain.put` | (M4) | below |

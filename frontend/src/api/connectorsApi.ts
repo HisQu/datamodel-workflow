@@ -152,7 +152,7 @@ const PAGE_OUTCOMES = enumMembers<ConnectorPageOutcome>({
   opened: true,
   too_soon: true,
   browser_never: true,
-  no_display: true,
+  no_browser: true,
   no_page: true,
   no_answer: true,
   update_needed: true,

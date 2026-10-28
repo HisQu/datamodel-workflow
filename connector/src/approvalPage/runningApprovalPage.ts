@@ -22,11 +22,11 @@ export interface RunningApprovalPage {
    * one-time sign-in link, which only the connector can make. It opens at most every few
    * seconds; when no browser can open, the link is printed instead.
    */
-  openSignedIn(section: PageSection): PageOpening;
+  openSignedIn(section: PageSection): Promise<PageOpening>;
   stop(): Promise<void>;
 }
 
-const noPage: RunningApprovalPage = { url: null, toolWaits: () => undefined, openSignedIn: () => "no_page", stop: () => Promise.resolve() };
+const noPage: RunningApprovalPage = { url: null, toolWaits: () => undefined, openSignedIn: () => Promise.resolve("no_page"), stop: () => Promise.resolve() };
 
 const requestedOpenIntervalMilliseconds = 5 * 1000;
 
@@ -41,7 +41,7 @@ export async function startApprovalPage(
   webAppOrigin: string,
   logger: Logger,
   say: (line: string) => void,
-  open: (url: string) => boolean = openInBrowser,
+  open: (url: string) => Promise<boolean> = openInBrowser,
   agents?: AgentControl,
 ): Promise<RunningApprovalPage> {
   if (!settings.page.enabled) return noPage;
@@ -56,7 +56,7 @@ export async function startApprovalPage(
       onSignInLinkRequested: (link) => {
         say(`Sign-in link for the tool approval page (one use, 10 minutes): ${link}`);
         // `never` means the link is only printed: no browser opens, asked or not.
-        if (settings.page.open_browser === "never") return false;
+        if (settings.page.open_browser === "never") return Promise.resolve(false);
         return open(link);
       },
     });
@@ -75,9 +75,9 @@ export async function startApprovalPage(
     toolWaits() {
       const link = page.signInLink();
       say(`Approve it on this PC: ${link}`);
-      if (settings.page.open_browser === "on_request" && unprompted.tryNow()) open(link);
+      if (settings.page.open_browser === "on_request" && unprompted.tryNow()) void open(link);
     },
-    openSignedIn(section) {
+    async openSignedIn(section) {
       const printLink = () => {
         const link = `${page.signInLink()}&section=${section}`;
         say(`Sign-in link for this PC's agents and approvals (one use, 10 minutes): ${link}`);
@@ -90,7 +90,7 @@ export async function startApprovalPage(
       }
       if (!requested.tryNow()) return "too_soon";
       // Printed first, so a browser that fails to start leaves the link in the window.
-      return open(printLink()) ? "opened" : "no_display";
+      return (await open(printLink())) ? "opened" : "no_browser";
     },
     async stop() {
       removePageAddress(serverDirectory);

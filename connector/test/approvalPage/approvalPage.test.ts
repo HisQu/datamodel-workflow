@@ -1,5 +1,6 @@
 import http from "node:http";
 import net from "node:net";
+import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -76,7 +77,7 @@ describe("the approval page server", () => {
     const start = toolTurnStartMessage().payload;
     store.recordRequest(consentRequestOf({ ...start, provenance: { author: "Fictional author", reviewers: ["Fictional curator"] } }, null, new Date()));
     const links: string[] = [];
-    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => { links.push(link); return false; }, ...(agents === undefined ? {} : { agents }) });
+    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: silentLogger, onSignInLinkRequested: (link) => { links.push(link); return Promise.resolve(false); }, ...(agents === undefined ? {} : { agents }) });
     return { page, store, start, links };
   }
 
@@ -160,7 +161,7 @@ describe("the approval page server", () => {
   it("keeps serving when its log cannot be written", async () => {
     const store = new ToolConsentStore(temporaryDirectory("approval-page-log"));
     const unwritable = new StructuredLogger({ write: () => { throw new Error("EIO: the log disk failed"); } });
-    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: unwritable, onSignInLinkRequested: () => false });
+    page = await ApprovalPageServer.start(0, { store, settings: consentSettings(), webAppOrigin: webApp, logger: unwritable, onSignInLinkRequested: () => Promise.resolve(false) });
     // A refusal is logged first, so the log failure is what fails the request.
     const refused = await request(page, "GET", "/", { "sec-fetch-site": "cross-site", "sec-fetch-dest": "empty" });
     expect([refused.status, JSON.parse(refused.body)]).toEqual([500, { problem: expect.stringMatching(/could not do that/) as unknown }]);
@@ -244,7 +245,7 @@ describe("opening the owner's browser (open_browser)", () => {
     const lines: string[] = [];
     const openedLinks: string[] = [];
     const settings = consentSettings({ page: { enabled: true, port: 0, open_browser: openBrowser } });
-    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, (line) => lines.push(line), (link) => { openedLinks.push(link); return true; });
+    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, (line) => lines.push(line), (link) => { openedLinks.push(link); return Promise.resolve(true); });
     try {
       const response = await fetch(new URL("/api/sign-in-link", running.url ?? ""), { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
       expect(response.status).toBe(202);
@@ -260,7 +261,7 @@ describe("opening the owner's browser (open_browser)", () => {
 describe("opening the page when the person asks for it (tray, web app through the server: F85)", () => {
   it.each([
     ["on_request", true, "opened", 1, "too_soon"],
-    ["on_request", false, "no_display", 0, "too_soon"],
+    ["on_request", false, "no_browser", 0, "too_soon"],
     // Nothing opens with `never`, so asking again soon gets the same truthful answer.
     ["never", true, "browser_never", 0, "browser_never"],
   ] as const)("with %s and a browser that can open: %s, it answers %s, and the link is printed", async (openBrowser, canOpen, outcome, opened, again) => {
@@ -270,21 +271,22 @@ describe("opening the page when the person asks for it (tray, web app through th
     const settings = consentSettings({ page: { enabled: true, port: 0, open_browser: openBrowser } });
     const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, (line) => lines.push(line), (link) => {
       if (canOpen) openedLinks.push(link);
-      return canOpen;
+      return Promise.resolve(canOpen);
     });
     try {
-      expect(running.openSignedIn("agents")).toBe(outcome);
+      expect(await running.openSignedIn("agents")).toBe(outcome);
       expect(openedLinks).toHaveLength(opened);
       const signInLink = /#unlock=[A-Za-z0-9_-]{43}&section=agents$/;
       expect(lines.some((line) => signInLink.test(line))).toBe(true);
-      expect(running.openSignedIn("agents")).toBe(again);
+      expect(await running.openSignedIn("agents")).toBe(again);
     } finally {
       await running.stop();
     }
   });
 
-  it("can't open a browser on a PC without a desktop", () => {
-    expect(openInBrowser("http://127.0.0.1:1/", { browser: undefined, display: false }, "linux")).toBe(false);
+  it("can't open a browser on a PC without a desktop, or with a browser program that isn't there", async () => {
+    expect(await openInBrowser("http://127.0.0.1:1/", { browser: undefined, display: false }, "linux")).toBe(false);
+    expect(await openInBrowser("http://127.0.0.1:1/", { browser: path.join(temporaryDirectory("no-browser"), "no-such-browser.exe"), display: true })).toBe(false);
   });
 });
 
@@ -318,7 +320,7 @@ describe("what the owner is told about a requested sign-in link", () => {
   ] as const)("with %s, tools page and the refusal page say what happens", async (openBrowser, toolsPageLine, refusalLine) => {
     const folder = temporaryDirectory("approval-page-words");
     const settings = consentSettings({ page: { enabled: true, port: 0, open_browser: openBrowser } });
-    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, () => undefined, () => true);
+    const running = await startApprovalPage(settings, new ToolConsentStore(folder), folder, "http://127.0.0.1:5173", silentLogger, () => undefined, () => Promise.resolve(true));
     const printed: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line: string) => { printed.push(line); });
     try {

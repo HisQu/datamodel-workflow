@@ -31,8 +31,8 @@ class PageOpening(StrEnum):
     """Opened a moment ago already; it opens at most every few seconds."""
     BROWSER_NEVER = "browser_never"
     """The PC owner set `open_browser = "never"`; the link went to the connector's window."""
-    NO_DISPLAY = "no_display"
-    """The connector runs without a desktop to open a browser on."""
+    NO_BROWSER = "no_browser"
+    """No browser started: no desktop to open one on, or its program is missing."""
     NO_PAGE = "no_page"
     """The page is turned off or could not start."""
 

@@ -46,10 +46,10 @@ function browserSurroundings(): BrowserSurroundings {
 /**
  * Opens a URL in the owner's browser, without a shell parsing it: the one `BROWSER` names, as
  * Vite and xdg-open read it (a `.js` script runs with this Node.js), else the system's default.
- * `false` when the PC has no desktop to open it on; a failure after that is quiet, because the
- * link is printed as well.
+ * Resolves `true` once the browser's program started, `false` when the PC has no desktop to open
+ * it on or the program can't start.
  */
-export function openInBrowser(url: string, surroundings: BrowserSurroundings = browserSurroundings(), platform: NodeJS.Platform = process.platform): boolean {
+export function openInBrowser(url: string, surroundings: BrowserSurroundings = browserSurroundings(), platform: NodeJS.Platform = process.platform): Promise<boolean> {
   const chosen = surroundings.browser;
   const [command, args]: [string, string[]] =
     chosen !== undefined && chosen !== "" ? (/\.[cm]?js$/i.test(chosen) ? [process.execPath, [chosen, url]] : [chosen, [url]])
@@ -57,13 +57,15 @@ export function openInBrowser(url: string, surroundings: BrowserSurroundings = b
     : platform === "darwin" ? ["open", [url]]
     : ["xdg-open", [url]];
   // Without a display server, xdg-open has nowhere to open a browser (a server or SSH session).
-  if (command === "xdg-open" && !surroundings.display) return false;
-  try {
-    const child = spawn(command, args, { detached: true, stdio: "ignore", windowsHide: true });
-    child.on("error", () => undefined);
-    child.unref();
-  } catch {
-    // The link is printed in the connector's window.
-  }
-  return true;
+  if (command === "xdg-open" && !surroundings.display) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    try {
+      const child = spawn(command, args, { detached: true, stdio: "ignore", windowsHide: true });
+      child.once("spawn", () => { resolve(true); });
+      child.once("error", () => { resolve(false); });
+      child.unref();
+    } catch {
+      resolve(false);
+    }
+  });
 }

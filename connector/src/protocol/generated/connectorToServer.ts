@@ -643,7 +643,7 @@ export type MessageId10 = string;
 /**
  * What came of a `page.open`, as the connector reports it.
  */
-export type PageOpening = "opened" | "too_soon" | "browser_never" | "no_display" | "no_page";
+export type PageOpening = "opened" | "too_soon" | "browser_never" | "no_browser" | "no_page";
 export type Protocol10 = "dmw-connector/1";
 /**
  * The sender's clock; informational.

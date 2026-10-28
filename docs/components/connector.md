@@ -1015,8 +1015,9 @@ named PC, not a `dmw-connector://` link only an installed tray answers. The web 
 
 - The connector opens its page in its PC's browser with a fresh one-time sign-in link that
   only it makes, at most every few seconds; the server never sees the link.
-- It answers `opened`, `too_soon`, `browser_never` (`open_browser = "never"`), `no_display`
-  (no desktop, such as a server or SSH session) or `no_page`. The link is printed in the
+- It answers `opened`, `too_soon`, `browser_never` (`open_browser = "never"`), `no_browser`
+  (no browser started: no desktop, such as a server or SSH session, or its program is missing)
+  or `no_page`. The link is printed in the
   connector's window as well; `too_soon` comes only where a browser was asked a moment ago. The web app shows the answer beside the button, with
   the command where nothing opened; `no_answer` and `update_needed` (a connector without
   `pages/1`) come from the server.

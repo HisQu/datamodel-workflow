@@ -63,7 +63,7 @@ export interface ConnectorRuntimeInput {
 
 /** What the tray may ask of the running connector. */
 export interface RuntimeControls {
-  openPage(section: PageSection): PageOpening;
+  openPage(section: PageSection): Promise<PageOpening>;
   checkAgents(): void;
   /** Takes no new turn, then stops once the running ones finished: no turn is cancelled (an update). */
   stopWhenIdle(): void;
@@ -278,12 +278,12 @@ export async function runConnector(input: ConnectorRuntimeInput, stopSignal: Abo
           case "capabilities.refresh":
             inBackground(reporter.refreshModels(message.payload.agent_id), "model_refresh_failed");
             return;
-          case "page.open": {
-            const outcome = page.openSignedIn(message.payload.section);
-            logger.log("info", "page_open_requested", { section: message.payload.section, outcome });
-            hub.send(buildConnectorMessage("page.opened", { outcome }, message.message_id));
+          case "page.open":
+            void page.openSignedIn(message.payload.section).then((outcome) => {
+              logger.log("info", "page_open_requested", { section: message.payload.section, outcome });
+              hub.send(buildConnectorMessage("page.opened", { outcome }, message.message_id));
+            });
             return;
-          }
           default:
             return;
         }

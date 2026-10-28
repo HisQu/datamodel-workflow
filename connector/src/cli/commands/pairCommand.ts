@@ -45,7 +45,7 @@ export async function pairCommand(
           noBrowser: flags.noBrowser === true,
           openBrowser: context.configuration.tool_consent.page.open_browser,
         });
-        if (page !== null) openInBrowser(page);
+        if (page !== null) void openInBrowser(page);
       },
     },
   });

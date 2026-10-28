@@ -10445,7 +10445,7 @@ export interface components {
          * @description What came of a `page.open`, as the connector reports it.
          * @enum {string}
          */
-        PageOpening: "opened" | "too_soon" | "browser_never" | "no_display" | "no_page";
+        PageOpening: "opened" | "too_soon" | "browser_never" | "no_browser" | "no_page";
         /**
          * PageSection
          * @enum {string}

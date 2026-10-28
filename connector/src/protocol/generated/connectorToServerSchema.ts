@@ -1005,7 +1005,7 @@ export const connectorToServerSchema: object = {
     },
     "PageOpening": {
       "description": "What came of a `page.open`, as the connector reports it.",
-      "enum": ["opened", "too_soon", "browser_never", "no_display", "no_page"],
+      "enum": ["opened", "too_soon", "browser_never", "no_browser", "no_page"],
       "title": "PageOpening",
       "type": "string"
     },

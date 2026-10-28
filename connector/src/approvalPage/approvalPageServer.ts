@@ -35,7 +35,8 @@ export interface ApprovalPageOptions {
    * Someone asked for a sign-in link (the locked page, or `tools page`); show it to the
    * owner. Whether it opened the owner's browser too, so the asker is told what happened.
    */
-  readonly onSignInLinkRequested: (link: string) => boolean;
+  /** Resolves whether a browser started with the link. */
+  readonly onSignInLinkRequested: (link: string) => Promise<boolean>;
   /** The PC's agents (F49); without it the page shows tool approvals only. */
   readonly agents?: AgentControl;
   readonly now?: () => Date;
@@ -140,10 +141,10 @@ export class ApprovalPageServer {
       this.send(response, 400, { problem: "The body is not JSON of at most 16 KB." });
       return;
     }
-    this.write(path, body, request.headers.authorization, response);
+    await this.write(path, body, request.headers.authorization, response);
   }
 
-  private write(path: string, body: unknown, authorization: string | undefined, response: http.ServerResponse): void {
+  private async write(path: string, body: unknown, authorization: string | undefined, response: http.ServerResponse): Promise<void> {
     if (path === "/api/session") {
       const token = (body as { token?: unknown } | null)?.token;
       const session = typeof token === "string" ? this.access.redeem(token) : null;
@@ -156,7 +157,7 @@ export class ApprovalPageServer {
         this.send(response, 429, { problem: "A link was just sent. Wait a few seconds." });
         return;
       }
-      const browserOpened = this.options.onSignInLinkRequested(this.signInLink());
+      const browserOpened = await this.options.onSignInLinkRequested(this.signInLink());
       this.send(response, 202, { sent: true, browser_opened: browserOpened });
       return;
     }
