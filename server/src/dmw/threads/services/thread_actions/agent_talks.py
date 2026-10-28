@@ -21,7 +21,6 @@ from dmw.threads.services.output_checks.human import check_human_output
 
 if TYPE_CHECKING:
     from dmw.threads.domain.turn_entries import StructuredOutput
-    from dmw.threads.protocol.turns import AgentSetupKind
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.turns.runner_parts import LoadedThread
 
@@ -41,8 +40,6 @@ class TalkRequest:
 class CheckedTalk:
     step_key: str
     """The reviewed agent step: the talk is a run of it."""
-    agent_setup: AgentSetupKind
-    """As the reviewed turn ran: a resumed session keeps its setup."""
     plan: TalkPlan
 
 
@@ -67,8 +64,7 @@ async def checked_talk(
             "This review offers no talk with the agent that made what it reviews.",
             details={"field": "review_entry", "entry_number": talk.review_entry},
         )
-    reviewed_turn = earlier_turn(loaded.path, earlier).request
-    step_key = reviewed_turn.step_key
+    step_key = earlier_turn(loaded.path, earlier).request.step_key
     if step_key is None:
         raise DmwError(ErrorCode.THREAD_LOG_INVALID, "A reviewed agent turn ran no step.")
     talk_step = VersionRef.parse(offered)
@@ -89,7 +85,6 @@ async def checked_talk(
     )
     return CheckedTalk(
         step_key=step_key,
-        agent_setup=reviewed_turn.agent_setup,
         plan=TalkPlan(
             talk_step=talk_step,
             review_entry=talk.review_entry,

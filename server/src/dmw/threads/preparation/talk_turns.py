@@ -31,15 +31,17 @@ from dmw.content.public.process import (
 )
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import AgentSessionKey
-from dmw.kernel.refs import VersionRef
+from dmw.kernel.refs import SegmentRef, VersionRef
 from dmw.threads.domain.turn_entries import (
+    AnnotationSet,
     StepOutputPayload,
     TalkContinuation,
     TalkUse,
     TurnFinishedPayload,
     TurnRequestedPayload,
 )
-from dmw.threads.preparation.review_changes import rendered_output, review_changes
+from dmw.threads.preparation.rendering import structured_output_text
+from dmw.threads.preparation.review_changes import review_changes, span_of
 from dmw.threads.preparation.turn_bodies import TurnBody
 from dmw.threads.protocol.turns import (
     AgentRoute,
@@ -48,13 +50,16 @@ from dmw.threads.protocol.turns import (
     InputBlock,
     InputPurpose,
 )
+from dmw.threads.services.output_checks.span_anchoring import occurrence_at
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from dmw.content import ContentModule
+    from dmw.content.public.corpus import CorpusDocument
     from dmw.threads.domain.entries import HumanStepRequestedPayload, ThreadEntry
     from dmw.threads.domain.turn_entries import StructuredOutput
+    from dmw.threads.preparation.review_changes import Span
     from dmw.threads.protocol.turns import TurnRoute
 
 EARLIER_EXCHANGE: Final = "earlier_exchange@1"
@@ -159,7 +164,11 @@ async def talk_body(
     template = (await content.process_items.open_prompt(prompt)).template()
     text = template.render(
         {
-            TALK_CHANGES_PLACEHOLDER: review_changes(earlier.output, talk.reviewed),
+            TALK_CHANGES_PLACEHOLDER: review_changes(
+                earlier.output,
+                talk.reviewed,
+                await _occurrences(content, earlier.output, talk.reviewed),
+            ),
             TALK_REQUEST_PLACEHOLDER: talk.request,
         }
     )
@@ -185,6 +194,7 @@ async def talk_body(
         item_tools=tuple(VersionRef.parse(tool) for tool in request.item_tools),
         history=history,
         session=session,
+        agent_setup=request.agent_setup,
         talk=TalkUse(
             talk_step=str(talk.talk_step),
             review_entry=talk.review_entry,
@@ -246,10 +256,36 @@ def _exchange(turn: EarlierTurn) -> str:
     )
     messages = turn.finished.agent_messages if turn.finished is not None else ()
     answer = messages[-1] if messages else "(no answer)"
+    submitted = "(none)" if turn.output is None else structured_output_text(turn.output)
     return (
         f"You were given:\n{given}\n\nYour answer:\n{answer}\n\n"
-        f"The result you submitted:\n{rendered_output(turn.output)}"
+        f"The result you submitted:\n{submitted}"
     )
+
+
+async def _occurrences(
+    content: ContentModule, *outputs: StructuredOutput | None
+) -> dict[Span, int]:
+    """Each annotation's quote occurrence in its segment, as the agent names a mark when it
+    submits it, read from the exact document versions the marks anchor to."""
+    documents: dict[VersionRef, CorpusDocument] = {}
+    found: dict[Span, int] = {}
+    for output in outputs:
+        for annotation in output.annotations if isinstance(output, AnnotationSet) else ():
+            segment_ref = SegmentRef.parse(annotation.segment)
+            if segment_ref.document not in documents:
+                opened = await content.corpora.open_document(segment_ref.document)
+                documents[segment_ref.document] = opened.document
+            document = documents[segment_ref.document]
+            segment = document.root_segment.descendant(segment_ref.segment_path)
+            if segment is None:
+                continue
+            occurrence = occurrence_at(
+                document.text_of(segment), annotation.quote, annotation.start - segment.start
+            )
+            if occurrence is not None:
+                found[span_of(annotation)] = occurrence
+    return found
 
 
 def _continuation(

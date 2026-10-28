@@ -170,7 +170,7 @@ class TurnBuilder:
         if plan.turn_kind is not TurnKind.STEP:  # a reply needs tools once it may run one
             body = replace(body, requirements=reply_requirements(tools))
         body = replace(body, tools=tools)
-        agent_setup = turn_agent_setup(settings.agent_setup, plan.agent_setup)
+        agent_setup = body.agent_setup or turn_agent_setup(settings.agent_setup, plan.agent_setup)
         session = body.session or await plan.choose_session(
             body.isolated, route, tuple(body.tools.skill_servers), agent_setup
         )

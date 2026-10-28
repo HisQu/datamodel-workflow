@@ -21,7 +21,7 @@ from dmw.threads.domain.turn_entries import (
     TalkContinuation,
     TurnRequestedPayload,
 )
-from dmw.threads.protocol.turns import AgentSessionMode, InputPurpose, TurnKind
+from dmw.threads.protocol.turns import AgentSessionMode, AgentSetupKind, InputPurpose, TurnKind
 from tests.support import at
 from tests.threads.batch_support import (
     annotate_and_finish,
@@ -113,8 +113,8 @@ async def test_a_talk_resumes_the_steps_own_session_and_the_review_asks_again(
             InputPurpose.TURN_NOTE,
         ], "a resumed session holds the earlier exchange; only the talk is sent"
         prompt = payload.input[0].text
-        assert '- changed: [head] "Nirgendwo" -> place' in prompt
-        assert '  now: [head] "Nirgendwo" -> person' in prompt
+        assert '- removed: [head] "Nirgendwo", occurrence 1 → place' in prompt
+        assert '- added: [head] "Nirgendwo", occurrence 1 → person' in prompt
         assert REQUEST in prompt
         assert payload.expected_output.kind.value == "annotations"
 
@@ -137,15 +137,28 @@ async def test_a_talk_resumes_the_steps_own_session_and_the_review_asks_again(
 
 
 async def test_a_resume_the_connector_cannot_make_comes_back_rebuilt(world: World) -> None:
+    """Also Sol S3: the step ran "with DMW only", and the rebuilt talk does too."""
     async with connected(world) as socket:
-        waiting_thread = await _waiting_review(world, socket, talk=True)
-        thread_id = waiting_thread.thread.thread_id
-        waiting = waiting_thread.view.open_human_step
+        thread_id = (await _waiting_review(world, socket, talk=True)).thread.thread_id
+        await world.threads.conversation.request_turn(
+            thread_id,
+            turn_kind=TurnKind.STEP,
+            step_key="annotate",
+            step=None,
+            input_entries={},
+            client_key="dmw-only",
+            actor=world.host,
+            agent_setup=AgentSetupKind.DMW_ONLY,
+        )
+        await socket.wait_for("turn.start", count=2)
+        await annotate_and_finish(world, socket, started_turns(socket)[1], place="Nirgendwo")
+        await settle(world, socket)
+        waiting = (await world.threads.runner.load(thread_id)).view.open_human_step
         assert waiting is not None
 
         await _talk(world, thread_id, waiting.request_entry, None)
-        await socket.wait_for("turn.start", count=2)
-        resumed = started_turns(socket)[1]
+        await socket.wait_for("turn.start", count=3)
+        resumed = started_turns(socket)[2]
         await finish(
             socket,
             str(resumed["turn_id"]),
@@ -153,8 +166,8 @@ async def test_a_resume_the_connector_cannot_make_comes_back_rebuilt(world: Worl
             contact="none",
             code="agent_session_unavailable",
         )
-        await socket.wait_for("turn.start", count=3)
-        rebuilt_start = started_turns(socket)[2]
+        await socket.wait_for("turn.start", count=4)
+        rebuilt_start = started_turns(socket)[3]
         assert at(rebuilt_start, "agent_session", "mode") == "isolated"
 
         path = (await world.threads.runner.load(thread_id)).path
@@ -166,6 +179,7 @@ async def test_a_resume_the_connector_cannot_make_comes_back_rebuilt(world: Worl
         assert rebuilt.talk is not None
         assert rebuilt.talk.continuation is TalkContinuation.REBUILT
         assert rebuilt.talk.request == REQUEST, "the same talk, once more"
+        assert rebuilt.agent_setup is AgentSetupKind.DMW_ONLY, "as the reviewed turn ran"
         purposes = [block.purpose for block in rebuilt.input]
         assert purposes == [
             InputPurpose.HISTORY_PREAMBLE,
@@ -174,7 +188,7 @@ async def test_a_resume_the_connector_cannot_make_comes_back_rebuilt(world: Worl
         ]
         history = rebuilt.input[0].text
         assert "The entry:" in history, "the earlier turn's own prompt"
-        assert '[head] "Nirgendwo" -> place' in history, "and the result it submitted"
+        assert '[head] "Nirgendwo" → place' in history, "and the result it submitted"
         assert "None: the reviewer kept your result as it was." in rebuilt.input[1].text
         assert rebuilt.versions_used.history_preamble == "earlier_exchange@1"
 

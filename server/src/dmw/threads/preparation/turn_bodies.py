@@ -26,7 +26,12 @@ if TYPE_CHECKING:
         TurnSkill,
     )
     from dmw.threads.preparation.turn_policy import PreparationPolicy
-    from dmw.threads.protocol.turns import AgentSessionRequest, InputBlock, TurnTools
+    from dmw.threads.protocol.turns import (
+        AgentSessionRequest,
+        AgentSetupKind,
+        InputBlock,
+        TurnTools,
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -53,6 +58,9 @@ class TurnBody:
     """A rebuilt talk's earlier exchange (`talk_turns.py`)."""
     session: AgentSessionRequest | None = None
     """A talk's session, decided by its earlier turn; `None` is chosen as for any turn."""
+    agent_setup: AgentSetupKind | None = None
+    """A talk's agent setup: its earlier turn's, which a resumed session was made with;
+    `None` follows the Thread's settings and the request."""
     talk: TalkUse | None = None
 
 

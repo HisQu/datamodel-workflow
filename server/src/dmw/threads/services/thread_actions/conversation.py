@@ -185,7 +185,7 @@ class Conversation:
                 else None
             )
             if checked is not None:
-                step_key, agent_setup = checked.step_key, checked.agent_setup
+                step_key = checked.step_key
             for named in (step, tool):
                 if named is not None:
                     # A version run ad hoc must be this project's (security review M-3).

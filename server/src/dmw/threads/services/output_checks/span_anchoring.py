@@ -55,6 +55,18 @@ def anchor_span(  # noqa: PLR0913 - the draft's three parts and where it must li
     )
 
 
+def occurrence_at(text: str, quote: str, position: int) -> int | None:
+    """Which occurrence of `quote` in `text` starts at `position`, as `nth_occurrence`
+    counts them; `None` when it does not start there."""
+    if text.find(quote, position) != position:
+        return None
+    count, found = 0, text.find(quote)
+    while 0 <= found <= position:
+        count += 1
+        found = text.find(quote, found + 1)
+    return count
+
+
 def nth_occurrence(text: str, quote: str, occurrence: int) -> int | None:
     position = -1
     for _ in range(occurrence):
