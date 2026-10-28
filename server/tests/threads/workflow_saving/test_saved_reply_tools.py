@@ -17,7 +17,7 @@ TOOL: Final = "0192f0d2-0000-7000-8000-00000000000b@" + "b" * 40
 
 def test_a_saved_reply_step_may_run_the_tools_the_reply_could() -> None:
     log = LogBuilder().started(workflow=False)
-    asked = log.message("@agent expand this with the fictional tool", mention=True)
+    asked = log.message("Expand this with the fictional tool")
     turn = TurnId.generate()
     request = log.requested(turn, step_key=None, covers=(asked,))
     entry = log.entries[request - 1]

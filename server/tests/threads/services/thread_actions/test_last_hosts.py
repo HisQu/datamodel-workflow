@@ -19,7 +19,6 @@ from dmw.threads.domain.entries import (
     HostingReason,
 )
 from dmw.threads.domain.path_view import fold_path
-from dmw.threads.domain.settings import AnsweringPolicy
 from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.persistence.last_hosts import LastHost
 from dmw.threads.services.thread_actions.last_hosts import LastHostRecorder
@@ -125,7 +124,7 @@ async def test_a_going_live_noticed_after_a_later_detach_is_still_the_last_host(
 @pytest.mark.asyncio
 async def test_a_settings_change_noticed_after_a_hand_off_is_the_old_hosts_choice() -> None:
     log = LogBuilder().started(workflow=False).attached()
-    changed = log.settings_changed(AnsweringPolicy.ADDRESSED_OR_STEP_DUE)
+    changed = log.settings_changed()
     handed = _handed_to_other(log)
 
     assert await _recorded(log, changed) == _hosts(log, changed, HOST, CONNECTOR)
@@ -135,7 +134,7 @@ async def test_a_settings_change_noticed_after_a_hand_off_is_the_old_hosts_choic
 @pytest.mark.asyncio
 async def test_a_saved_thread_or_a_connector_that_came_back_records_nothing() -> None:
     log = LogBuilder().started(workflow=False)
-    changed_while_saved = log.settings_changed(AnsweringPolicy.ADDRESSED_OR_STEP_DUE)
+    changed_while_saved = log.settings_changed()
     returned = log.appended(
         HostingChangedPayload(
             kind="hosting_changed",

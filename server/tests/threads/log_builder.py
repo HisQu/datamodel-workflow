@@ -40,6 +40,7 @@ from dmw.threads.domain.entries import (
     ProblemConcern,
     ProblemPayload,
     RetainedStep,
+    SettingsChangedPayload,
     ThreadEntry,
     ThreadStartedPayload,
     WorkflowEventKind,
@@ -448,6 +449,17 @@ class LogBuilder:
                 concerns=ProblemConcern(candidate=candidate, step_key=None, thread_id=None),
             ),
             SYSTEM_AUTHOR,
+        )
+
+    def settings_changed(self) -> int:
+        """The host's settings change, with the same settings."""
+        return self._add(
+            SettingsChangedPayload(
+                kind="settings_changed",
+                settings=settings(),
+                bindings=BINDINGS,
+                previous_entry=self.first + len(self.entries) - 1,
+            )
         )
 
     def completed(self) -> int:
