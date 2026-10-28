@@ -622,6 +622,7 @@
     "explanation": "{{host}} bestätigt mit einem Klick. Sein Agent läuft dann auf Ihrem PC und mit Ihrem Abonnement, für alle in diesem Thread.",
     "title": "Von {{host}} übernehmen?"
   },
+  "talk": {"cancel": "Abbrechen", "open": "Mit dem Agenten sprechen", "request": "Was soll der Agent ändern?", "send": "An den Agenten senden"},
   "toolApproval": {
     "answer": "Autor, Reviewer, Laufzeit und Abhängigkeiten prüfen, dann y eingeben, um freizugeben (n lehnt ab, Enter entscheidet später). Die Freigabe startet den Schritt nicht neu. Wenn ein Werkzeug mit einem Seed importiert wurde, ist sein Prüfverlauf in diesem Projekt möglicherweise nicht erfasst. Die lokale Freigabe ist weiterhin erforderlich.",
     "copyCommand": "Befehl kopieren",
