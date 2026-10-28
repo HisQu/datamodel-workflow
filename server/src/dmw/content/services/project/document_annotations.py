@@ -23,6 +23,7 @@ from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.change_sets.change_set_heads import displayed_head_of
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.blob_reads import required_blob
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
@@ -34,7 +35,7 @@ if TYPE_CHECKING:
     from dmw.content.services.context import ContentContext
     from dmw.content.services.project.project_content import ProjectContentService
     from dmw.content.versioning.ports import StoredFile, VersionStore
-    from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId
+    from dmw.kernel.ids import ChangeSetId, CollectionId, ItemId, ProjectId
     from dmw.kernel.refs import GitObjectId, ThreadEntryRef
 
 
@@ -76,13 +77,7 @@ class DocumentAnnotationSets:
         collection = await self._project_content.find_project_content(project_id)
         if collection is None:
             return []
-        open_change_sets = [
-            record
-            for record in await context.records.change_sets.list_for_collection(
-                collection.collection_id, None, context.maximum_listed_items
-            )
-            if record.state in STATES_THAT_TAKE_COMMITS
-        ]
+        open_change_sets = await _change_sets_taking_commits(context, collection.collection_id)
 
         def read() -> list[DocumentAnnotationSet]:
             store = context.open_store(collection.collection_id)
@@ -107,6 +102,29 @@ class DocumentAnnotationSets:
             ]
 
         return await in_worker_thread(read)
+
+
+async def _change_sets_taking_commits(
+    context: ContentContext, collection_id: CollectionId
+) -> list[ChangeSetRecord]:
+    """The change sets that still take commits, newest first, selected by state before
+    the listing limit applies, so closed history never hides one. More of one state than
+    the limit is `content_limit_exceeded`, never a list cut short."""
+    limit = context.maximum_listed_items
+    pending: list[ChangeSetRecord] = []
+    for state in STATES_THAT_TAKE_COMMITS:
+        records = await context.records.change_sets.list_for_collection(
+            collection_id, state, limit + 1
+        )
+        if len(records) > limit:
+            raise DmwError(
+                ErrorCode.CONTENT_LIMIT_EXCEEDED,
+                f"More than {limit} change sets are {state.value}: the document's proposed "
+                "annotation sets cannot all be listed.",
+                details={"setting": "content.maximum_listed_items", "limit": limit},
+            )
+        pending.extend(records)
+    return sorted(pending, key=lambda record: record.opened_at, reverse=True)
 
 
 def _artifact_files_at(store: VersionStore, commit: GitObjectId) -> Iterable[StoredFile]:
