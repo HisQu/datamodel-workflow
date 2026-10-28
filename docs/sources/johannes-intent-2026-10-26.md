@@ -1066,3 +1066,15 @@ On the pull request to `reasonable`:
 
 > I don't see why we need that pull request when we will work towards repalcing all that wit hnrese anyways. reasonable is just an intermediary solution for OWL 2 RL
 > And we ll move to OWL 2 DL later
+
+
+## Overnight decisions, and memories back to their existing design (28 Oct, night)
+
+On the orchestrator taking decisions overnight:
+
+> please  take decisions where you think you got a good recommendation overnight, if they can still be 'reversed' or at least done up later, so no worries, just make sure to keep sticking to giving subagents audits and checks on good coding practices and all the things layed out about abstraction levels, introspection and right ownership levels and questioning existing design and making sure less redundancies are produced and things keep building on the design patterns and software stack that already preexists
+
+On "Copyright and deletion for memories shared across projects. Memories quote source text verbatim, and shared library items are never deleted." (F83, SC-06):
+
+> Ifeel liek sharing memories is jsut off the table now, just go back to the functionign existing design on them, its been too much, memories are something for personal work only, i admit i needed to realize this first 8you can make sure the intent and decisiosn taken by me stay updated and consistant with my last takes)
+> -> and maybe answer some of those thigns by that that you come bringing up when i already answered it probably
