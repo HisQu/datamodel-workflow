@@ -8,7 +8,12 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.content.public.process import Label, StepContent, WorkflowContent
-from dmw.content.public.project import OntologyModuleContent, ProjectItemKind, ShapesContent
+from dmw.content.public.project import (
+    CheckedGraph,
+    OntologyModuleContent,
+    ProjectItemKind,
+    ShapesContent,
+)
 from dmw.content.versions.item_changes import change_class, version_bump
 from dmw.content.versions.reasons import ChangeReason
 from dmw.content.versions.semantic_versions import VersionBump
@@ -172,6 +177,17 @@ def test_term_changes_decide_an_ontology_modules_bump(
     before = _module(BASE_MODEL)
     assert _bump(ProjectItemKind.ONTOLOGY_MODULE, before, _module(after))[0] is bump
     assert _class(ProjectItemKind.ONTOLOGY_MODULE, before, _module(after)) is change_kind
+
+
+def test_an_ontology_modules_graph_header_leaves_its_term_reasons() -> None:
+    before = _module(BASE_MODEL)
+    after = _module(BASE_MODEL + 'ex:Place a owl:Class ; rdfs:label "Place"@en .\n').model_copy(
+        update={"graph": CheckedGraph.PROCESS}
+    )
+    assert _bump(ProjectItemKind.ONTOLOGY_MODULE, before, after) == (
+        VersionBump.MINOR,
+        frozenset({ChangeReason.TERMS_ADDED}),
+    )
 
 
 def test_relinking_a_label_to_another_term_is_major_and_a_data_model_change() -> None:
