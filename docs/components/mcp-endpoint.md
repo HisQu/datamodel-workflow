@@ -156,6 +156,7 @@ A's permission port ([memory.md MEM-2](memory.md)); this endpoint adds no indepe
 | `read_process_graph` | `about?` (item ID) | `content_version`, `n_triples` in the DMW process ontology | `read_project` |
 | `read_process_item` | `item` (`VersionRef`) | `reference`, `kind`, `content`; an item over the result limit is refused (413) | `read_project` |
 | `validate_definition` | `content`, `item_id?` | `valid`, `problems` (format and cross-item rules); nothing is committed | `read_project` |
+| `run_tool` | `tool` (a tool `VersionRef`), `parameters?`, `inputs?` (values by name) | `tool`, `run` (the `ThreadEntryRef` of the run's result), `outputs` (`{kind, value}` by name) | none: the turn's `item_tools` decide (W2-6) |
 | `propose_change_set` | `title`, `description?`, `client_key?` (new proposals only), `change_set_id?` with `expected_head?` (to add a commit to a change set this Thread opened), `edits` | `change_set_id`, `head`, per item: kind, ID, new `VersionRef`, added and removed triple counts, touched terms; the check run summary | `propose_change` |
 | `run_checks` | `change_set_id` | the check run: overall status; per check its ID, kind, status, summary, finding count and the first findings | `propose_change` |
 | `read_change_set` | `change_set_id`, `offset?`, `limit?` (1–100, default 20), `triples_per_unit?` (0–20, default 3), `token_budget?` (200–8000, default 2000) | the header, review state and one page of review units ([Change sets](#change-sets)) | `read_project` |
@@ -447,3 +448,36 @@ methods, and a library would bring a session layer DMW does not use.
 - `schema/mcp-tools/` is not exported yet; `tools/list` serves every tool's input and
   output schema, and a test holds the endpoint's tools equal to the step catalogue's.
 
+
+## As built: `run_tool` (W2-6, 2026-10-28)
+
+ADR-0016 and the F84 design pass (D-10, K-04) set the design; built provisionally, awaiting
+acceptance where it departs from processes.md P-10.
+
+- **Served here, not by a local facade.** P-10 and E-10 put `run_tool` in the connector's
+  local MCP facade. It is a tool of this endpoint instead, gated and recorded like every
+  other call; the facade stays later work (E-10), and would forward `run_tool` here.
+- **What the turn may run** is frozen with it as `item_tools`: the step's `tools.item_tools`,
+  the tools its skills bundle, and the tools the messages it answers give it (a `tool`
+  mention, "Add… a tool"). The turn note names them; `run_tool` joins the turn's DMW tools
+  when there is one. Any other version is `tool_not_allowed`.
+- **The run** is module C's (`threads/services/mcp_calls/tool_runs.py`): prepared by the
+  tool turn builder like a tool step (reviewed only, `tool_not_reviewed`; not withdrawn;
+  the values checked against the tool's header, `invalid_value` listing each problem), and
+  recorded as `tool_turn_requested` with `called_in` naming the agent turn. It runs on the
+  Thread's connector as an ordinary tool `turn.start` (consent, journal, limits as for a
+  tool step); its outputs and `tool_turn_finished` are recorded as for a tool step.
+- **The answer** waits for the run's result at most the tool's timeout plus
+  `run_tool_start_seconds` (new, default 120). A failed or refused run is a tool error with
+  the run's own problem (`tool_consent_required` included, so the agent can say what the
+  PC owner has to approve); a run still open then is `tool_timed_out`, and its result
+  still arrives in the Thread.
+- **Recorded:** the tool, the parameters and each input's digest, not input values (the
+  run's request entry holds them); the result summary names the run's turn and entries.
+- **`tools/list`** of a shared session always lists `run_tool`: agents list tools once per
+  session, and a later reply may be given a tool. An isolated session lists its turn's.
+- The Security line "tools never run code" stays true of this server: `run_tool` runs code
+  only on the host's PC, through the connector's tool runtime.
+- **Skills (K-04):** the generated Tools section's call (`{"tool": "<ref>"}`) is a valid
+  `run_tool` input; `tests/api/mcp/test_skill_tools_section.py` holds the rendering and the
+  input schema together. The rendering is unchanged, so recorded skill digests stay.

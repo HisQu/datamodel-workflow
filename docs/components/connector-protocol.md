@@ -467,3 +467,10 @@ Code: `server/src/dmw/threads/connector_hub/`, the route in
 - `connection.welcome.features` is empty: no feature exists before `keychain` (M4).
 - The server serves WebSockets through uvicorn with the `websockets` library.
 
+
+## As built: tool runs without a step (W2-6, 2026-10-28)
+
+No message changes. A tool run without a step (an agent's `run_tool` call, a participant's
+run of a tool) goes out as the existing tool `turn.start`; its `step_key` is `ad_hoc`,
+which the connector does not read. The connector runs it beside the agent turn that asked
+for it, within `maximum_concurrent_turns` and `maximum_concurrent_tool_runs`.
