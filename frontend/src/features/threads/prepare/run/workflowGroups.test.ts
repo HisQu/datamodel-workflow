@@ -50,4 +50,7 @@ it("splits the project's Workflows and the DMW basis by kind, each after its own
     // The general Workflow is the nearer kind than a purpose's class.
     ["basis", "item:annotate", ["edit"]],
   ]);
+  // A kind the project runs comes before one it doesn't, as its Workflows do.
+  const offered = [workflow("rare", { kindClass: memories, runsInProject: false }), workflow("places", { kindOf: general })];
+  expect(workflowGroups(offered, new Set()).map((group) => group.kind?.key)).toEqual(["item:annotate", `class:${memories}`]);
 });

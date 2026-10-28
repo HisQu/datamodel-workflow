@@ -30,7 +30,8 @@ export interface WorkflowGroup {
  * within a group, those the project runs come first, in the server's order.
  *
  * Kinds (processes.md P-19): `project` and `basis` each split into the Workflows of no kind
- * and, after them, one group per kind in the server's order. A Workflow's kind is the general
+ * and, after them, one group per kind, in the order of their first Workflow: a kind the project
+ * runs before one it doesn't, as for the Workflows themselves. A Workflow's kind is the general
  * Workflow it is a kind of, else its class where that is narrower than `dmwp:Workflow`. The
  * chooser titles a kind group with the server's words and holds no list of kinds.
  */
