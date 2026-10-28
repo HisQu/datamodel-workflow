@@ -1242,3 +1242,9 @@ On F90's Design B with its defaults (Q1 replace WA-10's two panes, Q2 browser-st
 Q4 one sidebar per window, Q5 FlexLayout first, dockview as fallback):
 
 > I think your design is already that so just get it done yes
+
+On releasing the DMW process ontology as 1.1.0 with tonight's build (option A), after the explanation of the options:
+
+> I choose A for the 1.1.0 it makes the most sense to me
+> Can we though add the publishing route too?
+> So the DMW release workflow used for it to test it i mean
