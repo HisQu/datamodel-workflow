@@ -1289,3 +1289,9 @@ Then, on the recommendation (stop the automatic run and keep "Render the regests
 view live from the data; per-project view rules as data in the project's model, designed next as PF-12):
 
 > Yes take the recommendation
+
+On C-11, a shared helper package for the three converters (RG, annual-reports, text-corpus), option (a): one small
+package `dmw-converter-support` that all three use; (b) keep the copies under a golden byte test:
+
+> Yes we want exactly that (a)
+> please go through these in the next message and make recommendations that are guided by industry standard ways of dealing with these
