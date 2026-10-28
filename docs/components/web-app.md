@@ -373,6 +373,15 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
   `/data-model…`, keeping the rest of the path, the query and the fragment, as WA-7 did.
   Internal names stay `ontology`. Reviews, Memories and Data leave the bar once their jobs have
   moved: reviews and memories into Threads (ADR-0031), the data into the Data model page (F11).
+- **The Data model page** has one navigation level, as v1's (F77): its header names the page
+  and the model version once, by release number (its date before it has one, never a commit
+  message), and opens **Checks** of that version, **Instances** and **Releases** beside
+  **Release…**; a page it opens shows "Data model › …" with the way back. Below, the term kinds
+  are the one row, each with a one-line hint, and the tree fills the page beside the chosen
+  term's details, in v1's resizable split, without a root row. A version without an ontology
+  module says so. The regests keep their address until the regest viewer moves to Documents
+  (F64, F75); the modules are where a later package groups the DMW basis, pinned ontologies and
+  the project's own.
 - **Address.** The main pane is the address. The second pane is `split`, as in WA-2, written
   only by the owner. Old `?beside=` links are translated once, in `shell/workspace/legacyLinks.ts`,
   into a pair of routes, keeping the pinned version, segment and entry anchor.
@@ -417,7 +426,7 @@ Evidence: the split-brain audit, SB-01 to SB-22 (`.local/ux-review/split-brain/r
 - On narrow screens, an L/R toggle in the top bar chooses the pane; the other stays loaded.
 - With a segment in focus, the document header's start action reads "… with this segment"
   and starts on it. The segment card offers "Whole document" (F27).
-- Data left the bar once the Data model's Instances tab held its content (P8, F11); `/data…`
+- Data left the bar once the Data model's Instances page held its content (P8, F11); `/data…`
   redirects there. Reviews and Memories stay in the bar until P3 moves them into Threads.
 - `/ontology…` redirects to `/data-model…` (I-10). The server's dataset IRIs still point to
   `/ontology/releases/…` and reach the page through that redirect.

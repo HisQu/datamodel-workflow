@@ -11,15 +11,15 @@ import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
 import ConnectionCallbackPage from "../features/profile/connections/ConnectionCallbackPage";
 import ConnectorSetupPage from "../features/connectors/setup/ConnectorSetupPage";
-import InstancesTab from "../features/knowledgeData/extractions/InstancesTab";
+import InstancesPage from "../features/knowledgeData/extractions/InstancesPage";
 import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
-import ReleasesTab from "../features/knowledgeData/releases/ReleasesTab";
+import ReleasesPage from "../features/knowledgeData/releases/ReleasesPage";
 import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/ResearchSpaceAdministrationPage";
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
-import ChecksTab from "../features/ontology/checks/ChecksTab";
-import RegestsTab from "../features/ontology/regests/RegestsTab";
-import ModelTab from "../features/ontology/model/ModelTab";
+import ChecksPage from "../features/ontology/checks/ChecksPage";
+import RegestsPage from "../features/ontology/regests/RegestsPage";
+import TermsPage from "../features/ontology/page/TermsPage";
 import AccountsPage from "../features/administration/AccountsPage";
 import AdministrationLayout from "../features/administration/AdministrationLayout";
 import GroupsPage from "../features/administration/GroupsPage";
@@ -100,16 +100,16 @@ export const APP_ROUTES: RouteObject[] = [
                 path: ROUTE_PATTERNS.ontology,
                 element: <OntologyPage />,
                 children: [
-                  { index: true, element: <ModelTab />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.ontologyVersion, element: <ModelTab />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.ontologyTerm, element: <ModelTab />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.instances, element: <InstancesTab />, handle: helpHandle("data") },
+                  { index: true, element: <TermsPage />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.ontologyVersion, element: <TermsPage />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.ontologyTerm, element: <TermsPage />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.instances, element: <InstancesPage />, handle: helpHandle("data") },
                   { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
-                  { path: ROUTE_PATTERNS.ontologyChecks, element: <ChecksTab />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.ontologyChecksVersion, element: <ChecksTab />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.regests, element: <RegestsTab />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.regestsVersion, element: <RegestsTab />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.releases, element: <ReleasesTab />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.ontologyChecks, element: <ChecksPage />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.ontologyChecksVersion, element: <ChecksPage />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.regests, element: <RegestsPage />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.regestsVersion, element: <RegestsPage />, handle: helpHandle("ontology") },
+                  { path: ROUTE_PATTERNS.releases, element: <ReleasesPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
                 ],
               },

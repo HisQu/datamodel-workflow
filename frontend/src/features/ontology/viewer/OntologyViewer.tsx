@@ -13,7 +13,7 @@ import {
   groupRelationsByTarget,
 } from "./relationTree";
 import type { OntologyDisplayMode, OntologyEntity, OntologyEntityType, OntologyViewerModel, OntologyViewerPane } from "./types";
-import { entityDisplayName, isOntologyRootIri, ONTOLOGY_ROOT_IRIS, ONTOLOGY_VIEWER_PANES } from "./types";
+import { entityDisplayName, isOntologyRootIri, ONTOLOGY_VIEWER_PANES, topLevelEntities } from "./types";
 import SegmentedControl from "../../../ui/navigation/SegmentedControl";
 
 interface OntologyViewerProps {
@@ -41,7 +41,8 @@ const ENTITY_TYPE_LABEL_KEYS: Record<OntologyViewerPane, string> = {
 };
 
 /** The ontology structured (one tree per kind of term, or the relation map, beside the
- * selected entry's details) or raw (Turtle). */
+ * selected entry's details, in a resizable split that fills the page, as v1's; F77) or raw
+ * (Turtle). The kinds are the page's one row, each with its one-line hint. */
 export default function OntologyViewer({
   model,
   rawPanel,
@@ -76,8 +77,7 @@ export default function OntologyViewer({
     entityType === "relations"
       ? (selectedEntityIri ? entitiesByIri.get(selectedEntityIri) : undefined) ?? relationRootEntities[0] ?? null
       : (selectedEntityIri ? activeEntitiesByIri.get(selectedEntityIri) : undefined) ??
-        activeEntitiesByIri.get(ONTOLOGY_ROOT_IRIS[entityType]) ??
-        entities[0] ??
+        topLevelEntities(entities, entityType)[0] ??
         null;
   const lookup: EntityLookup = {
     entitiesByIri,
@@ -104,12 +104,12 @@ export default function OntologyViewer({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {displayMode === "structured" ? (
           <SegmentedControl
             label={t("ontologyViewer.entityTypeChoice")}
-            options={ONTOLOGY_VIEWER_PANES.map((pane) => ({ key: pane, label: t(ENTITY_TYPE_LABEL_KEYS[pane]), title: t(`ontologyViewer.entityTypeHints.${pane}`) }))}
+            options={ONTOLOGY_VIEWER_PANES.map((pane) => ({ key: pane, label: t(ENTITY_TYPE_LABEL_KEYS[pane]) }))}
             selected={entityType}
             onSelect={onEntityTypeChange}
             size="regular"
@@ -125,6 +125,7 @@ export default function OntologyViewer({
           size="regular"
         />
       </div>
+      {displayMode === "structured" ? <p className="app-text-muted text-xs">{t(`ontologyViewer.entityTypeHints.${entityType}`)}</p> : null}
 
       {displayMode === "raw" ? (
         rawPanel
@@ -136,8 +137,10 @@ export default function OntologyViewer({
           minLeftWidth={14}
           maxLeftWidth={80}
           minLeftPaneSize="220px"
-          leftPaneClassName="app-code-panel max-h-[680px] overflow-auto p-3"
-          rightPaneClassName="max-h-[680px] overflow-auto border-t border-[var(--app-border)] pt-4 lg:border-t-0 lg:pl-4 lg:pr-2 lg:pt-0"
+          // On a wide screen the split fills the page's height; narrow, each pane scrolls on its own.
+          className="min-h-0 flex-1 lg:grid-rows-[minmax(0,1fr)]"
+          leftPaneClassName="app-code-panel max-h-[60vh] overflow-auto p-3 lg:max-h-none"
+          rightPaneClassName="max-h-[60vh] overflow-auto border-t border-[var(--app-border)] pt-4 lg:max-h-none lg:border-t-0 lg:pl-4 lg:pr-2 lg:pt-0"
           left={
             entityType === "relations" ? (
               <OntologyRelationTree

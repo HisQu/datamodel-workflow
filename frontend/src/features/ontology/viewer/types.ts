@@ -67,6 +67,22 @@ const ROOT_NAMES: Record<string, string> = {
   [ONTOLOGY_ROOT_IRIS.individuals]: "Individuals",
 };
 
+/**
+ * The first level of a kind's tree: what its root holds, or, without the root, the entries
+ * without a parent. The root itself is no row: the chosen kind already names the tree, and
+ * OWL's roots carry nothing to read (F77).
+ */
+export function topLevelEntities(entities: readonly OntologyEntity[], entityType: OntologyEntityType): OntologyEntity[] {
+  const rootIri = ONTOLOGY_ROOT_IRIS[entityType];
+  const root = entities.find((entity) => entity.iri === rootIri);
+  const byIri = new Map(entities.map((entity) => [entity.iri, entity]));
+  const top =
+    root === undefined
+      ? entities.filter((entity) => entity.parents.length === 0)
+      : root.children.map((iri) => byIri.get(iri)).filter((entity): entity is OntologyEntity => entity !== undefined);
+  return top.sort((left, right) => entityDisplayName(left).localeCompare(entityDisplayName(right)));
+}
+
 export function isOntologyRootIri(iri: string): boolean {
   return iri in ROOT_NAMES;
 }
