@@ -20,15 +20,15 @@ export default function ReleasesMenu({ projectId }: { projectId: string }) {
   const releases = useLoad(load);
   const { refresh } = releases;
   useEffect(() => onReleasesChanged(refresh), [refresh]);
-  const listed = releases.state.status === "loaded" ? releases.state.value : null;
-  const items: MenuItem[] =
-    listed === null || listed.length === 0
-      ? [{ id: "none", label: t(listed === null ? "common.loading" : "data.release.none"), action: { kind: "select", onSelect: () => undefined }, disabled: true }]
-      : listed.map((release) => ({
-          id: `${release.datasetId}/${String(release.version.number)}`,
-          label: `${t("data.release.numberWithTitle", { number: release.version.number, title: release.title })} · ${formatTimeAgo(release.version.createdAt, i18n.resolvedLanguage)}`,
-          action: { kind: "select", onSelect: () => { void navigate(appPaths.release(release.datasetId, release.version.number)); } },
-        }));
+  if (releases.state.status !== "loaded") return null;
+  const listed = releases.state.value;
+  // A menu opens on an item it can choose, so with none there is no menu: the header says so.
+  if (listed.length === 0) return <span className="app-text-muted text-sm">{t("data.release.none")}</span>;
+  const items: MenuItem[] = listed.map((release) => ({
+    id: `${release.datasetId}/${String(release.version.number)}`,
+    label: `${t("data.release.numberWithTitle", { number: release.version.number, title: release.title })} · ${formatTimeAgo(release.version.createdAt, i18n.resolvedLanguage)}`,
+    action: { kind: "select", onSelect: () => { void navigate(appPaths.release(release.datasetId, release.version.number)); } },
+  }));
   return (
     <MenuButton
       align="right"
@@ -36,7 +36,7 @@ export default function ReleasesMenu({ projectId }: { projectId: string }) {
       sections={[{ id: "releases", items }]}
       renderTrigger={(trigger, open) => (
         <AppButton {...trigger} size="sm">
-          {listed === null ? t("ontologyViewer.releases.label") : t("ontologyViewer.releases.count", { count: listed.length })}
+          {t("ontologyViewer.releases.count", { count: listed.length })}
           <DropdownChevron open={open} />
         </AppButton>
       )}

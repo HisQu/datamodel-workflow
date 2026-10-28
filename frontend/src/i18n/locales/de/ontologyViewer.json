@@ -158,8 +158,7 @@
   "relationTarget": "zu",
   "releases": {
     "count_one": "{{count}} Veröffentlichung",
-    "count_other": "{{count}} Veröffentlichungen",
-    "label": "Veröffentlichungen"
+    "count_other": "{{count}} Veröffentlichungen"
   },
   "resizePanels": "Hierarchie und Details in der Größe anpassen",
   "restrictions": {

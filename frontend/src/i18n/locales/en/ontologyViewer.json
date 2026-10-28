@@ -152,11 +152,7 @@
   "relationProperty": "Relation: {{name}}",
   "relationSource": "from",
   "relationTarget": "to",
-  "releases": {
-    "count_one": "{{count}} release",
-    "count_other": "{{count}} releases",
-    "label": "Releases"
-  },
+  "releases": {"count_one": "{{count}} release", "count_other": "{{count}} releases"},
   "resizePanels": "Resize hierarchy and details",
   "restrictions": {
     "axioms": {
