@@ -11,6 +11,7 @@ import pytest
 import pytest_asyncio
 
 from dmw.data import CurationDecisionKind, CurationState, open_data_module
+from dmw.data.knowledge.persistence.extractions_mongo import EXTRACTIONS_COLLECTION_NAME
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ThreadId, UserId
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
@@ -22,12 +23,14 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.data import KnowledgeData
+    from dmw.kernel.persistence.ports import DatabaseConnection
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
 
 @pytest_asyncio.fixture
-async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
+async def stored(tmp_path: Path) -> AsyncIterator[tuple[KnowledgeData, DatabaseConnection]]:
+    """Module D's knowledge data, and the database it stores in."""
     settings = mongo_test_settings(tmp_path)
     try:
         async with (
@@ -37,9 +40,16 @@ async def knowledge(tmp_path: Path) -> AsyncIterator[KnowledgeData]:
             ) as data,
         ):
             await data.knowledge.recover()
-            yield data.knowledge
+            yield data.knowledge, connection
     finally:
         release_test_database(settings)
+
+
+@pytest_asyncio.fixture
+async def knowledge(
+    stored: tuple[KnowledgeData, DatabaseConnection],
+) -> KnowledgeData:
+    return stored[0]
 
 
 async def test_the_first_acceptance_step_keeps_the_result(knowledge: KnowledgeData) -> None:
@@ -86,6 +96,30 @@ async def test_an_answer_repeated_after_a_stop_decides_once(knowledge: Knowledge
             answer_key="thread:human-input:reject",
         )
     assert another.value.code is ErrorCode.ILLEGAL_STATE_TRANSITION
+
+
+async def test_a_result_no_step_claimed_is_stored_without_a_subject_and_still_claimable(
+    stored: tuple[KnowledgeData, DatabaseConnection],
+) -> None:
+    # A record without a subject keeps the bytes it had before acceptance steps existed
+    # (the revision-zero golden), and the claim still finds it as unclaimed.
+    knowledge, connection = stored
+    facts = fictional.agent_facts()
+    await knowledge.extractions.record(facts)
+    collection = connection.document_collection(EXTRACTIONS_COLLECTION_NAME)
+
+    unclaimed = await collection.find_one({"_id": str(facts.key)})
+    assert unclaimed is not None
+    assert "acceptance_subject" not in unclaimed
+
+    thread = ThreadId.generate()
+    claimed = await knowledge.extractions.claim_acceptance(
+        facts.key, thread_id=thread, step_key="accept"
+    )
+    assert claimed.is_step(str(thread), "accept")
+    after = await collection.find_one({"_id": str(facts.key)})
+    assert after is not None
+    assert "acceptance_subject" in after
 
 
 async def test_no_step_claims_a_result_that_was_never_recorded(knowledge: KnowledgeData) -> None:

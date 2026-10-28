@@ -50,8 +50,12 @@ class _ExtractionDocument(StoredDocument):
     decisions: list[dict[str, JsonValue]]
     lineage: str | None = None
     """The lineage key of an instance-data result (`model/lineages.py`); `None` otherwise."""
-    acceptance_subject: dict[str, JsonValue] | None = None
-    """The step that decides it (ADR-0026-D3); claimed once, never moved."""
+    acceptance_subject: dict[str, JsonValue] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """The step that decides it (ADR-0026-D3); claimed once, never moved. Absent until
+    claimed, so a record no step has claimed keeps its bytes; the claim's filter matches the
+    missing field as `null`."""
 
 
 @final
