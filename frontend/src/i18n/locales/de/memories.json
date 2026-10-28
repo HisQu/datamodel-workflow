@@ -67,5 +67,10 @@
   "title": "Erinnerungen",
   "uses_one": "{{count}} Nutzung",
   "uses_other": "{{count}} Nutzungen",
-  "wording": {"edit": "Bearbeiten", "save": "Wortlaut speichern"}
+  "wording": {
+    "discardDraft": "Entwurf verwerfen",
+    "edit": "Bearbeiten",
+    "notSaved": "Ihr Entwurf wurde nicht gespeichert: Über den Wortlaut entscheidet jetzt der Prüfschritt.",
+    "save": "Wortlaut speichern"
+  }
 }

@@ -58,5 +58,10 @@
   "title": "Memories",
   "uses_one": "{{count}} use",
   "uses_other": "{{count}} uses",
-  "wording": {"edit": "Edit", "save": "Save the wording"}
+  "wording": {
+    "discardDraft": "Discard draft",
+    "edit": "Edit",
+    "notSaved": "Your draft was not saved: its review step decides the wording now.",
+    "save": "Save the wording"
+  }
 }
