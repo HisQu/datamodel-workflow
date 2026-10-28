@@ -11047,6 +11047,17 @@
             "title": "Accepts",
             "type": "array"
           },
+          "binding": {
+            "anyOf": [
+              {
+                "enum": ["subject", "corpus", "source_version", "model"],
+                "type": "string"
+              },
+              {"type": "null"}
+            ],
+            "description": "A context input's Thread binding: what the start binds to fill it, such as `subject`, the entries it works on (F99); `null` for an input a value fills.",
+            "title": "Binding"
+          },
           "default": {
             "$ref": "#/components/schemas/JsonValue",
             "description": "The step's default; `null` if it has none."

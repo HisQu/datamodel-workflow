@@ -72,9 +72,16 @@ export interface AskedInput extends PlannedInput {
   readonly destination: string;
 }
 
+/** The Thread binding that fills a context input: `subject` is the entries a Thread works on. */
+export type ThreadBinding = NonNullable<ApiSchema<"PreparedInputBody">["binding"]>;
+
+const THREAD_BINDINGS = enumMembers<ThreadBinding>({ subject: true, corpus: true, source_version: true, model: true });
+
 /** A Workflow input a start fills; `destination` is the step input it goes to. */
 export interface ExposedInput extends PlannedInput {
   readonly destination: string;
+  /** A context input's binding, which the start binds rather than a value; `null` for an input a value fills (F99). */
+  readonly binding: ThreadBinding | null;
 }
 
 export interface StepPlan {
@@ -113,7 +120,11 @@ export function readPreparedWorkflow(object: JsonObject): PreparedWorkflow {
     reasons: readArray(object["disabled_reasons"], "disabled reasons", readReason),
     inputs: readArray(object["inputs"], "prepared inputs", (item) => {
       const input = readObject(item, "prepared input");
-      return { ...readPlannedInput(input), destination: readString(input, "destination") };
+      return {
+        ...readPlannedInput(input),
+        destination: readString(input, "destination"),
+        binding: input["binding"] === undefined || input["binding"] === null ? null : readOneOf(input, "binding", THREAD_BINDINGS),
+      };
     }),
     steps: readArray(object["steps"], "step plans", readStepPlan),
     asked: readArray(object["asked"], "asked inputs", readAskedInput),

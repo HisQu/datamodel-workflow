@@ -24,16 +24,17 @@ interface WorkflowChoiceProps {
 }
 
 /**
- * Which Workflow the run follows (F52). Chosen before ("Run this Workflow…"), it leads as
- * the one being run, and "Choose another Workflow…" opens the list; otherwise the list of the
- * content version's Workflows and a free Thread (`""`).
+ * Which Workflow the run follows (F52). A chosen Workflow, chosen here or before ("Run this
+ * Workflow…"), closes the list to its card, so the focus moves on to its inputs (F98);
+ * "Choose another Workflow…" opens the list again: the content version's Workflows and a free
+ * Thread (`""`).
  */
 export default function WorkflowChoice({ listing, workflow, cameWithWorkflow, requestKey, disabled, onPick }: WorkflowChoiceProps) {
   const { t } = useTranslation();
   const [listOpen, setListOpen] = useState(false);
   const workflows = listing?.workflows ?? [];
 
-  if (cameWithWorkflow && workflow !== null && !listOpen) {
+  if (workflow !== null && !listOpen) {
     return (
       <section className="space-y-2" aria-labelledby={`${requestKey}-workflow`}>
         <h3 id={`${requestKey}-workflow`} className="app-title text-sm font-semibold">{t("threads.prepare.run.workflow")}</h3>
@@ -62,7 +63,7 @@ export default function WorkflowChoice({ listing, workflow, cameWithWorkflow, re
           key={candidate.reference}
           name={`${requestKey}-workflow`}
           checked={workflow?.reference === candidate.reference}
-          onChoose={() => { onPick(itemIdOf(candidate.reference)); }}
+          onChoose={() => { setListOpen(false); onPick(itemIdOf(candidate.reference)); }}
           title={`${candidate.name} · ${t("threads.prepare.run.steps", { count: candidate.stepCount })}`}
           description={candidate.description}
           aside={<Link to={appPaths.workflow(candidate.reference)} className="app-link text-xs">{t("threads.prepare.run.openWorkflow")}</Link>}

@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 from dmw.content.corpus.source_scopes import (
     CorpusScope,
@@ -80,6 +80,8 @@ if TYPE_CHECKING:
     from dmw.content.process.tools import ToolInterface, ToolParameter
     from dmw.content.project.item_kinds import ProjectItemKind
 
+ThreadBinding = Literal["subject", "corpus", "source_version", "model"]
+"""A Thread binding a binding input takes (`binding_of`)."""
 SUBJECT_INPUT: Final = "subject"
 CORPUS_INPUT: Final = "corpus"
 SOURCE_VERSION_INPUT: Final = "source_version"
@@ -164,7 +166,7 @@ def value_inputs(definition: StepDefinition) -> frozenset[str]:
     )
 
 
-def binding_of(declaration: InputDeclaration, types: TypeModel | None = None) -> str:
+def binding_of(declaration: InputDeclaration, types: TypeModel | None = None) -> ThreadBinding:
     """The binding a binding input fills, by its types' bases: `corpus`, `source_version`,
     `model`, or else `subject`."""
     model = types or core_types()
@@ -175,7 +177,7 @@ def binding_of(declaration: InputDeclaration, types: TypeModel | None = None) ->
     return SUBJECT_INPUT
 
 
-_BINDINGS: Final = (
+_BINDINGS: Final[tuple[tuple[BaseType, ThreadBinding], ...]] = (
     (BaseType.CORPUS, CORPUS_INPUT),
     (BaseType.SOURCE_VERSION, SOURCE_VERSION_INPUT),
     (BaseType.LLM_ROUTE, MODEL_INPUT),

@@ -1,65 +1,47 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { SourceDocumentListPage } from "../../../../api/content/sourcesApi";
-import ErrorNotice from "../../../../errors/ErrorNotice";
-import { chipClassName } from "../../../../ui/styles/chipStyles";
-import { useLoad } from "../../../../shared/loading/useLoad";
 import type { CollectionVersionRef } from "../../../../shared/references/contentReferences";
 import IconButton from "../../../../ui/buttons/IconButton";
-import Field from "../../../../ui/forms/Field";
-import SuggestionList from "../../../../ui/forms/SuggestionList";
-import { nextSuggestionIndex, suggestionOptionId } from "../../../../ui/forms/suggestionNavigation";
-import { FORM_CONTROL_CLASS, FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
+import { chipClassName } from "../../../../ui/styles/chipStyles";
+import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
+import { CorpusSearch, type CorpusSearchHit } from "../../../search";
+import { useCorpusSelection } from "../../../sources/corpus/corpusSelectionContext";
 import type { ThreadSubject } from "../threadIntent";
 import { addEntry, entryReference, MAXIMUM_ENTRIES, selectionError } from "./entrySelection";
-import { searchEntries } from "./searchEntries";
 
-/** Wait this long after the last key before searching. */
-const SEARCH_DELAY_MS = 250;
-const NO_RESULTS: Promise<SourceDocumentListPage | null> = Promise.resolve(null);
+const NO_CORPORA = [] as const;
 
 interface DocumentSetFieldProps {
+  projectId: string;
   entries: readonly ThreadSubject[];
-  corpusVersion: CollectionVersionRef;
-  onChange: (entries: readonly ThreadSubject[]) => void;
+  /**
+   * The one corpus version to search: the one the Thread binds, or the one its chosen entries
+   * are in. `null`: the corpora Documents shows, until the first entry is chosen.
+   */
+  searchIn: CollectionVersionRef | null;
+  /** `picked`: the corpus version of an added entry; `null` when one was removed. */
+  onChange: (entries: readonly ThreadSubject[], picked: CollectionVersionRef | null) => void;
   disabled: boolean;
+  /** What the start still needs here, in words (F101); `null` when nothing. */
+  needed: string | null;
 }
 
 /**
- * The documents the work is about, as chips, and one search field that adds more (F31): it
- * replaces the start dialog's search, document list, paging, segment path and Add entry. The
- * first chip is the subject. The search is the corpus entry index by key and title until the
- * one search (P6, `features/search/`) is there; only `searchEntries` changes then.
+ * The documents the work is about, as chips, and DMW's one search to add more (F31, F102):
+ * the search Documents shows, over the corpora it shows. The first chip is the subject. A
+ * Thread binds one corpus version, so once an entry is chosen the search stays in its version.
  */
-export default function DocumentSetField({ entries, corpusVersion, onChange, disabled }: DocumentSetFieldProps) {
+export default function DocumentSetField({ projectId, entries, searchIn, onChange, disabled, needed }: DocumentSetFieldProps) {
   const { t } = useTranslation();
-  const listId = useId();
-  const [query, setQuery] = useState("");
-  const [search, setSearch] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
+  const { corpora, hiddenCorpusIds } = useCorpusSelection();
   const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => { setSearch(query.trim()); setActiveIndex(0); }, SEARCH_DELAY_MS);
-    return () => { window.clearTimeout(timer); };
-  }, [query]);
-  const { collectionId, commit } = corpusVersion;
-  const load = useCallback(
-    (signal: AbortSignal) => (search === "" ? NO_RESULTS : searchEntries({ collectionId, commit }, search, signal)),
-    [collectionId, commit, search],
-  );
-  const { state: listing, reload } = useLoad(load);
-  const results = listing.status === "loaded" && listing.value !== null ? listing.value.documents : [];
-
-  const add = (document: (typeof results)[number]) => {
-    const candidate: ThreadSubject = { document: document.ref, label: document.key };
+  const add = (hit: CorpusSearchHit) => {
+    const candidate: ThreadSubject = { document: hit.document, label: hit.documentKey };
     const error = selectionError(entries, candidate);
     setMessage(error === null ? null : t(`threads.prepare.documents.${error}`, { count: MAXIMUM_ENTRIES }));
-    if (error === null) {
-      onChange(addEntry(entries, candidate));
-      setQuery("");
-    }
+    if (error === null) onChange(addEntry(entries, candidate), hit.corpusVersion);
   };
 
   return (
@@ -74,7 +56,7 @@ export default function DocumentSetField({ entries, corpusVersion, onChange, dis
                 className="p-0.5"
                 label={t("threads.prepare.documents.remove", { document: entry.label })}
                 disabled={disabled}
-                onClick={() => { onChange(entries.filter((_, position) => position !== index)); }}
+                onClick={() => { onChange(entries.filter((_, position) => position !== index), null); }}
               >
                 <XMarkIcon className="h-3 w-3" aria-hidden="true" />
               </IconButton>
@@ -82,51 +64,15 @@ export default function DocumentSetField({ entries, corpusVersion, onChange, dis
           ))}
         </ul>
       )}
-      <Field label={t("threads.prepare.documents.search")} hint={t("threads.prepare.documents.hint")}>
-        {(control) => (
-          <div className="relative">
-            <input
-              {...control}
-              type="search"
-              role="combobox"
-              aria-expanded={results.length > 0}
-              aria-controls={listId}
-              aria-autocomplete="list"
-              aria-activedescendant={results.length > 0 ? suggestionOptionId(listId, activeIndex) : undefined}
-              className={FORM_CONTROL_CLASS}
-              value={query}
-              disabled={disabled}
-              onChange={(event) => { setQuery(event.target.value); }}
-              onKeyDown={(event) => {
-                const next = nextSuggestionIndex(event.key, activeIndex, results.length);
-                if (next !== null) {
-                  event.preventDefault();
-                  setActiveIndex(next);
-                } else if (event.key === "Enter" && results[activeIndex] !== undefined) {
-                  event.preventDefault();
-                  add(results[activeIndex]);
-                } else if (event.key === "Escape") {
-                  setQuery("");
-                }
-              }}
-            />
-            {results.length > 0 && query.trim() !== "" ? (
-              <SuggestionList
-                id={listId}
-                label={t("threads.prepare.documents.results")}
-                items={results}
-                activeIndex={activeIndex}
-                itemKey={(document) => entryReference({ document: document.ref, label: document.key })}
-                renderItem={(document) => document.key}
-                onChoose={add}
-                placement="below"
-              />
-            ) : null}
-          </div>
-        )}
-      </Field>
-      {listing.status === "failed" ? <ErrorNotice error={listing.error} onRetry={reload} compact={true} /> : null}
-      {search !== "" && listing.status === "loaded" && results.length === 0 ? <p className={FORM_HELP_TEXT_CLASS}>{t("threads.prepare.documents.none")}</p> : null}
+      {needed === null ? null : <p className={FORM_HELP_TEXT_CLASS}>{needed}</p>}
+      {disabled ? null : (
+        <CorpusSearch
+          projectId={projectId}
+          corpora={{ list: corpora?.status === "loaded" ? corpora.value : NO_CORPORA, excluded: hiddenCorpusIds }}
+          version={searchIn ?? undefined}
+          onSelectHit={add}
+        />
+      )}
       {message === null ? null : <p role="alert" className="text-sm">{message}</p>}
     </div>
   );

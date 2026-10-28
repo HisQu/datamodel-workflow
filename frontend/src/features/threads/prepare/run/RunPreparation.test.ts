@@ -1,0 +1,149 @@
+// @vitest-environment happy-dom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { searchCorpora } from "../../../../api/content/searchApi";
+import type { ExposedInput, PreparedWorkflow } from "../../../../api/content/stepPlans";
+import { prepareStart, startThread } from "../../../../api/threads/threadsApi";
+import { TYPING_PAUSE_MILLISECONDS } from "../../../../shared/loading/afterTypingPause";
+import RunPreparation from "./RunPreparation";
+
+/**
+ * Starting a Workflow from New Thread, as historians will (F98, F99, F101, F102): choosing it
+ * closes the list and puts the focus on its inputs; the entry it reads is asked where it is
+ * needed and Start waits for it; the entry is found with the search Documents uses, in any
+ * corpus Documents shows, and the Thread binds that entry's corpus. Fictional data only.
+ */
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: "en" } }) }));
+const COMMIT = "c".repeat(40);
+const corpus = (corpusId: string, name: string) => ({ corpusId, name, latestVersion: { collectionId: corpusId, commit: COMMIT }, segmentation: {} });
+const LETTERS = corpus("letters", "Fictional letters");
+const CHARTERS = corpus("charters", "Fictional charters");
+vi.mock("../../../sources/corpus/corpusSelectionContext", () => ({
+  useCorpusSelection: () => ({ corpora: { status: "loaded", value: [LETTERS, CHARTERS] }, selectedCorpus: LETTERS, hiddenCorpusIds: new Set() }),
+}));
+vi.mock("../../../../api/content/workflowsApi", () => ({
+  listContentVersions: vi.fn().mockResolvedValue([{ reference: "project@model", commit: "model", committedAt: "2026-10-21T12:00:00Z", message: "Model" }]),
+  listWorkflows: vi.fn().mockResolvedValue({
+    version: "project@model",
+    workflows: [
+      { reference: "annotate@1", name: "Fictional annotation", description: "", stepCount: 2, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null },
+      { reference: "guideline@1", name: "Fictional guideline", description: "", stepCount: 1, readsSourceVersion: false, runsInProject: true, outputTypes: [], purpose: null },
+    ],
+  }),
+  openProjectContent: vi.fn(),
+}));
+vi.mock("../../../../api/content/searchApi", async (original) => ({ ...await original(), readSearchEngine: vi.fn().mockResolvedValue({ engine: "sqlite_fts5", features: [] }), searchCorpora: vi.fn() }));
+vi.mock("../../../../api/threads/threadsApi", () => ({
+  newClientKey: () => "fresh-key",
+  listThreads: vi.fn().mockResolvedValue([]),
+  readThread: vi.fn(),
+  startThread: vi.fn().mockResolvedValue({ threadId: "thread-1" }),
+  prepareStart: vi.fn(),
+}));
+vi.mock("../../data/threadListEvents", () => ({ notifyThreadListChanged: vi.fn() }));
+
+const SUBJECT_INPUT: Omit<ExposedInput, "source" | "binding"> = { name: "subject", label: "Subject", description: "", accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Document", many: false, segmentType: null, holds: [] }], required: true, value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [], destination: "expand.subject" };
+/** The prepared annotation Workflow: it reads the entry; without one the server names it missing. */
+function annotation(subject: string | null): PreparedWorkflow {
+  return {
+    reference: "annotate@1",
+    ready: subject !== null,
+    reasons: subject === null ? [{ code: "missing_context", input: "subject", accepts: SUBJECT_INPUT.accepts }] : [],
+    inputs: [{ ...SUBJECT_INPUT, source: subject === null ? "missing" : "context", binding: "subject" }],
+    steps: [{ stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null }],
+    asked: [],
+  };
+}
+/** The prepared guideline Workflow: it reads no entry. */
+const GUIDELINE: PreparedWorkflow = { reference: "guideline@1", ready: true, reasons: [], inputs: [], steps: [], asked: [] };
+/** A charter the one search finds by its text, in a corpus other than the one worked in. */
+const HIT = { corpusVersion: { collectionId: "charters", commit: COMMIT }, document: { documentId: "charter-7", version: "b".repeat(40) }, segmentPath: "body.1", documentKey: "Charter 7", snippet: "the toll of the [harbour]" };
+
+let container: HTMLDivElement;
+let root: Root;
+const settle = (milliseconds = 400) => new Promise((resolve) => { setTimeout(resolve, milliseconds); });
+
+beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.clearAllMocks();
+  vi.mocked(prepareStart).mockImplementation(({ workflow, bindings }) => Promise.resolve(workflow === "guideline@1" ? GUIDELINE : annotation(bindings.subject ?? null)));
+  vi.mocked(searchCorpora).mockResolvedValue({ corpusVersions: [HIT.corpusVersion], engine: { engine: "sqlite_fts5", features: [] }, hits: [HIT] });
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => {
+    root.render(createElement(MemoryRouter, null, createElement(RunPreparation, {
+      intent: { kind: "run", projectId: "fictional-project", returnTo: null, workflow: null, entries: [] },
+      requestKey: "request-1",
+      onStarted: vi.fn(),
+    })));
+    await settle(0);
+  });
+});
+
+afterEach(async () => {
+  await act(async () => { root.unmount(); await Promise.resolve(); });
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+async function choose(name: string): Promise<void> {
+  await act(async () => {
+    [...container.querySelectorAll("label")].find((label) => label.textContent.includes(name))?.querySelector("input")?.click();
+    await settle();
+  });
+}
+
+function startButton(): HTMLButtonElement {
+  const found = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === "threads.prepare.run.start");
+  if (found === undefined) throw new Error("no Start");
+  return found;
+}
+
+it("closes the list on a choice, focuses the entry it reads, and holds Start until the entry is chosen", async () => {
+  await choose("Fictional annotation");
+  // F98: the list is closed to the chosen card, and the focus is on its first input.
+  expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(0);
+  expect(container.textContent).toContain("threads.prepare.run.chooseAnother");
+  const search = container.querySelector<HTMLInputElement>('input[type="search"]');
+  expect(search).not.toBeNull();
+  expect(document.activeElement).toBe(search);
+  // F101: the entry is asked where it is given, and Start says what it needs.
+  expect(container.textContent).toContain("threads.prepare.run.chooseEntry");
+  expect(container.textContent).toContain("threads.prepare.run.missing");
+  expect(startButton().disabled).toBe(true);
+});
+
+it("finds the entry with the search Documents uses, in another corpus too, and starts on that entry's corpus", async () => {
+  await choose("Fictional annotation");
+  const search = container.querySelector<HTMLInputElement>('input[type="search"]');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(search, "harbour");
+    search?.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle(TYPING_PAUSE_MILLISECONDS + 50);
+  });
+  // F102: the shown corpora, as Documents searches them, not only the corpus worked in.
+  expect(vi.mocked(searchCorpora).mock.lastCall?.[1]).toMatchObject({ query: "harbour", scope: { corpusIds: [], versions: [] } });
+  await act(async () => {
+    [...container.querySelectorAll("li button")].find((row) => row.textContent.includes("Charter 7"))?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await settle();
+  });
+  expect(container.textContent).not.toContain("threads.prepare.run.chooseEntry");
+  expect(startButton().disabled).toBe(false);
+  await act(async () => { startButton().click(); await settle(0); });
+  expect(startThread).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    workflow: "annotate@1",
+    bindings: expect.objectContaining({ subject: `charter-7@${"b".repeat(40)}`, corpus_version: `charters@${COMMIT}` }) as unknown,
+  }));
+});
+
+it("asks for no documents where the Workflow reads none", async () => {
+  // F99: a Workflow that binds no subject has no documents field.
+  await choose("Fictional guideline");
+  expect(container.textContent).not.toContain("threads.prepare.run.worksOn");
+  expect(container.querySelector('input[type="search"]')).toBeNull();
+  expect(startButton().disabled).toBe(false);
+});
