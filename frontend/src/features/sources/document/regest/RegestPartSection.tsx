@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Individual } from "../../../knowledgeData/abox/aboxViewModel";
-import { formatSegmentRef, type DocumentVersionRef } from "../../../../shared/references/contentReferences";
+import { useProjects } from "../../../../projects/projectContext";
+import { formatDocumentVersionRef, formatSegmentRef, type DocumentVersionRef } from "../../../../shared/references/contentReferences";
 import { appPaths } from "../../../../shared/routing/appPaths";
 import type { RegestPart } from "./regestParts";
 import RegestStatementCard from "./RegestStatementCard";
+import { SelectionToChat } from "../../../chatReferences";
 
 interface RegestPartSectionProps {
   readonly document: DocumentVersionRef;
@@ -20,7 +22,8 @@ export default function RegestPartSection({ document, part, individuals }: Reges
   const { t } = useTranslation();
   const name = partName(part, t);
   const segment = part.segmentPath === "" ? null : formatSegmentRef(document, part.segmentPath);
-  return (
+  const { selectedProjectId } = useProjects();
+  const section = (
     <section className="space-y-2" aria-label={name} data-segment={segment ?? undefined}>
       <h4 className="app-title text-sm font-semibold">
         {part.segmentPath === "" ? name : <Link className="app-link" to={appPaths.sourceDocument(document, part.segmentPath)}>{name}</Link>}
@@ -29,6 +32,14 @@ export default function RegestPartSection({ document, part, individuals }: Reges
         {part.statements.map((placed) => <RegestStatementCard key={placed.key} placed={placed} individuals={individuals} />)}
       </ol>
     </section>
+  );
+  // Selecting its text asks the agent about this part, by its segment reference (F96).
+  return selectedProjectId === null ? (
+    section
+  ) : (
+    <SelectionToChat projectId={selectedProjectId} subject={{ reference: segment ?? formatDocumentVersionRef(document), name }}>
+      {section}
+    </SelectionToChat>
   );
 }
 

@@ -12,12 +12,13 @@ export type StepDefinitionKind = "agent" | "human" | "tool" | "talk";
  */
 export function stepKindOfDefinition(kind: StepDefinitionKind): StepKind | null {
   switch (kind) {
+    case "agent":
+    case "tool":
+      return kind;
     case "human":
       return "person";
     case "talk":
       return null;
-    default:
-      return kind;
   }
 }
 

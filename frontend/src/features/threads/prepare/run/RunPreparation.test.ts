@@ -60,7 +60,7 @@ function annotation(subject: string | null): PreparedWorkflow {
     ready: subject !== null,
     reasons: subject === null ? [{ code: "missing_context", input: "subject", accepts: SUBJECT_INPUT.accepts }] : [],
     inputs: [{ ...SUBJECT_INPUT, source: subject === null ? "missing" : "context", binding: "subject" }],
-    steps: [{ stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null }],
+    steps: [{ stepKey: "expand", name: "Fictional expansion", stepKind: "tool", ready: subject !== null, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, runsWith: null }],
     asked: [],
   };
 }

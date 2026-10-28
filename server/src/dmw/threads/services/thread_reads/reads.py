@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from dmw.kernel.ids import ProjectId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.domain.recordings import ImportedExample
+    from dmw.threads.domain.settings import StepRoute
     from dmw.threads.live.messages import ThreadListing
     from dmw.threads.persistence.html_pages import HtmlPageFilter, HtmlPageListing, KeptHtmlPage
     from dmw.threads.persistence.threads import ThreadRecord
@@ -105,6 +106,13 @@ class TurnProvenance:
     connector_id: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class ThreadStepPlan:
+    plan: StepPlan
+    runs_on: StepRoute | None
+    """An agent step's route from the Thread's settings; `None` for other steps."""
+
+
 @final
 class ThreadReads:
     __slots__ = ("_context",)
@@ -142,12 +150,12 @@ class ThreadReads:
         *,
         step_key: str | None = None,
         values: Mapping[str, JsonValue] | None = None,
-    ) -> tuple[StepPlan, ...]:
+    ) -> tuple[ThreadStepPlan, ...]:
         """Each step of the Thread's Workflow as module B plans it with what has run: where
         each input's value comes from, which steps it waits for, and what it asks for on
-        their behalf (ADR-0032 D7; Johannes, 27 Oct, point 8). `values`: a run's values for
-        `step_key`'s inputs, by name, as a run would take them over the start's. None for a
-        free Thread."""
+        their behalf (ADR-0032 D7; Johannes, 27 Oct, point 8); an agent step with the route
+        it runs on (F106). `values`: a run's values for `step_key`'s inputs, by name, as a
+        run would take them over the start's. None for a free Thread."""
         view = (await self._context.runner.load(thread_id)).view
         if view.workflow is None:
             return ()
@@ -155,10 +163,17 @@ class ThreadReads:
         if step_key is not None and values:
             given = as_destinations(step_key, values)
             facts = replace(facts, values=MappingProxyType({**facts.values, **given}))
-        return await self._context.content.process_contracts.step_plans(
+        plans = await self._context.content.process_contracts.step_plans(
             CollectionVersionRef.parse(view.bindings.content_version),
             VersionRef.parse(view.workflow),
             facts,
+        )
+        return tuple(
+            ThreadStepPlan(
+                plan=plan,
+                runs_on=None if plan.runs_with is None else view.settings.step_route(plan.key),
+            )
+            for plan in plans
         )
 
     async def connector_status(self, connector_id: ConnectorId) -> ConnectorStatus:

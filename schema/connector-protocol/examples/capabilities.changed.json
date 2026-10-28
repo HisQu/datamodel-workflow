@@ -9,6 +9,7 @@
           "adapter": {"package": "@agentclientprotocol/claude-agent-acp", "version": "0.9.0"},
           "agent_id": "claude-code",
           "agent_info": {"name": "claude-agent-acp", "title": "Claude Code", "version": "0.9.0"},
+          "default_model_id": "fictional-model-large",
           "mcp_transports": {"http": true, "sse": true, "stdio": true},
           "model_catalogue": {
             "facts_invalid": 0,
@@ -25,6 +26,10 @@
           "problem": null,
           "profile_kind": "dedicated",
           "prompt_capabilities": {"audio": false, "embedded_context": true, "image": true},
+          "reasoning_efforts": [
+            {"display_name": "High", "effort_id": "high"},
+            {"display_name": "Low", "effort_id": "low"}
+          ],
           "runtime": "acp",
           "status": "ready"
         },
@@ -33,6 +38,7 @@
           "adapter": {"package": "@agentclientprotocol/codex-acp", "version": "0.4.0"},
           "agent_id": "codex",
           "agent_info": {"name": "codex-acp", "title": "Codex", "version": "0.4.0"},
+          "default_model_id": null,
           "mcp_transports": {"http": true, "sse": false, "stdio": true},
           "model_catalogue": null,
           "models": [],
@@ -41,6 +47,7 @@
           "problem": null,
           "profile_kind": "dedicated",
           "prompt_capabilities": {"audio": false, "embedded_context": false, "image": true},
+          "reasoning_efforts": [],
           "runtime": "acp",
           "status": "not_logged_in"
         }

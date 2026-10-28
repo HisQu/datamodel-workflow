@@ -206,6 +206,7 @@ from dmw.threads.services.thread_reads.reads import (
     ConnectorStatus,
     SearchHit,
     ThreadOverview,
+    ThreadStepPlan,
     TurnProvenance,
 )
 from dmw.threads.services.thread_reads.route_options import RouteOption, RouteOptionListing, TurnFit
@@ -363,6 +364,7 @@ __all__ = [
     "ThreadRecord",
     "ThreadSettings",
     "ThreadState",
+    "ThreadStepPlan",
     "ThreadsModule",
     "ThreadsStepCatalogue",
     "ToolCallLine",

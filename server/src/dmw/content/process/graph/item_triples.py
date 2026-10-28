@@ -23,17 +23,18 @@ from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
-from dmw.content.process.bindings import ProjectBindings, project_bindings_of
+from dmw.content.process.bindings import project_bindings_of
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.definition_files import kind_of_field, lifecycle_field
-from dmw.content.process.definition_values import (
-    FloatingItemSelector,
-    PinnedItemSelector,
-    RoleItemSelector,
+from dmw.content.process.graph.binding_triples import (
+    bind_target,
+    project_bindings,
+    selector_bindings,
 )
 from dmw.content.process.graph.content_digests import content_digest
 from dmw.content.process.graph.declaration_triples import (
     declaration_statements,
+    runs_with_statements,
     tool_statements,
 )
 from dmw.content.process.graph.item_classes import (
@@ -43,13 +44,12 @@ from dmw.content.process.graph.item_classes import (
     STEP_KIND_CLASSES,
     WORKFLOW_PURPOSE_CLASSES,
 )
+from dmw.content.process.graph.version_triples import VersionTriples
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import NO_REPLACEMENT, lifecycle_of
 from dmw.content.process.prompts import PromptContent
-from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
-from dmw.content.process.step_inputs import SelectorSource
 from dmw.content.process.step_responses import ReviewOutputResponse
 from dmw.content.process.steps import (
     AgentStepDefinition,
@@ -81,7 +81,6 @@ from dmw.kernel.rdf_vocabularies import (
     OWL,
     P_PLAN,
     PROV,
-    RDF_TYPE,
     RDFS,
     SCHEMA,
     WFDESC,
@@ -96,9 +95,6 @@ if TYPE_CHECKING:
 
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.definition_files import ProcessContent
-    from dmw.content.process.definition_values import ItemSelector
-    from dmw.content.process.selectors import Selector
-    from dmw.content.process.step_inputs import PlaceholderSource
     from dmw.content.process.steps import OutputContract
     from dmw.kernel.instance_iris import InstanceIris
 
@@ -124,28 +120,11 @@ SESSION_MODES: Final[Mapping[SessionMode, Iri]] = {
 """Which agent session an agent step runs in (W-3); a talk resumes it (F105)."""
 
 
-class _Triples:
-    """Collects the quads of one version, all in one graph."""
-
-    __slots__ = ("_graph", "quads")
-
-    def __init__(self, graph: Iri) -> None:
-        self._graph = graph
-        self.quads: list[Quad] = []
-
-    def add(self, subject: Iri, predicate: Iri, object_: Iri | Literal) -> None:
-        self.quads.append(Quad(subject, predicate, object_, self._graph))
-
-    def types(self, subject: Iri, *classes: Iri) -> None:
-        for class_ in classes:
-            self.add(subject, RDF_TYPE, class_)
-
-
 def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple[Quad, ...]:
     """The version, its item's state, and everything it pins, binds, exports and proposes,
     in the version's own named graph, so the quads depend on nothing but the version."""
     subject = iris.item_version(version.reference)
-    triples = _Triples(subject)
+    triples = VersionTriples(subject)
     item = iris.item(version.reference.item_id)
     content = version.content
     triples.types(
@@ -173,7 +152,7 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
                 _version_of(triples, source, iris)
             bindings = project_bindings_of(content)
             if bindings is not None:
-                _project_bindings(triples, subject, bindings, iris)
+                project_bindings(triples, subject, bindings, iris)
         case _:
             pass
     return tuple(triples.quads)
@@ -227,7 +206,9 @@ def _description(content: ProcessContent) -> str | None:
             return None
 
 
-def _item_state(triples: _Triples, item: Iri, content: ProcessContent, iris: InstanceIris) -> None:
+def _item_state(
+    triples: VersionTriples, item: Iri, content: ProcessContent, iris: InstanceIris
+) -> None:
     lifecycle = lifecycle_of(lifecycle_field(content))
     triples.types(item, DMWP.term("Item"), OWL["Class"])
     general = kind_of_field(content)
@@ -249,14 +230,16 @@ def _item_state(triples: _Triples, item: Iri, content: ProcessContent, iris: Ins
         triples.add(item, DCTERMS["isReplacedBy"], iris.item(ItemId.parse(lifecycle.replaced_by)))
 
 
-def _pin(triples: _Triples, subject: Iri, predicate: str, text: str, iris: InstanceIris) -> None:
+def _pin(
+    triples: VersionTriples, subject: Iri, predicate: str, text: str, iris: InstanceIris
+) -> None:
     reference = VersionRef.parse(text)
     target = iris.item_version(reference)
     triples.add(subject, DMWP.term(predicate), target)
     triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
 
 
-def _version_of(triples: _Triples, text: str, iris: InstanceIris) -> None:
+def _version_of(triples: VersionTriples, text: str, iris: InstanceIris) -> None:
     """`dmwp:versionOf` for a source that is an item version, so questions find what was
     made from any version of an item (PCQ-9)."""
     try:
@@ -267,7 +250,7 @@ def _version_of(triples: _Triples, text: str, iris: InstanceIris) -> None:
 
 
 def _workflow(
-    triples: _Triples, subject: Iri, workflow: WorkflowContent, iris: InstanceIris
+    triples: VersionTriples, subject: Iri, workflow: WorkflowContent, iris: InstanceIris
 ) -> None:
     previous: Iri | None = None
     for use in workflow.steps:
@@ -314,7 +297,7 @@ def _step_use(workflow: Iri, key: str) -> Iri:
     return workflow.child("steps", key)
 
 
-def _data_link(triples: _Triples, link: Iri, source: Iri, sink: Iri, part: str) -> None:
+def _data_link(triples: VersionTriples, link: Iri, source: Iri, sink: Iri, part: str) -> None:
     """A step use's input or a Workflow's export fed from an earlier step's output part."""
     _parameter(triples, source, part)
     triples.types(link, WFDESC["DataLink"])
@@ -323,7 +306,7 @@ def _data_link(triples: _Triples, link: Iri, source: Iri, sink: Iri, part: str) 
 
 
 def _parameter(
-    triples: _Triples, parameter: Iri, name: str, *, required: bool | None = None
+    triples: VersionTriples, parameter: Iri, name: str, *, required: bool | None = None
 ) -> Iri:
     """An input or output definition; what fills it (a binding, a data link) is not one."""
     triples.types(parameter, DMWP.term("Parameter"))
@@ -333,12 +316,14 @@ def _parameter(
     return parameter
 
 
-def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris) -> None:
+def _step(triples: VersionTriples, subject: Iri, step: StepContent, iris: InstanceIris) -> None:
     definition = step.definition
     # A tool step's declarations need its tool, so they come with the pins.
     declarations = step_declarations(definition, None)
     if not isinstance(definition, ToolStepDefinition):
         for statement in declaration_statements(subject, declarations.inputs, declarations.outputs):
+            triples.add(*statement)
+        for statement in runs_with_statements(subject, declarations.runs_with):
             triples.add(*statement)
     declared_inputs = {declaration.name for declaration in declarations.inputs}
     declared_outputs = {declaration.name for declaration in declarations.outputs}
@@ -355,44 +340,54 @@ def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris
                 _pin(triples, subject, "usesSkill", use.skill, iris)
             for tool in definition.tools.item_tools:
                 _pin(triples, subject, "usesTool", tool, iris)
-            _bindings(triples, subject, definition.placeholders, iris)
+            selector_bindings(triples, subject, definition.placeholders, iris)
             _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             _proposals(triples, subject, definition.output)
         case HumanStepDefinition():
-            _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
-            response = definition.response
-            reviewed = (
-                definition.inputs.get(response.input)
-                if isinstance(response, ReviewOutputResponse)
-                else None
-            )
-            if reviewed is not None and set(reviewed.accepts) == {ValueKind.INSTANCE_DATA}:
-                # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
-                triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
-            if isinstance(response, ReviewOutputResponse) and response.talk is not None:
-                _pin(triples, subject, "offersTalk", response.talk, iris)
+            _human_step(triples, subject, definition, declared_outputs, iris)
         case ToolStepDefinition():
             _tool_step(triples, subject, definition, iris)
         case TalkStepDefinition():
             _pin(triples, subject, "usesPrompt", definition.prompt, iris)
 
 
+def _human_step(
+    triples: VersionTriples,
+    subject: Iri,
+    definition: HumanStepDefinition,
+    declared_outputs: AbstractSet[str],
+    iris: InstanceIris,
+) -> None:
+    _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
+    response = definition.response
+    reviewed = (
+        definition.inputs.get(response.input)
+        if isinstance(response, ReviewOutputResponse)
+        else None
+    )
+    if reviewed is not None and set(reviewed.accepts) == {ValueKind.INSTANCE_DATA}:
+        # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
+        triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
+    if isinstance(response, ReviewOutputResponse) and response.talk is not None:
+        _pin(triples, subject, "offersTalk", response.talk, iris)
+
+
 def _tool_step(
-    triples: _Triples, subject: Iri, definition: ToolStepDefinition, iris: InstanceIris
+    triples: VersionTriples, subject: Iri, definition: ToolStepDefinition, iris: InstanceIris
 ) -> None:
     reference = definition.tool_reference
     if isinstance(reference, BuiltinToolRef):
         triples.add(subject, DMWP.term("usesBuiltInTool"), builtin_tool_iri(iris, reference))
     else:
         _pin(triples, subject, "usesTool", definition.tool, iris)
-    _bindings(triples, subject, definition.inputs, iris)
+    selector_bindings(triples, subject, definition.inputs, iris)
     if (propose := definition.propose) is not None:
         triples.add(subject, DMWP.term("proposes"), PROPOSAL_CLASSES[propose.target.kind])
         triples.add(subject, DMWP.term("proposesOutput"), Literal(propose.output))
 
 
 def _outputs(
-    triples: _Triples, subject: Iri, names: Iterable[str], declared: AbstractSet[str]
+    triples: VersionTriples, subject: Iri, names: Iterable[str], declared: AbstractSet[str]
 ) -> None:
     """The parts no declared output names; a declared one is its declaration's."""
     for name in sorted(set(names) - declared):
@@ -400,7 +395,7 @@ def _outputs(
         triples.add(subject, WFDESC["hasOutput"], output)
 
 
-def _proposals(triples: _Triples, subject: Iri, output: OutputContract) -> None:
+def _proposals(triples: VersionTriples, subject: Iri, output: OutputContract) -> None:
     if isinstance(output, ChangeSetOutput):
         for kind in output.allowed_item_kinds:
             triples.add(subject, DMWP.term("proposes"), KIND_CLASSES[kind])
@@ -415,88 +410,19 @@ def _proposals(triples: _Triples, subject: Iri, output: OutputContract) -> None:
         triples.add(subject, DMWP.term("proposes"), proposed)
 
 
-def _bindings(
-    triples: _Triples,
-    subject: Iri,
-    sources: Mapping[str, PlaceholderSource],
-    iris: InstanceIris,
-) -> None:
-    for name, source in sorted(sources.items()):
-        if isinstance(source, SelectorSource):
-            _binding(triples, subject, name, source.selector, iris)
-
-
-def _binding(
-    triples: _Triples, subject: Iri, name: str, selector: Selector, iris: InstanceIris
-) -> None:
-    binding = subject.child("bindings", name)
-    triples.types(binding, DMWP.term("Binding"))
-    triples.add(subject, DMWP.term("binds"), binding)
-    triples.add(binding, DMWP.term("key"), Literal(name))
-    triples.add(binding, DMWP.term("selectorKind"), Literal(selector.kind))
-    triples.add(binding, DMWP.term("selectorVersion"), Literal(str(selector.version), XSD_INTEGER))
-    for item_selector in item_selectors_of(selector):
-        _bind_target(triples, binding, item_selector, iris)
-
-
-def _bind_target(
-    triples: _Triples, binding: Iri, selector: ItemSelector, iris: InstanceIris
-) -> None:
-    """What a binding reads: an item (floating), an item version (pinned) or a role."""
-    match selector:
-        case FloatingItemSelector():
-            triples.add(binding, DMWP.term("bindsItem"), iris.item(selector.item_id))
-        case PinnedItemSelector():
-            target = iris.item_version(selector.reference)
-            triples.add(target, DMWP.term("versionOf"), iris.item(selector.item_id))
-            triples.add(binding, DMWP.term("bindsItem"), target)
-        case RoleItemSelector():
-            triples.add(binding, DMWP.term("bindsRole"), _role(triples, selector.role, iris))
-
-
-def role_iri(iris: InstanceIris, name: str) -> Iri:
-    """A role, by name: one name means one data slot across libraries (PG-5)."""
-    return iris.base.child("roles", name)
-
-
-def _role(triples: _Triples, name: str, iris: InstanceIris) -> Iri:
-    role = role_iri(iris, name)
-    triples.types(role, DMWP.term("Role"))
-    triples.add(role, DMWP.term("key"), Literal(name))
-    return role
-
-
-def _project_bindings(
-    triples: _Triples, subject: Iri, bindings: ProjectBindings, iris: InstanceIris
-) -> None:
-    """A bindings artifact: each role it fills, and the item it fills it with (PG-5).
-    Its library pins belong to the module (`process_graph.py`, `dmwp:dependsOn`)."""
-    for name, target in sorted(bindings.roles.items()):
-        binding = subject.child("bindings", name)
-        triples.types(binding, DMWP.term("Binding"))
-        triples.add(subject, DMWP.term("binds"), binding)
-        triples.add(binding, DMWP.term("key"), Literal(name))
-        triples.add(binding, DMWP.term("selectorKind"), Literal("role_binding"))
-        triples.add(binding, DMWP.term("selectorVersion"), Literal("1", XSD_INTEGER))
-        triples.add(binding, DMWP.term("bindsRole"), _role(triples, name, iris))
-        triples.add(binding, DMWP.term("bindsItem"), iris.item(ItemId.parse(target)))
-    for workflow in sorted(set(bindings.workflows)):
-        triples.add(subject, DMWP.term("bindsWorkflow"), iris.item(ItemId.parse(workflow)))
-
-
 def builtin_tool_iri(iris: InstanceIris, reference: BuiltinToolRef) -> Iri:
     """A built-in tool, by name and version: the same for every project (P-3)."""
     return iris.base.child("builtin-tools", reference.name, str(reference.version))
 
 
-def _tool(triples: _Triples, subject: Iri, tool: ToolContent) -> None:
+def _tool(triples: VersionTriples, subject: Iri, tool: ToolContent) -> None:
     triples.add(subject, SCHEMA["runtimePlatform"], Literal(tool.runtime.value))
     descriptions = {name: output.description for name, output in tool.outputs.items()}
     for statement in tool_statements(subject, tool.interface(), descriptions):
         triples.add(*statement)
 
 
-def _skill(triples: _Triples, subject: Iri, skill: SkillContent, iris: InstanceIris) -> None:
+def _skill(triples: VersionTriples, subject: Iri, skill: SkillContent, iris: InstanceIris) -> None:
     for bundled in skill.files:
         match bundled:
             case BundledTool():
@@ -508,4 +434,4 @@ def _skill(triples: _Triples, subject: Iri, skill: SkillContent, iris: InstanceI
                 triples.add(binding, DMWP.term("key"), Literal(bundled.path))
                 triples.add(binding, DMWP.term("selectorKind"), Literal("bundled_artifact"))
                 triples.add(binding, DMWP.term("selectorVersion"), Literal("1", XSD_INTEGER))
-                _bind_target(triples, binding, bundled.artifact, iris)
+                bind_target(triples, binding, bundled.artifact, iris)

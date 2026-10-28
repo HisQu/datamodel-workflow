@@ -140,6 +140,17 @@ describe("reviewing an annotation set in the span editor", () => {
     expect(onEdit).toHaveBeenCalledTimes(3);
   });
 
+  it("drops every edit on Discard, back to the reviewed set (F96)", async () => {
+    await render();
+    await run(() => undefined);
+    await run(() => { button("Ort: Valdorien.").click(); });
+    await run(() => { button("threads.output.annotationDelete").click(); });
+    expect(latest?.changed).toBe(true);
+    await run(() => { latest?.discard(); });
+    expect(edited()).toEqual(reviewed);
+    expect(latest?.changed).toBe(false);
+  });
+
   it("shows the server's reasons on the span they concern", async () => {
     const reason = "The quote does not occur at the supplied offsets in the segment.";
     await render({ byIndex: new Map([[1, [reason]]]), general: ["At most 50 annotations."] });

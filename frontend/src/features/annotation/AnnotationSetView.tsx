@@ -1,10 +1,10 @@
-import { memo, useCallback, useMemo, type ComponentProps } from "react";
+import { memo, useCallback, useMemo, type ComponentProps, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { readAuthoredItem } from "../../api/content/authoring/processAuthoringApi";
 import type { AnnotationSet } from "../../api/threads/liveMessages";
 import { useLoad } from "../../shared/loading/useLoad";
-import { formatSegmentRef, parseContentAddress, parseDocumentVersionRef } from "../../shared/references/contentReferences";
+import { formatDocumentVersionRef, formatSegmentRef, parseContentAddress, parseDocumentVersionRef, type DocumentVersionRef } from "../../shared/references/contentReferences";
 import { appPaths } from "../../shared/routing/appPaths";
 import CopyReference from "../../ui/content/CopyReference";
 import LoadStatus from "../../ui/feedback/LoadStatus";
@@ -18,6 +18,7 @@ import { SpanProblems } from "./AnnotationSpanList";
 import AnnotationTextEditor from "./AnnotationTextEditor";
 import { documentOffsetsOf, groupByDocument, placeAnnotations, type AnnotatedSegment, type IndexedAnnotation } from "./annotationPlacement";
 import type { AnnotationSetEditor } from "./useAnnotationSetEditing";
+import { SelectionToChat } from "../chatReferences";
 
 interface LabelListNames {
   readonly listName: string;
@@ -36,6 +37,9 @@ interface AnnotationSetViewProps {
   readonly editing?: AnnotationSetEditor;
   /** Why the server refused the edited set, shown on the spans they concern. */
   readonly problems?: AnswerProblems;
+  /** Where selecting a segment's text asks the agent about it, by its segment reference (F96);
+   * read-only views only, since the span editor uses the selection to add a span. */
+  readonly askInProject?: string;
 }
 
 /**
@@ -50,7 +54,7 @@ interface AnnotationSetViewProps {
  */
 export default memo(AnnotationSetView);
 
-function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS }: AnnotationSetViewProps) {
+function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS, askInProject }: AnnotationSetViewProps) {
   const { t } = useTranslation();
   const groups = useMemo(() => groupByDocument(output), [output]);
   const labelList = output.label_list;
@@ -106,6 +110,7 @@ function AnnotationSetView({ output, editing, problems = NO_ANSWER_PROBLEMS }: A
             labelOptions={names?.options ?? NO_LABEL_OPTIONS}
             named={reference !== output.document}
             editing={editing}
+            askInProject={editing === undefined ? askInProject : undefined}
             problems={problems.byIndex}
           />
         ))}
@@ -133,11 +138,12 @@ interface AnnotatedDocumentProps {
   /** Whether to name the document: when it is not the one the heading names (W-15). */
   named: boolean;
   editing: AnnotationSetEditor | undefined;
+  askInProject: string | undefined;
   /** The server's reasons, by annotation index. */
   problems: ReadonlyMap<number, readonly string[]>;
 }
 
-function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, named, editing, problems }: AnnotatedDocumentProps) {
+function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, named, editing, problems, askInProject }: AnnotatedDocumentProps) {
   const { t } = useTranslation();
   const version = parseDocumentVersionRef(reference);
   const { state, reload } = useSourceDocument(version);
@@ -181,23 +187,46 @@ function AnnotatedDocument({ reference, annotations, labelNames, labelOptions, n
                 <Link to={appPaths.sourceDocument(version, segment.segmentPath)} title={`${reference}#${segment.segmentPath}`} className="app-link">{name}</Link>
               </h4>
             )}
-            <AnnotationTextEditor
-              text={segment.text}
-              entities={segment.annotations}
-              labelNames={labelNames}
-              labelOptions={labelOptions}
-              {...editProps}
-              selectLabel={t("threads.output.annotationLabel")}
-              addLabel={t("threads.output.annotationAdd")}
-              deleteLabel={t("threads.output.annotationDelete")}
-              annotationListLabel={name === null ? t("threads.output.annotationsInText") : t("threads.output.annotationsInSegment", { segment: name })}
-            />
+            <AskAboutSegment projectId={askInProject} version={version} segmentPath={segment.segmentPath} name={name}>
+              <AnnotationTextEditor
+                text={segment.text}
+                entities={segment.annotations}
+                labelNames={labelNames}
+                labelOptions={labelOptions}
+                {...editProps}
+                selectLabel={t("threads.output.annotationLabel")}
+                addLabel={t("threads.output.annotationAdd")}
+                deleteLabel={t("threads.output.annotationDelete")}
+                annotationListLabel={name === null ? t("threads.output.annotationsInText") : t("threads.output.annotationsInSegment", { segment: name })}
+              />
+            </AskAboutSegment>
           </div>
         );
       })}
       {/* Without a text to show them in (still loading, unreadable, or no exact version), its annotations are listed. */}
       {state.status === "loading" ? null : <UnplacedAnnotations annotations={placement?.unplaced ?? annotations} labelNames={labelNames} problems={problems} />}
     </div>
+  );
+}
+
+interface AskAboutSegmentProps {
+  projectId: string | undefined;
+  version: DocumentVersionRef | null;
+  segmentPath: string;
+  /** The segment's name; `null` for a document without segments. */
+  name: string | null;
+  children: ReactNode;
+}
+
+/** Selecting text in one segment asks the agent about it, by its segment reference (F96), where the view offers it. */
+function AskAboutSegment({ projectId, version, segmentPath, name, children }: AskAboutSegmentProps) {
+  const { t } = useTranslation();
+  if (projectId === undefined || version === null) return children;
+  const reference = segmentPath === "" ? formatDocumentVersionRef(version) : formatSegmentRef(version, segmentPath);
+  return (
+    <SelectionToChat projectId={projectId} subject={{ reference, name: name ?? t("chatReferences.documentText") }}>
+      {children}
+    </SelectionToChat>
   );
 }
 

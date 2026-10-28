@@ -4179,9 +4179,10 @@ export interface paths {
         };
         /**
          * The routes your connector offers, and which turns of this Thread each can run
-         * @description For choosing the Thread's default route before it goes live (Q-63): every
-         *     capability with the source of its value, and per turn how each requirement was decided
-         *     and what is missing or unknown (capabilities.md CAP-3).
+         * @description For choosing the Thread's default route before it goes live (Q-63), or one agent
+         *     step's own route with `step_key` (F106): every capability with the source of its value,
+         *     and per turn how each requirement was decided and what is missing or unknown
+         *     (capabilities.md CAP-3).
          */
         get: operations["list_route_options_api_threads__thread_id__route_options_get"];
         put?: never;
@@ -4741,6 +4742,12 @@ export interface components {
             /** Agent Id */
             agent_id: string;
             agent_info: components["schemas"]["AgentInfo"] | null;
+            /**
+             * Default Model Id
+             * @description The model a new session starts with, as the most recent session showed it (F106);
+             *     `null` before any, or from connectors that predate it.
+             */
+            default_model_id?: string | null;
             mcp_transports: components["schemas"]["McpTransports"] | null;
             /** @description `null`: the agent has no catalogue, or the connector predates it. */
             model_catalogue?: components["schemas"]["ModelCatalogueReport"] | null;
@@ -4761,6 +4768,12 @@ export interface components {
             problem: components["schemas"]["Problem"] | null;
             profile_kind: components["schemas"]["AgentProfileKind"];
             prompt_capabilities: components["schemas"]["PromptCapabilities"] | null;
+            /**
+             * Reasoning Efforts
+             * @description The reasoning efforts the agent offers for its default model, from the same session;
+             *     empty when it offers none, or from connectors that predate it.
+             */
+            reasoning_efforts?: components["schemas"]["OfferedEffort"][];
             /** @default acp */
             runtime: components["schemas"]["AgentRuntime"];
             status: components["schemas"]["AgentStatus"];
@@ -4782,6 +4795,13 @@ export interface components {
              * @description `null` keeps the agent's default model.
              */
             model_id: string | null;
+            /**
+             * Reasoning Effort
+             * @description One of the reasoning efforts the agent reported (`AgentReport.reasoning_efforts`), set
+             *     before the first prompt like the model (F106); left out keeps the agent's own. Absent
+             *     from routes stored before it, so their bytes stay as they are.
+             */
+            reasoning_effort?: string | null;
         };
         /**
          * AgentRuntime
@@ -6655,6 +6675,11 @@ export interface components {
          * @description Presence and the latest capability report (connector-protocol.md, Pairing).
          */
         ConnectorStatusBody: {
+            /**
+             * Blocked Api Routes
+             * @description The API-key routes whose provider status fails every turn now: a refused key or no credit left (Q-93). A turn skips them; a picker offers none of their models.
+             */
+            blocked_api_routes: string[];
             /**
              * Last Seen At
              * @description While online, its last message; else when its last connection ended.
@@ -10696,6 +10721,16 @@ export interface components {
              */
             type: "number";
         };
+        /**
+         * OfferedEffort
+         * @description A reasoning effort an agent offers: a value of its ACP `thought_level` option.
+         */
+        OfferedEffort: {
+            /** Display Name */
+            display_name: string;
+            /** Effort Id */
+            effort_id: string;
+        };
         /** OfferedModel */
         OfferedModel: {
             /** Display Name */
@@ -11344,7 +11379,7 @@ export interface components {
              * Binding
              * @description A context input's Thread binding: what the start binds to fill it, such as `subject`, the entries it works on (F99); `null` for an input a value fills.
              */
-            binding?: ("subject" | "corpus" | "source_version" | "model") | null;
+            binding?: ("subject" | "corpus" | "source_version") | null;
             /** @description The step's default; `null` if it has none. */
             default: components["schemas"]["JsonValue"];
             /** Description */
@@ -13270,6 +13305,23 @@ export interface components {
             rules: string[];
         };
         /**
+         * RunsWithBody
+         * @description An agent step's execution slot (`dmwp:runsWith`, F106): who carries it out, not an
+         *     input. The Thread's settings choose the route; the step only says what it needs.
+         */
+        RunsWithBody: {
+            /**
+             * Requirements
+             * @description What the route's LLM must offer (`dmwp:requiresCapability`, CAP-5).
+             */
+            requirements: components["schemas"]["CapabilityRequirement"][];
+            /**
+             * Route Type
+             * @description What it runs with: the range of `dmwp:runsWith`.
+             */
+            route_type: string;
+        };
+        /**
          * RuntimeStatus
          * @enum {string}
          */
@@ -14004,6 +14056,22 @@ export interface components {
             /** Trim Whitespace */
             trim_whitespace: boolean;
         };
+        /** StarredLlmBody */
+        StarredLlmBody: {
+            /** Model Id */
+            model_id: string;
+            /**
+             * Route
+             * @description The agent's ID, or for an API key the provider's host: never a PC.
+             */
+            route: string;
+            route_kind: components["schemas"]["StarredRouteKind"];
+        };
+        /**
+         * StarredRouteKind
+         * @enum {string}
+         */
+        StarredRouteKind: "agent" | "api_key";
         /** StartPreparationBody */
         StartPreparationBody: {
             bindings: components["schemas"]["ThreadBindings"];
@@ -14210,6 +14278,8 @@ export interface components {
              * @description Why it cannot run, apart from waiting.
              */
             reasons: components["schemas"]["DisabledReasonBody"][];
+            /** @description An agent step's LLM route slot; `null` for other steps. */
+            runs_with?: components["schemas"]["RunsWithBody"] | null;
             /** Step Key */
             step_key: string;
             step_kind: components["schemas"]["StepKind"];
@@ -14236,6 +14306,19 @@ export interface components {
          * @enum {string}
          */
         StepProgressState: "not_due" | "due" | "in_progress" | "done" | "failed" | "skipped";
+        /** StepRouteBody */
+        StepRouteBody: {
+            /**
+             * Own
+             * @description The step's own choice (`step_routes`), not the Thread's default route.
+             */
+            own: boolean;
+            /**
+             * Route
+             * @description The route the step runs on; `null` until the host picks a default.
+             */
+            route: (components["schemas"]["AgentRoute"] | components["schemas"]["ApiKeyRoute"]) | null;
+        };
         /**
          * StepStart
          * @enum {string}
@@ -15102,6 +15185,45 @@ export interface components {
          * @enum {string}
          */
         ThreadState: "saved" | "live" | "closed";
+        /** ThreadStepPlanBody */
+        ThreadStepPlanBody: {
+            /**
+             * Asked
+             * @description The required inputs nothing fills of the steps it waits for, recursively: asked here, each passed to the step that takes it.
+             */
+            asked: components["schemas"]["AskedInputBody"][];
+            /** Inputs */
+            inputs: components["schemas"]["PlannedInputBody"][];
+            /** Name */
+            name: string;
+            /**
+             * Prompt
+             * @description An agent step's prewritten prompt, where it was read: a step's plan in a Thread, or `prepare` for the Workflow it names.
+             */
+            prompt?: string | null;
+            /**
+             * Ready
+             * @description It can run now: it waits for no step and lacks nothing.
+             */
+            ready: boolean;
+            /**
+             * Reasons
+             * @description Why it cannot run, apart from waiting.
+             */
+            reasons: components["schemas"]["DisabledReasonBody"][];
+            /** @description An agent step's route from the Thread's settings (F106); `null` for other steps. */
+            runs_on?: components["schemas"]["StepRouteBody"] | null;
+            /** @description An agent step's LLM route slot; `null` for other steps. */
+            runs_with?: components["schemas"]["RunsWithBody"] | null;
+            /** Step Key */
+            step_key: string;
+            step_kind: components["schemas"]["StepKind"];
+            /**
+             * Waits For
+             * @description The earlier steps that fill its pending inputs when they run, in order.
+             */
+            waits_for: string[];
+        };
         /**
          * TitleChangedPayload
          * @description The host renamed the Thread, for everyone in it (F68), as an issue tracker records a
@@ -16223,6 +16345,11 @@ export interface components {
             open_help_in_new_tab: boolean;
             /** @description What becomes of a memory your agents save for you alone: kept at once, waiting for your confirmation in its memory Thread, or not saved. */
             personal_memory_policy: components["schemas"]["PersonalMemoryPolicy"];
+            /**
+             * Starred Llms
+             * @description The LLMs you starred in the LLM picker, in the order starred (F106).
+             */
+            starred_llms: components["schemas"]["StarredLlmBody"][];
             workflow_graph_density: components["schemas"]["WorkflowGraphDensity"];
             workflow_graph_layout: components["schemas"]["WorkflowGraphLayout"];
         };
@@ -16237,6 +16364,11 @@ export interface components {
             /** Open Help In New Tab */
             open_help_in_new_tab?: boolean | null;
             personal_memory_policy?: components["schemas"]["PersonalMemoryPolicy"] | null;
+            /**
+             * Starred Llms
+             * @description The whole list of starred LLMs, replacing the stored one.
+             */
+            starred_llms?: components["schemas"]["StarredLlmBody"][] | null;
             workflow_graph_density?: components["schemas"]["WorkflowGraphDensity"] | null;
             workflow_graph_layout?: components["schemas"]["WorkflowGraphLayout"] | null;
         };
@@ -39052,6 +39184,7 @@ export interface operations {
         parameters: {
             query: {
                 connector_id: string;
+                step_key?: string | null;
             };
             header?: never;
             path: {
@@ -39238,7 +39371,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StepPlanBody"][];
+                    "application/json": components["schemas"]["ThreadStepPlanBody"][];
                 };
             };
             /** @description No valid session: `authentication_required`. */

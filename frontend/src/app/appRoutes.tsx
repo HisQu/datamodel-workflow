@@ -44,7 +44,6 @@ import ThreadPage from "../features/threads/page/ThreadPage";
 import ThreadPreparationPage from "../features/threads/prepare/ThreadPreparationPage";
 import WorkflowPage from "../features/workflows/page/WorkflowPage";
 import WorkflowsIndexPage from "../features/workflows/library/WorkflowsIndexPage";
-import AppShell from "../shell/AppShell";
 import { asDetour } from "../shell/detour/detourRoutes";
 import AllProjectsPage from "../projects/list/AllProjectsPage";
 import ProjectSettingsPage from "../projects/settings/ProjectSettingsPage";
@@ -53,15 +52,17 @@ import IssueReportPage from "../features/issueReports/IssueReportPage";
 import LegacySectionRedirect from "./LegacySectionRedirect";
 import PaneRedirect from "./PaneRedirect";
 import NotFoundPage from "./NotFoundPage";
-import RequireSession from "./RequireSession";
 import RouteErrorPage from "./RouteErrorPage";
 
 async function loadHelpCenter() {
   return { Component: (await import("../features/help/view/HelpCenterPage")).default };
 }
 
-/** The route tree. Paths come from `ROUTE_PATTERNS` only. */
-export const APP_ROUTES: RouteObject[] = [
+/** The window's route that is the workspace: every path the window's own pages don't take (F90). */
+export const WORKSPACE_ROUTE_ID = "workspace";
+
+/** The window's own pages, outside the workspace: signing in, setup, help. Paths come from `ROUTE_PATTERNS` only. */
+export const WINDOW_ROUTES: RouteObject[] = [
   {
     errorElement: <RouteErrorPage />,
     children: [
@@ -78,87 +79,88 @@ export const APP_ROUTES: RouteObject[] = [
       { path: ROUTE_PATTERNS.help, lazy: loadHelpCenter },
       { path: ROUTE_PATTERNS.helpPage, lazy: loadHelpCenter },
       { path: ROUTE_PATTERNS.legacyGuide, element: <LegacyGuideRedirect /> },
+      // Signed in, `App` shows the workspace here: its tabs route `TAB_ROUTES` each on their own.
+      { id: WORKSPACE_ROUTE_ID, path: "*" },
+    ],
+  },
+];
+
+/** The pages of a work tab (WA-10, F90): each tab routes them with a router of its own. */
+export const TAB_ROUTES: RouteObject[] = [
+  {
+    errorElement: <RouteErrorPage />,
+    children: [
+      { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
+      { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage /> },
+      { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
+      { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
+      { path: ROUTE_PATTERNS.legacyOntology, element: <LegacySectionRedirect /> },
+      { path: ROUTE_PATTERNS.legacyData, element: <LegacySectionRedirect /> },
+      { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage />, handle: helpHandle("documents") },
+      { path: ROUTE_PATTERNS.sourcesImport, element: <SourcesIndexPage importing />, handle: helpHandle("importCorpus") },
+      { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage />, handle: helpHandle("documents") },
       {
-        element: <RequireSession />,
+        path: ROUTE_PATTERNS.ontology,
+        element: <OntologyPage />,
         children: [
-          {
-            element: <AppShell />,
-            children: [
-              { path: ROUTE_PATTERNS.projects, element: <AllProjectsPage />, handle: helpHandle("projects") },
-              { path: ROUTE_PATTERNS.issueReport, element: <IssueReportPage /> },
-              { path: ROUTE_PATTERNS.projectSettings, element: <ProjectSettingsPage />, handle: helpHandle("projectSettings") },
-              { path: ROUTE_PATTERNS.legacySources, element: <LegacySectionRedirect /> },
-              { path: ROUTE_PATTERNS.legacyOntology, element: <LegacySectionRedirect /> },
-              { path: ROUTE_PATTERNS.legacyData, element: <LegacySectionRedirect /> },
-              { path: ROUTE_PATTERNS.sources, element: <SourcesIndexPage />, handle: helpHandle("documents") },
-              { path: ROUTE_PATTERNS.sourcesImport, element: <SourcesIndexPage importing />, handle: helpHandle("importCorpus") },
-              { path: ROUTE_PATTERNS.sourceDocument, element: <SourceDocumentPage />, handle: helpHandle("documents") },
-              {
-                path: ROUTE_PATTERNS.ontology,
-                element: <OntologyPage />,
-                children: [
-                  { index: true, element: <TermsPage />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.ontologyVersion, element: <TermsPage />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.ontologyTerm, element: <TermsPage />, handle: helpHandle("ontology") },
-                  // The Instances list went (H-21): what waits is in the review inbox, the rest on the lenses.
-                  { path: ROUTE_PATTERNS.instances, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
-                  { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
-                  { path: ROUTE_PATTERNS.formerChecks, element: <PaneRedirect to={ROUTE_PATTERNS.ontology} /> },
-                  // The regests prototype moved to Documents, as a project's presentation of a document (P-07).
-                  { path: ROUTE_PATTERNS.legacyRegests, element: <PaneRedirect to={ROUTE_PATTERNS.sources} /> },
-                  { path: ROUTE_PATTERNS.formerReleases, element: <PaneRedirect to={ROUTE_PATTERNS.ontology} /> },
-                  { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: asDetour(helpHandle("ontology")) },
-                ],
-              },
-              // The Memories page went: memories are kept in their own Threads (ADR-0031 D5).
-              { path: ROUTE_PATTERNS.memories, element: <PaneRedirect to={ROUTE_PATTERNS.profileMemories} /> },
-              { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage />, handle: helpHandle("threads") },
-              { path: ROUTE_PATTERNS.threadPreparation, element: <ThreadPreparationPage />, handle: helpHandle("threads") },
-              { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
-              { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage />, handle: helpHandle("threads") },
-              { path: ROUTE_PATTERNS.batch, element: <BatchPage />, handle: helpHandle("batches") },
-              { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: helpHandle("batches") },
-              { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage />, handle: helpHandle("workflows") },
-              { path: ROUTE_PATTERNS.newStep, element: <NewStepPage />, handle: helpHandle("workflows") },
-              { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage />, handle: helpHandle("workflows") },
-              { path: ROUTE_PATTERNS.newSkill, element: <NewSkillPage />, handle: helpHandle("workflows") },
-              { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage />, handle: helpHandle("workflows") },
-              { path: ROUTE_PATTERNS.newCapabilityOverrides, element: <NewCapabilityOverridesPage />, handle: helpHandle("workflows") },
-              { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage />, handle: helpHandle("workflows") },
-              // The Reviews page went: the Threads list is the inbox (ADR-0031 D4).
-              { path: ROUTE_PATTERNS.reviews, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
-              { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: asDetour(helpHandle("reviews")) },
-              { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
-              { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: asDetour(helpHandle("workflows")) },
-              { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: helpHandle("workflows") },
-              {
-                element: <ProfileLayout />,
-                handle: asDetour({}),
-                children: [
-                  { path: ROUTE_PATTERNS.profile, element: <ProfilePage />, handle: helpHandle("profile") },
-                  { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage />, handle: helpHandle("connectors") },
-                  { path: ROUTE_PATTERNS.profileMemories, element: <MyMemoriesPage />, handle: helpHandle("memories") },
-                ],
-              },
-              {
-                element: <AdministrationLayout />,
-                handle: asDetour({}),
-                children: [
-                  { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
-                  { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("serverKeys") },
-                  { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
-                  { path: ROUTE_PATTERNS.administrationGroups, element: <GroupsPage />, handle: helpHandle("administration") },
-                  { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },
-                ],
-              },
-              { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: asDetour(helpHandle("connectors")) },
-              { path: ROUTE_PATTERNS.connectionCallback, element: <ConnectionCallbackPage />, handle: asDetour(helpHandle("profile"), appPaths.profile()) },
-              { path: ROUTE_PATTERNS.connectorSetup, element: <ConnectorSetupPage />, handle: asDetour(helpHandle("connectors")) },
-              { path: "*", element: <NotFoundPage /> },
-            ],
-          },
+          { index: true, element: <TermsPage />, handle: helpHandle("ontology") },
+          { path: ROUTE_PATTERNS.ontologyVersion, element: <TermsPage />, handle: helpHandle("ontology") },
+          { path: ROUTE_PATTERNS.ontologyTerm, element: <TermsPage />, handle: helpHandle("ontology") },
+          // The Instances list went (H-21): what waits is in the review inbox, the rest on the lenses.
+          { path: ROUTE_PATTERNS.instances, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
+          { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
+          { path: ROUTE_PATTERNS.formerChecks, element: <PaneRedirect to={ROUTE_PATTERNS.ontology} /> },
+          // The regests prototype moved to Documents, as a project's presentation of a document (P-07).
+          { path: ROUTE_PATTERNS.legacyRegests, element: <PaneRedirect to={ROUTE_PATTERNS.sources} /> },
+          { path: ROUTE_PATTERNS.formerReleases, element: <PaneRedirect to={ROUTE_PATTERNS.ontology} /> },
+          { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: asDetour(helpHandle("ontology")) },
         ],
       },
+      // The Memories page went: memories are kept in their own Threads (ADR-0031 D5).
+      { path: ROUTE_PATTERNS.memories, element: <PaneRedirect to={ROUTE_PATTERNS.profileMemories} /> },
+      { path: ROUTE_PATTERNS.threads, element: <ThreadsIndexPage />, handle: helpHandle("threads") },
+      { path: ROUTE_PATTERNS.threadPreparation, element: <ThreadPreparationPage />, handle: helpHandle("threads") },
+      { path: ROUTE_PATTERNS.thread, element: <ThreadPage />, handle: helpHandle("threads") },
+      { path: ROUTE_PATTERNS.threadHostOffer, element: <ThreadPage />, handle: helpHandle("threads") },
+      { path: ROUTE_PATTERNS.batch, element: <BatchPage />, handle: helpHandle("batches") },
+      { path: ROUTE_PATTERNS.batchVita, element: <BatchVitaPage />, handle: helpHandle("batches") },
+      { path: ROUTE_PATTERNS.workflows, element: <WorkflowsIndexPage />, handle: helpHandle("workflows") },
+      { path: ROUTE_PATTERNS.newStep, element: <NewStepPage />, handle: helpHandle("workflows") },
+      { path: ROUTE_PATTERNS.newArtifact, element: <NewArtifactPage />, handle: helpHandle("workflows") },
+      { path: ROUTE_PATTERNS.newSkill, element: <NewSkillPage />, handle: helpHandle("workflows") },
+      { path: ROUTE_PATTERNS.newLabelList, element: <NewLabelListPage />, handle: helpHandle("workflows") },
+      { path: ROUTE_PATTERNS.newCapabilityOverrides, element: <NewCapabilityOverridesPage />, handle: helpHandle("workflows") },
+      { path: ROUTE_PATTERNS.workflow, element: <WorkflowPage />, handle: helpHandle("workflows") },
+      // The Reviews page went: the Threads list is the inbox (ADR-0031 D4).
+      { path: ROUTE_PATTERNS.reviews, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
+      { path: ROUTE_PATTERNS.review, element: <ReviewPage />, handle: asDetour(helpHandle("reviews")) },
+      { path: ROUTE_PATTERNS.importProposal, element: <ImportProposalPage />, handle: helpHandle("reviews") },
+      { path: ROUTE_PATTERNS.item, element: <ItemPage />, handle: asDetour(helpHandle("workflows")) },
+      { path: ROUTE_PATTERNS.itemEdit, element: <ItemEditPage />, handle: helpHandle("workflows") },
+      {
+        element: <ProfileLayout />,
+        handle: asDetour({}),
+        children: [
+          { path: ROUTE_PATTERNS.profile, element: <ProfilePage />, handle: helpHandle("profile") },
+          { path: ROUTE_PATTERNS.profileConnectors, element: <ConnectorsPage />, handle: helpHandle("connectors") },
+          { path: ROUTE_PATTERNS.profileMemories, element: <MyMemoriesPage />, handle: helpHandle("memories") },
+        ],
+      },
+      {
+        element: <AdministrationLayout />,
+        handle: asDetour({}),
+        children: [
+          { path: ROUTE_PATTERNS.administrationAccounts, element: <AccountsPage />, handle: helpHandle("administration") },
+          { path: ROUTE_PATTERNS.administrationServerKeys, element: <ServerKeysPage />, handle: helpHandle("serverKeys") },
+          { path: ROUTE_PATTERNS.administrationInstallation, element: <InstallationSettingsPage />, handle: helpHandle("administration") },
+          { path: ROUTE_PATTERNS.administrationGroups, element: <GroupsPage />, handle: helpHandle("administration") },
+          { path: ROUTE_PATTERNS.administrationResearchSpace, element: <ResearchSpaceAdministrationPage />, handle: helpHandle("administration") },
+        ],
+      },
+      { path: ROUTE_PATTERNS.connectorPairing, element: <ConnectorPairingPage />, handle: asDetour(helpHandle("connectors")) },
+      { path: ROUTE_PATTERNS.connectionCallback, element: <ConnectionCallbackPage />, handle: asDetour(helpHandle("profile"), appPaths.profile()) },
+      { path: ROUTE_PATTERNS.connectorSetup, element: <ConnectorSetupPage />, handle: asDetour(helpHandle("connectors")) },
+      { path: "*", element: <NotFoundPage /> },
     ],
   },
 ];

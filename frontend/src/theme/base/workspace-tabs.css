@@ -1,0 +1,75 @@
+/* The work tabs (F90): FlexLayout's own theme, fed DMW's tokens, so each theme (light, dark,
+   retro, neon) carries over. The strip stays quiet; the tab you work in is the one marked,
+   with the accent line on its top edge, as the active section is in the top bar. */
+.app-tabs {
+  --flexlayout-color-text: var(--app-text);
+  --flexlayout-color-background: var(--app-bg);
+  --flexlayout-color-base: var(--app-bg);
+  --flexlayout-color-1: var(--app-surface-muted);
+  --flexlayout-color-2: var(--app-surface-muted);
+  --flexlayout-color-3: var(--app-nav-hover-bg);
+  --flexlayout-color-4: var(--app-border);
+  --flexlayout-color-5: var(--app-border);
+  --flexlayout-color-6: var(--app-border-strong);
+  --flexlayout-font-family: inherit;
+  --flexlayout-font-size: var(--app-font-size-sm);
+  --flexlayout-color-tabset-background: var(--app-surface-muted);
+  --flexlayout-color-tabset-divider-line: var(--app-border);
+  --flexlayout-color-tab-content: var(--app-bg);
+  --flexlayout-color-tab-selected: var(--app-text);
+  --flexlayout-color-tab-selected-background: var(--app-bg);
+  --flexlayout-color-tab-unselected: var(--app-text-muted);
+  --flexlayout-color-icon: var(--app-text-muted);
+  --flexlayout-color-focus: var(--app-accent);
+  --flexlayout-splitter-size: 5px;
+  --flexlayout-splitter-active-size: 5px;
+  --flexlayout-color-splitter: var(--app-border);
+  --flexlayout-color-splitter-hover: var(--app-accent);
+  --flexlayout-color-splitter-drag: var(--app-accent);
+  --flexlayout-color-drag-rect-border: var(--app-accent);
+  --flexlayout-color-drag-rect-background: var(--app-accent-soft);
+  --flexlayout-color-drag-rect: var(--app-text);
+  --flexlayout-color-drag1: var(--app-accent);
+  --flexlayout-color-drag1-background: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  --flexlayout-color-drag2: var(--app-accent);
+  --flexlayout-color-drag2-background: color-mix(in srgb, var(--app-accent) 8%, transparent);
+  --flexlayout-color-edge-marker: var(--app-accent-soft);
+  --flexlayout-color-edge-icon: var(--app-accent);
+  --flexlayout-color-popup-border: var(--app-border-strong);
+  --flexlayout-color-popup-unselected-background: var(--app-surface);
+  --flexlayout-color-popup-selected-background: var(--app-nav-hover-bg);
+  --flexlayout-color-toolbar-button-hover: var(--app-nav-hover-bg);
+}
+
+.app-tabs .flexlayout__tab_button {
+  border-top: 2px solid transparent;
+  border-radius: 0;
+  padding-inline: 0.75rem 0.5rem;
+}
+
+.app-tabs .flexlayout__tab_button--selected {
+  border-top-color: var(--app-border-strong);
+  box-shadow: inset 1px 0 0 var(--app-border), inset -1px 0 0 var(--app-border);
+}
+
+/* The tab you work in: the selected tab of the active group. */
+.app-tabs .flexlayout__tabset-selected .flexlayout__tab_button--selected {
+  border-top-color: var(--app-accent);
+  color: var(--app-heading-color);
+  font-weight: 600;
+}
+
+.app-tabs .flexlayout__tab_button_trailing {
+  border-radius: var(--app-radius-sm);
+}
+
+.app-tabs .flexlayout__tab_button_trailing:hover {
+  background: var(--app-nav-hover-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-tabs .flexlayout__outline_rect,
+  .app-tabs .flexlayout__drag_rect {
+    transition: none;
+  }
+}

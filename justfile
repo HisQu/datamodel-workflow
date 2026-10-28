@@ -46,6 +46,8 @@ nrese_image := "dmw-nrese:q79-" + replace_regex(nrese_commit, "^(.{7}).*$", "$1"
 workers := env("CHECK_WORKERS", "")
 # The connector data folder whose dedicated agent logins `just verify`'s live turns use; empty: the shared checkout's (.claude/skills/verify/live_acp_turn.mjs).
 connector_data := env("DMW_CONNECTOR_DATA_DIRECTORY", "")
+# More Docker labels for the disposable stack `check-visible-ids` starts, space-separated KEY=VALUE: `just gate` sets its run's, so its cleanup finds the stack after an interrupt.
+stack_labels := ""
 
 # List the recipes.
 default:
@@ -58,7 +60,7 @@ check-prerequisites path="native":
     {{setup}} check-prerequisites --mode {{path}} --mongo-port {{mongo_port}}
 
 # Install the dependencies of the server, the web app and the connector.
-install:
+install: && check-browser
     uv sync --directory server --locked
     npm --prefix frontend ci --no-audit --no-fund
     npm --prefix connector ci --no-audit --no-fund
@@ -315,7 +317,7 @@ _live-turns $DMW_CONNECTOR_DATA_DIRECTORY=connector_data:
     node .claude/skills/verify/live_acp_turn.mjs connector claude-code {{quote(connector_config)}}
     node .claude/skills/verify/live_acp_turn.mjs connector codex {{quote(connector_config)}}
 
-# The gate before a push: on a clean snapshot of HEAD, every static check (`_static-checks`, none reused) beside the whole server suite, run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
+# The gate before a push: on a clean snapshot of HEAD, every static check (`_static-checks`, none reused) beside the whole server suite, then `just check-visible-ids` (P-I), run once in parallel workers against a disposable in-memory MongoDB and the exchange stack, failing if a database or exchange test is skipped (scripts/gate.py; needs `just nrese-build` once; `--workers N`). `just gate --dry-run` prints the plan.
 # It runs as a fleet job (scripts/gate_runner/fleet.py; the CLI from FLEET_CLI or PATH, the job owned by FLEET_OWNER): `--on this-pc` (default, kind dmw.gate-local), `docker-host` (office-pc; the exchange test only where the NRESE image is, named as a host constraint otherwise) or `linux` (the database-free checks); it waits for the job (`--deadline MINUTES`) and prints its summary line. `just gate --local` runs here; so does a gate whose coordinator can't be reached, never one the fleet holds back.
 # Each run writes gate-phases.json (each phase's times and process-tree CPU seconds, mongod's memory samples, each container's peak memory and CPU, and Docker's oom and die events) and its JUnit report to its results: the fleet job's, or .local/gate.results here. A MongoDB that dies, or any container killed for memory, stops the server tests at once.
 # Gates run side by side: each run has its own ID (dmw-gate-<hex>) naming and labelling its containers, volumes and network, its own ports, and a snapshot slot (.local/gate, then gate-2, ...); it removes only what carries its ID.
@@ -365,9 +367,9 @@ check-python-size:
 check-one-owner:
     python scripts/check_one_owner.py
 
-# Fail if DMW's process model and its ontology drift apart: a process concept in code with no dmwp: term, or a term with no meaning in code (Johannes, 28 Oct; V22; today's gaps in the test's baseline beside it).
+# Fail if DMW's process model and its ontology drift apart: a process concept in code with no dmwp: term, a term with no meaning in code (Johannes, 28 Oct; V22; today's gaps in the test's baseline beside it), or code or a seed naming a dmwp: term the vocabulary doesn't declare (V15). File reads only, no database.
 check-process-model:
-    uv run --directory server pytest --quiet -p no:cacheprovider tests/content/process/graph/test_process_model_terms.py
+    uv run --directory server pytest --quiet -p no:cacheprovider tests/content/process/graph/test_process_model_terms.py tests/content/process/graph/test_process_vocabulary.py::test_no_code_or_seed_names_a_term_the_vocabulary_does_not_declare
 
 # Fail if a tracked JSON file is not in the readable layout (Q-133; exclusions with reasons in scripts/json_layout.toml). `--fix` rewrites them.
 check-json-layout *options:
@@ -403,9 +405,13 @@ check-server-tests:
 check-web:
     npm --prefix frontend run check
 
-# P-I (F94): the main pages, headless on a fictional world (a disposable MongoDB, the web dev server on free ports), show no raw IDs, hashes or URNs beyond frontend/scripts/visible-ids-baseline.json; `--list` prints each, `--shots <folder>` saves screenshots in English and German.
-check-visible-ids *flags:
-    python scripts/mongo_search.py run --owner visible-ids dmw-visible-ids-{{uuid()}} uv run --directory server python -m tests.e2e.visible_text_world {{flags}}
+# The headless Chromium the web app's pinned playwright-core installs (`chromium-headless-shell`), once per PC; the browser checks use it, CHECK_CHROMIUM names another.
+check-browser:
+    npm --prefix frontend exec -- playwright-core install chromium-headless-shell
+
+# P-I (F94), also a phase of `just gate`: the main pages, headless on a fictional world (a disposable MongoDB, the web dev server on free ports), show no raw IDs, hashes or URNs beyond frontend/scripts/visible-ids-baseline.json; `--list` prints each, `--shots <folder>` saves screenshots in English and German.
+check-visible-ids *flags: check-browser
+    python scripts/mongo_search.py run --owner visible-ids {{ replace_regex(stack_labels, '(\S+)', '--label $1') }} dmw-visible-ids-{{uuid()}} uv run --directory server python -m tests.e2e.visible_text_world {{flags}}
 
 # Type check, lint, tests, size checks and build of the connector.
 check-connector:

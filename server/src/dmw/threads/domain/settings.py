@@ -8,6 +8,7 @@ only through a `settings_changed` entry.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import Field, StringConstraints, model_validator
@@ -126,6 +127,16 @@ def bound_entry(reference: str) -> tuple[VersionRef, SegmentRef | None]:
     return VersionRef.parse(reference), None
 
 
+@dataclass(frozen=True, slots=True)
+class StepRoute:
+    """The route an agent step runs on (F106): its own choice, else the Thread's default."""
+
+    route: TurnRoute | None
+    """`None` until the host picks a default and the step has no choice of its own."""
+    own: bool
+    """The step's own choice (`step_routes`), not the Thread's default."""
+
+
 class ThreadSettings(ThreadsModel):
     """The host's settings of one Thread."""
 
@@ -164,6 +175,9 @@ class ThreadSettings(ThreadsModel):
         if step_key is not None and step_key in self.step_routes:
             return self.step_routes[step_key]
         return self.route
+
+    def step_route(self, step_key: str) -> StepRoute:
+        return StepRoute(route=self.route_for(step_key), own=step_key in self.step_routes)
 
     def routes_for(self, step_key: str | None) -> tuple[TurnRoute, ...]:
         """Every route a turn of `step_key` may run on, in order: its own, then the

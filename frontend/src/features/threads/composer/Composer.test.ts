@@ -10,7 +10,8 @@ import type { ComposerFacts } from "./answeringState";
 
 const TOOL = vi.hoisted(() => ({ kind: "tool", reference: "0190c2d4-1c2a-7b1e-9f00-0000000000a1@fictional", name: "expand_abbreviations" }) as const);
 
-vi.mock("../../../api/threads/threadsApi", () => ({ postMessage: vi.fn(() => Promise.resolve()), newClientKey: () => "fictional-key" }));
+const KEYS = vi.hoisted(() => ({ made: 0 }));
+vi.mock("../../../api/threads/threadsApi", () => ({ postMessage: vi.fn(() => Promise.resolve()), newClientKey: () => `fictional-key-${String(++KEYS.made)}` }));
 vi.mock("../page/threadPageContext", () => ({ useThreadContext: () => ({ threadId: "fictional-thread", overview: { projectId: "fictional-project" } }) }));
 vi.mock("./useSuggestionSources", () => ({ useSuggestionSources: () => ({ catalogue: [TOOL], documents: [], someFailed: false }) }));
 // The library search finds the same tool; Add… is the picker's button.
@@ -99,6 +100,37 @@ describe("text selected in another view and sent to the chat (F96)", () => {
     await type("Hello");
     await click(i18n.t("threads.composer.send"));
     expect(sentText()).toBe("Hello");
+  });
+});
+
+describe("the key a sent message carries, so a retry is recognised (T-6)", () => {
+  const sentKey = () => vi.mocked(postMessage).mock.calls.at(-1)?.[1].clientMessageId;
+  const failOnce = () => { vi.mocked(postMessage).mockRejectedValueOnce(new Error("fictional lost answer")); };
+
+  it("stays the same when the same message is sent again after a failure", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    failOnce();
+    await type("Hello");
+    await click(i18n.t("threads.composer.send"));
+    const first = sentKey();
+    await click(i18n.t("threads.composer.send"));
+    expect(sentKey()).toBe(first);
+  });
+
+  it("changes when a chip is removed after a failure, since that is another message (Sol S3)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await act(async () => {
+      sendToChat("fictional-project", { reference: "https://example.invalid/fictional#Letter", name: "Letter", quote: null });
+      await Promise.resolve();
+    });
+    failOnce();
+    await type("Hello");
+    await click(i18n.t("threads.composer.send"));
+    const first = sentKey();
+    const remove = container.querySelector(`[aria-label="${i18n.t("chatReferences.remove", { name: "Letter" })}"]`);
+    await act(async () => { remove?.dispatchEvent(new MouseEvent("click", { bubbles: true })); await Promise.resolve(); });
+    await click(i18n.t("threads.composer.send"));
+    expect(sentKey()).not.toBe(first);
   });
 });
 

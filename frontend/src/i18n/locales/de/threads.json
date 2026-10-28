@@ -207,6 +207,8 @@
     "requestFrom": "{{name}} möchte diesen Thread übernehmen.",
     "runOn": "Auf {{place}} ausführen",
     "runsOn": "Läuft auf: {{place}}",
+    "stepsDiffer_one": "{{count}} Schritt weicht ab",
+    "stepsDiffer_other": "{{count}} Schritte weichen ab",
     "takeOver": "Übernehmen",
     "theirPc": "PC von {{host}}",
     "withdraw": "Zurückziehen",
@@ -220,7 +222,6 @@
     "title": "{{host}} bietet Ihnen die Host-Rolle an"
   },
   "hosting": {
-    "agent": "Agent oder API",
     "attach": "Live schalten",
     "attachSubtitle": "Der Agent läuft auf Ihrem PC, über Ihren Connector, für alle in diesem Thread.",
     "attachTitle": "Agent und Connector",
@@ -292,7 +293,6 @@
       "unknownExplained": "Unbekannt heißt: Weder Agent noch LLM-Liste des Anbieters, Test oder Turn hat es bisher gesagt. Die Turns laufen trotzdem, und DMW erfährt es aus dem, was Agent oder Anbieter dabei melden. Wenn Ihr Team es weiß, halten Sie es in einem Capability-Override fest."
     },
     "loadingConnectors": "Ihre Connectors werden geladen …",
-    "model": "LLM",
     "noAgents": "Dieser Connector meldet keine Agenten.",
     "noneOnlineBody": "Ihre gekoppelten Connectors laufen nicht. Starten Sie einen auf Ihrem PC und prüfen Sie dann erneut:",
     "noneOnlineTitle": "Kein Connector online",
@@ -302,6 +302,7 @@
     "pairLink": "Connector koppeln",
     "profile": "Berechtigungsprofil",
     "unavailable": {
+      "blocked": "Schlüssel abgelehnt oder kein Guthaben",
       "failed": "funktioniert nicht",
       "no_key": "kein API-Schlüssel",
       "not_installed": "nicht installiert",
@@ -387,6 +388,26 @@
     },
     "title": "Threads",
     "unread": "Neue Einträge"
+  },
+  "llm": {
+    "chosen": "Gewählt",
+    "default": "Standard",
+    "defaultNamed": "Standard ({{model}})",
+    "effort": "Denkaufwand",
+    "list": "LLMs",
+    "loading": "LLMs werden geladen…",
+    "noMatch": "Kein LLM passt.",
+    "noStars": "Noch keine LLMs mit Stern. Markieren Sie eins unter Alle.",
+    "notChosen": "Noch kein LLM gewählt",
+    "notOffered": "{{pc}} bietet dieses LLM nicht mehr an. Wählen Sie ein anderes.",
+    "search": "LLMs suchen",
+    "seen": "Gesehen {{time}}",
+    "show": "Anzeigen",
+    "star": "{{model}} mit Stern markieren",
+    "tabs": {"all": "Alle", "starred": "Mit Stern"},
+    "threadDefault": "Standard des Threads",
+    "unstar": "Stern von {{model}} entfernen",
+    "useThreadDefault": "Standard des Threads verwenden"
   },
   "log": {
     "earlier_one": "{{count}} früheren Eintrag zeigen",

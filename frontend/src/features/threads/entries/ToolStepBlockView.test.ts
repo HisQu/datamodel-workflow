@@ -13,11 +13,16 @@ const STEP_NAMES: Record<string, string> = { check: "Run the checks" };
 const context = vi.hoisted(() => ({ highlightedEntry: null as number | null }));
 vi.mock("../page/threadPageContext", () => ({
   useThreadContext: () => ({
+    threadId: "fictional-thread",
+    overview: { projectId: "fictional-project" },
     highlightedEntry: context.highlightedEntry,
     onForkAt: null,
     stepName: (stepKey: string | null) => (stepKey === null ? "" : (STEP_NAMES[stepKey] ?? stepKey)),
   }),
 }));
+
+// A step's output asks the agent about it from a selection (F96), which needs the workspace.
+vi.mock("../../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
 
 const render = (entries: readonly ThreadEntry[]) => {
   const block = logView(entries).blocks[0] as ToolStepBlock;
@@ -51,6 +56,13 @@ describe("a tool step's block", () => {
     expect(markup).not.toContain("Fictional check 0");
     expect(markup).not.toContain("Built in");
     expect(markup).toContain("Details");
+  });
+
+  it("lets a selection in the value's summary ask the agent about its entry, Details closed (F96, Sol P1)", () => {
+    const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "pass", "pass"]), toolFinished(46, "t1", "completed", [45])]);
+    const summary = markup.slice(0, markup.indexOf("<details"));
+    expect(summary).toContain("data-chat-subject");
+    expect(text(summary)).toContain("3 passed");
   });
 
   it("names the checks that didn't pass", () => {

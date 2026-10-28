@@ -1,10 +1,5 @@
 import type { TFunction } from "i18next";
-import type { RouteFit, TurnGap } from "./routeChoices";
-
-/** After a model's name: what it lacks or may lack, or nothing when it fits. */
-export function routeFitSuffix(t: TFunction, fit: RouteFit): string {
-  return fit.kind === "lacks" || fit.kind === "uncertain" ? ` · ${gapsText(t, fit.gaps)}` : "";
-}
+import type { TurnGap } from "./routeChoices";
 
 /** Each capability once: "lacks tools", "image input unknown", with an agent's estimate if any. */
 export function gapsText(t: TFunction, gaps: readonly TurnGap[]): string {

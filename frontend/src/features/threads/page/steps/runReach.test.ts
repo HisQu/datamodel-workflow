@@ -20,6 +20,7 @@ function plan(stepKey: string, missing = false): StepPlan {
     inputs: [],
     asked: [],
     prompt: null,
+    runsWith: null,
   };
 }
 

@@ -222,32 +222,15 @@ class _Fold:
         header.run_to = None  # a branch starts nothing by itself
         if not same_workflow:
             header.start_values = MappingProxyType({})
-        if payload.retained_steps is not None:
-            # The recorded continuation; the fork's completion is its own (T-10).
+        if payload.retained_steps is not None or not same_workflow:
+            # Only on the same Workflow without a recorded continuation does a waiting human
+            # request stay answerable on this branch.
             header.open_human_step = None
-            self.progress.reset(payload.workflow)
-            self.progress.retain(payload.retained_steps, payload.continue_with_step)
-            return
-        if same_workflow:
-            # Keep a waiting human request answerable on this branch.
-            self.progress.nothing_starts_by_itself()
-            return
-        # A fork recorded before continuations: everything starts over, from the step named
-        # or the first without an answer.
-        header.open_human_step = None
-        self.progress.reset(payload.workflow)
-        if not self.progress.steps or self.outline is None:
-            return
-        continue_with = payload.continue_with_step or next(
-            (
-                step.key
-                for step in self.outline.steps
-                if (step.key, OutputPartName.ANSWER) not in self.outputs
-            ),
-            None,
+        self.progress.forked(
+            payload,
+            same_workflow=same_workflow,
+            answered=lambda key: (key, OutputPartName.ANSWER) in self.outputs,
         )
-        if continue_with is not None:
-            self.progress.became_due(continue_with, own=False)
 
     def _turn_opened(
         self, entry: ThreadEntry, payload: TurnRequestedPayload | ToolTurnRequestedPayload

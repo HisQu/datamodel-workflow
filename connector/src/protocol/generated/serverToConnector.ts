@@ -322,6 +322,12 @@ export type Kind = "agent";
  * `null` keeps the agent's default model.
  */
 export type ModelId = string | null;
+/**
+ * One of the reasoning efforts the agent reported (`AgentReport.reasoning_efforts`), set
+ * before the first prompt like the model (F106); left out keeps the agent's own. Absent
+ * from routes stored before it, so their bytes stay as they are.
+ */
+export type ReasoningEffort = string | null;
 export type Kind1 = "api_key";
 export type ModelId1 = string;
 export type RouteId = string;
@@ -808,6 +814,7 @@ export interface AgentRoute {
   agent_id: AgentId1;
   kind: Kind;
   model_id: ModelId;
+  reasoning_effort?: ReasoningEffort;
 }
 /**
  * Run through an OpenAI-compatible API with a key kept on the PC.

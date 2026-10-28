@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { StepPlan } from "../../../../api/content/stepPlans";
+import type { ThreadStepPlan } from "../../../../api/threads/threadsApi";
 import type { ThreadEntry } from "../../../../api/threads/liveMessages";
 import type { StepProgressState } from "../../../../api/threads/threadDecoders";
 import type { LoadedProcess } from "../../../workflows/data/processCatalogue";
@@ -10,7 +10,7 @@ export interface StepFocusView extends StepFocus {
   /** The Workflow's steps by progress key; empty while the Workflow is unread. */
   readonly steps: ReadonlyMap<string, StepInWorkflow>;
   /** Each step's plan by progress key, as module B gives it (ADR-0032 D7); empty while unread. */
-  readonly plans: ReadonlyMap<string, StepPlan>;
+  readonly plans: ReadonlyMap<string, ThreadStepPlan>;
   /** The open person step's request, when the log holds it. */
   readonly waitingRequest: ThreadEntry | null;
   /** The project's bindings artifact the Workflow's roles resolved through; `null` without one. */
@@ -23,7 +23,7 @@ interface StepFocusInput {
   readonly entries: readonly ThreadEntry[];
   readonly runningStep: string | null;
   readonly openHumanStepEntry: number | null;
-  readonly plans: ReadonlyMap<string, StepPlan>;
+  readonly plans: ReadonlyMap<string, ThreadStepPlan>;
 }
 
 const NO_STEPS: ReadonlyMap<string, StepInWorkflow> = new Map();

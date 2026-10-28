@@ -39,12 +39,24 @@ export interface OfferedModel {
   readonly displayName: string;
 }
 
+/** A reasoning effort an agent offers for its default LLM (its ACP `thought_level` values). */
+export interface OfferedEffort {
+  readonly effortId: string;
+  readonly displayName: string;
+}
+
 export interface ReportedAgent {
   readonly agentId: string;
   readonly status: AgentStatus;
   /** What the agent calls itself, if it said. */
   readonly title: string | null;
   readonly models: readonly OfferedModel[];
+  /** ISO 8601: when its latest session listed the models; `null` before any. */
+  readonly modelsObservedAt: string | null;
+  /** The LLM a new session starts with; `null` before any session or from older connectors. */
+  readonly defaultModelId: string | null;
+  /** Empty when it offers none. */
+  readonly reasoningEfforts: readonly OfferedEffort[];
   /** What came of the agent's own model catalogue, in counts; `null` without one. */
   readonly catalogue: ReportedCatalogue | null;
   /** Why the agent does not work, as the connector says, such as facts that exceed the report. */
@@ -72,6 +84,8 @@ export interface ReportedApiRoute {
   readonly api: ApiKind | null;
   /** What GTA last saw of the key and account; `null` before any call (Q-93). */
   readonly providerState: ProviderRouteState | null;
+  /** The server's verdict: its provider state fails every turn now, a refused key or no credit (Q-93). */
+  readonly blocksTurns: boolean;
   /** Why the route does not work, as the connector says. */
   readonly problem: string | null;
   /** Its optional facts left out at the report's shared limit: a diagnostic, never a block. */
@@ -114,13 +128,14 @@ export function routeKey(routeKind: "agent" | "api_key", routeId: string): strin
 export function decodeConnectorStatus(status: JsonObject): ConnectorStatus {
   const report = status["report"];
   const reported = report === null ? null : readObject(report, "capability report");
+  const blocked = new Set(readArray(status["blocked_api_routes"] ?? [], "blocked API routes", (item) => readString({ item }, "item")));
   return {
     online: readBoolean(status, "online"),
     lastSeenAt: readNullableString(status, "last_seen_at"),
     reportReceivedAt: readNullableString(status, "report_received_at"),
     agents: reported === null ? [] : readArray(reported["agents"], "agents", (item) => decodeAgent(readObject(item, "agent"))),
     apiRoutes:
-      reported === null ? [] : readArray(reported["api_routes"], "API routes", (item) => decodeApiRoute(readObject(item, "API route"))),
+      reported === null ? [] : readArray(reported["api_routes"], "API routes", (item) => decodeApiRoute(readObject(item, "API route"), blocked)),
     permissionProfiles:
       reported === null
         ? []
@@ -172,6 +187,12 @@ function decodeAgent(agent: JsonObject): ReportedAgent {
     status: readOneOf(agent, "status", AGENT_STATUSES),
     title: described === null ? null : (readNullableString(described, "title") ?? readString(described, "name")),
     models: readModels(agent),
+    modelsObservedAt: agent["models_observed_at"] === undefined ? null : readNullableString(agent, "models_observed_at"),
+    defaultModelId: agent["default_model_id"] === undefined ? null : readNullableString(agent, "default_model_id"),
+    reasoningEfforts: readArray(agent["reasoning_efforts"] ?? [], "reasoning efforts", (item) => {
+      const effort = readObject(item, "reasoning effort");
+      return { effortId: readString(effort, "effort_id"), displayName: readString(effort, "display_name") };
+    }),
     catalogue: decodeCatalogue(agent["model_catalogue"]),
     problem: agent["problem"] === undefined || agent["problem"] === null ? null : readString(readObject(agent["problem"], "problem"), "detail"),
     omittedFacts: omittedFactsOf(agent),
@@ -189,7 +210,7 @@ function decodeCatalogue(catalogue: unknown): ReportedCatalogue | null {
   };
 }
 
-function decodeApiRoute(route: JsonObject): ReportedApiRoute {
+function decodeApiRoute(route: JsonObject, blocked: ReadonlySet<string>): ReportedApiRoute {
   return {
     routeId: readString(route, "route_id"),
     status: readOneOf(route, "status", API_ROUTE_STATUSES),
@@ -198,6 +219,7 @@ function decodeApiRoute(route: JsonObject): ReportedApiRoute {
     models: readModels(route),
     api: route["api"] === undefined || route["api"] === null ? null : readOneOf(route, "api", API_KINDS),
     providerState: decodeProviderState(route["provider_status"]),
+    blocksTurns: blocked.has(readString(route, "route_id")),
     problem: route["problem"] === undefined || route["problem"] === null ? null : readString(readObject(route["problem"], "problem"), "detail"),
     omittedFacts: omittedFactsOf(route),
   };

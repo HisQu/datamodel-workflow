@@ -6,7 +6,8 @@ import { glowsFor, GUIDE_STARTS_AT_ONCE, useConnectorSetup } from "./useConnecto
 import ButtonLink from "../../../ui/buttons/ButtonLink";
 
 /**
- * "Connect your PC", wherever a model is picked (F32): it leads to the guided setup while no
+ * "Connect this PC", wherever a model is picked (F32) and on the Documents start page, where a
+ * first visit lands (TR-A1-05): it leads to the guided setup while no
  * connector of the person's own PC is connected, and goes away once one is. A "DMW server" host
  * does not count. When nothing of theirs is connected at all, nothing can run, and it says that
  * the server's paid keys are only for the groups a project names (MA-C4; the server checks).

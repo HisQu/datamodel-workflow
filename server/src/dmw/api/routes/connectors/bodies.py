@@ -143,14 +143,24 @@ class ConnectorStatusBody(_Body):
     )
     report_received_at: datetime | None
     report: CapabilityReport | None
+    blocked_api_routes: list[str] = Field(
+        description="The API-key routes whose provider status fails every turn now: a refused "
+        "key or no credit left (Q-93). A turn skips them; a picker offers none of their models."
+    )
 
     @classmethod
     def of(cls, status: ConnectorStatus) -> Self:
+        report = status.report
         return cls(
             online=status.online,
             last_seen_at=status.last_seen_at,
             report_received_at=status.report_received_at,
-            report=status.report,
+            report=report,
+            blocked_api_routes=[
+                route.route_id
+                for route in (report.api_routes if report is not None else ())
+                if route.provider_status is not None and route.provider_status.state.blocks_turns
+            ],
         )
 
 

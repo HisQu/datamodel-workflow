@@ -4,13 +4,18 @@ becomes of the memories their agents save for them alone (ADR-0031 D5).
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
 
+from typing import Annotated
+
 from fastapi import APIRouter
-from pydantic import Field
+from pydantic import Field, StringConstraints
 
 from dmw.accounts import (
+    MAXIMUM_STARRED_LLMS,
     AutoSettleAfter,
     FavouriteWorkflowChange,
     PersonalMemoryPolicy,
+    StarredLlm,
+    StarredRouteKind,
     UserPreferences,
     UserPreferencesChange,
     WorkflowGraphDensity,
@@ -28,6 +33,24 @@ from dmw.kernel.ids import ItemId
 preferences_router = APIRouter(prefix="/accounts/users/me/preferences", tags=["accounts"])
 
 
+_RouteText = Annotated[str, StringConstraints(min_length=1, max_length=253)]
+
+
+class StarredLlmBody(RequestBody):
+    route_kind: StarredRouteKind
+    route: _RouteText = Field(
+        description="The agent's ID, or for an API key the provider's host: never a PC."
+    )
+    model_id: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+    @classmethod
+    def of(cls, star: StarredLlm) -> "StarredLlmBody":
+        return cls(route_kind=star.route_kind, route=star.route, model_id=star.model_id)
+
+    def domain(self) -> StarredLlm:
+        return StarredLlm(route_kind=self.route_kind, route=self.route, model_id=self.model_id)
+
+
 class UserPreferencesBody(ResponseBody):
     workflow_graph_density: WorkflowGraphDensity
     personal_memory_policy: PersonalMemoryPolicy = Field(
@@ -42,6 +65,9 @@ class UserPreferencesBody(ResponseBody):
     favourite_workflows: list[str] = Field(
         description="The Workflows you starred, by item ID: every version of each (F97)."
     )
+    starred_llms: list[StarredLlmBody] = Field(
+        description="The LLMs you starred in the LLM picker, in the order starred (F106)."
+    )
 
     @classmethod
     def of(cls, preferences: UserPreferences) -> "UserPreferencesBody":
@@ -52,6 +78,7 @@ class UserPreferencesBody(ResponseBody):
             open_help_in_new_tab=preferences.open_help_in_new_tab,
             auto_settle_after=preferences.auto_settle_after,
             favourite_workflows=sorted(preferences.favourite_workflows),
+            starred_llms=[StarredLlmBody.of(star) for star in preferences.starred_llms],
         )
 
 
@@ -70,6 +97,11 @@ class UserPreferencesChangeBody(RequestBody):
     auto_settle_after: AutoSettleAfter | None = None
     favourite_workflow: FavouriteWorkflowChangeBody | None = Field(
         default=None, description="Star or unstar one Workflow; the others stay as they are."
+    )
+    starred_llms: list[StarredLlmBody] | None = Field(
+        default=None,
+        max_length=MAXIMUM_STARRED_LLMS,
+        description="The whole list of starred LLMs, replacing the stored one.",
     )
 
 
@@ -98,5 +130,8 @@ async def change_preferences(
                 favourite=body.favourite_workflow.favourite,
             )
         ),
+        starred_llms=None
+        if body.starred_llms is None
+        else tuple(star.domain() for star in body.starred_llms),
     )
     return UserPreferencesBody.of(await accounts.preferences.change(principal, change))

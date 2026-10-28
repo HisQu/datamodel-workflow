@@ -1,8 +1,8 @@
 import type { ApiSchema } from "../apiSchema";
 import { readPreparedWorkflow, readStepPlan, type PreparedWorkflow, type StepPlan } from "../content/stepPlans";
 import { jsonBody, requestJson, withQuery } from "../http/httpClient";
-import { readArray, readBoolean, readInteger, readNullableString, readObject, readString } from "../http/jsonDecoding";
-import { readThreadBindings, readThreadEntry, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
+import { readArray, readBoolean, readInteger, readNullableString, readObject, readOneOf, readString } from "../http/jsonDecoding";
+import { readThreadBindings, readThreadEntry, type AgentRoute, type ApiKeyRoute, type Mention, type ThreadBindings, type ThreadEntry, type ThreadSettings } from "./liveMessages";
 import {
   decodeEntriesPage,
   decodeSearchHits,
@@ -176,14 +176,46 @@ export interface StepRunDraft {
  * Each step of the Thread's Workflow with what has run, as module B plans it (ADR-0032 D7),
  * and with a run's draft values for one step when given; empty for a free Thread. Writes nothing.
  */
-export function readStepPlans(threadId: string, draft: StepRunDraft | null, signal?: AbortSignal): Promise<readonly StepPlan[]> {
+export function readStepPlans(threadId: string, draft: StepRunDraft | null, signal?: AbortSignal): Promise<readonly ThreadStepPlan[]> {
   return requestJson({
     method: "POST",
     path: threadPath(threadId, "/step-plans"),
     body: jsonBody(draft === null ? {} : { step_key: draft.stepKey, input_values: draft.values }),
     signal,
-    decodeResponse: (body) => readArray(body, "step plans", readStepPlan),
+    decodeResponse: (body) => readArray(body, "step plans", readThreadStepPlan),
   });
+}
+
+/** The route an agent step runs on, from the Thread's settings (F106). */
+export interface StepRoute {
+  /** `null` until the host picks a default and the step has no choice of its own. */
+  readonly route: AgentRoute | ApiKeyRoute | null;
+  /** The step's own choice, not the Thread's default. */
+  readonly own: boolean;
+}
+
+/** A step's plan in a Thread: with an agent step's route. */
+export interface ThreadStepPlan extends StepPlan {
+  readonly runsOn: StepRoute | null;
+}
+
+function readThreadStepPlan(value: unknown): ThreadStepPlan {
+  const runsOn = readObject(value, "step plan")["runs_on"];
+  if (runsOn === undefined || runsOn === null) return { ...readStepPlan(value), runsOn: null };
+  const object = readObject(runsOn, "runs_on");
+  return { ...readStepPlan(value), runsOn: { route: object["route"] === null ? null : readTurnRoute(object["route"]), own: readBoolean(object, "own") } };
+}
+
+function readTurnRoute(value: unknown): AgentRoute | ApiKeyRoute {
+  const route = readObject(value, "route");
+  if (readString(route, "kind") === "api_key") return { kind: "api_key", route_id: readString(route, "route_id"), model_id: readString(route, "model_id") };
+  const effort = route["reasoning_effort"];
+  return {
+    kind: readOneOf(route, "kind", ["agent"] as const),
+    agent_id: readString(route, "agent_id"),
+    model_id: readNullableString(route, "model_id"),
+    ...(effort === undefined || effort === null ? {} : { reasoning_effort: readString(route, "reasoning_effort") }),
+  };
 }
 
 /** What a fork asks for; its preview asks for the same (D37). */

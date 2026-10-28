@@ -97,7 +97,7 @@ export default function ConnectorRoutes({ status }: { status: ConnectorStatus })
 
 function apiRouteRow(t: TFunction, route: ReportedApiRoute, status: ConnectorStatus): RouteRow {
   const state = route.providerState;
-  const blocked = state === "invalid_key" || state === "insufficient_credits";
+  const blocked = route.blocksTurns;
   const label = !route.keyPresent
     ? t("connectors.routes.missingKey")
     : state !== null

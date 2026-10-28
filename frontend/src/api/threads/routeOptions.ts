@@ -105,10 +105,11 @@ export interface RouteOptionListing {
   readonly suggestedPermissionProfile: string;
 }
 
-export function listRouteOptions(threadId: string, connectorId: string, signal?: AbortSignal): Promise<RouteOptionListing> {
+/** As the Thread's default route; with `stepKey`, as that agent step's own route, matched with its requirements alone (F106). */
+export function listRouteOptions(threadId: string, connectorId: string, signal?: AbortSignal, stepKey: string | null = null): Promise<RouteOptionListing> {
   return requestJson({
     method: "GET",
-    path: withQuery(`/threads/${encodeURIComponent(threadId)}/route-options`, { connector_id: connectorId }),
+    path: withQuery(`/threads/${encodeURIComponent(threadId)}/route-options`, stepKey === null ? { connector_id: connectorId } : { connector_id: connectorId, step_key: stepKey }),
     signal,
     decodeResponse: (body) => {
       const listing = readObject(body, "route options");

@@ -1,7 +1,7 @@
 import { enumMembers, type ApiSchema } from "./apiSchema";
 import { jsonBody, requestJson } from "./http/httpClient";
 import { readStringList } from "./content/contentDecoders";
-import { readBoolean, readObject, readOneOf } from "./http/jsonDecoding";
+import { readArray, readBoolean, readObject, readOneOf, readString } from "./http/jsonDecoding";
 
 /**
  * The signed-in user's own settings, kept with their account (accounts.md, As built: each
@@ -27,6 +27,16 @@ export type AutoSettleAfter = ApiSchema<"AutoSettleAfter">;
 /** As the choice shows them: off, then shortest first. */
 export const AUTO_SETTLE_CHOICES = enumMembers<AutoSettleAfter>({ off: true, one_day: true, three_days: true, one_week: true, one_month: true });
 
+/**
+ * An LLM starred in the LLM picker (F106): by its route, an agent's ID or an API provider's
+ * host, and its model; never by PC, so the star follows the person to every PC with it.
+ */
+export interface StarredLlm {
+  readonly routeKind: "agent" | "api_key";
+  readonly route: string;
+  readonly modelId: string;
+}
+
 export interface UserPreferences {
   readonly workflowGraphDensity: WorkflowGraphDensity;
   readonly personalMemoryPolicy: PersonalMemoryPolicy;
@@ -37,6 +47,8 @@ export interface UserPreferences {
   readonly autoSettleAfter: AutoSettleAfter;
   /** The Workflows the person starred, by item ID: every version of each (F97). */
   readonly favouriteWorkflows: ReadonlySet<string>;
+  /** In the order starred. */
+  readonly starredLlms: readonly StarredLlm[];
 }
 
 /** Star or unstar one Workflow, by item ID; the other stars stay. */
@@ -49,7 +61,7 @@ export interface FavouriteWorkflowChange {
 export type UserPreferencesChange = Partial<Omit<UserPreferences, "favouriteWorkflows">> & { readonly favouriteWorkflow?: FavouriteWorkflowChange };
 
 /** What an account without stored settings reads as; the server's defaults. */
-export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep", openHelpInNewTab: true, autoSettleAfter: "off", favouriteWorkflows: new Set() };
+export const DEFAULT_USER_PREFERENCES: UserPreferences = { workflowGraphDensity: "standard", workflowGraphLayout: "horizontal", personalMemoryPolicy: "keep", openHelpInNewTab: true, autoSettleAfter: "off", favouriteWorkflows: new Set(), starredLlms: [] };
 
 const PATH = "/accounts/users/me/preferences";
 
@@ -62,6 +74,10 @@ function decodePreferences(body: unknown): UserPreferences {
     openHelpInNewTab: readBoolean(preferences, "open_help_in_new_tab"),
     autoSettleAfter: readOneOf(preferences, "auto_settle_after", AUTO_SETTLE_CHOICES),
     favouriteWorkflows: new Set(readStringList(preferences, "favourite_workflows")),
+    starredLlms: readArray(preferences["starred_llms"] ?? [], "starred LLMs", (item) => {
+      const star = readObject(item, "starred LLM");
+      return { routeKind: readOneOf(star, "route_kind", ["agent", "api_key"] as const), route: readString(star, "route"), modelId: readString(star, "model_id") };
+    }),
   };
 }
 
@@ -77,6 +93,7 @@ export function changeUserPreferences(change: UserPreferencesChange): Promise<Us
     ...(change.openHelpInNewTab === undefined ? {} : { open_help_in_new_tab: change.openHelpInNewTab }),
     ...(change.autoSettleAfter === undefined ? {} : { auto_settle_after: change.autoSettleAfter }),
     ...(change.favouriteWorkflow === undefined ? {} : { favourite_workflow: change.favouriteWorkflow }),
+    ...(change.starredLlms === undefined ? {} : { starred_llms: change.starredLlms.map((star) => ({ route_kind: star.routeKind, route: star.route, model_id: star.modelId })) }),
   };
   return requestJson({ method: "PATCH", path: PATH, body: jsonBody(body), decodeResponse: decodePreferences });
 }

@@ -1,9 +1,12 @@
 {
   "added": "In the chat",
+  "annotations": "Annotations",
   "ask": "Ask in chat",
   "askAbout": "Ask in chat about {{name}}",
   "chips": "Sent with your message",
+  "documentText": "Document text",
   "edit": "Edit",
+  "entry": "Entry #{{number}}",
   "openChat": "Open a Thread beside",
   "remove": "Remove {{name}}",
   "selection": "Selected text"

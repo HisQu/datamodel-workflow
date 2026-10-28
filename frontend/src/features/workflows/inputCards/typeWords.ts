@@ -67,8 +67,8 @@ export function stepKindText(kind: string, t: TFunction): string {
   return iri === null ? sentenceCase(spaced(kind)) : classText(iri, t);
 }
 
-/** A class by its label; without one, by its local name in words. */
-function classText(iri: string, t: TFunction): string {
+/** A class or property of the ontology by its label; without one, by its local name in words. */
+export function classText(iri: string, t: TFunction): string {
   return sentenceCase(termLabel(iri, t) ?? className(iriLocalName(iri)));
 }
 

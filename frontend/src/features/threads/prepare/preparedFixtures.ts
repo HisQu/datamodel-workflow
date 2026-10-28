@@ -12,7 +12,7 @@ export function preparedWorkflow(stepKey: string): PreparedWorkflow {
     reasons: [],
     inputs: [],
     steps: [
-      { stepKey, name: "Fictional step", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null },
+      { stepKey, name: "Fictional step", stepKind: "agent", ready: true, waitsFor: [], reasons: [], inputs: [], asked: [], prompt: null, runsWith: null },
     ],
     asked: [],
   };
