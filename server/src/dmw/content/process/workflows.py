@@ -47,6 +47,13 @@ class WorkflowPurpose(StrEnum):
     (D5)."""
     REVIEW_MEMORIES = "review_memories"
     """"Review memories": a person confirms or discards a proposed memory (D5)."""
+    ACCEPT_RESULTS = "accept_results"
+    """"Accept the knowledge data": curators accept or reject one result that no Workflow's
+    own acceptance step decides (ADR-0026 slice 3a, D3)."""
+    PRESENT_DOCUMENTS = "present_documents"
+    """A project's presentation of its documents with what was added to them, as the page
+    its `page` output renders; Documents shows the newest (F84 K-07; RG: "Render the
+    regests"). The project owns it; Documents owns the slot."""
 
 
 MAXIMUM_STEPS_OF_ANY_WORKFLOW: Final = 1000

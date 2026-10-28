@@ -17,7 +17,12 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.data.knowledge.companion_admissions.models import Admission, AdmissionEvent
-    from dmw.data.knowledge.domain.curation import CurationDecision, CurationState, ExtractionRecord
+    from dmw.data.knowledge.domain.curation import (
+        AcceptanceSubject,
+        CurationDecision,
+        CurationState,
+        ExtractionRecord,
+    )
     from dmw.data.knowledge.domain.datasets import DatasetMetadata, DatasetRecord, DatasetVersion
     from dmw.data.knowledge.domain.exports import ExportEvent, ExportRecord, ExportState
     from dmw.data.knowledge.domain.result_keys import ResultReference
@@ -59,6 +64,13 @@ class ExtractionRecords(Protocol):
 
     async def list_of_lineage(self, lineage: str) -> list[ExtractionRecord]:
         """Every result of one lineage, its first result and its revisions, oldest first."""
+        ...
+
+    async def claim_acceptance(
+        self, source: ResultReference, subject: AcceptanceSubject
+    ) -> AcceptanceSubject | None:
+        """Claim the step that decides the result, unless one did first: the subject that
+        holds, or `None` if no result has this key."""
         ...
 
     async def decide(

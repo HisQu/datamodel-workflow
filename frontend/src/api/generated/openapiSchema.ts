@@ -2260,7 +2260,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/knowledge-data/extractions/{thread_id}/{entry}/decisions": {
+    "/api/knowledge-data/extractions/{thread_id}/{entry}/review": {
         parameters: {
             query?: never;
             header?: never;
@@ -2269,8 +2269,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept the result into the knowledge data, or reject it with a reason */
-        post: operations["decide_on_extraction_api_knowledge_data_extractions__thread_id___entry__decisions_post"];
+        /**
+         * The step that decides the result: its acceptance step, started now for a curator if none was asked for it (ADR-0026 slice 3a)
+         * @description A result is accepted or rejected only by answering this step, in its Thread.
+         */
+        post: operations["open_review_api_knowledge_data_extractions__thread_id___entry__review_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4378,6 +4381,16 @@ export interface components {
             connector_id: string;
             /** Expected Last Entry Number */
             expected_last_entry_number: number;
+        };
+        /**
+         * AcceptanceStepBody
+         * @description Where a result is decided: its acceptance step (ADR-0026 slice 3a, D3).
+         */
+        AcceptanceStepBody: {
+            /** Step Key */
+            step_key: string;
+            /** Thread Id */
+            thread_id: string;
         };
         /**
          * AcceptedInstanceDataSelector
@@ -6801,6 +6814,12 @@ export interface components {
         /** CurationDecision */
         CurationDecision: {
             /**
+             * Answer Key
+             * @description The key of the Thread answer that made it; `None` for a decision no step answered
+             *     (a supersede, or one recorded before the acceptance step).
+             */
+            answer_key?: string | null;
+            /**
              * At
              * Format: date-time
              */
@@ -6825,20 +6844,6 @@ export interface components {
          * @enum {string}
          */
         CurationDecisionKind: "accept" | "reject" | "supersede" | "withdraw";
-        /** CurationRequestBody */
-        CurationRequestBody: {
-            /**
-             * Comment
-             * @description Required to reject.
-             * @default
-             */
-            comment: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "accept" | "reject";
-        };
         /**
          * CurationState
          * @enum {string}
@@ -7032,6 +7037,23 @@ export interface components {
             package_digest: string;
             /** Package Quads */
             package_quads: number;
+        };
+        /**
+         * DecideResultsResponse
+         * @description Curators accept the knowledge-data result the input `input` names, or reject it with
+         *     a reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`
+         *     is `accept` or `reject`. The input is the reviewed result the step before produced
+         *     (`annotations` or `instance_data`), or the result's key as text in a run started for
+         *     it. The answer settles the step; only a curator of the result answers.
+         */
+        DecideResultsResponse: {
+            /** Input */
+            input: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "decide_results";
         };
         /** DecisionBody */
         DecisionBody: {
@@ -7479,6 +7501,8 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+            /** @description Its acceptance step, once one was asked for it. */
+            review?: components["schemas"]["AcceptanceStepBody"] | null;
             /**
              * Source
              * @description The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.
@@ -7762,6 +7786,8 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+            /** @description Its acceptance step, once one was asked for it. */
+            review?: components["schemas"]["AcceptanceStepBody"] | null;
             /** Skipped */
             skipped?: string[];
             /** Source */
@@ -7854,6 +7880,8 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+            /** @description Its acceptance step, once one was asked for it. */
+            review?: components["schemas"]["AcceptanceStepBody"] | null;
             /**
              * Source
              * @description The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.
@@ -8794,7 +8822,7 @@ export interface components {
             /** @description For `review_change_set`: the curator's decision; absent for every other response. */
             review?: components["schemas"]["ChangeSetReviewAnswer"] | null;
         };
-        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["ProposeChangeResponse"] | components["schemas"]["ReleasePartResponse"] | components["schemas"]["KeepMemoryResponse"] | components["schemas"]["ReviewMemoryResponse"];
+        HumanResponse: components["schemas"]["TextResponse"] | components["schemas"]["ChoiceResponse"] | components["schemas"]["ReviewOutputResponse"] | components["schemas"]["WorkspaceFileResponse"] | components["schemas"]["ReviewChangeSetResponse"] | components["schemas"]["DecideResultsResponse"] | components["schemas"]["ProposeChangeResponse"] | components["schemas"]["ReleasePartResponse"] | components["schemas"]["KeepMemoryResponse"] | components["schemas"]["ReviewMemoryResponse"];
         /** HumanStepDefinition */
         HumanStepDefinition: {
             /** Declared Inputs */
@@ -14272,6 +14300,8 @@ export interface components {
              * Format: date-time
              */
             recorded_at: string;
+            /** @description Its acceptance step, once one was asked for it. */
+            review?: components["schemas"]["AcceptanceStepBody"] | null;
             /**
              * Source
              * @description The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.
@@ -16068,7 +16098,7 @@ export interface components {
          *     Workflows explicitly; built provisionally, awaiting acceptance).
          * @enum {string}
          */
-        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories";
+        WorkflowPurpose: "edit_item" | "keep_memory" | "review_memories" | "accept_results" | "present_documents";
         /**
          * WorkflowRole
          * @enum {string}
@@ -27203,7 +27233,7 @@ export interface operations {
             };
         };
     };
-    decide_on_extraction_api_knowledge_data_extractions__thread_id___entry__decisions_post: {
+    open_review_api_knowledge_data_extractions__thread_id___entry__review_post: {
         parameters: {
             query?: {
                 revision?: number;
@@ -27215,11 +27245,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CurationRequestBody"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -27227,7 +27253,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExtractionBody"];
+                    "application/json": components["schemas"]["AcceptanceStepBody"];
                 };
             };
             /** @description `invalid_identifier` or `invalid_version_reference`. */

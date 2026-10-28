@@ -21,7 +21,6 @@ from dmw.threads.connector_hub.handlers import HandlerParts, MessageHandlers
 from dmw.threads.connector_hub.hub import ConnectorHub, HubPolicy
 from dmw.threads.connector_hub.maintenance import HubMaintenance, MaintenanceParts
 from dmw.threads.domain.lifecycles import TurnState
-from dmw.threads.domain.settings import AnsweringPolicy
 from dmw.threads.domain.tool_turn_entries import ToolTurnFinishedPayload
 from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from dmw.threads.events import (
@@ -32,7 +31,7 @@ from dmw.threads.events import (
     TurnProgressed,
 )
 from dmw.threads.frozen_scopes.service import SourceInputs
-from dmw.threads.knowledge_recording.service import KnowledgeHandoff
+from dmw.threads.knowledge_recording.wiring import KnowledgeRecording, build_knowledge_recording
 from dmw.threads.live.hub import LiveHub, LivePolicy
 from dmw.threads.memories import MEMORY_REPLY_TOOLS, ThreadMemories, build_thread_memories
 from dmw.threads.memories.services.memory_threads import MemoryThreads
@@ -92,6 +91,7 @@ if TYPE_CHECKING:
         ParticipantDirectory,
         PersonStepAudience,
         ReleasePermission,
+        ResultCuration,
         SessionTokens,
         ToolUploadTokens,
     )
@@ -139,8 +139,9 @@ class ThreadsModule:
     workflow_saving: WorkflowSaving
     imports: ThreadImports
     """Recorded Threads imported as saved example runs."""
-    knowledge_handoff: KnowledgeHandoff
-    """Thread outputs that are data, to module D (knowledge-data.md K-2)."""
+    knowledge: KnowledgeRecording
+    """Thread outputs that are data, to module D, and each result's acceptance step
+    (knowledge-data.md K-2; ADR-0026 slice 3a)."""
     batches: BatchRuns
     """One Workflow over many documents, one child Thread each (FR-WF-5)."""
     memories: ThreadMemories
@@ -152,7 +153,6 @@ class ThreadsModule:
     """What became of the change sets Threads proposed or review (ADR-0026-D4)."""
     source_updates: SourceUpdates
     """Corpora that follow hosted sources are updated by Workflows (M3-1)."""
-    """Notes and verbatim passages kept at hand (memory.md)."""
 
     async def ensure_storage_ready(self) -> None:
         await self.storage.ensure_ready()
@@ -205,6 +205,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     memory_permissions: MemoryPermissions,
     library_pin_permission: LibraryPinPermission | None = None,
     change_set_curation: ChangeSetCuration | None = None,
+    result_curation: ResultCuration | None = None,
     person_step_audience: PersonStepAudience | None = None,
     auto_settle: AutoSettlePolicies | None = None,
     releases: KnowledgeReleases | None = None,
@@ -312,15 +313,8 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         content=content,
         screening=screening,
         presence=presence,
-        policy=ThreadsPolicy(
-            agent_mention=settings.agent_mention,
-            default_answering_policy=AnsweringPolicy(settings.default_answering_policy),
-            default_history_preamble=settings.default_history_preamble,
-            maximum_message_characters=settings.maximum_message_characters,
-            maximum_entries_per_page=settings.maximum_entries_per_page,
-            host_offer_lifetime=timedelta(hours=settings.host_offer_lifetime_hours),
-            host_request_lifetime=timedelta(minutes=settings.host_request_lifetime_minutes),
-            default_reply_tools=MEMORY_REPLY_TOOLS if settings.memories.enabled else (),
+        policy=ThreadsPolicy.of(
+            settings, default_reply_tools=MEMORY_REPLY_TOOLS if settings.memories.enabled else ()
         ),
         now=now,
     )
@@ -393,15 +387,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     )
     builder.connect_memories(memories.memories)
     builtin_tools.connect_memory_cleanup(MemoryCleanupTools(memories.cleanup, memory_permissions))
-    live = LiveHub(
-        reads,
-        LivePolicy(
-            maximum_backfill_entries=settings.maximum_backfill_entries,
-            maximum_subscriptions_per_connection=(
-                settings.live_updates.maximum_subscriptions_per_connection
-            ),
-        ),
-    )
+    live = LiveHub(reads, LivePolicy.of(settings))
     memory_answers = MemoryStepAnswers(memories.memories, storage)
     placements = ThreadPlacements(
         context,
@@ -419,14 +405,22 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
     events.subscribe(ThreadListingChanged, live.on_listing_changed)
     events.subscribe(TurnProgressed, live.on_turn_progressed)
     events.subscribe(ConnectorRevoked, hub.on_connector_revoked)
-    knowledge_handoff = KnowledgeHandoff(context, reads, knowledge)
-    events.subscribe(ThreadEntryAppended, knowledge_handoff.on_entry_appended)
+    recording = build_knowledge_recording(
+        context=context,
+        content=content,
+        reads=reads,
+        knowledge=knowledge,
+        curation=result_curation,
+        starts=starts,
+        events=events,
+    )
     change_set_reviews = ChangeSetReviewAnswers(context, change_set_curation)
     conversation = Conversation(
         context,
         maximum_output_items=mcp.maximum_annotations_per_submission,
         reviews=change_set_reviews,
         memory_answers=memory_answers,
+        acceptances=recording.acceptances,
     )
     batches = build_batch_runs(
         connection,
@@ -481,7 +475,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
         tool_upload_tokens=upload_tokens,
         workflow_saving=WorkflowSaving(context),
         imports=ThreadImports(context),
-        knowledge_handoff=knowledge_handoff,
+        knowledge=recording,
         batches=batches,
         memories=memories,
         memory_threads=MemoryThreads(

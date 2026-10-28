@@ -216,6 +216,10 @@
       "requested": "Angefordert"
     }
   },
+  "review": {
+    "noResult": "Dieser Schritt nennt kein Ergebnis, über das zu entscheiden ist.",
+    "open": "Prüfung öffnen"
+  },
   "states": {
     "accepted": "Angenommen",
     "proposed": "Vorgeschlagen",

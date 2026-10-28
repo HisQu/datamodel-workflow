@@ -14,6 +14,7 @@ from dmw.accounts import (
     TokenScopeFilter,
 )
 from dmw.api.routes.content.dependencies import ContentCaller
+from dmw.api.routes.data.dependencies import principal_curates
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ConnectorId, TurnId
 from dmw.threads import (
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
         DatasetId,
         DatasetMetadata,
         DatasetVersion,
+        ExtractionRecord,
         KnowledgeData,
         Publication,
         VersionRequest,
@@ -159,6 +161,21 @@ class AccountsChangeSetCuration:
             grants=await caller.curation_grants_for(project_id, tuple(covered)),
             second_reviewer_required=await caller.second_reviewer_required(project_id),
         )
+
+
+@final
+class AccountsResultCuration:
+    """Who decides a result in its acceptance step: the data routes' own rule, for the
+    acting curator while they are still active (ADR-0026 slice 3a)."""
+
+    __slots__ = ("_accounts",)
+
+    def __init__(self, accounts: AccountsModule) -> None:
+        self._accounts = accounts
+
+    async def curates(self, actor: UserId, record: ExtractionRecord) -> bool:
+        principal = await self._accounts.users.active_principal(actor)
+        return principal is not None and await principal_curates(self._accounts, principal, record)
 
 
 @final

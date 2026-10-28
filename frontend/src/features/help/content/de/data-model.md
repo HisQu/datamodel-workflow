@@ -3,8 +3,7 @@
 Das **Datenmodell** beschreibt die Welt des Projekts: die Arten von Dingen (Klassen,
 etwa *Pfründe*), ihre Beziehungen (Eigenschaften, etwa *hat Amt inne*), die Shapes, denen
 Daten folgen müssen, und die Kompetenzfragen, die es beantworten muss. **Datenmodell** zeigt
-seine Begriffe; der Kopf der Seite öffnet **Prüfungen**, **Instanzen** und
-**Veröffentlichungen**.
+seine Begriffe; der Kopf der Seite öffnet **Prüfungen** und **Veröffentlichungen**.
 
 ## Eine Version ansehen {#versions}
 

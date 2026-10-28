@@ -17,7 +17,16 @@ from dmw.threads.knowledge_recording.service import KnowledgeHandoff
 from tests.threads.log_builder import LogBuilder
 
 if TYPE_CHECKING:
-    from dmw.data import ExtractionFacts, ExtractionRecord, RecordedExtraction, ResultReference
+    from dmw.data import (
+        AcceptanceSubject,
+        CurationDecisionKind,
+        DecidedExtraction,
+        ExtractionFacts,
+        ExtractionRecord,
+        RecordedExtraction,
+        ResultReference,
+    )
+    from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.services.dependencies import ServiceContext
     from dmw.threads.services.thread_reads.reads import ThreadReads
 
@@ -28,6 +37,22 @@ class _UnrecordedResults:
 
     async def view(self, source: ResultReference) -> ExtractionRecord:
         raise DmwError(ErrorCode.RESOURCE_NOT_FOUND, f"No fictional result {source}.")
+
+    async def claim_acceptance(
+        self, source: ResultReference, *, thread_id: ThreadId, step_key: str
+    ) -> AcceptanceSubject:
+        raise NotImplementedError
+
+    async def decide(
+        self,
+        source: ResultReference,
+        *,
+        kind: CurationDecisionKind,
+        comment: str,
+        curator: UserId,
+        answer_key: str | None = None,
+    ) -> DecidedExtraction:
+        raise NotImplementedError
 
 
 @pytest.mark.asyncio

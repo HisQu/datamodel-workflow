@@ -394,6 +394,7 @@
       "changeSet": "Schlägt einen Änderungssatz zur Kuratierung vor",
       "changeSetOptional": "Kann einen Änderungssatz zur Prüfung vorschlagen",
       "choice": "Wählt eines von: {{options}}",
+      "decideResults": "Kuratierende nehmen das Ergebnis an oder lehnen es ab",
       "examples": {
         "all": "alle Beispiele",
         "matching_subject": "Beispiele, die zum Eintrag passen"

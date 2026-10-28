@@ -55,6 +55,13 @@
     "metadata": "Metadaten",
     "noFullText": "Dieses Dokument hat keinen Volltext.",
     "noSegments": "Dieses Dokument ist nicht in Segmente geteilt.",
+    "presentation": {
+      "frameTitle": "Darstellung des Dokuments: {{title}}",
+      "none": "Noch keine Seite gerendert.",
+      "openThread": "Thread öffnen",
+      "render": "Rendern …",
+      "rendered": "Gerendert {{when}}"
+    },
     "segment": "Abschnitt {{segmentPath}}",
     "segments": "Abschnitte",
     "startThread": "Thread mit diesem Dokument starten",

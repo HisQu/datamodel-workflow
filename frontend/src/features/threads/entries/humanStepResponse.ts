@@ -17,6 +17,8 @@ export type ResponseDefinition =
   | { readonly kind: "release_part"; readonly part: ReleasePart; readonly input: string | null }
   /** Curators decide the change set the input names, in the review view (ADR-0026 D2, ADR-0031 D4). */
   | { readonly kind: "review_change_set"; readonly input: string }
+  /** Curators accept or reject the knowledge-data result the input names (ADR-0026 slice 3a). */
+  | { readonly kind: "decide_results"; readonly input: string }
   /** The person edits in the item's form and answers with the change set they saved (ADR-0031 D2). */
   | { readonly kind: "propose_change" }
   /** The person keeps the passages the inputs name as a memory (ADR-0031 D5). */
@@ -45,8 +47,8 @@ export function responseDefinition(response: HumanStepRequestedPayload["response
     const suffixes = Array.isArray(response["suffixes"]) ? (response["suffixes"] as unknown[]).filter((suffix): suffix is string => typeof suffix === "string") : [];
     return { kind: "workspace_file", suffixes };
   }
-  if (kind === "review_change_set" && typeof response["input"] === "string") {
-    return { kind: "review_change_set", input: response["input"] };
+  if ((kind === "review_change_set" || kind === "decide_results") && typeof response["input"] === "string") {
+    return { kind, input: response["input"] };
   }
   if (kind === "propose_change" || kind === "keep_memory") {
     return { kind };
@@ -63,6 +65,20 @@ export function reviewedChangeSetOf(payload: HumanStepRequestedPayload): string 
   if (definition.kind !== "review_change_set") return null;
   const value = payload.inputs.find((input) => input.slot === definition.input)?.value;
   return value?.output_kind === "change_set" ? value.change_set_id : null;
+}
+
+/**
+ * The result an acceptance step decides (ADR-0026 slice 3a), as its request froze it: the
+ * reviewed output of the step before, recorded at the entry that answered it, or the key a
+ * run was given. `null` for any other step.
+ */
+export function decidedResultOf(threadId: string, payload: HumanStepRequestedPayload): string | null {
+  const definition = responseDefinition(payload.response);
+  if (definition.kind !== "decide_results") return null;
+  const input = payload.inputs.find((candidate) => candidate.slot === definition.input);
+  const kind = input?.value?.output_kind;
+  if ((kind === "annotations" || kind === "instance_data") && input?.from_entry != null) return `${threadId}#${String(input.from_entry)}`;
+  return inputText(payload, definition.input);
 }
 
 /** The input a review step reviews, or a release step builds on, as its request froze it; `undefined` for any other step. */

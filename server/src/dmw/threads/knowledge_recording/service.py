@@ -34,8 +34,16 @@ from dmw.threads.services.thread_log.log import EntryDraft
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dmw.data import ExtractionFacts, ExtractionRecord, RecordedExtraction, ResultReference
-    from dmw.kernel.ids import ThreadId
+    from dmw.data import (
+        AcceptanceSubject,
+        CurationDecisionKind,
+        DecidedExtraction,
+        ExtractionFacts,
+        ExtractionRecord,
+        RecordedExtraction,
+        ResultReference,
+    )
+    from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import ThreadEntryAppended
     from dmw.threads.services.dependencies import ServiceContext
@@ -47,11 +55,26 @@ _COMPLETING_KINDS: Final = frozenset({EntryKind.TURN_FINISHED, EntryKind.HUMAN_I
 
 
 class KnowledgeDataIntake(Protocol):
-    """Module D's extraction results (`KnowledgeData.extractions`)."""
+    """Module D's extraction results (`KnowledgeData.extractions`): recorded from Thread
+    outputs, and decided in their acceptance step (ADR-0026 slice 3a)."""
 
     async def record(self, facts: ExtractionFacts) -> RecordedExtraction: ...
 
     async def view(self, source: ResultReference) -> ExtractionRecord: ...
+
+    async def claim_acceptance(
+        self, source: ResultReference, *, thread_id: ThreadId, step_key: str
+    ) -> AcceptanceSubject: ...
+
+    async def decide(
+        self,
+        source: ResultReference,
+        *,
+        kind: CurationDecisionKind,
+        comment: str,
+        curator: UserId,
+        answer_key: str | None = None,
+    ) -> DecidedExtraction: ...
 
 
 @final

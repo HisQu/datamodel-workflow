@@ -1,6 +1,7 @@
-"""Extraction results: list, read with provenance per statement, accept or reject, record
-a Thread output again, and query a project's knowledge data (knowledge-data.md K-1, K-2,
-K-6).
+"""Extraction results: list, read with provenance per statement, open the step that
+decides one, record a Thread output again, and query a project's knowledge data
+(knowledge-data.md K-1, K-2, K-6). A result is accepted or rejected only in its acceptance
+step, a Thread step (ADR-0026 slice 3a, Q8: no route decides beside it).
 
 No `from __future__ import annotations`: FastAPI reads route annotations at runtime.
 """
@@ -11,7 +12,7 @@ from fastapi import APIRouter, Query
 
 from dmw.accounts import Action
 from dmw.api.routes.data.bodies import (
-    CurationRequestBody,
+    AcceptanceStepBody,
     DocumentResultBody,
     DocumentResultListBody,
     ExtractionBody,
@@ -105,30 +106,24 @@ async def read_extraction(
 
 
 @extractions_router.post(
-    "/knowledge-data/extractions/{thread_id}/{entry}/decisions",
-    summary="Accept the result into the knowledge data, or reject it with a reason",
+    "/knowledge-data/extractions/{thread_id}/{entry}/review",
+    summary="The step that decides the result: its acceptance step, started now for a "
+    "curator if none was asked for it (ADR-0026 slice 3a)",
     responses={
         **DATA_WRITE_RESPONSES,
         403: {"description": "`permission_denied`: the caller does not curate this scope."},
     },
 )
-async def decide_on_extraction(
-    thread_id: str, entry: int, body: CurationRequestBody, caller: Caller, revision: int = 0
-) -> ExtractionBody:
+async def open_review(
+    thread_id: str, entry: int, caller: Caller, revision: int = 0
+) -> AcceptanceStepBody:
+    """A result is accepted or rejected only by answering this step, in its Thread."""
     source = _source(thread_id, entry, revision)
-    record = await caller.extraction(source, Action.READ_PROJECT)
-    if not await caller.curates(record):
-        raise DmwError(
-            ErrorCode.PERMISSION_DENIED,
-            "Only a curator of the result's curation scope accepts or rejects it.",
-            details={"action": Action.REVIEW_CHANGE.value, "resource_kind": "item"},
-        )
-    decided = await caller.knowledge.extractions.decide(
-        source, kind=body.kind, comment=body.comment, curator=caller.principal.user_id
+    await caller.extraction(source, Action.READ_PROJECT)
+    step = await caller.threads.knowledge.acceptance_threads.ensure(
+        source, caller.principal.user_id
     )
-    return (await _body(decided.record, caller)).model_copy(
-        update={"superseded": list(decided.superseded), "skipped": list(decided.skipped)}
-    )
+    return AcceptanceStepBody(thread_id=str(step.thread_id), step_key=step.step_key)
 
 
 @extractions_router.post(
@@ -145,7 +140,7 @@ async def record_thread_output(thread_id: str, entry: int, caller: Caller) -> Ex
             details={"resource_kind": "thread", "thread_id": thread_id},
         )
     await caller.require(Action.PROPOSE_CHANGE, thread.project_id)
-    facts = await caller.threads.knowledge_handoff.require_facts_at(thread.thread_id, entry)
+    facts = await caller.threads.knowledge.handoff.require_facts_at(thread.thread_id, entry)
     recorded = await caller.knowledge.extractions.record(facts)
     return await _body(recorded.record, caller)
 

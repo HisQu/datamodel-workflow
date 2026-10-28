@@ -81,6 +81,17 @@
         "title": "AcceptHostOfferBody",
         "type": "object"
       },
+      "AcceptanceStepBody": {
+        "additionalProperties": false,
+        "description": "Where a result is decided: its acceptance step (ADR-0026 slice 3a, D3).",
+        "properties": {
+          "step_key": {"title": "Step Key", "type": "string"},
+          "thread_id": {"title": "Thread Id", "type": "string"}
+        },
+        "required": ["thread_id", "step_key"],
+        "title": "AcceptanceStepBody",
+        "type": "object"
+      },
       "AcceptedInstanceDataSelector": {
         "additionalProperties": false,
         "description": "The project's accepted instance data as it is when the step runs: of each lineage\nits accepted head, as canonical N-Triples `text`, for a tool input. The results read\nare recorded, so the run names exactly what it rendered.",
@@ -4194,6 +4205,14 @@
       "CurationDecision": {
         "additionalProperties": false,
         "properties": {
+          "answer_key": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The key of the Thread answer that made it; `None` for a decision no step answered\n(a supersede, or one recorded before the acceptance step).",
+            "title": "Answer Key"
+          },
           "at": {"format": "date-time", "title": "At", "type": "string"},
           "comment": {
             "description": "Markdown; required to reject or withdraw, so the decision always says why.",
@@ -4221,26 +4240,6 @@
         "enum": ["accept", "reject", "supersede", "withdraw"],
         "title": "CurationDecisionKind",
         "type": "string"
-      },
-      "CurationRequestBody": {
-        "additionalProperties": false,
-        "properties": {
-          "comment": {
-            "default": "",
-            "description": "Required to reject.",
-            "maxLength": 10000,
-            "title": "Comment",
-            "type": "string"
-          },
-          "kind": {
-            "enum": ["accept", "reject"],
-            "title": "Kind",
-            "type": "string"
-          }
-        },
-        "required": ["kind"],
-        "title": "CurationRequestBody",
-        "type": "object"
       },
       "CurationState": {
         "enum": ["proposed", "accepted", "rejected", "superseded", "withdrawn"],
@@ -4518,6 +4517,17 @@
           "checked_against"
         ],
         "title": "DatasetVersionSummaryBody",
+        "type": "object"
+      },
+      "DecideResultsResponse": {
+        "additionalProperties": false,
+        "description": "Curators accept the knowledge-data result the input `input` names, or reject it with\na reason (ADR-0026 slice 3a, D2), through module D's curation rules: the part `choice`\nis `accept` or `reject`. The input is the reviewed result the step before produced\n(`annotations` or `instance_data`), or the result's key as text in a run started for\nit. The answer settles the step; only a curator of the result answers.",
+        "properties": {
+          "input": {"pattern": "^[a-z][a-z0-9_]{0,62}$", "title": "Input", "type": "string"},
+          "kind": {"const": "decide_results", "title": "Kind", "type": "string"}
+        },
+        "required": ["kind", "input"],
+        "title": "DecideResultsResponse",
         "type": "object"
       },
       "DecisionBody": {
@@ -5164,6 +5174,13 @@
             "title": "Label List"
           },
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
+          "review": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AcceptanceStepBody"},
+              {"type": "null"}
+            ],
+            "description": "Its acceptance step, once one was asked for it."
+          },
           "source": {
             "description": "The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.",
             "title": "Source",
@@ -5676,6 +5693,13 @@
           "provenance_digest": {"title": "Provenance Digest", "type": "string"},
           "provenance_graph": {"title": "Provenance Graph", "type": "string"},
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
+          "review": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AcceptanceStepBody"},
+              {"type": "null"}
+            ],
+            "description": "Its acceptance step, once one was asked for it."
+          },
           "skipped": {
             "items": {"type": "string"},
             "title": "Skipped",
@@ -5820,6 +5844,13 @@
             "title": "Label List"
           },
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
+          "review": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AcceptanceStepBody"},
+              {"type": "null"}
+            ],
+            "description": "Its acceptance step, once one was asked for it."
+          },
           "source": {
             "description": "The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.",
             "title": "Source",
@@ -7317,6 +7348,7 @@
         "discriminator": {
           "mapping": {
             "choice": "#/components/schemas/ChoiceResponse",
+            "decide_results": "#/components/schemas/DecideResultsResponse",
             "keep_memory": "#/components/schemas/KeepMemoryResponse",
             "propose_change": "#/components/schemas/ProposeChangeResponse",
             "release_part": "#/components/schemas/ReleasePartResponse",
@@ -7334,6 +7366,7 @@
           {"$ref": "#/components/schemas/ReviewOutputResponse"},
           {"$ref": "#/components/schemas/WorkspaceFileResponse"},
           {"$ref": "#/components/schemas/ReviewChangeSetResponse"},
+          {"$ref": "#/components/schemas/DecideResultsResponse"},
           {"$ref": "#/components/schemas/ProposeChangeResponse"},
           {"$ref": "#/components/schemas/ReleasePartResponse"},
           {"$ref": "#/components/schemas/KeepMemoryResponse"},
@@ -16140,6 +16173,13 @@
             "title": "Label List"
           },
           "recorded_at": {"format": "date-time", "title": "Recorded At", "type": "string"},
+          "review": {
+            "anyOf": [
+              {"$ref": "#/components/schemas/AcceptanceStepBody"},
+              {"type": "null"}
+            ],
+            "description": "Its acceptance step, once one was asked for it."
+          },
           "source": {
             "description": "The result key: `<thread>#<entry>`, with `/r<n>` for a carried revision.",
             "title": "Source",
@@ -19453,7 +19493,13 @@
       },
       "WorkflowPurpose": {
         "description": "The job a shipped Workflow does, so the web app finds it without knowing its name or\nID (ADR-0031 D3: until ADR-0032's open types are built, the library marks these\nWorkflows explicitly; built provisionally, awaiting acceptance).",
-        "enum": ["edit_item", "keep_memory", "review_memories"],
+        "enum": [
+          "edit_item",
+          "keep_memory",
+          "review_memories",
+          "accept_results",
+          "present_documents"
+        ],
         "title": "WorkflowPurpose",
         "type": "string"
       },
@@ -30601,9 +30647,10 @@
         "tags": ["knowledge data"]
       }
     },
-    "/api/knowledge-data/extractions/{thread_id}/{entry}/decisions": {
+    "/api/knowledge-data/extractions/{thread_id}/{entry}/review": {
       "post": {
-        "operationId": "decide_on_extraction_api_knowledge_data_extractions__thread_id___entry__decisions_post",
+        "description": "A result is accepted or rejected only by answering this step, in its Thread.",
+        "operationId": "open_review_api_knowledge_data_extractions__thread_id___entry__review_post",
         "parameters": [
           {
             "in": "path",
@@ -30624,19 +30671,11 @@
             "schema": {"default": 0, "title": "Revision", "type": "integer"}
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/CurationRequestBody"}
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {"$ref": "#/components/schemas/ExtractionBody"}
+                "schema": {"$ref": "#/components/schemas/AcceptanceStepBody"}
               }
             },
             "description": "Successful Response"
@@ -30706,7 +30745,7 @@
             "description": "Unexpected server error."
           }
         },
-        "summary": "Accept the result into the knowledge data, or reject it with a reason",
+        "summary": "The step that decides the result: its acceptance step, started now for a curator if none was asked for it (ADR-0026 slice 3a)",
         "tags": ["knowledge data"]
       }
     },

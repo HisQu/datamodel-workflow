@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { HumanStepRequestedPayload, ThreadEntry } from "../../../../api/threads/liveMessages";
 import { FORM_HELP_TEXT_CLASS } from "../../../../ui/styles/formStyles";
+import AcceptResultStep from "../../../knowledgeData/results/AcceptResultStep";
 import KeepMemoryStep from "../../../memories/steps/KeepMemoryStep";
 import ReviewMemoryStep from "../../../memories/steps/ReviewMemoryStep";
 import ReviewWorkspace from "../../../reviews/page/ReviewWorkspace";
@@ -18,7 +19,8 @@ interface WaitingStepViewProps {
  * The view of the person step that waits, in the current step's place (F33, ADR-0031): a
  * review step is the change set's review, whose decision is the step's answer (D4); an edit
  * step is the item's form, whose save is its answer (D2); a memory's keep and review steps
- * are the keep form and the memory with Confirm or Discard (D5); every other step is its
+ * are the keep form and the memory with Confirm or Discard (D5); an acceptance step is the
+ * result with Accept or Reject (ADR-0026 slice 3a); every other step is its
  * answer form. Curators who are not the host answer a review too, also while the Thread is saved
  * (P3), so the review checks its own permissions.
  */
@@ -33,6 +35,10 @@ export default function WaitingStepView({ entry, payload }: WaitingStepViewProps
     ) : (
       <ReviewWorkspace key={changeSetId} changeSetId={changeSetId} place={{ kind: "step", threadId }} />
     );
+  }
+  if (definition.kind === "decide_results") {
+    // A result's curators answer, not the Thread's writers (ADR-0026 slice 3a); the server decides who may.
+    return <AcceptResultStep threadId={threadId} entry={entry} payload={payload} />;
   }
   if (definition.kind === "review_memory") {
     // Whoever may approve answers, as curators do a change set's review; the memory says who may.

@@ -103,25 +103,7 @@ class DataCaller:
         return record
 
     async def curates(self, record: ExtractionRecord) -> bool:
-        """Instance data belongs to project knowledge data; annotations to their label list."""
-        project = ProjectId.parse(record.facts.project_id)
-        if record.facts.instance_data is not None:
-            kind = ItemKindName(KNOWLEDGE_DATA_CURATION_KIND)
-            item_id = ItemId.parse(record.facts.project_id)
-        elif record.facts.label_list is not None:
-            kind = LABEL_LIST_ITEM_KIND
-            item_id = VersionRef.parse(record.facts.label_list).item_id
-        else:
-            return False
-        return await self.accounts.access.can(
-            self.principal,
-            Action.REVIEW_CHANGE,
-            ItemResource(
-                project_id=project,
-                item_kind=kind,
-                item_id=item_id,
-            ),
-        )
+        return await principal_curates(self.accounts, self.principal, record)
 
     async def dataset(self, dataset_id: DatasetId, action: Action) -> DatasetRecord:
         """The dataset, if the caller may take `action` in its project."""
@@ -149,3 +131,25 @@ async def data_caller(
 
 
 Caller = Annotated[DataCaller, Depends(data_caller)]
+
+
+async def principal_curates(
+    accounts: AccountsModule, principal: Principal, record: ExtractionRecord
+) -> bool:
+    """Whether the person decides the result, in its acceptance step (K-9a; ADR-0026 slice
+    3a): instance data belongs to project knowledge data, annotations to their label list.
+    The one rule the routes and the step's answers use."""
+    project = ProjectId.parse(record.facts.project_id)
+    if record.facts.instance_data is not None:
+        kind = ItemKindName(KNOWLEDGE_DATA_CURATION_KIND)
+        item_id = ItemId.parse(record.facts.project_id)
+    elif record.facts.label_list is not None:
+        kind = LABEL_LIST_ITEM_KIND
+        item_id = VersionRef.parse(record.facts.label_list).item_id
+    else:
+        return False
+    return await accounts.access.can(
+        principal,
+        Action.REVIEW_CHANGE,
+        ItemResource(project_id=project, item_kind=kind, item_id=item_id),
+    )

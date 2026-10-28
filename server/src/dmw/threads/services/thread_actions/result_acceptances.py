@@ -1,0 +1,146 @@
+"""Curators answer a Thread's `decide_results` step, "Accept the knowledge data" (ADR-0026
+slice 3a, D2, D3; built provisionally, awaiting acceptance of the slice).
+
+The step decides one extraction result: the result the step before it reviewed, or the
+result whose key a run started for it was given. Module A says who curates the result
+(`ResultCuration`: its label list's curators for annotations, the project's knowledge-data
+curators for instance data); module D records the decision under the answer's key, so an
+answer repeated after a stop decides once; this records the answer in the Thread after D
+did. The first step asked for a result claims it in D, so no fork or second Thread decides
+it again. The answer settles the step: accept or reject, with a reason to reject.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final, final
+
+from dmw.data import CurationDecisionKind, ResultKey
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.domain.entries import EntryKind, HumanStepRequestedPayload
+from dmw.threads.domain.turn_entries import AnnotationSet, InstanceDataSet, ToolValueOutput
+
+if TYPE_CHECKING:
+    from dmw.data import AcceptanceSubject, ExtractionRecord
+    from dmw.kernel.ids import ThreadId, UserId
+    from dmw.threads.events import ThreadEntryAppended
+    from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
+    from dmw.threads.ports import ResultCuration
+    from dmw.threads.services.dependencies import ServiceContext
+    from dmw.threads.services.turns.runner_parts import LoadedThread
+
+DECIDE_RESULTS_RESPONSE: Final = "decide_results"
+DECISIONS: Final = {
+    kind.value: kind for kind in (CurationDecisionKind.ACCEPT, CurationDecisionKind.REJECT)
+}
+"""What a curator answers: accept, or reject with a reason."""
+
+
+def decided_result(thread_id: ThreadId, request: HumanStepRequestedPayload) -> ResultKey:
+    """The result a `decide_results` request decides: the reviewed output of this Thread's
+    step before it, recorded at the entry that answered it, or the key a run was given."""
+    reviewed = request.reviewed_input()
+    value = reviewed.value if reviewed is not None else None
+    if reviewed is not None and isinstance(value, AnnotationSet | InstanceDataSet):
+        if reviewed.from_entry is not None:
+            return ResultKey(thread_id, reviewed.from_entry, 0)
+    elif reviewed is not None:
+        text = value.value if isinstance(value, ToolValueOutput) else reviewed.text
+        try:
+            return ResultKey.parse(str(text).strip())
+        except (DmwError, ValueError):
+            pass
+    raise DmwError(ErrorCode.OUTPUT_INVALID, "The acceptance step names no result to decide.")
+
+
+@final
+class ResultAcceptances:
+    __slots__ = ("_context", "_curation", "_knowledge")
+
+    def __init__(
+        self,
+        context: ServiceContext,
+        knowledge: KnowledgeDataIntake,
+        curation: ResultCuration | None,
+    ) -> None:
+        self._context = context
+        self._knowledge = knowledge
+        self._curation = curation
+
+    async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
+        """An acceptance step asked for a result claims it, unless another step did first;
+        a result not recorded yet is claimed by its first answer instead."""
+        stored = await self._context.storage.entries.find(event.thread_id, event.number)
+        payload = stored.entry().payload if stored is not None else None
+        if (
+            stored is None
+            or stored.entry().kind is not EntryKind.HUMAN_STEP_REQUESTED
+            or not isinstance(payload, HumanStepRequestedPayload)
+            or payload.response.get("kind") != DECIDE_RESULTS_RESPONSE
+        ):
+            return
+        try:
+            source = decided_result(event.thread_id, payload)
+            await self._knowledge.claim_acceptance(
+                source, thread_id=event.thread_id, step_key=payload.step_key
+            )
+        except DmwError as error:
+            if error.code not in {ErrorCode.OUTPUT_INVALID, ErrorCode.RESOURCE_NOT_FOUND}:
+                raise
+
+    async def decide(  # noqa: PLR0913 - keyword-only facts of one answer
+        self,
+        loaded: LoadedThread,
+        request: HumanStepRequestedPayload,
+        *,
+        choice: str | None,
+        comment: str | None,
+        actor: UserId,
+        answer_key: str,
+    ) -> None:
+        """Decide the step's result as `actor`, who must curate it, in this Thread only."""
+        thread = loaded.thread
+        kind = DECISIONS.get(choice or "")
+        if kind is None:
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "Accept the result, or reject it with a reason.",
+                details={"field": "choice"},
+            )
+        source = decided_result(thread.thread_id, request)
+        record = await self._knowledge.view(source)
+        if record.facts.project_id != str(thread.project_id):
+            raise DmwError(
+                ErrorCode.OUTPUT_INVALID,
+                "The result belongs to another project than the Thread.",
+                details={"extraction": str(source)},
+            )
+        subject = await self._knowledge.claim_acceptance(
+            source, thread_id=thread.thread_id, step_key=request.step_key
+        )
+        _require_this_step(subject, thread.thread_id, request.step_key)
+        if self._curation is None or not await self._curation.curates(actor, record):
+            raise DmwError(
+                ErrorCode.PERMISSION_DENIED,
+                "Only a curator of the result's curation scope accepts or rejects it.",
+                details={"extraction": str(source)},
+            )
+        await self._knowledge.decide(
+            source,
+            kind=kind,
+            comment=(comment or "").strip(),
+            curator=actor,
+            answer_key=f"{thread.thread_id}:{answer_key}",
+        )
+
+    async def curates(self, actor: UserId, record: ExtractionRecord) -> bool:
+        """Whether `actor` may decide the result: the one rule the step's answer uses."""
+        return self._curation is not None and await self._curation.curates(actor, record)
+
+
+def _require_this_step(subject: AcceptanceSubject, thread_id: ThreadId, step_key: str) -> None:
+    if not subject.is_step(str(thread_id), step_key):
+        raise DmwError(
+            ErrorCode.ILLEGAL_STATE_TRANSITION,
+            "This result is decided in another Thread; here it is read-only.",
+            details={"review_thread_id": subject.thread_id, "step_key": subject.step_key},
+        )

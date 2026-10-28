@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, final
 
 from dmw.data.knowledge.domain.curation import (
+    AcceptanceSubject,
     CurationDecision,
     CurationDecisionKind,
     CurationState,
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
 
     from dmw.data.knowledge.domain.facts import ExtractionFacts
     from dmw.data.knowledge.services.context import KnowledgeContext
-    from dmw.kernel.ids import ItemId, ProjectId, UserId
+    from dmw.kernel.ids import ItemId, ProjectId, ThreadId, UserId
     from dmw.kernel.rdf import Quad
 
 RESOURCE_KIND: Final = "extraction"
@@ -156,12 +157,17 @@ class Extractions:
         kind: CurationDecisionKind,
         comment: str,
         curator: UserId,
+        answer_key: str | None = None,
     ) -> DecidedExtraction:
         """Decide after the caller checked the result's curation scope (K-9a).
         A merge follows proposed bases to the accepted head, then closes newer
-        proposals and included bases with conditional decisions (K-9b).
+        proposals and included bases with conditional decisions (K-9b). With the key of
+        the Thread answer that decides it, an answer repeated after a stop finds its
+        decision instead of deciding again (ADR-0026 slice 3a).
         """
         record = await self.view(source)
+        if answer_key is not None and record.decision_of_answer(answer_key) is not None:
+            return DecidedExtraction(record)
         lineage_records = await self.lineage(source)
         lineage = lineage_of(record.facts)
         if kind is CurationDecisionKind.ACCEPT and lineage is not None:
@@ -186,6 +192,7 @@ class Extractions:
                 curator=str(curator),
                 comment=comment,
                 at=self._context.now(),
+                answer_key=answer_key,
             )
         except ValueError as error:
             raise DmwError(
@@ -218,6 +225,21 @@ class Extractions:
                     superseded.append(target)
         return DecidedExtraction(decided, tuple(superseded), tuple(skipped))
 
+    async def claim_acceptance(
+        self, source: ResultReference, *, thread_id: ThreadId, step_key: str
+    ) -> AcceptanceSubject:
+        """The step that decides the result (ADR-0026-D3): this one, unless another step
+        claimed it first; that one is then the only place it is decided."""
+        claimed = await self._context.records.extractions.claim_acceptance(
+            source,
+            AcceptanceSubject(
+                thread_id=str(thread_id), step_key=step_key, claimed_at=self._context.now()
+            ),
+        )
+        if claimed is None:
+            raise _not_found(source)
+        return claimed
+
     async def lineage(self, source: ResultReference) -> list[ExtractionRecord]:
         key = lineage_of((await self.view(source)).facts)
         return [] if key is None else await self._context.records.extractions.list_of_lineage(key)
@@ -225,11 +247,7 @@ class Extractions:
     async def view(self, source: ResultReference) -> ExtractionRecord:
         record = await self._context.records.extractions.find(source)
         if record is None:
-            raise DmwError(
-                ErrorCode.RESOURCE_NOT_FOUND,
-                "No extraction result comes from this Thread entry.",
-                details={"resource_kind": RESOURCE_KIND, "extraction": str(source)},
-            )
+            raise _not_found(source)
         return record
 
     async def lineage_head(self, source: ResultReference) -> ExtractionRecord | None:
@@ -350,6 +368,14 @@ class Extractions:
             iris.extraction(source): graphs.assertion,
             iris.provenance_graph(source): graphs.provenance,
         }
+
+
+def _not_found(source: ResultReference) -> DmwError:
+    return DmwError(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        "No extraction result comes from this Thread entry.",
+        details={"resource_kind": RESOURCE_KIND, "extraction": str(source)},
+    )
 
 
 def _count(value: str | None) -> int:

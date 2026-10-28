@@ -37,6 +37,7 @@ from dmw.threads.protocol.turns import MessageDeltaEvent, ToolCallEvent, WorkPro
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from dmw.kernel.config import ThreadsSettings
     from dmw.kernel.ids import ThreadId, UserId
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.events import (
@@ -92,6 +93,16 @@ class _TurnSnapshot:
 class LivePolicy:
     maximum_backfill_entries: int
     maximum_subscriptions_per_connection: int
+
+    @classmethod
+    def of(cls, settings: ThreadsSettings) -> LivePolicy:
+        """The `[threads]` settings live updates read."""
+        return cls(
+            maximum_backfill_entries=settings.maximum_backfill_entries,
+            maximum_subscriptions_per_connection=(
+                settings.live_updates.maximum_subscriptions_per_connection
+            ),
+        )
 
 
 @final

@@ -17,6 +17,7 @@ from pydantic import Field, JsonValue
 
 from dmw.data.knowledge.domain.curation import (
     CURATION_STATE_MACHINE,
+    AcceptanceSubject,
     CurationDecision,
     CurationState,
     ExtractionRecord,
@@ -49,6 +50,8 @@ class _ExtractionDocument(StoredDocument):
     decisions: list[dict[str, JsonValue]]
     lineage: str | None = None
     """The lineage key of an instance-data result (`model/lineages.py`); `None` otherwise."""
+    acceptance_subject: dict[str, JsonValue] | None = None
+    """The step that decides it (ADR-0026-D3); claimed once, never moved."""
 
 
 @final
@@ -159,6 +162,22 @@ class MongoExtractionRecords:
         )
         return [_record(document) for document in documents]
 
+    async def claim_acceptance(
+        self, source: ResultReference, subject: AcceptanceSubject
+    ) -> AcceptanceSubject | None:
+        """The result's acceptance subject: `subject` if no step had claimed it, else the
+        one that did; `None` if no result has this key. One conditional write."""
+        claimed = await self._collection.find_one_and_update(
+            {"_id": str(source), "acceptance_subject": None},
+            {"$set": {"acceptance_subject": subject.model_dump(mode="json")}},
+        )
+        found = (
+            claimed
+            if claimed is not None
+            else await self._collection.find_one({"_id": str(source)})
+        )
+        return _record(found).acceptance_subject if found is not None else None
+
     async def decide(
         self, record: ExtractionRecord, decision: CurationDecision
     ) -> ExtractionRecord:
@@ -191,6 +210,11 @@ def _document(record: ExtractionRecord) -> _ExtractionDocument:
         digests=record.digests.model_dump(mode="json"),
         decisions=[decision.model_dump(mode="json") for decision in record.decisions],
         lineage=lineage_of(record.facts),
+        acceptance_subject=(
+            record.acceptance_subject.model_dump(mode="json")
+            if record.acceptance_subject is not None
+            else None
+        ),
     )
 
 
@@ -202,4 +226,9 @@ def _record(document: Document) -> ExtractionRecord:
         digests=stored_value(GraphDigests, stored.digests),
         recorded_at=stored.recorded_at,
         decisions=tuple(stored_value(CurationDecision, decision) for decision in stored.decisions),
+        acceptance_subject=(
+            stored_value(AcceptanceSubject, stored.acceptance_subject)
+            if stored.acceptance_subject is not None
+            else None
+        ),
     )

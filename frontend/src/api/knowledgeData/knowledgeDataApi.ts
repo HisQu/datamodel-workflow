@@ -1,12 +1,13 @@
 import { apiUrl } from "../http/apiConfiguration";
-import { jsonBody, requestJson, withQuery } from "../http/httpClient";
+import { requestJson, withQuery } from "../http/httpClient";
 import { readArray, readObject } from "../http/jsonDecoding";
 import {
   readDataset,
   readDatasetVersion,
+  readAcceptanceStep,
   readExtraction,
   readExtractionSummary,
-  type CurationDecisionKind,
+  type AcceptanceStep,
   type CurationState,
   type Dataset,
   type DatasetVersion,
@@ -71,13 +72,12 @@ export function getExtraction(source: string, signal?: AbortSignal): Promise<Ext
   return requestJson({ method: "GET", path: extraction(source), signal, decodeResponse: readExtraction });
 }
 
-export function decideOnExtraction(source: string, kind: Extract<CurationDecisionKind, "accept" | "reject">, comment: string): Promise<Extraction> {
-  return requestJson({
-    method: "POST",
-    path: extraction(source, "/decisions"),
-    body: jsonBody({ kind, comment }),
-    decodeResponse: readExtraction,
-  });
+/**
+ * The step that decides the result (ADR-0026 slice 3a): its acceptance step, started now for
+ * a curator if none was asked for it. A result is accepted or rejected only there.
+ */
+export function openReview(source: string): Promise<AcceptanceStep> {
+  return requestJson({ method: "POST", path: extraction(source, "/review"), decodeResponse: readAcceptanceStep });
 }
 
 export function listDatasets(projectId: string, signal?: AbortSignal): Promise<Dataset[]> {

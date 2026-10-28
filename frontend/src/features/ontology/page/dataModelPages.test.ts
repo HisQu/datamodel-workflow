@@ -11,7 +11,6 @@ describe("the Data model page's pages (F77: one navigation level)", () => {
     expect(dataModelPageOfPath(`/data-model/${COMMIT}/terms/t`)).toBe("terms");
     expect(dataModelPageOfPath("/data-model/instances/thread/9")).toBe("result");
     expect(dataModelPageOfPath(`/data-model/checks/${COMMIT}`)).toBe("checks");
-    expect(dataModelPageOfPath(`/data-model/regests/${COMMIT}`)).toBe("regests");
     expect(dataModelPageOfPath("/data-model/releases/d1")).toBe("releases");
   });
 
@@ -21,13 +20,13 @@ describe("the Data model page's pages (F77: one navigation level)", () => {
       ROUTE_PATTERNS.ontologyTerm,
       ROUTE_PATTERNS.instances,
       ROUTE_PATTERNS.ontologyChecks,
-      ROUTE_PATTERNS.regests,
+      ROUTE_PATTERNS.legacyRegests,
       ROUTE_PATTERNS.releases,
     ].map((path) => ({ path }));
     const matched = (pathname: string) => matchRoutes(routes, pathname)?.at(-1)?.route.path;
     expect(matched("/data-model/instances")).toBe(ROUTE_PATTERNS.instances);
     expect(matched("/data-model/checks")).toBe(ROUTE_PATTERNS.ontologyChecks);
-    expect(matched("/data-model/regests")).toBe(ROUTE_PATTERNS.regests);
+    expect(matched("/data-model/regests")).toBe(ROUTE_PATTERNS.legacyRegests);
     expect(matched("/data-model/releases")).toBe(ROUTE_PATTERNS.releases);
     expect(matched(`/data-model/${COMMIT}`)).toBe(ROUTE_PATTERNS.ontologyVersion);
   });

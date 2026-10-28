@@ -69,6 +69,7 @@ SEEDS: Final = Path(__file__).resolve().parents[2] / "seed"
 LIBRARY: Final = SEEDS / "library"
 RG_LIBRARY: Final = SEEDS / "rg-library"
 BASICS: Final = {
+    "accept_results": "Accept the knowledge data",
     "edit_item": "Edit an item",
     "keep_memory": "Keep a memory",
     "review_memories": "Review memories",

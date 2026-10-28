@@ -1,5 +1,5 @@
 import type { DocumentAnnotationSet } from "../../../../api/content/documentAnnotationsApi";
-import type { CurationState } from "../../../../api/knowledgeData/knowledgeDataDecoders";
+import type { AcceptanceStep, CurationState } from "../../../../api/knowledgeData/knowledgeDataDecoders";
 import type { DocumentResult } from "../../../../api/knowledgeData/lensDecoders";
 import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 
@@ -12,7 +12,7 @@ import type { AnnotationSet } from "../../../../api/threads/liveMessages";
 
 /** Where an added item opens: a result's page, a proposed set's review, a merged set's item page. */
 export type AddedTarget =
-  | { readonly kind: "result"; readonly source: string }
+  | { readonly kind: "result"; readonly source: string; readonly review: AcceptanceStep | null }
   | { readonly kind: "review"; readonly changeSetId: string; readonly origin: string | null }
   | { readonly kind: "item"; readonly reference: string };
 
@@ -26,6 +26,8 @@ export interface AddedAnnotations {
 export interface AddedStatements {
   readonly source: string;
   readonly state: CurationState;
+  /** Its acceptance step, once one was asked for it. */
+  readonly review: AcceptanceStep | null;
   readonly statements: number;
   readonly document: string;
   readonly recordedAt: string;
@@ -52,13 +54,14 @@ export function addedToDocument(sets: readonly DocumentAnnotationSet[], results:
     key: result.source,
     state: result.state,
     set: result.annotationSet,
-    target: { kind: "result", source: result.source },
+    target: { kind: "result", source: result.source, review: result.review },
   }]);
   return {
     annotations: byState([...content, ...recorded]),
     statements: byState(results.filter((result) => result.kind === "instance_data").map((result) => ({
       source: result.source,
       state: result.state,
+      review: result.review,
       statements: result.statements,
       document: result.document,
       recordedAt: result.recordedAt,

@@ -12,7 +12,7 @@ const raw = [
   { source: "independent#1", statements: 1, lineage: null, replaces: [] },
 ];
 const choices: readonly AcceptedChoice[] = acceptedChoices(
-  raw.map((choice) => ({ ...choice, iri: "urn:fictional", state: "accepted", kind: "instance_data", document: "fiction@v", labelList: null, generation: "human_review", recordedAt: "2026-10-25T12:00:00Z" })),
+  raw.map((choice) => ({ ...choice, iri: "urn:fictional", state: "accepted", kind: "instance_data", document: "fiction@v", labelList: null, generation: "human_review", recordedAt: "2026-10-25T12:00:00Z", review: null })),
   raw.map((choice) => ({ source: choice.source, lineage: { acceptedHead: choice.lineage, pending: [] }, superseded: choice.replaces })),
 );
 

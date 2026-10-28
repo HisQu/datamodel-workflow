@@ -12,6 +12,7 @@ import LoadStatus from "../../../ui/feedback/LoadStatus";
 import DocumentVersionName from "../../sources/document/DocumentVersionName";
 import CurationStateBadge from "../extractions/CurationStateBadge";
 import { proposalPath } from "../extractions/proposalPath";
+import OpenReview from "../results/OpenReview";
 
 /**
  * A term in the data (F84 §9), the Data model's lens: the instance-data results whose
@@ -51,6 +52,7 @@ function TermUseRow({ use }: { use: TermUse }) {
       </button>
       <DocumentVersionName reference={use.document} />
       <span className="app-text-muted text-xs">{formatTimeAgo(use.recordedAt, i18n.resolvedLanguage)}</span>
+      <OpenReview source={use.source} state={use.state} review={use.review} />
     </li>
   );
 }

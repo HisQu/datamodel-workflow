@@ -45,6 +45,7 @@ from dmw.content.process.prompts import PromptContent
 from dmw.content.process.selectors import item_selectors_of
 from dmw.content.process.skills import BundledArtifact, BundledTool, SkillContent
 from dmw.content.process.step_inputs import SelectorSource
+from dmw.content.process.step_responses import ReviewOutputResponse
 from dmw.content.process.steps import (
     AgentStepDefinition,
     AnnotationDestination,
@@ -52,7 +53,6 @@ from dmw.content.process.steps import (
     ChangeSetOutput,
     HumanStepDefinition,
     InstanceDataOutput,
-    ReviewOutputResponse,
     StepContent,
 )
 from dmw.content.process.tool_steps import (

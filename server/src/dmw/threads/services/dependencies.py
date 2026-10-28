@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from datetime import timedelta
+from typing import TYPE_CHECKING, Protocol, Self
 
 from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.threads.domain.settings import AnsweringPolicy
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from datetime import datetime, timedelta
+    from datetime import datetime
 
     from dmw.content import ContentModule
+    from dmw.kernel.config import ThreadsSettings
     from dmw.kernel.ids import ThreadId
-    from dmw.threads.domain.settings import AnsweringPolicy
     from dmw.threads.persistence.storage import ThreadsStorage
     from dmw.threads.persistence.turns import TurnRecord
     from dmw.threads.protocol.server_messages import AgentSessionCloseReason
@@ -55,6 +57,20 @@ class ThreadsPolicy:
     host_request_lifetime: timedelta
     default_reply_tools: tuple[str, ...]
     """The DMW tools a new Thread's reply turns may call (memory.md MEM-3)."""
+
+    @classmethod
+    def of(cls, settings: ThreadsSettings, *, default_reply_tools: tuple[str, ...]) -> Self:
+        """The `[threads]` settings as the services read them."""
+        return cls(
+            agent_mention=settings.agent_mention,
+            default_answering_policy=AnsweringPolicy(settings.default_answering_policy),
+            default_history_preamble=settings.default_history_preamble,
+            maximum_message_characters=settings.maximum_message_characters,
+            maximum_entries_per_page=settings.maximum_entries_per_page,
+            host_offer_lifetime=timedelta(hours=settings.host_offer_lifetime_hours),
+            host_request_lifetime=timedelta(minutes=settings.host_request_lifetime_minutes),
+            default_reply_tools=default_reply_tools,
+        )
 
 
 @dataclass(slots=True, kw_only=True)

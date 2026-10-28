@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from functools import partial
 from typing import TYPE_CHECKING, Final
 
 from fastapi.testclient import TestClient
@@ -23,7 +24,7 @@ from dmw.content.public.project import (
     ProjectItemKind,
     ReplaceItem,
 )
-from dmw.data import ItemVersionIri
+from dmw.data import CurationDecisionKind, ExtractionRecord, ItemVersionIri, ResultKey
 from dmw.kernel.config import CompanionAppDataSettings
 from dmw.kernel.ids import ChangeSetId, ItemId, ProjectId, ThreadId, UserId
 from dmw.kernel.rdf import canonical_n_triples
@@ -315,14 +316,9 @@ def build_capture_world(api: ApiWorld, library_project_id: str) -> CaptureWorld:
         connector.send_text(message("turn.finished", finished_payload(str(start["turn_id"]))))
         receive_until(connector, "turn.finished.ack")
     (base,) = extractions(api)
-    thread, entry = str(base["source"]).split("#")
-    _ok(
-        api.client.post(
-            f"/api/knowledge-data/extractions/{thread}/{entry}/decisions",
-            headers=api.headers,
-            json={"kind": "accept", "comment": "Fictional source checked."},
-        )
-    )
+    resources = api.client.app_state["application_resources"]
+    assert isinstance(resources, ApplicationResources)
+    accept_in_module_d(api, resources, str(base["source"]), "Fictional source checked.")
     released = _ok(
         api.client.post(
             f"/api/projects/{api.project_id}/releases",
@@ -342,8 +338,6 @@ def build_capture_world(api: ApiWorld, library_project_id: str) -> CaptureWorld:
         201,
     )
     assert receipt["state"] == "succeeded"
-    resources = api.client.app_state["application_resources"]
-    assert isinstance(resources, ApplicationResources)
     admin_id = str(
         at(_ok(api.client.get("/api/accounts/sessions/current", headers=api.headers)), "user", "id")
     )
@@ -442,3 +436,23 @@ async def propose_unaligned_term(world: CaptureWorld, turtle: str) -> ChangeSetV
         ),
         admit_pins=admit_any_pins,
     )
+
+
+def accept_in_module_d(
+    api: ApiWorld, resources: ApplicationResources, source: str, comment: str
+) -> ExtractionRecord:
+    """Setup only: the result accepted in module D by the administrator, as its acceptance
+    step would accept it (ADR-0026 slice 3a; the step itself is tested in Threads)."""
+    current = _ok(api.client.get("/api/accounts/sessions/current", headers=api.headers))
+    curator = UserId.parse(str(at(current, "user", "id")))
+    assert api.client.portal is not None
+    decided = api.client.portal.call(
+        partial(
+            resources.knowledge.extractions.decide,
+            ResultKey.parse(source),
+            kind=CurationDecisionKind.ACCEPT,
+            comment=comment,
+            curator=curator,
+        )
+    )
+    return decided.record

@@ -69,8 +69,8 @@ export const ROUTE_PATTERNS = {
   extraction: "/data-model/instances/:threadId/:entry",
   ontologyChecks: "/data-model/checks",
   ontologyChecksVersion: "/data-model/checks/:ontologyVersion",
-  regests: "/data-model/regests",
-  regestsVersion: "/data-model/regests/:ontologyVersion",
+  /** The regests prototype's addresses: they open Documents, where RG presents a document (P-07). */
+  legacyRegests: "/data-model/regests/*",
   releases: "/data-model/releases",
   release: "/data-model/releases/:datasetId",
   /** Addresses from before the section was renamed, `/ontology` itself included; they
@@ -196,9 +196,6 @@ export const appPaths = {
   /** The checks of the latest model version, or of the version with this commit (FR-MODEL-4). */
   ontologyChecks: (version: string | null = null) =>
     version === null ? ROUTE_PATTERNS.ontologyChecks : `${ROUTE_PATTERNS.ontologyChecks}/${encodePathSegment(version)}`,
-  /** The newest regest page rendered at the latest model version, or at this commit (F11, a prototype). */
-  regests: (version: string | null = null) =>
-    version === null ? ROUTE_PATTERNS.regests : `${ROUTE_PATTERNS.regests}/${encodePathSegment(version)}`,
   threads: () => ROUTE_PATTERNS.threads,
   /** The Thread view preparing work: open it through `threads.prepare(intent)`, never directly. */
   threadPreparation: (intentJson: string, requestKey: string) =>

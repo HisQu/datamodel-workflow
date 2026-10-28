@@ -26,6 +26,7 @@ from dmw.data.knowledge.companion_admissions import (
     CompanionProposal,
 )
 from dmw.data.knowledge.domain.curation import (
+    AcceptanceSubject,
     CurationDecision,
     CurationDecisionKind,
     CurationState,
@@ -95,6 +96,7 @@ from dmw.data.knowledge.researchspace.service import PublishingView
 from dmw.data.knowledge.services.datasets import DatasetView, VersionRequest
 from dmw.data.knowledge.services.extractions import (
     AcceptedInstanceData,
+    DecidedExtraction,
     RecordedExtraction,
     TermUse,
 )
@@ -106,6 +108,7 @@ from dmw.data.native_workers import NativeComponentUnavailableError, NativeThrea
 __all__ = [
     "DATA_CURATABLE_ITEM_KINDS",
     "KNOWLEDGE_DATA_CURATION_KIND",
+    "AcceptanceSubject",
     "AcceptedInstanceData",
     "Admission",
     "AdmissionState",
@@ -132,6 +135,7 @@ __all__ = [
     "DatasetRelease",
     "DatasetVersion",
     "DatasetView",
+    "DecidedExtraction",
     "EmbeddedCheckEngine",
     "ExportId",
     "ExportRecord",

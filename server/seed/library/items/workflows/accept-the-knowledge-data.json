@@ -1,0 +1,34 @@
+{
+  "declared_inputs": [
+    {
+      "accepts": [
+        {"type": "http://www.w3.org/2001/XMLSchema#string"}
+      ],
+      "default": null,
+      "description": "The result to decide, by its key (`<thread>#<entry>`, with `/r<n>` for a carried revision).",
+      "destination": "accept.result",
+      "label": "Result",
+      "name": "result",
+      "required": true
+    }
+  ],
+  "derived_from": null,
+  "description": "Curators accept or reject one knowledge-data result that no Workflow's own step decides (ADR-0026 slice 3a).",
+  "exports": {
+    "decision": {"from_step": "accept", "part": "choice"}
+  },
+  "format": "dmw-workflow/2",
+  "item_id": "01a1813d-96f0-7556-9642-44e6c320707a",
+  "name": "Accept the knowledge data",
+  "purpose": "accept_results",
+  "steps": [
+    {
+      "input_bindings": {},
+      "key": "accept",
+      "role": "main",
+      "start": "automatic",
+      "step": "01a1813d-96f0-7556-9642-44e51e280ae0@d76010170a96fff3eb5b58b9806bf1a697b2edb7"
+    }
+  ],
+  "structure": {"kind": "sequence"}
+}

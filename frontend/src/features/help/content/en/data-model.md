@@ -3,7 +3,7 @@
 The **data model** describes the project's world: the kinds of things (classes, such as
 *Benefice*), their relations (properties, such as *holds office*), the shapes data must
 follow, and the competency questions it must answer. **Data model** shows its terms; the
-page's header opens **Checks**, **Instances** and **Releases**.
+page's header opens **Checks** and **Releases**.
 
 ## Browse a version {#versions}
 

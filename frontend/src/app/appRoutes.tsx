@@ -17,7 +17,6 @@ import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/
 import ExtractionPage from "../features/knowledgeData/extractions/ExtractionPage";
 import OntologyPage from "../features/ontology/OntologyPage";
 import ChecksPage from "../features/ontology/checks/ChecksPage";
-import RegestsPage from "../features/ontology/regests/RegestsPage";
 import TermsPage from "../features/ontology/page/TermsPage";
 import AccountsPage from "../features/administration/AccountsPage";
 import AdministrationLayout from "../features/administration/AdministrationLayout";
@@ -107,8 +106,8 @@ export const APP_ROUTES: RouteObject[] = [
                   { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
                   { path: ROUTE_PATTERNS.ontologyChecks, element: <ChecksPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.ontologyChecksVersion, element: <ChecksPage />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.regests, element: <RegestsPage />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.regestsVersion, element: <RegestsPage />, handle: helpHandle("ontology") },
+                  // The regests prototype moved to Documents, as RG's presentation of a document (P-07).
+                  { path: ROUTE_PATTERNS.legacyRegests, element: <PaneRedirect to={ROUTE_PATTERNS.sources} /> },
                   { path: ROUTE_PATTERNS.releases, element: <ReleasesPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.release, element: <ReleasePage />, handle: helpHandle("ontology") },
                 ],

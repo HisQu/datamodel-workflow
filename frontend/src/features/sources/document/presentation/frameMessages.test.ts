@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { termOfMessage } from "./termMessages";
+import { termOfMessage } from "./frameMessages";
 
 describe("termOfMessage", () => {
   it("reads the IRI of a term link's message", () => {

@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
     from dmw.content.public.project import ItemLocation
     from dmw.content.public.reviews import ReviewDecisionKind
+    from dmw.data import ExtractionRecord
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
 
 
@@ -80,6 +81,13 @@ class ChangeSetCuration(Protocol):
     ) -> CuratorStanding:
         """For an active `actor`; `PERMISSION_DENIED` if they curate none of `touched`."""
         ...
+
+
+class ResultCuration(Protocol):
+    """Module A's answer for a result's acceptance step (ADR-0026 slice 3a): whether a
+    person curates the result, asked afresh at each answer."""
+
+    async def curates(self, actor: UserId, record: ExtractionRecord) -> bool: ...
 
 
 @dataclass(frozen=True, slots=True)

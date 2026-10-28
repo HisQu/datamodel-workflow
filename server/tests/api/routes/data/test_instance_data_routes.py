@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from dmw.api.application import create_app
 from dmw.content.public.project import OntologyModuleContent, ShapesContent
 from dmw.kernel.checks import InferenceMode
+from tests.api.routes.data.acceptance import add_acceptance_workflow, decide_in_review
 from tests.api.routes.threads.test_threads_routes import _started_turn, _tool
 from tests.api.threads_setup import (
     SERVER_ORIGIN,
@@ -195,10 +196,7 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
             assert response.status_code == 204
     # Producing-step curators do not decide on project knowledge data.
     assert at(_ok(client.get(path, headers=world.headers)), "can_decide") is False
-    assert (
-        client.post(f"{path}/decisions", headers=world.headers, json={"kind": "accept"}).status_code
-        == 403
-    )
+    assert client.post(f"{path}/review", headers=world.headers).status_code == 403
     administrator = str(
         at(_ok(client.get("/api/accounts/sessions/current", headers=world.headers)), "user", "id")
     )
@@ -223,12 +221,9 @@ def test_instance_data_is_gated_recorded_with_stable_iris_and_decided(
     entity_path = f"/id/extractions/{thread_id}/{entry}/entities/ortwin"
     assert client.get(entity_path, headers=world.headers).status_code == 200
 
-    accepted = _ok(
-        client.post(
-            f"{path}/decisions", headers=world.headers, json={"kind": "accept", "comment": ""}
-        )
-    )
-    assert at(accepted, "state") == "accepted"
+    add_acceptance_workflow(client, world.headers, world.project_id, administrator)
+    decide_in_review(client, world.headers, str(at(summary, "source")))
+    assert at(_ok(client.get(path, headers=world.headers)), "state") == "accepted"
 
 
 def _ok_list(response: Response) -> list[JsonValue]:
