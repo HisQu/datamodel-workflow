@@ -805,10 +805,14 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   loader drops it, so nothing else in the connector sees it. This replaces CN-3's "agents are
   what connector.toml lists".
 - **The program: bundled or the person's own** (Johannes, 27 Oct: "We should give the option
-  for choice"). For Claude Code and Codex, `[agents.<id>] program` is `bundled` by default or
-  `own`, chosen on the PC's own page, which shows both side by side when the connector finds
-  the person's install. Bundled is the version the carried adapter's lockfile pins; a
-  packaged connector downloads it only when the owner presses **Download**, with its size,
+  for choice"). For Claude Code and Codex, `[agents.<id>] program` is `bundled` or `own`,
+  chosen at the connector's setup or on the PC's own page, which shows both side by side when
+  the connector finds the person's install; unset runs the bundled one. Bundled is the version
+  the carried adapter's lockfile pins. The setup offers it to download with the connector as
+  an opt-out (Johannes, 27 Oct): when the tray connects the PC, it asks per agent, Download
+  first, from `dmw-connector agents offer`; an agent whose own install is found gets `own`
+  without a question; `pair --program` writes the answers once paired. A packaged connector
+  downloads a chosen bundled program by itself, and one nobody chose on **Download**; it
   checks it against the lockfile's sha512 and keeps it in `agent-programs/`. Own is the
   install on `PATH` or where `env` names it, with its version. Capabilities are discovered at
   run time either way; no version table (plan CI-13, "Agent program choice").

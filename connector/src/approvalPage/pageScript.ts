@@ -166,7 +166,7 @@ function megabytes(bytes) {
   return Math.round(bytes / 1e6) + " MB";
 }
 
-/** Claude Code's or Codex's program, bundled or the person's own, side by side; the bundled one downloads only on Download. */
+/** Claude Code's or Codex's program, bundled or the person's own, side by side; choosing the bundled one downloads it, shown with its size. */
 function programChoice(agent) {
   const program = agent.program;
   if (!program) return null;
@@ -186,7 +186,7 @@ function programChoice(agent) {
           "Download " + name + " " + bundled.version + (bundled.size_bytes ? " (" + megabytes(bundled.size_bytes) + ")" : ""))))
     : null;
   return [
-    option("bundled", "Bundled", bundled ? bundled.version : "none for this system", bundled !== null),
+    option("bundled", "Bundled", bundled ? bundled.version + (program.choice !== "bundled" && bundled.downloadable && !bundled.present && bundled.size_bytes ? ", download " + megabytes(bundled.size_bytes) : "") : "none for this system", bundled !== null),
     option("own", "Your install", program.own ? [program.own.version, program.own.path].filter(Boolean).join(", ") : "not found", program.own !== null),
     download,
   ];

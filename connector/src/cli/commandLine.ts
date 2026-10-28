@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 
+import { SetupChoiceError } from "../agentPrograms/programSetup.js";
 import { ConfigurationError } from "../config/loadConfiguration.js";
 import { ServerOriginError } from "../config/serverOrigin.js";
 import { runStdioBridge } from "../mcp/stdioBridge.js";
@@ -19,9 +20,10 @@ import { NoTerminalError, printError, printLine } from "./terminal.js";
 
 const help = `dmw-connector: runs DMW turns on this PC through your agents or API keys.
 
-  dmw-connector pair <server-url> [--label <name>] [--no-browser]
+  dmw-connector pair <server-url> [--label <name>] [--no-browser] [--program <agent>=bundled|own]...
                                                       pair this PC with a DMW server; --no-browser
-                                                      only prints the consent page's link
+                                                      only prints the consent page's link; --program
+                                                      records the setup's choice of program
   dmw-connector run [--server <url>] [--tray]         serve turns until Ctrl+C; --tray: started by the
                                                       DMW Connector app, status on stdout, requests on stdin
   dmw-connector status                                pairings, agents, routes, journal
@@ -31,6 +33,7 @@ const help = `dmw-connector: runs DMW turns on this PC through your agents or AP
                                                       and OpenCode are on unless turned off
   dmw-connector agents login <agent> [--dmw-only]     the agent's own login, in the browser; --dmw-only
                                                       signs a user-profile agent in to DMW's own folder
+  dmw-connector agents offer                          the bundled programs the setup offers, as JSON
   dmw-connector tools list | approve | page | forget <ref>
                                                       approve each tool version before it first runs here
   dmw-connector capabilities [list]                   what each route and model can do, with sources
@@ -48,6 +51,7 @@ const expectedErrors = [
   ConnectorAlreadyRunningError,
   SecretStoreUnavailableError,
   NoTerminalError,
+  SetupChoiceError,
 ];
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -62,6 +66,7 @@ async function main(argv: readonly string[]): Promise<number> {
       label: { type: "string" },
       "no-browser": { type: "boolean" },
       "dmw-only": { type: "boolean" },
+      program: { type: "string", multiple: true },
       tray: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
@@ -69,7 +74,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const flags = { config: values.config, server: values.server };
   switch (command) {
     case "pair":
-      return await pairCommand(positionals[0], { ...flags, label: values.label, noBrowser: values["no-browser"] });
+      return await pairCommand(positionals[0], { ...flags, label: values.label, noBrowser: values["no-browser"], programs: values.program });
     case "run":
       return await runCommand({ ...flags, tray: values.tray });
     case "status":
