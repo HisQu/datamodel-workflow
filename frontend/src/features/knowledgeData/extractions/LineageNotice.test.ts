@@ -23,7 +23,7 @@ const extraction: Extraction = {
   state: "proposed", recordedAt: "2026-10-21T12:00:00Z", projectId: "project", threadId: "thread", outputEntry: 7,
   document: "document@version", labelList: null,
   generation: { kind: "human_review", stepRequestEntry: 6, stepKey: "review", step: "step@version", reviewer: "reviewer", reviewedOutput: "thread#4" },
-  statements: [], instanceStatements: [], decisions: [], mappingVersion: "v1", assertionDigest: "sha256:a", provenanceDigest: "sha256:b", canDecide: true,
+  statements: [], instanceStatements: [], model: null, decisions: [], mappingVersion: "v1", assertionDigest: "sha256:a", provenanceDigest: "sha256:b", canDecide: true,
   lineage: { acceptedHead: "thread#4", pending: [{ source: "thread#9", by: "other", recordedAt: "2026-10-21T13:00:00Z", newer: true }] },
   workingStateOf: "reviewer", superseded: [], skipped: [],
 };

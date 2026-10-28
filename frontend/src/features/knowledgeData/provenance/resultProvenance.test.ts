@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readExtraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
-import { statementProvenance } from "./statementProvenance";
+import { resultProvenance } from "./resultProvenance";
 
 const DOCUMENT = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a@1111111111111111111111111111111111111111";
 const THREAD = "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9b";
@@ -75,22 +75,13 @@ const body = {
   can_decide: false,
 };
 
-describe("statementProvenance", () => {
+describe("resultProvenance", () => {
   const extraction = readExtraction(body);
-  const [statement] = extraction.statements;
 
-  it("links a statement to its exact segment, its Thread entry, its model and its curator", () => {
-    expect(statement).toBeDefined();
-    const rows = statement === undefined ? [] : statementProvenance(extraction, statement);
+  it("links a result to its Thread entry, its model and its curator", () => {
+    const rows = resultProvenance(extraction);
     const byKey = new Map(rows.map((row) => [row.key, row]));
 
-    expect(byKey.get("segment")?.link).toEqual({
-      kind: "segment",
-      documentId: "0192f0c1-7a3e-7c4d-9b1a-3f5e6d7c8b9a",
-      version: "1111111111111111111111111111111111111111",
-      segmentPath: "head",
-    });
-    expect(byKey.get("span")?.value).toBe("0–14");
     expect(byKey.get("threadEntry")?.link).toEqual({ kind: "threadEntry", threadId: THREAD, entry: 7 });
     expect(byKey.get("model")?.value).toBe("fictional-model-1");
     expect(byKey.get("host")?.link).toEqual({ kind: "person", userId: HOST });
@@ -101,7 +92,7 @@ describe("statementProvenance", () => {
   it("links a review of a carried revision to the revision's output entry", () => {
     const generation = { kind: "human_review", step_request_entry: 9, step_key: "review", step: body.facts.generation.step, reviewer: CURATOR, reviewed_output: `${THREAD}#7/r1` };
     const reviewed = readExtraction({ ...body, facts: { ...body.facts, generation } });
-    const rows = statement === undefined ? [] : statementProvenance(reviewed, statement);
+    const rows = resultProvenance(reviewed);
 
     expect(rows.find((row) => row.key === "reviewedOutput")?.link).toEqual({ kind: "threadEntry", threadId: THREAD, entry: 7 });
   });

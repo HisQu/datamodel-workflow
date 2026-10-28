@@ -69,10 +69,10 @@
   "outgoingRelations": "Outgoing relations",
   "pages": {
     "checks": "Checks",
-    "instances": "Instances",
     "label": "Pages of the data model",
     "regests": "Regests (prototype)",
-    "releases": "Releases"
+    "releases": "Releases",
+    "result": "Result"
   },
   "parents": "Parents",
   "predicates": {
@@ -181,6 +181,7 @@
   "termTurtle": "Turtle of this term",
   "title": "Data model",
   "usage": {
+    "inTheData": "In the data",
     "none": "Nothing uses this term in this version.",
     "title": "Where it is used",
     "via": "through"

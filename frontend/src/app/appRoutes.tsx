@@ -11,7 +11,6 @@ import ConnectorsPage from "../features/connectors/management/ConnectorsPage";
 import ConnectorPairingPage from "../features/connectors/pairing/ConnectorPairingPage";
 import ConnectionCallbackPage from "../features/profile/connections/ConnectionCallbackPage";
 import ConnectorSetupPage from "../features/connectors/setup/ConnectorSetupPage";
-import InstancesPage from "../features/knowledgeData/extractions/InstancesPage";
 import ReleasePage from "../features/knowledgeData/releases/ReleasePage";
 import ReleasesPage from "../features/knowledgeData/releases/ReleasesPage";
 import ResearchSpaceAdministrationPage from "../features/knowledgeData/releases/ResearchSpaceAdministrationPage";
@@ -103,7 +102,8 @@ export const APP_ROUTES: RouteObject[] = [
                   { index: true, element: <TermsPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.ontologyVersion, element: <TermsPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.ontologyTerm, element: <TermsPage />, handle: helpHandle("ontology") },
-                  { path: ROUTE_PATTERNS.instances, element: <InstancesPage />, handle: helpHandle("data") },
+                  // The Instances list went (H-21): what waits is in the review inbox, the rest on the lenses.
+                  { path: ROUTE_PATTERNS.instances, element: <PaneRedirect to={ROUTE_PATTERNS.threads} /> },
                   { path: ROUTE_PATTERNS.extraction, element: <ExtractionPage />, handle: helpHandle("data") },
                   { path: ROUTE_PATTERNS.ontologyChecks, element: <ChecksPage />, handle: helpHandle("ontology") },
                   { path: ROUTE_PATTERNS.ontologyChecksVersion, element: <ChecksPage />, handle: helpHandle("ontology") },

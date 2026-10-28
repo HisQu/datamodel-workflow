@@ -31,6 +31,24 @@
     "shown": "Korpora in der Liste"
   },
   "document": {
+    "added": {
+      "annotations": "Annotationen",
+      "hideOthers": "Vorschläge und abgeschlossene Ergebnisse ausblenden",
+      "loading": "Hinzugefügtes wird geladen …",
+      "none": "Zu diesem Dokument wurde noch nichts hinzugefügt.",
+      "noneAccepted": "Noch nichts ist angenommen.",
+      "openItem": "Öffnen",
+      "openResult": "Öffnen",
+      "openReview": "Prüfung öffnen",
+      "openThread": "Thread öffnen",
+      "otherVersion": "Auf",
+      "showOthers_one": "{{count}} Vorschlag oder abgeschlossenes Ergebnis zeigen",
+      "showOthers_other": "{{count}} Vorschläge und abgeschlossene Ergebnisse zeigen",
+      "statementCount_one": "{{count}} Aussage",
+      "statementCount_other": "{{count}} Aussagen",
+      "statements": "Aussagen",
+      "title": "Zu diesem Dokument hinzugefügt"
+    },
     "findingLatest": "Neueste Version wird gesucht…",
     "fullText": "Volltext",
     "loading": "Dokument wird geladen …",

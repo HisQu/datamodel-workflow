@@ -14,6 +14,7 @@ import {
   type ExtractionSummary,
   type PackageFormat,
 } from "./knowledgeDataDecoders";
+import { readDocumentResult, readTermUse, type DocumentResult, type TermUse } from "./lensDecoders";
 
 /**
  * Knowledge data (`docs/components/knowledge-data.md`): extraction results and their
@@ -43,6 +44,26 @@ export function listExtractions(
     path: withQuery(`${project(projectId)}/knowledge-data/extractions`, { state }),
     signal,
     decodeResponse: items(readExtractionSummary),
+  });
+}
+
+/** What was recorded on any version of a document, both kinds, every state, newest first (the Documents lens). */
+export function listDocumentResults(projectId: string, documentId: string, signal?: AbortSignal): Promise<DocumentResult[]> {
+  return requestJson({
+    method: "GET",
+    path: `${project(projectId)}/knowledge-data/documents/${encodeURIComponent(documentId)}/extractions`,
+    signal,
+    decodeResponse: items(readDocumentResult),
+  });
+}
+
+/** The instance-data results that use a term, as a class or as a property (the term lens). */
+export function listTermUses(projectId: string, iri: string, signal?: AbortSignal): Promise<TermUse[]> {
+  return requestJson({
+    method: "GET",
+    path: withQuery(`${project(projectId)}/knowledge-data/term-uses`, { iri }),
+    signal,
+    decodeResponse: items(readTermUse),
   });
 }
 

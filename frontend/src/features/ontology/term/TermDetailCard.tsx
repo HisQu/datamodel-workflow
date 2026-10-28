@@ -155,7 +155,7 @@ function TermDetailsView({ projectId, details, canPropose, knownIris, modules, l
         </DetailSection>
       ) : null}
       <DetailSection title={t("ontologyViewer.usage.title")}>
-        <TermUsageList usage={details.usage} />
+        <TermUsageList usage={details.usage} projectId={projectId} term={term} />
       </DetailSection>
       <DetailSection title={t("ontologyViewer.termTurtle")}>
         <SourceView label={t("ontologyViewer.termTurtle")} language="turtle" value={details.turtle} />

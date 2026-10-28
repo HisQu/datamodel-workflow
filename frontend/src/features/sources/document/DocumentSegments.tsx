@@ -19,10 +19,7 @@ interface DocumentSegmentsProps {
   metadata: Readonly<Record<string, string>>;
 }
 
-/**
- * The document's segments, each linkable. Annotations of a document are outputs of
- * annotation steps (FR-MODEL-7) and show in the Threads that made them.
- */
+/** The document's segments, each linkable. What was added to the document shows above them. */
 export default function DocumentSegments({ document, segments, focusedSegmentPath, metadata }: DocumentSegmentsProps) {
   const { t } = useTranslation();
   const pages = useMemo(() => pageMapOf(metadata), [metadata]);

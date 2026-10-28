@@ -12,17 +12,16 @@ import { labelOf, useVersionLabels } from "../versions/labels/useVersionLabels";
 import { modelVersionName } from "../versions/labels/versionChoiceText";
 import { listModelVersions } from "./modelVersions";
 import type { DataModelContext } from "./page/dataModelContext";
-import { dataModelPageOfPath, dataModelPagePath, namesOneResource, pageShowsModelVersion, type DataModelPage } from "./page/dataModelPages";
+import { dataModelPageOfPath, dataModelPagePath, namesOneResource, pageShowsModelVersion, type LinkedPage } from "./page/dataModelPages";
 import ModelVersionPicker from "./page/ModelVersionPicker";
 
-/** The pages the header opens, beside "Release…" (F77): the terms' checks, then the results
- * made against the model and their releases. */
-const LINKED_PAGES = ["checks", "instances", "releases"] as const satisfies readonly DataModelPage[];
+/** The pages the header opens, beside "Release…" (F77): the terms' checks and the releases. */
+const LINKED_PAGES = ["checks", "releases"] as const satisfies readonly LinkedPage[];
 
 /**
  * The Data model page (F19; the code keeps the name "ontology"), with one navigation level as
  * v1's (F77): the header names the page and the model version once, by its release number,
- * and opens the version's checks, the extraction results and the releases; "Release…"
+ * and opens the version's checks and the releases; "Release…"
  * releases accepted results (knowledge-data.md K-12, F2). Below it, the terms, with their
  * kinds as the one row, or the page the header opened, with the way back in its title.
  */

@@ -69,10 +69,10 @@
   "outgoingRelations": "Ausgehende Relationen",
   "pages": {
     "checks": "Prüfungen",
-    "instances": "Instanzen",
     "label": "Seiten des Datenmodells",
     "regests": "Regesten (Prototyp)",
-    "releases": "Veröffentlichungen"
+    "releases": "Veröffentlichungen",
+    "result": "Ergebnis"
   },
   "parents": "Übergeordnet",
   "predicates": {
@@ -181,6 +181,7 @@
   "termTurtle": "Turtle dieses Begriffs",
   "title": "Datenmodell",
   "usage": {
+    "inTheData": "In den Daten",
     "none": "In dieser Version verwenden keine Shapes, Fragen, Beispiele, Schritte oder anderen Module diesen Begriff.",
     "title": "Wo er verwendet wird",
     "via": "über"

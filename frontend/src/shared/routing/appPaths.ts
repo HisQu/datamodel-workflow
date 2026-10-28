@@ -4,7 +4,6 @@ import {
   VERSION_SEPARATOR,
   type DocumentAddress,
 } from "../references/contentReferences";
-import { DEFAULT_INSTANCE_STATE, INSTANCE_STATE_PARAMETER, type InstanceStateFilter } from "../../features/knowledgeData/extractions/instanceStates";
 import { LIBRARY_TAB_PARAMETER, type LibraryTab } from "../../features/workflows/library/libraryTabs";
 import { EDIT_MODE, PROCESS_MODE_PARAMETER } from "../../features/workflows/view/processDisplay";
 
@@ -64,7 +63,8 @@ export const ROUTE_PATTERNS = {
   ontology: "/data-model",
   ontologyVersion: "/data-model/:ontologyVersion",
   ontologyTerm: "/data-model/:ontologyVersion/terms/:termIri",
-  /** The Instances page: extraction results by curation state (`?state=`), and one result. */
+  /** One extraction result, below the old Instances address (H-21: the list went; the bare
+   * address opens the review inbox), so links shared before keep working (NFR-16). */
   instances: "/data-model/instances",
   extraction: "/data-model/instances/:threadId/:entry",
   ontologyChecks: "/data-model/checks",
@@ -76,7 +76,7 @@ export const ROUTE_PATTERNS = {
   /** Addresses from before the section was renamed, `/ontology` itself included; they
    * redirect to the Data model. */
   legacyOntology: "/ontology/*",
-  /** Addresses of the Data section, `/data` itself included; they redirect to Instances. */
+  /** Addresses of the Data section, `/data` itself included; they redirect to a result or the review inbox. */
   legacyData: "/data/*",
   memories: "/memories",
   threads: "/threads",
@@ -253,9 +253,6 @@ export const appPaths = {
   item: (reference: string) => `/items/${encodePathSegment(reference)}`,
   /** A form for the next version of a step or an artifact, starting from this version. */
   itemEdit: (reference: string) => `/items/${encodePathSegment(reference)}/edit`,
-  /** The Instances page: extraction results in one curation state, or in all (knowledge-data.md). */
-  instances: (state: InstanceStateFilter = DEFAULT_INSTANCE_STATE) =>
-    state === DEFAULT_INSTANCE_STATE ? ROUTE_PATTERNS.instances : `${ROUTE_PATTERNS.instances}?${new URLSearchParams({ [INSTANCE_STATE_PARAMETER]: state }).toString()}`,
   /** "Report a problem", with the reference of the error it is about. */
   issueReport: (reference: string | null) =>
     reference === null
@@ -292,7 +289,7 @@ function encodePathSegment(text: string): string {
 const RENAMED_SECTIONS: readonly (readonly [string, string])[] = [
   ["/sources", ROUTE_PATTERNS.sources],
   ["/ontology", ROUTE_PATTERNS.ontology],
-  // The Data section became the Data model's Instances page (F11); its results first.
+  // The Data section's results kept their pages; its list became the review inbox (F11, H-21).
   ["/data/extractions", ROUTE_PATTERNS.instances],
   ["/data", ROUTE_PATTERNS.instances],
 ];

@@ -37,7 +37,7 @@ export default function DocumentAtVersion({ reference, segmentPath }: DocumentAt
   } else if (document.status === "failed") {
     documentContent = <ErrorNotice error={document.error} onRetry={reload} className="p-4" />;
   } else {
-    documentContent = <DocumentView document={document.value} focusedSegmentPath={segmentPath} />;
+    documentContent = <DocumentView document={document.value} focusedSegmentPath={segmentPath} projectId={projectId} />;
   }
   const documentKey = document.status === "loaded" ? documentDisplayName(document.value) : null;
   return (

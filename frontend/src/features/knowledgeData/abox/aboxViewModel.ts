@@ -1,13 +1,35 @@
 import type { VitaAssembly } from "../../../api/threads/batchesApi";
 import type { Extraction } from "../../../api/knowledgeData/knowledgeDataDecoders";
 import type { InstanceStatement } from "../../../api/knowledgeData/knowledgeDataDecoders";
-import { readableTriple, shortTerm } from "../../../shared/formatting/triples";
+import { readableTriple } from "../../../shared/formatting/triples";
 
 const RDF_TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
 export interface Individual {
   readonly iri: string;
+  /** The IRIs of the classes it is typed with. */
   readonly classes: string[];
   readonly lines: { triple: string; text: string; statement: InstanceStatement }[];
+}
+
+/** One triple's terms: the predicate and, for a typing, the class, which the Data model has. */
+export interface TripleTerms {
+  readonly subject: string;
+  readonly predicate: string;
+  readonly object: string;
+  /** The IRI the object names when the triple types its subject; `null` otherwise. */
+  readonly objectClass: string | null;
+}
+
+export function tripleTerms(triple: string): TripleTerms | null {
+  const terms = /^<([^>]*)>\s+<([^>]*)>\s+(.*?)\s*\.$/.exec(triple);
+  if (terms?.[1] === undefined || terms[2] === undefined || terms[3] === undefined) return null;
+  const objectIri = /^<([^>]*)>$/.exec(terms[3])?.[1];
+  return {
+    subject: terms[1],
+    predicate: terms[2],
+    object: terms[3],
+    objectClass: `<${terms[2]}>` === RDF_TYPE && objectIri !== undefined ? objectIri : null,
+  };
 }
 
 /** Keep the server's claim numbers: one statement may describe several individuals. */
@@ -23,10 +45,8 @@ export function groupIndividuals(statements: readonly InstanceStatement[]): Indi
         group = { iri, classes: [], lines: [] };
         groups.set(iri, group);
       }
-      if (terms[2] === RDF_TYPE && terms[3] !== undefined) {
-        const label = shortTerm(terms[3]);
-        if (!group.classes.includes(label)) group.classes.push(label);
-      }
+      const typedWith = terms[2] === RDF_TYPE ? /^<([^>]*)>$/.exec(terms[3] ?? "")?.[1] : undefined;
+      if (typedWith !== undefined && !group.classes.includes(typedWith)) group.classes.push(typedWith);
       group.lines.push({ triple, text: readableTriple(triple), statement });
     }
   }

@@ -4,6 +4,7 @@
     "coverageHint": "Highlighted passages support statements. Unhighlighted text has no recorded evidence.",
     "download": "Download N-Quads",
     "overview": "Overview",
+    "provenance": "Provenance",
     "source": "Source",
     "sourceUnavailable": "This document reference is unavailable.",
     "technical": "Technical details",
@@ -63,11 +64,8 @@
     "instanceStatements_one": "{{count}} statement of instance data",
     "instanceStatements_other": "{{count}} statements of instance data",
     "openThread": "Open in the Thread",
-    "pickStatement": "Pick a statement to see where it comes from.",
     "saysTriples": "What it says",
     "showTriples": "Technical details: the triples",
-    "statements_one": "{{count}} extracted statement",
-    "statements_other": "{{count}} extracted statements",
     "title": "Extraction result"
   },
   "generation": {
@@ -76,17 +74,20 @@
     "human_review": "Reviewed by a participant"
   },
   "index": {
-    "all": "All",
-    "extractions": "Extraction results",
-    "findDocument": "Run an extraction Workflow on a document in Documents.",
-    "intro": "Instance data that Threads extracted from documents, each result with its exact passages and provenance. A curator of its label list accepts or rejects it; accepted results are released with Release….",
-    "noExtractions": "No results here yet.",
-    "statementsBy_one": "{{count}} statement, {{generation}}",
-    "statementsBy_other": "{{count}} statements, {{generation}}",
     "statementsResults_one": "{{count}} result",
     "statementsResults_other": "{{count}} results",
     "statements_one": "{{count}} statement",
     "statements_other": "{{count}} statements"
+  },
+  "lenses": {
+    "term": {
+      "byState": "{{state}}: {{uses}}",
+      "individuals_one": "{{count}} individual",
+      "individuals_other": "{{count}} individuals",
+      "none": "No instance data uses this term yet.",
+      "statements_one": "{{count}} statement",
+      "statements_other": "{{count}} statements"
+    }
   },
   "lineage": {
     "closed": "Closed proposals:",
@@ -112,26 +113,21 @@
       "generatedBy": "Produced by",
       "host": "Host",
       "inputDigest": "Input digest",
-      "label": "Label",
       "mapping": "Provenance mapping",
       "model": "LLM",
-      "ontologyTerms": "Ontology terms",
       "prompt": "Prompt version",
-      "quote": "Quote",
       "referencesRead": "Versions read",
       "requestedBy": "Requested by",
       "reviewedOutput": "Reviewed output",
       "reviewer": "Reviewer",
       "route": "Route",
-      "segment": "Source segment",
-      "span": "Characters",
       "started": "Started",
       "step": "Step version",
       "stepKey": "Step",
       "threadEntry": "Thread entry",
       "workflow": "Workflow version"
     },
-    "title": "Provenance of statement {{number}}"
+    "title": "Provenance"
   },
   "release": {
     "button": "Release…",

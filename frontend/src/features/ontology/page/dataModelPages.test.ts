@@ -9,7 +9,7 @@ describe("the Data model page's pages (F77: one navigation level)", () => {
   it("are told apart by their path, the terms being the page's own address and a version below it", () => {
     expect(dataModelPageOfPath("/data-model")).toBe("terms");
     expect(dataModelPageOfPath(`/data-model/${COMMIT}/terms/t`)).toBe("terms");
-    expect(dataModelPageOfPath("/data-model/instances/thread/9")).toBe("instances");
+    expect(dataModelPageOfPath("/data-model/instances/thread/9")).toBe("result");
     expect(dataModelPageOfPath(`/data-model/checks/${COMMIT}`)).toBe("checks");
     expect(dataModelPageOfPath(`/data-model/regests/${COMMIT}`)).toBe("regests");
     expect(dataModelPageOfPath("/data-model/releases/d1")).toBe("releases");

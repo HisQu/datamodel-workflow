@@ -161,6 +161,8 @@ export interface Extraction {
   readonly statements: readonly Statement[];
   /** Empty unless the result is instance data. */
   readonly instanceStatements: readonly InstanceStatement[];
+  /** The model version instance data was written against (`<collection>@<commit>`); `null` for annotations. */
+  readonly model: string | null;
   readonly decisions: readonly CurationDecision[];
   readonly mappingVersion: string;
   readonly assertionDigest: string;
@@ -260,6 +262,7 @@ export function readExtraction(value: unknown): Extraction {
     generation: readGeneration(readObject(facts["generation"], "generation")),
     statements: readArray(body["statements"], "statements", readStatement),
     instanceStatements: readArray(body["instance_statements"], "instance_statements", readInstanceStatement),
+    model: facts["instance_data"] === null || facts["instance_data"] === undefined ? null : readString(readObject(facts["instance_data"], "instance data"), "model"),
     decisions: readArray(body["decisions"], "decisions", readDecision),
     mappingVersion: readString(body, "mapping_version"),
     assertionDigest: readString(body, "assertion_digest"),
