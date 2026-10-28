@@ -4,3 +4,5 @@
 *.svg text eol=lf
 # A versioned writer output: preserve line endings inside ontology annotation literals.
 /server/seed/rg/rg-derived/items/artifacts/annotation-guideline.md -text
+# Upstream files a seed carries, pinned by the SHA-256 of their bytes (seed.json hosted_sources).
+/server/seed/*/hosted-sources/** -text

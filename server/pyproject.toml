@@ -55,6 +55,8 @@ build-backend = "uv_build"
 line-length = 100
 target-version = "py313"
 src = ["src", "tests"]
+# Upstream files a seed carries byte for byte, pinned by SHA-256 (seeding/hosted_sources.py).
+extend-exclude = ["seed/*/hosted-sources"]
 
 [tool.ruff.lint]
 select = [

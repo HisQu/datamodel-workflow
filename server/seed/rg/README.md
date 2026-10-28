@@ -49,6 +49,11 @@ rg-derived/           everything with RG text, which needs DHI permission before
 corpus/               corpus.json (its name) and segmentation.json; the documents come from
                       RG_data at seed time (tools/rg) and are never committed
 provenance.json       where each exported version came from
+hosted-sources/       Daniel's regest viewer (HisQu/Ontology-Development at 4afd98e0,
+                      src/viewer/regest_viewer.py), unchanged and pinned by SHA-256 in
+                      seed.json; the loader makes it the project's hosted source
+                      "Ontology-Development", which "Render the regests" reads. The repository
+                      is private and a fresh installation cannot fetch it. Never edit it here.
 ```
 
 The items are the campaign's final state, exported with `dmw-seed-export --with-history`

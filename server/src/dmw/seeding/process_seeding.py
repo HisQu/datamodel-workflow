@@ -22,6 +22,7 @@ from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleK
 from dmw.content.public.project import read_item_file
 from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.failures import SeedingFailedError
+from dmw.seeding.hosted_sources import HostedSourceReport, seed_hosted_sources
 from dmw.seeding.item_replacement import bindings_keeping_pins, replaces, written_reference
 from dmw.seeding.library_pins import ProjectPins
 from dmw.seeding.loader_change_sets import (
@@ -82,6 +83,8 @@ class SeedReport:
     """The library versions the bindings pin, as `<name> at <content version>`."""
     started_at: str | None = None
     """The content version the project started at; `None` for the installation's load."""
+    hosted_sources: tuple[HostedSourceReport, ...] = ()
+    """The hosted sources the seed carries, and what loading did with each."""
 
     @property
     def items_added(self) -> int:
@@ -124,16 +127,18 @@ def seed_libraries(
     return tuple(reports)
 
 
-def seed_processes(
+def seed_processes(  # noqa: PLR0913 - the seed, where to load it, as whom, through which origin
     api: DmwApiClient,
     seed: ProcessSeed,
     *,
     project_name: str,
     user: SignedInUser,
     project_id: str | None = None,
+    origin: str | None = None,
 ) -> SeedReport:
     """Seed the project named `project_name`, creating it if `user` sees none by that name;
     or the project `project_id`, as the server loads the DMW library into its own project.
+    `origin` is the server's, for the Git pushes of the hosted sources the seed carries.
     `SeedingFailedError` if a step fails; what was done before stays (and is skipped on
     the next run)."""
     loads_by_name = project_id is None
@@ -149,6 +154,7 @@ def seed_processes(
     history = tuple(replay_history(api, project_id, past, pins) for past in seed.history)
     layers = tuple(_seed_layer(api, project_id, seed.name, layer) for layer in seed.layers)
     curated_kinds_added += _retire(api, project_id, user, seed)
+    hosted_sources = _hosted_sources(api, project_id, seed, origin)
     library_pins = pin_libraries(api, project_id, seed)
     if (
         corpus is not None
@@ -194,6 +200,20 @@ def seed_processes(
         history=history,
         library_pins=library_pins,
         started_at=started_at,
+        hosted_sources=hosted_sources,
+    )
+
+
+def _hosted_sources(
+    api: DmwApiClient, project_id: str, seed: ProcessSeed, origin: str | None
+) -> tuple[HostedSourceReport, ...]:
+    if not seed.hosted_sources:
+        return ()
+    if origin is None or seed.directory is None:
+        message = f"The seed {seed.name} carries hosted sources; load it with the server's origin."
+        raise SeedingFailedError(message)
+    return seed_hosted_sources(
+        api, project_id, seed.hosted_sources, seed_directory=seed.directory, origin=origin
     )
 
 

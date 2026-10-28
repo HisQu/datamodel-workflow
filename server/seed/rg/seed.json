@@ -2,6 +2,23 @@
   "corpus_source": "corpus/source.json",
   "format": "dmw-seed/2",
   "history": "rg-derived/history",
+  "hosted_sources": [
+    {
+      "directory": "hosted-sources/Ontology-Development",
+      "files": [
+        {
+          "path": "src/viewer/regest_viewer.py",
+          "sha256": "2004d53969e51db1207da624cd3927e1985bdf1cedc8d55be886d7574fb89b41"
+        }
+      ],
+      "name": "Ontology-Development",
+      "upstream": {
+        "commit": "4afd98e0ff4d73632c26a0666ad95266e95fc351",
+        "committed_at": "2026-10-27T20:47:01Z",
+        "repository": "https://github.com/HisQu/Ontology-Development"
+      }
+    }
+  ],
   "items": ["items", "rg-derived/items"],
   "libraries": [
     {"project": "DMW library"},
