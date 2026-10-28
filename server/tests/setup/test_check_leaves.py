@@ -8,17 +8,14 @@ from __future__ import annotations
 import importlib
 import io
 import shutil
-import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
 if TYPE_CHECKING:
+    from pathlib import Path
     from types import ModuleType
 
-REPOSITORY: Final = Path(__file__).resolve().parents[3]
-SCRIPTS: Final = REPOSITORY / "scripts"
 
 # The real justfile's shape: an aggregate of leaves and of a nested aggregate, a failing leaf
 # in the middle. `exit` and `echo` mean the same in sh and PowerShell.
@@ -43,7 +40,6 @@ pytestmark = pytest.mark.skipif(shutil.which("just") is None, reason="needs just
 
 @pytest.fixture
 def checkout(tmp_path: Path) -> Path:
-    sys.path.insert(0, str(SCRIPTS))
     (tmp_path / "justfile").write_bytes(JUSTFILE.encode())
     return tmp_path
 

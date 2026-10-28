@@ -10,7 +10,6 @@ import io
 import json
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final
 
 import pytest
@@ -19,15 +18,14 @@ from dmw.kernel.json_forms import compact_json_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
     from types import ModuleType
 
-SCRIPTS: Final = Path(__file__).resolve().parents[3] / "scripts"
 RUN_ID: Final = "dmw-gate-0000abcd"
 NO_CONTAINERS: Final = subprocess.CompletedProcess(["docker"], 0, "", "")
 
 
 def module(name: str) -> ModuleType:
-    sys.path.insert(0, str(SCRIPTS))
     return importlib.import_module(f"gate_runner.{name}")
 
 

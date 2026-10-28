@@ -6,7 +6,6 @@ from __future__ import annotations
 import importlib
 import json
 import re
-import sys
 import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -77,9 +76,6 @@ def test_the_embedding_version_of_the_justfile_is_the_one_tools_are_built_with()
 
 def _pinned_versions() -> ModuleType:
     """scripts/pinned_versions.py, the one reader of versions.toml, as the scripts import it."""
-    scripts = str(REPOSITORY / "scripts")
-    if scripts not in sys.path:
-        sys.path.insert(0, scripts)
     return importlib.import_module("pinned_versions")
 
 

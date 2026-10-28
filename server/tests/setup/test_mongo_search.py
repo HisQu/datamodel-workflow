@@ -7,7 +7,6 @@ from __future__ import annotations
 import importlib
 import re
 import subprocess
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -20,9 +19,6 @@ REPOSITORY: Final = Path(__file__).resolve().parents[3]
 
 
 def _mongo_search() -> ModuleType:
-    scripts = str(REPOSITORY / "scripts")
-    if scripts not in sys.path:
-        sys.path.insert(0, scripts)
     return importlib.import_module("mongo_search")
 
 
