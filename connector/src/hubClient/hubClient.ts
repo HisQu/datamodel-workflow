@@ -9,6 +9,7 @@ import {
   toolRunsInTurnFeature,
   sourceInputsFeature,
   sourceVersionsFeature,
+  statementUnitsFeature,
   workspacesFeature,
   pagesFeature,
   webSocketSubprotocol,
@@ -172,7 +173,7 @@ export class HubClient {
             signature,
             connector_version: this.options.connectorVersion,
             protocol_versions: [protocolMajorVersion],
-            features: [toolRunsFeature, toolRunsInTurnFeature, sourceInputsFeature, sourceVersionsFeature, workspacesFeature, pagesFeature],
+            features: [toolRunsFeature, toolRunsInTurnFeature, sourceInputsFeature, sourceVersionsFeature, statementUnitsFeature, workspacesFeature, pagesFeature],
           }, message.message_id));
         } catch (error) {
           if (!(error instanceof ChallengeOriginMismatchError)) throw error;

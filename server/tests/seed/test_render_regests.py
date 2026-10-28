@@ -207,3 +207,22 @@ def test_each_accepted_statement_is_put_on_its_fragment_in_the_viewers_form(
         == URIRef(f"{ENTITIES}x")
         for m in graph.subjects(RDF.type, fco.ExplicitMention)
     ), "a span the text does not say is not drawn"
+
+
+def test_the_accepted_statements_are_read_as_one_graph(tool: types.ModuleType) -> None:
+    """The statements come one unit each, by reference (K-9): together they are what was
+    accepted, a triple two statements say read once."""
+    person = URIRef(f"{ENTITIES}odo")
+    units = []
+    for number in (1, 2):
+        graph = Graph()
+        _statement(graph, number, [(person, RDF.type, PERSON)], [(0, 3)])
+        units.append({"unit": f"t#7/statements/{number}", "text": graph.serialize(format="nt")})
+
+    accepted = tool.accepted_graph(units)
+
+    assert set(accepted.subjects(RDF.type, OA.Annotation)) == {
+        URIRef(f"{STATEMENTS}1"),
+        URIRef(f"{STATEMENTS}2"),
+    }
+    assert len(list(accepted.triples((person, RDF.type, PERSON)))) == 1

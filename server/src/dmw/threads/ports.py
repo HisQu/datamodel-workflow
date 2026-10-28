@@ -14,12 +14,14 @@ if TYPE_CHECKING:
     from dmw.content.public.reviews import ReviewDecisionKind
     from dmw.data import (
         AcceptanceSubject,
+        AcceptedInstanceData,
         CurationDecisionKind,
         DecidedExtraction,
         ExtractionRecord,
         ResultReference,
     )
     from dmw.kernel.ids import AgentSessionKey, ConnectorId, ProjectId, ThreadId, TurnId, UserId
+    from dmw.kernel.refs import VersionRef
 
 
 type PersonalMemoryPolicyName = Literal["keep", "confirm", "off"]
@@ -110,6 +112,20 @@ class ResultDecisions(Protocol):
         answer_key: str | None = None,
     ) -> DecidedExtraction:
         """Decide once per answer key, after the caller checked who curates the result."""
+        ...
+
+
+class AcceptedInstanceDataReads(Protocol):
+    """Module D's accepted instance data (`KnowledgeData.extractions`), statement by statement
+    (K-9): what a tool's `accepted_instance_data` input is frozen as, and each statement's
+    body again when the running tool's connector reads it."""
+
+    async def accepted_instance_data(
+        self, project_id: ProjectId, document: VersionRef | None = None
+    ) -> AcceptedInstanceData: ...
+
+    async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:
+        """One statement's canonical N-Triples, as `accepted_instance_data` gave it."""
         ...
 
 

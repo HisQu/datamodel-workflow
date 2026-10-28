@@ -15,6 +15,7 @@ import pytest_asyncio
 from dmw.data import (
     CurationDecisionKind,
     CurationState,
+    HumanGeneration,
     InstanceDataFacts,
     RecordedEvidence,
     RecordedStatement,
@@ -220,3 +221,64 @@ async def test_a_result_of_several_documents_gives_each_only_what_is_said_on_it(
     assert '"bo"' not in read.n_triples, "said only on the other document"
     assert "/statements/3" in read.n_triples, "numbered as in the whole result"
     assert "/statements/3/targets/2" not in read.n_triples, "its span on the other document"
+
+
+def _said_on(name: str, document: str) -> RecordedStatement:
+    return RecordedStatement(
+        triples=(f'<urn:dmw:entity:{name}> <{NAME}> "{name}" .',),
+        evidence=(RecordedEvidence(segment=f"{document}#entry.1", start=0, end=3, quote="Ada"),),
+        note="",
+    )
+
+
+async def test_a_correction_that_leaves_a_document_out_leaves_it_nothing_to_read(
+    knowledge: KnowledgeData,
+) -> None:
+    """The head of the whole lineage decides (BA15C-01): a selection's result said something
+    on two documents, and its accepted correction keeps only the navigation document. The
+    other document reads no older revision."""
+    left_out = fictional.DOCUMENT
+    kept = OTHER_DOCUMENT
+    first = _instance_data(5, kept, (f'<urn:dmw:entity:x> <{NAME}> "x" .',)).model_copy(
+        update={
+            "documents": tuple(sorted((left_out, kept))),
+            "instance_data": InstanceDataFacts(
+                model=fictional.CONTENT_VERSION,
+                statements=(_said_on("ada", left_out), _said_on("bo", kept)),
+            ),
+        }
+    )
+    correction = first.model_copy(
+        update={
+            "output_entry": 11,
+            "recorded_at": fictional.AT + timedelta(minutes=11),
+            "documents": (),
+            "generation": HumanGeneration(
+                kind="human_review",
+                step_request_entry=10,
+                step_key="correct",
+                step=fictional.REVIEW_STEP,
+                reviewer=fictional.REVIEWER,
+                reviewed_output=str(first.source),
+            ),
+            "instance_data": InstanceDataFacts(
+                model=fictional.CONTENT_VERSION,
+                entity_root=str(first.source),
+                statements=(_said_on("bo", kept),),
+            ),
+        }
+    )
+    for facts in (first, correction):
+        await knowledge.extractions.record(facts)
+        await knowledge.extractions.decide(
+            facts.source, kind=CurationDecisionKind.ACCEPT, comment="", curator=UserId.generate()
+        )
+
+    on_left_out = await knowledge.extractions.accepted_instance_data(
+        PROJECT, VersionRef.parse(left_out)
+    )
+    on_kept = await knowledge.extractions.accepted_instance_data(PROJECT, VersionRef.parse(kept))
+
+    assert on_left_out.results == (), "the head no longer names it"
+    assert '"ada"' not in on_left_out.n_triples
+    assert on_kept.results == (str(correction.key),)

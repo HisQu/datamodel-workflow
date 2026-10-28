@@ -30,7 +30,7 @@ from dmw.kernel.rdf_vocabularies import (
 from dmw.kernel.refs import SegmentRef, ThreadEntryRef, VersionRef
 
 if TYPE_CHECKING:
-    from dmw.data.knowledge.domain.facts import ExtractionFacts
+    from dmw.data.knowledge.domain.facts import ExtractionFacts, InstanceDataFacts
     from dmw.data.knowledge.graphs.identifiers import KnowledgeIris
     from dmw.data.knowledge.graphs.mapping import ProvenanceMapping
     from dmw.kernel.rdf import Term
@@ -39,10 +39,16 @@ if TYPE_CHECKING:
 def named_triples(facts: ExtractionFacts, iris: KnowledgeIris) -> list[list[tuple[Iri, Iri, Term]]]:
     """Each statement's triples, with every `entity:<local>` replaced by the stable IRI of
     its lineage's first result (Q-118 (b))."""
-    instance = facts.instance_data
-    if instance is None:
-        message = "named_triples needs facts with instance data"
-        raise ValueError(message)
+    return [
+        _named_triples(facts, iris, number)
+        for number in range(1, len(_instance(facts).statements) + 1)
+    ]
+
+
+def _named_triples(
+    facts: ExtractionFacts, iris: KnowledgeIris, number: int
+) -> list[tuple[Iri, Iri, Term]]:
+    instance = _instance(facts)
     lineage = ThreadEntryRef.parse(instance.entity_root) if instance.entity_root else facts.source
 
     def named(term: Term) -> Term:
@@ -54,18 +60,15 @@ def named_triples(facts: ExtractionFacts, iris: KnowledgeIris) -> list[list[tupl
             )
         return term
 
-    result: list[list[tuple[Iri, Iri, Term]]] = []
-    for statement in instance.statements:
-        triples: list[tuple[Iri, Iri, Term]] = []
-        for line in statement.triples:
-            subject, predicate, value = read_ntriples(line)
-            named_subject = named(subject)
-            if not isinstance(named_subject, Iri):
-                message = "a statement's subject is an IRI"
-                raise TypeError(message)
-            triples.append((named_subject, predicate, named(value)))
-        result.append(triples)
-    return result
+    triples: list[tuple[Iri, Iri, Term]] = []
+    for line in instance.statements[number - 1].triples:
+        subject, predicate, value = read_ntriples(line)
+        named_subject = named(subject)
+        if not isinstance(named_subject, Iri):
+            message = "a statement's subject is an IRI"
+            raise TypeError(message)
+        triples.append((named_subject, predicate, named(value)))
+    return triples
 
 
 def instance_data_quads(
@@ -78,57 +81,76 @@ def instance_data_quads(
     """The assertion graph; with `document`, only what is said on that document version: the
     statements with evidence there, each with only its targets there, numbered as in the
     whole graph (a result of several documents, such as a selection's)."""
-    instance = facts.instance_data
-    if instance is None:
-        message = "instance_data_quads needs facts with instance data"
-        raise ValueError(message)
+    return [
+        quad
+        for number in range(1, len(_instance(facts).statements) + 1)
+        for quad in statement_quads(facts, mapping, iris, number, document=document)
+    ]
+
+
+def statement_quads(
+    facts: ExtractionFacts,
+    mapping: ProvenanceMapping,
+    iris: KnowledgeIris,
+    number: int,
+    *,
+    document: VersionRef | None = None,
+) -> list[Quad]:
+    """One statement of the assertion graph, the graph's unit (K-9): its annotation, its
+    targets (with `document`, those on that version; none there, nothing) and its triples,
+    reified. The graph is the union of its statements."""
+    statement = _instance(facts).statements[number - 1]
+    evidence = [
+        (index, span)
+        for index, span in enumerate(statement.evidence, start=1)
+        if document is None or SegmentRef.parse(span.segment).document == document
+    ]
+    if not evidence:
+        return []
     source = facts.key
     graph = iris.extraction(source)
-    assertion_class = Iri(mapping.terms.assertion_class)
-    source_property = Iri(mapping.terms.source_property)
-    fragment_class = Iri(mapping.terms.fragment_class)
     quads: list[Quad] = []
 
     def add(subject: Iri, predicate: Iri, value: Term) -> None:
         quads.append(Quad(subject, predicate, value, graph))
 
-    triples_of = named_triples(facts, iris)
-    for number, statement in enumerate(instance.statements, start=1):
-        evidence = [
-            (index, span)
-            for index, span in enumerate(statement.evidence, start=1)
-            if document is None or SegmentRef.parse(span.segment).document == document
-        ]
-        if not evidence:
-            continue
-        node = iris.statement(source, number)
-        add(node, RDF_TYPE, OA["Annotation"])
-        add(node, RDF_TYPE, assertion_class)
-        add(node, OA["motivatedBy"], OA["describing"])
-        if statement.note:
-            add(node, RDFS["comment"], Literal(statement.note))
-        for index, span in evidence:
-            target = iris.statement_target(source, number, index)
-            position = target.child("position")
-            quote = target.child("quote")
-            add(node, OA["hasTarget"], target)
-            add(node, source_property, target)
-            add(target, RDF_TYPE, OA["SpecificResource"])
-            add(target, RDF_TYPE, fragment_class)
-            add(target, OA["hasSource"], iris.segment(SegmentRef.parse(span.segment)))
-            add(target, OA["hasSelector"], position)
-            add(target, OA["hasSelector"], quote)
-            add(position, RDF_TYPE, OA["TextPositionSelector"])
-            add(position, OA["start"], Literal(str(span.start), XSD_NON_NEGATIVE_INTEGER))
-            add(position, OA["end"], Literal(str(span.end), XSD_NON_NEGATIVE_INTEGER))
-            add(quote, RDF_TYPE, OA["TextQuoteSelector"])
-            add(quote, OA["exact"], Literal(span.quote))
-        for index, (subject, predicate, value) in enumerate(triples_of[number - 1], start=1):
-            add(subject, predicate, value)
-            triple = iris.statement_triple(source, number, index)
-            add(triple, RDF_TYPE, RDF["Statement"])
-            add(triple, RDF["subject"], subject)
-            add(triple, RDF["predicate"], predicate)
-            add(triple, RDF["object"], value)
-            add(triple, DCTERMS["isPartOf"], node)
+    node = iris.statement(source, number)
+    add(node, RDF_TYPE, OA["Annotation"])
+    add(node, RDF_TYPE, Iri(mapping.terms.assertion_class))
+    add(node, OA["motivatedBy"], OA["describing"])
+    if statement.note:
+        add(node, RDFS["comment"], Literal(statement.note))
+    for index, span in evidence:
+        target = iris.statement_target(source, number, index)
+        position = target.child("position")
+        quote = target.child("quote")
+        add(node, OA["hasTarget"], target)
+        add(node, Iri(mapping.terms.source_property), target)
+        add(target, RDF_TYPE, OA["SpecificResource"])
+        add(target, RDF_TYPE, Iri(mapping.terms.fragment_class))
+        add(target, OA["hasSource"], iris.segment(SegmentRef.parse(span.segment)))
+        add(target, OA["hasSelector"], position)
+        add(target, OA["hasSelector"], quote)
+        add(position, RDF_TYPE, OA["TextPositionSelector"])
+        add(position, OA["start"], Literal(str(span.start), XSD_NON_NEGATIVE_INTEGER))
+        add(position, OA["end"], Literal(str(span.end), XSD_NON_NEGATIVE_INTEGER))
+        add(quote, RDF_TYPE, OA["TextQuoteSelector"])
+        add(quote, OA["exact"], Literal(span.quote))
+    for index, (subject, predicate, value) in enumerate(
+        _named_triples(facts, iris, number), start=1
+    ):
+        add(subject, predicate, value)
+        triple = iris.statement_triple(source, number, index)
+        add(triple, RDF_TYPE, RDF["Statement"])
+        add(triple, RDF["subject"], subject)
+        add(triple, RDF["predicate"], predicate)
+        add(triple, RDF["object"], value)
+        add(triple, DCTERMS["isPartOf"], node)
     return quads
+
+
+def _instance(facts: ExtractionFacts) -> InstanceDataFacts:
+    if facts.instance_data is None:
+        message = "the instance-data graph needs facts with instance data"
+        raise ValueError(message)
+    return facts.instance_data

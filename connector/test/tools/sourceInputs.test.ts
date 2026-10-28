@@ -18,16 +18,16 @@ import { systemUv, temporaryDirectory, uvIsInstalled } from "../support/fixtures
 const contentVersion = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@" + "a".repeat(40);
 const corpusVersion = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8b9a@" + "b".repeat(40);
 
-function corpus(count: number, changed = false) {
+function corpus(count: number, changed = false, kind: FrozenSourceUnit["kind"] = "document") {
   const texts: SourceUnitText[] = Array.from({ length: count }, (_, index) => {
     const text = `Invented registry entry ${String(index)}. ${"Fictional prose. ".repeat(12)}${changed && index === 0 ? "Changed." : ""} Fiktives Äon.\r\n`;
     return { unit: `urn:fictional:${String(index).padStart(6, "0")}`, text, text_sha256: sha256Digest(text), source_map: null };
   });
-  const units: FrozenSourceUnit[] = texts.map((unit) => ({ unit: unit.unit, kind: "document", text_sha256: unit.text_sha256, size_bytes: Buffer.byteLength(unit.text) }));
+  const units: FrozenSourceUnit[] = texts.map((unit) => ({ unit: unit.unit, kind, text_sha256: unit.text_sha256, size_bytes: Buffer.byteLength(unit.text) }));
   const versions = { content_version: contentVersion, corpus_version: changed ? corpusVersion.replaceAll("b", "c") : corpusVersion, rendering_version: 1 as const };
   const hash = createHash("sha256").update(`${canonicalJsonText(versions)}\n`);
   for (const unit of units) hash.update(`${canonicalJsonText(unit)}\n`);
-  const scope: FrozenSourceScope = { format: "dmw-source-scope/1", scope: { corpus: "bound" }, scope_digest: `sha256:${hash.digest("hex")}`, unit_count: count, ...versions };
+  const scope: FrozenSourceScope = { format: "dmw-source-scope/1", scope: kind === "statement" ? { kind: "accepted_instance_data", document: null } : { corpus: "bound" }, scope_digest: `sha256:${hash.digest("hex")}`, unit_count: count, ...versions };
   let pageReads = 0;
   let bodyReads = 0;
   let fetchedUnits = 0;
@@ -114,6 +114,15 @@ write_result({"report": {"count": count, "complete_count": len(read_request()["i
     expect(bytes).toBeLessThanOrEqual(maximumBytes);
     expect(fs.readdirSync(path.join(dataDirectory, "tool-runs"))).toEqual([]);
   }, 180_000);
+
+  it("stages accepted instance data, one statement unit each, like any source unit", async () => {
+    const dataDirectory = temporaryDirectory("statement-inputs");
+    const runner = new ToolRunner({ dataDirectory, runtimes: [new NodeToolRuntime()], stderrLogBytes: 2048, logger: silentLogger });
+    const fixture = corpus(250, false, "statement");
+    const result = await runner.run(specification(fixture.scope, 8), new AbortController().signal, null, fixture.reader);
+    expect(result.outcome).toEqual({ kind: "completed", outputs: { report: { count: 250, complete_count: 250, scope_digest: fixture.scope.scope_digest } } });
+    expect(fixture.reads()).toEqual({ pageReads: 2, bodyReads: 2, fetchedUnits: 250 });
+  });
 
   it("refuses an oversized page, corrupt bodies and a missing turn read", async () => {
     const dataDirectory = temporaryDirectory("source-input-limits");

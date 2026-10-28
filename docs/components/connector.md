@@ -773,6 +773,23 @@ file really inside `out/`: a symbolic link, a file reached through a linked fold
 with a second hard link is refused, so a tool cannot make the connector upload a file of
 the user's (security review L-6).
 
+## As built: statement units (2026-10-28)
+
+Built provisionally, awaiting acceptance of the slice; the protocol change is the
+orchestrator's, as the connector protocol's contract authority (batch15-fixes-pages, the
+demo's D3 F1). A frozen source scope's units may be of kind `statement` beside `document`,
+`segment`, `item` and `term`: one statement of module D's accepted instance data (K-9), its
+annotation, targets and reified triples as canonical N-Triples, named
+`<result>/statements/<number>`. The server sends `accepted_instance_data@1` and `@2` this way
+whatever their size, so a document's accepted data never meets the inline bound; the
+connector stages the units as any scope's (`tools/sourceInputs/stage.ts`): it pages the
+manifest, checks its digest, fetches the bodies in bounded pages and checks each one's
+SHA-256, and a tool reads them as `text_units` through the SDK. The descriptor's format stays
+`dmw-source-scope/1`; the new kind is versioned by the feature `statement_units/1`, which a
+connector names in `auth.response` (`hubClient.ts`). An older connector, which refuses an
+unknown unit kind, is not sent one: the server fails the turn with
+`tool_runtime_unavailable`, asking for an update (`connector_hub/dispatch.py`).
+
 ## As built: derived data and embedding models on the PC
 
 Two folders under the connector's data folder outlive a tool run, the same for every tool

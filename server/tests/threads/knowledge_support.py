@@ -1,14 +1,16 @@
-"""Module D's extraction results for module C's tests (K-2). Fictional facts only."""
+"""Module D's extraction results for module C's tests (K-2), and accepted instance data on
+RG's scale. Fictional facts only."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dmw.data import (
     AcceptanceSubject,
     AcceptedInstanceData,
+    AcceptedStatement,
     CurationDecisionKind,
     CurationState,
     DecidedExtraction,
@@ -30,7 +32,7 @@ class FakeKnowledgeIntake:
 
     recorded: list[ExtractionFacts] = field(default_factory=list)
     accepted: AcceptedInstanceData = field(
-        default_factory=lambda: AcceptedInstanceData(results=(), n_triples="")
+        default_factory=lambda: AcceptedInstanceData(results=(), statements=())
     )
     """What `accepted_instance_data` answers, for every project."""
     asked_documents: list[VersionRef | None] = field(default_factory=list)
@@ -99,6 +101,17 @@ class FakeKnowledgeIntake:
         self.asked_documents.append(document)
         return self.accepted
 
+    async def accepted_statement(self, reference: str, document: VersionRef | None) -> str:
+        del document
+        for statement in self.accepted.statements:
+            if statement.reference == reference:
+                return statement.n_triples
+        raise DmwError(
+            ErrorCode.RESOURCE_NOT_FOUND,
+            "No such statement of instance data.",
+            details={"resource_kind": "statement"},
+        )
+
 
 def _proposed(facts: ExtractionFacts) -> ExtractionRecord:
     return ExtractionRecord(
@@ -113,3 +126,63 @@ def _proposed(facts: ExtractionFacts) -> ExtractionRecord:
         recorded_at=facts.recorded_at,
         decisions=(),
     )
+
+
+RG_RESULT: Final = "0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bd5#41"
+"""A fictional accepted result on RG's scale."""
+_ID: Final = "https://dmw.example.invalid/id/extractions/0192f0d2-7b1e-7c4d-9b1a-3f5e6d7c8bd5/41"
+_OA: Final = "http://www.w3.org/ns/oa#"
+_RDF: Final = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+_INTEGER: Final = "<http://www.w3.org/2001/XMLSchema#nonNegativeInteger>"
+_SEGMENTS: Final = "https://dmw.example.invalid/id/segments/rg/10300058/entry.1"
+
+
+def rg_sized(count: int) -> AcceptedInstanceData:
+    """`count` statements of one result, shaped and sized as RG's accepted ones are (K-9;
+    result #41 had 15 at 8,169 bytes each, the demo's entry 38): an annotation, two targets
+    with position and quote, three triples, each reified. Fictional IRIs and text."""
+    statements: list[AcceptedStatement] = []
+    for number in range(1, count + 1):
+        node = f"<{_ID}/statements/{number}>"
+        lines = [
+            f"{node} <{_RDF}type> <{_OA}Annotation> .",
+            f"{node} <{_RDF}type> <https://dmw.example.invalid/core#Assertion> .",
+            f"{node} <{_OA}motivatedBy> <{_OA}describing> .",
+        ]
+        for index in range(1, 3):
+            target = f"<{_ID}/statements/{number}/targets/{index}"
+            quote = f"Odo Fabelmann prov. de par. eccl. Sonstwo vac. per ob. Imme {number}.{index}"
+            lines += [
+                f"{node} <{_OA}hasTarget> {target}> .",
+                f"{node} <https://dmw.example.invalid/core#source> {target}> .",
+                f"{target}> <{_RDF}type> <{_OA}SpecificResource> .",
+                f"{target}> <{_RDF}type> <https://dmw.example.invalid/core#Fragment> .",
+                f"{target}> <{_OA}hasSource> <{_SEGMENTS}/subentry.{index}> .",
+                f"{target}> <{_OA}hasSelector> {target}/position> .",
+                f"{target}> <{_OA}hasSelector> {target}/quote> .",
+                f"{target}/position> <{_RDF}type> <{_OA}TextPositionSelector> .",
+                f'{target}/position> <{_OA}start> "{index * 40}"^^{_INTEGER} .',
+                f'{target}/position> <{_OA}end> "{index * 40 + 37}"^^{_INTEGER} .',
+                f"{target}/quote> <{_RDF}type> <{_OA}TextQuoteSelector> .",
+                f'{target}/quote> <{_OA}exact> "{quote}" .',
+            ]
+        for index in range(1, 4):
+            subject = f"<{_ID}/entities/event-{number}>"
+            predicate = f"<https://hisqu.de/rgo#participant{index}>"
+            value = f"<{_ID}/entities/person-{number}-{index}>"
+            triple = f"<{_ID}/statements/{number}/triples/{index}>"
+            lines += [
+                f"{subject} {predicate} {value} .",
+                f"{triple} <{_RDF}type> <{_RDF}Statement> .",
+                f"{triple} <{_RDF}subject> {subject} .",
+                f"{triple} <{_RDF}predicate> {predicate} .",
+                f"{triple} <{_RDF}object> {value} .",
+                f"{triple} <http://purl.org/dc/terms/isPartOf> {node} .",
+            ]
+        statements.append(
+            AcceptedStatement(
+                reference=f"{RG_RESULT}/statements/{number}",
+                n_triples="".join(sorted(f"{line}\n" for line in lines)),
+            )
+        )
+    return AcceptedInstanceData(results=(RG_RESULT,), statements=tuple(statements))

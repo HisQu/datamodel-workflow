@@ -84,6 +84,7 @@ if TYPE_CHECKING:
     from dmw.kernel.persistence.ports import DatabaseConnection
     from dmw.threads.knowledge_recording.service import KnowledgeDataIntake
     from dmw.threads.ports import (
+        AcceptedInstanceDataReads,
         AutoSettlePolicies,
         ChangeSetCuration,
         ConnectorIdentity,
@@ -96,7 +97,6 @@ if TYPE_CHECKING:
         SessionTokens,
         ToolUploadTokens,
     )
-    from dmw.threads.preparation.selector_values import AcceptedInstanceDataReads
     from dmw.threads.services.tool_turns.release_effects import KnowledgeReleases
 
 TURN_MARGIN: Final = timedelta(minutes=5)
@@ -145,6 +145,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
         storage,
         directory=Path(settings.tools.upload_directory).parent / "source-inputs",
         maximum_units=settings.tools.maximum_scope_units,
+        knowledge=accepted_instance_data,
     )
     builder = TurnBuilder(
         content,
@@ -165,7 +166,7 @@ def build_threads_module(  # noqa: PLR0913, PLR0915 - the composition root: ever
             tool_builder=ToolTurnBuilder(
                 content,
                 selectors,
-                SelectorValueReader(content, source_inputs, accepted_instance_data),
+                SelectorValueReader(content, source_inputs),
                 ToolPreparationPolicy(
                     maximum_inline_input_bytes=settings.tools.maximum_inline_input_bytes,
                     default_tool_timeout_seconds=settings.tools.default_tool_timeout_seconds,
