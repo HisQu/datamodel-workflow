@@ -2043,6 +2043,13 @@ one page frame (`ui/layout/PageFrame`):
 It is built in the UI consistency package, page frame and title first, after the F84 design pass.
 The six other taste questions come to him with that pass's findings.
 
+**His addition (28 Oct): width follows the content.** Pages with more elements may take more width.
+Threads, with their different views, need not be narrow. The widths must still be categorized and
+organized, not chosen page by page. So the frame's categories come from what a page shows; for
+example, a Thread with its views is a wide or full-width category. The orchestrator fits this into
+option c.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#width-follows-the-content-ui-components-sorted-by-meaning-f80)
+
 ## F81 · Personal preferences as compact option cards, not radio lists with paragraphs
 
 **At stake (28 Oct, his screenshot).** Only Language and Theme are compact cards. The other
@@ -2180,6 +2187,11 @@ orchestrator designs from his intent and these principles.
 - **P-F, write for historians, keep the backup for experts.** The main path needs no console. The
   copied command stays as the backup; build-from-source instructions are not a user path. Internal
   names such as test labels never reach the screen. (F78, F47.)
+- **P-H, organized UI code, less of it.** All UI components are categorized and sorted by meaning
+  (semantics), files stay short, and repeated parts are unified into consolidated components, so
+  there is less code and styling gets easier. This is the code-organisation rule of AGENTS.md
+  (files under about 500 lines, subfolders by concern), applied to `frontend/src/ui/`.
+  (F80, his addition of 28 Oct.)
 - **P-G, data lives with its owner and is shareable the same way.** Things made in Threads that are
   reused later (memories) belong in the project's library beside skills and tools, under the same
   versioning, review and sharing. (F83, F23, V7.)

@@ -1335,3 +1335,9 @@ Asked before that:
 On the widths of today and the audit's options (a) one centred reading width, (b) left-aligned at one width, (c) centred with lists wider than forms:
 
 > ok we should have some unified way here
+
+## Width follows the content; UI components sorted by meaning (F80)
+
+On the orchestrator's choice (option c: centred, reading width for forms and settings, wide for lists, graphs and the Data model full width):
+
+> with pages that ahve more elements can take more width, for exampel threads might have different views that take more space, theys donÄ'T need to be so narrow, but it needs to be categorized and organized, all of the UI Components and such and made a bit more cleanly, sorted also by semantics and made sure that files are not too long so that we overall have more maintainable and more pleasant to work with code, and less of it really when thigns can get unified and compacted to consolidated components also making styling and so on easier
