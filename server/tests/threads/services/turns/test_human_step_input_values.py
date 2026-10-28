@@ -28,7 +28,7 @@ ITEM: Final = "fictional-item@0123456789abcdef0123456789abcdef01234567"
 _ITEM_INPUT: Final = WorkflowInputDeclaration.model_validate(
     {
         "name": "item",
-        "accepts": [{"type": "https://w3id.org/hisqu/dmw/process#Text"}],
+        "accepts": [{"type": "http://www.w3.org/2001/XMLSchema#string"}],
         "required": True,
         "label": "Item",
         "description": "The item version to edit.",

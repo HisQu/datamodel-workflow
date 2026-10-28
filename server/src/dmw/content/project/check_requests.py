@@ -9,7 +9,7 @@ The context graphs (the bound reference vocabularies, the change context) come f
 caller.
 
 **Process.** The second request of a change set that touches process items: the process
-graph and the change context are data, the DMW process vocabulary is model, every shapes
+graph and the change context are data, the DMW process ontology is model, every shapes
 item and question with `graph: process` is a check, and no consistency checks run. So
 ontology checks never see process triples, and process checks never see model triples.
 
@@ -21,7 +21,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.process.graph.vocabulary import DMWP, PROCESS_VOCABULARY_VERSION
 from dmw.content.project.competency_question_files import parse_competency_question
 from dmw.content.project.few_shot_example_files import parse_few_shot_example
 from dmw.content.project.item_contents import CheckedGraph
@@ -108,11 +107,16 @@ def checks_for(store: VersionStore, commit: GitObjectId, graph: CheckedGraph) ->
 
 
 def process_check_request(
-    checks: GraphChecks, process_graph: bytes, change_context: bytes
+    checks: GraphChecks,
+    model: tuple[RdfGraphSource, ...],
+    process_graph: bytes,
+    change_context: bytes,
 ) -> CheckRequest:
-    """The process graph's request; both graphs are canonical N-Triples, which is Turtle."""
+    """The process graph's request; `model` is the pinned closure's core and process
+    extensions (`ModelClosure.process_sources`). Both graphs are canonical N-Triples, which
+    is Turtle."""
     return CheckRequest(
-        model=(RdfGraphSource(name=PROCESS_VOCABULARY_VERSION, turtle=DMWP.turtle),),
+        model=model,
         data=(
             RdfGraphSource(name=PROCESS_GRAPH_SOURCE, turtle=process_graph),
             RdfGraphSource(name=CHANGE_CONTEXT_SOURCE, turtle=change_context),
@@ -121,6 +125,14 @@ def process_check_request(
         competency_question_checks=checks.competency_question_checks,
         run_consistency_checks=False,
     )
+
+
+def _inference(graph: CheckedGraph, declared: InferenceMode) -> InferenceMode:
+    """What a check sees. Process shapes and questions always see the OWL 2 RL closure (F72):
+    the process graph states only each node's own class (VR-7), so a check of the graph as
+    written would miss every superclass. A stored `none` on a process item, as older
+    versions have, is not an option any more; the model's checks keep their own choice."""
+    return InferenceMode.OWL_2_RL if graph is CheckedGraph.PROCESS else declared
 
 
 def _graph_checks(version: _VersionChecks, graph: CheckedGraph) -> GraphChecks:
@@ -146,11 +158,12 @@ def _version_checks(store: VersionStore, commit: GitObjectId) -> _VersionChecks:
             case ProjectItemKind.SHAPES:
                 content = required_blob(store, item_file.file.blob)
                 header = read_rdf_item_header(content)
-                shapes_checks[header.graph or CheckedGraph.MODEL].append(
+                graph = header.graph or CheckedGraph.MODEL
+                shapes_checks[graph].append(
                     ShapesCheck(
                         check_id=reference,
                         shapes=RdfGraphSource(name=reference, turtle=content),
-                        inference=header.inference or InferenceMode.NONE,
+                        inference=_inference(graph, header.inference or InferenceMode.NONE),
                     )
                 )
             case ProjectItemKind.FEW_SHOT_EXAMPLE:
@@ -170,7 +183,7 @@ def _version_checks(store: VersionStore, commit: GitObjectId) -> _VersionChecks:
                                 if question.expected_result is not None
                                 else None
                             ),
-                            inference=question.inference,
+                            inference=_inference(question.graph, question.inference),
                         )
                     )
             case _:

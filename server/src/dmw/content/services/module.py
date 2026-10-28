@@ -33,13 +33,14 @@ from dmw.content.services.change_sets.change_sets import ChangeSetService
 from dmw.content.services.change_sets.collection_versions import CollectionVersionService
 from dmw.content.services.change_sets.instance_data import InstanceDataService
 from dmw.content.services.change_sets.project_change_sets import ProjectChangeSetService
-from dmw.content.services.context import NO_REQUIRED_LIBRARIES, ContentContext
+from dmw.content.services.context import NO_REQUIRED_LIBRARIES, PACKAGED_CORES, ContentContext
 from dmw.content.services.corpus.corpora import CorpusService
 from dmw.content.services.corpus.corpus_change_sets import CorpusChangeSetService
 from dmw.content.services.corpus.corpus_search import CorpusSearchService
 from dmw.content.services.corpus.impact import FewShotDependents, ImpactReportService
 from dmw.content.services.corpus.seed_sources import SeedSourceService
 from dmw.content.services.corpus.source_scopes import SourceScopeService
+from dmw.content.services.process.model_closure import ModelClosureService
 from dmw.content.services.process.process_contracts import ProcessContractService
 from dmw.content.services.process.process_discovery import ProcessDiscoveryService
 from dmw.content.services.process.process_graphs import ProcessGraphService
@@ -66,9 +67,11 @@ from dmw.content.services.reviews.review_requests import ReviewRequestService
 from dmw.content.services.reviews.review_subjects import ReviewSubjectService
 from dmw.content.services.reviews.reviews import ReviewService
 from dmw.content.services.versions.version_labels import VersionLabelService
+from dmw.content.upgrades.process_ontology_1.upgrade import ProcessOntologyUpgrade
 from dmw.content.versioning.pygit2_store import CommitterIdentity, Pygit2VersionStoreProvider
 from dmw.content.versioning.repository_layout import branch_reference
 from dmw.kernel.config import SearchEngine
+from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.instance_iris import InstanceIris
 
 if TYPE_CHECKING:
@@ -79,7 +82,7 @@ if TYPE_CHECKING:
     from dmw.content.persistence.ports import ContentRecords
     from dmw.content.process.catalogue import StepCatalogue
     from dmw.content.search.ports import CorpusEntryIndex, CorpusSearch
-    from dmw.content.services.context import ProjectCurators, RequiredLibraries
+    from dmw.content.services.context import ModelCores, ProjectCurators, RequiredLibraries
     from dmw.content.versioning.ports import VersionStoreProvider
     from dmw.kernel.capability_vocabulary import CapabilityVocabulary
     from dmw.kernel.checks import CheckEngine
@@ -111,6 +114,10 @@ class ContentModule:
     """What steps and Workflows take and give, and which fit (ADR-0032 D7)."""
     type_contracts: TypeContractService
     """One data type as a pinned closure has it (ADR-0032 D9)."""
+    model_closures: ModelClosureService
+    """A content version's data model: its one pinned closure (AR-04)."""
+    process_ontology: ProcessOntologyUpgrade
+    """The move to the DMW process ontology 1.0.0, and the projects it holds (V21)."""
     process_discovery: ProcessDiscoveryService
     process_graphs: ProcessGraphService
     process_lifecycles: ProcessLifecycleService
@@ -254,10 +261,11 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     events: EventBus | None = None,
     upstream_credentials: UpstreamCredentials | None = None,
     required_libraries: RequiredLibraries = NO_REQUIRED_LIBRARIES,
+    model_cores: ModelCores = PACKAGED_CORES,
 ) -> ContentModule:
     """The module over any adapters, for tests and other compositions. `ref_event_logs`
     are the ones the provider's stores write to; without them the host rebuilds events
-    from the refs."""
+    from the refs. `model_cores` chooses each closure's core (M-3, F73)."""
     context = ContentContext(
         provider=provider,
         records=records,
@@ -312,6 +320,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         now=now,
         events=events,
         required_libraries=required_libraries,
+        model_cores=model_cores,
     )
     change_sets = ChangeSetService(context)
     project_content = ProjectContentService(context)
@@ -365,7 +374,18 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
     source_connections = SourceConnectionService(hosting, seed_baseline=seed_sources.baseline)
     corpus_change_sets.on_source_imported(source_connections.imported_into)
     process_contracts = ProcessContractService(context, project_libraries)
+    process_ontology = ProcessOntologyUpgrade(
+        context,
+        project_content=project_content,
+        libraries=project_libraries,
+        project_change_sets=project_change_sets,
+        change_sets=change_sets,
+    )
+    change_sets.admit_merges_with(process_ontology.require_mergeable)
+    if events is not None:
+        events.subscribe(ChangeSetOutcomeRecorded, process_ontology.after_outcome)
     return ContentModule(
+        process_ontology=process_ontology,
         review_history=ReviewHistoryService(context, project_change_sets),
         version_labels=version_labels,
         corpora=corpora,
@@ -380,6 +400,7 @@ def build_content_module_from_parts(  # noqa: PLR0913 - every port is injected b
         process_items=process_items,
         process_contracts=process_contracts,
         type_contracts=TypeContractService(context, process_contracts),
+        model_closures=ModelClosureService(context),
         process_discovery=ProcessDiscoveryService(context),
         process_graphs=ProcessGraphService(context),
         process_lifecycles=ProcessLifecycleService(context, project_content, process_items),

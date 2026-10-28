@@ -111,7 +111,7 @@ export interface ListedStep {
 }
 
 /**
- * A data type a step takes or gives (ADR-0032 D1): a class of the process vocabulary or of
+ * A data type a step takes or gives (ADR-0032 D1): a class of the DMW process ontology or of
  * the project's pinned ontology modules, its cardinality, the segment type a segment takes,
  * and the item classes a change set may hold.
  */

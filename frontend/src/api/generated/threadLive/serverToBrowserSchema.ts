@@ -3234,7 +3234,8 @@ export const serverToBrowserSchema: object = {
         "source_version",
         "release_request",
         "release",
-        "html_page"
+        "html_page",
+        "memory"
       ],
       "title": "ValueKind",
       "type": "string"

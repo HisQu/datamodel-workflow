@@ -29,6 +29,7 @@ from dmw.content.project.item_contents import CheckedGraph
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.content.project.project_repository import list_item_files
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.model_closure import model_closure
 from dmw.content.services.process.process_graphs import module_curators, process_graph_at
 from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.services.project.term_alignments import model_context_graphs
@@ -96,14 +97,23 @@ async def run_checks_at(
         if not checks:
             return model_request, None, pins
         touched_ids = {item.item_id for item in change.touched}
-        touched_versions = [
+        at_base = {
+            item_file.location.item_id: VersionRef(
+                item_id=item_file.location.item_id, version=item_file.file.blob
+            )
+            for item_file in list_item_files(store, change.base)
+            if item_file.location.item_id in touched_ids
+        }
+        at_head = [
             VersionRef(item_id=item_file.location.item_id, version=item_file.file.blob)
             for item_file in list_item_files(store, commit)
             if item_file.location.item_id in touched_ids
         ]
+        touched_versions = {reference: at_base.get(reference.item_id) for reference in at_head}
         graph = process_graph_at(context, version, change.project_id, curators)
         context_graph = change_context(touched_versions, version, context.instance_iris)
-        return model_request, process_check_request(checks, graph, context_graph), pins
+        model = model_closure(context, version, store).process_sources()
+        return model_request, process_check_request(checks, model, graph, context_graph), pins
 
     model_request, process_request, pins = await in_worker_thread(build_requests)
     scope = _model_scope(version, None if change is None else change.base, pins)

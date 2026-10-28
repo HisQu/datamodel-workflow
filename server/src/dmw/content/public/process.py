@@ -91,6 +91,8 @@ from dmw.content.process.graph.dmw_vocabularies import (
     read_dmw_term,
     search_dmw_vocabularies,
 )
+from dmw.content.process.graph.ontology_core import CoreOrigin, OntologyCore
+from dmw.content.process.graph.term_words import CoreTermWords, packaged_term_words
 from dmw.content.process.graph.vocabulary import (
     DMWP,
     PROCESS_VOCABULARY_VERSION,
@@ -262,6 +264,8 @@ __all__ = [
     "ChoiceResponse",
     "CompactionMethod",
     "CompetencyQuestionsSelector",
+    "CoreOrigin",
+    "CoreTermWords",
     "CorpusImportValue",
     "CorpusProposalTarget",
     "DefinitionProblem",
@@ -296,6 +300,7 @@ __all__ = [
     "ModelLocation",
     "ModelUse",
     "ModuleKind",
+    "OntologyCore",
     "OntologyTermFilter",
     "OntologyTermKind",
     "OntologyTermRendering",
@@ -393,6 +398,7 @@ __all__ = [
     "dmw_vocabulary_summaries",
     "input_target",
     "listed_references",
+    "packaged_term_words",
     "parameter_value_problem",
     "parse_tool_reference",
     "picked_reference",

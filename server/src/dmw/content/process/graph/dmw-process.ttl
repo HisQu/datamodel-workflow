@@ -1,412 +1,1235 @@
-# The DMW process vocabulary, dmw-process@3 (process-governance.md PG-1, ADR-0021).
+# The DMW process ontology, dmw-process 1.0.0 (process-governance.md PG-1, ADR-0021).
 #
-# The single source of truth of the meta-model of DMW's process items. It changes in the
-# same commit as the item formats the server parses; `vocabulary.py` reads it and a test
-# ties it to the exporter in both directions. The namespace is fixed and global, like
-# prov:, never under an installation's IRI base.
+# The single source of truth of the meta-model of DMW's process items. The server reads it,
+# and each release writes the same bytes into the DMW project as its ontology module
+# (ADR-0037, F73). Code refers to it and never repeats it (V5). The namespace is fixed and
+# global, like prov:, never under an installation's IRI base.
 #
-# Each DMW class and property is declared once, with its alignments: the exporter states
-# every class a node's class is put under here (rdfs:subClassOf), so a consumer needs no
-# reasoner and no alignment is written twice. `dmwp:abstract true` marks a term the exporter
-# never writes itself (a superclass or superproperty, stated only with a subclass);
-# `dmwp:reservedFor` marks a term whose item format is not built yet, with the work package
-# that builds it.
-# The SHACL shapes at the end state the cardinalities. They test the exporter (a graph built
-# from valid items always conforms) and never run as a second validation of definitions.
+# Labels, definitions and examples follow one house style: every term has rdfs:label,
+# obo:IAO_0000115 (definition) and obo:IAO_0000112 (usage example) in English and German,
+# and rdfs:isDefinedBy this
+# ontology. skos:scopeNote says what a term is not, and why it has no domain or range where
+# it has none. rdfs:comment carries references only. External terms the file uses are
+# declared with a label and rdfs:isDefinedBy (light MIREOT), never redefined.
+#
+# Profile: every axiom is in the overlap of OWL 2 RL and OWL 2 DL. No functional properties
+# (SHACL states "exactly one"), no owl:Class ranges, no unions, no blank nodes.
+# Restrictions on instance data live in dmw-process-shapes.ttl, not here.
+#
+# Examples use the fictional prefix ex: <https://dmw.example.org/>.
 
-# bioschemas: is the namespace the RO-Crate 1.3 context (https://w3id.org/ro/crate/1.3/context)
-# resolves FormalParameter to; schema.org has no such term.
 @prefix bioschemas: <https://bioschemas.org/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
+@prefix oa: <http://www.w3.org/ns/oa#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix p-plan: <http://purl.org/net/p-plan#> .
+@prefix pav: <http://purl.org/pav/> .
 @prefix prov: <http://www.w3.org/ns/prov#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix schema: <https://schema.org/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix skos:<http://www.w3.org/2004/02/skos/core#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
 @prefix wfdesc: <http://purl.org/wf4ever/wfdesc#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
+# ---------------------------------------------------------------- the ontology
+
 <https://w3id.org/hisqu/dmw/process> a owl:Ontology ;
-    owl:versionIRI <https://w3id.org/hisqu/dmw/process/3> ;
-    owl:versionInfo "dmw-process@3" ;
-    owl:priorVersion <https://w3id.org/hisqu/dmw/process/2> ;
+    owl:versionIRI <https://w3id.org/hisqu/dmw/process/1.0.0> ;
+    owl:versionInfo "1.0.0" ;
+    owl:imports <http://www.w3.org/ns/prov-o#> , <http://purl.org/net/p-plan#> ;
+    dcterms:title "DMW process ontology"@en , "DMW-Prozessontologie"@de ;
+    rdfs:label "DMW process ontology"@en , "DMW-Prozessontologie"@de ;
+    dcterms:description "The kinds of DMW process items, their versions, pins, inputs and outputs, and the data types steps pass, aligned with PROV-O, P-Plan, wfdesc, Bioschemas and schema.org."@en ,
+        "Die Arten der DMW-Prozesselemente, ihre Versionen, Festlegungen, Ein- und Ausgaben und die Datentypen, die Schritte weitergeben, ausgerichtet an PROV-O, P-Plan, wfdesc, Bioschemas und schema.org."@de ;
+    dcterms:created "2026-10-20"^^xsd:date ;
     dcterms:modified "2026-10-28"^^xsd:date ;
-    skos:changeNote "Release 2: open data types under dmwp:Data, and declared inputs and outputs of steps and Workflows (ADR-0032)."@en ,
-        "Release 3: dmwp:Port becomes dmwp:Parameter, an input or output definition under p-plan:Variable and bioschemas:FormalParameter (V1); dmwp:Role is the project data role of PROV qualified usage (V3); Step, StepUse and runs keep their IRIs with clearer labels (V4)."@en ;
-    rdfs:label "DMW process vocabulary" ;
-    rdfs:comment "The kinds of DMW process items and their relations, aligned with PROV-O, P-Plan, wfdesc and schema.org." .
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dcterms:publisher <https://hisqu.de> ;
+    # VR-8 (decided 28 Oct): Johannes alone is the creator; no contributors.
+    dcterms:creator <https://orcid.org/0009-0004-3579-1399> ;
+    dcterms:language <http://id.loc.gov/vocabulary/iso639-1/en> , <http://id.loc.gov/vocabulary/iso639-1/de> ;
+    dcterms:bibliographicCitation "DMW process ontology, release 1.0.0 (dmw-process 1.0.0). HisQu project, 2026. https://w3id.org/hisqu/dmw/process/1.0.0" ;
+    vann:preferredNamespacePrefix "dmwp" ;
+    vann:preferredNamespaceUri "https://w3id.org/hisqu/dmw/process#" ;
+    skos:changeNote "1.0.0, the first release: names follow P-Plan and CWL (step definition, workflow step, uses definition); plain values are XML Schema datatypes; near-synonyms replaced by PROV and schema.org terms; step definitions and tools no longer entail p-plan:Step; new content version and memory types; every term defined and exemplified in English and German; restrictions moved to SHACL."@en ,
+        "1.0.0, die erste Veröffentlichung: Namen folgen P-Plan und CWL (Schrittdefinition, Workflow-Schritt, verwendet Definition); einfache Werte sind XML-Schema-Datentypen; Beinahe-Synonyme durch PROV- und schema.org-Begriffe ersetzt; Schrittdefinitionen und Werkzeuge folgern nicht mehr p-plan:Step; neue Typen für Inhaltsversion und Erinnerung; jeder Begriff auf Englisch und Deutsch definiert und mit Beispiel; Einschränkungen nach SHACL verschoben."@de ;
+    rdfs:comment "Versions (F29): major for a renamed, removed or redefined term; minor for a new term or alignment; patch for labels, definitions and examples. Term IRIs never carry a version. Deprecation (VR-9) applies from the first published release on: from then, a deprecated term stays in the file, with owl:deprecated true, dcterms:isReplacedBy and a skos:editorialNote; a pure rename is also equivalent to its replacement, so pinned history resolves. After two major releases a deprecated term may move to a published attic file, never to nothing. Release 1.0.0 is the first: it keeps no names of the earlier, unpublished drafts, and DMW moved to it in one upgrade (V13, V15, V21)."@en ;
+    dmwp:literalType xsd:string , xsd:decimal , xsd:integer , xsd:boolean .
+
+# ---------------------------------------------------------------- annotation properties used
+
+obo:IAO_0000115 a owl:AnnotationProperty ; rdfs:label "definition"@en , "Definition"@de .
+obo:IAO_0000112 a owl:AnnotationProperty ; rdfs:label "example of usage"@en , "Verwendungsbeispiel"@de .
+skos:scopeNote a owl:AnnotationProperty ; rdfs:label "scope note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:changeNote a owl:AnnotationProperty ; rdfs:label "change note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+skos:editorialNote a owl:AnnotationProperty ; rdfs:label "editorial note"@en ; rdfs:isDefinedBy <http://www.w3.org/2004/02/skos/core> .
+vann:preferredNamespacePrefix a owl:AnnotationProperty ; rdfs:label "preferred namespace prefix"@en ; rdfs:isDefinedBy <http://purl.org/vocab/vann/> .
+vann:preferredNamespaceUri a owl:AnnotationProperty ; rdfs:label "preferred namespace URI"@en ; rdfs:isDefinedBy <http://purl.org/vocab/vann/> .
+dcterms:title a owl:AnnotationProperty ; rdfs:label "title (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:description a owl:AnnotationProperty ; rdfs:label "description (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:created a owl:AnnotationProperty ; rdfs:label "created (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:modified a owl:AnnotationProperty ; rdfs:label "modified (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:license a owl:AnnotationProperty ; rdfs:label "license (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:publisher a owl:AnnotationProperty ; rdfs:label "publisher (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:creator a owl:AnnotationProperty ; rdfs:label "creator (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:language a owl:AnnotationProperty ; rdfs:label "language (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:bibliographicCitation a owl:AnnotationProperty ; rdfs:label "bibliographic citation (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:isReplacedBy a owl:AnnotationProperty ; rdfs:label "is replaced by (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
 
 dmwp:abstract a owl:AnnotationProperty ;
-    rdfs:comment "The exporter never writes this term itself." ;
+    rdfs:label "not written by the exporter"@en , "vom Exporter nicht geschrieben"@de ;
+    obo:IAO_0000115 "Marks a term the process graph writer never writes itself, such as a superclass."@en ,
+        "Kennzeichnet einen Begriff, den der Prozessgraph-Exporter nie selbst schreibt, etwa eine Oberklasse."@de ;
+    obo:IAO_0000112 "dmwp:StepDefinition dmwp:abstract true . Only its subclasses are written."@en ,
+        "dmwp:StepDefinition dmwp:abstract true . Nur seine Unterklassen werden geschrieben."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
 dmwp:reservedFor a owl:AnnotationProperty ;
-    rdfs:comment "The work package that builds the item format this term describes." ;
+    rdfs:label "reserved for"@en , "vorgesehen für"@de ;
+    obo:IAO_0000115 "Names the work package that will build the item format this term describes."@en ,
+        "Nennt das Arbeitspaket, das das Elementformat dieses Begriffs bauen wird."@de ;
+    obo:IAO_0000112 "ex:PlannedTerm dmwp:reservedFor \"SK-2\" . The term would come with SK-2. Release 1.0.0 reserves none: a term enters when its format is built (V22)."@en ,
+        "ex:PlannedTerm dmwp:reservedFor \"SK-2\" . Der Begriff käme mit SK-2. Release 1.0.0 reserviert keinen: Ein Begriff kommt hinzu, wenn sein Format gebaut ist (V22)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
+
+dmwp:literalType a owl:AnnotationProperty ;
+    rdfs:label "literal datatype"@en , "Literal-Datentyp"@de ;
+    obo:IAO_0000115 "Names, on the ontology, an XML Schema datatype whose plain values the runtime checks and passes."@en ,
+        "Nennt an der Ontologie einen XML-Schema-Datentyp, dessen einfache Werte die Laufzeit prüft und weitergibt."@de ;
+    obo:IAO_0000112 "<https://w3id.org/hisqu/dmw/process> dmwp:literalType xsd:boolean . Yes or no values are supported."@en ,
+        "<https://w3id.org/hisqu/dmw/process> dmwp:literalType xsd:boolean . Ja/Nein-Werte werden unterstützt."@de ;
+    skos:scopeNote "Lists datatypes instead of typing them dmwp:BaseType, which would redefine W3C terms. xsd:integer values fit an xsd:decimal input, because XML Schema derives one from the other (V2, VR-3)."@en ,
+        "Listet Datentypen, statt sie als dmwp:BaseType zu typisieren, was W3C-Begriffe umdefinieren würde. xsd:integer-Werte passen zu einer xsd:decimal-Eingabe, weil XML Schema den einen aus dem anderen ableitet (V2, VR-3)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+# ---------------------------------------------------------------- external terms used (light MIREOT)
+
+schema:CreativeWork a owl:Class ; rdfs:label "Creative work (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:SoftwareSourceCode a owl:Class ; rdfs:label "Software source code (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:MediaObject a owl:Class ; rdfs:label "Media object (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:DefinedTerm a owl:Class ; rdfs:label "Defined term (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:name a owl:DatatypeProperty ; rdfs:label "name (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:description a owl:DatatypeProperty ; rdfs:label "description (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:valueRequired a owl:DatatypeProperty ; rdfs:label "value required (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:defaultValue a owl:DatatypeProperty ; rdfs:label "default value (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:multipleValues a owl:DatatypeProperty ; rdfs:label "multiple values (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:runtimePlatform a owl:DatatypeProperty ; rdfs:label "runtime platform (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:creativeWorkStatus a owl:ObjectProperty ; rdfs:label "creative work status (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+bioschemas:FormalParameter a owl:Class ; rdfs:label "Formal parameter (Bioschemas)"@en ; rdfs:isDefinedBy <https://bioschemas.org/terms/> .
+wfdesc:Workflow a owl:Class ; rdfs:label "Workflow (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+wfdesc:Process a owl:Class ; rdfs:label "Process (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+wfdesc:ProcessImplementation a owl:Class ; rdfs:label "Process implementation (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+wfdesc:Parameter a owl:Class ; rdfs:label "Parameter (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+wfdesc:Input a owl:Class ; rdfs:label "Input (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+wfdesc:Output a owl:Class ; rdfs:label "Output (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+wfdesc:DataLink a owl:Class ; rdfs:label "Data link (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+wfdesc:hasInput a owl:ObjectProperty ; rdfs:label "has input (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+wfdesc:hasOutput a owl:ObjectProperty ; rdfs:label "has output (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+wfdesc:hasSource a owl:ObjectProperty ; rdfs:label "has source (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+wfdesc:hasSink a owl:ObjectProperty ; rdfs:label "has sink (wfdesc)"@en ; rdfs:isDefinedBy <http://purl.org/wf4ever/wfdesc> .
+oa:Annotation a owl:Class ; rdfs:label "Annotation (Web Annotation)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/oa#> .
+dcat:Dataset a owl:Class ; rdfs:label "Dataset (DCAT)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/dcat#> .
+dcterms:isVersionOf a owl:ObjectProperty ; rdfs:label "is version of (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:requires a owl:ObjectProperty ; rdfs:label "requires (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:isPartOf a owl:ObjectProperty ; rdfs:label "is part of (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:references a owl:ObjectProperty ; rdfs:label "references (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+dcterms:identifier a owl:DatatypeProperty ; rdfs:label "identifier (DCMI)"@en ; rdfs:isDefinedBy <http://purl.org/dc/terms/> .
+pav:previousVersion a owl:ObjectProperty ; rdfs:label "previous version (PAV)"@en ; rdfs:isDefinedBy <http://purl.org/pav/> .
+schema:PropertyValueSpecification a owl:Class ; rdfs:label "Property value specification (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:minValue a owl:DatatypeProperty ; rdfs:label "min value (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:maxValue a owl:DatatypeProperty ; rdfs:label "max value (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:valuePattern a owl:DatatypeProperty ; rdfs:label "value pattern (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+schema:position a owl:DatatypeProperty ; rdfs:label "position (schema.org)"@en ; rdfs:isDefinedBy <https://schema.org/> .
+sh:datatype a owl:AnnotationProperty ; rdfs:label "datatype (SHACL)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/shacl#> .
+sh:in a owl:AnnotationProperty ; rdfs:label "in (SHACL)"@en ; rdfs:isDefinedBy <http://www.w3.org/ns/shacl#> .
+# The literal types (dmwp:literalType) carry XML Schema's own names, in English and German,
+# because the web app shows them as the types of plain values (V23).
+xsd:string a rdfs:Datatype ; rdfs:label "string"@en , "Zeichenkette"@de ; rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
+xsd:decimal a rdfs:Datatype ; rdfs:label "decimal"@en , "Dezimalzahl"@de ; rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
+xsd:integer a rdfs:Datatype ; rdfs:label "integer"@en , "ganze Zahl"@de ; rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
+xsd:boolean a rdfs:Datatype ; rdfs:label "boolean"@en , "Wahrheitswert"@de ; rdfs:isDefinedBy <http://www.w3.org/2001/XMLSchema#> .
 
 # ---------------------------------------------------------------- items and versions
 
 dmwp:Item a owl:Class ;
     rdfs:subClassOf prov:Entity ;
-    rdfs:comment "An item across its versions. Its lifecycle, module and curators are those at the content version." .
+    owl:disjointWith dmwp:ItemVersion ;
+    rdfs:label "item"@en , "Element"@de ;
+    obo:IAO_0000115 "A process item across all its versions: its identity, module, lifecycle and curators."@en ,
+        "Ein Prozesselement über alle seine Versionen: seine Identität, sein Modul, sein Lebenszyklus und seine Kurator:innen."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places a dmwp:Item . The Workflow \"Tag place names\" as such."@en ,
+        "ex:items/wf-tag-places a dmwp:Item . Der Workflow „Ortsnamen markieren“ als solcher."@de ;
+    skos:scopeNote "Not one of its versions: an item and an item version are disjoint, so a reasoner reports a node typed as both."@en ,
+        "Nicht eine seiner Versionen: Element und Elementversion sind disjunkt, sodass ein Reasoner einen Knoten meldet, der beides ist."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:ItemVersion a owl:Class , dmwp:BaseType ;
-    rdfs:subClassOf dmwp:Data ;
-    rdfs:comment "One version of an item at a content version. Workflows, steps and every other item kind are its subclasses, so items are data a step can take or give (ADR-0032 D1)." .
-
-dmwp:versionOf a owl:ObjectProperty ;
-    rdfs:subPropertyOf dcterms:isVersionOf ;
-    rdfs:domain dmwp:ItemVersion ;
-    rdfs:range dmwp:Item .
+    rdfs:subClassOf dmwp:Data , schema:CreativeWork ;
+    owl:disjointWith p-plan:Step ;
+    rdfs:label "item version"@en , "Elementversion"@de ;
+    obo:IAO_0000115 "One unchangeable version of an item, as stored at a content version."@en ,
+        "Eine unveränderliche Version eines Elements, wie sie in einer Inhaltsversion gespeichert ist."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2 a dmwp:ItemVersion . Its second version."@en ,
+        "ex:items/wf-tag-places/v2 a dmwp:ItemVersion . Seine zweite Version."@de ;
+    skos:scopeNote "Disjoint with p-plan:Step: a definition is never the placement of a step in a plan. Any property whose domain is p-plan:Step (p-plan:hasInputVar, p-plan:hasOutputVar) on an item version makes the graph inconsistent, which guards the release 2 defect (VR-4). Each change context also links a touched version to its base with pav:previousVersion (VR-5)."@en ,
+        "Disjunkt mit p-plan:Step: Eine Definition ist nie die Platzierung eines Schritts in einem Plan. Jede Property mit dem Definitionsbereich p-plan:Step (p-plan:hasInputVar, p-plan:hasOutputVar) an einer Elementversion macht den Graphen inkonsistent, was den Fehler von Release 2 abfängt (VR-4). Jeder Änderungskontext verknüpft eine geänderte Version mit pav:previousVersion mit ihrer Ausgangsversion (VR-5)."@de ;
+    rdfs:comment "ADR-0032 D1: items are data a step can take or give."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Workflow a owl:Class ;
     rdfs:subClassOf dmwp:ItemVersion , p-plan:Plan , wfdesc:Workflow ;
-    rdfs:label "Workflow"@en , "Workflow"@de .
+    rdfs:label "Workflow"@en , "Workflow"@de ;
+    obo:IAO_0000115 "One version of a Workflow: a plan of keyed workflow steps, their wiring, inputs and exports."@en ,
+        "Eine Version eines Workflows: ein Plan aus Workflow-Schritten mit Schlüsseln, ihrer Verdrahtung, Eingaben und Exporten."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2 a dmwp:Workflow . Split, tag, check."@en ,
+        "ex:items/wf-tag-places/v2 a dmwp:Workflow . Teilen, markieren, prüfen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:Step a owl:Class ;
+dmwp:StepDefinition a owl:Class ;
     rdfs:subClassOf dmwp:ItemVersion , prov:Plan ;
     rdfs:label "step definition"@en , "Schrittdefinition"@de ;
-    rdfs:comment "A reusable, versioned description of one piece of work, done by an agent, a person or a tool. Nothing happens in it: a workflow step places it in a Workflow, and a step execution in a Thread is the activity." ;
+    obo:IAO_0000115 "One version of a reusable step: what one unit of work does, with which prompt, tool or person, independent of any Workflow."@en ,
+        "Eine Version eines wiederverwendbaren Schritts: was eine Arbeitseinheit tut, mit welchem Prompt, Werkzeug oder welcher Person, unabhängig von jedem Workflow."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 a dmwp:AgentStepDefinition . \"Tag place names\", usable in many Workflows."@en ,
+        "ex:items/step-tag/v4 a dmwp:AgentStepDefinition . „Ortsnamen markieren“, in vielen Workflows nutzbar."@de ;
+    skos:scopeNote "Not a p-plan:Step or CWL WorkflowStep: those are the placement, dmwp:WorkflowStep. Disjoint with both through dmwp:ItemVersion."@en ,
+        "Kein p-plan:Step oder CWL-WorkflowStep: Das ist die Platzierung, dmwp:WorkflowStep. Über dmwp:ItemVersion mit beiden disjunkt."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
-dmwp:AgentStep a owl:Class ; rdfs:subClassOf dmwp:Step .
-dmwp:HumanStep a owl:Class ; rdfs:subClassOf dmwp:Step .
-dmwp:ToolStep a owl:Class ; rdfs:subClassOf dmwp:Step .
+dmwp:AgentStepDefinition a owl:Class ;
+    rdfs:subClassOf dmwp:StepDefinition ;
+    rdfs:label "agent step definition"@en , "Agenten-Schrittdefinition"@de ;
+    obo:IAO_0000115 "A step definition an AI agent carries out with a pinned prompt and optional tools and skills."@en ,
+        "Eine Schrittdefinition, die ein KI-Agent mit einem festgelegten Prompt und optional Werkzeugen und Skills ausführt."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:usesPrompt ex:items/prompt-tag/v3 . The agent gets prompt v3."@en ,
+        "ex:items/step-tag/v4 dmwp:usesPrompt ex:items/prompt-tag/v3 . Der Agent erhält Prompt v3."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:StepUse a owl:Class ;
+dmwp:HumanStepDefinition a owl:Class ;
+    rdfs:subClassOf dmwp:StepDefinition ;
+    rdfs:label "human step definition"@en , "Personen-Schrittdefinition"@de ;
+    obo:IAO_0000115 "A step definition a person carries out by answering in the Thread: with text, a choice or a review of an input."@en ,
+        "Eine Schrittdefinition, die eine Person ausführt, indem sie im Thread antwortet: mit Text, einer Auswahl oder der Prüfung einer Eingabe."@de ;
+    obo:IAO_0000112 "ex:items/step-check/v1 a dmwp:HumanStepDefinition . A person checks the tags."@en ,
+        "ex:items/step-check/v1 a dmwp:HumanStepDefinition . Eine Person prüft die Markierungen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ToolStepDefinition a owl:Class ;
+    rdfs:subClassOf dmwp:StepDefinition ;
+    rdfs:label "tool step definition"@en , "Werkzeug-Schrittdefinition"@de ;
+    obo:IAO_0000115 "A step that runs a tool with its specified inputs."@en ,
+        "Ein Schritt, der ein Werkzeug mit seinen angegebenen Eingaben ausführt."@de ;
+    obo:IAO_0000112 "ex:items/step-split/v1 dmwp:usesTool ex:items/tool-split-letters/v1 . Splits the scan into letters."@en ,
+        "ex:items/step-split/v1 dmwp:usesTool ex:items/tool-split-letters/v1 . Teilt den Scan in Briefe."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:WorkflowStep a owl:Class ;
     rdfs:subClassOf p-plan:Step , wfdesc:Process ;
     rdfs:label "workflow step"@en , "Workflow-Schritt"@de ;
-    rdfs:comment "The place of one step definition or sub-workflow in one Workflow version, by its key: planned, not run." .
+    obo:IAO_0000115 "The placement of a step definition or sub-workflow under one key in one Workflow version."@en ,
+        "Die Platzierung einer Schrittdefinition oder eines Unter-Workflows unter einem Schlüssel in einer Workflow-Version."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/tag p-plan:isStepOfPlan ex:items/wf-tag-places/v2 . Step \"tag\" of this Workflow."@en ,
+        "ex:items/wf-tag-places/v2/steps/tag p-plan:isStepOfPlan ex:items/wf-tag-places/v2 . Schritt „tag“ dieses Workflows."@de ;
+    skos:scopeNote "Exactly P-Plan's Step and CWL's WorkflowStep. Not an execution: a run of it is a p-plan:Activity that p-plan:correspondsToStep it (V6)."@en ,
+        "Genau P-Plans Step und CWLs WorkflowStep. Keine Ausführung: Ein Lauf davon ist eine p-plan:Activity, die mit p-plan:correspondsToStep darauf zeigt (V6)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:Prompt a owl:Class ; rdfs:subClassOf dmwp:ItemVersion , schema:CreativeWork .
-dmwp:Skill a owl:Class ; rdfs:subClassOf dmwp:ItemVersion , schema:CreativeWork .
-dmwp:Artifact a owl:Class ; rdfs:subClassOf dmwp:ItemVersion , schema:CreativeWork .
-dmwp:LabelList a owl:Class ; rdfs:subClassOf dmwp:ItemVersion , schema:CreativeWork .
+dmwp:Prompt a owl:Class ;
+    rdfs:subClassOf dmwp:ItemVersion ;
+    rdfs:label "prompt"@en , "Prompt"@de ;
+    obo:IAO_0000115 "One version of a prompt: the instruction text, with placeholders, that an agent step gives its agent."@en ,
+        "Eine Version eines Prompts: der Anweisungstext mit Platzhaltern, den ein Agentenschritt seinem Agenten gibt."@de ;
+    obo:IAO_0000112 "ex:items/prompt-tag/v3 a dmwp:Prompt . \"Mark every place name in {letter}.\""@en ,
+        "ex:items/prompt-tag/v3 a dmwp:Prompt . „Markiere jeden Ortsnamen in {letter}.“"@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Skill a owl:Class ;
+    rdfs:subClassOf dmwp:ItemVersion ;
+    rdfs:label "skill"@en , "Skill"@de ;
+    obo:IAO_0000115 "One version of an Agent Skill: instructions an agent loads when their description fits the task, with bundled tools and artifacts."@en ,
+        "Eine Version eines Agent Skills: eine Anleitung, die ein Agent lädt, wenn ihre Beschreibung zur Aufgabe passt, mit mitgelieferten Werkzeugen und Artefakten."@de ;
+    obo:IAO_0000112 "ex:items/skill-dating/v2 a dmwp:Skill . How to date undated letters."@en ,
+        "ex:items/skill-dating/v2 a dmwp:Skill . Wie man undatierte Briefe datiert."@de ;
+    skos:scopeNote "Not a memory: a skill says how to do something, a memory records what was found (V7)."@en ,
+        "Keine Erinnerung: Ein Skill sagt, wie man etwas tut, eine Erinnerung hält fest, was gefunden wurde (V7)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Artifact a owl:Class ;
+    rdfs:subClassOf dmwp:ItemVersion ;
+    rdfs:label "artifact"@en , "Artefakt"@de ;
+    obo:IAO_0000115 "One version of a curated file that steps and skills read, such as a glossary, a checklist or a guideline."@en ,
+        "Eine Version einer kuratierten Datei, die Schritte und Skills lesen, etwa ein Glossar, eine Checkliste oder eine Richtlinie."@de ;
+    obo:IAO_0000112 "ex:items/glossary-places/v5 a dmwp:Artifact . A glossary of old place names."@en ,
+        "ex:items/glossary-places/v5 a dmwp:Artifact . Ein Glossar alter Ortsnamen."@de ;
+    skos:scopeNote "Narrower than wfprov:Artifact, which is any data of a run."@en ,
+        "Enger als wfprov:Artifact, das beliebige Daten eines Laufs bezeichnet."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:LabelList a owl:Class ;
+    rdfs:subClassOf dmwp:ItemVersion ;
+    rdfs:label "label list"@en , "Labelliste"@de ;
+    obo:IAO_0000115 "One version of a list of labels an annotation step may assign, each with its key and meaning."@en ,
+        "Eine Version einer Liste von Labels, die ein Annotationsschritt vergeben darf, jedes mit Schlüssel und Bedeutung."@de ;
+    obo:IAO_0000112 "ex:items/labels-place-types/v1 a dmwp:LabelList . town, village, monastery."@en ,
+        "ex:items/labels-place-types/v1 a dmwp:LabelList . Stadt, Dorf, Kloster."@de ;
+    skos:scopeNote "Not automatically a SKOS concept scheme."@en ,
+        "Nicht automatisch ein SKOS-Begriffsschema."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Tool a owl:Class ;
-    rdfs:subClassOf dmwp:ItemVersion , schema:SoftwareSourceCode , wfdesc:ProcessImplementation .
-
-dmwp:Cookbook a owl:Class ;
-    rdfs:subClassOf dmwp:ItemVersion , prov:Collection ;
-    dmwp:reservedFor "SK-3" .
+    rdfs:subClassOf dmwp:ItemVersion , schema:SoftwareSourceCode , wfdesc:ProcessImplementation ;
+    rdfs:label "tool"@en , "Werkzeug"@de ;
+    obo:IAO_0000115 "One version of a reviewed script the connector runs, with its declared interface, runtime and limits."@en ,
+        "Eine Version eines geprüften Skripts, das der Connector ausführt, mit erklärter Schnittstelle, Laufzeitumgebung und Grenzen."@de ;
+    obo:IAO_0000112 "ex:items/tool-split-letters/v1 schema:runtimePlatform \"python\" . A Python script."@en ,
+        "ex:items/tool-split-letters/v1 schema:runtimePlatform \"python\" . Ein Python-Skript."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Bindings a owl:Class ;
     rdfs:subClassOf dmwp:Artifact ;
-    rdfs:comment "A project's bindings: an artifact of schema dmw-bindings/1 that fills roles with the project's items and pins library versions." .
+    rdfs:label "project bindings"@en , "Projektbindungen"@de ;
+    obo:IAO_0000115 "One version of a project's bindings: an artifact that fills library roles with project items and pins library versions."@en ,
+        "Eine Version der Bindungen eines Projekts: ein Artefakt, das Bibliotheksrollen mit Projektelementen füllt und Bibliotheksversionen festlegt."@de ;
+    obo:IAO_0000112 "ex:items/anna-bindings/v7 a dmwp:Bindings . Anna's bindings."@en ,
+        "ex:items/anna-bindings/v7 a dmwp:Bindings . Annas Bindungen."@de ;
+    rdfs:comment "An artifact of schema dmw-bindings/1 (PG-5)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:AnnotationSet a owl:Class ;
     rdfs:subClassOf dmwp:Artifact ;
-    rdfs:comment "The reviewed annotations a run's step proposed as content: an artifact of schema dmw-annotation-set/1, the record of that run." .
+    rdfs:label "annotation set"@en , "Annotationsmenge"@de ;
+    obo:IAO_0000115 "A set of annotations proposed or accepted together."@en ,
+        "Eine Menge von Annotationen, die zusammen vorgeschlagen oder angenommen wurden."@de ;
+    obo:IAO_0000112 "ex:items/annotations-run-4/v1 a dmwp:AnnotationSet . The reviewed tags of run 4."@en ,
+        "ex:items/annotations-run-4/v1 a dmwp:AnnotationSet . Die geprüften Markierungen aus Lauf 4."@de ;
+    rdfs:comment "An artifact of schema dmw-annotation-set/1."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:OntologyModule a owl:Class ;
+    rdfs:subClassOf dmwp:ItemVersion ;
+    rdfs:label "ontology module"@en , "Ontologiemodul"@de ;
+    obo:IAO_0000115 "One version of an ontology module item: the Turtle a project's data model is built from."@en ,
+        "Eine Version eines Ontologiemodul-Elements: das Turtle, aus dem das Datenmodell eines Projekts gebaut ist."@de ;
+    obo:IAO_0000112 "ex:items/places-module/v3 a dmwp:OntologyModule . Anna's place classes."@en ,
+        "ex:items/places-module/v3 a dmwp:OntologyModule . Annas Ortsklassen."@de ;
+    skos:scopeNote "The item, not the owl:Ontology it declares."@en ,
+        "Das Element, nicht die owl:Ontology, die es erklärt."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ShapesGraph a owl:Class ;
+    rdfs:subClassOf dmwp:ItemVersion ;
+    rdfs:label "shapes graph"@en , "Shapes-Graph"@de ;
+    obo:IAO_0000115 "One version of a shapes item: SHACL shapes run as checks on the data model or the process graph."@en ,
+        "Eine Version eines Shapes-Elements: SHACL-Shapes, die als Prüfungen auf dem Datenmodell oder dem Prozessgraphen laufen."@de ;
+    obo:IAO_0000112 "ex:items/anna-shapes/v2 a dmwp:ShapesGraph . Every place has a name."@en ,
+        "ex:items/anna-shapes/v2 a dmwp:ShapesGraph . Jeder Ort hat einen Namen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:CompetencyQuestion a owl:Class ;
+    rdfs:subClassOf dmwp:ItemVersion ;
+    rdfs:label "competency question"@en , "Kompetenzfrage"@de ;
+    obo:IAO_0000115 "One version of a competency question: a SPARQL query with its expected answer, run as a check."@en ,
+        "Eine Version einer Kompetenzfrage: eine SPARQL-Abfrage mit erwarteter Antwort, die als Prüfung läuft."@de ;
+    obo:IAO_0000112 "ex:items/cq-unnamed-places/v1 a dmwp:CompetencyQuestion . \"Which places lack a name?\" expects none."@en ,
+        "ex:items/cq-unnamed-places/v1 a dmwp:CompetencyQuestion . „Welche Orte haben keinen Namen?“ erwartet keine."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:FewShotExample a owl:Class ;
+    rdfs:subClassOf dmwp:ItemVersion ;
+    rdfs:label "few-shot example"@en , "Few-Shot-Beispiel"@de ;
+    obo:IAO_0000115 "One version of a worked example that steps give an agent with its task."@en ,
+        "Eine Version eines ausgearbeiteten Beispiels, das Schritte einem Agenten mit seiner Aufgabe geben."@de ;
+    obo:IAO_0000112 "ex:items/example-letter-12/v1 a dmwp:FewShotExample . A tagged sample letter."@en ,
+        "ex:items/example-letter-12/v1 a dmwp:FewShotExample . Ein markierter Beispielbrief."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:CapabilityOverrides a owl:Class ;
+    rdfs:subClassOf dmwp:ItemVersion ;
+    rdfs:label "capability overrides"@en , "Fähigkeitskorrekturen"@de ;
+    obo:IAO_0000115 "One version of a project's corrections to the discovered capabilities of agents and LLMs."@en ,
+        "Eine Version der Korrekturen eines Projekts an den ermittelten Fähigkeiten von Agenten und LLMs."@de ;
+    obo:IAO_0000112 "ex:items/anna-capabilities/v1 a dmwp:CapabilityOverrides . \"This LLM reads images.\""@en ,
+        "ex:items/anna-capabilities/v1 a dmwp:CapabilityOverrides . „Dieses LLM liest Bilder.“"@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ContentVersion a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "content version"@en , "Inhaltsversion"@de ;
+    obo:IAO_0000115 "The versions of a project's items at one saved content state."@en ,
+        "Die Versionen der Elemente eines Projekts bei einem gespeicherten Inhaltsstand."@de ;
+    obo:IAO_0000112 "ex:anna dmwp:dependsOn ex:dmw/content/3.0.0 . The project Anna pins DMW's content 3.0.0."@en ,
+        "ex:anna dmwp:dependsOn ex:dmw/content/3.0.0 . Das Projekt Anna legt DMWs Inhalt 3.0.0 fest."@de ;
+    skos:scopeNote "Not a prov:Collection: the graph lists no members, because its named graph already is the content version. A change set is a proposal, not a content version; its head is one, as the target of dmwp:touchedIn."@en ,
+        "Keine prov:Collection: Der Graph listet keine Mitglieder, denn sein benannter Graph ist schon die Inhaltsversion. Ein Änderungssatz ist ein Vorschlag, keine Inhaltsversion; sein Stand ist eine, als Ziel von dmwp:touchedIn."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- roles, bindings, parameters
 
 dmwp:Role a owl:Class ;
     rdfs:subClassOf prov:Role ;
     rdfs:label "project data role"@en , "Projektdatenrolle"@de ;
-    rdfs:comment "The role in which a step execution uses a project item, as a PROV qualified usage records it (prov:hadRole): a named data slot a library item reads, such as an annotation guideline, that a project's bindings fill with one of its items. Not a permission such as curator." .
+    obo:IAO_0000115 "A named data slot that library items read and that each project fills with one of its own items."@en ,
+        "Ein benannter Datenplatz, den Bibliothekselemente lesen und den jedes Projekt mit einem eigenen Element füllt."@de ;
+    obo:IAO_0000112 "ex:roles/place_glossary a dmwp:Role . Each project brings its own glossary."@en ,
+        "ex:roles/place_glossary a dmwp:Role . Jedes Projekt bringt sein eigenes Glossar."@de ;
+    skos:scopeNote "The role in which a step execution uses a project item, recorded as a prov:qualifiedUsage with prov:hadRole (V3). Not a permission such as curator."@en ,
+        "Die Rolle, in der eine Schrittausführung ein Projektelement nutzt, festgehalten als prov:qualifiedUsage mit prov:hadRole (V3). Keine Berechtigung wie Kurator:in."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Binding a owl:Class ;
-    rdfs:comment "How one placeholder or tool input is filled by a selector." .
+    rdfs:label "input source"@en , "Eingabequelle"@de ;
+    obo:IAO_0000115 "How one placeholder, tool input or role is filled: by a selector that reads an item, an item version or a role."@en ,
+        "Wie ein Platzhalter, eine Werkzeugeingabe oder eine Rolle gefüllt wird: durch einen Selektor, der ein Element, eine Elementversion oder eine Rolle liest."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4/bindings/glossary dmwp:bindsRole ex:roles/place_glossary . {glossary} reads the role."@en ,
+        "ex:items/step-tag/v4/bindings/glossary dmwp:bindsRole ex:roles/place_glossary . {glossary} liest die Rolle."@de ;
+    skos:scopeNote "Neither a parameter nor a data link: it says how a parameter is filled from content, not what it is."@en ,
+        "Weder ein Parameter noch eine Datenverbindung: Sie sagt, wie ein Parameter aus Inhalten gefüllt wird, nicht was er ist."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:Parameter a owl:Class ;
-    rdfs:subClassOf p-plan:Variable , bioschemas:FormalParameter ;
-    rdfs:label "input or output"@en , "Ein- oder Ausgabe"@de ;
-    rdfs:comment "An input or output definition of a step, tool or Workflow version: an input slot, a tool input, an output part, a Workflow's export, and a declared input (wfdesc:Input) or output (wfdesc:Output) (ADR-0032 D6). How it is filled, by a dmwp:Binding or by a data link from an earlier step's output, is not a parameter." .
+    rdfs:subClassOf p-plan:Variable , bioschemas:FormalParameter , wfdesc:Parameter ;
+    rdfs:label "input or output"@en , "Eingabe oder Ausgabe"@de ;
+    obo:IAO_0000115 "A declared input or output of a step definition, tool, workflow step or Workflow, with its key, label, the types it takes or gives, and for an input whether it is required and its default."@en ,
+        "Eine erklärte Eingabe oder Ausgabe einer Schrittdefinition, eines Werkzeugs, eines Workflow-Schritts oder eines Workflows, mit Schlüssel, Beschriftung, den Typen, die sie nimmt oder gibt, und bei einer Eingabe, ob sie Pflicht ist, und ihrem Standardwert."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4/inputs/letter schema:name \"Letter\" ; schema:position 2 . The step's second input, shown as \"Letter\"."@en ,
+        "ex:items/step-tag/v4/inputs/letter schema:name \"Letter\" ; schema:position 2 . Die zweite Eingabe des Schritts, angezeigt als „Letter“."@de ;
+    skos:scopeNote "How a parameter is filled, by a binding or by a link from an earlier output, is not a parameter (V1). Its label is schema:name, its order among its siblings schema:position, from 1; required is schema:valueRequired, and a default is schema:defaultValue as an rdf:JSON literal; rdf:JSON is outside the OWL 2 datatype map, so DL tools treat it as an unknown datatype. Each type it takes or gives is a dmwp:TypeAlternative with its own cardinality; a tool parameter's contract is linked with dmwp:toolParameter. Loading wfprov makes wfdesc inputs and outputs prov:Role instances; that is wfprov's reading, not dmwp:Role."@en ,
+        "Wie ein Parameter gefüllt wird, durch eine Bindung oder eine Verbindung von einer früheren Ausgabe, ist kein Parameter (V1). Seine Beschriftung ist schema:name, seine Reihenfolge unter den Geschwistern schema:position, ab 1; Pflicht ist schema:valueRequired, und ein Standardwert ist schema:defaultValue als rdf:JSON-Literal; rdf:JSON liegt außerhalb der OWL-2-Datentypliste, daher behandeln DL-Werkzeuge ihn als unbekannten Datentyp. Jeder Typ, den sie nimmt oder gibt, ist eine dmwp:TypeAlternative mit eigener Kardinalität; der Vertrag eines Werkzeugparameters ist mit dmwp:toolParameter verknüpft. Wer wfprov lädt, macht wfdesc-Ein- und Ausgaben zu prov:Role-Instanzen; das ist wfprovs Lesart, nicht dmwp:Role."@de ;
+    rdfs:comment "V1, V22 (AR-06); ADR-0032 D6."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-# Item kinds a step can propose or take.
-dmwp:OntologyModule a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
-dmwp:ShapesGraph a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
-dmwp:CompetencyQuestion a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
-dmwp:FewShotExample a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
-dmwp:CapabilityOverrides a owl:Class ; rdfs:subClassOf dmwp:ItemVersion .
+dmwp:TypeAlternative a owl:Class ;
+    rdfs:label "type alternative"@en , "Typalternative"@de ;
+    obo:IAO_0000115 "One type an input accepts or an output may give, with its own cardinality, segment type and the item classes a change set may hold. A value of any one alternative fits."@en ,
+        "Ein Typ, den eine Eingabe annimmt oder eine Ausgabe geben kann, mit eigener Kardinalität, eigenem Segmenttyp und den Elementklassen, die ein Änderungssatz enthalten darf. Ein Wert einer beliebigen Alternative passt."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4/inputs/subject/types/3 dmwp:valueType dmwp:CorpusEntry ; schema:multipleValues true . The third alternative takes several corpus entries; the first two take one value each."@en ,
+        "ex:items/step-tag/v4/inputs/subject/types/3 dmwp:valueType dmwp:CorpusEntry ; schema:multipleValues true . Die dritte Alternative nimmt mehrere Korpuseinträge; die ersten beiden nehmen je einen Wert."@de ;
+    skos:scopeNote "Follows a member of a CWL type union (type: [Document, \"CorpusEntry[]\"]); CWL, wfdesc and schema.org have no RDF term for a union member with its own cardinality. Ordered by schema:position, from 1. Not a sh:or member: the process graph describes inputs; it does not check values."@en ,
+        "Folgt einem Glied einer CWL-Typvereinigung (type: [Document, \"CorpusEntry[]\"]); CWL, wfdesc und schema.org haben keinen RDF-Begriff für ein Glied mit eigener Kardinalität. Geordnet nach schema:position, ab 1. Kein sh:or-Glied: Der Prozessgraph beschreibt Eingaben; er prüft keine Werte."@de ;
+    rdfs:comment "V22 (AR-06); ADR-0032 D2, D6."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-# ---------------------------------------------------------------- data types (ADR-0032 D1)
+dmwp:StartMode a owl:Class ;
+    rdfs:label "start mode"@en , "Startart"@de ;
+    obo:IAO_0000115 "How a workflow step starts once the step before it is done: by itself, or when a participant starts it."@en ,
+        "Wie ein Workflow-Schritt beginnt, sobald der Schritt davor fertig ist: von selbst oder wenn eine teilnehmende Person ihn startet."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/tag dmwp:startMode dmwp:StartOnRequest . The tag step waits to be started."@en ,
+        "ex:items/wf-tag-places/v2/steps/tag dmwp:startMode dmwp:StartOnRequest . Der Schritt tag wartet, bis er gestartet wird."@de ;
+    skos:scopeNote "P-Plan, wfdesc and CWL do not name it; BPMN's manual and automatic start come closest but have no RDF terms."@en ,
+        "P-Plan, wfdesc und CWL benennen es nicht; der manuelle und der automatische Start von BPMN kommen am nächsten, haben aber keine RDF-Begriffe."@de ;
+    rdfs:comment "V22 (AR-06); workflows.md W-7."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:AutomaticStart a owl:NamedIndividual , dmwp:StartMode ;
+    rdfs:label "automatic"@en , "automatisch"@de ;
+    obo:IAO_0000115 "The runner starts the step as soon as the step before it is done."@en ,
+        "Die Ausführung startet den Schritt, sobald der Schritt davor fertig ist."@de ;
+    obo:IAO_0000112 "ex:items/wf-edit/v1/steps/review dmwp:startMode dmwp:AutomaticStart . The review follows the edit by itself."@en ,
+        "ex:items/wf-edit/v1/steps/review dmwp:startMode dmwp:AutomaticStart . Die Prüfung folgt der Bearbeitung von selbst."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:StartOnRequest a owl:NamedIndividual , dmwp:StartMode ;
+    rdfs:label "on request"@en , "auf Anfrage"@de ;
+    obo:IAO_0000115 "The step waits until a participant starts it, so it never spends money unasked."@en ,
+        "Der Schritt wartet, bis eine teilnehmende Person ihn startet, und gibt so nie ungefragt Geld aus."@de ;
+    obo:IAO_0000112 "ex:items/wf-edit/v1/steps/edit dmwp:startMode dmwp:StartOnRequest . A person starts the edit."@en ,
+        "ex:items/wf-edit/v1/steps/edit dmwp:startMode dmwp:StartOnRequest . Eine Person startet die Bearbeitung."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:StepRole a owl:Class ;
+    rdfs:label "step role"@en , "Schrittrolle"@de ;
+    obo:IAO_0000115 "Whether a workflow step belongs to the Workflow's main pipeline or prepares one of its inputs. The Workflow view uses it; the runner ignores it."@en ,
+        "Ob ein Workflow-Schritt zur Hauptkette des Workflows gehört oder eine ihrer Eingaben vorbereitet. Die Workflow-Ansicht nutzt es; die Ausführung ignoriert es."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/split dmwp:stepRole dmwp:InputStep . Splitting prepares the letters the main steps read."@en ,
+        "ex:items/wf-tag-places/v2/steps/split dmwp:stepRole dmwp:InputStep . Das Aufteilen bereitet die Briefe vor, die die Hauptschritte lesen."@de ;
+    skos:scopeNote "Not dmwp:Role, a data slot a project fills, and not prov:Role. No workflow standard names it."@en ,
+        "Nicht dmwp:Role, ein Datenplatz, den ein Projekt füllt, und nicht prov:Role. Kein Workflow-Standard benennt es."@de ;
+    rdfs:comment "V22 (AR-06); workflows.md W-7."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:MainStep a owl:NamedIndividual , dmwp:StepRole ;
+    rdfs:label "main step"@en , "Hauptschritt"@de ;
+    obo:IAO_0000115 "Part of the main pipeline, shown in its row."@en ,
+        "Teil der Hauptkette, in ihrer Zeile gezeigt."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/tag dmwp:stepRole dmwp:MainStep ."@en ,
+        "ex:items/wf-tag-places/v2/steps/tag dmwp:stepRole dmwp:MainStep ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:InputStep a owl:NamedIndividual , dmwp:StepRole ;
+    rdfs:label "input step"@en , "Eingabeschritt"@de ;
+    obo:IAO_0000115 "Prepares an input of the main pipeline; the view collapses it by default."@en ,
+        "Bereitet eine Eingabe der Hauptkette vor; die Ansicht klappt ihn standardmäßig zu."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/split dmwp:stepRole dmwp:InputStep ."@en ,
+        "ex:items/wf-tag-places/v2/steps/split dmwp:stepRole dmwp:InputStep ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:BuiltInTool a owl:Class ;
+    rdfs:subClassOf wfdesc:ProcessImplementation ;
+    rdfs:label "built-in tool"@en , "eingebautes Werkzeug"@de ;
+    obo:IAO_0000115 "A tool that ships with DMW and runs on the server, named builtin:<name>@<version>, with its declared inputs and outputs."@en ,
+        "Ein Werkzeug, das mit DMW ausgeliefert wird und auf dem Server läuft, benannt builtin:<name>@<version>, mit seinen erklärten Ein- und Ausgaben."@de ;
+    obo:IAO_0000112 "ex:builtin-tools/run_checks/1 wfdesc:hasOutput ex:builtin-tools/run_checks/1/outputs/report . It reports the checks of a change set."@en ,
+        "ex:builtin-tools/run_checks/1 wfdesc:hasOutput ex:builtin-tools/run_checks/1/outputs/report . Es meldet die Prüfungen eines Änderungssatzes."@de ;
+    skos:scopeNote "Not a dmwp:Tool: no project stores it, so it has no item, lifecycle or content digest."@en ,
+        "Kein dmwp:Tool: Kein Projekt speichert es, daher hat es kein Element, keinen Lebenszyklus und keine Inhalts-Prüfsumme."@de ;
+    rdfs:comment "V22 (AR-06); processes.md P-3."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- data and value types (ADR-0032 D1, V2)
 #
-# Built provisionally, awaiting acceptance. A data type is a class whose rdfs:subClassOf
-# chain reaches dmwp:Data: one of the classes here, or a class of an ontology module in a
-# project's pinned closure (ADR-0029 V-c). Each has exactly one most specific base type, a
-# class typed dmwp:BaseType, whose values the runtime holds; `datatypes/base_types.py`
-# names the same set and a test ties the two. Projects and libraries add meaning by
-# subclassing; they never add a base. Cardinality belongs to a parameter, not to a class (D6).
+# A data type is a class whose rdfs:subClassOf chain reaches dmwp:Data: one of the classes
+# here, or a class of an ontology module in a project's pinned closure (ADR-0029 V-c). Each has
+# exactly one most specific base type, a class typed dmwp:BaseType, whose values the runtime
+# holds. Plain values are XML Schema datatypes, listed with dmwp:literalType on the ontology.
 
 dmwp:Data a owl:Class ;
     rdfs:subClassOf prov:Entity ;
-    dmwp:abstract true ;
     rdfs:label "data"@en , "Daten"@de ;
-    rdfs:comment "Anything a step takes or gives." .
+    obo:IAO_0000115 "Anything with an identity of its own that a step takes or gives; plain text, numbers and yes or no are literals instead."@en ,
+        "Alles mit eigener Identität, was ein Schritt nimmt oder gibt; einfacher Text, Zahlen und Ja/Nein sind stattdessen Literale."@de ;
+    obo:IAO_0000112 "dmwp:Document rdfs:subClassOf dmwp:CorpusEntry . A document is data with an identity."@en ,
+        "dmwp:Document rdfs:subClassOf dmwp:CorpusEntry . Ein Dokument ist Daten mit Identität."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
 
 dmwp:BaseType a owl:Class ;
-    dmwp:abstract true ;
-    rdfs:comment "A core data type whose values the runtime checks, routes or binds. Only this vocabulary declares base types." .
+    rdfs:label "built-in data type"@en , "eingebauter Datentyp"@de ;
+    obo:IAO_0000115 "A core data class whose values the runtime checks, routes or binds; each data type has exactly one most specific base."@en ,
+        "Eine Kerndatenklasse, deren Werte die Laufzeit prüft, weiterleitet oder bindet; jeder Datentyp hat genau eine spezifischste Grundklasse."@de ;
+    obo:IAO_0000112 "dmwp:Document a dmwp:BaseType . The runtime holds documents."@en ,
+        "dmwp:Document a dmwp:BaseType . Die Laufzeit hält Dokumente."@de ;
+    skos:scopeNote "A metaclass: its instances are classes (OWL 2 punning). Only this ontology declares base types; projects add meaning by subclassing one."@en ,
+        "Eine Metaklasse: Ihre Instanzen sind Klassen (OWL-2-Punning). Nur diese Ontologie erklärt Grundtypen; Projekte fügen Bedeutung durch Unterklassen hinzu."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
 
-dmwp:Text a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "text"@en , "Text"@de .
-dmwp:Choice a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Text ;
-    rdfs:label "choice"@en , "Auswahl"@de ;
-    rdfs:comment "One of the answers offered, such as a label of a label list." .
-dmwp:Number a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "number"@en , "Zahl"@de .
-dmwp:Integer a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Number ;
-    rdfs:label "whole number"@en , "Ganzzahl"@de .
-dmwp:Boolean a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "yes or no"@en , "Ja oder nein"@de .
-dmwp:Annotation a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+dmwp:Annotation a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data , oa:Annotation ;
     rdfs:label "annotation"@en , "Annotation"@de ;
-    rdfs:comment "One annotation of content; proposed into a change set of project content when a tool step gives it." .
-dmwp:ExtractionResult a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "extracted instance data"@en , "extrahierte Instanzdaten"@de ;
-    rdfs:comment "Annotations a step hands to knowledge data, where a curator accepts them." .
-dmwp:TextUnit a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "text unit"@en , "Texteinheit"@de ;
-    rdfs:comment "A unit of text with a map back to the text it was made from." .
-dmwp:RankedReference a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "ranked reference"@en , "gewichteter Verweis"@de ;
-    rdfs:comment "One result of a search, match or selection: a reference with its score." .
-dmwp:TermCard a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "term card"@en , "Begriffskarte"@de .
-dmwp:OntologySlice a owl:Class ; rdfs:subClassOf dmwp:Text ;
-    rdfs:label "ontology slice"@en , "Ontologie-Ausschnitt"@de ;
-    rdfs:comment "The part of the model one entry needs, as term cards grouped by why each is there (content D-19)." .
-dmwp:CheckReport a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "check report"@en , "Prüfbericht"@de .
-dmwp:DerivedData a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "derived data"@en , "abgeleitete Daten"@de ;
-    rdfs:comment "Data kept on the host's PC by digest; only its manifest is recorded." .
-dmwp:WorkspaceFile a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "workspace file"@en , "Arbeitsbereichsdatei"@de .
-dmwp:CorpusImport a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "corpus import"@en , "Korpusimport"@de ;
-    rdfs:comment "Documents for a corpus, proposed into a change set of that corpus." .
-dmwp:SourceVersion a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "source version"@en , "Quellversion"@de ;
-    rdfs:comment "One commit of a hosted source, with the paths a tool reads." .
-dmwp:ChangeSet a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "change set"@en , "Änderungssatz"@de ;
-    rdfs:comment "Proposed changes to items, reviewed before they merge; a parameter names the item classes it may hold with dmwp:holds." .
-dmwp:CorpusEntry a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "corpus entry"@en , "Korpuseintrag"@de ;
-    rdfs:comment "A document or a segment of the corpus a Thread is bound to." .
-dmwp:Document a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:CorpusEntry ;
-    rdfs:label "document"@en , "Dokument"@de .
-dmwp:Segment a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:CorpusEntry ;
-    rdfs:label "segment"@en , "Segment"@de ;
-    rdfs:comment "A segment of a document; a parameter may name the segment type it takes with dmwp:segmentType." .
-dmwp:Corpus a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "corpus"@en , "Korpus"@de ;
-    rdfs:comment "A corpus version as a whole." .
-dmwp:ModelRoute a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
-    rdfs:label "model"@en , "Modell"@de ;
-    rdfs:comment "An agent or API route a step runs with." .
+    obo:IAO_0000115 "One annotation of a document span, with its label and evidence, as a step proposes it."@en ,
+        "Eine Annotation einer Dokumentstelle mit Label und Beleg, wie ein Schritt sie vorschlägt."@de ;
+    obo:IAO_0000112 "ex:threads/t5/values/a1 a dmwp:Annotation . \"Lübeck\" tagged as town."@en ,
+        "ex:threads/t5/values/a1 a dmwp:Annotation . „Lübeck“ als Stadt markiert."@de ;
+    rdfs:comment "K-3 exports these as Web Annotations."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:Memory a owl:Class ;
+dmwp:ExtractionResult a owl:Class , dmwp:BaseType ;
     rdfs:subClassOf dmwp:Data ;
-    dmwp:reservedFor "ADR-0031 D5" ;
-    rdfs:comment "A project or personal memory, proposed by the Keep a memory Workflow." .
-dmwp:ReleaseRequest a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    rdfs:label "extracted instance data"@en , "extrahierte Instanzdaten"@de ;
+    obo:IAO_0000115 "Statements a step extracted from a document, with their evidence, for curators to accept into knowledge data."@en ,
+        "Aussagen, die ein Schritt mit Belegen aus einem Dokument gewonnen hat, damit Kurator:innen sie in die Wissensdaten übernehmen."@de ;
+    obo:IAO_0000112 "ex:threads/t5/values/statements a dmwp:ExtractionResult . \"Anna wrote from Lübeck\", with evidence."@en ,
+        "ex:threads/t5/values/statements a dmwp:ExtractionResult . „Anna schrieb aus Lübeck“, mit Beleg."@de ;
+    skos:scopeNote "Not the extraction activity, and not yet accepted knowledge."@en ,
+        "Nicht die Extraktionstätigkeit und noch kein übernommenes Wissen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:TextUnit a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "text unit"@en , "Texteinheit"@de ;
+    obo:IAO_0000115 "A unit of text with a map back to the positions in the text it was made from."@en ,
+        "Eine Texteinheit mit einer Zuordnung zurück zu den Stellen im Text, aus dem sie gemacht wurde."@de ;
+    obo:IAO_0000112 "ex:threads/t5/values/unit-3 a dmwp:TextUnit . Letter 3's opening, positions 0 to 212."@en ,
+        "ex:threads/t5/values/unit-3 a dmwp:TextUnit . Anfang von Brief 3, Stellen 0 bis 212."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:RankedReference a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "ranked reference"@en , "gewichteter Verweis"@de ;
+    obo:IAO_0000115 "One result of a search, match or selection: a reference to a resource with its score."@en ,
+        "Ein Ergebnis einer Suche, eines Abgleichs oder einer Auswahl: ein Verweis auf eine Ressource mit Gewicht."@de ;
+    obo:IAO_0000112 "ex:threads/t5/values/hit-1 a dmwp:RankedReference . A gazetteer place, score 0.92."@en ,
+        "ex:threads/t5/values/hit-1 a dmwp:RankedReference . Ein Ortsverzeichnis-Eintrag, Gewicht 0,92."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:TermCard a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "term card"@en , "Begriffskarte"@de ;
+    obo:IAO_0000115 "A compact description of one ontology term (label, definition, parents, examples) for an agent to read."@en ,
+        "Eine knappe Beschreibung eines Ontologiebegriffs (Label, Definition, Oberbegriffe, Beispiele) zum Lesen für einen Agenten."@de ;
+    obo:IAO_0000112 "ex:threads/t5/values/card-town a dmwp:TermCard . The card for \"town\"."@en ,
+        "ex:threads/t5/values/card-town a dmwp:TermCard . Die Karte für „Stadt“."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:OntologySlice a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "ontology slice"@en , "Ontologie-Ausschnitt"@de ;
+    obo:IAO_0000115 "The part of the data model one entry needs, as term cards grouped by why each is there."@en ,
+        "Der Teil des Datenmodells, den ein Eintrag braucht, als Begriffskarten, gruppiert nach dem Grund ihrer Auswahl."@de ;
+    obo:IAO_0000112 "ex:threads/t5/values/slice a dmwp:OntologySlice . Place classes for letter 3."@en ,
+        "ex:threads/t5/values/slice a dmwp:OntologySlice . Ortsklassen für Brief 3."@de ;
+    skos:scopeNote "A kind of thing whose value is written as text; it can't subclass a datatype, so it is a base type of its own (VR-3)."@en ,
+        "Eine Art Ding, dessen Wert als Text geschrieben wird; es kann keinen Datentyp spezialisieren und ist daher ein eigener Grundtyp (VR-3)."@de ;
+    rdfs:comment "Content D-19."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:CheckReport a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "check report"@en , "Prüfbericht"@de ;
+    obo:IAO_0000115 "The results of one check run: each check's outcome with its findings."@en ,
+        "Die Ergebnisse eines Prüflaufs: das Ergebnis jeder Prüfung mit ihren Befunden."@de ;
+    obo:IAO_0000112 "ex:checks/run-9 a dmwp:CheckReport . 12 passed, 1 warning."@en ,
+        "ex:checks/run-9 a dmwp:CheckReport . 12 bestanden, 1 Warnung."@de ;
+    skos:scopeNote "Broader than sh:ValidationReport: it also holds reasoning and competency question results."@en ,
+        "Breiter als sh:ValidationReport: Er enthält auch Ergebnisse von Reasoning und Kompetenzfragen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:DerivedData a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "derived data"@en , "abgeleitete Daten"@de ;
+    obo:IAO_0000115 "Data a tool made and the host's PC keeps by digest; DMW records only its manifest."@en ,
+        "Daten, die ein Werkzeug erzeugt hat und der PC des Hosts nach Prüfsumme aufbewahrt; DMW hält nur das Manifest fest."@de ;
+    obo:IAO_0000112 "ex:threads/t6/values/embeddings a dmwp:DerivedData . Embeddings kept on the host's PC."@en ,
+        "ex:threads/t6/values/embeddings a dmwp:DerivedData . Einbettungen auf dem PC des Hosts."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:WorkspaceFile a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data , schema:MediaObject ;
+    rdfs:label "workspace file"@en , "Arbeitsbereichsdatei"@de ;
+    obo:IAO_0000115 "A file in a Thread's workspace on the host's PC, named by its path and digest."@en ,
+        "Eine Datei im Arbeitsbereich eines Threads auf dem PC des Hosts, benannt nach Pfad und Prüfsumme."@de ;
+    obo:IAO_0000112 "ex:threads/t6/values/table a dmwp:WorkspaceFile . places.csv."@en ,
+        "ex:threads/t6/values/table a dmwp:WorkspaceFile . places.csv."@de ;
+    rdfs:comment "RO-Crate's File is schema:MediaObject."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:CorpusImport a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "corpus import"@en , "Korpusimport"@de ;
+    obo:IAO_0000115 "Documents proposed for a corpus, to be reviewed in a change set of that corpus."@en ,
+        "Dokumente, die für ein Korpus vorgeschlagen und in einem Änderungssatz dieses Korpus geprüft werden."@de ;
+    obo:IAO_0000112 "ex:threads/t7/values/import a dmwp:CorpusImport . 40 new letters."@en ,
+        "ex:threads/t7/values/import a dmwp:CorpusImport . 40 neue Briefe."@de ;
+    skos:scopeNote "A proposal, not the import activity."@en ,
+        "Ein Vorschlag, nicht die Importtätigkeit."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:SourceVersion a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "source version"@en , "Quellversion"@de ;
+    obo:IAO_0000115 "One commit of a hosted source repository, with the paths a tool reads."@en ,
+        "Ein Commit eines gehosteten Quell-Repositorys, mit den Pfaden, die ein Werkzeug liest."@de ;
+    obo:IAO_0000112 "ex:sources/anna/c0ffee1 a dmwp:SourceVersion . Commit c0ffee1, folder letters/."@en ,
+        "ex:sources/anna/c0ffee1 a dmwp:SourceVersion . Commit c0ffee1, Ordner letters/."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ChangeSet a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "change set"@en , "Änderungssatz"@de ;
+    obo:IAO_0000115 "Proposed changes to items at an exact head, which their curators review before they merge."@en ,
+        "Vorgeschlagene Änderungen an Elementen bei einem genauen Stand, die ihre Kurator:innen vor dem Zusammenführen prüfen."@de ;
+    obo:IAO_0000112 "ex:change-sets/41 a dmwp:ChangeSet . Change set 41 proposes prompt v4."@en ,
+        "ex:change-sets/41 a dmwp:ChangeSet . Änderungssatz 41 schlägt Prompt v4 vor."@de ;
+    skos:scopeNote "Not roevo:ChangeSpecification, which is an activity of changes already applied. A parameter of this type names the item classes it may hold with dmwp:holds."@en ,
+        "Nicht roevo:ChangeSpecification, eine Tätigkeit bereits angewandter Änderungen. Ein Parameter dieses Typs nennt mit dmwp:holds die Elementklassen, die er enthalten darf."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:CorpusEntry a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "corpus entry"@en , "Korpuseintrag"@de ;
+    obo:IAO_0000115 "A document or a segment of the corpus a Thread is bound to."@en ,
+        "Ein Dokument oder ein Segment des Korpus, an das ein Thread gebunden ist."@de ;
+    obo:IAO_0000112 "ex:corpus/anna/doc-3 a dmwp:CorpusEntry . Letter 3."@en ,
+        "ex:corpus/anna/doc-3 a dmwp:CorpusEntry . Brief 3."@de ;
+    skos:scopeNote "What a document is belongs to the domain modules (FRBR and FaBiO in FCX); this ontology only says a step can take one."@en ,
+        "Was ein Dokument ist, gehört in die Domänenmodule (FRBR und FaBiO in FCX); diese Ontologie sagt nur, dass ein Schritt eines nehmen kann."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Document a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:CorpusEntry ;
+    rdfs:label "document"@en , "Dokument"@de ;
+    obo:IAO_0000115 "One document of a corpus version."@en ,
+        "Ein Dokument einer Korpusversion."@de ;
+    obo:IAO_0000112 "ex:corpus/anna/doc-3 a dmwp:Document . Letter 3."@en ,
+        "ex:corpus/anna/doc-3 a dmwp:Document . Brief 3."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Segment a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:CorpusEntry ;
+    rdfs:label "segment"@en , "Segment"@de ;
+    obo:IAO_0000115 "One segment of a document, of a segment type the corpus defines."@en ,
+        "Ein Segment eines Dokuments, von einem Segmenttyp, den das Korpus festlegt."@de ;
+    obo:IAO_0000112 "ex:corpus/anna/doc-3/seg-2 a dmwp:Segment . Its second paragraph."@en ,
+        "ex:corpus/anna/doc-3/seg-2 a dmwp:Segment . Sein zweiter Absatz."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Corpus a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "corpus version"@en , "Korpusversion"@de ;
+    obo:IAO_0000115 "A whole corpus at one version."@en ,
+        "Ein ganzes Korpus in einer Version."@de ;
+    obo:IAO_0000112 "ex:corpus/anna/v1.4.0 a dmwp:Corpus . Anna's letters, 1.4.0."@en ,
+        "ex:corpus/anna/v1.4.0 a dmwp:Corpus . Annas Briefe, 1.4.0."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:LlmRoute a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
+    rdfs:label "LLM route"@en , "LLM-Route"@de ;
+    obo:IAO_0000115 "Which agent harness or API route, and which LLM, an agent step runs with."@en ,
+        "Über welchen Agenten-Harness oder welche API-Route und mit welchem LLM ein Agentenschritt läuft."@de ;
+    obo:IAO_0000112 "ex:threads/t5/values/route a dmwp:LlmRoute . A coding agent on a paired PC with its default LLM."@en ,
+        "ex:threads/t5/values/route a dmwp:LlmRoute . Ein Coding-Agent auf einem gekoppelten PC mit seinem Standard-LLM."@de ;
+    skos:scopeNote "The route a step asks for. The agent that acted in a run is a prov:SoftwareAgent."@en ,
+        "Die Route, die ein Schritt verlangt. Der Agent, der in einem Lauf handelte, ist ein prov:SoftwareAgent."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Memory a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data , oa:Annotation ;
+    rdfs:label "memory"@en , "Erinnerung"@de ;
+    obo:IAO_0000115 "A note with one to five exact Thread passages it rests on, kept for agents and people to read later."@en ,
+        "Eine Notiz mit ein bis fünf genauen Thread-Passagen, auf die sie sich stützt, aufbewahrt, damit Agenten und Menschen sie später lesen."@de ;
+    obo:IAO_0000112 "ex:memories/m3 prov:wasDerivedFrom ex:threads/t5/entries/12 . \"Anna dates letters by saints' days\", resting on a passage of Thread 5."@en ,
+        "ex:memories/m3 prov:wasDerivedFrom ex:threads/t5/entries/12 . „Anna datiert nach Heiligentagen“, gestützt auf eine Passage aus Thread 5."@de ;
+    skos:scopeNote "Its origin is PROV: it prov:wasDerivedFrom each Thread entry it rests on (V7). As a Web Annotation the note is the body and the passages are targets. Not a skill: a skill says how to do something, a memory records what was found. A note in a prompt quotes no passage and is no memory."@en ,
+        "Ihre Herkunft ist PROV: Sie prov:wasDerivedFrom jedem Thread-Eintrag, auf den sie sich stützt (V7). Als Web Annotation ist die Notiz der Körper und die Passagen sind die Ziele. Kein Skill: Ein Skill sagt, wie man etwas tut, eine Erinnerung hält fest, was gefunden wurde. Eine Notiz in einem Prompt zitiert keine Passage und ist keine Erinnerung."@de ;
+    rdfs:comment "MEM-1, ADR-0031 D5, F23."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:ReleaseRequest a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
     rdfs:label "release request"@en , "Veröffentlichungsanfrage"@de ;
-    rdfs:comment "What a knowledge-data release is made of, filled step by step (ADR-0026)." .
-dmwp:Release a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    obo:IAO_0000115 "What a knowledge-data release will be made of, filled in step by step."@en ,
+        "Woraus eine Veröffentlichung von Wissensdaten bestehen wird, Schritt für Schritt ausgefüllt."@de ;
+    obo:IAO_0000112 "ex:threads/t8/values/request a dmwp:ReleaseRequest . Accepted places of 1.4.0, CC BY."@en ,
+        "ex:threads/t8/values/request a dmwp:ReleaseRequest . Übernommene Orte aus 1.4.0, CC BY."@de ;
+    skos:scopeNote "Not the release activity."@en ,
+        "Nicht die Veröffentlichungstätigkeit."@de ;
+    rdfs:comment "ADR-0026."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Release a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data , dcat:Dataset ;
     rdfs:label "release"@en , "Veröffentlichung"@de ;
-    rdfs:comment "A dataset version a release step made (ADR-0026)." .
-dmwp:HtmlPage a owl:Class , dmwp:BaseType ; rdfs:subClassOf dmwp:Data ;
+    obo:IAO_0000115 "One published version of a knowledge dataset, made by a release step."@en ,
+        "Eine veröffentlichte Version eines Wissensdatensatzes, von einem Veröffentlichungsschritt erzeugt."@de ;
+    obo:IAO_0000112 "ex:releases/anna-places/1.0.0 a dmwp:Release . Places of Anna's letters 1.0.0."@en ,
+        "ex:releases/anna-places/1.0.0 a dmwp:Release . Orte in Annas Briefen 1.0.0."@de ;
+    rdfs:comment "ADR-0026; K-5 describes releases with DCAT."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:HtmlPage a owl:Class , dmwp:BaseType ;
+    rdfs:subClassOf dmwp:Data ;
     rdfs:label "HTML page"@en , "HTML-Seite"@de ;
-    rdfs:comment "A static page a tool rendered; shown only in a sandboxed frame." .
+    obo:IAO_0000115 "A static page a tool rendered, shown only in a sandboxed frame."@en ,
+        "Eine statische Seite, die ein Werkzeug gerendert hat; sie wird nur in einem abgeschotteten Rahmen gezeigt."@de ;
+    obo:IAO_0000112 "ex:threads/t9/values/map a dmwp:HtmlPage . A map of all places."@en ,
+        "ex:threads/t9/values/map a dmwp:HtmlPage . Eine Karte aller Orte."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 # ---------------------------------------------------------------- modules
 
-dmwp:Module a owl:Class ; dmwp:abstract true .
-dmwp:Project a owl:Class ; rdfs:subClassOf dmwp:Module .
-dmwp:Library a owl:Class ; rdfs:subClassOf dmwp:Module .
+dmwp:Module a owl:Class ;
+    rdfs:label "module"@en , "Modul"@de ;
+    obo:IAO_0000115 "The process items of one project, as a unit other projects may depend on."@en ,
+        "Die Prozesselemente eines Projekts, als Einheit, von der andere Projekte abhängen können."@de ;
+    obo:IAO_0000112 "ex:anna a dmwp:Project . Anna's project is a module."@en ,
+        "ex:anna a dmwp:Project . Annas Projekt ist ein Modul."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
 
-dmwp:inModule a owl:ObjectProperty , owl:FunctionalProperty ;
+dmwp:Project a owl:Class ;
+    rdfs:subClassOf dmwp:Module ;
+    rdfs:label "project"@en , "Projekt"@de ;
+    obo:IAO_0000115 "A module in which a team works on its own items, corpus and data model."@en ,
+        "Ein Modul, in dem ein Team an eigenen Elementen, Korpus und Datenmodell arbeitet."@de ;
+    obo:IAO_0000112 "ex:anna a dmwp:Project . Letters of Anna."@en ,
+        "ex:anna a dmwp:Project . Briefe Annas."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Library a owl:Class ;
+    rdfs:subClassOf dmwp:Module ;
+    rdfs:label "library"@en , "Bibliothek"@de ;
+    obo:IAO_0000115 "A module whose items other projects reuse by pinning a version and binding its roles."@en ,
+        "Ein Modul, dessen Elemente andere Projekte wiederverwenden, indem sie eine Version festlegen und ihre Rollen binden."@de ;
+    obo:IAO_0000112 "ex:dmw a dmwp:Library . The DMW basis."@en ,
+        "ex:dmw a dmwp:Library . Die DMW-Basis."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- lifecycle (PG-6)
+
+dmwp:LifecycleState a owl:Class ;
+    rdfs:subClassOf schema:DefinedTerm ;
+    rdfs:label "lifecycle state"@en , "Lebenszyklusstatus"@de ;
+    obo:IAO_0000115 "One state of an item's lifecycle: draft, active, deprecated, retired or withdrawn."@en ,
+        "Ein Status im Lebenszyklus eines Elements: Entwurf, aktiv, veraltet, stillgelegt oder zurückgezogen."@de ;
+    obo:IAO_0000112 "dmwp:Active a dmwp:LifecycleState . One of five states."@en ,
+        "dmwp:Active a dmwp:LifecycleState . Einer von fünf Status."@de ;
+    skos:scopeNote "About items, not runs: a run's status is schema:actionStatus in an export (V6)."@en ,
+        "Über Elemente, nicht Läufe: Der Status eines Laufs ist in einem Export schema:actionStatus (V6)."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
+    dmwp:abstract true .
+
+dmwp:Draft a owl:NamedIndividual , dmwp:LifecycleState ;
+    rdfs:label "draft"@en , "Entwurf"@de ;
+    obo:IAO_0000115 "The item is being written; only drafts may pin it."@en ,
+        "Das Element wird geschrieben; nur Entwürfe dürfen es festlegen."@de ;
+    obo:IAO_0000112 "ex:items/prompt-tag dmwp:lifecycle dmwp:Draft . A prompt in progress."@en ,
+        "ex:items/prompt-tag dmwp:lifecycle dmwp:Draft . Ein Prompt in Arbeit."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Active a owl:NamedIndividual , dmwp:LifecycleState ;
+    rdfs:label "active"@en , "aktiv"@de ;
+    obo:IAO_0000115 "The item is in use; new work may pin it."@en ,
+        "Das Element ist in Gebrauch; neue Arbeit darf es festlegen."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places dmwp:lifecycle dmwp:Active . In use."@en ,
+        "ex:items/wf-tag-places dmwp:lifecycle dmwp:Active . In Gebrauch."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Deprecated a owl:NamedIndividual , dmwp:LifecycleState ;
+    rdfs:label "deprecated"@en , "veraltet"@de ;
+    obo:IAO_0000115 "The item still runs, but no new pin may point to it; it names a reason and a replacement or none."@en ,
+        "Das Element läuft noch, aber kein neuer Pin darf darauf zeigen; es nennt einen Grund und einen Ersatz oder keinen."@de ;
+    obo:IAO_0000112 "ex:items/tool-split-old dmwp:lifecycle dmwp:Deprecated . Replaced by the new splitter."@en ,
+        "ex:items/tool-split-old dmwp:lifecycle dmwp:Deprecated . Durch den neuen Teiler ersetzt."@de ;
+    skos:scopeNote "Mirrored as owl:deprecated true on the item, like retired and withdrawn."@en ,
+        "Am Element als owl:deprecated true gespiegelt, wie stillgelegt und zurückgezogen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Retired a owl:NamedIndividual , dmwp:LifecycleState ;
+    rdfs:label "retired"@en , "stillgelegt"@de ;
+    obo:IAO_0000115 "No new work starts with the item; running work finishes."@en ,
+        "Keine neue Arbeit beginnt mit dem Element; laufende Arbeit wird beendet."@de ;
+    obo:IAO_0000112 "ex:items/wf-old-tagging dmwp:lifecycle dmwp:Retired . Housekeeping."@en ,
+        "ex:items/wf-old-tagging dmwp:lifecycle dmwp:Retired . Aufräumen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:Withdrawn a owl:NamedIndividual , dmwp:LifecycleState ;
+    rdfs:label "withdrawn"@en , "zurückgezogen"@de ;
+    obo:IAO_0000115 "Nothing runs the item any more, and its results are listed for re-review."@en ,
+        "Nichts führt das Element mehr aus, und seine Ergebnisse stehen zur erneuten Prüfung an."@de ;
+    obo:IAO_0000112 "ex:items/prompt-bad dmwp:lifecycle dmwp:Withdrawn . It invented places."@en ,
+        "ex:items/prompt-bad dmwp:lifecycle dmwp:Withdrawn . Er erfand Orte."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- object properties
+
+dmwp:versionOf a owl:ObjectProperty ;
+    rdfs:subPropertyOf dcterms:isVersionOf , prov:specializationOf ;
+    rdfs:domain dmwp:ItemVersion ;
+    rdfs:range dmwp:Item ;
+    rdfs:label "is version of"@en , "ist Version von"@de ;
+    obo:IAO_0000115 "Links an item version to the item it is a version of."@en ,
+        "Verknüpft eine Elementversion mit dem Element, dessen Version sie ist."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2 dmwp:versionOf ex:items/wf-tag-places ."@en ,
+        "ex:items/wf-tag-places/v2 dmwp:versionOf ex:items/wf-tag-places ."@de ;
+    skos:scopeNote "PROV's own pattern for a version of a thing is prov:specializationOf. Not pav:hasVersion, which points the other way."@en ,
+        "PROVs eigenes Muster für eine Version eines Dings ist prov:specializationOf. Nicht pav:hasVersion, das in die andere Richtung zeigt."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:inModule a owl:ObjectProperty ;
+    rdfs:subPropertyOf dcterms:isPartOf ;
     rdfs:domain dmwp:Item ;
-    rdfs:range dmwp:Module .
+    rdfs:range dmwp:Module ;
+    rdfs:label "in module"@en , "in Modul"@de ;
+    obo:IAO_0000115 "Links an item to the one module it belongs to."@en ,
+        "Verknüpft ein Element mit dem einen Modul, zu dem es gehört."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places dmwp:inModule ex:anna ."@en ,
+        "ex:items/wf-tag-places dmwp:inModule ex:anna ."@de ;
+    skos:scopeNote "Not functional: under OWL 2 RL two modules would become owl:sameAs instead of an error. SHACL states exactly one."@en ,
+        "Nicht funktional: Unter OWL 2 RL würden zwei Module owl:sameAs statt eines Fehlers. SHACL verlangt genau eines."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:dependsOn a owl:ObjectProperty ;
+    rdfs:subPropertyOf dcterms:requires ;
     rdfs:domain dmwp:Module ;
-    rdfs:comment "A module's exact dependency on a library content version, like owl:imports of a version IRI." .
-
-# ---------------------------------------------------------------- pins
+    rdfs:range dmwp:ContentVersion ;
+    rdfs:label "depends on"@en , "hängt ab von"@de ;
+    obo:IAO_0000115 "Links a module to an exact content version of a library it pins."@en ,
+        "Verknüpft ein Modul mit einer genauen Inhaltsversion einer Bibliothek, die es festlegt."@de ;
+    obo:IAO_0000112 "ex:anna dmwp:dependsOn ex:dmw/content/3.0.0 . Anna pins DMW 3.0.0."@en ,
+        "ex:anna dmwp:dependsOn ex:dmw/content/3.0.0 . Anna legt DMW 3.0.0 fest."@de ;
+    skos:scopeNote "Like owl:imports of a version IRI, but it loads no axioms."@en ,
+        "Wie owl:imports einer Versions-IRI, lädt aber keine Axiome."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:pins a owl:ObjectProperty ;
     rdfs:subPropertyOf dcterms:requires ;
-    rdfs:comment "An exact pin of one item version by another." ;
+    rdfs:range dmwp:ItemVersion ;
+    rdfs:label "uses exact version"@en , "verwendet genaue Version"@de ;
+    obo:IAO_0000115 "Links a definition or a workflow step to an exact item version it needs to run."@en ,
+        "Verknüpft eine Definition oder einen Workflow-Schritt mit einer genauen Elementversion, die sie zum Laufen braucht."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:pins ex:items/prompt-tag/v3 . Inferred from dmwp:usesPrompt."@en ,
+        "ex:items/step-tag/v4 dmwp:pins ex:items/prompt-tag/v3 . Gefolgert aus dmwp:usesPrompt."@de ;
+    skos:scopeNote "No rdfs:domain: its subjects are workflow steps, step definitions, skills and Workflows, which share no class but owl:Thing; an rdfs:domain dmwp:ItemVersion would make every workflow step an item version."@en ,
+        "Kein rdfs:domain: Seine Subjekte sind Workflow-Schritte, Schrittdefinitionen, Skills und Workflows, die keine gemeinsame Klasse außer owl:Thing haben; ein rdfs:domain dmwp:ItemVersion machte jeden Workflow-Schritt zur Elementversion."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> ;
     dmwp:abstract true .
 
-dmwp:runs a owl:ObjectProperty ;
+dmwp:usesDefinition a owl:ObjectProperty ;
     rdfs:subPropertyOf dmwp:pins ;
-    rdfs:label "uses step definition"@en , "nutzt Schrittdefinition"@de ;
-    rdfs:comment "The exact step definition or sub-workflow version a workflow step uses. A definition runs nothing; only a step execution in a Thread runs." .
+    rdfs:domain dmwp:WorkflowStep ;
+    rdfs:range dmwp:ItemVersion ;
+    rdfs:label "uses definition"@en , "verwendet Definition"@de ;
+    obo:IAO_0000115 "Links a workflow step to the exact step definition or sub-workflow version it places."@en ,
+        "Verknüpft einen Workflow-Schritt mit der genauen Schrittdefinition oder Unter-Workflow-Version, die er platziert."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/tag dmwp:usesDefinition ex:items/step-tag/v4 . \"tag\" places step definition v4."@en ,
+        "ex:items/wf-tag-places/v2/steps/tag dmwp:usesDefinition ex:items/step-tag/v4 . „tag“ platziert Schrittdefinition v4."@de ;
+    skos:scopeNote "The range is dmwp:ItemVersion because a step definition and a Workflow share no narrower class; SHACL allows only those two. CWL calls it run, but DMW keeps run words for runs."@en ,
+        "Der Wertebereich ist dmwp:ItemVersion, weil Schrittdefinition und Workflow keine engere gemeinsame Klasse haben; SHACL erlaubt nur diese beiden. CWL nennt es run, DMW behält Laufwörter aber für Läufe."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:usesPrompt a owl:ObjectProperty ; rdfs:subPropertyOf dmwp:pins .
-dmwp:usesTool a owl:ObjectProperty ; rdfs:subPropertyOf dmwp:pins .
-dmwp:usesSkill a owl:ObjectProperty ; rdfs:subPropertyOf dmwp:pins .
-dmwp:usesCookbook a owl:ObjectProperty ; rdfs:subPropertyOf dmwp:pins ; dmwp:reservedFor "SK-3" .
+dmwp:usesPrompt a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:domain dmwp:AgentStepDefinition ;
+    rdfs:range dmwp:Prompt ;
+    rdfs:label "uses prompt"@en , "verwendet Prompt"@de ;
+    obo:IAO_0000115 "Links an agent step definition to the exact prompt version it gives its agent."@en ,
+        "Verknüpft eine Agenten-Schrittdefinition mit der genauen Prompt-Version, die sie ihrem Agenten gibt."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:usesPrompt ex:items/prompt-tag/v3 ."@en ,
+        "ex:items/step-tag/v4 dmwp:usesPrompt ex:items/prompt-tag/v3 ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:derivedFrom a owl:ObjectProperty ;
-    rdfs:subPropertyOf prov:wasDerivedFrom ;
-    rdfs:domain dmwp:Workflow ;
-    rdfs:range dmwp:Workflow ;
-    rdfs:comment "An exact Workflow version this Workflow version varies (processes.md P-16, P-18): provenance, never a pin." .
+dmwp:usesTool a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:domain dmwp:ItemVersion ;
+    rdfs:range dmwp:Tool ;
+    rdfs:label "uses tool"@en , "verwendet Werkzeug"@de ;
+    obo:IAO_0000115 "Links a step definition or skill to an exact tool version it runs or bundles."@en ,
+        "Verknüpft eine Schrittdefinition oder einen Skill mit einer genauen Werkzeugversion, die sie ausführt oder mitliefert."@de ;
+    obo:IAO_0000112 "ex:items/step-split/v1 dmwp:usesTool ex:items/tool-split-letters/v1 ."@en ,
+        "ex:items/step-split/v1 dmwp:usesTool ex:items/tool-split-letters/v1 ."@de ;
+    skos:scopeNote "The domain is dmwp:ItemVersion because step definitions and skills share no narrower class."@en ,
+        "Der Definitionsbereich ist dmwp:ItemVersion, weil Schrittdefinitionen und Skills keine engere gemeinsame Klasse haben."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-# ---------------------------------------------------------------- bindings, parameters, proposals
+dmwp:usesSkill a owl:ObjectProperty ;
+    rdfs:subPropertyOf dmwp:pins ;
+    rdfs:domain dmwp:ItemVersion ;
+    rdfs:range dmwp:Skill ;
+    rdfs:label "uses skill"@en , "verwendet Skill"@de ;
+    obo:IAO_0000115 "Links a step definition to an exact skill version it offers."@en ,
+        "Verknüpft eine Schrittdefinition mit einer genauen Skill-Version, die sie anbietet."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:usesSkill ex:items/skill-dating/v2 ."@en ,
+        "ex:items/step-tag/v4 dmwp:usesSkill ex:items/skill-dating/v2 ."@de ;
+    skos:scopeNote "The domain is dmwp:ItemVersion; SHACL, not OWL, says which item versions use skills."@en ,
+        "Der Definitionsbereich ist dmwp:ItemVersion; SHACL, nicht OWL, sagt, welche Elementversionen Skills verwenden."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:binds a owl:ObjectProperty ;
-    rdfs:range dmwp:Binding .
+    rdfs:domain dmwp:ItemVersion ;
+    rdfs:range dmwp:Binding ;
+    rdfs:label "has input source"@en , "hat Eingabequelle"@de ;
+    obo:IAO_0000115 "Links a step definition, skill or project bindings to one input source it declares."@en ,
+        "Verknüpft eine Schrittdefinition, einen Skill oder Projektbindungen mit einer Eingabequelle, die sie erklären."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:binds ex:items/step-tag/v4/bindings/glossary ."@en ,
+        "ex:items/step-tag/v4 dmwp:binds ex:items/step-tag/v4/bindings/glossary ."@de ;
+    skos:scopeNote "The domain is dmwp:ItemVersion because step definitions, skills and project bindings share no narrower class."@en ,
+        "Der Definitionsbereich ist dmwp:ItemVersion, weil Schrittdefinitionen, Skills und Projektbindungen keine engere gemeinsame Klasse haben."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:bindsItem a owl:ObjectProperty ;
     rdfs:domain dmwp:Binding ;
-    rdfs:comment "The item a selector reads: an item (floating) or an item version (pinned)." .
+    rdfs:range prov:Entity ;
+    rdfs:label "selects item"@en , "wählt Element"@de ;
+    obo:IAO_0000115 "Links an input source to the item (floating) or item version (pinned) it reads, or fills a role with."@en ,
+        "Verknüpft eine Eingabequelle mit dem Element (gleitend) oder der Elementversion (fest), die sie liest oder mit der sie eine Rolle füllt."@de ;
+    obo:IAO_0000112 "ex:items/anna-bindings/v7/bindings/place_glossary dmwp:bindsItem ex:items/glossary-places . Anna fills the role with her glossary."@en ,
+        "ex:items/anna-bindings/v7/bindings/place_glossary dmwp:bindsItem ex:items/glossary-places . Anna füllt die Rolle mit ihrem Glossar."@de ;
+    skos:scopeNote "The range is prov:Entity, the nearest class an item and an item version share; SHACL allows only those two."@en ,
+        "Der Wertebereich ist prov:Entity, die nächste Klasse, die Element und Elementversion teilen; SHACL erlaubt nur diese beiden."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:bindsRole a owl:ObjectProperty ;
     rdfs:domain dmwp:Binding ;
-    rdfs:range dmwp:Role .
+    rdfs:range dmwp:Role ;
+    rdfs:label "selects project data role"@en , "wählt Projektdatenrolle"@de ;
+    obo:IAO_0000115 "Links an input source to the project data role it reads or fills."@en ,
+        "Verknüpft eine Eingabequelle mit der Projektdatenrolle, die sie liest oder füllt."@de ;
+    obo:IAO_0000112 "ex:items/anna-bindings/v7/bindings/place_glossary dmwp:bindsRole ex:roles/place_glossary ."@en ,
+        "ex:items/anna-bindings/v7/bindings/place_glossary dmwp:bindsRole ex:roles/place_glossary ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:runsWorkflow a owl:ObjectProperty ;
+dmwp:bindsWorkflow a owl:ObjectProperty ;
     rdfs:domain dmwp:Bindings ;
-    rdfs:comment "A library Workflow (the item) a project's bindings say it runs; PCQ-5 checks that its roles are bound." .
+    rdfs:range dmwp:Item ;
+    rdfs:label "binds library Workflow"@en , "bindet Bibliotheks-Workflow"@de ;
+    obo:IAO_0000115 "Links a project's bindings to a library Workflow item the project uses."@en ,
+        "Verknüpft die Bindungen eines Projekts mit einem Bibliotheks-Workflow, den das Projekt nutzt."@de ;
+    obo:IAO_0000112 "ex:items/anna-bindings/v7 dmwp:bindsWorkflow ex:items/wf-tag-places . Anna uses \"Tag place names\"."@en ,
+        "ex:items/anna-bindings/v7 dmwp:bindsWorkflow ex:items/wf-tag-places . Anna nutzt „Ortsnamen markieren“."@de ;
+    rdfs:comment "PCQ-5 checks that its roles are bound."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:selectorKind a owl:DatatypeProperty ; rdfs:domain dmwp:Binding ; rdfs:range xsd:string .
-dmwp:selectorVersion a owl:DatatypeProperty ; rdfs:domain dmwp:Binding ; rdfs:range xsd:integer .
+dmwp:hasSlot a owl:ObjectProperty ;
+    rdfs:subPropertyOf wfdesc:hasInput ;
+    rdfs:domain dmwp:StepDefinition ;
+    rdfs:range dmwp:Parameter ;
+    rdfs:label "has wired input"@en , "hat verdrahtete Eingabe"@de ;
+    obo:IAO_0000115 "Links a step definition to an input that a Workflow must wire from an earlier output or a Workflow input."@en ,
+        "Verknüpft eine Schrittdefinition mit einer Eingabe, die ein Workflow aus einer früheren Ausgabe oder einer Workflow-Eingabe verdrahten muss."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4 dmwp:hasSlot ex:items/step-tag/v4/inputs/letter ."@en ,
+        "ex:items/step-tag/v4 dmwp:hasSlot ex:items/step-tag/v4/inputs/letter ."@de ;
+    skos:scopeNote "Replaces p-plan:hasInputVar on definitions, whose domain p-plan:Step made every step definition a step placement (VR-4). A binding input is a wfdesc:hasInput but not a slot."@en ,
+        "Ersetzt p-plan:hasInputVar an Definitionen, dessen Definitionsbereich p-plan:Step jede Schrittdefinition zur Schrittplatzierung machte (VR-4). Eine Bindungseingabe ist ein wfdesc:hasInput, aber kein Eingabeplatz."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:exports a owl:ObjectProperty ;
     rdfs:subPropertyOf wfdesc:hasOutput ;
     rdfs:domain dmwp:Workflow ;
-    rdfs:range dmwp:Parameter .
+    rdfs:range dmwp:Parameter ;
+    rdfs:label "exports"@en , "exportiert"@de ;
+    obo:IAO_0000115 "Links a Workflow version to an output it passes on to whoever runs or places it."@en ,
+        "Verknüpft eine Workflow-Version mit einer Ausgabe, die sie an den weitergibt, der sie ausführt oder platziert."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2 dmwp:exports ex:items/wf-tag-places/v2/exports/places ."@en ,
+        "ex:items/wf-tag-places/v2 dmwp:exports ex:items/wf-tag-places/v2/exports/places ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:proposes a owl:ObjectProperty ;
-    rdfs:domain dmwp:Step ;
-    rdfs:comment "An item kind (a class) the step may propose." .
-
-dmwp:proposesOutput a owl:DatatypeProperty ;
-    rdfs:domain dmwp:ToolStep ;
-    rdfs:range xsd:string ;
-    rdfs:comment "The name of the tool output a tool step proposes." .
-
-dmwp:key a owl:DatatypeProperty ; rdfs:range xsd:string ;
-    rdfs:comment "A step use's key or a parameter's name." .
-
-dmwp:valueKind a owl:DatatypeProperty ;
-    rdfs:domain dmwp:Parameter ;
-    rdfs:range xsd:string ;
-    rdfs:comment "The stored short name of what a slot accepts or a part holds, as its file names it; dmwp:dataType names the class." .
-dmwp:required a owl:DatatypeProperty ;
-    rdfs:subPropertyOf schema:valueRequired ;
-    rdfs:domain dmwp:Parameter ;
-    rdfs:range xsd:boolean .
-
-# Declared inputs and outputs (ADR-0032 D6, built provisionally, awaiting acceptance): a step
-# or Workflow version wfdesc:hasInput and wfdesc:hasOutput its parameters, declared or derived
-# on read. A slot's parameter is the same node as its input. Cardinality is
-# schema:multipleValues on the parameter (PG-1's FormalParameter alignment): true when it
-# takes or gives several values. The shapes over wiring come later.
-
-dmwp:dataType a owl:ObjectProperty ;
-    rdfs:domain dmwp:Parameter ;
-    rdfs:range owl:Class ;
-    rdfs:comment "A data type the input accepts or the output may give; several are alternatives (ADR-0032 D1, D6)." .
+    rdfs:domain dmwp:StepDefinition ;
+    rdfs:label "may propose"@en , "kann vorschlagen"@de ;
+    obo:IAO_0000115 "Links a step definition to an item class or data class it may propose for review."@en ,
+        "Verknüpft eine Schrittdefinition mit einer Element- oder Datenklasse, die sie zur Prüfung vorschlagen darf."@de ;
+    obo:IAO_0000112 "ex:items/step-model/v2 dmwp:proposes dmwp:OntologyModule . It may change the data model."@en ,
+        "ex:items/step-model/v2 dmwp:proposes dmwp:OntologyModule . Er darf das Datenmodell ändern."@de ;
+    skos:scopeNote "No rdfs:range: its object is a class, used as an individual (OWL 2 punning); an rdfs:range owl:Class would take the file into OWL Full. SHACL checks that the object is a class of this ontology."@en ,
+        "Kein rdfs:range: Sein Objekt ist eine Klasse, als Individuum verwendet (OWL-2-Punning); ein rdfs:range owl:Class führte die Datei in OWL Full. SHACL prüft, dass das Objekt eine Klasse dieser Ontologie ist."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:holds a owl:ObjectProperty ;
+    rdfs:domain dmwp:TypeAlternative ;
+    rdfs:label "may hold"@en , "kann enthalten"@de ;
+    obo:IAO_0000115 "Links a change-set type alternative of an input or output to an item class the change set may hold."@en ,
+        "Verknüpft eine Änderungssatz-Typalternative einer Eingabe oder Ausgabe mit einer Elementklasse, die der Änderungssatz enthalten darf."@de ;
+    obo:IAO_0000112 "ex:items/step-model/v2/outputs/result/types/1 dmwp:holds dmwp:OntologyModule ."@en ,
+        "ex:items/step-model/v2/outputs/result/types/1 dmwp:holds dmwp:OntologyModule ."@de ;
+    skos:scopeNote "No rdfs:range: its object is a class, used as an individual (OWL 2 punning); an rdfs:range owl:Class would take the file into OWL Full (VR-7). SHACL checks that the object is an IRI."@en ,
+        "Kein rdfs:range: Sein Objekt ist eine Klasse, als Individuum verwendet (OWL-2-Punning); ein rdfs:range owl:Class führte die Datei in OWL Full (VR-7). SHACL prüft, dass das Objekt eine IRI ist."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:typeAlternative a owl:ObjectProperty ;
     rdfs:domain dmwp:Parameter ;
-    rdfs:range owl:Class ;
-    rdfs:comment "With a change set: an item class it may hold." .
+    rdfs:range dmwp:TypeAlternative ;
+    rdfs:label "has type alternative"@en , "hat Typalternative"@de ;
+    obo:IAO_0000115 "Links an input or output to one of the types it accepts or may give."@en ,
+        "Verknüpft eine Eingabe oder Ausgabe mit einem der Typen, die sie annimmt oder geben kann."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4/inputs/letter dmwp:typeAlternative ex:items/step-tag/v4/inputs/letter/types/1 ."@en ,
+        "ex:items/step-tag/v4/inputs/letter dmwp:typeAlternative ex:items/step-tag/v4/inputs/letter/types/1 ."@de ;
+    rdfs:comment "V22 (AR-06); ADR-0032 D2."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:toolParameter a owl:ObjectProperty ;
+    rdfs:range schema:PropertyValueSpecification ;
+    rdfs:label "tool parameter"@en , "Werkzeugparameter"@de ;
+    obo:IAO_0000115 "Links a tool to the contract of one of its parameters, or an input to the contract of the tool parameter it fills: its type, bounds, pattern, choices, default and description."@en ,
+        "Verknüpft ein Werkzeug mit dem Vertrag eines seiner Parameter, oder eine Eingabe mit dem Vertrag des Werkzeugparameters, den sie füllt: Typ, Grenzen, Muster, Auswahl, Standardwert und Beschreibung."@de ;
+    obo:IAO_0000112 "ex:items/step-split/v1/inputs/limit dmwp:toolParameter ex:items/step-split/v1/inputs/limit/parameter . ex:items/step-split/v1/inputs/limit/parameter schema:maxValue 50 . The form offers at most 50."@en ,
+        "ex:items/step-split/v1/inputs/limit dmwp:toolParameter ex:items/step-split/v1/inputs/limit/parameter . ex:items/step-split/v1/inputs/limit/parameter schema:maxValue 50 . Das Formular bietet höchstens 50 an."@de ;
+    skos:scopeNote "The contract is a schema:PropertyValueSpecification with schema:minValue, schema:maxValue, schema:valuePattern (matched whole, as in HTML), schema:defaultValue and schema:description; sh:datatype names its type and sh:in its choices, in order, as an RDF list. No rdfs:domain: tools and inputs share no class but owl:Thing."@en ,
+        "Der Vertrag ist eine schema:PropertyValueSpecification mit schema:minValue, schema:maxValue, schema:valuePattern (ganz abgeglichen, wie in HTML), schema:defaultValue und schema:description; sh:datatype nennt seinen Typ und sh:in seine Auswahl, geordnet, als RDF-Liste. Kein rdfs:domain: Werkzeuge und Eingaben haben keine gemeinsame Klasse außer owl:Thing."@de ;
+    rdfs:comment "V22 (AR-06); processes.md P-2."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:startMode a owl:ObjectProperty ;
+    rdfs:domain dmwp:WorkflowStep ;
+    rdfs:range dmwp:StartMode ;
+    rdfs:label "has start mode"@en , "hat Startart"@de ;
+    obo:IAO_0000115 "Links a workflow step that runs a step definition to how it starts."@en ,
+        "Verknüpft einen Workflow-Schritt, der eine Schrittdefinition ausführt, mit seiner Startart."@de ;
+    obo:IAO_0000112 "ex:items/wf-edit/v1/steps/edit dmwp:startMode dmwp:StartOnRequest ."@en ,
+        "ex:items/wf-edit/v1/steps/edit dmwp:startMode dmwp:StartOnRequest ."@de ;
+    skos:scopeNote "A sub-workflow placement has none: its own steps start as they say."@en ,
+        "Die Platzierung eines Unter-Workflows hat keine: Seine eigenen Schritte starten, wie sie es sagen."@de ;
+    rdfs:comment "V22 (AR-06)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:stepRole a owl:ObjectProperty ;
+    rdfs:domain dmwp:WorkflowStep ;
+    rdfs:range dmwp:StepRole ;
+    rdfs:label "has step role"@en , "hat Schrittrolle"@de ;
+    obo:IAO_0000115 "Links a workflow step to whether it is in the main pipeline or prepares an input."@en ,
+        "Verknüpft einen Workflow-Schritt damit, ob er in der Hauptkette steht oder eine Eingabe vorbereitet."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/split dmwp:stepRole dmwp:InputStep ."@en ,
+        "ex:items/wf-tag-places/v2/steps/split dmwp:stepRole dmwp:InputStep ."@de ;
+    rdfs:comment "V22 (AR-06)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:usesBuiltInTool a owl:ObjectProperty ;
+    rdfs:domain dmwp:ToolStepDefinition ;
+    rdfs:range dmwp:BuiltInTool ;
+    rdfs:label "uses built-in tool"@en , "verwendet eingebautes Werkzeug"@de ;
+    obo:IAO_0000115 "Links a tool step definition to the built-in tool it runs."@en ,
+        "Verknüpft eine Werkzeugschritt-Definition mit dem eingebauten Werkzeug, das sie ausführt."@de ;
+    obo:IAO_0000112 "ex:items/step-run-checks/v1 dmwp:usesBuiltInTool ex:builtin-tools/run_checks/1 ."@en ,
+        "ex:items/step-run-checks/v1 dmwp:usesBuiltInTool ex:builtin-tools/run_checks/1 ."@de ;
+    skos:scopeNote "Not a sub-property of dmwp:pins: a built-in tool is no item version; the server ships it."@en ,
+        "Keine Unterproperty von dmwp:pins: Ein eingebautes Werkzeug ist keine Elementversion; der Server liefert es aus."@de ;
+    rdfs:comment "V22 (AR-06); processes.md P-3."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:hasCurator a owl:ObjectProperty ;
+    rdfs:domain dmwp:Item ;
+    rdfs:range prov:Agent ;
+    rdfs:label "has curator"@en , "hat Kuratorin oder Kurator"@de ;
+    obo:IAO_0000115 "Links an item to a person assigned to curate items of its kind in its module, at the content version."@en ,
+        "Verknüpft ein Element mit einer Person, die Elemente seiner Art in seinem Modul zur Inhaltsversion kuratieren soll."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places dmwp:hasCurator ex:users/u7 ."@en ,
+        "ex:items/wf-tag-places dmwp:hasCurator ex:users/u7 ."@de ;
+    skos:scopeNote "Not pav:curatedBy, which is a contribution (pav:contributedBy, prov:wasAttributedTo): a newly assigned curator has not contributed anything yet. The assignment is a permission fact."@en ,
+        "Nicht pav:curatedBy, das ein Beitrag ist (pav:contributedBy, prov:wasAttributedTo): Eine neu zugewiesene Kuratorin hat noch nichts beigetragen. Die Zuweisung ist eine Berechtigungstatsache."@de ;
+    rdfs:comment "PS-12, PCQ-3."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:touchedIn a owl:ObjectProperty ;
+    rdfs:domain dmwp:ItemVersion ;
+    rdfs:range dmwp:ContentVersion ;
+    rdfs:label "changed in"@en , "geändert in"@de ;
+    obo:IAO_0000115 "Links an item version to the content version, a change set's head, at which that change set changes it."@en ,
+        "Verknüpft eine Elementversion mit der Inhaltsversion, dem Stand eines Änderungssatzes, bei der dieser Änderungssatz sie ändert."@de ;
+    obo:IAO_0000112 "ex:items/prompt-tag/v4 dmwp:touchedIn ex:change-sets/41/head ."@en ,
+        "ex:items/prompt-tag/v4 dmwp:touchedIn ex:change-sets/41/head ."@de ;
+    rdfs:comment "PS-7: the change context."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:lifecycle a owl:ObjectProperty ;
+    rdfs:subPropertyOf schema:creativeWorkStatus ;
+    rdfs:domain dmwp:Item ;
+    rdfs:range dmwp:LifecycleState ;
+    rdfs:label "has lifecycle state"@en , "hat Lebenszyklusstatus"@de ;
+    obo:IAO_0000115 "Links an item to its lifecycle state at the content version."@en ,
+        "Verknüpft ein Element mit seinem Lebenszyklusstatus zur Inhaltsversion."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places dmwp:lifecycle dmwp:Active ."@en ,
+        "ex:items/wf-tag-places dmwp:lifecycle dmwp:Active ."@de ;
+    skos:scopeNote "Not functional: under OWL 2 RL two states would become owl:sameAs instead of an error. SHACL states exactly one."@en ,
+        "Nicht funktional: Unter OWL 2 RL würden zwei Status owl:sameAs statt eines Fehlers. SHACL verlangt genau einen."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- annotation property for value types
+
+dmwp:valueType a owl:AnnotationProperty ;
+    rdfs:domain dmwp:TypeAlternative ;
+    rdfs:label "value type"@en , "Werttyp"@de ;
+    obo:IAO_0000115 "Links a type alternative of an input or output to the class or XML Schema datatype its values have."@en ,
+        "Verknüpft eine Typalternative einer Eingabe oder Ausgabe mit der Klasse oder dem XML-Schema-Datentyp ihrer Werte."@de ;
+    obo:IAO_0000112 "ex:items/step-check/v1/inputs/note/types/1 dmwp:valueType xsd:string . Plain text."@en ,
+        "ex:items/step-check/v1/inputs/note/types/1 dmwp:valueType xsd:string . Einfacher Text."@de ;
+    skos:scopeNote "An annotation property, because OWL 2 DL allows a datatype IRI such as xsd:string only as an annotation value. No rdfs:range: SHACL checks that the value is a data type or a literal type the ontology lists. Not schema:additionalType, which would say the parameter is that type."@en ,
+        "Eine Annotationsproperty, weil OWL 2 DL eine Datentyp-IRI wie xsd:string nur als Annotationswert erlaubt. Kein rdfs:range: SHACL prüft, dass der Wert ein Datentyp oder ein von der Ontologie gelisteter Literaltyp ist. Nicht schema:additionalType, das sagen würde, der Parameter sei dieser Typ."@de ;
+    rdfs:comment "V2, VR-3; ADR-0032 D1, D6."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+# ---------------------------------------------------------------- datatype properties
+
+dmwp:selectorKind a owl:DatatypeProperty ;
+    rdfs:domain dmwp:Binding ;
+    rdfs:range xsd:string ;
+    rdfs:label "selector kind"@en , "Selektorart"@de ;
+    obo:IAO_0000115 "The kind of selector an input source uses, such as a floating item, a pinned item or a role."@en ,
+        "Die Art des Selektors einer Eingabequelle, etwa gleitendes Element, festes Element oder Rolle."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4/bindings/glossary dmwp:selectorKind \"role\" ."@en ,
+        "ex:items/step-tag/v4/bindings/glossary dmwp:selectorKind \"role\" ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:selectorVersion a owl:DatatypeProperty ;
+    rdfs:domain dmwp:Binding ;
+    rdfs:range xsd:integer ;
+    rdfs:label "selector format version"@en , "Selektor-Formatversion"@de ;
+    obo:IAO_0000115 "The version of the selector's stored format."@en ,
+        "Die Version des gespeicherten Selektorformats."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4/bindings/glossary dmwp:selectorVersion 1 ."@en ,
+        "ex:items/step-tag/v4/bindings/glossary dmwp:selectorVersion 1 ."@de ;
+    skos:scopeNote "Not an item version."@en , "Keine Elementversion."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:proposesOutput a owl:DatatypeProperty ;
+    rdfs:domain dmwp:ToolStepDefinition ;
+    rdfs:range xsd:string ;
+    rdfs:label "proposes output"@en , "schlägt Ausgabe vor"@de ;
+    obo:IAO_0000115 "The name of the tool output that a tool step definition proposes as content."@en ,
+        "Der Name der Werkzeugausgabe, die eine Werkzeug-Schrittdefinition als Inhalt vorschlägt."@de ;
+    obo:IAO_0000112 "ex:items/step-import/v1 dmwp:proposesOutput \"documents\" ."@en ,
+        "ex:items/step-import/v1 dmwp:proposesOutput \"documents\" ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
+
+dmwp:key a owl:DatatypeProperty ;
+    rdfs:subPropertyOf dcterms:identifier ;
+    rdfs:range xsd:string ;
+    rdfs:label "key"@en , "Schlüssel"@de ;
+    obo:IAO_0000115 "The name that identifies a workflow step, input, output, binding or role within its parent."@en ,
+        "Der Name, der einen Workflow-Schritt, eine Eingabe, Ausgabe, Bindung oder Rolle innerhalb ihres Elternteils bezeichnet."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/steps/tag dmwp:key \"tag\" ."@en ,
+        "ex:items/wf-tag-places/v2/steps/tag dmwp:key \"tag\" ."@de ;
+    skos:scopeNote "No rdfs:domain: workflow steps, parameters, bindings and roles share no class but owl:Thing. Unique only within its parent, which is narrower than dcterms:identifier."@en ,
+        "Kein rdfs:domain: Workflow-Schritte, Parameter, Bindungen und Rollen haben keine gemeinsame Klasse außer owl:Thing. Nur innerhalb des Elternteils eindeutig, also enger als dcterms:identifier."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:segmentType a owl:DatatypeProperty ;
-    rdfs:domain dmwp:Parameter ;
+    rdfs:domain dmwp:TypeAlternative ;
     rdfs:range xsd:string ;
-    rdfs:comment "With a segment: the segment type of the bound corpus it takes." .
-
-dmwp:defaultValue a owl:DatatypeProperty ;
-    rdfs:subPropertyOf schema:defaultValue ;
-    rdfs:domain dmwp:Parameter ;
-    rdfs:range xsd:string ;
-    rdfs:comment "An input's default, as canonical JSON text." .
+    rdfs:label "segment type"@en , "Segmenttyp"@de ;
+    obo:IAO_0000115 "The segment type, of the bound corpus, that a segment type alternative takes."@en ,
+        "Der Segmenttyp des gebundenen Korpus, den eine Segment-Typalternative nimmt."@de ;
+    obo:IAO_0000112 "ex:items/step-tag/v4/inputs/letter/types/1 dmwp:segmentType \"letter\" ."@en ,
+        "ex:items/step-tag/v4/inputs/letter/types/1 dmwp:segmentType \"letter\" ."@de ;
+    skos:scopeNote "A key of the corpus, not a class or a format."@en ,
+        "Ein Schlüssel des Korpus, keine Klasse und kein Format."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:destination a owl:DatatypeProperty ;
     rdfs:domain dmwp:Parameter ;
     rdfs:range xsd:string ;
-    rdfs:comment "A Workflow input's destination: the flat step key and the step input it fills, <key>.<input>." .
+    rdfs:label "destination"@en , "Ziel"@de ;
+    obo:IAO_0000115 "Where a Workflow input goes: the step key and the step input it fills, written <key>.<input>."@en ,
+        "Wohin eine Workflow-Eingabe geht: der Schrittschlüssel und die Schritteingabe, die sie füllt, geschrieben <key>.<input>."@de ;
+    obo:IAO_0000112 "ex:items/wf-tag-places/v2/inputs/scan dmwp:destination \"split.scan\" ."@en ,
+        "ex:items/wf-tag-places/v2/inputs/scan dmwp:destination \"split.scan\" ."@de ;
+    skos:scopeNote "An address, not a data link."@en , "Eine Adresse, keine Datenverbindung."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-# ---------------------------------------------------------------- recorded values
-
-dmwp:runtime a owl:DatatypeProperty ; rdfs:domain dmwp:Tool ; rdfs:range xsd:string .
-dmwp:modelUse a owl:DatatypeProperty ; rdfs:domain dmwp:Tool ; rdfs:range xsd:string .
+dmwp:modelUse a owl:DatatypeProperty ;
+    rdfs:domain wfdesc:ProcessImplementation ;
+    rdfs:range xsd:string ;
+    rdfs:label "AI model use"@en , "KI-Modellnutzung"@de ;
+    obo:IAO_0000115 "What kind of AI model a tool calls itself: none, or an embedding model."@en ,
+        "Welche Art KI-Modell ein Werkzeug selbst aufruft: keines oder ein Einbettungsmodell."@de ;
+    obo:IAO_0000112 "ex:items/tool-embed/v1 dmwp:modelUse \"embedding\" ."@en ,
+        "ex:items/tool-embed/v1 dmwp:modelUse \"embedding\" ."@de ;
+    skos:scopeNote "The domain is wfdesc:ProcessImplementation, which item tools and built-in tools share."@en ,
+        "Der Definitionsbereich ist wfdesc:ProcessImplementation, die Werkzeug-Elemente und eingebaute Werkzeuge teilen."@de ;
+    rdfs:comment "PCQ-7."@en ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:contentDigest a owl:DatatypeProperty ;
     rdfs:domain dmwp:ItemVersion ;
     rdfs:range xsd:string ;
-    rdfs:comment "SHA-256 of the canonical content without ID, name and lifecycle, for exact copies." .
+    rdfs:label "content digest"@en , "Inhalts-Prüfsumme"@de ;
+    obo:IAO_0000115 "The SHA-256 digest of an item version's canonical content without its ID, name and lifecycle, used to find exact copies."@en ,
+        "Die SHA-256-Prüfsumme des kanonischen Inhalts einer Elementversion ohne ID, Name und Lebenszyklus, um exakte Kopien zu finden."@de ;
+    obo:IAO_0000112 "ex:items/prompt-tag/v3 dmwp:contentDigest \"sha256-jcs:9f2c…\" ."@en ,
+        "ex:items/prompt-tag/v3 dmwp:contentDigest \"sha256-jcs:9f2c…\" ."@de ;
+    skos:scopeNote "Its own canonical form, not a file checksum."@en ,
+        "Eine eigene kanonische Form, keine Dateiprüfsumme."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-dmwp:mentionsIri a owl:ObjectProperty ; dmwp:reservedFor "PS-4" .
-
-dmwp:curatedBy a owl:ObjectProperty ;
+dmwp:lifecycleReason a owl:DatatypeProperty ;
     rdfs:domain dmwp:Item ;
-    rdfs:range prov:Agent ;
-    rdfs:comment "A curator of the item's kind in its module, as a user IRI." .
-
-dmwp:touchedIn a owl:ObjectProperty ;
-    rdfs:domain dmwp:ItemVersion ;
-    rdfs:comment "The content version (a change set's head) at which this version is a touched item: the change context." .
-
-# ---------------------------------------------------------------- lifecycle (PG-6)
-
-dmwp:LifecycleState a owl:Class ; dmwp:abstract true .
-dmwp:Draft a dmwp:LifecycleState .
-dmwp:Active a dmwp:LifecycleState .
-dmwp:Deprecated a dmwp:LifecycleState .
-dmwp:Retired a dmwp:LifecycleState ;
-    rdfs:comment "Housekeeping: no new work starts with it; running work finishes." .
-dmwp:Withdrawn a dmwp:LifecycleState ;
-    rdfs:comment "A bad apple: nothing runs it any more; its results are listed for re-review." .
-
-dmwp:lifecycle a owl:ObjectProperty , owl:FunctionalProperty ;
-    rdfs:domain dmwp:Item ;
-    rdfs:range dmwp:LifecycleState ;
-    rdfs:comment "The item's state at the content version; deprecated, retired and withdrawn are mirrored as owl:deprecated true." .
-
-dmwp:lifecycleReason a owl:DatatypeProperty ; rdfs:domain dmwp:Item ; rdfs:range xsd:string .
+    rdfs:range xsd:string ;
+    rdfs:label "lifecycle reason"@en , "Grund des Lebenszyklusstatus"@de ;
+    obo:IAO_0000115 "Why the item has its current lifecycle state, in one sentence."@en ,
+        "Warum das Element seinen jetzigen Lebenszyklusstatus hat, in einem Satz."@de ;
+    obo:IAO_0000112 "ex:items/tool-split-old dmwp:lifecycleReason \"Splits letters at page breaks.\" ."@en ,
+        "ex:items/tool-split-old dmwp:lifecycleReason \"Teilt Briefe an Seitenumbrüchen.\" ."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
 dmwp:noReplacement a owl:DatatypeProperty ;
     rdfs:domain dmwp:Item ;
     rdfs:range xsd:boolean ;
-    rdfs:comment "A deprecated item says explicitly that nothing replaces it." .
+    rdfs:label "has no replacement"@en , "ohne Ersatz"@de ;
+    obo:IAO_0000115 "States that nothing replaces a deprecated, retired or withdrawn item."@en ,
+        "Sagt aus, dass nichts ein veraltetes, stillgelegtes oder zurückgezogenes Element ersetzt."@de ;
+    obo:IAO_0000112 "ex:items/wf-old-tagging dmwp:noReplacement true ."@en ,
+        "ex:items/wf-old-tagging dmwp:noReplacement true ."@de ;
+    skos:scopeNote "Needed in an open world: a missing dcterms:isReplacedBy says nothing."@en ,
+        "Nötig in einer offenen Welt: Ein fehlendes dcterms:isReplacedBy sagt nichts."@de ;
+    rdfs:isDefinedBy <https://w3id.org/hisqu/dmw/process> .
 
-# ---------------------------------------------------------------- cardinalities
-
-dmwp:ItemCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:Item ;
-    sh:property [ sh:path dmwp:inModule ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:Module ] ,
-        [ sh:path dmwp:lifecycle ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:LifecycleState ] ,
-        [ sh:path [ sh:inversePath dmwp:versionOf ] ; sh:minCount 1 ] .
-
-dmwp:ItemVersionCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:ItemVersion ;
-    sh:property [ sh:path dmwp:versionOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:Item ] ,
-        [ sh:path schema:name ; sh:minCount 1 ; sh:maxCount 1 ] ,
-        [ sh:path dmwp:contentDigest ; sh:minCount 1 ; sh:maxCount 1 ] .
-
-dmwp:StepUseCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:StepUse ;
-    sh:property [ sh:path dmwp:runs ; sh:minCount 1 ; sh:maxCount 1 ] ,
-        [ sh:path p-plan:isStepOfPlan ; sh:minCount 1 ; sh:maxCount 1 ; sh:class dmwp:Workflow ] ,
-        [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ] .
-
-dmwp:AgentStepCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:AgentStep ;
-    sh:property [ sh:path dmwp:usesPrompt ; sh:minCount 1 ; sh:maxCount 1 ] .
-
-dmwp:ToolStepCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:ToolStep ;
-    sh:property [ sh:path dmwp:usesTool ; sh:maxCount 1 ] .
-
-dmwp:BindingCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:Binding ;
-    sh:property [ sh:path dmwp:selectorKind ; sh:minCount 1 ; sh:maxCount 1 ] ,
-        [ sh:path dmwp:selectorVersion ; sh:minCount 1 ; sh:maxCount 1 ] ,
-        [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ] .
-
-dmwp:ParameterCardinality a sh:NodeShape ;
-    sh:targetClass dmwp:Parameter ;
-    sh:property [ sh:path dmwp:key ; sh:minCount 1 ; sh:maxCount 1 ] ,
-        [ sh:path schema:multipleValues ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .

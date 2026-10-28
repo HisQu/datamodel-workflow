@@ -13,6 +13,7 @@ import LibraryHitDetail from "../library/LibraryHitDetail";
 import LibrarySearchControls from "../library/LibrarySearchControls";
 import { sideWithRoom } from "./pickerSide";
 import { useLibrarySearch } from "../library/useLibrarySearch";
+import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 interface LibraryPickerProps {
   projectId: string;
@@ -145,7 +146,7 @@ function PickerRow({ item, showsKind }: { item: LibrarySearchItem; showsKind: bo
     <span className="block min-w-0 space-y-0.5">
       <span className="flex min-w-0 flex-wrap items-center gap-1">
         <span className="min-w-0 truncate font-medium">{item.name}</span>
-        {showsKind ? <Chip size="compact">{t(`reviews.kinds.${item.kind}`)}</Chip> : null}
+        {showsKind ? <Chip size="compact">{itemKindText(item.kind, t)}</Chip> : null}
       </span>
       <span className="flex min-w-0 flex-wrap items-center gap-1 text-xs [overflow-wrap:anywhere]">
         <LibraryHitDetail item={item} />

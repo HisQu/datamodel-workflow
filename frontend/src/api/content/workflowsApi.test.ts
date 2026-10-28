@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { JsonContractError } from "../http/jsonDecoding";
-import { coreTypeName } from "./processTerms";
+import { processVocabulary } from "../generated/processVocabulary";
+import { literalType, processTerm } from "./processTerms";
 import { decodeStepListing, decodeWorkflowListing } from "./workflowsApi";
 
 // A fictional body in the shape of `GET /projects/{project_id}/content/steps`.
-const P = "https://w3id.org/hisqu/dmw/process#";
+const P = processVocabulary.namespace;
+const STRING = literalType("string");
 const LISTING = {
   version: "c0ffee1",
   steps: [
@@ -15,7 +17,7 @@ const LISTING = {
       step_kind: "agent",
       library: null,
       inputs: [
-        { name: "candidate_claims", accepts: [{ type: `${P}Text` }, { type: `${P}Annotation`, many: true }], required: true, default: null, label: "Candidate claims", description: "The claims to check." },
+        { name: "candidate_claims", accepts: [{ type: STRING }, { type: `${P}Annotation`, many: true }], required: true, default: null, label: "Candidate claims", description: "The claims to check." },
         { name: "guideline", accepts: [{ type: `${P}Artifact` }, { type: `${P}Segment`, segment_type: "entry" }], required: false, default: { item: "fictional-guideline" }, label: "Guideline", description: "" },
       ],
       outputs: [{ name: "result", produces: [{ type: `${P}ChangeSet`, holds: [`${P}Prompt`] }] }],
@@ -27,7 +29,7 @@ const LISTING = {
       step_kind: "human",
       library: "fictional-dmw-library",
       inputs: [],
-      outputs: [{ name: "comment", produces: [{ type: `${P}Text` }] }],
+      outputs: [{ name: "comment", produces: [{ type: STRING }] }],
     },
   ],
 };
@@ -44,7 +46,7 @@ describe("decodeStepListing", () => {
       {
         name: "candidate_claims",
         accepts: [
-          { type: `${P}Text`, many: false, segmentType: null, holds: [] },
+          { type: STRING, many: false, segmentType: null, holds: [] },
           { type: `${P}Annotation`, many: true, segmentType: null, holds: [] },
         ],
         required: true,
@@ -87,11 +89,11 @@ describe("decodeWorkflowListing", () => {
           reads_source_version: false,
           runs_in_project: true,
           inputs: [],
-          outputs: [{ name: "release", produces: [{ type: `${P}Release` }] }, { name: "page", produces: [{ type: `${P}HtmlPage`, many: true }] }],
+          outputs: [{ name: "release", produces: [{ type: `${P}Release` }] }, { name: "page", produces: [{ type: `${P}HtmlPage`, many: true }] }, { name: "summary", produces: [{ type: STRING }] }],
           purpose: null,
         },
       ],
     });
-    expect(listing.workflows[0]?.outputTypes.map(coreTypeName)).toEqual(["Release", "HtmlPage"]);
+    expect(listing.workflows[0]?.outputTypes.map((reference) => reference.type)).toEqual([processTerm("Release"), processTerm("HtmlPage"), STRING]);
   });
 });

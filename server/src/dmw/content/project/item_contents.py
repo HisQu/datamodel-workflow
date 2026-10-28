@@ -55,7 +55,7 @@ class CheckedGraph(StrEnum):
     MODEL = "model"
     """The ontology modules and few-shot examples of a model version."""
     PROCESS = "process"
-    """The process graph of the version, in the DMW process vocabulary."""
+    """The process graph of the version, in the DMW process ontology."""
 
 
 def is_model_graph(graph: CheckedGraph) -> bool:

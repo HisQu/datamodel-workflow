@@ -122,6 +122,7 @@ def process_graph_at(
                     )
                     for library in libraries
                 ),
+                builtin_tools=context.step_catalogue.listing().builtin_tools,
             ),
             iris,
             lambda version: cache.version_quads(

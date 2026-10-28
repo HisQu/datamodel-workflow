@@ -3,7 +3,7 @@
   "expected_result": null,
   "format": "dmw-competency-question/1",
   "graph": "process",
-  "inference": "none",
+  "inference": "owl_2_rl",
   "item_id": "01a158ff-b22c-7065-9593-fedef34576a0",
   "question": "PCQ-2: Which steps can change the ontology?",
   "sparql": "PREFIX dmwp: <https://w3id.org/hisqu/dmw/process#>\nPREFIX p-plan: <http://purl.org/net/p-plan#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nSELECT DISTINCT ?step WHERE {\n  ?step dmwp:proposes dmwp:OntologyModule .\n}\n",

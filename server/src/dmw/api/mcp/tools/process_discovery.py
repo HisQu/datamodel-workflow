@@ -197,7 +197,7 @@ class ReadProcessGraphInput(McpToolSchema):
 class ReadProcessGraphOutput(McpToolSchema):
     content_version: str
     n_triples: str
-    """Canonical N-Triples in the DMW process vocabulary, the project's pinned library
+    """Canonical N-Triples in the DMW process ontology, the project's pinned library
     versions included (process-governance.md PG-2, PG-5)."""
 
 
@@ -206,7 +206,7 @@ class ReadProcessGraph(TypedTool[ReadProcessGraphInput]):
     description: ClassVar[str] = (
         "Read the process graph of the Thread's model version: every Workflow, step, prompt, "
         "tool, skill, artifact, label list and binding, with those of the libraries the "
-        "project pins, as N-Triples in the DMW process vocabulary. Name an item ID in "
+        "project pins, as N-Triples in the DMW process ontology. Name an item ID in "
         "`about` to read only the triples about it."
     )
     action: ClassVar[Action | None] = Action.READ_PROJECT

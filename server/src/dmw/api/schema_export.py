@@ -1,7 +1,7 @@
 """Write the JSON Schemas of DMW's socket protocols: `dmw-export-schemas <schema folder>`.
 
 Writes `<schema folder>/error-codes.schema.json` from the kernel error registry,
-`<schema folder>/process-vocabulary.schema.json` from the process vocabulary's file (its
+`<schema folder>/process-vocabulary.schema.json` from the DMW process ontology's file (its
 release, namespace and terms, for the web app) and
 `<schema folder>/connector-protocol/*.schema.json` from the connector protocol's
 models (connector-protocol.md, Schema and generated types) and

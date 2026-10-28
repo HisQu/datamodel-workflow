@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { literalType } from "../../../api/content/processTerms";
 import type { TypeLineage } from "../../../api/content/typeLineage";
 import { processVocabulary } from "../../../api/generated/processVocabulary";
 import type { Presentation } from "./presentations";
@@ -6,6 +7,8 @@ import { resolvePresentation } from "./resolvePresentation";
 
 const P = processVocabulary.namespace;
 const EX = "https://example.org/fictional/reports#";
+const INTEGER = literalType("integer");
+const DECIMAL = literalType("decimal");
 
 /** As module B gives it: `ex:AnnualReport ⊑ dmwp:Document ⊑ dmwp:CorpusEntry ⊑ dmwp:Data`. */
 const ANNUAL_REPORT: TypeLineage = {
@@ -34,12 +37,11 @@ const AUDITED_REPORT: TypeLineage = {
 
 const FISCAL_YEAR: TypeLineage = {
   type: `${EX}FiscalYear`,
-  base: `${P}Integer`,
+  base: INTEGER,
   classes: [
-    { iri: `${EX}FiscalYear`, extends: [`${P}Integer`, `${P}Number`, `${P}Data`] },
-    { iri: `${P}Integer`, extends: [`${P}Number`, `${P}Data`] },
-    { iri: `${P}Number`, extends: [`${P}Data`] },
-    { iri: `${P}Data`, extends: [] },
+    { iri: `${EX}FiscalYear`, extends: [INTEGER, DECIMAL] },
+    { iri: INTEGER, extends: [DECIMAL] },
+    { iri: DECIMAL, extends: [] },
   ],
 };
 

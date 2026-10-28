@@ -6,7 +6,7 @@ import { resolveVersionLabels } from "../../versions/labels/useVersionLabels";
 
 /**
  * What an input card says about the item a step input holds (F61, F56): its kind, which is
- * its class in the process vocabulary; its name; its readable version (ADR-0033); and, for
+ * its class in the DMW process ontology; its name; its readable version (ADR-0033); and, for
  * an artifact, what made the version. The graph reads the same facts with its catalogue;
  * a step reads them here for the items its plan prefills or a person picks.
  */

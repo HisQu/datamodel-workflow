@@ -34,7 +34,7 @@ def test_a_stored_first_draft_workflow_reads_with_type_references() -> None:
     content = parse_definition(stored.encode()).content
 
     assert isinstance(content, WorkflowContent)
-    text = TypeRef.of_base(BaseType.TEXT)
+    text = TypeRef.of_base(BaseType.STRING)
     assert [(item.name, item.accepts) for item in content.declared_inputs or ()] == [
         ("passages", (text,)),
         ("origin", (text,)),

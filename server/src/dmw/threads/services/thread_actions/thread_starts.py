@@ -98,6 +98,8 @@ class ThreadStarts:
         `input_values`: by the Workflow's exposed input name, or by destination for a step
         input the start asks for (Johannes, 27 Oct, point 8)."""
         context = self._context
+        # A project held for the DMW process ontology 1.0.0 runs nothing (V21).
+        await context.content.process_ontology.require_runnable(project_id)
         chosen = settings or self.default_settings()
         check_preamble_method(chosen.history_preamble)
         await self.check_bindings(project_id, bindings)

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { literalType } from "../../../api/content/processTerms";
 import type { PlannedInput } from "../../../api/content/stepPlans";
 import i18n from "../../../i18n";
 import { namesText, sourceNote, sourceText } from "./planText";
@@ -10,7 +11,7 @@ function input(changes: Partial<PlannedInput>): PlannedInput {
     name: "feedback",
     label: "Feedback",
     description: "",
-    accepts: [{ type: "https://w3id.org/hisqu/dmw/process#Text", many: false, segmentType: null, holds: [] }],
+    accepts: [{ type: literalType("string"), many: false, segmentType: null, holds: [] }],
     required: true,
     source: "missing",
     value: null,

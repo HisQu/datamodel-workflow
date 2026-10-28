@@ -29,6 +29,7 @@ from dmw.content.domain.change_sets import (
     ChangeSetState,
 )
 from dmw.content.reviews.model import REVIEW_OUTCOMES, ReviewDecisionKind
+from dmw.content.services.change_sets.change_set_heads import branch_closed_as_scrapped
 from dmw.content.services.context import in_worker_thread
 from dmw.content.versioning.branch_operations import (
     close_change_set_branch_as_scrapped,
@@ -41,9 +42,7 @@ from dmw.content.versioning.branch_operations import (
 )
 from dmw.content.versioning.ports import CommitDescription
 from dmw.content.versioning.repository_layout import (
-    ChangeSetArchiveOutcome,
     branch_reference,
-    change_set_archive_reference,
     change_set_branch_reference,
 )
 from dmw.kernel.errors import DmwError, ErrorCode
@@ -51,12 +50,12 @@ from dmw.kernel.events import ChangeSetOutcomeRecorded
 from dmw.kernel.ids import ChangeSetId
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Awaitable, Callable, Sequence
 
     from dmw.content.domain.corpus_imports import CorpusImportProvenance
     from dmw.content.reviews.model import ReviewDecision
     from dmw.content.services.context import ContentContext
-    from dmw.content.versioning.ports import TreeChange, VersionStore
+    from dmw.content.versioning.ports import TreeChange
     from dmw.kernel.fencing import FencingToken
     from dmw.kernel.ids import CollectionId, UserId
     from dmw.kernel.refs import GitObjectId
@@ -69,10 +68,16 @@ _OUTBOX_BATCH: Final = 100
 
 @final
 class ChangeSetService:
-    __slots__ = ("_context",)
+    __slots__ = ("_admit_merge", "_context")
 
     def __init__(self, context: ContentContext) -> None:
         self._context = context
+        self._admit_merge: Callable[[ChangeSetRecord], Awaitable[None]] | None = None
+
+    def admit_merges_with(self, admit: Callable[[ChangeSetRecord], Awaitable[None]]) -> None:
+        """Ask `admit` before each merge; it raises to refuse one (the process ontology
+        upgrade's hold, `content/upgrades/process_ontology_1/upgrade.py`)."""
+        self._admit_merge = admit
 
     async def open_change_set(  # noqa: PLR0913 - one change set, by keyword
         self,
@@ -310,6 +315,8 @@ class ChangeSetService:
         CHANGE_SET_STATE_MACHINE.apply(record.state, ChangeSetEvent.MERGE)
         if fence is not None:
             _require_fence(record, fence)
+        if self._admit_merge is not None:
+            await self._admit_merge(record)
         target_branch = branch_reference(record.target_branch_name)
 
         def merge_in_git() -> ChangeSetMergeFacts:
@@ -381,7 +388,7 @@ class ChangeSetService:
 
         def scrap_in_git() -> None:
             store = self._context.open_store(record.collection_id)
-            if not _branch_closed_as_scrapped(store, change_set_id):
+            if not branch_closed_as_scrapped(store, change_set_id):
                 close_change_set_branch_as_scrapped(
                     store, change_set_id=change_set_id, expected_head=reviewed_head
                 )
@@ -397,7 +404,7 @@ class ChangeSetService:
 
         def reopen_in_git() -> None:
             store = self._context.open_store(record.collection_id)
-            if _branch_closed_as_scrapped(store, change_set_id):
+            if branch_closed_as_scrapped(store, change_set_id):
                 reopen_change_set_branch(store, change_set_id=change_set_id)
 
         await in_worker_thread(reopen_in_git)
@@ -487,12 +494,3 @@ def _require_fence(record: ChangeSetRecord, fence: FencingToken) -> None:
                 "reason": "stale_fencing_token",
             },
         )
-
-
-def _branch_closed_as_scrapped(store: VersionStore, change_set_id: ChangeSetId) -> bool:
-    """True if the branch is gone and its head is archived as scrapped."""
-    branch_head = store.read_reference(change_set_branch_reference(change_set_id))
-    archived_head = store.read_reference(
-        change_set_archive_reference(change_set_id, ChangeSetArchiveOutcome.SCRAPPED)
-    )
-    return branch_head is None and archived_head is not None

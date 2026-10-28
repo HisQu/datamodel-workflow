@@ -46,7 +46,7 @@ class GeneratedSet:
 
 SETS: Final = (
     GeneratedSet(
-        "error-code and process vocabulary schemas",
+        "error-code and process ontology schemas",
         "schema",
         "*.schema.json",
         "uv run --directory server dmw-export-schemas ../schema",
@@ -88,7 +88,7 @@ SETS: Final = (
         "npm --prefix frontend run api:types",
     ),
     GeneratedSet(
-        "web app process vocabulary",
+        "web app process ontology terms",
         "frontend/src/api/generated",
         "processVocabulary.ts",
         "npm --prefix frontend run vocabulary:types",

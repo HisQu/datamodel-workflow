@@ -5,7 +5,8 @@ project "DMW" and admits the pins as the installation; module B writes them.
 
 - `installing_dmw_library` runs `install_dmw_library` once per start, in the background,
   so the server serves from the start: it finds or adopts the DMW project, has the shipped
-  library loaded into it through the API, then reconciles every project
+  library loaded into it through the API, moves every project to the DMW process ontology
+  this release ships (`upgrade_every_project`, V21), then reconciles every project
   (`keep_every_project_pinning`).
 - `start_new_project` gives a project just created the library, with its starters, once
   this start's load has published it (`PublishedDmwLibrary`): never a version still loading.
@@ -20,6 +21,7 @@ import asyncio
 import logging
 import threading
 from contextlib import asynccontextmanager
+from functools import partial
 from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.api.in_process import InProcessApi
@@ -97,6 +99,8 @@ async def installing_dmw_library(
         yield state
         return
     stop = threading.Event()
+    # Until this start's upgrade settles, no project runs on an older basis (V13, V21).
+    resources.content.process_ontology.expect_run()
     task = asyncio.create_task(
         install_dmw_library(
             application,
@@ -143,9 +147,24 @@ async def install_dmw_library(  # noqa: PLR0913 - the application and the module
             await accounts.installation.close_session(started.session)
         if not stop.is_set():
             published.project = project
+            await upgrade_every_project(accounts, content, project)
             await keep_every_project_pinning(accounts, content, project)
     except Exception:
         _logger.exception("The DMW library could not be installed; the next start tries again")
+
+
+async def upgrade_every_project(
+    accounts: AccountsModule, content: ContentModule, library: ProjectId
+) -> None:
+    """Move every project to the DMW process ontology this release ships, the DMW library
+    first, as the installation (V21), before any is offered the library's newest version."""
+    installation = await accounts.installation.principal()
+    projects = [project.id for project in await accounts.projects.list_visible(installation)]
+    await content.process_ontology.upgrade_installation(
+        [library, *(project for project in projects if project != library)],
+        actor=installation.user_id,
+        admission=partial(installation_admission, accounts),
+    )
 
 
 async def installation_admission(accounts: AccountsModule, project_id: ProjectId) -> PinAdmission:

@@ -403,7 +403,8 @@ export type ValueKind =
   | "source_version"
   | "release_request"
   | "release"
-  | "html_page";
+  | "html_page"
+  | "memory";
 /**
  * The heap limit (`--max-old-space-size`).
  */

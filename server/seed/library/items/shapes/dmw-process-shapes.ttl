@@ -1,7 +1,7 @@
 # dmw-shapes/1
 # item_id: 01a158ff-b22c-7065-9593-fedc1bdcf4b9
 # name: DMW process shapes
-# inference: none
+# inference: owl_2_rl
 # graph: process
 
 # The base shapes of the process graph (process-governance.md PG-3, PS-1 to PS-13). They
@@ -15,6 +15,12 @@
 # Warnings and infos never fail it. A SPARQL constraint takes its severity from its shape,
 # so each warning has a shape of its own. A project adds its own `graph: process` shapes; it
 # cannot switch these off, it proposes the change here.
+#
+# They run on the graph's OWL 2 RL closure with the DMW process ontology: the graph states
+# each node's most specific class only, and a class target reaches its subclasses. The closure
+# also types what the graph only refers to, such as an older version a step pins, from the
+# ontology's domains and ranges; a rule about a record's content therefore targets the records
+# the graph describes: item versions with a `dmwp:contentDigest`, items with a `dmwp:inModule`.
 
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix dmwp: <https://w3id.org/hisqu/dmw/process#> .
@@ -36,7 +42,7 @@ dmwps:prefixes a owl:Ontology ;
 
 # PS-1 · A name and a one-sentence description of at most 200 characters.
 dmwps:PS-1 a sh:NodeShape ;
-    sh:targetClass dmwp:ItemVersion ;
+    sh:targetSubjectsOf dmwp:contentDigest ;
     sh:property [
         sh:path schema:name ;
         sh:minCount 1 ;
@@ -69,7 +75,7 @@ dmwps:PS-2 a sh:NodeShape ;
         sh:prefixes dmwps:prefixes ;
         sh:select """
             SELECT $this WHERE {
-                ?use dmwp:runs $this .
+                ?use dmwp:usesDefinition $this .
                 FILTER NOT EXISTS { $this dmwp:exports ?export }
             }
         """ ;
@@ -79,11 +85,11 @@ dmwps:PS-2 a sh:NodeShape ;
         sh:prefixes dmwps:prefixes ;
         sh:select """
             SELECT $this WHERE {
-                FILTER NOT EXISTS { ?use dmwp:runs $this }
+                FILTER NOT EXISTS { ?use dmwp:usesDefinition $this }
                 FILTER NOT EXISTS { $this dmwp:exports ?export }
                 FILTER NOT EXISTS {
                     ?step p-plan:isStepOfPlan $this ;
-                        dmwp:runs/(^p-plan:isStepOfPlan/dmwp:runs)* ?leaf .
+                        dmwp:usesDefinition/(^p-plan:isStepOfPlan/dmwp:usesDefinition)* ?leaf .
                     ?leaf dmwp:proposes ?kind .
                 }
             }
@@ -100,10 +106,10 @@ dmwps:PS-2-unused-outputs a sh:NodeShape ;
         sh:select """
             SELECT $this ?value WHERE {
                 ?use p-plan:isStepOfPlan $this ;
-                    dmwp:runs ?step .
-                ?step a dmwp:ToolStep ;
+                    dmwp:usesDefinition ?step .
+                ?step a dmwp:ToolStepDefinition ;
                     dmwp:usesTool ?tool .
-                ?tool p-plan:hasOutputVar/dmwp:key ?value .
+                ?tool wfdesc:hasOutput/dmwp:key ?value .
                 FILTER NOT EXISTS { ?step dmwp:proposesOutput ?value }
                 FILTER NOT EXISTS {
                     ?link wfdesc:hasSource ?source .
@@ -115,7 +121,7 @@ dmwps:PS-2-unused-outputs a sh:NodeShape ;
     ] .
 
 # PS-4 · A library item reads data only by role, never by a floating item ID. (IRIs named in
-# its text wait for dmwp:mentionsIri.)
+# its text are not checked: their term enters the ontology when that check is built, V22.)
 dmwps:PS-4 a sh:NodeShape ;
     sh:targetClass dmwp:ItemVersion ;
     sh:sparql [
@@ -134,7 +140,7 @@ dmwps:PS-4 a sh:NodeShape ;
 
 # PS-5 · Workflow and step names: sentence case, at most 60 characters.
 dmwps:PS-5 a sh:NodeShape ;
-    sh:targetClass dmwp:Workflow , dmwp:Step ;
+    sh:targetClass dmwp:Workflow , dmwp:StepDefinition ;
     sh:property [
         sh:path schema:name ;
         sh:maxLength 60 ;
@@ -148,7 +154,7 @@ dmwps:PS-5 a sh:NodeShape ;
 # pins, binds or is derived from it (a descriptor from the file it describes). An item that has
 # ended (deprecated, retired, withdrawn) is meant to lose its pins.
 dmwps:PS-6 a sh:NodeShape ;
-    sh:targetClass dmwp:ItemVersion ;
+    sh:targetSubjectsOf dmwp:contentDigest ;
     sh:severity sh:Warning ;
     sh:sparql [
         a sh:SPARQLConstraint ;
@@ -165,7 +171,7 @@ dmwps:PS-6 a sh:NodeShape ;
                     FILTER(?ended IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn))
                 }
                 FILTER NOT EXISTS {
-                    ?pinner dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill ?version .
+                    ?pinner dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill ?version .
                     ?version dmwp:versionOf ?item .
                     ?pinner p-plan:isStepOfPlan?/dmwp:versionOf/dmwp:lifecycle ?state .
                     FILTER(?state IN (dmwp:Active, dmwp:Draft))
@@ -199,7 +205,7 @@ dmwps:PS-7 a sh:NodeShape ;
             SELECT DISTINCT $this ?value WHERE {
                 $this dmwp:touchedIn ?head ;
                     dmwp:versionOf/dmwp:lifecycle ?own .
-                $this (^p-plan:isStepOfPlan)?/(dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill) ?target .
+                $this (^p-plan:isStepOfPlan)?/(dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill) ?target .
                 ?target dmwp:versionOf ?value .
                 ?value dmwp:lifecycle ?state .
                 FILTER(?state IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn)
@@ -220,7 +226,7 @@ dmwps:PS-7-untouched a sh:NodeShape ;
                 FILTER NOT EXISTS { $this dmwp:touchedIn ?head }
                 $this dmwp:versionOf/dmwp:lifecycle ?own .
                 FILTER(?own != dmwp:Retired)
-                $this (^p-plan:isStepOfPlan)?/(dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill) ?target .
+                $this (^p-plan:isStepOfPlan)?/(dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill) ?target .
                 ?target dmwp:versionOf ?value .
                 ?value dmwp:lifecycle ?state .
                 FILTER(?state IN (dmwp:Deprecated, dmwp:Retired, dmwp:Withdrawn)
@@ -281,7 +287,7 @@ dmwps:PS-11 a sh:NodeShape ;
             SELECT DISTINCT $this ?value WHERE {
                 $this dmwp:versionOf/dmwp:inModule ?library .
                 ?library a dmwp:Library .
-                $this (^p-plan:isStepOfPlan)?/(dmwp:runs|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill|dmwp:binds/dmwp:bindsItem) ?target .
+                $this (^p-plan:isStepOfPlan)?/(dmwp:usesDefinition|dmwp:usesPrompt|dmwp:usesTool|dmwp:usesSkill|dmwp:binds/dmwp:bindsItem) ?target .
                 { ?target dmwp:versionOf ?value } UNION { ?target a dmwp:Item . BIND(?target AS ?value) }
                 ?value dmwp:inModule ?module .
                 ?module a dmwp:Project .
@@ -291,9 +297,9 @@ dmwps:PS-11 a sh:NodeShape ;
 
 # PS-12 · Every process item has a curator of its kind.
 dmwps:PS-12 a sh:NodeShape ;
-    sh:targetClass dmwp:Item ;
+    sh:targetSubjectsOf dmwp:inModule ;
     sh:property [
-        sh:path dmwp:curatedBy ;
+        sh:path dmwp:hasCurator ;
         sh:minCount 1 ;
         sh:severity sh:Warning ;
         sh:message "PS-12: nobody curates items of this kind in the project." ;
@@ -318,30 +324,30 @@ dmwps:PS-13 a sh:NodeShape ;
             SELECT DISTINCT $this ?key WHERE {
                 ?use p-plan:isStepOfPlan $this ;
                     dmwp:key ?key ;
-                    dmwp:runs ?step .
+                    dmwp:usesDefinition ?step .
                 ?step dmwp:proposes dmwp:OntologyModule ;
-                    p-plan:hasInputVar ?fedPort .
-                ?fedPort dmwp:required true .
+                    dmwp:hasSlot ?fedPort .
+                ?fedPort schema:valueRequired true .
                 FILTER(EXISTS { $this dmwp:touchedIn ?head } || EXISTS { ?step dmwp:touchedIn ?other })
                 FILTER NOT EXISTS {
                     ?use p-plan:hasInputVar ?sink .
                     ?sink dmwp:key ?slot .
-                    ?step p-plan:hasInputVar ?slotPort .
+                    ?step dmwp:hasSlot ?slotPort .
                     ?slotPort dmwp:key ?slot ;
-                        dmwp:required true .
+                        schema:valueRequired true .
                     ?link wfdesc:hasSink ?sink ;
-                        wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:runs ?producer .
+                        wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:usesDefinition ?producer .
                     ?producer dmwp:binds/dmwp:bindsRole/dmwp:key "reference_vocabularies" .
                 }
                 FILTER EXISTS {
-                    ?step p-plan:hasInputVar ?requiredPort .
-                    ?requiredPort dmwp:required true ;
+                    ?step dmwp:hasSlot ?requiredPort .
+                    ?requiredPort schema:valueRequired true ;
                         dmwp:key ?required .
                     FILTER NOT EXISTS {
                         ?use p-plan:hasInputVar ?fed .
                         ?fed dmwp:key ?required .
                         ?feed wfdesc:hasSink ?fed ;
-                            wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:runs/dmwp:usesTool/dmwp:modelUse "none" .
+                            wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:usesDefinition/dmwp:usesTool/dmwp:modelUse "none" .
                     }
                 }
             }
@@ -359,31 +365,31 @@ dmwps:PS-13-untouched a sh:NodeShape ;
             SELECT DISTINCT $this ?key WHERE {
                 ?use p-plan:isStepOfPlan $this ;
                     dmwp:key ?key ;
-                    dmwp:runs ?step .
+                    dmwp:usesDefinition ?step .
                 ?step dmwp:proposes dmwp:OntologyModule ;
-                    p-plan:hasInputVar ?fedPort .
-                ?fedPort dmwp:required true .
+                    dmwp:hasSlot ?fedPort .
+                ?fedPort schema:valueRequired true .
                 FILTER NOT EXISTS { $this dmwp:touchedIn ?head }
                 FILTER NOT EXISTS { ?step dmwp:touchedIn ?other }
                 FILTER NOT EXISTS {
                     ?use p-plan:hasInputVar ?sink .
                     ?sink dmwp:key ?slot .
-                    ?step p-plan:hasInputVar ?slotPort .
+                    ?step dmwp:hasSlot ?slotPort .
                     ?slotPort dmwp:key ?slot ;
-                        dmwp:required true .
+                        schema:valueRequired true .
                     ?link wfdesc:hasSink ?sink ;
-                        wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:runs ?producer .
+                        wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:usesDefinition ?producer .
                     ?producer dmwp:binds/dmwp:bindsRole/dmwp:key "reference_vocabularies" .
                 }
                 FILTER EXISTS {
-                    ?step p-plan:hasInputVar ?requiredPort .
-                    ?requiredPort dmwp:required true ;
+                    ?step dmwp:hasSlot ?requiredPort .
+                    ?requiredPort schema:valueRequired true ;
                         dmwp:key ?required .
                     FILTER NOT EXISTS {
                         ?use p-plan:hasInputVar ?fed .
                         ?fed dmwp:key ?required .
                         ?feed wfdesc:hasSink ?fed ;
-                            wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:runs/dmwp:usesTool/dmwp:modelUse "none" .
+                            wfdesc:hasSource/p-plan:isOutputVarOf/dmwp:usesDefinition/dmwp:usesTool/dmwp:modelUse "none" .
                     }
                 }
             }

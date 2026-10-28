@@ -455,22 +455,7 @@
     "wholeAdded": "Neues Element: Öffnen Sie es, um die ganze Definition zu lesen.",
     "wholeRemoved": "Entferntes Element: Öffnen Sie die frühere Version, um es zu lesen."
   },
-  "kinds": {
-    "artifact": "Artefakt",
-    "capability_overrides": "Capability-Overrides",
-    "competency_question": "Kompetenzfrage",
-    "corpus": "Korpus",
-    "few_shot_example": "Few-Shot-Beispiel",
-    "knowledge_data": "Wissensdaten",
-    "label_list": "Labelliste",
-    "ontology_module": "Ontologiemodul",
-    "prompt": "Prompt",
-    "shapes": "Shapes",
-    "skill": "Skill",
-    "step": "Schritt",
-    "tool": "Werkzeug",
-    "workflow": "Workflow"
-  },
+  "kinds": {"corpus": "Korpus", "knowledge_data": "Wissensdaten"},
   "levels": {
     "check": "Prüfen",
     "checkExplained_one": "{{count}} zum Ansehen: etwas, worauf es sich stützt, hat seine Bedeutung geändert",

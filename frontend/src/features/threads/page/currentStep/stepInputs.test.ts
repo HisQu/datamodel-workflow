@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { literalType } from "../../../../api/content/processTerms";
 import type { PlannedInput, StepPlan } from "../../../../api/content/stepPlans";
 import { stepInputs } from "./stepInputs";
 
-const TEXT = { type: "https://w3id.org/hisqu/dmw/process#Text", many: false, segmentType: null, holds: [] };
+const TEXT = { type: literalType("string"), many: false, segmentType: null, holds: [] };
 const missingNotes: PlannedInput = { name: "notes", label: "Notes", description: "", accepts: [TEXT], required: true, source: "missing", value: null, default: null, wiredFrom: null, takesValue: true, takesItem: false, lineages: [], itemKinds: [] };
 const optionalTone: PlannedInput = { ...missingNotes, name: "tone", label: "Tone", required: false };
 const base: StepPlan = {

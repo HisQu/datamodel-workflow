@@ -1,13 +1,17 @@
-"""The triples of one process item version in the process vocabulary (process-governance.md
+"""The triples of one process item version in the process ontology (process-governance.md
 PG-1, PG-2). Pure: they depend only on the version (its reference and parsed content) and the IRI
 base, so they are cached per blob and a new commit rebuilds only changed items.
 
 No blank nodes: every node is an IRI built from the version's IRI (K-4), so the bytes are
-canonical without a blank-node algorithm. Each node gets its DMW class and every class the
-vocabulary puts it under, the aligned standard classes included, so a consumer needs no
-reasoner. What depends on more than the version
-(the module, curators, the change context) is added by `process_graph.py`. The quads sit
-in the version's own named graph.
+canonical without a blank-node algorithm. Each node gets only its most specific DMW class:
+the classes the vocabulary puts it under, the aligned standard classes included, are derived
+with OWL 2 RL by whoever reads it, and an export materialises them (VR-7). A step definition
+takes its slots with `dmwp:hasSlot` and gives its outputs with `wfdesc:hasOutput`;
+P-Plan's variable properties stay on workflow steps, whose domain they are (VR-4). A
+workflow step has its start mode and step role (V22). Declared inputs and outputs, and a
+tool's interface, are `declaration_triples.py`'s; this adds only what no declaration says. What
+depends on more than the version (the module, curators, the change context) is added by
+`process_graph.py`. The quads sit in the version's own named graph.
 """
 
 from __future__ import annotations
@@ -17,7 +21,6 @@ from urllib.parse import quote
 
 from dmw.content.process.artifacts import ANNOTATION_SET_SCHEMA, ArtifactContent
 from dmw.content.process.bindings import ProjectBindings, project_bindings_of
-from dmw.content.process.datatypes.type_model import stated_classes
 from dmw.content.process.declarations.step_declarations import step_declarations
 from dmw.content.process.definition_files import lifecycle_field
 from dmw.content.process.definition_values import (
@@ -26,8 +29,15 @@ from dmw.content.process.definition_values import (
     RoleItemSelector,
 )
 from dmw.content.process.graph.content_digests import content_digest
-from dmw.content.process.graph.declaration_triples import declaration_statements
-from dmw.content.process.graph.item_classes import KIND_CLASSES, LIFECYCLE_STATES
+from dmw.content.process.graph.declaration_triples import (
+    declaration_statements,
+    tool_statements,
+)
+from dmw.content.process.graph.item_classes import (
+    KIND_CLASSES,
+    LIFECYCLE_STATES,
+    STEP_KIND_CLASSES,
+)
 from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.process.label_lists import LabelListContent
 from dmw.content.process.lifecycle import NO_REPLACEMENT, lifecycle_of
@@ -45,10 +55,20 @@ from dmw.content.process.steps import (
     ReviewOutputResponse,
     StepContent,
 )
-from dmw.content.process.tool_steps import CorpusProposalTarget, ToolStepDefinition
+from dmw.content.process.tool_steps import (
+    BuiltinToolRef,
+    CorpusProposalTarget,
+    ToolStepDefinition,
+)
 from dmw.content.process.tools import ToolContent
 from dmw.content.process.value_kinds import ValueKind
-from dmw.content.process.workflows import FORK_POINT_STEP, StepUse, WorkflowContent
+from dmw.content.process.workflows import (
+    FORK_POINT_STEP,
+    StepStart,
+    StepUse,
+    WorkflowContent,
+    WorkflowRole,
+)
 from dmw.content.project.item_kinds import ProjectItemKind
 from dmw.kernel.errors import DmwError
 from dmw.kernel.ids import ItemId
@@ -68,17 +88,30 @@ from dmw.kernel.refs import VersionRef
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
+    from collections.abc import Set as AbstractSet
 
     from dmw.content.domain.project_items import ProcessItemVersion
     from dmw.content.process.definition_files import ProcessContent
     from dmw.content.process.definition_values import ItemSelector
     from dmw.content.process.selectors import Selector
-    from dmw.content.process.step_inputs import InputSlot, PlaceholderSource
+    from dmw.content.process.step_inputs import PlaceholderSource
     from dmw.content.process.steps import OutputContract
     from dmw.kernel.instance_iris import InstanceIris
 
 _TRUE: Final = Literal("true", XSD_BOOLEAN)
 _FALSE: Final = Literal("false", XSD_BOOLEAN)
+
+START_MODES: Final[Mapping[StepStart, Iri]] = {
+    StepStart.AUTOMATIC: DMWP.term("AutomaticStart"),
+    StepStart.ON_REQUEST: DMWP.term("StartOnRequest"),
+}
+"""How a workflow step that runs a step definition starts (V22)."""
+
+STEP_ROLES: Final[Mapping[WorkflowRole, Iri]] = {
+    WorkflowRole.MAIN: DMWP.term("MainStep"),
+    WorkflowRole.INPUT: DMWP.term("InputStep"),
+}
+"""Whether a workflow step is in the main pipeline or prepares an input (V22)."""
 
 
 class _Triples:
@@ -94,10 +127,8 @@ class _Triples:
         self.quads.append(Quad(subject, predicate, object_, self._graph))
 
     def types(self, subject: Iri, *classes: Iri) -> None:
-        """Each class with every class the vocabulary puts it under (PG-1)."""
-        stated = {stated.value for class_ in classes for stated in stated_classes(class_)}
-        for class_ in sorted(stated):
-            self.add(subject, RDF_TYPE, Iri(class_))
+        for class_ in classes:
+            self.add(subject, RDF_TYPE, class_)
 
 
 def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple[Quad, ...]:
@@ -131,8 +162,6 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
             bindings = project_bindings_of(content)
             if bindings is not None:
                 _project_bindings(triples, subject, bindings, iris)
-            if content.schema_name == ANNOTATION_SET_SCHEMA:
-                triples.types(subject, DMWP.term("AnnotationSet"))
         case _:
             pass
     return tuple(triples.quads)
@@ -140,12 +169,12 @@ def item_version_quads(version: ProcessItemVersion, iris: InstanceIris) -> tuple
 
 def version_class(content: ProcessContent) -> Iri:
     match content:
-        case StepContent(definition=AgentStepDefinition()):
-            return DMWP.term("AgentStep")
-        case StepContent(definition=HumanStepDefinition()):
-            return DMWP.term("HumanStep")
-        case StepContent():
-            return DMWP.term("ToolStep")
+        case StepContent(definition=definition):
+            return STEP_KIND_CLASSES[definition.kind]
+        case ArtifactContent() if project_bindings_of(content) is not None:
+            return DMWP.term("Bindings")
+        case ArtifactContent(schema_name=schema) if schema == ANNOTATION_SET_SCHEMA:
+            return DMWP.term("AnnotationSet")
         case _:
             return KIND_CLASSES[content.item_kind]
 
@@ -221,14 +250,16 @@ def _workflow(
     previous: Iri | None = None
     for use in workflow.steps:
         step_use = _step_use(subject, use.key)
-        triples.types(step_use, DMWP.term("StepUse"))
+        triples.types(step_use, DMWP.term("WorkflowStep"))
         triples.add(step_use, P_PLAN["isStepOfPlan"], subject)
         triples.add(step_use, DMWP.term("key"), Literal(use.key))
         if previous is not None:
             triples.add(step_use, P_PLAN["isPreceededBy"], previous)
         previous = step_use
+        triples.add(step_use, DMWP.term("stepRole"), STEP_ROLES[use.role])
         if isinstance(use, StepUse):
-            _pin(triples, step_use, "runs", use.step, iris)
+            triples.add(step_use, DMWP.term("startMode"), START_MODES[use.start])
+            _pin(triples, step_use, "usesDefinition", use.step, iris)
             for slot, binding in sorted(use.input_bindings.items()):
                 sink = _parameter(triples, step_use.child("inputs", slot), slot)
                 triples.add(step_use, P_PLAN["hasInputVar"], sink)
@@ -239,7 +270,7 @@ def _workflow(
                 _data_link(triples, sink.child("link"), source, sink, binding.part)
                 triples.add(source, P_PLAN["isOutputVarOf"], producer)
         else:
-            _pin(triples, step_use, "runs", use.workflow, iris)
+            _pin(triples, step_use, "usesDefinition", use.workflow, iris)
     for statement in declaration_statements(subject, workflow.declared_inputs or (), ()):
         triples.add(*statement)
     for name, export in sorted(workflow.exports.items()):
@@ -253,7 +284,6 @@ def _workflow(
         triples.add(subject, PROV["wasDerivedFrom"], iris.thread_entry(entry))
     for reference in workflow.derived_from_workflows:
         target = iris.item_version(reference)
-        triples.add(subject, DMWP.term("derivedFrom"), target)
         triples.add(subject, PROV["wasDerivedFrom"], target)
         triples.add(target, DMWP.term("versionOf"), iris.item(reference.item_id))
 
@@ -271,31 +301,30 @@ def _data_link(triples: _Triples, link: Iri, source: Iri, sink: Iri, part: str) 
 
 
 def _parameter(
-    triples: _Triples,
-    parameter: Iri,
-    name: str,
-    value_kinds: Iterable[ValueKind] = (),
-    *,
-    required: bool | None = None,
+    triples: _Triples, parameter: Iri, name: str, *, required: bool | None = None
 ) -> Iri:
     """An input or output definition; what fills it (a binding, a data link) is not one."""
     triples.types(parameter, DMWP.term("Parameter"))
     triples.add(parameter, DMWP.term("key"), Literal(name))
-    for kind in value_kinds:
-        triples.add(parameter, DMWP.term("valueKind"), Literal(kind.value))
     if required is not None:
-        triples.add(parameter, DMWP.term("required"), _TRUE if required else _FALSE)
+        triples.add(parameter, SCHEMA["valueRequired"], _TRUE if required else _FALSE)
     return parameter
 
 
 def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris) -> None:
     definition = step.definition
-    # What it declares, or derives from itself alone; its tool's part comes with the pins.
+    # A tool step's declarations need its tool, so they come with the pins.
     declarations = step_declarations(definition, None)
-    for statement in declaration_statements(subject, declarations.inputs, declarations.outputs):
-        triples.add(*statement)
+    if not isinstance(definition, ToolStepDefinition):
+        for statement in declaration_statements(subject, declarations.inputs, declarations.outputs):
+            triples.add(*statement)
+    declared_inputs = {declaration.name for declaration in declarations.inputs}
+    declared_outputs = {declaration.name for declaration in declarations.outputs}
     for name, slot in sorted(definition.slots().items()):
-        triples.add(subject, P_PLAN["hasInputVar"], _slot_parameter(triples, subject, name, slot))
+        parameter = subject.child("inputs", name)
+        triples.add(subject, DMWP.term("hasSlot"), parameter)
+        if name not in declared_inputs:  # its declaration, if any, writes its facts
+            _parameter(triples, parameter, name, required=slot.required)
     match definition:
         case AgentStepDefinition():
             _pin(triples, subject, "usesPrompt", definition.prompt, iris)
@@ -304,10 +333,10 @@ def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris
             for tool in definition.tools.item_tools:
                 _pin(triples, subject, "usesTool", tool, iris)
             _bindings(triples, subject, definition.placeholders, iris)
-            _outputs(triples, subject, definition.output_part_kinds())
+            _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             _proposals(triples, subject, definition.output)
         case HumanStepDefinition():
-            _outputs(triples, subject, definition.output_part_kinds())
+            _outputs(triples, subject, definition.output_part_kinds(), declared_outputs)
             response = definition.response
             reviewed = (
                 definition.inputs.get(response.input)
@@ -318,32 +347,36 @@ def _step(triples: _Triples, subject: Iri, step: StepContent, iris: InstanceIris
                 # A reviewed ABox is knowledge data, as the agent's own would be (K-1, K-9).
                 triples.add(subject, DMWP.term("proposes"), DMWP.term("ExtractionResult"))
         case ToolStepDefinition():
-            if isinstance(definition.tool_reference, VersionRef):
-                _pin(triples, subject, "usesTool", definition.tool, iris)
-            _bindings(triples, subject, definition.inputs, iris)
-            if definition.propose is not None:
-                target = definition.propose.target
-                proposed = (
-                    DMWP.term("CorpusImport")
-                    if isinstance(target, CorpusProposalTarget)
-                    else KIND_CLASSES[target.kind]
-                )
-                triples.add(subject, DMWP.term("proposes"), proposed)
-                triples.add(
-                    subject, DMWP.term("proposesOutput"), Literal(definition.propose.output)
-                )
+            _tool_step(triples, subject, definition, iris)
 
 
-def _slot_parameter(triples: _Triples, subject: Iri, name: str, slot: InputSlot) -> Iri:
-    return _parameter(
-        triples, subject.child("inputs", name), name, slot.accepts, required=slot.required
-    )
+def _tool_step(
+    triples: _Triples, subject: Iri, definition: ToolStepDefinition, iris: InstanceIris
+) -> None:
+    reference = definition.tool_reference
+    if isinstance(reference, BuiltinToolRef):
+        triples.add(subject, DMWP.term("usesBuiltInTool"), builtin_tool_iri(iris, reference))
+    else:
+        _pin(triples, subject, "usesTool", definition.tool, iris)
+    _bindings(triples, subject, definition.inputs, iris)
+    if definition.propose is not None:
+        target = definition.propose.target
+        proposed = (
+            DMWP.term("CorpusImport")
+            if isinstance(target, CorpusProposalTarget)
+            else KIND_CLASSES[target.kind]
+        )
+        triples.add(subject, DMWP.term("proposes"), proposed)
+        triples.add(subject, DMWP.term("proposesOutput"), Literal(definition.propose.output))
 
 
-def _outputs(triples: _Triples, subject: Iri, parts: Mapping[str, frozenset[ValueKind]]) -> None:
-    for name, kinds in sorted(parts.items()):
-        output = _parameter(triples, subject.child("outputs", name), name, sorted(kinds))
-        triples.add(subject, P_PLAN["hasOutputVar"], output)
+def _outputs(
+    triples: _Triples, subject: Iri, names: Iterable[str], declared: AbstractSet[str]
+) -> None:
+    """The parts no declared output names; a declared one is its declaration's."""
+    for name in sorted(set(names) - declared):
+        output = _parameter(triples, subject.child("outputs", name), name)
+        triples.add(subject, WFDESC["hasOutput"], output)
 
 
 def _proposals(triples: _Triples, subject: Iri, output: OutputContract) -> None:
@@ -417,7 +450,6 @@ def _project_bindings(
 ) -> None:
     """A bindings artifact: each role it fills, and the item it fills it with (PG-5).
     Its library pins belong to the module (`process_graph.py`, `dmwp:dependsOn`)."""
-    triples.types(subject, DMWP.term("Bindings"))
     for name, target in sorted(bindings.roles.items()):
         binding = subject.child("bindings", name)
         triples.types(binding, DMWP.term("Binding"))
@@ -428,24 +460,19 @@ def _project_bindings(
         triples.add(binding, DMWP.term("bindsRole"), _role(triples, name, iris))
         triples.add(binding, DMWP.term("bindsItem"), iris.item(ItemId.parse(target)))
     for workflow in sorted(set(bindings.workflows)):
-        triples.add(subject, DMWP.term("runsWorkflow"), iris.item(ItemId.parse(workflow)))
+        triples.add(subject, DMWP.term("bindsWorkflow"), iris.item(ItemId.parse(workflow)))
+
+
+def builtin_tool_iri(iris: InstanceIris, reference: BuiltinToolRef) -> Iri:
+    """A built-in tool, by name and version: the same for every project (P-3)."""
+    return iris.base.child("builtin-tools", reference.name, str(reference.version))
 
 
 def _tool(triples: _Triples, subject: Iri, tool: ToolContent) -> None:
-    triples.add(subject, DMWP.term("runtime"), Literal(tool.runtime.value))
-    triples.add(subject, DMWP.term("modelUse"), Literal(tool.model_use.value))
-    for name, tool_input in sorted(tool.inputs.items()):
-        parameter = _parameter(
-            triples,
-            subject.child("inputs", name),
-            name,
-            tool_input.accepts,
-            required=tool_input.required,
-        )
-        triples.add(subject, P_PLAN["hasInputVar"], parameter)
-    _outputs(
-        triples, subject, {name: frozenset({output.kind}) for name, output in tool.outputs.items()}
-    )
+    triples.add(subject, SCHEMA["runtimePlatform"], Literal(tool.runtime.value))
+    descriptions = {name: output.description for name, output in tool.outputs.items()}
+    for statement in tool_statements(subject, tool.interface(), descriptions):
+        triples.add(*statement)
 
 
 def _skill(triples: _Triples, subject: Iri, skill: SkillContent, iris: InstanceIris) -> None:

@@ -8,12 +8,12 @@ Two rules of the one-owner audit's check C-6 (`.local/ux-review/one-owner-audit/
 - `sparql-guard`: only `dmw.data.sparql_guard` decides which SPARQL may run. A regular
   expression that names `SERVICE`, or a `"SERVICE"` keyword constant, elsewhere is a finding.
 
-One rule of the process vocabulary (`docs/decisions-frontend.md`, V5), over the code of the
+One rule of the DMW process ontology (`docs/decisions-frontend.md`, V5, V18), over the code of the
 server, the web app, the connector, the tools and the scripts:
 
-- `process-vocabulary`: `dmw-process.ttl` is the one source of the vocabulary's IRIs and
+- `process-vocabulary`: `dmw-process.ttl` is the one source of the ontology's IRIs and
   alignments; code refers to it through its loader (`DMWP.term`, `processTerm`). A finding is
-  the vocabulary's namespace written out, a term IRI built by pasting a name onto the
+  the ontology's namespace written out, a term IRI built by pasting a name onto the
   namespace constant, or, in the process code (`dmw.content.process`), a class the file puts
   a DMW class under (`rdfs:subClassOf`) named again. Seeds and tests are data and fixtures,
   not code, and are not checked.
@@ -219,7 +219,7 @@ def _repository_of(path: Path) -> Path | None:
 
 @cache
 def _vocabulary_facts(repository: Path) -> tuple[str, frozenset[str], dict[str, str]]:
-    """The vocabulary's namespace, the IRIs of the standard classes it aligns DMW classes
+    """The ontology's namespace, the IRIs of the standard classes it aligns DMW classes
     under, and the server's standard namespace indexes by name, read from the files."""
     text = (repository / _VOCABULARY_FILE).read_text(encoding="utf-8")
     prefixes = dict(_PREFIX.findall(text))
@@ -280,10 +280,13 @@ RULES: Final = (
             "frontend/src/api/content/processTerms.ts",
             # This check names the patterns it looks for.
             "scripts/check_one_owner.py",
+            # The upgrade's old-to-new map names release 2's terms, which the ontology no
+            # longer declares; it is deleted with the upgrade (V15, V21).
+            "server/src/dmw/content/upgrades/process_ontology_1/term_map.py",
         ),
         fix=(
             "name the term through DMWP.term (server) or processTerm (web app); an alignment "
-            "is an rdfs:subClassOf in dmw-process.ttl, which the graph states (stated_classes)"
+            "is an rdfs:subClassOf in dmw-process.ttl, and readers derive it with OWL 2 RL (VR-7)"
         ),
         sites=process_vocabulary_sites,
     ),

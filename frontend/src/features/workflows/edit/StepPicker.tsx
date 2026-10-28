@@ -7,7 +7,7 @@ import EmptyState from "../../../ui/feedback/EmptyState";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import Field from "../../../ui/forms/Field";
 import { FORM_COMPACT_CONTROL_CLASS } from "../../../ui/styles/formStyles";
-import { typesText } from "../inputCards/typeWords";
+import { stepKindText, typesText } from "../inputCards/typeWords";
 import type { WorkflowRole } from "../model/workflowDraft";
 import { writePaletteDrag, type PaletteItem } from "./paletteDrag";
 import { usePickerItems } from "./pickerItems";
@@ -98,7 +98,7 @@ function Entry({ entry, onAdd }: { entry: PickerEntry; onAdd: StepPickerProps["o
     >
       <span className="flex flex-wrap items-center gap-1">
         <span className="min-w-0 flex-1 truncate font-semibold">{item.name}</span>
-        <Chip size="compact">{entry.stepKind === null ? t("workflows.node.steps", { count: entry.stepCount ?? 0 }) : t(`workflows.node.kinds.${entry.stepKind}`)}</Chip>
+        <Chip size="compact">{entry.stepKind === null ? t("workflows.node.steps", { count: entry.stepCount ?? 0 }) : stepKindText(entry.stepKind, t)}</Chip>
         {entry.proposedIn === null ? null : <Chip size="compact" title={entry.proposedIn.title}>{t("workflows.edit.proposed")}</Chip>}
       </span>
       {entry.stepKind === null ? null : (

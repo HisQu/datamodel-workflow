@@ -1,4 +1,4 @@
-import { processTerm } from "../../../api/content/processTerms";
+import { literalType, processTerm } from "../../../api/content/processTerms";
 import type { ProcessTerm } from "../../../api/generated/processVocabulary";
 
 /**
@@ -38,17 +38,20 @@ export interface Presentation<Operation extends PresentationOperation = Presenta
  */
 export type PresentationPreferences = Readonly<Record<string, string>>;
 
-function registered<Operation extends PresentationOperation>(operation: Operation, views: Partial<Readonly<Record<ProcessTerm, ViewOf[Operation]>>>): Presentation<Operation>[] {
-  return (Object.entries(views) as [ProcessTerm, ViewOf[Operation]][]).map(([name, view]) => ({ target: processTerm(name), operation, view }));
+function registered<Operation extends PresentationOperation, Name extends string>(operation: Operation, iriOf: (name: Name) => string, views: Partial<Readonly<Record<Name, ViewOf[Operation]>>>): Presentation<Operation>[] {
+  return (Object.entries(views) as [Name, ViewOf[Operation]][]).map(([name, view]) => ({ target: iriOf(name), operation, view }));
 }
 
-const ITEM_CLASSES: readonly ProcessTerm[] = ["ItemVersion", "Workflow", "Step", "Prompt", "Tool", "Skill", "Artifact", "LabelList", "OntologyModule", "ShapesGraph", "CompetencyQuestion", "FewShotExample", "CapabilityOverrides"];
-const THREAD_BINDINGS: readonly ProcessTerm[] = ["CorpusEntry", "Document", "Segment", "Corpus", "SourceVersion", "ModelRoute"];
+/** A step kind (`AgentStepDefinition` …) takes `StepDefinition`'s view through its lineage. */
+const ITEM_CLASSES: readonly ProcessTerm[] = ["ItemVersion", "Workflow", "StepDefinition", "Prompt", "Tool", "Skill", "Artifact", "LabelList", "OntologyModule", "ShapesGraph", "CompetencyQuestion", "FewShotExample", "CapabilityOverrides"];
+const THREAD_BINDINGS: readonly ProcessTerm[] = ["CorpusEntry", "Document", "Segment", "Corpus", "SourceVersion", "LlmRoute"];
 
 export const PRESENTATIONS: readonly Presentation[] = [
-  ...registered("edit", { Boolean: "checkbox", Integer: "integer", Number: "number", Text: "text" }),
-  ...registered("pick", { ItemVersion: "library" }),
-  ...registered("inspect", Object.fromEntries([...THREAD_BINDINGS.map((name) => [name, "threadBinding"] as const), ...ITEM_CLASSES.map((name) => [name, "item"] as const)])),
+  ...registered("edit", literalType, { boolean: "checkbox", integer: "integer", decimal: "number", string: "text" }),
+  // An ontology slice is a kind of thing written as text: entered in the text field, as before (V2).
+  ...registered("edit", processTerm, { OntologySlice: "text" }),
+  ...registered("pick", processTerm, { ItemVersion: "library" }),
+  ...registered("inspect", processTerm, Object.fromEntries([...THREAD_BINDINGS.map((name) => [name, "threadBinding"] as const), ...ITEM_CLASSES.map((name) => [name, "item"] as const)])),
 ];
 
 /** No type has a preference yet: an ambiguous one takes its base's view. */

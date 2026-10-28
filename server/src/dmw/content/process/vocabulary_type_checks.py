@@ -44,10 +44,10 @@ def vocabulary_problems(
 
 def _kind_class(definition: StepDefinition) -> str:
     if isinstance(definition, AgentStepDefinition):
-        return "AgentStep"
+        return "AgentStepDefinition"
     if isinstance(definition, HumanStepDefinition):
-        return "HumanStep"
-    return "ToolStep"
+        return "HumanStepDefinition"
+    return "ToolStepDefinition"
 
 
 def _type_problems(

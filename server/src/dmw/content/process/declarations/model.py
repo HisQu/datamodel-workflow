@@ -3,7 +3,7 @@
 A step version declares what it takes and what it gives: each input has a name, the data
 types it accepts (one or more type references, which are alternatives), whether it is
 required, an optional default, and a label and description for forms. Each output has a
-name and the types it may produce. A data type is an open class of the process vocabulary
+name and the types it may produce. A data type is an open class of the process ontology
 or of the project's pinned ontology modules (D1, `datatypes/`). A Workflow version
 declares its exposed inputs the same way, each with the step input it fills
 (`destination`).

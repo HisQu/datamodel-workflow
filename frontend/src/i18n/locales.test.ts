@@ -22,7 +22,6 @@ import { STEP_PROGRESS_STATES, TURN_STATES } from "../api/threads/threadDecoders
 import type { AgentOutlook } from "../features/threads/composer/answeringState";
 import { THREAD_DISPLAY_STATUSES } from "../features/threads/status/threadStatus";
 import { LABELLED_STEP_STATES } from "../features/threads/page/currentStep/stepFocus";
-import { STEP_KINDS } from "../api/content/processItemsApi";
 import { PROCESS_DISPLAYS } from "../features/workflows/view/processDisplay";
 import { REVIEWED_TEXT_FIELD_NAMES } from "../features/reviews/diff/textFields";
 import { SELECTOR_KINDS, VALUE_KINDS } from "../api/content/authoring/selectorDecoders";
@@ -150,7 +149,7 @@ const KEY_GROUPS_BUILT_AT_RUN_TIME: Record<string, readonly string[]> = {
   "authoring.selector.kinds": SELECTOR_KINDS,
   "authoring.ask.kinds": ITEM_KINDS,
   "workflows.edit.refusals": BIND_REFUSALS,
-  "workflows.node.kinds": [...STEP_KINDS, "sub_workflow", "artifact", "unreadable"],
+  "workflows.node.kinds": ["sub_workflow", "artifact", "unreadable"],
   "workflows.view.displays": PROCESS_DISPLAYS,
   "permissionHistory.changes": PERMISSION_CHANGES,
   "permissionHistory.roles": ["reader", "contributor", "project_administrator"],

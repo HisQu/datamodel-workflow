@@ -52,6 +52,7 @@ from dmw.content.process.declarations.input_sources import (
 from dmw.content.process.declarations.model import DESTINATION_SEPARATOR
 from dmw.content.process.flattening import flatten_workflow
 from dmw.content.services.context import in_worker_thread
+from dmw.content.services.process.model_closure import model_closure
 from dmw.content.services.process.process_listing import (
     ListedModule,
     ListingScope,
@@ -77,10 +78,8 @@ if TYPE_CHECKING:
     from dmw.content.process.declarations.model import WorkflowInputDeclaration
     from dmw.content.project.item_files import ItemFileCodec
     from dmw.content.services.context import ContentContext
-    from dmw.content.services.process.project_libraries import (
-        ProjectLibraryService,
-        SearchedModules,
-    )
+    from dmw.content.services.process.model_closure import ModelClosure
+    from dmw.content.services.process.project_libraries import ProjectLibraryService
     from dmw.kernel.refs import CollectionVersionRef, VersionRef
 
 
@@ -217,9 +216,9 @@ class ProcessContractService:
         context = self._context
 
         def build() -> TypeModel:
-            modules = searched_modules(context, version)
+            closure = model_closure(context, version)
             return context.process_graphs.type_model(
-                version, lambda: closure_types(modules, context.item_files)
+                version, lambda: closure_types(closure, context.item_files)
             )
 
         return await in_worker_thread(build)
@@ -367,12 +366,13 @@ def _needle(text_filter: str | None) -> str:
     return text_filter.casefold().strip() if text_filter else ""
 
 
-def closure_types(modules: SearchedModules, codec: ItemFileCodec) -> TypeModel:
-    """The core's data types and those of the closure's ontology modules. Synchronous."""
-    return core_types().extended(
+def closure_types(closure: ModelClosure, codec: ItemFileCodec) -> TypeModel:
+    """The data types of the closure's core and of all its modules, domain and process
+    extensions alike. Synchronous."""
+    return core_types(closure.core.vocabulary.turtle).extended(
         triple
-        for content in modules.ontology_module_files()
-        for triple in codec.rdf.parse(content).graph.triples
+        for module in closure.modules()
+        for triple in codec.rdf.parse(module.content).graph.triples
     )
 
 

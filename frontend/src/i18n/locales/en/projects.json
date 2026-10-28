@@ -124,7 +124,6 @@
       "hint": "What becomes of a project memory an agent saves. Who may keep, edit and approve project memories is set in the rules above; each person sets their personal memories in their profile.",
       "title": "Memories"
     },
-    "otherKind": "another kind of item",
     "planned": {
       "notYet": "Not available yet",
       "wholeProject": {

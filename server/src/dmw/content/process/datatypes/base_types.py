@@ -1,13 +1,15 @@
-"""The base types: the core data types whose values the runtime holds (ADR-0032 D1; built
-provisionally, awaiting acceptance).
+"""The base types: the core data types whose values the runtime holds (ADR-0032 D1 as revised
+by V2; built provisionally, awaiting acceptance).
 
-A data type is a class whose `rdfs:subClassOf` chain reaches `dmwp:Data`, in the process
+A data type is either a kind of thing, a class whose `rdfs:subClassOf` chain reaches
+`dmwp:Data`, or a plain value written with an XML Schema datatype (V2), in the process
 vocabulary or in an ontology module of a project's pinned closure (`type_model.py`). Each
-has exactly one most specific base type: a core class, typed `dmwp:BaseType` in
-`dmw-process.ttl`, whose values the runtime checks, routes or binds. `BaseType` names the
-same set (a test ties the two) and `REPRESENTATIONS` says how each base's values are held.
-Projects add meaning by subclassing a base; a new base is a change here and in the
-vocabulary, made by the module that owns its destination.
+has exactly one most specific base type, whose values the runtime checks, routes or binds:
+a core class typed `dmwp:BaseType` in `dmw-process.ttl`, or a literal type the file lists
+with `dmwp:literalType`. `BaseType` names the same set (a test ties the two) and
+`REPRESENTATIONS` says how each base's values are held. Projects add meaning by
+subclassing a base; a new base is a change here and in the vocabulary, made by the module
+that owns its destination.
 
 Stored files keep naming types by their short names: a slot's and a tool's `ValueKind`
 (W-4, W-6, P-2) and a tool parameter's type. `stored_type` and `parameter_base` read them
@@ -21,24 +23,34 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
-from dmw.content.process.graph.vocabulary import DMWP
+from dmw.content.process.graph.vocabulary import DMWP, VOCABULARY_FILE
 from dmw.content.process.value_kinds import ValueKind
+from dmw.kernel.errors import DmwError, ErrorCode
+from dmw.kernel.rdf_vocabularies import XSD
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
 DATA_CLASS: Final = DMWP.term("Data").value
-"""The root of every data type."""
+"""The root of every kind of thing a step takes or gives."""
+
+
+def _literal_type(name: str) -> str:
+    """The XML Schema datatype `name`, which the vocabulary must list as a literal type."""
+    iri = XSD[name].value
+    if iri not in DMWP.literal_types:
+        message = f"xsd:{name} is no dmwp:literalType of {VOCABULARY_FILE}."
+        raise DmwError(ErrorCode.INTERNAL_ERROR, message)
+    return iri
 
 
 class BaseType(StrEnum):
-    """The base types, by class IRI."""
+    """The base types, by class or datatype IRI."""
 
-    TEXT = DMWP.term("Text").value
-    CHOICE = DMWP.term("Choice").value
-    NUMBER = DMWP.term("Number").value
-    INTEGER = DMWP.term("Integer").value
-    BOOLEAN = DMWP.term("Boolean").value
+    STRING = _literal_type("string")
+    DECIMAL = _literal_type("decimal")
+    INTEGER = _literal_type("integer")
+    BOOLEAN = _literal_type("boolean")
     ANNOTATION = DMWP.term("Annotation").value
     EXTRACTION_RESULT = DMWP.term("ExtractionResult").value
     TEXT_UNIT = DMWP.term("TextUnit").value
@@ -58,7 +70,9 @@ class BaseType(StrEnum):
     DOCUMENT = DMWP.term("Document").value
     SEGMENT = DMWP.term("Segment").value
     CORPUS = DMWP.term("Corpus").value
-    MODEL_ROUTE = DMWP.term("ModelRoute").value
+    LLM_ROUTE = DMWP.term("LlmRoute").value
+    ONTOLOGY_SLICE = DMWP.term("OntologySlice").value
+    MEMORY = DMWP.term("Memory").value
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,9 +95,8 @@ class Representation:
 
 REPRESENTATIONS: Final[Mapping[BaseType, Representation]] = MappingProxyType(
     {
-        BaseType.TEXT: Representation(value_kind=ValueKind.TEXT, parameter_type="string"),
-        BaseType.CHOICE: Representation(value_kind=ValueKind.CHOICE),
-        BaseType.NUMBER: Representation(parameter_type="number"),
+        BaseType.STRING: Representation(value_kind=ValueKind.TEXT, parameter_type="string"),
+        BaseType.DECIMAL: Representation(parameter_type="number"),
         BaseType.INTEGER: Representation(parameter_type="integer"),
         BaseType.BOOLEAN: Representation(parameter_type="boolean"),
         BaseType.ANNOTATION: Representation(value_kind=ValueKind.ANNOTATIONS, listed=True),
@@ -105,11 +118,13 @@ REPRESENTATIONS: Final[Mapping[BaseType, Representation]] = MappingProxyType(
         BaseType.DOCUMENT: Representation(binding=True),
         BaseType.SEGMENT: Representation(binding=True, segment_type=True),
         BaseType.CORPUS: Representation(binding=True),
-        BaseType.MODEL_ROUTE: Representation(binding=True),
+        BaseType.LLM_ROUTE: Representation(binding=True),
+        BaseType.ONTOLOGY_SLICE: Representation(value_kind=ValueKind.TEXT),
+        BaseType.MEMORY: Representation(),
     }
 )
 """Total over `BaseType`. A base with neither a value kind nor a parameter type takes a
-reference text: a binding, or a change set DMW makes itself."""
+reference text: a binding, a memory by its ID, or a change set DMW makes itself."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,8 +137,8 @@ class StoredType:
 
 _STORED_TYPES: Final[Mapping[ValueKind, StoredType]] = MappingProxyType(
     {
-        ValueKind.TEXT: StoredType(BaseType.TEXT),
-        ValueKind.CHOICE: StoredType(BaseType.CHOICE),
+        ValueKind.TEXT: StoredType(BaseType.STRING),
+        ValueKind.CHOICE: StoredType(BaseType.STRING),
         ValueKind.ANNOTATIONS: StoredType(BaseType.ANNOTATION, many=True),
         ValueKind.INSTANCE_DATA: StoredType(BaseType.EXTRACTION_RESULT),
         ValueKind.CHANGE_SET: StoredType(BaseType.CHANGE_SET),
@@ -139,15 +154,16 @@ _STORED_TYPES: Final[Mapping[ValueKind, StoredType]] = MappingProxyType(
         ValueKind.RELEASE: StoredType(BaseType.RELEASE),
         ValueKind.HTML_PAGE: StoredType(BaseType.HTML_PAGE),
         ValueKind.SOURCE_VERSION: StoredType(BaseType.SOURCE_VERSION),
+        ValueKind.MEMORY: StoredType(BaseType.MEMORY),
     }
 )
 
 _PARAMETER_BASES: Final[Mapping[str, BaseType]] = MappingProxyType(
     {
-        "string": BaseType.TEXT,
-        "enum": BaseType.TEXT,
+        "string": BaseType.STRING,
+        "enum": BaseType.STRING,
         "integer": BaseType.INTEGER,
-        "number": BaseType.NUMBER,
+        "number": BaseType.DECIMAL,
         "boolean": BaseType.BOOLEAN,
     }
 )

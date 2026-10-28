@@ -1,18 +1,20 @@
 """The type model: the data types of one pinned closure and how they relate (ADR-0032 D1;
 built provisionally, awaiting acceptance). Pure.
 
-The core vocabulary's classes come first (`core_types`). `extended` adds the classes of a
+The core ontology's classes come first (`core_types`). `extended` adds the classes of a
 pinned closure's ontology modules: the project's own and its libraries' (PG-5, ADR-0029
-V-c). Extensions only add: a module's statements about a core term are left out. A class
-is a data type when its `rdfs:subClassOf` chain reaches `dmwp:Data`, so a domain class such
-as a person or a place stays out of every type question. `vocabulary_types.py` owns the
+V-c). Extensions only add: a module's statements about a core term are left out. A data
+type is a class whose `rdfs:subClassOf` chain reaches `dmwp:Data`, or a plain value's XML
+Schema datatype the vocabulary lists (`dmwp:literalType`, V2), so a domain class such as a
+person or a place stays out of every type question. `xsd:integer` extends `xsd:decimal`, as
+XML Schema derives it, so a whole number fits a number input. `vocabulary_types.py` owns the
 subclass walk; this module reads it.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from functools import cache
+from functools import lru_cache
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.process.datatypes.base_types import DATA_CLASS, BaseType
@@ -20,7 +22,6 @@ from dmw.content.process.graph.item_classes import KIND_CLASSES
 from dmw.content.process.graph.vocabulary import DMWP, PROCESS_NAMESPACE
 from dmw.content.process.vocabulary_types import ancestors, class_parents
 from dmw.content.rdf.oxigraph_syntax import OxigraphRdfSyntax
-from dmw.kernel.rdf import Iri
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -30,7 +31,11 @@ if TYPE_CHECKING:
     from dmw.content.rdf.terms import RdfTriple
 
 _MAXIMUM_CORE_TRIPLES: Final = 5000
+_CACHED_CORES: Final = 4
 _BASES: Final = frozenset(BaseType)
+_LITERAL_TYPES: Final = frozenset(DMWP.literal_types)
+_XSD_DERIVATIONS: Final = {BaseType.INTEGER.value: (BaseType.DECIMAL.value,)}
+"""XML Schema's own derivation among the literal types (XML Schema Part 2, 3.3.13)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,7 +79,9 @@ class TypeModel:
         return wanted in self.classes_of(given)
 
     def is_data_type(self, iri: str) -> bool:
-        return iri in self.parents and self.is_a(iri, DATA_CLASS)
+        if iri not in self.parents:
+            return False
+        return self.is_a(iri, DATA_CLASS) or bool(self.classes_of(iri) & _LITERAL_TYPES)
 
     def base_of(self, iri: str) -> BaseType | None:
         """The most specific base type the class reaches; `None` when it reaches none, or
@@ -106,7 +113,7 @@ class TypeModel:
         added = {
             iri: parents
             for iri, parents in class_parents(triples).items()
-            if not iri.startswith(PROCESS_NAMESPACE)
+            if not iri.startswith(PROCESS_NAMESPACE) and iri not in _LITERAL_TYPES
         }
         merged = dict(self.parents)
         for iri, parents in added.items():
@@ -114,18 +121,15 @@ class TypeModel:
         return TypeModel(parents=merged)
 
 
-@cache
-def core_types() -> TypeModel:
-    """The core vocabulary's classes, read once."""
-    parsed = OxigraphRdfSyntax().parse_turtle(DMWP.turtle, maximum_triples=_MAXIMUM_CORE_TRIPLES)
-    return TypeModel(parents=class_parents(parsed.triples))
-
-
-def stated_classes(class_: Iri) -> tuple[Iri, ...]:
-    """The class and every class the core vocabulary puts it under, as the process graph
-    states them so a consumer needs no reasoner (process-governance.md PG-1). A class the
-    core does not declare, such as a project's type, stands alone."""
-    return tuple(Iri(iri) for iri in sorted(core_types().classes_of(class_.value)))
+@lru_cache(maxsize=_CACHED_CORES)
+def core_types(turtle: bytes = DMWP.turtle) -> TypeModel:
+    """A core ontology's classes and literal types, each core read once: a pinned
+    closure's (`ModelClosure.core`), else the shipped file's."""
+    parsed = OxigraphRdfSyntax().parse_turtle(turtle, maximum_triples=_MAXIMUM_CORE_TRIPLES)
+    parents = dict(class_parents(parsed.triples))
+    for literal in _LITERAL_TYPES:
+        parents[literal] = _XSD_DERIVATIONS.get(literal, ())
+    return TypeModel(parents=parents)
 
 
 def item_class(kind: ProjectItemKind) -> str:

@@ -12,6 +12,7 @@ import MadeByText from "./MadeByText";
 import Chip from "../../../ui/feedback/Chip";
 import LoadStatus from "../../../ui/feedback/LoadStatus";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 /**
  * The artifact page's own parts (authoring-ui.md AU-5, mockup `new-artifact.html` part 2):
@@ -85,7 +86,7 @@ function ReaderLine({ reader }: { reader: ItemReader }) {
   const path = reader.kind === "workflow" ? appPaths.workflow(reader.reference) : appPaths.item(reader.reference);
   return (
     <li className="flex flex-wrap items-center gap-2">
-      <Chip>{t(`reviews.kinds.${reader.kind}`)}</Chip>
+      <Chip>{itemKindText(reader.kind, t)}</Chip>
       <Link to={path} className="app-link underline">{reader.name}</Link>
       <span className="app-text-muted text-xs">
         {t(`authoring.artifactPage.reads.${reader.readKind}`)}

@@ -12,6 +12,7 @@ import ReviewRequests from "./ReviewRequests";
 import { UNIT_DISCUSSION_ID, unitSubject } from "./unitSubject";
 import Chip from "../../../ui/feedback/Chip";
 import EmptyState from "../../../ui/feedback/EmptyState";
+import { itemKindText } from "../../workflows/inputCards/typeWords";
 
 /**
  * The context of the unit in focus (curation-ui.md CU-10): who decides it and who
@@ -60,7 +61,7 @@ export default function ContextPane({
             return (
               <li key={item.itemId} className="space-y-0.5">
                 <p>
-                  <Chip className="mr-1">{t(`reviews.kinds.${item.kind}`)}</Chip>
+                  <Chip className="mr-1">{itemKindText(item.kind, t)}</Chip>
                   <span className="font-medium">{item.name}</span>
                 </p>
                 <p className="app-text-muted text-xs">

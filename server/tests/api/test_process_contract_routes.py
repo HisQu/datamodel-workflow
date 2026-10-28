@@ -88,7 +88,7 @@ def _list_steps(client: TestClient) -> None:
         {
             "name": "draft",
             "accepts": [
-                {"type": "https://w3id.org/hisqu/dmw/process#Text"},
+                {"type": "http://www.w3.org/2001/XMLSchema#string"},
                 {"type": "https://w3id.org/hisqu/dmw/process#Annotation", "many": True},
             ],
             "required": True,
@@ -98,7 +98,7 @@ def _list_steps(client: TestClient) -> None:
         }
     ]
     assert at(library_step, "outputs") == [
-        {"name": "comment", "produces": [{"type": "https://w3id.org/hisqu/dmw/process#Text"}]}
+        {"name": "comment", "produces": [{"type": "http://www.w3.org/2001/XMLSchema#string"}]}
     ]
     filtered = client.get(
         f"/api/projects/{project_id}/content/steps", params={"query": "our"}, headers=reader
