@@ -406,6 +406,14 @@ reads and artifacts, which is all the MVP skill needs (P-11).
 
 ### P-11 · The ontology lookup skill replaces haiu in the MVP
 
+**Superseded in part, 27 Oct.** "Too big for now" was a stopgap of 20 Oct ("for now replace
+that with a skill"). On 27 Oct he asked for haiu's compaction as a DMW tool: "We need it to
+be at least sophisticated we canÄT got for a simple word search" and "In the DMW with
+attribution to haiu and Martin"
+([verbatim](../sources/johannes-intent-2026-10-26.md), 27 Oct). That is the
+ontology slice ([content D-19](content.md#d-19--the-ontology-slice-for-an-entry-ontology-slice-package-2026-10-27),
+carry-over row CO-13). The lookup skill below stays as the agent's step-by-step reads.
+
 Johannes ([2026-10-20](../sources/johannes-intent-2026-10-20.md#on-replacing-haiu-with-an-ontology-lookup-skill-same-morning-verbatim)):
 haiu (LightRAG retrieval, about 53k lines) is too big for now. The agent asks the ontology
 for what it needs, step by step, until it has enough context. Kept simple

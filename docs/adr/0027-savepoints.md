@@ -240,10 +240,14 @@ through the consistent copy instead; do not promise a short pause without measur
 it. A future durable, coordinated database ref/side-state manifest could remove
 the pause. Do not add that refactor just for tonight's internal demo.
 
-## 6. Other obstacles: open after the demo
+## 6. Other obstacles: open until savepoints leave internal use
 
-The following are proposals for the later savepoint design. Johannes has deferred
-their decisions until after the demo. No row is an accepted policy or tonight's
+The following are proposals for the later savepoint design. On 25 Oct Johannes deferred
+their decisions to "after tmr demo"; that demo was scrapped on 26 Oct ("we scrap the demo
+its not ready", [verbatim](../sources/johannes-intent-2026-10-26.md)), so the trigger is his
+other condition of that night: they are settled before savepoints leave internal use ("For
+now we only use the software internally", [NightIntent]). On 26 Oct, D13 accepted §9's
+recommendations (see Status); rows §9 doesn't settle stay proposals. No row is tonight's
 implementation brief.
 
 | Obstacle | Proposal; what is still uncertain |
@@ -310,7 +314,7 @@ automatic.
 
 The complete later scope is estimated below; tonight's seed-format package is
 separate and its owner must report its actual delivery. Remaining savepoint choices
-are deferred until after the demo. Internal-only use does not make unbuilt recovery
+are settled before savepoints leave internal use (§6). Internal-only use does not make unbuilt recovery
 features available.
 
 Estimate in focused contributor-days, including component tests. No prototype,
@@ -343,10 +347,11 @@ conflicts, interrupted capture/activation, missing repositories, incompatible ve
 and a deletion recorded after capture. Prove no session, paid turn, connector action,
 mail or publication resumes merely because the instance started.
 
-## 9. Open decisions for Johannes after the demo
+## 9. Decisions for Johannes on the later implementation
 
-Passphrase protection and the seed-first scope are decided. The full ADR remains
-Proposed. These questions concern the later savepoint implementation:
+Passphrase protection and the seed-first scope are decided. On 26 Oct, D13 accepted the
+recommendations below, with 90 days proposed for expiry (see Status). These questions concern
+the later savepoint implementation:
 
 1. **ADR-0027-Q1:** Should passphrase protection offer an offline recovery code shown
    once? **Recommend yes**, with no email-only unlock and a reviewed extra key wrapper.
@@ -358,7 +363,7 @@ Proposed. These questions concern the later savepoint implementation:
    project merge, role elevation or companion-account linking.
 4. **ADR-0027-Q4:** Should connectors, instance secrets and supported migrations follow
    the staged-restore proposals? **Recommend yes**, with re-pairing, secrets reprovisioned
-   separately and unsupported versions refused; all remain open after the demo.
+   separately and unsupported versions refused.
 5. **ADR-0027-Q5:** Should archives expire and later deletion decisions apply before
    restore activation? **Recommend yes**; Johannes must choose retention and custody
    rules after reviewing the applicable personal-data obligations.

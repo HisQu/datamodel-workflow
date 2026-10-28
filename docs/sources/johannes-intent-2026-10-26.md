@@ -1094,3 +1094,113 @@ On the split, the licence and the history:
 > i am only asking for that if it makes sense i don't want to contradict 006 but the connector seems like it kidna needs to be public, we can stil lfold it in alter again if its all done and dusted and released right?
 
 > We only do the public for the connector now and we can do MIT or Apache 2.0 your chocie, jsut one of them ,i trust you on it
+
+## Review of the overnight decisions (28 Oct, morning)
+
+On the orchestrator's list of overnight decisions (record: `Harness/notes/2026-10-28-dmw-morning-acceptance.md`), read top
+to bottom up to MA-B14.
+
+On MA-C1, the installation merging its own ontology-upgrade change in a team project without a second curator:
+
+> Yes accepted as default and configurable in permissions
+
+On MA-C4, a server host running another participant's agent turn and charging the sender:
+
+> Unsure whats meant here, runs on a server itself can only go through api keys, accounts that are logged in from users run from their PCs through connector
+> -> only users that were added in the project settings to a group of people who are allowed to use paid server tokens with the servers API keys can use the Server
+>
+> (Will need to set up some API keys when we first launch the server, i ll probably just supply one OpenAI and one Anthropic API Key, and the admins need to be aware of the keys budget limits, would be nice if thats retrievable so that it can be shown in the admin console)
+
+On MA-B1, the tool-approval default (ask only before risky actions):
+
+> That should be user setting as well and be simply same as the permission levels for claude code and codex and propagate from these settings to the providers, the simpler the better we don't wanna maintain a bunch of custom code long term for this
+
+On MA-B3, no private-repository import in this demo:
+
+> Was there a blocker? What's the hold up here
+
+On MA-B10, RG 3 and RG 5 waiting on "check" and the OM-CS-3 proposal kept open:
+
+> What is up with that?
+
+On the rest up to MA-B14:
+
+> Up till here all approved besides the questions all good
+
+## Server-key monitoring, the v1 GitHub App, issue reporting and the regest viewer (28 Oct, morning)
+
+On MA-D1, backing up the connector updater key:
+
+> Will do when i am in the office in like an hour or so
+
+On MA-D2, the AI trailers in GTA's history (recommendation: leave it as it is):
+
+> Yes do that
+
+On reading the server keys' spend and budget limits from OpenAI and Anthropic:
+
+> I would just want the ability to monitor that information not needing to set that in our app, just the monitoring
+> if that needs something extra just make sure the set up exists and t he trivia/wiki on that explains how to set it up and make it as simple as possible for the one who sets up the DMW themselves
+
+On the plan (DMW's own count per key, plus the provider's spend and OpenAI's limit with an admin key, Anthropic's limit typed in):
+
+> So yes
+
+On registering DMW's GitHub App for private-repository import:
+
+> can we not reuse the stup Patrick put in place with the old .env file from v1 that would make life simpler, please jut reuse those keys and setups so that i don'T have to do it again when it already worked fine, also issue reporting through the app also was set up there and i would like that to return as well
+
+On carrying the regest viewer's file from HisQu/Ontology-Development into RG's seed:
+
+> Please just carry over code to the DMW, daniel permitted it, can you say if that doesnt answer it and recommend sth then
+
+## Competency questions in modelling, tool-call time limits, and the GitHub keys (28 Oct, morning)
+
+On R4 (FR-THREAD-10, FR-VERSION-14) and R5 (architecture.md bookkeeping), as explained:
+
+> I give my go to your recommendations ;)
+
+On the modelling Workflow reading merged questions tagged `model-gap`, and the CQ Manager import without SPARQL:
+
+> Not sure i understand that: The requirement was, that we model the CQs automatically from users intent, the SPARQL connection of translating them to SPARQL is something that i am not sure about if we can automate this. I would only see that it could be done once a question should be answered by a proposed design, so the CQs would be better added if they are unanswered with the modelling workflow to the LLM modelling process step where the LLM agent gives a proposal for modelling a certain document or documents to a self contained ontology snippet including TBox and extracted instances as ABox, then needing to reason why that answers the CQ and if CQ isn'T answered by modelling suggestion alone it would leave it as open, and it just goes to the corpus for consolidation. And we could have a dataset of CQs that are always possible to consolidate and append to within the modelling process overall
+>
+> What do you think, how does that work out in terms of inputs outputs, workflows and threads
+
+On `run_tool`'s 50-second wait:
+
+> Why can'T we leave that then up to the client and deal with the error thats thrown just making sure we don't arbitrarily hardcode unexplainable random limits anywhere, as some tools might take longer than 60 seconds, we need to account for those and the vendors definitely have some state of the art process for that, so please make sure to check properly how that should work industry standard wise
+
+On `read_tool_run`, the handle for a timed-out run's result:
+
+> Yes
+
+On carrying the viewer file unchanged and pinned, moving it under DMW only if DMW must change it:
+
+> Agree
+
+On copying the App ID and private key from v1's `.env` into v2's secret files, and the App settings steps:
+
+> You have my go
+
+## DMW's own Lords store (28 Oct, midday)
+
+On creating a private remote `Krarilotus/dmw-lords` for DMW's own Lords store (Lords v2 slice 1a), after the
+explanation of what it solves and implies:
+
+> What problem does it solve, which implications does it have, i would jsut say yes i guess
+
+## Gate times, three standards, rules out of context, the demo (28 Oct, afternoon)
+
+On the time batch cycles and gates take:
+
+> could it be that the gate again takes way longer than necessary, like our applies rules for shortening these times has gone bad? Or what's the issues, please set off a sol subagent to check the problems with the time that it takes and propose solutions on all abstraction and ownership levels to assess
+
+On three questions: who may name a server-key group (Q-SK-1), whether an agent's never-asking mode sets aside the 21 Oct rule of signed reviews before automatic approval, and pull requests to the two ACP adapters:
+
+> Just follow industry leading standards on these three questions ;)
+
+On the 21 Oct rule specifically:
+
+> Feels like there was some literal hard rules enforced which was never the intent and was always put for in the moment or temporary things, it should be checked for these kind of maybe old rules that might poison the context, and make sure they are seen relative to their context they were stated
+
+> Can you start the demo i wanna try it
