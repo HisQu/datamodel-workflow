@@ -178,14 +178,22 @@ class DocumentPresentations:
             return True
         delivered = True
         for document in facts.documents or (facts.document,):
+            key = f"present-{facts.key}-{document}"
             try:
-                thread_id = await self._run(
-                    project_id,
-                    presentation,
-                    corpus_version,
-                    document,
-                    actor=actor,
-                    client_key=f"present-{facts.key}-{document}",
+                # A run made earlier keeps the bindings it was started with; only a missing
+                # one is started at today's model and source (Sol F1).
+                made = await self._context.storage.threads.find_by_creation_key(actor, key)
+                thread_id = (
+                    made.thread_id
+                    if made is not None
+                    else await self._run(
+                        project_id,
+                        presentation,
+                        corpus_version,
+                        document,
+                        actor=actor,
+                        client_key=key,
+                    )
                 )
                 await self._on_curators_connector(thread_id, actor)
             except DmwError as error:

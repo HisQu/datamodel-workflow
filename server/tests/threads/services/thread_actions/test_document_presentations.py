@@ -27,6 +27,7 @@ from dmw.kernel.ids import ThreadId
 from dmw.kernel.refs import CollectionVersionRef, VersionRef
 from dmw.threads.persistence.presentations_due import PresentationDue, PresentationDueRepository
 from dmw.threads.services.thread_actions.document_presentations import DocumentPresentations
+from dmw.threads.services.thread_actions.thread_control import Hosting
 from tests.content.fictional_corpora import REGISTER_RECORDS
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 from tests.data.knowledge import fictional_facts as fictional
@@ -38,7 +39,7 @@ from tests.threads.knowledge_recording.test_result_acceptance import (
     _waiting_request,
 )
 from tests.threads.process_support import TOOL_RUNS, Proposal, tool_step, use, workflow
-from tests.threads.source_update_support import source
+from tests.threads.source_update_support import advance, source
 from tests.threads.support import World, build_world, threads_settings_toml
 
 if TYPE_CHECKING:
@@ -46,9 +47,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dmw.data import ResultKey
-    from dmw.kernel.ids import ProjectId, UserId
+    from dmw.kernel.ids import ConnectorId, ProjectId, UserId
     from dmw.threads.knowledge_recording.acceptance_threads import AcceptanceStep
     from dmw.threads.services.thread_actions.document_presentations import Presentation
+    from dmw.threads.services.turns.runner_parts import LoadedThread
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -349,7 +351,7 @@ async def test_a_source_holding_only_some_of_what_it_reads_alone_starts_nothing(
 async def _waiting_acceptance(world: World, tmp_path: Path) -> tuple[AcceptanceStep, int, str, str]:
     """A two-document result whose acceptance step waits for the World's host, a curator: the
     step, its request entry and the two documents."""
-    await source(world, tmp_path)
+    await source(world, tmp_path / "source")
     await _presentation(world, "README.md")
     await _accept_workflow(world)
     corpus_version, second = await _second_document(world)
@@ -494,4 +496,45 @@ async def test_a_stop_between_the_acceptance_and_its_due_record_is_answered_agai
 
     runs = await _runs(world, {first, second})
     assert {subject: len(threads) for subject, threads in runs.items()} == {first: 1, second: 1}
+    assert await _still_due(world) == 0
+
+
+async def test_a_run_made_earlier_keeps_its_bindings_when_the_source_moves_on(
+    world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sol F1: the first document's run was made but not attached when the hosted source moved
+    on; the next round attaches that run as it was started, and the record goes."""
+    step, request, first, second = await _waiting_acceptance(world, tmp_path)
+    (hosted,) = await world.content.hosting.list_repositories(
+        world.project_id, CollectionKind.SOURCE
+    )
+    bound = (await world.content.hosting.references(hosted.collection_id))["refs/heads/main"]
+    attach = Hosting.attach
+    refusals = ["the first attach"]
+
+    async def refusing_attach(
+        self: Hosting, thread_id: ThreadId, connector_id: ConnectorId, actor: UserId
+    ) -> LoadedThread:
+        if refusals:
+            refusals.pop()
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A fictional failed attach.")
+        return await attach(self, thread_id, connector_id, actor)
+
+    monkeypatch.setattr(Hosting, "attach", refusing_attach)
+    async with connected(world, features=[TOOL_RUNS]):
+        await _answer(world, step, request, choice="accept", actor=world.host, key="accept")
+        assert await _still_due(world) == 1, "one run was not attached"
+        await advance(
+            world,
+            tmp_path / "source" / "upstream",
+            CollectionVersionRef(hosted.collection_id, bound),
+        )
+
+        await world.threads.knowledge.presentations.sweep()
+
+    runs = await _runs(world, {first, second})
+    assert {subject: len(threads) for subject, threads in runs.items()} == {first: 1, second: 1}
+    for (thread_id,) in runs.values():
+        loaded = await world.threads.runner.load(ThreadId.parse(thread_id))
+        assert loaded.view.bindings.source_version == f"{hosted.collection_id}@{bound}"
     assert await _still_due(world) == 0
