@@ -219,6 +219,13 @@ def _host_problems(installation: Installation) -> list[str]:  # noqa: PLR0912 - 
         problem := loopback_address_problem(variables["DEPLOY_WEB_ADDRESS"])
     ):
         problems.append(f"DEPLOY_WEB_ADDRESS: {problem}")
+    # Compose prefers the shell's variables to deploy.env's, so a checked value must be the one
+    # it uses. DEPLOY_DIRECTORY names the folder, as the comparison below checks.
+    problems += [
+        f"the environment's {name} overrides deploy.env's; unset it"
+        for name, value in variables.items()
+        if name != "DEPLOY_DIRECTORY" and os.environ.get(name, value) != value
+    ]
     if Path(variables["DEPLOY_DIRECTORY"]).resolve() != installation.directory.resolve():
         problems.append("deploy.env's DEPLOY_DIRECTORY names another folder")
     origin = installation.origin()
@@ -284,7 +291,9 @@ def compose(installation: Installation, arguments: Sequence[str]) -> int:
 def up(installation: Installation) -> int:
     if check(installation, in_container=False) != 0:
         return 1
-    return compose(installation, ["up", "--build", "--detach", "--wait"])
+    # --remove-orphans: after a change of front, the previous one's container goes (its volumes
+    # stay), so Caddy doesn't keep 80 and 443 from the host's proxy.
+    return compose(installation, ["up", "--build", "--detach", "--wait", "--remove-orphans"])
 
 
 def print_setup_token(installation: Installation) -> int:

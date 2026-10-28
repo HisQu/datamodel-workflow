@@ -106,6 +106,18 @@ def test_check_refuses_a_web_address_edited_off_loopback(tmp_path: Path) -> None
     assert _check(tmp_path) == 1
 
 
+def test_check_refuses_a_shell_variable_that_would_override_the_checked_address(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert _configure(tmp_path, "--behind-proxy", WEB_ADDRESS) == 0
+    monkeypatch.setenv("DEPLOY_WEB_ADDRESS", WEB_ADDRESS)
+    assert _check(tmp_path) == 0
+
+    # Compose would bind this one, not deploy.env's.
+    monkeypatch.setenv("DEPLOY_WEB_ADDRESS", "0.0.0.0:3012")
+    assert _check(tmp_path) == 1
+
+
 def test_the_front_is_one_choice(tmp_path: Path) -> None:
     assert _configure(tmp_path) == 2
     assert _configure(tmp_path, "admin@example.org", "--behind-proxy", WEB_ADDRESS) == 2
