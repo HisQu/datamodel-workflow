@@ -33,7 +33,9 @@ def test_a_step_kind_is_named_by_its_preferred_label_not_its_class_name() -> Non
     """F95, W-09: a Workflow card says "agent step", not "agent step definition"; the class's
     rdfs:label stays its exact name."""
     words = packaged_term_words()
-    labels = {term.iri: {label.language: label.text for label in term.labels} for term in words.terms}
+    labels = {
+        term.iri: {label.language: label.text for label in term.labels} for term in words.terms
+    }
     assert {kind: labels[iri] for kind, iri in words.step_kinds.items()} == {
         "agent": {"en": "agent step", "de": "Agentenschritt"},
         "human": {"en": "person step", "de": "Personenschritt"},
