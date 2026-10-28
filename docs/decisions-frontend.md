@@ -2230,6 +2230,535 @@ decides what "Set up on this PC" does; without one, the card offers "Get the con
 answer: "That is great!"
 [His words](sources/johannes-intent-2026-10-26.md#page-widths-and-the-ui-taste-questions-28-oct-night)
 
+## F86 · The new demo's Connectors page: two PCs he doesn't have, and "Ready" for an agent that isn't
+
+**At stake (28 Oct, afternoon, batch 15 demo, his screenshot).** Profile › Connectors as Cora:
+- **Your PCs** lists "Laptop" and "Desk PC", both "Windows, x64 · connector 0.1.0 · Online now". He asked
+  what they are and why they are there.
+- The **Claude Agent** card's badge says "Ready", while its lines say "Laptop: Ready" and "Desk PC:
+  Sign-in needed". He read it as "Claude is connected".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-connectors-page-in-the-new-demo-claude-ready-laptop-and-desk-pc-f86)
+**What the code and the demo do.**
+- Both PCs are the demo's two command-line connectors, running on this one computer. `scripts/demo/pc.mjs:7`
+  pairs `pc1` as "Desk PC" and `pc2` as "Laptop" (commit `2010af48`, "not Clickpath pc1/pc2", citing F78).
+  Neither is his own PC: the 27 Oct rebuild removed every pairing, his included (`.local/demo/README.md`),
+  so the page also offers **Set up my PC**.
+- The card's badge is the best state over all PCs: `STATE_ORDER` puts "ready" first
+  (`frontend/src/features/connectors/providers/providersOfConnectors.ts:14`). One ready PC makes the whole
+  card "Ready".
+- The demo README says "Claude Agent is not logged in on the demo PCs; Codex works", yet the Laptop reports
+  Claude ready. Which is true was not checked.
+- Apart from the names, the page is the one F78 described: the npm paragraph, the terminal command,
+  "Claude Agent" rather than the product name, "Set up on this PC" and "The PC's own page" are still there.
+**What it shows.**
+- F78's fix was read as "rename the test labels". His accepted point was that he doesn't need a PC list:
+  one line for this PC, a list only when there really are several. Fake computer names make the demo show
+  two computers he doesn't own.
+- A summary badge that hides a PC where the agent can't run is P-B again: the page claims more than is true.
+- The F78, F79 and F85 fixes that were accepted are not in this build, or not visible here.
+**His question, and the answer from the code and the spec (28 Oct, afternoon).** He asked why he has several
+PCs at all, since he works at the PC the connector runs on, "Or is that like not the local setting and
+instead some persistant account setting or sth? Then sure".
+- It is an account setting: the server keeps every PC paired to the account, online or not.
+- A Thread runs on a named PC ("Runs on: Desk PC"), and the server routes its "on PC" actions there
+  (commit `e1b9a03b`). MVP 3 plans for one person with two PCs on one workspace (`docs/mvp3/scope.md:267`;
+  `docs/mvp3/build-plan.md:132`: two connector folders stand for two PCs of the same user).
+- The page doesn't know which paired PC the browser is on, so it can't say "This PC".
+**What follows for the design (his "Then sure").** The list is legitimate as account data, but the page should
+answer his real question first: is the PC I'm at connected, and can its agents run? The other PCs are
+secondary, as F78 already asked.
+
+## F87 · No way back from the profile pages
+
+**His finding (28 Oct, afternoon).** "menunavigation feels a bit off": after setting up his PC on
+Profile › Connectors he finds no way back to where he was. "a small heroicon with a chevronleft or
+righticon or anything would suffice".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#menu-navigation-the-regest-list-and-could-not-be-read-f87-to-f89)
+**What the code does.** `frontend/src/features/profile/` has no back link. The only one is on the
+provider sign-in callback page (`profile/connections/ConnectionCallbackPage.tsx:44`), and it leads to the
+profile, not back to the work.
+**What it shows.** The profile area is a detour from work: one step in, one step back to the page he came
+from. With F79 (the profile menu and the page tabs disagree) it is the second navigation finding in the
+profile area.
+**His intent (28 Oct, afternoon).** "Consistant navigation on that part goes a long way here", in "some
+consistant space … on the top left of the page". He asked what leading apps do.
+**What the code does.** The profile pages sit inside the app shell (`frontend/src/app/appRoutes.tsx:133-140`),
+so the top bar stays. But its sections lead to a section's start, not back to the Thread or document he
+left, and no section is marked while he is in the profile.
+**Industry practice, as input for the orchestrator, who designs it:**
+- **Settings as an ordinary page under the app's bar** (GitHub, GitLab, Vercel): no back control; the bar is
+  the way out. That works when the bar takes you back to your place, which DMW's doesn't.
+- **Settings as a detour with one fixed exit** (Linear's "Back to app" at the top left of its settings,
+  Notion's and Figma's settings dialogs with a close button, Discord's close with Esc): the exit is always in
+  the same place, Esc works too, and it returns to exactly where you were.
+- **Platform conventions** (Apple's Human Interface Guidelines, Material Design): the back control sits at
+  the leading edge, top left, of the page's header.
+- **The companion's reading:** the profile area is a detour like Linear's settings. The common pattern is
+  one back control at the top left of the page header, in the same place on every page reached as a detour
+  (also the review, item and release pages), returning to the exact previous place, with Esc and browser
+  back working too. Making it part of the shared page frame (F80) keeps it consistent by construction rather
+  than per page.
+
+## F88 · The regest list doesn't show which regests are already annotated or modelled
+
+**His finding (28 Oct, afternoon).** "regestlist lacks information": starting in the drawer, he has "no
+way of knowing how i navigate to already annoated / ontologized regests. v1 had this feature but now i
+do not find it anymore".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#menu-navigation-the-regest-list-and-could-not-be-read-f87-to-f89)
+**v1, as evidence.**
+- The drawer's filter chose the regest type: raw, annotated or ontology, and sorted by id, creation date
+  or version (`legacy/dmw/datamodel-workflow/frontend/src/components/Filter.tsx:55-76`).
+- The list then showed each regest's annotation and ontology versions, expandable
+  (`legacy/dmw/datamodel-workflow/frontend/src/components/drawer/RegestList.tsx:11-50`).
+**v2 today.** The Documents sidebar list (`frontend/src/features/sources/sidebar/DocumentList.tsx`,
+`SourcesSidebar.tsx`) has no filter, sort or per-document status. The design pass already found that
+nothing shows a document's annotations (F84, "Annotations in Documents").
+**What it shows.** The work done on a document is invisible from the list, so the list can't guide the
+next step. Reuse v1 where it was better (the reuse-v1-frontend rule): the orchestrator decides how the
+status is shown, given that in v2 annotations and statements are data with their own owners.
+**His direction (28 Oct, afternoon), with F94.**
+- **The minimum now:** the Documents page shows what exists on a document the way v1's annotation view
+  did: the span view with label bars, edit, add and delete labels
+  (`legacy/dmw/datamodel-workflow/frontend/src/components/ner/AnnotationTextEditor.tsx`).
+- **Filter by what is attached:** "filtering for which data has which properties attached to it, so we
+  can filter for only annotated regestas".
+- **Simeon's search already does this** (`HisQu/MongoDBAPI` `feature/regest_search`, 14 to 20 Oct: annotation
+  label search, ontology full-text search, "Allow Annotationlabel Search with A/T - Box Search"). Each hit
+  shows its most developed form: ontology, else annotated, else raw (`docs/carry-over/v1-branches.md`
+  row 4). ADR-0034 took the syntax and engine; the annotation-label filters were left as "consider later,
+  once annotation sets exist (Q-43)". Annotation sets exist now.
+- **Agnostic, through the DMW process ontology:** "it still needs to be agnostic but we can make that
+  generalized agnostic to have that mapped with the DMW internal Ontology, that needs to be able to handle
+  this, that is what it is for". The filters name kinds of attached data (annotations, statements,
+  terms) as the process ontology defines them, not RG's segment types.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#his-answers-on-f94-and-f95-f88-f94-f95-f96-p-i)
+
+## F89 · "The server's answer could not be read" when opening a new or live Thread
+
+**His finding (28 Oct, afternoon, screenshot).** In RG, Threads › Prepare › Start work shows "The
+server's answer could not be read. The server answered (HTTP 200), but not in the form this app
+expects. The app and the server may be out of step." It happens:
+- after **Start a Thread with this document**, then **Open here** (**Open in split view** works);
+- on **New Thread** in the Threads view;
+- when opening a Thread that is already live.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#menu-navigation-the-regest-list-and-could-not-be-read-f87-to-f89)
+**Companion's check (28 Oct, about 16:00 Berlin), headless as the fictional Cora, on the same demo**
+(worktree `5ee96f25`, clean): all three paths worked. New Thread and Open here showed the Prepare page
+with its Workflows. "Render the regests" opened with its entries, and every API call answered 200. Script:
+`.local/ux-review/ui-consistency/scripts/why-unreadable.mjs`.
+**Not reproduced, so the cause is open.** What differs in his session is unknown: the account, a
+browser tab that loaded an older build of the app, or the state at the time (Threads running). The
+message itself says app and server "may be out of step", which points to a stale tab.
+**What it shows, either way.**
+- One unreadable answer blanks the whole page, with no hint which call failed. A historian can't act
+  on it, and a report can't name the call.
+- The main working path, starting or opening a Thread, has to work in the demo.
+**Cause found (28 Oct, afternoon).** A hard reload fixed it, as Cora: "Ctrl shift r worked and with
+thecora account". His tab ran an older build of the app against the new server: the demo moved to
+`5ee96f25` at 13:17 Berlin and the tab didn't reload.
+**What it shows.** The app already suspects the cause ("The app and the server may be out of step"),
+yet leaves the fix to the user, who has to know about a hard reload. Web apps commonly compare their
+own build with the server's and offer "A new version is available, reload" instead of failing. How DMW
+does it is the orchestrator's design. Anyone using DMW across an update meets this, not only the demo.
+
+## F90 · Tabs and docking like VS Code, instead of two panes
+
+**His question (28 Oct, afternoon).** How much work would it be to replace the split view with "a full tab
+based internal design where you can jsut drag and drop tabs like in vs code and have multiple open of each
+kind at the same time as you wish and combine them in split views of any sort", and is there a component
+"easy to integrate and also jump off of again"?
+[His words](sources/johannes-intent-2026-10-27-frontend.md#tabs-and-docking-like-vs-code-instead-of-the-split-view-f90)
+**What exists (WA-10, accepted 27 Oct, F34).**
+- One workspace owner, `frontend/src/shell/workspace/` (about 1,000 lines with tests), places every page.
+  Features call only its public module: `open(route, { placement })`, `split.open/close/swap`,
+  `usePaneQuery()` (`docs/components/web-app.md:353`).
+- Two panes: the main pane is the address, the second is `?split=`, a same-origin frame. The frame exists
+  for "one router per page, window-wide keys, overlays" (WA-2).
+**The good news:** the seam is in place. A docking layout replaces the owner's inside and widens its API
+(`placement: "new tab" | "to the side"`); the 64 routes stay as they are.
+**Where the work is (counted at `5ee96f25`):**
+- **One router per panel.** 58 files read the address through React Router. Many panels at once mean
+  either a frame per panel (it works today, but each frame loads the whole app: memory per tab, against
+  `native-low-memory`; not measured) or a router per panel in one page, where window-wide keys (5 files),
+  dialogs and draft guards must be scoped to their panel.
+- **The address.** A URL can't hold an arbitrary layout. Leading apps save the layout per user and keep
+  links pointing to one thing, which opens as a tab.
+- **Decisions that change:** WA-10's two panes, F22's L/R section marks, F42's "Open in split view?"
+  question, narrow screens, and the top bar's sections becoming "open a tab of this kind".
+**Components (from the companion's knowledge as of mid-2026; licences, maintenance and React 19 support to
+be verified before choosing):**
+- **dockview:** MIT, no dependencies, React bindings. VS Code-style tab groups, drag and drop, splits,
+  floating and pop-out groups, and the layout saved and restored as JSON. The closest to his ask.
+- **FlexLayout** (`flexlayout-react`): MIT, mature. Tab sets, drag and drop, splits, borders, pop-outs,
+  a JSON model.
+- **rc-dock** (Apache-2.0) and **Golden Layout 2** (MIT, slower upkeep): the same idea, less React-native.
+- **allotment** (VS Code's split view) and **react-mosaic** (tiling) do splits without full tab docking.
+**Easy to leave again.** Keep the library behind the workspace owner, as WA-10 already requires, and keep
+DMW's own layout model (panels as app routes, in a tree), translated to the library's JSON in one private
+adapter. Swapping libraries then means rewriting that adapter only. No feature imports the library.
+**Status:** a question with evidence; how and whether to do it is the orchestrator's design, and replacing
+WA-10's two panes needs Johannes's go.
+**His ask (28 Oct, afternoon):** "the orchestrator should make a promising good design proposal for this".
+So the orchestrator brings him a design proposal for tabs and docking; he decides on it.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#a-design-proposal-for-tabs-deployable-for-a-live-round-with-historians-f90-f93)
+
+## F91 · The demo runs the light search; the search should carry the filters
+
+**His finding (28 Oct, afternoon).** The Documents search says "Fuzzy words need the full search. This
+installation runs the light search, so they don't work here." His words: "That is also bad i woudl expect
+the demo to run the full version, and we need to maybe just have the search cover filtering options".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-demo-runs-the-light-search-search-with-filters-f91)
+**What the decisions and the demo say.**
+- ADR-0034, accepted 27 Oct: Simeon's MongoDB Search is the default; the light search (SQLite FTS5)
+  is only for an explicit `--light` start (D2), and lacks fuzzy words (D3).
+- The demo has run the light search since batch 5 (27 Oct): its MongoDB is a standalone `mongod` without
+  `mongot` (`.local/demo/ready/dmw.local.toml:23-25`). So the demo shows the reduced mode, against his
+  default.
+- The message is in `frontend/src/i18n/locales/en/search.json:20`; ADR-0034 D3 asked the UI to say so.
+**What it shows.**
+- The demo is meant to show DMW as decided. An installation choice made for convenience (no `mongot` in
+  the demo stack) changed what he sees without him knowing; P-B again, and a demo that shows less than
+  the product.
+- "Light search" and "full search" are terms of the installation, not of a historian's work.
+- **The search should carry the filters.** With F88 (no way to find annotated or modelled regests): the
+  search is the one place to narrow the list, by status (raw, annotated, modelled), type and corpus, as
+  v1's drawer filter did and as F38 asked for artifacts (search and filter by type). How is the
+  orchestrator's design.
+
+## F92 · The demo's RG holds 361 documents, not the corpus; its version is a raw ID
+
+**His finding (28 Oct, afternoon).** Documents shows "Repertorium Germanicum / Latest version /
+01a18288-4765-…@e38c8049… / 361 documents". "Ok only 361 documents?"
+[His words](sources/johannes-intent-2026-10-27-frontend.md#only-361-documents-a-full-demo-on-the-server-tomorrow-f92-f93)
+**Why.** Batch 15 seeded RG with `just seed-rg`, a sample per volume (`justfile:140-143`; "360 entries" in
+`.local/demo/README.md`). The 27 Oct build used `just seed-rg-full`, all 72,070 entries (`justfile:146`).
+Nothing on screen says it is a sample.
+**What it shows.**
+- The demo again shows less than the product without saying so (as F91's light search): P-B.
+- "Latest version" followed by a UUID and a commit hash breaks F77 (a version by its release number, or
+  its date before it has one, never a technical ID) and F78's "no system labels".
+
+## F93 · A full demo on the server tomorrow: how to set it up
+
+**His question (28 Oct, afternoon).** "if i want to have a full demo tmr that i can put on the server and
+deploy how would i set that up?"
+[His words](sources/johannes-intent-2026-10-27-frontend.md#only-361-documents-a-full-demo-on-the-server-tomorrow-f92-f93)
+**What exists.**
+- Q-125 (decided 21 Oct): MVP 3 runs on the hosted server; RG text may be there, with the DHI's permission.
+- `docs/distribution.md`: `just package-platform` builds the source package; server and web Dockerfiles
+  exist; seeds load separately (`seed-rg-full` for the whole corpus). "Production deployments also need
+  authenticated MongoDB, HTTPS, secure cookies, an appropriate public origin and persistent storage"
+  (`distribution.md:76`).
+- The v1 server transition (datamodel.hisqu.de) runs under its own exception in `v2/AGENTS.md`; whether
+  it is done was not checked.
+**What is missing for "a full demo on the server" (from the docs; not tried):**
+- No server runbook or deploy recipe: the demo scripts build a local stack only.
+- The full search (ADR-0034) needs `mongod` as a replica set plus `mongot`, which the demo stack lacks
+  (F91); plus ResearchSpace and QLever if releases are shown.
+- Historians' PCs need the connector, but the server offers no download (D-03: the updater key, J-1), so a
+  hosted demo's agents and tools only run on PCs paired by hand.
+**Status:** an operations task for the orchestrator, with his go needed for anything on the server.
+Time-critical: he wants it for 29 Oct.
+**His direction (28 Oct, afternoon).**
+- The orchestrator makes DMW **deployable** on the server; it does **not** deploy.
+- People must be able to use that server deployment and **install their own connectors**: "i want to do a
+  live round with some historians tmr so it needs to be working".
+- He deploys it himself this evening or night to review the working state, then fixes what the real demo
+  needs, before the live round at noon on 29 Oct (Berlin). "We can work through it!"
+[His words](sources/johannes-intent-2026-10-27-frontend.md#a-design-proposal-for-tabs-deployable-for-a-live-round-with-historians-f90-f93)
+**Passed on** with F86 to F92, 28 Oct, afternoon.
+
+## F94 · The regest viewer on the document page: wired as agreed, but not the intended design
+
+**His finding (28 Oct, afternoon, screenshot).** A document's "Added to this document" section shows
+"Rendered … · Open its Thread · Render", then a framed page with Essentials / Details / Technical, a
+title, "2 source texts · 0 statements", "Jump to: head, Regest 1" and one card per part with "No
+statements.". "Is this the way we incorporated the regest viewer from Daniel … made it modular and more
+integrated? Seems not really in the intended design?"
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-regest-viewer-on-the-document-page-f94)
+**What it is.**
+- The framed page is Daniel's viewer, pinned and not copied: RG's tool `render-regests.py` runs
+  `HisQu/Ontology-Development` `src/viewer/regest_viewer.py` at `4afd98e0`, checked by SHA-256
+  (`server/seed/rg-library/items/tools/render-regests.py:55-84`), through a DMW subclass for term links
+  (`:330`).
+- The **Render the regests** Workflow runs it on the person's connector for this document; the stored page
+  is shown sandboxed in `PresentationFrame` with DMW's colours mapped in
+  (`frontend/src/features/sources/document/presentation/PresentationFrame.tsx`). Documents owns the slot,
+  RG owns the viewer (design pass K-07, D-07, H-11).
+- The section around it, `AddedToDocumentSection.tsx`, is meant to show annotations first, then
+  statements, then the project's page.
+**So the wiring follows the agreed contract** (F64, F75, K-07: pinned, on Documents, term links beside).
+**Where the result misses his intent:**
+- **A page inside a page.** The viewer brings its own title, "Jump to" navigation, level switch and cards
+  inside the document page. His words on F35: "The sidebar for navigation", the page "more focused on the
+  actual regest" (`sources/johannes-intent-2026-10-27-frontend.md:381`).
+- **Seeing needs a run.** A historian presses **Render**, a Thread starts on their PC, and the page shows
+  "Rendered …" and "Open its Thread". The machinery is on screen; viewing a regest should just show it.
+- **Empty structure.** "0 statements" and "No statements." under every part; F64 sharpened: show what was
+  added "when there is something".
+- **Two visual languages.** White cards, serif text and a pill switch from the viewer's own CSS, beside
+  DMW's components (F80, split brain).
+**Status:** for the orchestrator's design. The pin-not-copy integration stays; what the document page shows
+and how needs a design that meets F64's "fully in the Documents page".
+**Raw IDs at the "Technical" level (28 Oct, afternoon, second screenshot).** Beside the title
+"urn:dmw:entry:01a18288-…@9f57cdd0…", beside each part "urn:dmw:segment:…#head". "we don't want all these
+random ids and hashes all over the plaster no?" He asked what went wrong.
+**What went wrong, from the record:**
+1. **The mechanism was chosen without him.** The design pass proposed showing Daniel's own HTML page in a
+   frame, with DMW's colours mapped in, and keeping its detail switch as "its one control" (H-11, K-07). It
+   judged his words to settle this and withdrew the question (J-3). A foreign page in a frame can't use
+   DMW's components, so it can only look like a foreign page in DMW's colours. The other way, DMW showing
+   the regest with its own components and using Daniel's viewer for its form and logic, was never put to
+   him as an option, though `reuse-components` asks for options before reusing or rebuilding.
+2. **DMW itself made the IDs.** RG's tool names each entry and part `urn:dmw:entry:<id>@<commit>` and
+   `urn:dmw:segment:…` for the viewer (`server/seed/rg-library/items/tools/render-regests.py:185`, `:194`),
+   and Daniel's "Technical" level prints the names. Nobody checked what that level shows before keeping it.
+3. **Every check asked "does it work", none "is it what he meant".** Built and reviewed in one morning
+   (`ae053875` 10:36, `138d310d` 10:53, Sol round `dc40ddfb` 11:30): Sol reviews code. The demo build
+   screenshot the page (`.local/demo/evidence/batch15/04a-render-on-document.png`, 13:58) and counted it as
+   working. No step held the screen against his recorded rules (F77, F78: no technical IDs or system
+   labels; every word on screen helps the user).
+**Lesson (P-I, proposed): a screen is accepted against his intent, not only against its function.** The
+mechanical form: a check in the app's end-to-end run that fails on raw IDs, hashes and URNs in visible
+text, with a baseline for the few places that show one on purpose (the ratchet rule). Plus a look at each
+new screen against the recorded intent before a demo, by the big-picture audit (Opus agents on the live
+app).
+**His answers (28 Oct, afternoon).**
+- **Labels, not IDs:** "i would like semantic useful information isntead of those arbitrary IDs -> like
+  labels etc." Even the detail level shows names a historian reads (labels, the segment's type and
+  position), not URNs and commits.
+- **The minimum on Documents now** is v1's annotation view (see F88).
+- **Reviewers ask the right question:** "we need to up our game and actually let the reviewer ask the
+  correct question and question the design as we already stated in the Lords Command Skill/Rule stack i
+  would hope? and the skill for that critique". What the stack has: the `frontend-design` skill's "review
+  against the brief, build, critique" with screenshots; the rule that every word on screen must help the
+  user; the reviewer role's owner, level and duplication check; `doubt-review`. What it lacks: no role is
+  required to hold a finished screen against the owner's recorded intent before acceptance. DMW's review
+  round is the builder's Sol loop on code. Making that a rule or a reviewer's question is a Lords Command
+  change for the orchestrator to propose.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#his-answers-on-f94-and-f95-f88-f94-f95-f96-p-i)
+
+## F95 · The modelling Workflow is hard to follow, and its answers aren't on screen
+
+**His finding (28 Oct, afternoon, screenshot of "Modelling mode: annotate and model").** "a bit all over the
+palce in my eyes"; he asked nine questions.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-modelling-workflow-step-by-step-f95)
+**The Workflow as defined** (`server/seed/library/items/workflows/modelling-mode-annotate-and-model.json`;
+step items in `server/seed/library/items/steps/`):
+1. **Prepare the entry** (sub-workflow): expand abbreviations.
+2. **Annotate the entry** (agent, starts by itself).
+3. **Review the annotations** (person, starts by itself): correct, confirm, optional comment.
+4. **Find term candidates** (tool).
+5. **Match equivalent terms** (sub-workflow: embeddings, vector and lexical ranking, fused).
+6. **Select similar examples** (sub-workflow).
+7. **Select the ontology slice** (tool): the terms the entry needs, with parents and properties, each with why.
+8. **Plan the model change** (agent, only on request: "Waits for Run").
+9. **Propose the model change** (agent): a change set of ontology terms, competency questions and one few-shot
+   example holding the entry's individuals (the regest's ABox, as Q-80 decided).
+10. **Run the checks** (tool, `builtin:run_checks`): SHACL shapes, competency questions, consistency,
+    unsatisfiable classes.
+11. **Assess the result** (agent, on request).
+12. **Talk to the process assistant** (agent, on request): may propose changes to the process.
+Then, outside the Workflow: the change set goes to the curators' review, where it is merged.
+**His questions, answered from the code and records:**
+- **Where CQs are made:** not in this Workflow. It reads the project's CQs tagged model-gap as an input; another
+  Workflow drafts them ("create CQs with another workflow", 21 Oct; FR-MODEL-9). Step 9 may add CQs. The design
+  pass found no handoff between the two (D-05), no runnable CQ in RG (D-06), and that a CQ without an expected
+  answer passes (H-01).
+- **Where reasoner, SHACL and CQ checks run:** step 10, on the proposed change set; the agent in step 9 may also
+  call `run_checks` itself. The reasoner is `reasonable` (OWL 2 RL).
+- **Where the merge happens:** not in the Workflow. The change set waits in the review inbox, and a curator
+  accepts and merges it there (ADR-0026; curators do the final inspection and merge, 21 Oct). The screen shows
+  neither that end nor the way there.
+- **Where people review:** only step 3 is a person's step. The curator's review of the change set is outside.
+  Steps 8, 11 and 12 "Wait for Run": agent steps a person starts, which look like waiting on a person.
+- **Pointing at something to change it:** step 3's corrections and comment, the chat with the agent (F70), the
+  process assistant (step 12) and comments in the review. Nothing on this view lets him point at a step, an input
+  or a result and say "change that". Daniel's mark-and-comment (C-B7 D6) is proposed, not built.
+- **Telling person, agent and tool steps apart at a glance:** only a text prefix in the same style ("Human step
+  definition", "Agent step definition", "Tool step definition"), with "definition" as jargon. No icon, colour or
+  shape; F61 decided three step kinds as card kinds in the graph, but this list doesn't show them.
+- **Viewing the ontology slice in the Data model:** not possible. The slice passes between steps as text, and no
+  web-app code shows it (no match for the slice in `frontend/src`).
+- **ABox review in Daniel's design before merging:** designed, not built. `docs/components/abox-view.md` (C-B7,
+  proposed 20 Oct) takes Daniel's issue HisQu/datamodel-workflow#115: no Turtle by default, a structured viewer,
+  explanations first, mark and comment passages. There is no `frontend/src/features/abox/`. The regest page shows
+  only what was **accepted** (`render-regests.py:22`, `:217`), so after the merge, not before.
+- **Where a regest is, and how many, on a collection:** "Run on many documents" starts a batch with one child
+  Thread per document (`docs/components/workflows.md:554`), with a batch page. This view shows no position, count
+  or progress. The batch page was not checked live.
+**What it shows.** The Workflow is a pipeline of parts, but the screen lists them all as equals: inputs, sub-
+workflows and steps, person and agent, automatic and on request, in one style. The things he asked about (where
+people act, where checks run, where it ends in a merge, what the agent works on, how far it got) aren't visible
+on it. Principle P-I applies again: the screen answers the user's questions without extra reading.
+**His answers (28 Oct, afternoon).**
+- **"So is this an optional step?"** Yes. `on_request` steps run only when someone starts them, and Propose
+  doesn't need the plan. The spec says such a step has "a dotted card, a dotted edge into it and an
+  'Optional, on request' chip, in both views" (`docs/components/workflows.md:873`); this list shows "Waits
+  for Run" instead, which reads as blocking.
+- **The way to the merge belongs in the Workflow:** "i would expect the workflow to have that still in
+  there so i can understand where the output goes! Else the connection is kinda nil. Or even the review
+  step being the last one". The curator's review and merge show as the Workflow's last step.
+- **Step kinds at a glance: "Then fix that :) add that to the lsit".** Person, agent and tool steps differ
+  visibly (F61's three kinds), without reading a prefix; "definition" goes.
+- **The ontology slice, browsable in the Data model view:** "reusing the datamodel view but on the small
+  data snippet". He wants to understand the snippet and "how it would look like if merged"; "reviewing
+  exactly that is kidna the bottleneck and thats what the review view was for"; browse the snippet or the
+  full ontology side by side "in the split / Tab view" (F90). And "the ability to view and edit the turtle
+  is always there too". v1 had a merge review panel with prompts, explanation, TBox and ABox sections and
+  TBox editing (`legacy/dmw/datamodel-workflow/frontend/src/components/ontology/review/OntologyReviewPanel.tsx`),
+  and Patrick's `dev` put the ontology viewer next to the per-entity merge decisions (`v1-branches.md` row 1).
+  v2 has a Turtle editor in the review (`frontend/src/features/reviews/focus/TurtleEditor.tsx`) and a
+  module's Turtle on the Data model (`ontology/browse/ModuleTurtle.tsx`); not checked live.
+- **CQs:** "ok" to the answer (a separate Workflow drafts them; D-05, D-06 and H-01 stand).
+[His words](sources/johannes-intent-2026-10-27-frontend.md#his-answers-on-f94-and-f95-f88-f94-f95-f96-p-i)
+
+## F96 · Work directly on what the agents made: select it, ask about it, or edit it, then save or discard
+
+**His intent (28 Oct, afternoon).** "the whole idea is, i can like do the edits like i was doing with the v1 on
+annotations, and can also select a label, or any artifact produced really, and select that and ask about it,
+kinda like i drag a mouse over text in t3 and it adds that context to the chat box to refer to, or i am able
+to edit it out right, and those manual edit steps need a deidacted save in the end or discard … like how else do
+i get the flexibility to actually work on my Ontology and design".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#his-answers-on-f94-and-f95-f88-f94-f95-f96-p-i)
+**What he asks for:**
+- **Select and ask:** select a label, a span, a term, a statement or any artifact a step produced, and it
+  goes into the chat as a reference, as selecting text in T3 adds it to the message.
+- **Edit in place:** change it directly, as v1's annotation editor did.
+- **One explicit save or discard** for manual edits, so he knows what he keeps.
+**What exists:** step 3's corrections and comment, the chat (F70), the review's comments, Daniel's
+mark-and-comment designed in C-B7 (D6) but not built. No selection becomes a chat reference today.
+**Why it matters:** it is how he works on his ontology and design; without it, every change goes through the
+agent or a separate review.
+
+## F97 to F105 · Starting and running the modelling Workflow in a Thread (28 Oct, afternoon)
+
+All his words: [Starting and running the modelling Workflow in a Thread](sources/johannes-intent-2026-10-27-frontend.md#starting-and-running-the-modelling-workflow-in-a-thread-f97-to-f105).
+
+### F97 · The Workflow list: grouped, with favourites, and clear about parts, basis and project
+
+**His finding.** The list is long with generic names, maybe redundant; "there needs to be some better industry
+standard way for ordering and organizing this page"; favourites; and clear marks for "workflows that are parts of
+other workflows", "DMW base workflows" and those "specific to the Project".
+**Evidence.** The DMW library ships 21 Workflows (`server/seed/library/items/workflows/`), RG 2 (`render-the-regests`,
+`update-the-source` in `server/seed/rg-library/`). The chooser lists them flat, parts of others included: Prepare the
+entry, Select similar examples and Match equivalent terms are steps of Modelling mode. Nothing marks basis or project.
+F63 already decided project tooling lives in its project and the DMW basis is inherited.
+
+### F98 · Choosing a Workflow closes the list and moves the focus to its inputs
+
+**His finding.** The chosen Workflow stays highlighted in the open list. "a MUST": the list collapses, and "the focus
+then needs to go to the inputs of their workflow".
+
+### F99 · Inputs: not always documents, and asked where the step needs them
+
+**His finding.** "Works on · Add documents" at the top suggests every Workflow works on documents: "thats wrong". The
+inputs belong to the step that needs them, "with the input cards where we do the workflow itself".
+
+### F100 · The steps: the current one open, the rest collapsed; run step by step like a notebook
+
+**His finding.** Preparation lists every step with prompt, inputs and wiring, "all fully in your face". He expects:
+- the current step, with the others collapsed under it;
+- one step at a time, "like in a jupyter notebook";
+- a button to run the whole Workflow, and "run the workflow to this step" once all inputs are set, defaults chosen
+  and no person's step or input lies before it.
+**Evidence.** The runner already has `automatic` and `on_request` starts (`docs/components/workflows.md:270`); "run to
+here" would be a new control on that.
+
+### F101 · "The step reads the Thread's subject, but the Thread binds none": Start without a required input
+
+**His finding.** After **Start** the Thread shows "Problem · Not found · The step reads the Thread's subject, but the
+Thread binds none." "I don'T udnerstand waht that means".
+**What it means.** He started from New Thread with no document. Step 1 (Expand abbreviations) needs the entry it works
+on, the Thread's "subject", and there was none. The page let him start anyway, and the message speaks the runner's
+terms.
+**What it shows.** P-B: Start must not look possible while a required input is missing, or it asks for it (F99). The
+message names what to do: "Choose the entry to work on."
+
+### F102 · The entry picker doesn't find what Documents shows: a second, separate search
+
+**His finding.** In step 1, "Add documents" finds nothing, while the Threads list shows 10300058. "is this selection
+field by chance not reusing the component … ownership seems to be messed up".
+**Evidence.** The Thread's picker is its own field with its own search
+(`frontend/src/features/threads/prepare/run/DocumentSetField.tsx`, `searchEntries.ts`: the corpus entry index by key
+and title). Its comment says it stays "until the one search (P6, `features/search/`) is there; only `searchEntries`
+changes then". The one search exists now (`features/search/corpus/CorpusSearch.tsx`) and Documents uses it with
+`OpenDocumentForm`; the picker was never moved over. Three ways to find a document, with different results. His
+exact query wasn't reproduced.
+**His direction:** "please let the orchestrator know to search for more bad apples with sol subagents to bring to light
+and correct t o unify in the code, it seems the software has deteriorated and thigns ahve been dublicated all ofver the
+place". A Sol sweep for duplicated components and searches, then one owner each (F80).
+
+### F103 · The Thread as a Workflow instance: which inputs it runs with, including the guideline
+
+**His finding.** No view of "the workflow as a workflow instance that is being done with all the inputs"; he can't see
+which annotation guideline was picked, and has no control for it.
+**Evidence.** The annotate step takes the item with the role `annotation_guideline` from the project's bindings (its
+`guideline` placeholder; RG's `server/seed/rg/items/artifacts/rg-bindings.json`). So the project decides it, not the
+Thread, and the Thread never shows the choice. "Workflow: Modelling mode" in the header links to the definition, not
+to this run.
+
+### F104 · The same annotations twice; the guideline not visible; and nobody tried the runs
+
+**His findings.**
+- "Human step Review the annotations" in the log (#14) and the current step card below show the same annotation
+  view: "a page dublication … why?"
+- The annotation guideline the annotations follow can't be seen: link it "and reviewable in a splitview of some
+  sort", "without fragmanting the Frontend more, and developing more robust UX UI Design patterns".
+- "Nobody seems to actually have verified the runs, i asked for t erra to be used for computer use to do exactly those
+  tasks, getting instrructions what to try in the app, being critical and find problems with the UI/UX".
+**On Terra.** The Lords rule (26 Oct) has Terra only under evaluation, on video reviews compared with Sol; app audits go
+to Opus agents. His 28 Oct question "Computer Use stuff with Terra right?" was not yet recorded as a decision. His
+words now make it his direction: critical computer-use runs of the app, from instructions, finding UI and UX problems.
+Putting Terra in that role is a Lords Command change for the orchestrator to propose. The batch 15 demo's own
+click-through was scripted Playwright checking function (`.local/demo/evidence/batch15/s*.js`), not judgement.
+
+### F105 · Rerun a step with feedback, keeping its context
+
+**His question.** How to rerun the annotation step for better annotations, or give the model feedback on his
+annotations "and keep the cached context for it". He asked for the companion's take.
+**What exists.**
+- **Change step › Run again from…** reruns from a chosen step (`frontend/src/i18n/locales/en/threads.json:71-72`).
+- The annotate step runs `isolated`: each run starts fresh from the rendered prompt, which batch runs need
+  (`docs/components/workflows.md:118`). So a rerun keeps no conversation, and a chat message reaches the Thread's
+  agent, not the isolated step.
+- The review's comment feeds Plan and Propose, not Annotate (the Workflow's bindings).
+**The companion's take, as input for the orchestrator:** keep the annotate step isolated, since that makes it
+reproducible and batchable, and give the rerun a note: "Run again with a note" adds his feedback (and his corrected
+annotations as the starting point) to the step's input, recorded in the Thread. A rerun with the same prompt prefix
+also reuses the provider's prompt cache. A conversational fix-up belongs to a Thread-session step that the Workflow
+offers after the review.
+**His decision (28 Oct, afternoon): "No".** The companion's take is withdrawn. He wants a general Workflow step,
+"talk with agent":
+- it attaches to a previous agent step and its review step;
+- it feeds back the changes from the manual review and a prompt;
+- to the same agent thread, which then produces a new output that updates the reviewed item;
+- and it can follow **any** review step.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#talk-with-the-agent-after-any-review-step-f105)
+**Open for the orchestrator's design:** today the annotate step runs `isolated`, without a session to continue. "The
+same agent thread" means that step's agent session is kept, and resumed, for this follow-up. How that fits batch
+runs, which rely on isolated steps, is part of the design.
+
+### F106 · An agent step shows no model choice; the ontology-generated input cards don't carry it
+
+**His finding ("very important").** An agent step has no model input. The agent needs a model "chosen from a
+dropdown", and users can star models, "similar to" T3 Code. He suspects the cause is deeper: "the input fields cards
+generated from the ontology udnerlying it is not working. So either the ontology vocabulary is insufficient, or the
+design forthe generator is broken". The orchestrator discusses which, and proposes "a good overall design" for "a
+state of the art app".
+[His words](sources/johannes-intent-2026-10-27-frontend.md#no-model-input-on-agent-steps-the-ontology-generated-input-cards-f106)
+**Evidence.**
+- The model is chosen per Thread, not per step: the header's **Change** opens the hosting choice (PC, agent or API
+  route, LLM, profile; `frontend/src/features/threads/hosting/HostingChoiceForm.tsx:107-160`). With an agent route
+  the LLM defaults to "the agent's default LLM" (`threads.json:734`); his Thread showed "agent codex", no model.
+- Steps declare requirements (text, reasoning, tools, at least 128,000 context tokens), not a model; DMW checks the
+  Thread's LLM against them (the step items' `requirements`).
+- No starring or favourites exist anywhere in the web app.
+- V22 decided the process ontology grounds the Thread's input fields (`sh:in` choices, type alternatives, start
+  controls). The model isn't among the fields generated for a step, which fits his suspicion: either the vocabulary
+  has no term for "the LLM this step runs on", or the generator doesn't show it.
+**Status:** for the orchestrator: diagnose vocabulary versus generator, then a design proposal for him.
+
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
 His role split, restated on 28 Oct: "the deciding decisions are made by the orchestrator, you are
@@ -2270,6 +2799,29 @@ orchestrator designs from his intent and these principles.
 - I offered mockups and design proposals he hadn't asked for.
 - The fix: quote his decision before restating it, and check the spec before explaining how
   something works.
+
+**Added from the batch 15 review (28 Oct, afternoon, F86 to F105):**
+- **P-I, a screen is accepted against his intent, not only against its function.** Every check on the
+  regest page asked "does it work"; none asked "is it what he meant" (F94). Mechanical forms: an
+  end-to-end check that fails on raw IDs, hashes and URNs in visible text, with a ratchet baseline; a
+  critical run through the app from instructions before each demo (F104, his Terra direction); reviewers
+  question the design. The screen leads the user's focus and answers their questions without extra
+  reading (F95, F98, F100).
+- **P-J, the demo shows DMW as decided, or says where it doesn't.** Test-made PCs (F86), the light search
+  (F91) and a 361-entry sample (F92) each showed less than the product without a word.
+- **P-K, one component per job, used everywhere.** The Thread's entry picker kept its own search after the
+  shared one arrived (F102); the regest page brought a second visual language (F94). P-A, again, now in
+  the code: a sweep for duplicates before more is built.
+- **Companion lesson:** I checked claims against the code before answering (F89's skew, F102's picker,
+  F105's isolated step), which kept the answers exact; the reproduction of F89 also showed that a stale tab
+  can look like a server fault.
+
+**His close of the review (28 Oct, afternoon):** "ok i think this is enough to work through for now for the
+orchestrator and work with me to get the actual demo stable and useable for the workflows to be used by actual
+historians under some guideance by me, especailly makint sure the connector works :)". Passed on.
+**All of F86 to F106 and P-I to P-K passed on** (28 Oct, afternoon, on his word "please pass your findings all to
+the orchestrator"), in batches and then as one index message.
+[His words](sources/johannes-intent-2026-10-27-frontend.md#the-review-closes-a-stable-demo-for-historians-with-a-working-connector)
 
 ## Defects found while testing (27 Oct), passed on 27 Oct, night
 

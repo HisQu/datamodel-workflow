@@ -1345,3 +1345,227 @@ On the orchestrator's choice (option c: centred, reading width for forms and set
 On "Two widths, every page centred. Forms and settings use a narrower reading width (about 770 px). Lists use a wider one (about 1020 px). Graphs and the Data model use the full window.":
 
 > Feels too narrow
+
+## The next demo (batch 15, 28 Oct, afternoon): where to start
+
+> ok next demo revision ;)
+> Let's look at it and you collect my findings in an overall picture for improvements what needs to be done
+>
+> let's start here, where should i start, what do you think i shoudl review first
+
+## The Connectors page in the new demo: Claude "Ready", Laptop and Desk PC (F86)
+
+On Profile › Connectors (batch 15): the Claude Agent card shows "Ready" with "Laptop: Ready" and "Desk PC: Sign-in needed", and "Your PCs" lists "Laptop" and "Desk PC", both "Online now":
+
+> it says Claude is connected and what is this laptop and Desk PC thing why are they there
+
+On the companion's answer (two demo connectors on this one machine, standing in for two PCs; his own PC not paired; F78 asked for one line for this PC and a list only when there really are several):
+
+> I don't get that part, the context where i use this plattform i am at a PC the connector is running on that exact PC and i am working from that PC so why i have even multiple PCs connected? Or is that like not the local setting and instead some persistant account setting or sth? Then sure
+
+## Menu navigation, the regest list, and "could not be read" (F87 to F89)
+
+> > menunavigation feels a bit off
+>
+> for example after going into the connector i do not really find a comeback button after setting up my pc. a small heroicon with a chevronleft or righticon or anything would suffice
+>
+> > regestlist lacks information
+>
+> i start in the drawer and have no way of knowing how i navigate to already annoated / ontologized regests. v1 had this feature but now i do not find it anymore
+
+With a screenshot of Threads › Prepare › Start work in RG, showing "The server's answer could not be read. The server answered (HTTP 200), but not in the form this app expects. The app and the server may be out of step.":
+
+> this happens after starting the thread for a doc and hitting the "open here" menu. open in split view seems to work. this happens also when i click on "new thread" in the thread view. loading already live threads also does not work
+
+On F87 (the profile pages have no back link):
+
+> Consistant navigation on that part goes a long way here, and we might have some consistant space to put it on the top left of the page?
+> What do you suggest based on idustry leading design ways of other apps
+
+## Tabs and docking like VS Code instead of the split view (F90)
+
+With a screenshot of the top bar (Documents, Threads, Workflows, Data model and the split-view button):
+
+> how much work would it be to replace this current split view design with a full tab based internal design where you can jsut drag and drop tabs like in vs code and have multiple open of each kind at the same time as you wish and combine them in split views of any sort? is there a component taht could do that for us that is easy to integrate and also jump off of again?
+
+## The demo runs the light search; search with filters (F91)
+
+Quoting the Documents search's message "Fuzzy words need the full search. This installation runs the light search, so they don't work here.":
+
+> That is also bad i woudl expect the demo to run the full version, and we need to maybe just have the search cover filtering options
+
+## Only 361 documents; a full demo on the server tomorrow (F92, F93)
+
+Quoting the Documents page ("Repertorium Germanicum / Latest version / 01a18288-4765-71a2-9bb1-726088dfb1cf@e38c80493fa8306c6211364ffeae891628733e2e / 361 documents"):
+
+> Ok only 361 documents?
+>
+> Also if i want to have a full demo tmr that i can put on the server and deploy how would i set that up?
+
+## A design proposal for tabs; deployable for a live round with historians (F90, F93)
+
+On F90 (tabs and docking), whether to pass it on as a proposal:
+
+> Also record that the orchestrator should make a promising good design proposal for this
+
+On sending F86 to F93 now, and F93's server demo:
+
+> You can send it all and make sure it knows it needs to set up thigns to be deployable on the server, not yet do the deployment. And we also need thigns to be therefore in a way that people can use that server deployment and install their own connectors, i want to do a live round with some historians tmr so it needs to be working, and i would like to review the working state in this evening/night by deploying it then, and fixing thigns necessary for the real deployment demo at noon
+>
+> We can work through it!
+>
+> So send it i ll review the frontend further now
+
+## The regest viewer on the document page (F94)
+
+With a screenshot of a document's "Added to this document" section: "Rendered Oct 28, 2026, 4:12 PM · Open its Thread · Render", then a framed page with Essentials / Details / Technical, the title "Conradus cler. Constant. dioc.", "2 source texts · 0 statements", "Jump to: head, Regest 1", and two cards (Head, Regest 1), each with its text and "No statements.":
+
+> what is this component ?
+> Is this the way we incorporated the regest viewer from Daniel in the DMW and aligned it with our codebase and made it modular and more integrated?
+> Seems not really in the intended design?
+
+With a second screenshot, the same page at the "Technical" level: next to the title "urn:dmw:entry:01a18288-47b6-…@9f57cdd0…", next to each part "urn:dmw:segment:…#head" and "…#subentry.1":
+
+> especially as it does not fit design at all i want to udnerstand what went wrong here, we don't want all these random ids and hashes all over the plaster no?
+
+## The modelling Workflow, step by step (F95)
+
+With a screenshot of the Workflow "Modelling mode: annotate and model": its inputs (Term properties, Reference vocabularies, Terms of the data model, Competency questions, Few-shot examples) and its pipeline of 12 steps, each labelled "Sub-workflow", "Agent step definition", "Human step definition" or "Tool step definition", three of them with "Waits for Run":
+
+> the full workflow that is supposed to model the regest and suggest new htings is a bit all over the palce in my eyes, can you explain it step by step please
+> - where do the competency questions get generated
+> - where does the reasoner and the shacl shapes and the CQ verification steps run
+> - Where does the merge happen
+> - Where do the human review steps happen
+> - How can a human point at something basically and say: I want to to change that
+> - how can a human distinguish what steps are their and what are the agents steps here directly from the designed view, no extra effort reading things, what indications are there for the different types
+> - How can the selfcontained ontology snipped be viewed in the datamodel view for that specific snippet
+> - how can the ABox review be done based on the design proposed by Daniels Regest viewer before merging anything
+> - How can we make sure that we understand where a regest is in this step if its treated by the workflow, or how many regests are in there, when it works on a collection
+
+## His answers on F94 and F95 (F88, F94, F95, F96, P-I)
+
+On "How to show the viewer was decided without you … DMW shows the regest with its own components and uses Daniel's viewer for its structure and logic":
+
+> Check how v1 did it for the Annotation view, that is at least the minimum we can do now again forthe documetns page to have the things showing that exist, and we need some filtering for which data has which properties attached to it, so we can filter for only annotated regestas, you can also check how the search updates came in from simeon on the search to be able to search fo example the annotations or the tbox
+> -> it still needs to be agnostic but we can make that generalized agnostic to have that mapped with the DMW internal Ontology, that needs to be able to handle this, that is what it is for
+
+On "DMW itself made those IDs":
+
+> Seems a bit arbitrary i would like semantic useful information isntead of those arbitrary IDs
+> -> like labels etc.
+
+On "Every check asked 'does it work?' and none asked 'is it what you meant?'":
+
+> Then we need to up our game and actually let the reviewer ask the correct question and question the design as we already stated in the Lords Command Skill/Rule stack i would hope? and the skill for that critique ....
+
+On "Plan · agent · Only when someone presses Run":
+
+> So is this an optional step?
+
+On "Where competency questions are made: not here …":
+
+> ok
+
+On "The merge: not in the Workflow …":
+
+> How would it reach the review inbox then, i would expect the workflow to have that still in there so i can understand where the output goes! Else the connection is kinda nil
+> Or even the review step being the last one
+
+On "Pointing at something and saying 'change that' …":
+
+> Well but the whole idea is, i can like do the edits like i was doing with the v1 on annotations, and can also select a label, or any artifact produced really, and select that and ask about it, kinda like i drag a mouse over text in t3 and it adds that context to the chat box to refer to, or i am able to edit it out right, and those manual edit steps need a deidacted save in the end or discard so i can make sure i can save my edits or discard them
+> -> like how else do i get the flexibility to actually work on my Ontology and design
+
+On "Your steps vs the agent's at a glance …":
+
+> Then fix that :) add that to the lsit
+
+On "The ontology slice in the Data model: not possible …":
+
+> Thats bad, we had that better in v1 i assume, but we should be able to make that work by reusing the datamodel view but on the small data snippet, like we need to have some good udnerstanding what it means this ontology snipped and how it would look like if merged, there is no doubt about it that reviewing exactly that is kidna the bottleneck and thats what the review view was for, and it would be super helpful to browse both through the small selfcontained snipped or the full ontology in the split / Tab view
+>
+> -> and the ability to view and edit the turtle is always there too right
+
+## Starting and running the modelling Workflow in a Thread (F97 to F105)
+
+With screenshots of Threads › Prepare › Start work, then the new Thread "Modelling mode: annotate and model".
+
+On the list of Workflows to choose from (Modelling mode, Build the annotation guideline, Extraction mode, Improve this process, Prepare the entry, Update the corpus from document records, Draft shapes, Select similar examples, …):
+
+> This big list of workflows here is a bit much like most of them have generic names, maybe they might be redundant? What are they actually doing, can we group them maybe, there needs to be some better industry standard way for ordering and organizing this page
+> -> and add some favorite option so users can fav their vfavorite workflows that they often use
+> -> and we should make sure its clear which of these are workflows that are parts of other workflows, and which of these are part of the DMW base workflows and which are specific to the Project we are working in
+
+On the chosen Workflow, highlighted in the still open list:
+
+> Selecting a workflow does not collapse the workflow selection, which is a MUST we need to make sure the users focus is guided through the app, the focus then needs to go to the inputs of their workflow!
+
+On "Works on · Add documents · Search by key or title. The first document is the subject.":
+
+> This also suggests workflows always work on docuemnts thats wrong. The input card here is also tat the wrong position, we need to only add the inptus based on the inptus the current workflow step requires with the input cards where we do the workflow itself
+
+On the preparation listing every step with its prompt, inputs and wiring:
+
+> here all the fuckign steps are listed all at once, thats also wrong, as said under the current step the other steps are, but they should also be collapsed not all fully in your face taking the focus
+> -> that only makes sense ifthe whole workflow runs through without any review steps, but you should be able to decide where to run the workflow to, so i would expect only to run one step at the time like in a jupyter notebook and maybe one button to run the whole workflow or if all inputs are safe, and no further human steps or inputs are required and all defaults are selected, then run the workflow to this step as a button becomes avalable
+
+On the Thread after Start, with "Problem · Not found · The step reads the Thread's subject, but the Thread binds none.":
+
+> i clicked start came here
+>
+> only after i clicked start i got to the actual thread which is broken?
+> What does that problem mean
+>
+> I don'T udnerstand waht that means sorry
+
+On step 1's "Which entry? · Add documents" showing "No documents found" for his search, while the Threads list shows 10300058:
+
+> the document is not found, the left side though shows me 10300058 is found so thhere is some discrepancy, is this selection field by chance not reusing the component its supposed to represent the input box for the documentsfrom the documents panel, that ownership seems to be messed up if components are not consistantly used throughout, please let the orchestrator know to search for more bad apples with sol subagents to bring to light and correct t o unify in the code, it seems the software has deteriorated and thigns ahve been dublicated all ofver the place...
+
+On the running Thread (Expand abbreviations done, Annotate running):
+
+> How to get to the workflow view of this thread, like seeing the workflow as a workflow instance that is being done with all the inputs. I for example don not know which annotation guideline was picked, i see no control for that, how would i go about that
+
+On "Human step Review the annotations" (#14) and the current step card below it, both showing the same annotations:
+
+> Another issue is blatantly obvious: Nobody seems to actually have verified the runs, i asked for t erra to be used for computer use to do exactly those tasks, getting instrructions what to try in the app, being critical and find problems with the UI/UX
+>
+> Here for example we have ap age dublication, like what is that, and why?
+> I don'T udnerstand why this is shown twice. Its good that we can check the annotations
+> -> but that we cannotsee the annotation guideline anywhere, like have it linked and reviewable in a splitview of some sort, like how would that be proper, we shoudl have som ideas about how to do that without fragmanting the Frontend more, and developing more robust UX UI Design patterns
+
+On the review step's Comment and Confirm:
+
+> Another problem i see is, that i am not sure, how would i rerun the last step to get better annotations, or give the model feedback to fix things in my annotations and keep the cached context for it, so that we are sure its all running smoothly. What is your take here
+
+## The review closes: a stable demo for historians, with a working connector
+
+> ok i think this is enough to work through for now for the orchestrator and work with me to get the actual demo stable and useable for the workflows to be used by actual historians under some guideance by me, especailly makint sure the connector works :)
+
+## No model input on agent steps; the ontology-generated input cards (F106)
+
+Sent with his close of the review, repeated:
+
+> And very important: I see no model input, like when we have a model step, we should have the agent actually beign set up right, so the agent needs a model to be chosen from a dropdown, with the user being able to aslo star some models, you can check how t3 code does it, and make it also similar to that. but i feel liek the problem is, the input fields cards generated from the ontology udnerlying it is not working. So either the ontology vocabulary is insufficient, or the design forthe generator is broken, either or needs to be discussed and soem good design proposals for a state of the art app here should be proposed by the orchestrator, giving me a good overall design!
+>
+> ok i think this is enough to work through for now for the orchestrator and work with me to get the actual demo stable and useable for the workflows to be used by actual historians under some guideance by me, especailly makint sure the connector works :)
+
+## Talk with the agent after any review step (F105)
+
+On the companion's take (keep the annotate step's fresh start and add "Run again with a note"; a conversation step after the review):
+
+> No, we need also workflow steps for talk with agent, liek a general fit for this in this case, that attaches to a previous agent and review step, and feeds back:
+> - changes fro mthe manual review
+> - and a prompt
+> To the same agent thread and with that requests a new output for updating the reviewed item, that shoudl be somethign that can be done on any review step
+
+## Handed off; the demo may go offline
+
+After all findings were passed on:
+
+> ok when its alldone and dusted for now and handed off i can go home for now and the demo can be taken offline, questions can be raised if things are not fully clear by the orchstrator to me directly
+
+On the companion's two checks (Ctrl+Shift+R, and which account):
+
+> Ctrl shift r worked and with thecora account
