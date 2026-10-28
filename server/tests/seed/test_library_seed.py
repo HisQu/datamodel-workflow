@@ -80,6 +80,17 @@ SHAPES: Final = (
 )
 """The library's `graph: process` shapes: the process shapes and the exporter's."""
 QUESTIONS: Final = LIBRARY / "items" / "competency-questions"
+ASKED_ON_DEMAND: Final = frozenset(
+    {
+        "pcq-1-workflows-affected-by-a-tool",
+        "pcq-2-steps-that-change-the-ontology",
+        "pcq-4-pins-of-deprecated-items",
+        "pcq-6-workflows-reading-an-artifact",
+        "pcq-7-tools-that-call-a-model",
+        "pcq-9-results-of-withdrawn-items",
+    }
+)
+"""PG-4's questions with no expected result: asked on demand and in review, never checked."""
 CONVERTER_RULES: Final = (
     SEEDS.parents[1] / "tools" / "text-corpus" / "dmw_text_corpus" / "default_rules.json"
 )
@@ -282,29 +293,30 @@ def _shapes_checks() -> tuple[ShapesCheck, ...]:
 
 
 def _question_checks() -> tuple[CompetencyQuestionCheck, ...]:
-    """The library's process questions that state what they must give."""
-    checks = []
-    for path in sorted(QUESTIONS.glob("*.json")):
-        question = parse_competency_question(path.read_bytes()).content
-        if question.sparql is None or question.expected_result is None:
-            continue
-        checks.append(
-            CompetencyQuestionCheck(
-                check_id=path.stem,
-                title=path.stem,
-                query=question.sparql,
-                expected=question.expected_result.to_expected_answer(),
-                inference=question.inference,
-            )
+    """Every process question of the library, with what it must give, if it says."""
+    return tuple(
+        CompetencyQuestionCheck(
+            check_id=path.stem,
+            title=question.question,
+            query=question.sparql,
+            expected=(
+                question.expected_result.to_expected_answer()
+                if question.expected_result is not None
+                else None
+            ),
+            inference=question.inference,
         )
-    return tuple(checks)
+        for path in sorted(QUESTIONS.glob("*.json"))
+        for question in (parse_competency_question(path.read_bytes()).content,)
+    )
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("seed", sorted(SEED_GRAPHS))
 async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, seed: str) -> None:
     # Spec: PG-3, PG-4: the base shapes, the exporter's and the questions with an expected
-    # answer pass on each seed's process graph, on its OWL 2 RL closure (F72).
+    # answer pass on each seed's process graph, on its OWL 2 RL closure (F72); H-01: the
+    # questions asked on demand, with no expected answer, run and are not checked.
     layers, pins_library = SEED_GRAPHS[seed]
     graph = _graph(_versions(*layers), pins_library=pins_library)
     engine = build_check_engine(settings_for(tmp_path).data.checks)
@@ -330,7 +342,13 @@ async def test_the_library_process_checks_pass_on_every_seed(tmp_path: Path, see
     failed = [
         f"{result.check_id}: {result.summary}"
         for result in report.results
-        if result.status is not CheckStatus.PASSED
+        if result.status is not CheckStatus.PASSED and result.check_id not in ASKED_ON_DEMAND
     ]
+    asked = {
+        result.check_id: result.status
+        for result in report.results
+        if result.check_id in ASKED_ON_DEMAND
+    }
     assert violations == []
     assert failed == []
+    assert asked == dict.fromkeys(ASKED_ON_DEMAND, CheckStatus.NOT_CHECKED)
