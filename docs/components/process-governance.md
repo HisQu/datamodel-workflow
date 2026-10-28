@@ -139,9 +139,11 @@ prompt's, skill's or tool's text, found by the conflict check's scanner, R-5),
 `dmwp:contentDigest` (`sha256-jcs:` of the content without ID, name and lifecycle, content
 D-4, for exact copies) and `dmwp:curatedBy` (PG-8).
 
-**Source of truth: one file in the repository, not a versioned item** (20 October; awaiting
-formal reconciliation with F73 and M-3/M-4, which the ADR-0029/ADR-0032 amendment for
-compatible replacement settles). The vocabulary is
+**Source of truth: one file in the repository, not a versioned item** (20 October). The target
+changed with [ADR-0029 Amendment 1](../adr/0029-the-process-data-model-is-its-own-project.md#amendment-1-28-oct-the-vocabulary-lives-in-the-dmw-project-a-project-may-replace-it-compatibly)
+(F73, M-3, M-4; **built provisionally, awaiting acceptance**, not built yet): the installation's
+load writes the same file into the DMW project as its versioned ontology module, and a project may
+pin a compatible replacement. Until that is built, this paragraph describes the code. The vocabulary is
 `server/src/dmw/content/process/graph/dmw-process.ttl`, with an `owl:versionIRI` per
 release (`dmw-process@2`). Reasons:
 
