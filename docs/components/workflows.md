@@ -919,7 +919,8 @@ also saved in the cloud database for the user". This replaces the edges and card
   sets it for the Workflow page it sits on, in the address (`?density=`), and the user's
   setting kept with the account ([accounts.md](accounts.md), As built: each user's view
   settings) is the default for a view not yet set. As GitHub Projects and Linear keep display
-  options per view.
+  options per view. Edit mode draws the page's density; the editor in a person step, which
+  has no toolbar of its own, draws the user's default.
 - **Edges meet their ports.** An edge's path comes from the same anchors the card draws its
   ports at (`edgeRoutes.ts`), not from where React Flow measured its handles. React Flow
   measures a handle once and divides by its own zoom only, so in a page its host scales

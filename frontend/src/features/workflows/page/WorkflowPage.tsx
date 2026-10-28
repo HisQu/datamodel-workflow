@@ -96,7 +96,7 @@ function WorkflowVersion({ reference }: { reference: string }) {
             )}
           </header>
           {editing && projectId !== null ? (
-            <WorkflowEditMode projectId={projectId} reference={reference} process={state.value} onClose={closeEditing} />
+            <WorkflowEditMode projectId={projectId} reference={reference} process={state.value} density={density} onClose={closeEditing} />
           ) : (
             <ProcessView
               process={state.value}
