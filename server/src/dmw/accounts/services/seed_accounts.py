@@ -15,7 +15,7 @@ from dmw.kernel.ids import UserId
 if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.values import DisplayName, EmailAddress
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 class SeedAccountService:
     def __init__(
         self,
-        users: UserRepository,
+        users: UserRecords,
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,

@@ -21,7 +21,6 @@ from typing import TYPE_CHECKING, Final, Protocol, final
 
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ProjectId
-from dmw.threads.domain.turn_entries import TurnFinishedPayload
 from dmw.threads.live.messages import (
     EntriesMessage,
     OpenTurnState,
@@ -139,7 +138,9 @@ class LiveHub:
                 return
             if backlog:
                 await self._send_entries(connection, thread_id, subscription, backlog)
-        await self._send_state(connection, thread_id)
+        state = await self._thread_state(thread_id)
+        if state is not None:
+            await self._send(connection, state)
         await self._send_snapshot(connection, thread_id)
 
     def unsubscribe(self, connection: LiveConnection, thread_id: ThreadId) -> None:
@@ -168,6 +169,7 @@ class LiveHub:
     # ------------------------------------------------------------ events
 
     async def on_entry_appended(self, event: ThreadEntryAppended) -> None:
+        caught_up: list[LiveConnection] = []
         for connection in list(self._connections):
             subscription = connection.subscriptions.get(event.thread_id)
             if subscription is None:
@@ -181,13 +183,18 @@ class LiveHub:
                     limit=event.number - subscription.last_sent,
                 )
                 await self._send_entries(connection, event.thread_id, subscription, entries)
-            await self._send_state(connection, event.thread_id)
+            caught_up.append(connection)
+        state = await self._thread_state(event.thread_id)
+        for connection in caught_up:
+            if state is not None:
+                await self._send(connection, state)
         await self._feed.thread_changed(list(self._connections), event.thread_id, event.project_id)
 
     async def on_state_changed(self, event: ThreadStateChanged) -> None:
+        state = await self._thread_state(event.thread_id)
         for connection in list(self._connections):
-            if event.thread_id in connection.subscriptions:
-                await self._send_state(connection, event.thread_id)
+            if state is not None and event.thread_id in connection.subscriptions:
+                await self._send(connection, state)
         if any(connection.projects for connection in self._connections):
             listing = await self._reads.listing(event.thread_id)
             if listing is not None:
@@ -259,8 +266,6 @@ class LiveHub:
                 break
             contiguous.append(entry)
             expected += 1
-            if isinstance(entry.payload, TurnFinishedPayload):
-                self._snapshots.pop(entry.payload.turn_id, None)
         if not contiguous:
             return
         await self._send(
@@ -269,37 +274,46 @@ class LiveHub:
         )
         subscription.last_sent = contiguous[-1].number
 
-    async def _send_state(self, connection: LiveConnection, thread_id: ThreadId) -> None:
+    async def _thread_state(self, thread_id: ThreadId) -> ThreadStateMessage | None:
+        """Fold the Thread once for all its followers, and retire the snapshots of its turns
+        no longer open; only those from before the read, which shows no turn started since."""
+        snapshot_turns = [
+            turn_id
+            for turn_id, snapshot in self._snapshots.items()
+            if snapshot.thread_id == thread_id
+        ]
+        if not snapshot_turns and not any(
+            thread_id in connection.subscriptions for connection in self._connections
+        ):
+            return None
         try:
             overview = await self._reads.overview(thread_id)
         except DmwError:
-            return
+            return None
         view = overview.loaded.view
         open_turn = view.open_turn
-        await self._send(
-            connection,
-            ThreadStateMessage(
-                type="thread_state",
-                thread_id=str(thread_id),
-                state=view.state,
-                host=view.host,
-                attached_connector=view.attached_connector,
-                connector_online=overview.connector_online,
-                open_turn=(
-                    OpenTurnState(
-                        turn_id=open_turn.turn_id,
-                        state=overview.open_turn.state if overview.open_turn is not None else None,
-                        turn_kind=open_turn.turn_kind.value,
-                        step_key=open_turn.step_key,
-                    )
-                    if open_turn is not None
-                    else None
-                ),
-                workflow_progress={
-                    key: progress.state for key, progress in view.step_progress.items()
-                },
-                last_entry_number=view.last_number,
+        for turn_id in snapshot_turns:
+            if open_turn is None or open_turn.turn_id != turn_id:
+                self._snapshots.pop(turn_id, None)
+        return ThreadStateMessage(
+            type="thread_state",
+            thread_id=str(thread_id),
+            state=view.state,
+            host=view.host,
+            attached_connector=view.attached_connector,
+            connector_online=overview.connector_online,
+            open_turn=(
+                OpenTurnState(
+                    turn_id=open_turn.turn_id,
+                    state=overview.open_turn.state if overview.open_turn is not None else None,
+                    turn_kind=open_turn.turn_kind.value,
+                    step_key=open_turn.step_key,
+                )
+                if open_turn is not None
+                else None
             ),
+            workflow_progress={key: progress.state for key, progress in view.step_progress.items()},
+            last_entry_number=view.last_number,
         )
 
     async def _send_snapshot(self, connection: LiveConnection, thread_id: ThreadId) -> None:

@@ -204,10 +204,10 @@ cancel_grace_seconds = 10
   (http, sse). It opens no session: opening one can start MCP servers, run hooks or open
   a login page (T3 Code, `docs/internals/providers.md`: "Health checks must not start
   sessions").
-- **Models of an agent:** ACP lists models only as a session `configOptions` entry with
-  category `model`, without capabilities. The connector reports the model list it saw in
+- **LLMs of an agent:** ACP lists LLMs only as a session `configOptions` entry with
+  category `model`, without capabilities. The connector reports the LLM list it saw in
   the most recent session of that agent, with `observed_at`. Before any session, it
-  reports none, and the server offers the models its manifest knows for that agent. The
+  reports none, and the server offers the LLMs its manifest knows for that agent. The
   user can ask for a refresh, which opens one probe session with no MCP servers in an
   empty folder.
 - **API routes:** the configured `models`, or the provider's `GET /models`, and whether
@@ -232,8 +232,8 @@ cancel_grace_seconds = 10
    `session/new` with `cwd` (the profile's workspace, or a new empty folder) and
    `mcpServers` (CN-7, plus allowed skill servers). For `continue` without that session:
    `turn.rejected` (`agent_session_unavailable`).
-4. Select the requested model and the configured restrictive mode with
-   `session/set_config_option`, if the agent offers them. A requested model that is not
+4. Select the requested LLM and the configured restrictive mode with
+   `session/set_config_option`, if the agent offers them. A requested LLM that is not
    offered fails the turn with `model_unavailable` before any prompt.
 5. `session/prompt` with the turn's input blocks as text content blocks, in order.
 6. Map `session/update` to `turn.progress` (lossy, numbered):
@@ -257,7 +257,7 @@ cancel_grace_seconds = 10
 
 The result holds every agent message of the turn in order (the last is the answer), the
 local tool calls (kind, status, title, workspace-relative paths; no content), usage, the
-agent's name and version and the model actually selected, and whether the session was
+agent's name and version and the LLM actually selected, and whether the session was
 continued, fresh or isolated. Isolated sessions are closed after the turn.
 
 ### CN-6 · Running a turn with an API key
@@ -277,10 +277,10 @@ connector keeps the session and DMW's tools.
 - **Caching:** every request of a Thread carries the same `prompt_cache_key` (a hash of the
   Thread ID), and the tools are sorted by name, so the prompt prefix stays the same.
 - **Tools:** the DMW tools of the turn, listed through the MCP client (CN-7), become GTA tool
-  definitions. Before a model's first turn with tools the connector asks GTA for its probe
+  definitions. Before an LLM's first turn with tools the connector asks GTA for its probe
   (Q-93): GTA probes once and caches the answer. Native tool calls where the probe saw one,
   GTA's emulated tool calls otherwise. Each call goes to the MCP endpoint; its result goes
-  back as a tool message. The loop ends when the model calls no tool, or at the turn's
+  back as a tool message. The loop ends when the LLM calls no tool, or at the turn's
   `maximum_tool_rounds` (stop reason `max_turn_requests`).
 - **Streaming:** GTA's `completion.event` text deltas become `message_delta` progress; the
   first event confirms provider contact.
@@ -436,7 +436,7 @@ flowchart TB
 
 | Where | What | Never |
 |---|---|---|
-| Connector log (rotating JSON lines in the data folder) | message types, turn and session IDs, durations, sizes, statuses, error codes, agent and model names | keys, tokens, the keychain secret, prompts, agent output, tool arguments, file contents, local paths outside the data folder |
+| Connector log (rotating JSON lines in the data folder) | message types, turn and session IDs, durations, sizes, statuses, error codes, agent and LLM names | keys, tokens, the keychain secret, prompts, agent output, tool arguments, file contents, local paths outside the data folder |
 | Protocol trace (off by default; `run --trace-protocol`, with a warning) | ACP and hub frames, local only, for debugging | uploaded anywhere |
 | Server log | connections, authentication results, message types, IDs, sizes, durations, error codes | payloads, tokens, signatures, keychain data |
 | Thread log | the turn result (CN-5) | keys, tokens, local paths outside the workspace |
@@ -583,7 +583,7 @@ commented out. Capability discovery is in [capabilities.md, As built](capabiliti
 | Provider or agent | Route | Discovery | Verified |
 |---|---|---|---|
 | Claude Code | ACP, `@agentclientprotocol/claude-agent-acp` | `initialize`; session options (`thought_level`); context window from `usage_update` after each completed turn | live: one turn with a fictional MCP tool, called and answered |
-| Codex | ACP, `@agentclientprotocol/codex-acp` | `initialize`; session options; its model catalogue (`codex debug models`: context windows); `usage_update`; `capabilities probe codex` lists its models and catalogue | live: one turn in `read-only` mode, its MCP tool approval answered; the catalogue read against the installed Codex (2026-10-26) |
+| Codex | ACP, `@agentclientprotocol/codex-acp` | `initialize`; session options; its LLM catalogue (`codex debug models`: context windows); `usage_update`; `capabilities probe codex` lists its LLMs and catalogue | live: one turn in `read-only` mode, its MCP tool approval answered; the catalogue read against the installed Codex (2026-10-26) |
 | Gemini CLI | ACP, `gemini --experimental-acp` | `initialize`; session options | not installed on the build PC; `status` says `not installed` with the next step |
 | OpenAI | API key through GTA, Responses API | GTA's listing (IDs only), GTA's probe | GTA's own offline tests |
 | Anthropic | API key through GTA, Messages API | GTA's listing (limits, thinking), GTA's probe | GTA's own offline tests |
@@ -593,10 +593,10 @@ commented out. Capability discovery is in [capabilities.md, As built](capabiliti
 **Context windows of agents** (D17, 2026-10-26; [capabilities.md](capabilities.md#context-windows-and-unknown-facts-d17-2026-10-26)).
 ACP names no context window, so the connector reads two places, each a fact with its source:
 
-- `src/capabilities/catalogues/`: the agent's own installed model catalogue, `reported`.
+- `src/capabilities/catalogues/`: the agent's own installed LLM catalogue, `reported`.
   For codex-acp it runs `codex debug models` with the program and `CODEX_HOME` its sessions
   use (`CODEX_PATH`, else the `@openai/codex` it depends on) and reads `context_window` per
-  model `slug`. `[agents.<name>] model_catalogue = { command, format }` names another.
+  LLM `slug`. `[agents.<name>] model_catalogue = { command, format }` names another.
   Evidence names the format and the program's name, never an argument. The report's facts
   share one budget (`capabilities/reportFacts.ts`): invalid ones are left out first, the
   catalogues share what the other facts leave, one claim per identity (stated over
@@ -614,8 +614,8 @@ ACP names no context window, so the connector reads two places, each a fact with
   a newer agent version.
 - `routes/acp/contextWindows.ts` and `capabilities/facts/observedWindows.ts`: the last
   `usage_update.size` of a completed turn, `observed` with provenance `estimate` (a hint
-  the server never decides with), filed under the model the session confirmed then (the
-  `setConfigOption` answer, then `config_option_update`); none without a confirmed model.
+  the server never decides with), filed under the LLM the session confirmed then (the
+  `setConfigOption` answer, then `config_option_update`); none without a confirmed LLM.
   An estimate never replaces a size an adapter marked as the provider's.
   `FactStore.observed` keeps it in `capability-facts.json`; a repeated value does not
   rewrite the file or send a report.
@@ -681,18 +681,18 @@ keeps them out; the local template should default to it ([roadmap inputs](../roa
 `cmd.exe /d /s /c` with each argument quoted, and arguments `cmd.exe` would expand are
 refused. `install_hint` and `login_hint` are what `status` says next.
 
-**Agents' models before the first turn.** At start, `run` opens one session without a
-prompt for each ready agent whose models it does not know yet, and reports the models and
+**Agents' LLMs before the first turn.** At start, `run` opens one session without a
+prompt for each ready agent whose LLMs it does not know yet, and reports the LLMs and
 what the session's config options say, as `capabilities.refresh` would. Those options come
-from `session/new`, before a model is chosen, so a `thought_level` option counts as
-`reasoning` for the model the session starts with and for the agent's default (the route
-with no model). Without this, a step that requires `reasoning` could not start on an agent
+from `session/new`, before an LLM is chosen, so a `thought_level` option counts as
+`reasoning` for the LLM the session starts with and for the agent's default (the route
+with no LLM). Without this, a step that requires `reasoning` could not start on an agent
 until a turn's session had reported it (found rehearsing MVP 2 on a fresh PC, 2026-10-19).
 ACP agents report no context size; a step that requires `context_tokens` needs a project
 override, which **Go live…** offers.
 
-**`status`** shows each agent (ACP `initialize` only) and API route (GTA's model listing
-and route status, no model request) as ready, not installed, not logged in, missing key or
+**`status`** shows each agent (ACP `initialize` only) and API route (GTA's LLM listing
+and route status, no LLM request) as ready, not installed, not logged in, missing key or
 key refused, with the next step, and the GTA version that runs. **`keys set`** checks a
 key on every route that uses it through GTA's listing and route status, both free, and
 stores it only if the provider accepts it (`ok`, `rate_limited` or `insufficient_credits`).
@@ -766,7 +766,7 @@ file really inside `out/`: a symbolic link, a file reached through a linked fold
 with a second hard link is refused, so a tool cannot make the connector upload a file of
 the user's (security review L-6).
 
-## As built: derived data and models on the PC
+## As built: derived data and embedding models on the PC
 
 Two folders under the connector's data folder outlive a tool run, the same for every tool
 and runtime (processes.md P-7, ADR-0018, `src/tools/localData.ts`):
@@ -775,13 +775,13 @@ and runtime (processes.md P-7, ADR-0018, `src/tools/localData.ts`):
   by the digest its `derived` value records, so a later run (another turn or Thread) finds
   it again; `work/<name>/` holds a tool's own state between runs, such as the base of an
   incremental index.
-- `models/`, read only: model files fetched at install time (`just embedding-model-fetch`),
-  so a tool that runs a local model needs no network.
+- `models/`, read only: embedding model files fetched at install time (`just embedding-model-fetch`),
+  so a tool that runs a local embedding model needs no network.
 
 `request.json` names both (`derived_data_folder`, `model_folder`, in place of the reserved
 `model_endpoint`); the SDKs offer `derived_data(digest)`, `derived_work_folder(name)` and
 `model_folder()` (Node: `derivedData`, `derivedWorkFolder`, `modelFolder`). An embedding
-tool's run also names its model (`model`: location, ID, revision, dimension; SDK `model()`),
+tool's run also names its embedding model (`model`: location, ID, revision, dimension; SDK `model()`),
 which admission accepts only as `local`; the run's runtime identity reports it and
 provider contact stays `none` ([processes.md, As built: local embedding
 tools](processes.md#as-built-local-embedding-tools-2026-10-20)). Every run is
@@ -805,16 +805,20 @@ user: an agent is connected on its card, never by editing `connector.toml`.
   loader drops it, so nothing else in the connector sees it. This replaces CN-3's "agents are
   what connector.toml lists".
 - **The program: bundled or the person's own** (Johannes, 27 Oct: "We should give the option
-  for choice"). For Claude Code and Codex, `[agents.<id>] program` is `bundled` by default or
-  `own`, chosen on the PC's own page, which shows both side by side when the connector finds
-  the person's install. Bundled is the version the carried adapter's lockfile pins; a
-  packaged connector downloads it only when the owner presses **Download**, with its size,
+  for choice"). For Claude Code and Codex, `[agents.<id>] program` is `bundled` or `own`,
+  chosen at the connector's setup or on the PC's own page, which shows both side by side when
+  the connector finds the person's install; unset runs the bundled one. Bundled is the version
+  the carried adapter's lockfile pins. The setup offers it to download with the connector as
+  an opt-out (Johannes, 27 Oct): when the tray connects the PC, it asks per agent, Download
+  first, from `dmw-connector agents offer`; an agent whose own install is found gets `own`
+  without a question; `pair --program` writes the answers once paired. A packaged connector
+  downloads a chosen bundled program by itself, and one nobody chose on **Download**; it
   checks it against the lockfile's sha512 and keeps it in `agent-programs/`. Own is the
   install on `PATH` or where `env` names it, with its version. Capabilities are discovered at
   run time either way; no version table (plan CI-13, "Agent program choice").
 - **OpenCode** runs through its own ACP mode (`opencode acp`), installed by the user.
   Checked on 27 Oct with OpenCode 1.19.4: `initialize`, a session and one turn on its free
-  default model, without an account. Its dedicated profile points `XDG_DATA_HOME` (login and
+  default LLM, without an account. Its dedicated profile points `XDG_DATA_HOME` (login and
   sessions) at DMW's folder and switches off its Claude Code compatibility, external skills,
   project configuration and self-update; without those switches it loaded the person's own
   skills from their home folder. **Open point:** its global configuration
@@ -928,7 +932,7 @@ per-version answer to `tool-consent.json`, now with how it was given (`via`: `te
   page, `tools page` and the refusal page word it that way. It is limited to once every 10
   seconds.
 - **What it shows:** each waiting tool version with what the terminal shows (tool,
-  version, author, reviewers, runtime, dependencies) plus its limits, model use and what
+  version, author, reviewers, runtime, dependencies) plus its limits, embedding model use and what
   it reads (its inputs' kinds, workspace files, project sources through the server), and
   **Approve**, **Decline** and **Later** (Later leaves it waiting). It also lists the
   answers given, with **Revoke** for an approval and **Ask again** for a decline.
@@ -970,7 +974,7 @@ runtimes = ["python"]                   # Python refuses sockets; Node's network
 model_use = ["none", "local_embedding"]
 ```
 
-The rule looks only at facts of the version (library, reviews, runtime, model use), since
+The rule looks only at facts of the version (library, reviews, runtime, embedding model use), since
 the answer is kept per version. What one run may read, such as a workspace file, stays the
 permission profile's decision (`item_tools_workspace`) at every run.
 

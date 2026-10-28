@@ -1,6 +1,6 @@
 # Das Datenmodell
 
-Das **Datenmodell** ist das Modell des Projekts von seiner Welt: die Arten von Dingen (Klassen,
+Das **Datenmodell** beschreibt die Welt des Projekts: die Arten von Dingen (Klassen,
 etwa *Pfründe*), ihre Beziehungen (Eigenschaften, etwa *hat Amt inne*), die Shapes, denen
 Daten folgen müssen, und die Kompetenzfragen, die es beantworten muss. **Datenmodell** hat vier
 Reiter: **Modell**, **Instanzen**, **Prüfungen** und **Veröffentlichungen**.
@@ -12,7 +12,7 @@ Reiter: **Modell**, **Instanzen**, **Prüfungen** und **Veröffentlichungen**.
 sehen, wie es damals war: seine Klassen, Beziehungen und Werte, als strukturierte Ansicht oder
 als Turtle-Text.
 
-Jeder Begriff hat eine eigene Webadresse (IRI). Das Modell ist in Modulen abgelegt.
+Jeder Begriff hat eine eigene Webadresse (IRI). Das Datenmodell ist in Modulen abgelegt.
 
 ## Eine Änderung vorschlagen {#propose}
 
@@ -25,7 +25,7 @@ Es gibt zwei Wege, und beide enden in einem [Review](/help/reviews):
 
 ## Prüfungen {#checks}
 
-**Prüfungen** zeigt, was DMW an einer Version prüft: ob sich das Modell widerspricht, ob eine
+**Prüfungen** zeigt, was DMW an einer Version prüft: ob sich das Datenmodell widerspricht, ob eine
 Klasse keine Mitglieder haben kann, ob Daten zu den Shapes passen und ob die Kompetenzfragen
 Antworten bekommen. Dieselben Prüfungen laufen an jedem Änderungssatz, bevor er übernommen
 wird.

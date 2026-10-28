@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import type { AgentProgramCheck } from "../../src/agentPrograms/agentPrograms.js";
 import type { CapabilityReporter } from "../../src/capabilities/capabilityReporter.js";
+import { agentProgramOf } from "../../src/config/agentCatalogue.js";
 import { loadConfiguration } from "../../src/config/loadConfiguration.js";
 import { silentLogger } from "../../src/logging/logger.js";
 import { RuntimeAgentControl } from "../../src/runtime/runtimeAgentControl.js";
@@ -20,6 +22,7 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
       agentProgram: () => null,
       agentCompatibility: () => ({ state: "compatible" }),
       agentAdapter: () => null,
+      onChange: () => undefined,
       recheckAgent: (agentId: string) => { rechecked.push(agentId); return Promise.resolve(); },
     } as unknown as CapabilityReporter;
     const control = new RuntimeAgentControl({
@@ -48,5 +51,41 @@ describe("the running connector's agents on the PC's own page (F49)", () => {
     expect(control.entries().find((entry) => entry.agent_id === "mine")?.state).toBe("off");
     expect(control.setEnabled("mine", true)).toBe(true);
     expect(configuration.agents["mine"]?.command).toEqual(["my-acp"]);
+  });
+
+  it("downloads a bundled program chosen at setup by itself, and leaves one nobody chose for Download (Johannes, 27 Oct)", async () => {
+    // Never the real registry: a download that reaches the network fails at once.
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))));
+    try {
+      const file = path.join(temporaryDirectory("agent-control-download"), "connector.toml");
+      fs.writeFileSync(file, `[agents.claude-code]\nprogram = "bundled"\n`, "utf8");
+      const configuration = loadConfiguration(file);
+      const notDownloaded = (agentId: string): AgentProgramCheck | null => {
+        const program = agentProgramOf(configuration.agents[agentId] ?? {});
+        return program === null ? null : { kind: "missing", program, choice: "bundled", bundled: { version: "1.0.0", present: false, downloadable: true }, installed: null };
+      };
+      const reporter = {
+        agentStatus: () => ({ status: "not_installed", detail: null, title: null }),
+        agentProgram: notDownloaded,
+        agentCompatibility: () => null,
+        agentAdapter: () => null,
+        onChange: () => undefined,
+        recheckAgent: () => Promise.resolve(),
+      } as unknown as CapabilityReporter;
+      const control = new RuntimeAgentControl({
+        configuration,
+        configurationFile: file,
+        signIn: { dataDirectory: path.dirname(file), connectorVersion: "0.0.0-test", initializeTimeoutMilliseconds: 1000 },
+        logger: silentLogger,
+      });
+      control.attach(reporter);
+      control.downloadChosenPrograms();
+      const download = (agentId: string) => control.entries().find((entry) => entry.agent_id === agentId)?.program?.bundled?.download;
+      expect(download("claude-code")).toBe("downloading");
+      expect(download("codex")).toBe("idle");
+      await control.stop();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

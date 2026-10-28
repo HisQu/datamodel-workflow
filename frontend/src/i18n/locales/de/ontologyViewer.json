@@ -1,7 +1,7 @@
 {
   "checks": {
     "engine": "Geprüft mit {{engine}}",
-    "intro": "Die Shapes, Kompetenzfragen und Konsistenzprüfungen des ganzen Modells, so ausgeführt wie in einem Review. Eine neue Modellversion wird geprüft, wenn sie hier zum ersten Mal geöffnet wird.",
+    "intro": "Die Shapes, Kompetenzfragen und Konsistenzprüfungen des ganzen Datenmodells, so ausgeführt wie in einem Review. Eine neue Datenmodellversion wird geprüft, wenn sie hier zum ersten Mal geöffnet wird.",
     "overall": "Insgesamt: {{status}}",
     "running": "Die Prüfungen laufen…",
     "title": "Prüfungen von „{{version}}“"
@@ -20,7 +20,7 @@
     "annotationProperties": "OWL-Annotationseigenschaften: Hinweise und Bezeichnungen",
     "classes": "OWL-Klassen: Arten von Dingen",
     "dataProperties": "OWL-Dateneigenschaften: Werte von Dingen",
-    "individuals": "OWL-Individuen, die das Modell selbst festlegt, etwa feste Werte",
+    "individuals": "OWL-Individuen, die das Datenmodell selbst festlegt, etwa feste Werte",
     "objectProperties": "OWL-Objekteigenschaften: Beziehungen zwischen Dingen",
     "relations": "Wie die Klassen zusammenhängen"
   },
@@ -28,7 +28,7 @@
     "annotationProperties": "Annotationen",
     "classes": "Klassen",
     "dataProperties": "Werte",
-    "individuals": "Individuen im Modell",
+    "individuals": "Individuen im Datenmodell",
     "objectProperties": "Beziehungen",
     "relations": "Relationsübersicht"
   },
@@ -118,10 +118,10 @@
   "range": "Werte (Range)",
   "raw": "Turtle (Rohtext)",
   "regests": {
-    "emptyBody": "Für diese Modellversion wurde noch keine Seite erzeugt. „Erzeugen…“ führt den Workflow, der die Regesten erzeugt, in einem Thread aus; der Connector seines Hosts braucht im Arbeitsordner einen Klon von HisQu/Ontology-Development am festgelegten Commit.",
+    "emptyBody": "Für diese Datenmodellversion wurde noch keine Seite erzeugt. „Erzeugen…“ führt den Workflow, der die Regesten erzeugt, in einem Thread aus; der Connector seines Hosts braucht im Arbeitsordner einen Klon von HisQu/Ontology-Development am festgelegten Commit.",
     "emptyTitle": "Noch keine Regestenseite",
     "frameTitle": "Seite des Regestenbetrachters: {{title}}",
-    "intro": "Daniels Regestenbetrachter über die angenommenen Instanzdaten des Projekts, mit den Termen dieser Modellversion. Ein Termlink öffnet den Term im Reiter Modell.",
+    "intro": "Daniels Regestenbetrachter über die angenommenen Instanzdaten des Projekts, mit den Termen dieser Datenmodellversion. Ein Termlink öffnet den Term im Reiter Modell.",
     "loading": "Die neueste Seite wird geladen…",
     "noWorkflowBody": "Das Projekt hat keinen Workflow, der eine HTML-Seite erzeugt. „Render the regests“ aus der DMW-Bibliothek ist einer.",
     "noWorkflowTitle": "Kein Workflow erzeugt die Regesten",
@@ -129,7 +129,7 @@
     "prototype": "Prototyp",
     "render": "Erzeugen…",
     "rendered": "Erzeugt {{when}}: {{title}}",
-    "sparse": "Warum diese Seite dünn aussehen kann: Die Ergebnisse des Projekts sind in DMWs Form lokaler Entitäten (K-9) erfasst, der Betrachter liest Faktoide in seinem eigenen Modell. Der Faktoid-Adapter ist noch nicht gebaut; eine dünne Seite heißt also nicht, dass Daten fehlen.",
+    "sparse": "Warum diese Seite dünn aussehen kann: Die Ergebnisse des Projekts sind in DMWs Form lokaler Entitäten (K-9) erfasst, der Betrachter liest Faktoide in seinem eigenen Datenmodell. Der Faktoid-Adapter ist noch nicht gebaut; eine dünne Seite heißt also nicht, dass Daten fehlen.",
     "title": "Regesten zu {{version}}"
   },
   "relationProperty": "Relation: {{name}}",
@@ -183,6 +183,6 @@
     "title": "Wo er verwendet wird",
     "via": "über"
   },
-  "version": "Modellversion",
+  "version": "Datenmodellversion",
   "versions": "Versionen"
 }

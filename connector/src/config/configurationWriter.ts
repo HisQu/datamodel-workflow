@@ -10,8 +10,9 @@ import { parseServerOrigin } from "./serverOrigin.js";
 export type ConfigurationChange = "changed" | "unchanged";
 
 /**
- * The one writer of `connector.toml` (F49, F57): pairing adds its server, and the PC owner
- * turns agents on and off and chooses their program, without editing the file by hand. It changes only the lines it
+ * The one writer of `connector.toml` (F49, F57): pairing adds its server and the setup's
+ * program choices, and the PC owner turns agents on and off and chooses their program,
+ * without editing the file by hand. It changes only the lines it
  * owns, so the owner's comments and layout stay, and it writes nothing that would not load.
  */
 export class ConfigurationWriter {
@@ -35,16 +36,21 @@ export class ConfigurationWriter {
     return this.setAgentKey(agentId, "enabled", enabled, (table) => table?.["enabled"] !== false);
   }
 
-  /** Chooses the agent's program (`[agents.<id>] program`): `bundled`, the default, or `own`. */
+  /**
+   * Chooses the agent's program (`[agents.<id>] program`): `bundled` or `own`. The choice is
+   * written even where it matches what an unset one runs: a chosen bundled program is downloaded
+   * by the connector itself (`downloadsByItself`).
+   */
   setAgentProgram(agentId: string, program: "bundled" | "own"): ConfigurationChange {
-    return this.setAgentKey(agentId, "program", program, (table) => (table?.["program"] === "own" ? "own" : "bundled"));
+    return this.setAgentKey(agentId, "program", program, (table) => table?.["program"]);
   }
 
   /**
-   * Sets one key of the agent's table, whose value as the file reads it (defaults applied)
-   * `current` tells. A built-in agent needs no table; any other agent must be in the file already.
+   * Sets one key of the agent's table, whose value as the file reads it `current` tells
+   * (defaults applied, or `undefined` for a key without one). A built-in agent needs no table;
+   * any other agent must be in the file already.
    */
-  private setAgentKey<Value extends boolean | string>(agentId: string, key: string, value: Value, current: (table: Record<string, unknown> | undefined) => Value): ConfigurationChange {
+  private setAgentKey(agentId: string, key: string, value: boolean | string, current: (table: Record<string, unknown> | undefined) => unknown): ConfigurationChange {
     const text = this.read();
     const ownTable = agentTableOf(text, this.configurationFile, agentId);
     if (ownTable === undefined && !isBuiltInAgent(agentId)) {

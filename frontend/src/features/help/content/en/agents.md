@@ -5,23 +5,26 @@ DMW's connector runs an AI agent on your PC for your Threads. It can use **Claud
 
 ## Bundled or your own {#included}
 
-- **Claude Code and Codex: you choose,** for each one, on the PC's own page (**Agents on
-  this PC**):
-  - **Bundled** (the default): the version the connector was released and tested with. It
-    downloads once when you press **Download**, which shows its size, a few hundred MB. It
-    changes only with a connector update.
+- **Claude Code and Codex come with the connector.** When you connect your PC, the DMW
+  Connector app asks about each: what it is, how big its download is (a few hundred MB), and
+  whether to **Download** it with the connector. **Download** is the first choice. If one is
+  already installed on your PC, the app doesn't ask and DMW uses yours.
+- **You can change this later,** for each one, on the PC's own page (in the app's menu:
+  **Agents › Set up agents on this PC**). It shows both side by side:
+  - **Bundled**: the version the connector was released and tested with. Choosing it
+    downloads it once; the page shows its size. It changes only with a connector update.
   - **Your install**: the Claude Code or Codex you installed yourself. The connector finds
     it and shows its version. It updates itself; what a newer version can do, DMW learns
     when it runs it.
 
-  When the connector finds your own install, the page shows both side by side. Press
-  **Use** to switch. Claude Code needs a Claude Pro, Max, Team or Enterprise plan, or a
-  Console account; Codex signs in with ChatGPT.
+  Press **Use** to switch. If you haven't chosen yet, the page has a **Download** button.
+  Claude Code needs a Claude Pro, Max, Team or Enterprise plan, or a Console account; Codex
+  signs in with ChatGPT.
 - **OpenCode you install yourself.** The connector starts it as `opencode acp`. It runs its
-  free models without an account; sign in for more.
+  free LLMs without an account; sign in for more.
 
-The connector never downloads, installs, updates or signs in an agent by itself; a bundled
-program downloads only when you press **Download**.
+The connector never installs, updates or signs in an agent by itself. It downloads a bundled
+program only once you chose it: when you connected your PC, or on the PC's page.
 
 ## Official install pages {#install}
 
@@ -46,7 +49,7 @@ OpenCode, and Claude Code or Codex set to your own install, count as installed w
 program is on the PC's program path. After installing one, press **Check again** on the PC's
 own page.
 
-Which models an agent offers is what it showed in its most recent session on that PC.
+Which LLMs an agent offers is what it showed in its most recent session on that PC.
 
 ## Sign an agent in for DMW {#sign-in}
 

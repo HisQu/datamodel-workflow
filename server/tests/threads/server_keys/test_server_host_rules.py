@@ -34,7 +34,7 @@ from dmw.threads.server_keys.grants import (
     payer_candidates,
     reservation_fits,
 )
-from dmw.threads.server_keys.records import (
+from dmw.threads.server_keys.model import (
     device_key_associated_data,
     server_key_associated_data,
 )

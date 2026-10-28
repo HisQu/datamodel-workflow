@@ -108,7 +108,7 @@ export interface AgentConfiguration {
   profile: "dedicated" | "user";
   profile_environment_variable?: string;
   /**
-   * Claude Code and Codex: which program the adapter runs. bundled: the version the connector's adapter was released with, downloaded once when the PC owner confirms it on the PC's page. own: the person's installed program, on PATH or where env names it. Other agents ignore it.
+   * Claude Code and Codex: which program the adapter runs, as the PC owner chose it at the connector's setup or on the PC's page. bundled: the version the connector's adapter was released with; a packaged connector downloads it once. own: the person's installed program, on PATH or where env names it. Unset runs the bundled one, which a packaged connector then downloads only on Download. Other agents ignore it.
    */
   program?: "bundled" | "own";
   /**

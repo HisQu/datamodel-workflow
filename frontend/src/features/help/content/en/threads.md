@@ -13,7 +13,7 @@ The Thread view opens in preparation:
 2. Check the inputs, such as the document or the label list.
 3. Press **Start**.
 
-Opening the view calls no model and creates nothing. Only **Start** does.
+Opening the view calls no LLM and creates nothing. Only **Start** does.
 
 ## Put it live {#go-live}
 
@@ -25,7 +25,7 @@ everyone in this Thread.
 When you go offline, the Thread is saved again. Others can still read it and fork it.
 
 > [!NOTE/When a capability is unknown]
-> DMW may say that nobody has said whether this model can do something, such as how much
+> DMW may say that nobody has said whether this LLM can do something, such as how much
 > text it reads at once. The turns run anyway. If your team knows, press
 > **Assert … for this project…** and state it in a capability override; a curator reviews it
 > like any change. A Thread keeps the versions it started with, so a new Thread uses it.
@@ -49,7 +49,7 @@ Write in the message box at the bottom. By default the agent answers only when y
 it: start with `@agent`. Without it, only people read your message. The switch
 **Agent answers: when addressed / every message** changes this for the Thread.
 
-Below each answer, **Details** shows the model, its usage and cost where the provider
+Below each answer, **Details** shows the LLM, its usage and cost where the provider
 reports them.
 
 ## Fork and hand off {#fork}

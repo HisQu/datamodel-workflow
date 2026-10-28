@@ -29,7 +29,7 @@ each one relies on, and what is still missing for it.
 ## Satisfies
 
 FR-WF-1, FR-WF-2, FR-WF-4 (every core skill is an item a step offers and a user can switch
-off), FR-VERSION-1; NFR-13 (no model or harness names in code: the skills are data). It
+off), FR-VERSION-1; NFR-13 (no LLM or harness names in code: the skills are data). It
 builds on ADR-0016 (skills as versioned Agent Skills) and ADR-0021 (the governed library).
 
 ## Evidence and what is reused
@@ -88,7 +88,7 @@ flowchart LR
 | CSK-5 | `context-management` | search and read small parts of Threads, sources and items within a budget | built provisionally |
 | CSK-6 | `change-set-review` | review a change set: diff, checks, usages, duplicates | blocked: `read_change_set` |
 | CSK-7 | `change-set-update` | bring a change set up to date with `main` (D-4) | blocked: `read_change_set`, resubmit |
-| CSK-8 | `skill-evaluation` | run a skill's cases with and without it on a model (SK-7) | blocked: SK-7 |
+| CSK-8 | `skill-evaluation` | run a skill's cases with and without it on an LLM (SK-7) | blocked: SK-7 |
 | CSK-9 | `skill-import-export` | move skills in and out of DMW (SK-9) | blocked: SK-9 |
 
 ## Decisions
@@ -99,7 +99,7 @@ A skill is core when every project needs it to extend DMW itself, it works with 
 project's bindings, and without it agents repeat a mistake DMW has already seen. Each core
 skill:
 
-- is a generic library item (`dmw-skill/1`), with no project, corpus or model words;
+- is a generic library item (`dmw-skill/1`), with no project, corpus or data model words;
 - names only MCP tools that exist, by their exact names;
 - specialises one kind of change. The general mechanics (reuse first, `item_usages`, one
   change set, validation) stay in `dmw-authoring`; a core skill restates only the step it
@@ -130,13 +130,13 @@ skill:
   pins of the steps that should offer it; revise as commits to the same change set.
 - **Missing:** SK-7's evaluation sets and Workflow (real with/without runs); SK-4's "Try
   it" fork bound to the change-set head; `read_change_set` to read review comments
-  (RGC-5); `applies_to` for model-specific skills (SK-3). Until then the skill records its
+  (RGC-5); `applies_to` for LLM-specific skills (SK-3). Until then the skill records its
   cases in the change-set description and says "untested".
 
 ### CSK-2 · `verification-creator`: a check, proven by a failing case
 
 - **Purpose:** turn a rule someone states into a check that runs on every change set: a
-  SHACL shape (model or process graph) or a competency question with an expected result.
+  SHACL shape (data model or process graph) or a competency question with an expected result.
 - **When an agent uses it:** "every X must have Y", "warn when a step does Z", "can the
   model answer …?"; in "Draft shapes" and "Draft competency questions"; when CSK-1's fix
   ladder picks a check.
@@ -219,7 +219,7 @@ skill:
 |---|---|---|---|
 | CSK-6 | `change-set-review` | read the head's items, decisions and comments; compare each changed item with its base; run checks; follow `item_usages`; answer "possible duplicate" findings; report findings per item for the curator | MCP `read_change_set` (RGC-5) with the diff; recording review comments from an agent turn is a separate decision (reviews.md R-7) |
 | CSK-7 | `change-set-update` | rebase a stale change set onto `main`, re-run checks, resubmit (D-4, RGC-19) | `read_change_set`, a resubmit tool, the "Update change set" Workflow |
-| CSK-8 | `skill-evaluation` | run a skill's evaluation set with and without the skill, or old against new, on one model; record a `skill_evaluation` | SK-7 (`dmw-skill-eval-set/1`, value kind, Workflow) |
+| CSK-8 | `skill-evaluation` | run a skill's evaluation set with and without the skill, or old against new, on one LLM; record a `skill_evaluation` | SK-7 (`dmw-skill-eval-set/1`, value kind, Workflow) |
 | CSK-9 | `skill-import-export` | place a cookbook's skills in a harness folder, and import a `SKILL.md` folder as a change set | SK-9 (`read_skill_export`, manifest, collision check) |
 
 ### CSK-10 · How a core skill reaches a turn

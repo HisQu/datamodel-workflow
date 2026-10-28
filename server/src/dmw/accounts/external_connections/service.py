@@ -19,6 +19,7 @@ from dmw.accounts.domain.permissions import Action, ProjectResource
 from dmw.accounts.external_connections import oauth
 from dmw.accounts.external_connections.model import (
     BindingState,
+    ConnectAttempt,
     ConnectionOwnerKind,
     ExternalConnection,
     ExternalConnectionId,
@@ -28,9 +29,7 @@ from dmw.accounts.external_connections.model import (
     RepositoryBindingId,
 )
 from dmw.accounts.external_connections.provider_port import GrantRefusedError
-from dmw.accounts.external_connections.records import ConnectAttempt
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.secret_vault import StoredSealed
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -43,13 +42,11 @@ if TYPE_CHECKING:
         ProviderOff,
         RepositoryFacts,
         RepositoryLocator,
+        StoredConnection,
         TokenSet,
     )
     from dmw.accounts.external_connections.provider_port import ExternalProvider
-    from dmw.accounts.external_connections.records import (
-        ExternalConnectionRecords,
-        StoredConnection,
-    )
+    from dmw.accounts.persistence.ports.external_connections import ExternalConnectionRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.kernel.ids import ProjectId
@@ -184,8 +181,8 @@ class ExternalConnectionService:
                 digest=digest,
                 actor=principal.user_id,
                 provider_kind=kind,
-                code_verifier=StoredSealed.of(
-                    credentials.vault.seal(code_verifier, _attempt_associated_data(digest))
+                code_verifier=credentials.vault.seal(
+                    code_verifier, _attempt_associated_data(digest)
                 ),
                 return_to=return_to,
                 expires_at=self._clock.now() + self._attempt_lifetime,
@@ -214,7 +211,7 @@ class ExternalConnectionService:
                 details={"field": "state", "rule": "one_time"},
             )
         code_verifier = credentials.vault.open(
-            attempt.code_verifier.sealed(), _attempt_associated_data(digest)
+            attempt.code_verifier, _attempt_associated_data(digest)
         )
         try:
             authorized = await provider.complete_authorization(

@@ -18,6 +18,7 @@ from dmw.data.knowledge.domain.values import (
     KnowledgeModel,
     ShortText,
 )
+from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import ChangeSetId, TypedIdentifier
 from dmw.kernel.json_forms import JcsDigest, jcs_digest
 from dmw.kernel.rdf import Quad
@@ -209,6 +210,9 @@ ADMISSION_STATE_MACHINE: Final = StateMachine(
         ),
     ],
 )
+REPLAYABLE_ADMISSION_EVENTS: Final = frozenset(AdmissionEvent) - {AdmissionEvent.OPEN_MODELLING}
+"""Events whose repeat with the same facts finds them recorded and succeeds. Opening modelling
+is won by one caller alone, who then calls module B (CP-12.5)."""
 
 
 class Admission(KnowledgeModel):
@@ -219,3 +223,34 @@ class Admission(KnowledgeModel):
     modelling_entry_ref: ThreadEntryRefText | None = None
     modelling_client_key: str | None = None
     change_set_id: Annotated[str, parsed_by(ChangeSetId.parse)] | None = None
+
+    def after(
+        self,
+        event: AdmissionEvent,
+        *,
+        answer_ref: str | None = None,
+        failure: str | None = None,
+        modelling_entry_ref: str | None = None,
+        change_set_id: str | None = None,
+    ) -> Admission:
+        """The admission once `event` recorded these facts; `illegal_state_transition` if
+        the machine allows no such event. The modelling entry and change set, once known, stay."""
+        return self.model_copy(
+            update={
+                "state": ADMISSION_STATE_MACHINE.apply(self.state, event),
+                "answer_ref": answer_ref,
+                "delivery_failure": failure,
+                "modelling_entry_ref": modelling_entry_ref or self.modelling_entry_ref,
+                "change_set_id": change_set_id or self.change_set_id,
+            }
+        )
+
+
+def same_capture(admission: Admission, digest: str) -> Admission:
+    """`admission`, if it was made from capture bytes with this digest; else `capture_conflict`."""
+    if admission.proposal.payload_digest != digest:
+        raise DmwError(
+            ErrorCode.CAPTURE_CONFLICT,
+            "This capture ID already names different capture bytes.",
+        )
+    return admission

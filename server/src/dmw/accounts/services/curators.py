@@ -13,12 +13,11 @@ from dmw.accounts.services.shared_lookups import (
     existing_project,
     not_found,
 )
-from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.permissions import Principal
     from dmw.accounts.domain.projects import CurationScope
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock
     from dmw.accounts.services.access_control import AccessControl
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -32,7 +31,7 @@ class CuratorService:
     def __init__(
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         access: AccessControl,
         clock: Clock,
         history: PermissionHistoryService,
@@ -84,10 +83,7 @@ class CuratorService:
             assigned_by=actor,
             assigned_at=self._clock.now(),
         )
-        if (
-            await self._storage.curator_assignments.insert(assignment)
-            is InsertOutcome.DUPLICATE_KEY
-        ):
+        if not await self._storage.curator_assignments.insert(assignment):
             raise already_exists(
                 ResourceKindName.CURATOR_ASSIGNMENT, "This member curates this scope already."
             )

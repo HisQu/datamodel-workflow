@@ -1,4 +1,4 @@
-import { agentProgramLine, offersInstallPage, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
+import { agentProgramLine, downloadsByItself, offersInstallPage, type AgentProgramCheck } from "../agentPrograms/agentPrograms.js";
 import { bundledProgramOf } from "../agentPrograms/bundledPrograms.js";
 import { BundledProgramDownloads } from "../agentPrograms/programDownload.js";
 import type { AgentControl, AgentPageEntry, AgentProgramChoiceEntry } from "../approvalPage/agentControl.js";
@@ -22,8 +22,8 @@ export interface RuntimeAgentControlInput {
 /**
  * The running connector's agents for the PC's own page (F49): what the reporter knows of
  * each, signing one in without a window, turning one on or off and choosing its program
- * through the one writer of connector.toml, and downloading a bundled program the owner
- * confirmed. The page starts before discovery, so the reporter is attached later.
+ * through the one writer of connector.toml, and downloading the bundled program the owner
+ * chose. The page starts before discovery, so the reporter is attached later.
  *
  * A change applies at once: the running connector's configuration holds the agent as the
  * file now says, which every part reads at use (a turn's admission, the report). A session
@@ -40,8 +40,21 @@ export class RuntimeAgentControl implements AgentControl {
     this.downloads = new BundledProgramDownloads({ logger: input.logger });
   }
 
+  /** Once attached, every change the reporter finds can start a chosen program's download. */
   attach(reporter: CapabilityReporter): void {
     this.reporter = reporter;
+    reporter.onChange(() => { this.downloadChosenPrograms(); });
+  }
+
+  /**
+   * Starts downloading each bundled program the PC owner chose that isn't here yet (Johannes,
+   * 27 Oct: ticked at setup, it comes with the connector). A failed one waits for Download.
+   */
+  downloadChosenPrograms(): void {
+    for (const [agentId, agent] of Object.entries(this.input.configuration.agents)) {
+      if (agent === undefined || this.downloads.status(agentId).state !== "idle") continue;
+      if (downloadsByItself(agent, this.reporter?.agentProgram(agentId) ?? null)) this.downloadProgram(agentId);
+    }
   }
 
   entries(): AgentPageEntry[] {

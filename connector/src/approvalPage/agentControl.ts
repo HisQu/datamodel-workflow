@@ -1,7 +1,8 @@
 /**
  * Claude Code's or Codex's program as the page offers it (Johannes, 27 Oct): the bundled one
- * or the person's own install, side by side. The bundled one downloads only when the PC
- * owner presses Download, which shows its size.
+ * or the person's own install, side by side. A packaged connector downloads the bundled one
+ * once it is chosen, at setup or here, with its size shown beside it; one nobody chose yet
+ * downloads on Download.
  */
 export interface AgentProgramChoiceEntry {
   readonly choice: "bundled" | "own";
@@ -66,7 +67,7 @@ export interface AgentControl {
   checkAgain(): void;
   /** Writes the agent's program choice to connector.toml; whether that agent has the choice. */
   setProgram(agentId: string, program: "bundled" | "own"): boolean;
-  /** Starts downloading the agent's bundled program, as the PC owner confirmed; whether it started. */
+  /** Starts downloading the agent's bundled program, as the PC owner asked; whether it started. */
   downloadProgram(agentId: string): boolean;
 }
 

@@ -12,10 +12,10 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.groups import Group, GroupGrant
     from dmw.accounts.domain.identifiers import GroupId
     from dmw.accounts.domain.projects import ProjectRole
-    from dmw.accounts.persistence.groups import (
-        GroupGrantRepository,
-        GroupMemberRepository,
-        GroupRepository,
+    from dmw.accounts.persistence.ports.projects import (
+        GroupGrantRecords,
+        GroupMemberRecords,
+        GroupRecords,
     )
     from dmw.kernel.ids import ProjectId, UserId
 
@@ -26,9 +26,9 @@ class GroupAccess:
 
     def __init__(
         self,
-        groups: GroupRepository,
-        members: GroupMemberRepository,
-        grants: GroupGrantRepository,
+        groups: GroupRecords,
+        members: GroupMemberRecords,
+        grants: GroupGrantRecords,
     ) -> None:
         self._groups = groups
         self._members = members

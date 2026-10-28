@@ -146,7 +146,7 @@
     "editPageTitle": "Edit capability overrides: {{name}}",
     "editTitle": "Edit capability overrides: {{name}}",
     "entries": "Assertions",
-    "entriesHint": "Each matches agents by their own name, or APIs by their host, and LLMs by ID; * matches anything, and an agent's default model only with *.",
+    "entriesHint": "Each matches agents by their own name, or APIs by their host, and LLMs by ID; * matches anything, and an agent's default LLM only with *.",
     "hostMatch": "API host (glob)",
     "intro": "What your team asserts about LLMs: capabilities their providers do not report, or judgements such as \"not good enough for reasoning steps here\". Overrides come first when DMW matches a step to an LLM, and every Thread records the override version it relied on.",
     "key": "Capability",

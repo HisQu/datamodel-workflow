@@ -81,13 +81,13 @@ change sets. The dated build record below remains evidence, not the target spec.
 | D14 | Human review and acceptance (refactor `review.py`, `accept.py`, `edit.py`; v1 merge review dialogs) | keep | DMW review with the conflict check; logical inconsistency blocks a merge (Q-40). | human (review page) | change set → merged version | | |
 | D15 | Publish to GitHub with a version bump and tag (`github_io.py`, merge-publish) | drop | A merge is the new version; mirroring is after the MVP (FR-VERSION-8). | — | | | |
 
-### E · Scale, models and self-reference
+### E · Scale, LLMs and self-reference
 
 | # | v1 step (evidence) | Verdict | Why | DMW kind | In → out | Tools, skills | Item kinds |
 |---|---|---|---|---|---|---|---|
 | E1 | Batch end-to-end runner (`legacy/dmw/datamodel-workflow/src/datamodel_workflow/e2e_batch_runner.py`) | condense | Corrected 2026-10-21: derived extraction batches 1–N entries per call, caches its shared prefix and resumes without replaying completed calls (W-14); orchestration follows vetting. | same runner | frozen source scope → batch outputs | shared process items | workflow |
-| E2 | Mass extraction and mapping (refactor `extract.py`, `map.py`, `extraction_recipe.yaml`) | keep | Corrected 2026-10-21: extraction means ABox instance data against the completed model (M3-4), not only annotations; modular batches have their own ABox review. | agent, checks, review | selected entries → instance data | `submit_instance_data` | ABox batch artifacts, referenceable examples |
-| E3 | Model catalogue and capabilities (GTA, `model_catalog.py`, NER `model_capabilities.py`) | condense | Discovered facts with sources, no tables in code ([capabilities.md](capabilities.md)). | — | | | **capability_overrides** |
+| E2 | Mass extraction and mapping (refactor `extract.py`, `map.py`, `extraction_recipe.yaml`) | keep | Corrected 2026-10-21: extraction means ABox instance data against the completed data model (M3-4), not only annotations; modular batches have their own ABox review. | agent, checks, review | selected entries → instance data | `submit_instance_data` | ABox batch artifacts, referenceable examples |
+| E3 | LLM catalogue and capabilities (GTA, `model_catalog.py`, NER `model_capabilities.py`) | condense | Discovered facts with sources, no tables in code ([capabilities.md](capabilities.md)). | — | | | **capability_overrides** |
 | E4 | Prompt sets as versioned YAML (refactor `generation/prompt_sets/*.yaml`, V1-D14) | condense | Prompts, steps and Workflows are items already (W-1). | — | | | prompt, step, workflow |
 | E5 | (new) Improve the process itself | keep | The acceptance criterion: talk about the process and change it as data. | agent | message, process items → change set of process items | `dmw-authoring`, `read_process_item`, `validate_definition`, `propose_change_set` | **tool**, **skill**, prompt, step, workflow |
 
@@ -141,11 +141,11 @@ flowchart LR
 
 ### Dense retrieval contract (C2/D4; Corrected 2026-10-21)
 
-- Pin the Embedding 0.5.0 wheel and v1 model, multilingual MPNet at revision
+- Pin the Embedding 0.5.0 wheel and v1 embedding model, multilingual MPNet at revision
   `4328cf26390c98c5e3c738b4460a05b95f4911f5`. Expand queries and candidates with the
   package table (`--expand-abbreviations`); record its digest and original references.
 - `--eligible` names only accepted annotations for NER or accepted examples with ontology
-  output for modelling, at the bound model version. Exclude every selected source entry
+  output for modelling, at the bound data model version. Exclude every selected source entry
   (`--exclude`), including examples whose source is that entry, not just equal text.
 - NER's vector is the mean of the regest's expanded sub-entry vectors. OPA's
   `search_lemma` uses the package's `selection_logic` over sub-entries. Whole-document
@@ -171,7 +171,7 @@ The criterion is met when, in the browser, on the demo project:
    merges it.
 3. `annotate_and_model` runs over a selected set of 1–N entries: recorded source scope,
    shared tools, dense examples, annotation review, optional SUGGEST plan, consolidated
-   model proposal and SHACL/consistency checks. A separate CQ Workflow captures intent.
+   data model proposal and SHACL/consistency checks. A separate CQ Workflow captures intent.
 4. In the same Thread, the user asks the agent to change a step of this process; the agent
    reads the items, proposes a change set, a curator merges it, and a fork runs the new
    Workflow version.
@@ -195,7 +195,7 @@ The table preserves the original questions; Q-80's status lines are authoritativ
 | c | Seed the label list from v1's `annotation_label_classes.md` (a carry-over row)? | B2 |
 | d | Keep the trigger-coverage check in the MVP example? | B5 |
 | e | Drop retrieval evaluation (test pairs, `embed_eval`) until your retrieval research? | B6 |
-| f | Originally: local Ollama? **Decided no:** same model and Embedding package as v1. | C2 |
+| f | Originally: local Ollama? **Decided no:** same embedding model and Embedding package as v1. | C2 |
 | g | Drop the INCEpTION round trip, with DMW's span editor as the review? | C6 |
 | h | Originally: STRICT/SUGGEST prompt versions? **Decided differently:** two Workflows; SUGGEST-only plan in build-out, ABox-only extraction. | D7 |
 | i | Put the regest's ABox into the change set as a few-shot example (not as extracted data) for the MVP? | D8 |

@@ -1,6 +1,6 @@
 # The data model
 
-The **data model** is the project's model of its world: the kinds of things (classes, such as
+The **data model** describes the project's world: the kinds of things (classes, such as
 *Benefice*), their relations (properties, such as *holds office*), the shapes data must
 follow, and the competency questions it must answer. **Data model** has four tabs: **Model**,
 **Instances**, **Checks** and **Releases**.
@@ -11,7 +11,7 @@ follow, and the competency questions it must answer. **Data model** has four tab
 merged change set, newest first. Choose one to see the data model as it was then: its
 classes, relations and values, as a structured view or as Turtle text.
 
-Every term has its own web address (IRI). The model is kept in modules.
+Every term has its own web address (IRI). The data model is kept in modules.
 
 ## Propose a change {#propose}
 
@@ -22,7 +22,7 @@ There are two ways, and both end in a [review](/help/reviews):
 
 ## Checks {#checks}
 
-**Checks** shows what DMW tests on a version: whether the model contradicts itself, whether a
+**Checks** shows what DMW tests on a version: whether the data model contradicts itself, whether a
 class can have no members, whether data fits the shapes, and whether the competency
 questions get answers. The same checks run on every change set before it is merged.
 

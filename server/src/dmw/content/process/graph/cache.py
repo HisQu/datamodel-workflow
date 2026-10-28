@@ -1,7 +1,7 @@
 """The process graph's cache (process-governance.md PG-2): derived data, rebuilt on demand,
 never written to Git or the database.
 
-Bounded least-recently-used tables, safe across worker threads: each item version's quads
+The kernel's bounded tables, each building a key once at a time: each item version's quads
 by its `VersionRef` (a new commit rebuilds only changed items), each content version's
 finished bytes by its `CollectionVersionRef` and whatever else went into them (the
 curators, the library versions), each content version's bindings (PG-5), which every
@@ -11,9 +11,9 @@ data types of its pinned closure (ADR-0032 D1).
 
 from __future__ import annotations
 
-import threading
-from collections import OrderedDict
 from typing import TYPE_CHECKING, Final, cast, final
+
+from dmw.kernel.bounded_cache import BoundedCache
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable
@@ -29,29 +29,6 @@ MAXIMUM_CACHED_TYPE_MODELS: Final = 64
 
 
 @final
-class _BoundedCache[KeyT: Hashable, ValueT]:
-    __slots__ = ("_entries", "_lock", "_maximum")
-
-    def __init__(self, maximum: int) -> None:
-        self._maximum = maximum
-        self._entries: OrderedDict[KeyT, ValueT] = OrderedDict()
-        self._lock = threading.Lock()
-
-    def get_or_build(self, key: KeyT, build: Callable[[], ValueT]) -> ValueT:
-        with self._lock:
-            if key in self._entries:
-                self._entries.move_to_end(key)
-                return self._entries[key]
-        value = build()
-        with self._lock:
-            self._entries[key] = value
-            self._entries.move_to_end(key)
-            while len(self._entries) > self._maximum:
-                self._entries.popitem(last=False)
-        return value
-
-
-@final
 class ProcessGraphCache:
     __slots__ = ("_bindings", "_graphs", "_type_models", "_versions")
 
@@ -61,16 +38,16 @@ class ProcessGraphCache:
         maximum_item_versions: int = MAXIMUM_CACHED_ITEM_VERSIONS,
         maximum_graphs: int = MAXIMUM_CACHED_GRAPHS,
     ) -> None:
-        self._versions: _BoundedCache[VersionRef, tuple[Quad, ...]] = _BoundedCache(
+        self._versions: BoundedCache[VersionRef, tuple[Quad, ...]] = BoundedCache(
             maximum_item_versions
         )
-        self._graphs: _BoundedCache[tuple[CollectionVersionRef, Hashable], bytes] = _BoundedCache(
+        self._graphs: BoundedCache[tuple[CollectionVersionRef, Hashable], bytes] = BoundedCache(
             maximum_graphs
         )
-        self._bindings: _BoundedCache[CollectionVersionRef, object] = _BoundedCache(
+        self._bindings: BoundedCache[CollectionVersionRef, object] = BoundedCache(
             MAXIMUM_CACHED_BINDINGS
         )
-        self._type_models: _BoundedCache[CollectionVersionRef, TypeModel] = _BoundedCache(
+        self._type_models: BoundedCache[CollectionVersionRef, TypeModel] = BoundedCache(
             MAXIMUM_CACHED_TYPE_MODELS
         )
 

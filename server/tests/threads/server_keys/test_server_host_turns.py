@@ -11,7 +11,7 @@ import os
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import pytest_asyncio
@@ -19,18 +19,24 @@ import pytest_asyncio
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.persistence.mongo import open_mongo_database_connection
-from dmw.kernel.secret_vault import KeyVault, StoredSealed
+from dmw.kernel.secret_vault import KeyVault, SealedSecret
 from dmw.threads.protocol.codec import turn_input_digest
 from dmw.threads.protocol.turns import InputBlock, InputPurpose, TurnStart
-from dmw.threads.server_keys.grants import GrantKind, GrantState, KeyState, TurnParties
-from dmw.threads.server_keys.records import (
-    GrantRecords,
-    ServerKeyRecords,
-    StoredGrant,
-    StoredServerKey,
-    StoredUsage,
+from dmw.threads.server_keys.grants import (
+    Budget,
+    GrantKind,
+    GrantState,
+    KeyState,
+    Reservation,
+    TurnParties,
+)
+from dmw.threads.server_keys.model import (
+    GrantUsage,
+    ServerKey,
+    ServerKeyGrant,
     server_key_associated_data,
 )
+from dmw.threads.server_keys.records import MongoGrantRecords, MongoServerKeyRecords
 from dmw.threads.server_keys.turns import ServerTurnRunner, TurnPolicy
 from tests.content.mongo_support import (
     mongo_test_settings,
@@ -45,6 +51,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from dmw.kernel.persistence.ports import DatabaseConnection
+    from dmw.threads.server_keys.ports import GrantRecords
 
 pytestmark = [pytest.mark.mongo_integration, pytest.mark.asyncio]
 
@@ -113,7 +120,7 @@ class Bench:
         return ServerTurnRunner(
             gateway=self.gateway,  # type: ignore[arg-type]
             vault=self.vault,
-            keys=ServerKeyRecords(self.connection),
+            keys=MongoServerKeyRecords(self.connection),
             grants=self.grants,
             parties=parties,
             policy=TurnPolicy(mcp_url=None, unknown_usage_tokens_per_call=1000),
@@ -129,7 +136,7 @@ class Bench:
     ) -> uuid.UUID:
         grant_id = generate_uuid7()
         await self.grants.insert(
-            StoredGrant(
+            ServerKeyGrant(
                 grant_id=grant_id,
                 user_id=uuid.UUID(user_id) if user_id is not None else None,
                 kind=GrantKind.STANDARD if user_id is not None else GrantKind.POOL,
@@ -139,13 +146,13 @@ class Bench:
                 budget_tokens=None,
                 expires_at=None,
                 connector_id=generate_uuid7() if user_id is not None else None,
-                device_key=StoredSealed(kek_id="x", nonce="", ciphertext="")
+                device_key=SealedSecret(kek_id="x", nonce=b"", ciphertext=b"")
                 if user_id is not None
                 else None,
                 device_public_key=base64.urlsafe_b64encode(os.urandom(32)).decode()
                 if user_id is not None
                 else None,
-                usage=StoredUsage(period="2026-10", used_calls=0, used_tokens=0, reserved_calls=0),
+                usage=GrantUsage(period="2026-10", used_calls=0, used_tokens=0, reserved_calls=0),
                 issued_by=generate_uuid7(),
                 issued_at=NOW,
                 updated_at=NOW,
@@ -169,12 +176,12 @@ async def _bench(
     connection: DatabaseConnection, parties: TurnParties, *, host_pays_allowed: bool = False
 ) -> Bench:
     vault = KeyVault(os.urandom(32))
-    keys, grants = ServerKeyRecords(connection), GrantRecords(connection)
+    keys, grants = MongoServerKeyRecords(connection), MongoGrantRecords(connection)
     await keys.ensure_indexes()
     await grants.ensure_indexes()
     key_id = generate_uuid7()
     await keys.insert(
-        StoredServerKey(
+        ServerKey(
             key_id=key_id,
             route_id=ROUTE,
             api="openai_compatible",
@@ -185,9 +192,7 @@ async def _bench(
             facts=[],
             hint="0000",
             key_fingerprint="sha256:fictional",
-            sealed=StoredSealed.of(
-                vault.seal("sk-fictional-0000", server_key_associated_data(str(key_id)))
-            ),
+            sealed=vault.seal("sk-fictional-0000", server_key_associated_data(str(key_id))),
             state=KeyState.ACTIVE,
             added_by=generate_uuid7(),
             added_at=NOW,
@@ -356,3 +361,45 @@ async def test_a_turn_gta_does_not_answer_ends_and_is_charged_by_its_contact(
     usage = charged.usage
     assert (usage.used_calls, usage.used_tokens, usage.unknown_calls) == charged_usage
     assert usage.reserved_calls == 0
+
+
+class _RaisedBeforeEachReservation:
+    """Grant records an administrator changes, raising the budget, between every read of a
+    grant and its reservation."""
+
+    def __init__(self, records: GrantRecords) -> None:
+        self._records = records
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._records, name)
+
+    async def reserve(self, grant: ServerKeyGrant, period: str, calls: int) -> Reservation:
+        current = await self._records.find(grant.grant_id)
+        assert current is not None
+        await self._records.change_terms(
+            current,
+            routes=current.routes,
+            budget=Budget(calls=(current.budget_calls or 0) + 1, tokens=None),
+            expires_at=current.expires_at,
+            now=NOW,
+        )
+        return await self._records.reserve(grant, period, calls)
+
+
+async def test_a_grant_changing_at_every_read_refuses_the_turn_as_changed_not_exhausted(
+    connection: DatabaseConnection,
+) -> None:
+    """Every budget would fit the turn; the runner reads the grant twice, then says why."""
+    bench = await _bench(connection, TurnParties(causer=GUEST, host=HOST, thread_host_pays=False))
+    own = await bench.grant(GUEST, budget_calls=ROUNDS + 1)
+    bench.grants = cast("GrantRecords", _RaisedBeforeEachReservation(bench.grants))
+
+    channel = await bench.run()
+
+    assert channel.types() == ["turn.rejected"]
+    assert at(channel.sent[0][1], "problem", "code") == "illegal_state_transition"
+    assert at(channel.sent[0][1], "problem", "details") == {"reason": "server_grant_changed"}
+    assert bench.gateway.calls == []
+    stored = await bench.grants.find(own)
+    assert stored is not None
+    assert (stored.budget_calls, stored.usage.reserved_calls) == (ROUNDS + 3, 0)

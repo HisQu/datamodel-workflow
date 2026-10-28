@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from datetime import timedelta
 
     from dmw.accounts.domain.users import User
-    from dmw.accounts.persistence.email_tokens import EmailTokenRepository
+    from dmw.accounts.persistence.ports.identity import EmailTokenRecords
     from dmw.accounts.ports import Clock
 
 _PAGES: Final = {
@@ -57,7 +57,7 @@ class EmailTokenIssuer:
     def __init__(
         self,
         *,
-        tokens: EmailTokenRepository,
+        tokens: EmailTokenRecords,
         clock: Clock,
         lifetime: timedelta,
         links: WebAppLinks,

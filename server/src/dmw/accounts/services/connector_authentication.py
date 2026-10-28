@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from dmw.accounts.domain.connectors import ConnectorDevice
-    from dmw.accounts.persistence.storage import AccountsStorage
+    from dmw.accounts.persistence.ports import AccountRecords
     from dmw.accounts.ports import Clock, SignatureVerifier
     from dmw.accounts.services.connector_pairing import ConnectorPolicy
     from dmw.kernel.ids import ConnectorId
@@ -65,7 +65,7 @@ class ConnectorAuthenticationService:
     def __init__(
         self,
         *,
-        storage: AccountsStorage,
+        storage: AccountRecords,
         signatures: SignatureVerifier,
         clock: Clock,
         policy: ConnectorPolicy,

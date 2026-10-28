@@ -24,12 +24,12 @@ from dmw.accounts.domain.users import (
     User,
 )
 from dmw.accounts.email.messages import EmailTemplate, OutgoingEmail
+from dmw.accounts.persistence.ports.identity import AccountInsert
 from dmw.accounts.services.email_links import APP_START_PAGE, SIGN_IN_PAGE, email_link_invalid
 from dmw.accounts.services.shared_lookups import existing_user
 from dmw.kernel.config import SelfRegistration, SignUpApproval
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.ids import UserId
-from dmw.kernel.persistence.documents import InsertOutcome
 
 if TYPE_CHECKING:
     from dmw.accounts.domain.credentials import (
@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from dmw.accounts.domain.users import MessageLocale
     from dmw.accounts.domain.values import DisplayName, EmailAddress
     from dmw.accounts.email.outbox import EmailOutbox
-    from dmw.accounts.persistence.users import UserRepository
+    from dmw.accounts.persistence.ports.identity import UserRecords
     from dmw.accounts.ports import Clock, PasswordHasher
     from dmw.accounts.services.email_links import EmailTokenIssuer
     from dmw.accounts.services.permission_history import PermissionHistoryService
@@ -87,7 +87,7 @@ class RegistrationService:
     def __init__(  # noqa: PLR0913 - collaborators are injected by keyword
         self,
         *,
-        users: UserRepository,
+        users: UserRecords,
         hasher: PasswordHasher,
         policy: PasswordPolicy,
         clock: Clock,
@@ -142,7 +142,7 @@ class RegistrationService:
             locale=registration.locale,
         )
         outcome = await self._users.insert(user, password_hash, first_administrator=False)
-        if outcome is InsertOutcome.INSERTED:
+        if outcome is AccountInsert.INSERTED:
             await self.account_registered(user)
             return
         existing = await self._users.find_by_email(registration.email)
