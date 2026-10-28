@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
 import type { ProcessCatalogue } from "../../../api/content/processDefinitions";
 import type { StepProgressState } from "../../../api/threads/threadDecoders";
-import { useUserPreferences } from "../../profile/preferences/userPreferences";
+import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import type { CanvasEditing } from "../graph/canvasEditing";
 import GraphLegend from "../graph/GraphLegend";
 import WorkflowCanvas from "../graph/WorkflowCanvas";
@@ -19,6 +19,8 @@ interface EditGraphProps {
   /** The base version's reference: the graph's own nodes are named by it. */
   reference: string;
   catalogue: ProcessCatalogue;
+  /** How much the cards show: the density of the view the editor sits in (F76). */
+  density: WorkflowGraphDensity;
   selectedKey: string | null;
   problemsByKey: ReadonlyMap<string, number>;
   changedKeys: ReadonlySet<string>;
@@ -33,8 +35,7 @@ interface EditGraphProps {
  * (`WorkflowCanvas`), with the editor's gestures and marks. The draft's own level is drawn,
  * every input closed; each card shows every part a later step could bind, `answer` too.
  */
-export default function EditGraph({ draft, reference, catalogue, selectedKey, problemsByKey, changedKeys, onSelect, onBind, onMove, onDropItem }: EditGraphProps) {
-  const { preferences } = useUserPreferences();
+export default function EditGraph({ draft, reference, catalogue, density, selectedKey, problemsByKey, changedKeys, onSelect, onBind, onMove, onDropItem }: EditGraphProps) {
   const graph = useMemo(() => workflowGraph(definitionOfDraft(draft, reference), catalogue, NO_EXPANSION, { allOutputs: true }), [draft, reference, catalogue]);
   const editing = useMemo<CanvasEditing>(
     () => ({
@@ -64,7 +65,7 @@ export default function EditGraph({ draft, reference, catalogue, selectedKey, pr
         states={NO_STATES}
         className="app-card overflow-hidden"
         sizing="content"
-        density={preferences.workflowGraphDensity}
+        density={density}
         opened={NONE_OPEN}
         editing={editing}
       />

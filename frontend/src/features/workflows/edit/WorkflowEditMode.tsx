@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
+import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import ErrorNotice from "../../../errors/ErrorNotice";
 import { useLoad } from "../../../shared/loading/useLoad";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -9,8 +10,10 @@ import type { LoadedProcess } from "../data/processCatalogue";
 import WorkflowEditor from "./WorkflowEditor";
 
 /** Reads what edit mode starts from: the Workflow's own definition, and the forms' options.
- * `onClose` leaves edit mode; an embedding without one, such as a person step, has no Close. */
-export default function WorkflowEditMode({ projectId, reference, process, onClose }: { projectId: string; reference: string; process: LoadedProcess; onClose?: () => void }) {
+ * `density`: the view's own, resolved by the embedding (F76): the Workflow page's, or a person
+ * step's default. `onClose` leaves edit mode; an embedding without one, such as a person step,
+ * has no Close. */
+export default function WorkflowEditMode({ projectId, reference, process, density, onClose }: { projectId: string; reference: string; process: LoadedProcess; density: WorkflowGraphDensity; onClose?: () => void }) {
   const { t } = useTranslation();
   const load = useCallback((signal: AbortSignal) => readAuthoredItem(reference, signal), [reference]);
   const item = useLoad(load);
@@ -34,6 +37,7 @@ export default function WorkflowEditMode({ projectId, reference, process, onClos
       base={{ reference: item.state.value.reference, itemId: item.state.value.itemId, content: content.definition }}
       process={process}
       options={options.state.value}
+      density={density}
       onClose={onClose}
     />
   );

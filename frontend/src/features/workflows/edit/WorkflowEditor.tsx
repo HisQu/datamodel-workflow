@@ -3,6 +3,7 @@ import { kindsText } from "../inputCards/typeWords";
 import { useTranslation } from "react-i18next";
 import { readAuthoredItem } from "../../../api/content/authoring/processAuthoringApi";
 import type { WorkflowContent } from "../../../api/content/authoring/processContentDecoders";
+import type { WorkflowGraphDensity } from "../../../api/userPreferencesApi";
 import { reportUiError, toUiError } from "../../../errors/uiError";
 import AppButton from "../../../ui/buttons/AppButton";
 import LoadingIndicator from "../../../ui/feedback/LoadingIndicator";
@@ -46,6 +47,8 @@ interface WorkflowEditorProps {
   base: WorkflowBase;
   process: LoadedProcess;
   options: AuthoringOptions;
+  /** How much the graph's cards show: the density its embedding resolved (F76). */
+  density: WorkflowGraphDensity;
   /** Leaves edit mode on the Workflow page. Without it there is nothing to close: embedded
    * in a person step, the step owns finishing the edit (OW-11). */
   onClose?: () => void;
@@ -58,7 +61,7 @@ type StepDrawer = { readonly forKey: string | null; readonly base: StepBase | nu
  * draft of the next version, changed by the step picker, ports and the inspector, checked by the
  * server as it changes, and added to a change set like every other draft.
  */
-export default function WorkflowEditor({ projectId, base, process, options, onClose }: WorkflowEditorProps) {
+export default function WorkflowEditor({ projectId, base, process, options, density, onClose }: WorkflowEditorProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<WorkflowContent>(base.content);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -196,6 +199,7 @@ export default function WorkflowEditor({ projectId, base, process, options, onCl
           draft={draft}
           reference={base.reference}
           catalogue={catalogue}
+          density={density}
           selectedKey={selectedKey}
           problemsByKey={problemCounts}
           changedKeys={changedKeys}
