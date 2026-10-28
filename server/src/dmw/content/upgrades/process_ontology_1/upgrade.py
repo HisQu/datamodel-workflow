@@ -42,7 +42,6 @@ upgrade" (`upgrade_installation`'s summary); the term map goes with it.
 from __future__ import annotations
 
 import logging
-from collections import OrderedDict
 from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Final, final
@@ -54,6 +53,7 @@ from dmw.content.process.graph.vocabulary import DMWP
 from dmw.content.services.change_sets.change_set_heads import displayed_head_of, touched_items
 from dmw.content.services.context import in_worker_thread
 from dmw.content.services.process.model_closure import model_closure
+from dmw.content.services.process.project_libraries import library_closure
 from dmw.content.upgrades.process_ontology_1.preflight import (
     PinnedLibrary,
     ProjectPreflight,
@@ -62,6 +62,7 @@ from dmw.content.upgrades.process_ontology_1.preflight import (
     preflight_project,
     reached_through,
 )
+from dmw.kernel.bounded_cache import BoundedCache
 from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.refs import CollectionVersionRef
 from dmw.kernel.structured_logging import log_fields
@@ -160,7 +161,9 @@ class ProcessOntologyUpgrade:
         self._system_changes = 0
         self._known: dict[GitObjectId, bool] = {}
         """Whether each item file, by blob, needs a next version (`is_current`)."""
-        self._preflights: OrderedDict[tuple[str, ...], ProjectPreflight] = OrderedDict()
+        self._preflights: BoundedCache[tuple[str, ...], ProjectPreflight] = BoundedCache(
+            _CACHED_PREFLIGHTS
+        )
 
     async def preflight(self, project_id: ProjectId) -> ProjectPreflight | None:
         """The project's preflight at its latest content; `None` before it has content."""
@@ -392,13 +395,6 @@ class ProcessOntologyUpgrade:
         latest = {
             library: await self._project_content.latest_version(library) for library in pinned
         }
-        closure = await self._libraries.library_versions(version)
-        closures_of = {
-            library: await self._libraries.library_versions(pin) for library, pin in pinned.items()
-        }
-        latest_closures = {
-            library: await self._libraries.library_versions(at) for library, at in latest.items()
-        }
         # Content versions never change: a preflight is one of its inputs' versions.
         key = (
             str(version),
@@ -406,11 +402,12 @@ class ProcessOntologyUpgrade:
             *sorted(str(item) for item in only or ()),
             *sorted(f"{old}>{new}" for old, new in (moved or {}).items()),
         )
-        cached = self._preflights.get(key)
-        if cached is not None:
-            return cached
 
         def read() -> ProjectPreflight:
+            closure = library_closure(self._context, version)
+            closures_of = {
+                library: library_closure(self._context, pin) for library, pin in pinned.items()
+            }
             store = self._context.open_store(version.collection_id)
             opened = {version.collection_id: store}
 
@@ -430,7 +427,10 @@ class ProcessOntologyUpgrade:
             through = reached_through(pinned, closure, closures_of)
             libraries: list[PinnedLibrary] = []
             for library, pin in pinned.items():
-                newest = (latest[library], *(m.version for m in latest_closures[library]))
+                newest = (
+                    latest[library],
+                    *(m.version for m in library_closure(self._context, latest[library])),
+                )
                 libraries.append(
                     PinnedLibrary(
                         project_id=library,
@@ -454,11 +454,7 @@ class ProcessOntologyUpgrade:
                 moved=moved,
             )
 
-        found = await in_worker_thread(read)
-        self._preflights[key] = found
-        while len(self._preflights) > _CACHED_PREFLIGHTS:
-            self._preflights.popitem(last=False)
-        return found
+        return await in_worker_thread(partial(self._preflights.get_or_build, key, read))
 
     def _is_current(
         self,
