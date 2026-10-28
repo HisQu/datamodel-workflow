@@ -22,9 +22,6 @@ function threadPath(threadId: string, rest: string): `/${string}` {
   return `/threads/${encodeURIComponent(threadId)}${rest}`;
 }
 
-function hostingAction(threadId: string, action: "detach" | "close" | "reopen"): Promise<ThreadOverview> {
-  return requestJson({ method: "POST", path: threadPath(threadId, `/${action}`), decodeResponse: decodeThreadOverview });
-}
 
 /** Make the Thread live on one of the host's online connectors. */
 export function attachConnector(threadId: string, connectorId: string): Promise<ThreadOverview> {
@@ -32,9 +29,10 @@ export function attachConnector(threadId: string, connectorId: string): Promise<
   return requestJson({ method: "POST", path: threadPath(threadId, "/attach"), body: jsonBody(body), decodeResponse: decodeThreadOverview });
 }
 
-export const detachConnector = (threadId: string) => hostingAction(threadId, "detach");
-export const closeThread = (threadId: string) => hostingAction(threadId, "close");
-export const reopenThread = (threadId: string) => hostingAction(threadId, "reopen");
+/** A Thread closed before F69 opens again, saved; Threads are put away by settling them now. */
+export function reopenThread(threadId: string): Promise<ThreadOverview> {
+  return requestJson({ method: "POST", path: threadPath(threadId, "/reopen"), decodeResponse: decodeThreadOverview });
+}
 
 export function offerHostRole(threadId: string, toUser: string): Promise<HostOffer> {
   const body = { to_user: toUser } satisfies ApiSchema<"HostOfferRequestBody">;

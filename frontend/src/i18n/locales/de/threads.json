@@ -1,18 +1,10 @@
 {
-  "actions": {
-    "close": "Schließen",
-    "detach": "Speichern (offline gehen)",
-    "handOff": "Übergeben …",
-    "more": "Mehr",
-    "reopen": "Wieder öffnen"
-  },
+  "actions": {"handOff": "Übergeben …", "reopen": "Wieder öffnen"},
   "answering": {
-    "everyMessage": "Agent antwortet auf jede Nachricht",
     "policies": {
       "addressed_or_step_due": "wenn angesprochen",
       "every_message": "auf jede Nachricht"
-    },
-    "whenAddressed": "Agent antwortet nur auf Nachrichten an ihn"
+    }
   },
   "composer": {
     "add": "Einfügen…",
@@ -261,6 +253,7 @@
     "takeOver": "Übernehmen",
     "theirPc": "PC von {{host}}",
     "withdraw": "Zurückziehen",
+    "workflow": "Workflow: {{name}}",
     "yourPc": "Ihrem PC"
   },
   "hostOffer": {

@@ -1,15 +1,7 @@
 {
-  "actions": {
-    "close": "Close",
-    "detach": "Go offline",
-    "handOff": "Hand off…",
-    "more": "More",
-    "reopen": "Reopen"
-  },
+  "actions": {"handOff": "Hand off…", "reopen": "Reopen"},
   "answering": {
-    "everyMessage": "Agent answers every message",
-    "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"},
-    "whenAddressed": "Agent answers only messages to it"
+    "policies": {"addressed_or_step_due": "when addressed", "every_message": "every message"}
   },
   "composer": {
     "add": "Add…",
@@ -247,6 +239,7 @@
     "takeOver": "Take over",
     "theirPc": "{{host}}'s PC",
     "withdraw": "Withdraw",
+    "workflow": "Workflow: {{name}}",
     "yourPc": "your PC"
   },
   "hostOffer": {

@@ -5,6 +5,7 @@ import { listForks } from "../../../api/threads/threadsApi";
 import { appPaths } from "../../../shared/routing/appPaths";
 import { formatDateTime } from "../../../shared/formatting/dateTimes";
 import { useLoad } from "../../../shared/loading/useLoad";
+import { useWorkspace } from "../../../shell/workspace";
 import { formatThreadEntryRef, parseThreadEntryRef } from "../../../shared/references/threadReferences";
 import CopyReference from "../../../ui/content/CopyReference";
 import HostingLine from "../hosting/HostingLine";
@@ -22,7 +23,10 @@ interface ThreadHeaderProps {
 /** Statuses the hosting line says in its own words (F55): no chip for them. */
 const SAID_BY_HOSTING_LINE: ReadonlySet<ThreadDisplayStatus> = new Set<ThreadDisplayStatus>(["live", "saved"]);
 
-/** Title and status, where it runs, where the Thread came from and what forked from it. */
+/**
+ * Title and status; then one row (F67): where it runs, its reference, its Workflow and what
+ * can be done with it; below, where the Thread came from and what forked from it.
+ */
 export default function ThreadHeader({ status, lastEntryNumber, actions }: ThreadHeaderProps) {
   const { t, i18n } = useTranslation();
   const { threadId, overview } = useThreadContext();
@@ -36,9 +40,11 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
         {SAID_BY_HOSTING_LINE.has(status) ? null : <ThreadStatusBadge status={status} />}
       </div>
       {overview.bindings.subject === null ? null : <ThreadSubjectLink subject={overview.bindings.subject} />}
-      <div className="flex flex-wrap items-center gap-x-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <HostingLine lastEntryNumber={lastEntryNumber} />
         <CopyReference value={formatThreadEntryRef({ threadId, number: lastEntryNumber })} label={t("threads.header.referenceHint")} />
+        <WorkflowLink />
+        <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
       </div>
       {imported === null ? null : (
         <p className="app-text-muted text-xs" role="note">
@@ -57,8 +63,21 @@ export default function ThreadHeader({ status, lastEntryNumber, actions }: Threa
         </p>
       )}
       <ForkLinks threadId={threadId} />
-      <div className="flex flex-wrap items-center gap-2 pt-1">{actions}</div>
     </header>
+  );
+}
+
+/** The Thread's Workflow, opened beside it: where its steps are edited and saved (F67). */
+function WorkflowLink() {
+  const { t } = useTranslation();
+  const { overview, workflowName } = useThreadContext();
+  const workspace = useWorkspace();
+  const workflow = overview.workflow;
+  if (workflow === null) return null;
+  return (
+    <button type="button" className="app-link text-xs" title={workflow} onClick={() => { workspace.open(appPaths.workflow(workflow), { placement: "beside" }); }}>
+      {t("threads.header.workflow", { name: workflowName ?? workflow })}
+    </button>
   );
 }
 

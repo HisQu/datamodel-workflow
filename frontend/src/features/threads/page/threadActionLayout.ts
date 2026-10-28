@@ -1,28 +1,16 @@
-import type { ThreadSettings } from "../../../api/threads/liveMessages";
 import type { ThreadState } from "../../../api/threads/threadDecoders";
 
 /**
- * Which of a Thread's actions the header offers, and at what weight (design review item 2):
- * one primary action for the Thread's state, Fork beside it, and the rest in a "More" menu.
- * Running a step and answering a person step belong to the current step, in its own place
- * (F33). Pure, so each state's primary action is tested in one place.
+ * Which of a Thread's actions the header offers, all on one row beside where it runs (F67:
+ * nothing crucial hidden under More). Running a step and answering a person step belong to
+ * the current step (F33); where it runs and on which agent, to the hosting line (F55). Going
+ * offline is not the Thread's to own, the agent answers every message to it, and a Thread
+ * is put away by settling it in the list (F69). Pure, so each state's actions are tested in
+ * one place.
  */
 
-/** Actions that can lead the header. Running the Thread is its hosting line's (F55). */
-export type ThreadPrimaryAction = { readonly kind: "reopen" };
-
-/** Actions of the "More" menu, in the order shown. */
-export type ThreadMenuAction =
-  | "leaveWorkflow"
-  | "resumeWorkflow"
-  | "answerEveryMessage"
-  | "answerWhenAddressed"
-  | "goOffline"
-  | "handOff"
-  | "saveAsWorkflow"
-  | "runOnManyDocuments"
-  | "close"
-  | "reopen";
+/** The header's actions, in the order shown. */
+export type ThreadAction = "reopen" | "fork" | "saveAsWorkflow" | "runOnManyDocuments" | "handOff" | "leaveWorkflow" | "resumeWorkflow";
 
 /** Where the Thread is with its Workflow: none, following it, left it, or done with it. */
 export type WorkflowPresence = "none" | "active" | "left" | "completed";
@@ -37,42 +25,28 @@ export interface ThreadActionFacts {
   /** The host can run this Thread's setup on many documents (UC-8). */
   readonly mayRunOnManyDocuments: boolean;
   readonly workflow: WorkflowPresence;
-  readonly answeringPolicy: ThreadSettings["answering_policy"];
 }
 
 export interface ThreadActionLayout {
-  readonly primary: ThreadPrimaryAction | null;
-  /** Fork is how a viewer who can't write carries on: it leads when nothing else does. */
-  readonly forkLeads: boolean;
-  readonly menu: readonly ThreadMenuAction[];
+  readonly actions: readonly ThreadAction[];
+  /** The one action shown as primary: Reopen for a closed Thread's host; Fork for a viewer who can't write. */
+  readonly leading: ThreadAction | null;
 }
 
 export function threadActionLayout(facts: ThreadActionFacts): ThreadActionLayout {
-  const primary = primaryAction(facts);
-  const menu = menuActions(facts).filter((action) => action !== primary?.kind);
-  return { primary, forkLeads: primary === null && facts.mayFork && !facts.mayWrite, menu };
-}
-
-/** Closed: the host reopens. Otherwise nothing leads: the hosting line runs the Thread (F55). */
-function primaryAction(facts: ThreadActionFacts): ThreadPrimaryAction | null {
-  return facts.state === "closed" && facts.viewerIsHost ? { kind: "reopen" } : null;
-}
-
-function menuActions(facts: ThreadActionFacts): ThreadMenuAction[] {
   const host = facts.viewerIsHost;
   const open = facts.state !== "closed";
-  // Leaving the Workflow and when the agent answers are the host's settings of the Thread (F56).
-  const actions: [ThreadMenuAction, boolean][] = [
-    ["leaveWorkflow", host && open && facts.workflow === "active"],
-    ["resumeWorkflow", host && open && facts.workflow === "left"],
-    ["answerEveryMessage", host && open && facts.answeringPolicy === "addressed_or_step_due"],
-    ["answerWhenAddressed", host && open && facts.answeringPolicy === "every_message"],
-    ["goOffline", host && facts.state === "live"],
-    ["handOff", host && open],
+  const offered: [ThreadAction, boolean][] = [
+    // A Thread closed before F69 can still be reopened by its host.
+    ["reopen", host && !open],
+    ["fork", facts.mayFork],
     ["saveAsWorkflow", facts.maySaveAsWorkflow],
     ["runOnManyDocuments", facts.mayRunOnManyDocuments],
-    ["close", host && open],
-    ["reopen", host && !open],
+    ["handOff", host && open],
+    ["leaveWorkflow", host && open && facts.workflow === "active"],
+    ["resumeWorkflow", host && open && facts.workflow === "left"],
   ];
-  return actions.filter(([, offered]) => offered).map(([action]) => action);
+  const actions = offered.filter(([, shown]) => shown).map(([action]) => action);
+  const leading = actions.includes("reopen") ? "reopen" : actions.includes("fork") && !facts.mayWrite ? "fork" : null;
+  return { actions, leading };
 }
