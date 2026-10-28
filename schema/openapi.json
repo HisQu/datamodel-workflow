@@ -4942,6 +4942,22 @@
         "title": "DmwLayerRecord",
         "type": "object"
       },
+      "DmwLibraryBody": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {"type": "string"},
+              {"type": "null"}
+            ],
+            "description": "The DMW project, once this start has installed the library; null while it loads, or if the server ships none.",
+            "title": "Project Id"
+          }
+        },
+        "required": ["project_id"],
+        "title": "DmwLibraryBody",
+        "type": "object"
+      },
       "DmwSkillRecord": {
         "properties": {
           "name": {"maxLength": 200, "minLength": 1, "title": "Name", "type": "string"},
@@ -29263,6 +29279,51 @@
         "tags": ["knowledge data"]
       }
     },
+    "/api/dmw-library": {
+      "get": {
+        "description": "The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `null` while it loads (ADR-0037). A seed waits for it, so it pins the release's version, not one still loading.",
+        "operationId": "read_dmw_library_api_dmw_library_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/DmwLibraryBody"}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "No valid session: `authentication_required`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "`permission_denied`, or `csrf_token_invalid` for a cookie session."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unexpected server error."
+          }
+        },
+        "summary": "The DMW library this start installed, once installed",
+        "tags": ["projects"]
+      }
+    },
     "/api/health/live": {
       "get": {
         "operationId": "report_liveness_api_health_live_get",
@@ -37251,7 +37312,7 @@
     },
     "/api/projects/{project_id}/start": {
       "post": {
-        "description": "For a project made with `start_with_dmw_library` false, once its own content, whose bindings pin the DMW library, is loaded: it starts at its latest version, where its versions begin at 1.0.0, and from then on it is offered the DMW library's newer versions (ADR-0037). A project that has started keeps its start. For project administrators.",
+        "description": "For a project made with `start_with_dmw_library` false, once its own content, whose bindings pin the DMW library, is loaded: it starts at its latest version, where its versions begin at 1.0.0, and from then on it is offered the DMW library's newer versions (ADR-0037). A project that has started keeps its start; one the server started with the library answers it. For project administrators.",
         "operationId": "start_project_api_projects__project_id__start_post",
         "parameters": [
           {
@@ -37304,7 +37365,7 @@
               },
               "application/problem+json": {}
             },
-            "description": "`illegal_state_transition`: the project starts with the DMW library, so the server starts it."
+            "description": "`illegal_state_transition`: the project starts with the DMW library, and the server has not started it yet."
           },
           "422": {
             "content": {

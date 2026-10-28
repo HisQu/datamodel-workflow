@@ -2030,6 +2030,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dmw-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The DMW library this start installed, once installed
+         * @description The DMW project once the server's start has installed the library this release ships, which new projects and seeds pin; `null` while it loads (ADR-0037). A seed waits for it, so it pins the release's version, not one still loading.
+         */
+        get: operations["read_dmw_library_api_dmw_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/live": {
         parameters: {
             query?: never;
@@ -3282,7 +3302,7 @@ export interface paths {
         put?: never;
         /**
          * Start a project whose content its creator loaded, such as a seed's
-         * @description For a project made with `start_with_dmw_library` false, once its own content, whose bindings pin the DMW library, is loaded: it starts at its latest version, where its versions begin at 1.0.0, and from then on it is offered the DMW library's newer versions (ADR-0037). A project that has started keeps its start. For project administrators.
+         * @description For a project made with `start_with_dmw_library` false, once its own content, whose bindings pin the DMW library, is loaded: it starts at its latest version, where its versions begin at 1.0.0, and from then on it is offered the DMW library's newer versions (ADR-0037). A project that has started keeps its start; one the server started with the library answers it. For project administrators.
          */
         post: operations["start_project_api_projects__project_id__start_post"];
         delete?: never;
@@ -7189,6 +7209,14 @@ export interface components {
             /** Skills */
             skills: components["schemas"]["DmwSkillRecord"][];
             skills_offered_by: components["schemas"]["SkillDelivery"];
+        };
+        /** DmwLibraryBody */
+        DmwLibraryBody: {
+            /**
+             * Project Id
+             * @description The DMW project, once this start has installed the library; null while it loads, or if the server ships none.
+             */
+            project_id: string | null;
         };
         /** DmwSkillRecord */
         DmwSkillRecord: {
@@ -25830,6 +25858,56 @@ export interface operations {
             };
         };
     };
+    read_dmw_library_api_dmw_library_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DmwLibraryBody"];
+                };
+            };
+            /** @description No valid session: `authentication_required`. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description `permission_denied`, or `csrf_token_invalid` for a cookie session. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     report_liveness_api_health_live_get: {
         parameters: {
             query?: never;
@@ -33419,7 +33497,7 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description `illegal_state_transition`: the project starts with the DMW library, so the server starts it. */
+            /** @description `illegal_state_transition`: the project starts with the DMW library, and the server has not started it yet. */
             409: {
                 headers: {
                     [name: string]: unknown;

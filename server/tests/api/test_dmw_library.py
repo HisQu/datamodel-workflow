@@ -189,9 +189,13 @@ def test_a_project_seed_loads_into_a_fresh_installation(tmp_path: Path) -> None:
             library = _wait_for(partial(_dmw_project, client, administrator))
             # The reconciliation after the load has started the project that asked for it.
             _wait_for(partial(_pins, client, administrator, first))
-            # The server starts a project that asked for the library, not its creator.
-            refused = client.post(f"/api/projects/{first}/start", headers=administrator)
-            _assert_problem(refused, 409, "illegal_state_transition")
+            # The server started the project that asked for the library; it answers that start,
+            # as a seed loaded into it asks.
+            started = client.post(f"/api/projects/{first}/start", headers=administrator)
+            assert started.status_code == 200, started.text
+            assert started.json()["started_at"] == _latest(client, administrator, first)
+            installed = client.get("/api/dmw-library", headers=administrator)
+            assert installed.json() == {"project_id": library["id"]}
             # A seed halfway: items, no pin yet. The reconciliation leaves it to its creator.
             _merged(client, administrator, seeded, administrator_id, [_prompt("Fictional half")])
             reconcile = partial(_reconcile, client, str(library["id"]))
@@ -255,6 +259,11 @@ def test_a_project_starts_as_its_creator_asked_after_a_restart(tmp_path: Path) -
             assert created.status_code == 201, created.text
             asked = str(created.json()["id"])
             made_empty = _project(client, administrator, "Fictional made empty")
+            # No library installed: a seed waits; the server starts what asked for it later.
+            installed = client.get("/api/dmw-library", headers=administrator)
+            assert installed.json() == {"project_id": None}
+            refused = client.post(f"/api/projects/{asked}/start", headers=administrator)
+            _assert_problem(refused, 409, "illegal_state_transition")
 
         with _installing(settings, tmp_path) as client:
             administrator = _log_in_headers(client)

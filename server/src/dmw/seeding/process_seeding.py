@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Final
 from dmw.content.public.corpus import CORPUS_CURATION_KIND
 from dmw.content.public.process import BINDINGS_SCHEMA, ArtifactContent, ModuleKind, ProjectBindings
 from dmw.content.public.project import read_item_file
+from dmw.seeding.api_client import DMW_LIBRARY_NAME
 from dmw.seeding.failures import SeedingFailedError
 from dmw.seeding.library_pins import ProjectPins
 from dmw.seeding.loader_change_sets import (
@@ -135,6 +136,8 @@ def seed_processes(
     `SeedingFailedError` if a step fails; what was done before stays (and is skipped on
     the next run)."""
     loads_by_name = project_id is None
+    if loads_by_name and any(library.project == DMW_LIBRARY_NAME for library in seed.libraries):
+        api.wait_for_dmw_library()  # its items and pins build on the version this start ships
     project_id, project_created = (
         (project_id, False) if project_id is not None else _project(api, project_name)
     )

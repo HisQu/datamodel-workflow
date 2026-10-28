@@ -241,6 +241,13 @@ class ProjectStartBody(ResponseBody):
     )
 
 
+class DmwLibraryBody(ResponseBody):
+    project_id: str | None = Field(
+        description="The DMW project, once this start has installed the library; null while "
+        "it loads, or if the server ships none."
+    )
+
+
 class ProjectOverviewBody(ResponseBody):
     project: ProjectBody
     permitted_actions: list[Action]

@@ -192,20 +192,31 @@ async def start_with_own_content(
 ) -> CollectionVersionRef:
     """A project made for its creator's own content (not `starts_with_dmw_library`), such
     as a seed's, starts when its project administrators say that content is loaded: at its
-    latest version, once; from then on it is offered the DMW library's versions (D3).
-    `ILLEGAL_STATE_TRANSITION` for a project the server starts with the library."""
+    latest version, once; from then on it is offered the DMW library's versions (D3). A
+    project the server started with the library answers its start, as a seed loaded into it
+    asks; `ILLEGAL_STATE_TRANSITION` while the server has not started it."""
     accounts = resources.accounts
     overview = await accounts.projects.get(principal, project_id)
     await accounts.access.require(
         principal, Action.MANAGE_PROJECT_SETTINGS, ProjectResource(project_id)
     )
-    if overview.project.starts_with_dmw_library:
+    starts = resources.content.project_starts
+    if not overview.project.starts_with_dmw_library:
+        return await starts.start_with_own_content(project_id)
+    started = await starts.started_at(project_id)
+    if started is None:
         raise DmwError(
             ErrorCode.ILLEGAL_STATE_TRANSITION,
             "This project starts with the DMW library; the server starts it.",
             details={"project_id": str(project_id)},
         )
-    return await resources.content.project_starts.start_with_own_content(project_id)
+    return started
+
+
+def installed_dmw_library(resources: ApplicationResources) -> ProjectId | None:
+    """The DMW project once this start's load has installed the library, which new projects
+    and seeds pin; `None` while it loads, or if the server ships none."""
+    return None if resources.dmw_library is None else resources.dmw_library.project
 
 
 async def keep_every_project_pinning(
