@@ -1153,3 +1153,31 @@ On registering DMW's GitHub App for private-repository import:
 On carrying the regest viewer's file from HisQu/Ontology-Development into RG's seed:
 
 > Please just carry over code to the DMW, daniel permitted it, can you say if that doesnt answer it and recommend sth then
+
+## Competency questions in modelling, tool-call time limits, and the GitHub keys (28 Oct, morning)
+
+On R4 (FR-THREAD-10, FR-VERSION-14) and R5 (architecture.md bookkeeping), as explained:
+
+> I give my go to your recommendations ;)
+
+On the modelling Workflow reading merged questions tagged `model-gap`, and the CQ Manager import without SPARQL:
+
+> Not sure i understand that: The requirement was, that we model the CQs automatically from users intent, the SPARQL connection of translating them to SPARQL is something that i am not sure about if we can automate this. I would only see that it could be done once a question should be answered by a proposed design, so the CQs would be better added if they are unanswered with the modelling workflow to the LLM modelling process step where the LLM agent gives a proposal for modelling a certain document or documents to a self contained ontology snippet including TBox and extracted instances as ABox, then needing to reason why that answers the CQ and if CQ isn'T answered by modelling suggestion alone it would leave it as open, and it just goes to the corpus for consolidation. And we could have a dataset of CQs that are always possible to consolidate and append to within the modelling process overall
+>
+> What do you think, how does that work out in terms of inputs outputs, workflows and threads
+
+On `run_tool`'s 50-second wait:
+
+> Why can'T we leave that then up to the client and deal with the error thats thrown just making sure we don't arbitrarily hardcode unexplainable random limits anywhere, as some tools might take longer than 60 seconds, we need to account for those and the vendors definitely have some state of the art process for that, so please make sure to check properly how that should work industry standard wise
+
+On `read_tool_run`, the handle for a timed-out run's result:
+
+> Yes
+
+On carrying the viewer file unchanged and pinned, moving it under DMW only if DMW must change it:
+
+> Agree
+
+On copying the App ID and private key from v1's `.env` into v2's secret files, and the App settings steps:
+
+> You have my go
