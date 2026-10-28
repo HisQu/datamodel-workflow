@@ -19,7 +19,7 @@ from dmw.kernel.errors import DmwError, ErrorCode
 from dmw.kernel.persistence.documents import IndexDefinition, InsertOutcome, SortDirection
 from dmw.kernel.secret_vault.stored import StoredSealed
 from dmw.threads.server_keys.budgets import KEY_STATE_MACHINE, KeyEvent, KeyState, Reservation
-from dmw.threads.server_keys.model import ServerHostRecord, ServerKey
+from dmw.threads.server_keys.model import NO_USAGE, ServerHostRecord, ServerKey
 
 if TYPE_CHECKING:
     import uuid
@@ -96,6 +96,12 @@ class MongoServerKeyRecords:
                     partial_filter={"state": KeyState.ACTIVE.value},
                 )
             ]
+        )
+        # Keys stored before budgets moved onto them (28 Oct 2026) get their counters and
+        # revision, which reservations and budget changes match on.
+        await self._collection.update_many(
+            {"revision": {"$exists": False}},
+            {"$set": {"revision": 1, "usage": NO_USAGE.model_dump(mode="python")}},
         )
 
     async def insert(self, key: ServerKey) -> bool:

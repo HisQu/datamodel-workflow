@@ -266,10 +266,26 @@ def test_a_project_that_keeps_system_changes_for_its_curators_waits_for_them(
     """MA-C1 (Johannes, 2026-10-28: "accepted as default and configurable in permissions"):
     with the project's rule `installation_merges_system_changes` off, the installation
     proposes its system change and leaves it open; the project waits until a curator
-    merges it."""
+    merges it, and its open change sets then move with it."""
     api = DmwApiClient(TestClientTransport(client))
     user = api.log_in(CURATOR_EMAIL, PASSWORD)
     project_id = _release_2_project(api, client)
+    step = api.item_reference(project_id, STEP_ID)
+    assert step is not None
+    open_change = api.propose_change_set(
+        project_id,
+        "Fictional open edit",
+        [
+            {
+                "operation": "replace",
+                "item_id": STEP_ID,
+                "content": content_of(
+                    {**STEP_FILE, "instructions": "Say which dmwp:Port is missing."}
+                ),
+                "based_on": step.split("@", 1)[1],
+            }
+        ],
+    )
     settings = api.json("GET", f"/projects/{project_id}/settings")
     assert isinstance(settings, dict)
     rules = settings["rules"]
@@ -296,8 +312,15 @@ def test_a_project_that_keeps_system_changes_for_its_curators_waits_for_them(
     assert client.portal is not None
     with pytest.raises(DmwError, match="waiting for its move"):
         client.portal.call(upgrade_of(client).require_runnable, ProjectId.parse(project_id))
+    assert api.review(open_change.change_set.change_set_id).review.head == open_change.head
+
     merge_loader_change_set(api, system[0].change_set_id, SYSTEM_CHANGE_TITLE)
+
     client.portal.call(upgrade_of(client).require_runnable, ProjectId.parse(project_id))
+    moved = api.review(open_change.change_set.change_set_id).review
+    assert moved.head != open_change.head
+    codec = item_file_codec()
+    assert not any(needs_next_version(api.item_file(str(item.new)), codec) for item in moved.items)
 
 
 CITATION_ID: Final = "019a1111-0000-7000-8000-000000000021"

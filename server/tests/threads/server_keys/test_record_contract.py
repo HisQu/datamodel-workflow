@@ -17,7 +17,11 @@ from dmw.kernel.ids import generate_uuid7
 from dmw.kernel.secret_vault import SealedSecret
 from dmw.threads.server_keys.budgets import Budget, KeyState, Reservation, Settlement
 from dmw.threads.server_keys.model import KeyUsage, ServerHostRecord, ServerKey
-from dmw.threads.server_keys.records import MongoServerHostRecords, MongoServerKeyRecords
+from dmw.threads.server_keys.records import (
+    KEYS_COLLECTION_NAME,
+    MongoServerHostRecords,
+    MongoServerKeyRecords,
+)
 from tests.content.mongo_support import mongo_test_connection, mongo_test_settings
 
 if TYPE_CHECKING:
@@ -220,3 +224,25 @@ async def test_calls_a_settled_turn_freed_since_the_read_are_reserved(stores: _S
     stored = await stores.keys.find(key.key_id)
     assert stored is not None
     assert (stored.usage.used_calls, stored.usage.reserved_calls) == (1, 2)
+
+
+@pytest.mark.mongo_integration
+async def test_a_key_stored_before_budgets_moved_onto_keys_reserves_once_ready(
+    tmp_path: Path,
+) -> None:
+    """A key written before 28 Oct 2026 has no counters and no revision in the store."""
+    async with mongo_test_connection(mongo_test_settings(tmp_path)) as connection:
+        keys = MongoServerKeyRecords(connection)
+        stored = _key()
+        await keys.insert(stored)
+        await connection.document_collection(KEYS_COLLECTION_NAME).update_one(
+            {"_id": stored.key_id},
+            {"$unset": {"revision": "", "usage": ""}, "$set": {"trial_allowed": False}},
+        )
+
+        await keys.ensure_indexes()
+
+        read = await keys.find(stored.key_id)
+        assert read is not None
+        assert await keys.reserve(read, PERIOD, 1) is Reservation.RESERVED
+        assert await keys.change_budget(read, Budget(calls=5, tokens=None)) is not None

@@ -290,12 +290,26 @@ class ProcessOntologyUpgrade:
             raise _held_error(held, "A change set that edits only these items merges.")
 
     async def after_outcome(self, event: ChangeSetOutcomeRecorded) -> None:
-        """A merge in a project that is not current may have resolved it: once this start's
-        run has begun, its upgrade is tried again."""
-        if self._system is None:
+        """Once this start's run has begun: a merged system change, whether the installation
+        or a curator merged it (MA-C1), moves the project's open change sets with it; any
+        other merge in a project that is not current may have resolved it, so its upgrade is
+        tried again."""
+        system = self._system
+        if system is None:
             return
         record = await self._change_sets.change_set(event.change_set_id)
-        if record.state is ChangeSetState.MERGED and await self._hold_of(event.project_id):
+        if record.state is not ChangeSetState.MERGED:
+            return
+        if record.opened_by == system.actor and (record.client_key or "").startswith(
+            f"{_CLIENT_KEY}:"
+        ):
+            found = await self._reads.preflight_at(
+                CollectionVersionRef(record.collection_id, record.base_commit)
+            )
+            await self._move_open_change_sets(
+                event.project_id, found, system.actor, await system.admission(event.project_id)
+            )
+        elif await self._hold_of(event.project_id):
             await self.upgrade_project(event.project_id)
 
     async def _hold_of(self, project_id: ProjectId) -> ProjectPreflight | None:
@@ -343,8 +357,8 @@ class ProcessOntologyUpgrade:
             actor=system.actor,
             second_reviewer_required=standing.second_reviewer_required,
         )
+        # Its open change sets move with it, as `after_outcome` does for every system change.
         self._system_changes += 1
-        await self._move_open_change_sets(project_id, found, system.actor, admission)
 
     async def _move_open_change_sets(
         self, project_id: ProjectId, found: ProjectPreflight, actor: UserId, admission: PinAdmission
