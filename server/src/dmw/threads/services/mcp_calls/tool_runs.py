@@ -8,9 +8,9 @@
   `tool_turn_requested` entry naming the agent turn (`called_in`), so it opens no turn of
   its own and moves no step, and runs on the Thread's connector like a tool step: the
   existing `turn.start`, journal, consent and result.
-- The call answers with the recorded result, waiting at most the tool's timeout and
-  `run_tool_start_seconds`; a run still open then is `tool_timed_out`, and its result
-  still arrives in the Thread.
+- The call answers with the recorded result, waiting at most `run_tool_wait_seconds`,
+  below MCP clients' default request timeout; a run still open then is `tool_timed_out`,
+  and its result still arrives in the Thread.
 """
 
 from __future__ import annotations
@@ -49,11 +49,11 @@ class ToolRunAnswer:
 
 @final
 class AgentToolRuns:
-    __slots__ = ("_context", "_start_seconds")
+    __slots__ = ("_context", "_wait_seconds")
 
-    def __init__(self, context: ServiceContext, *, start_seconds: int) -> None:
+    def __init__(self, context: ServiceContext, *, wait_seconds: int) -> None:
         self._context = context
-        self._start_seconds = start_seconds
+        self._wait_seconds = wait_seconds
 
     async def run(
         self,
@@ -88,19 +88,17 @@ class AgentToolRuns:
             loaded, plan, tool=tool, parameters=parameters, called_in=active.turn.turn_id
         )
         request = draft.payload
-        if not isinstance(request, ToolTurnRequestedPayload) or request.run.limits is None:
-            raise DmwError(ErrorCode.INTERNAL_ERROR, "A tool run was prepared without limits.")
+        if not isinstance(request, ToolTurnRequestedPayload):
+            raise DmwError(ErrorCode.INTERNAL_ERROR, "A tool run was prepared as another turn.")
         requested = await runner.record(loaded, draft)
         turn_id = TurnId.parse(plan.turn_id)
         await context.require_hub().dispatch_thread(thread_id)
-        finished = await context.results.finished_entry(
-            turn_id, within_seconds=request.run.limits.timeout_seconds + self._start_seconds
-        )
+        finished = await context.results.finished_entry(turn_id, within_seconds=self._wait_seconds)
         if finished is None:
             raise DmwError(
                 ErrorCode.TOOL_TIMED_OUT,
-                "The tool has not finished in time. Its result will appear in the Thread; "
-                "read it there with read_thread_entries instead of running the tool again.",
+                "The tool is still running. Its result will appear in the Thread under this "
+                "run; do not run the tool again for it.",
                 details={"turn_id": str(turn_id), "request_entry": requested.number},
             )
         result = await self._result(thread_id, finished)

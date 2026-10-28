@@ -20,6 +20,7 @@ from dmw.kernel.ids import AgentSessionKey, TurnId
 from dmw.kernel.json_forms.rfc8785 import jcs_digest
 from dmw.kernel.refs import VersionRef
 from dmw.threads import TurnKind
+from dmw.threads.domain.entries import AgentMention, ToolMention
 from dmw.threads.domain.tool_turn_entries import (
     ToolTurnFinishedPayload,
     ToolTurnRequestedPayload,
@@ -193,6 +194,7 @@ async def test_the_agent_runs_a_tool_its_step_gives_it_and_gets_the_outputs(worl
         assert at(agent_start, "tools", "dmw") == ["run_tool"], "a step with item tools gets it"
         note = str(each(agent_start, "input")[-1])
         assert f"expand_abbreviations ({tool})" in note, "the turn note names the tool to run"
+        assert "Takes inputs: units (text_units, required), parameters: case_sensitive" in note
         socket.push("turn.accepted", {"turn_id": at(agent_start, "turn_id"), "attempt": 1})
         agent_turn = await _running(world, agent_start)
         context = await _context(
@@ -234,6 +236,25 @@ async def test_the_agent_runs_a_tool_its_step_gives_it_and_gets_the_outputs(worl
     assert view.open_turn is not None
     assert view.open_turn.turn_id == str(agent_turn), "the run is part of the open agent turn"
     assert not view.open_called_runs
+
+
+async def test_a_message_that_gives_a_tool_lets_the_reply_turn_run_it(world: World) -> None:
+    loaded, tool, _other = await _thread(world, start="on_request")
+
+    async with connected(world, features=[TOOL_RUNS]) as socket:
+        await world.threads.hosting.attach(loaded.thread.thread_id, world.connector_id, world.host)
+        await world.threads.conversation.append_message(
+            loaded.thread.thread_id,
+            text=f"@agent expand this with {tool}",
+            mentions=[AgentMention(kind="agent"), ToolMention(kind="tool", tool=tool)],
+            client_key="give-the-tool",
+            actor=world.host,
+        )
+        reply = await _tool_start(socket, 1)
+
+    assert at(reply, "kind") == "reply"
+    assert "run_tool" in each(reply, "tools", "dmw")
+    assert f"expand_abbreviations ({tool})" in str(each(reply, "input")[-1])
 
 
 async def test_a_tool_the_turn_was_not_given_is_refused_and_nothing_runs(world: World) -> None:

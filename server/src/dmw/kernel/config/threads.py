@@ -47,9 +47,10 @@ class McpEndpointSettings(SettingsSection):
     maximum_slice_iris: PositiveInt
     maximum_slice_depth: int = Field(ge=0, le=3)
     maximum_annotations_per_submission: PositiveInt
-    run_tool_start_seconds: PositiveInt
-    """How long a `run_tool` call waits beyond the tool's own timeout: for the connector to
-    take the run, a busy connector to free a slot, and the result to arrive (W2-6)."""
+    run_tool_wait_seconds: PositiveInt
+    """How long a `run_tool` call holds its request for the run's result (W2-6): below the
+    60-second request timeout MCP clients default to, so a longer run is answered
+    `tool_timed_out` and its result still arrives in the Thread."""
 
 
 class LiveUpdatesSettings(SettingsSection):

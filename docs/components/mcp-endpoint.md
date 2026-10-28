@@ -467,11 +467,17 @@ acceptance where it departs from processes.md P-10.
   recorded as `tool_turn_requested` with `called_in` naming the agent turn. It runs on the
   Thread's connector as an ordinary tool `turn.start` (consent, journal, limits as for a
   tool step); its outputs and `tool_turn_finished` are recorded as for a tool step.
-- **The answer** waits for the run's result at most the tool's timeout plus
-  `run_tool_start_seconds` (new, default 120). A failed or refused run is a tool error with
-  the run's own problem (`tool_consent_required` included, so the agent can say what the
-  PC owner has to approve); a run still open then is `tool_timed_out`, and its result
-  still arrives in the Thread.
+- **The answer** waits for the run's result at most `run_tool_wait_seconds` (new, default
+  50): below the 60-second request timeout MCP clients default to (the TypeScript SDK the
+  API-key route uses, Codex's `tool_timeout_sec`). A failed or refused run is a tool error
+  with the run's own problem (`tool_consent_required` included, so the agent can say what
+  the PC owner has to approve); a run still open then is `tool_timed_out`, and its result
+  still arrives in the Thread. A run that waits for a connector slot its own agent turn
+  holds ends the same way (both default slots taken by agent turns that call `run_tool`);
+  reserving a slot for nested runs is the connector's admission, not built.
+- **The turn note** names each tool's declared inputs and parameters, so the agent can call
+  it without reading the tool; a reply that may run a tool requires the `tools` capability.
+  Save as Workflow keeps the reply's `item_tools` in the saved step.
 - **Recorded:** the tool, the parameters and each input's digest, not input values (the
   run's request entry holds them); the result summary names the run's turn and entries.
 - **`tools/list`** of a shared session always lists `run_tool`: agents list tools once per

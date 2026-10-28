@@ -456,7 +456,7 @@ def build_threads_module(  # noqa: PLR0913 - every port is injected by keyword
             calls_per_minute_per_token=mcp.calls_per_minute_per_token,
             maximum_annotations=mcp.maximum_annotations_per_submission,
         ),
-        tool_runs=AgentToolRuns(context, start_seconds=mcp.run_tool_start_seconds),
+        tool_runs=AgentToolRuns(context, wait_seconds=mcp.run_tool_wait_seconds),
         connector_hub=hub,
         live=live,
         presence=presence,

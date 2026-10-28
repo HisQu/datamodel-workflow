@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from dmw.content.public.process import BundledTool
+from dmw.kernel.json_forms import compact_json_text
 from dmw.kernel.refs import VersionRef
 from dmw.threads.domain.entries import MessagePayload, ToolMention
 
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from dmw.content import ContentModule
-    from dmw.content.public.process import AgentStepDefinition
+    from dmw.content.public.process import AgentStepDefinition, ToolInterface
     from dmw.threads.domain.entries import ThreadEntry
     from dmw.threads.preparation.turn_builder import TurnPlan
     from dmw.threads.protocol.turns import TurnTools
@@ -35,6 +36,8 @@ class GivenTool:
     reference: VersionRef
     name: str
     description: str
+    takes: str
+    """Its declared inputs and parameters, so the agent can call it (`run_tool`'s input)."""
 
 
 async def step_item_tools(
@@ -66,8 +69,36 @@ async def turn_item_tools(
     given: list[GivenTool] = []
     for reference in dict.fromkeys(references):
         tool = await content.process_items.open_tool(reference)
-        given.append(GivenTool(reference=reference, name=tool.name, description=tool.description))
+        given.append(
+            GivenTool(
+                reference=reference,
+                name=tool.name,
+                description=tool.description,
+                takes=_takes(tool.interface()),
+            )
+        )
     return with_run_tool(tools, given), tuple(given)
+
+
+def _takes(interface: ToolInterface) -> str:
+    """`inputs: units (text_units, required); parameters: case_sensitive (boolean, default
+    false)`, or `no inputs or parameters`."""
+    inputs = [
+        f"{name} ({', '.join(kind.value for kind in declared.accepts)}"
+        f"{', required' if declared.required else ''})"
+        for name, declared in sorted(interface.inputs.items())
+    ]
+    parameters = [
+        f"{name} ({declared.type}"
+        f"{'' if declared.default is None else ', default ' + compact_json_text(declared.default)})"
+        for name, declared in sorted(interface.parameters.items())
+    ]
+    parts = [
+        f"{label}: {'; '.join(names)}"
+        for label, names in (("inputs", inputs), ("parameters", parameters))
+        if names
+    ]
+    return ", ".join(parts) or "no inputs or parameters"
 
 
 def mentioned_tools(path: Sequence[ThreadEntry], numbers: Iterable[int]) -> tuple[VersionRef, ...]:
@@ -93,8 +124,13 @@ def given_tools_line(given: Sequence[GivenTool]) -> str | None:
     """The turn note's line on the tools the agent may run; `None` when there are none."""
     if not given:
         return None
-    return (
-        f"Tools you may run in this turn with the DMW tool {RUN_TOOL}, by reference, "
-        "never in a shell: "
-        + "; ".join(f"{tool.name} ({tool.reference}): {tool.description}" for tool in given)
+    return "\n".join(
+        (
+            f"Tools you may run in this turn with the DMW tool {RUN_TOOL}, never in a shell: "
+            '{"tool": <reference>, "parameters": {…}, "inputs": {…}}.',
+            *(
+                f"- {tool.name} ({tool.reference}): {tool.description} Takes {tool.takes}."
+                for tool in given
+            ),
+        )
     )

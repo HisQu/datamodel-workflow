@@ -559,9 +559,9 @@ maximum_search_results = 50
 maximum_slice_iris = 50
 maximum_slice_depth = 2
 maximum_annotations_per_submission = 2000
-# How long a run_tool call waits beyond the tool's own timeout for the run to start and
-# its result to arrive (W2-6).
-run_tool_start_seconds = 120
+# How long a run_tool call holds its request for the run's result (W2-6): below the
+# 60-second request timeout MCP clients default to.
+run_tool_wait_seconds = 50
 
 # Knowledge data (module D). See docs/components/checks.md.
 [data]

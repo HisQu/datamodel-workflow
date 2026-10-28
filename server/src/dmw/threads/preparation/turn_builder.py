@@ -183,6 +183,8 @@ class TurnBuilder:
             else self._reply_body(view)
         )
         tools, given = await turn_item_tools(self._content, body.tools, body.item_tools, path, plan)
+        if plan.turn_kind is not TurnKind.STEP:  # a reply needs tools once it may run one
+            body = replace(body, requirements=reply_requirements(tools))
         body = replace(body, tools=tools)
         agent_setup = turn_agent_setup(settings.agent_setup, plan.agent_setup)
         session = await plan.choose_session(
