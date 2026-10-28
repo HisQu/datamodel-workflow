@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { listOntologyTerms, type OntologyModule, type OntologyTermListing } from "../../api/content/ontologyApi";
 import { useLoad } from "../../shared/loading/useLoad";
 import ModuleList from "./browse/ModuleList";
+import { moduleShowing } from "./browse/moduleGroups";
 import ModuleTurtle from "./browse/ModuleTurtle";
 import TermSearch from "./browse/TermSearch";
 import type { OntologySelection } from "./ontologySelection";
@@ -80,7 +81,13 @@ export default function OntologyVersionView({ projectId, commit, isLatest, selec
           projectId={projectId}
           commit={commit}
           onPick={(term) => {
-            select(term.iri, entityTypeOfKind(term.kind));
+            onSelectionChange({
+              ...selection,
+              version: commit,
+              termIri: term.iri,
+              pane: entityTypeOfKind(term.kind),
+              module: moduleShowing(whole.modules, term.module, selection.module),
+            });
           }}
         />
         <ModuleList

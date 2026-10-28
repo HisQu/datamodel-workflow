@@ -1,22 +1,24 @@
 import { describe, expect, it } from "vitest";
 import type { OntologyModule } from "../../../api/content/ontologyApi";
-import { moduleGroups } from "./moduleGroups";
+import { moduleGroups, moduleShowing } from "./moduleGroups";
 
-const module = (itemId: string, graph: OntologyModule["graph"], library: string | null): OntologyModule => ({
+const module = (itemId: string, graph: OntologyModule["graph"], library: string | null, core = false): OntologyModule => ({
   reference: `${itemId}@1`,
   itemId,
   name: itemId,
   graph,
+  core,
   library: library === null ? null : { projectId: library, version: `${library}-content@1` },
 });
 
 describe("the modules a version sees (D-08, H-09)", () => {
-  it("are the project's own, then each pinned library's, the DMW basis known by its process ontology", () => {
+  it("are the project's own, then each pinned library's, the DMW basis known by the closure's core", () => {
     const { own, inherited } = moduleGroups([
       module("draft", "model", null),
-      module("process", "process", "dmw"),
+      module("process", "process", "dmw", true),
       module("terms", "model", "dmw"),
-      module("fictional-module", "model", "fictional-library"),
+      // A library extending the process ontology is no basis (Sol r1 P3).
+      module("fictional-module", "process", "fictional-library"),
     ]);
 
     expect(own.map((entry) => entry.itemId)).toEqual(["draft"]);
@@ -24,5 +26,17 @@ describe("the modules a version sees (D-08, H-09)", () => {
       ["dmw", true, ["process", "terms"]],
       ["fictional-library", false, ["fictional-module"]],
     ]);
+  });
+});
+
+describe("a term picked in the search (Sol r1)", () => {
+  const modules = [module("draft", "model", null), module("process", "process", "dmw", true)];
+
+  it("opens in the inherited module that declares it, since the project's own view doesn't hold it", () => {
+    expect(moduleShowing(modules, "process@1", null)).toBe("process");
+  });
+
+  it("keeps the module shown for a term of the project's own", () => {
+    expect(moduleShowing(modules, "draft@1", null)).toBeNull();
   });
 });

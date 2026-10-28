@@ -51,7 +51,7 @@ interface TermDetailsViewProps extends Omit<TermDetailCardProps, "commit" | "iri
   details: TermDetails;
 }
 
-function TermDetailsView({ projectId, details, canPropose, knownIris, modules, lookup }: TermDetailsViewProps) {
+export function TermDetailsView({ projectId, details, canPropose, knownIris, modules, lookup }: TermDetailsViewProps) {
   const { t, i18n } = useTranslation();
   const projects = useProjects();
   const [request, setRequest] = useState<TermEditRequest | null>(null);
