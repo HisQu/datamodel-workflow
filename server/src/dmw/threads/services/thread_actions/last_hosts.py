@@ -2,9 +2,10 @@
 automatic host (`AutomaticHosting`) prefers it, on the server for every browser alike.
 
 A person's own step that leaves the Thread live on their connector makes that connector their
-last PC, and, with a route, that connector, route and permission profile their last LLM: going
-live, a hand-off to them, and a settings change while it runs, such as the route a taker sets
-after the hand-off. A run without an LLM leaves the last LLM as it was (Sol R3 S3). A
+last PC, and, with a route that connector offers, that connector, route and permission profile
+their last LLM: going live, a hand-off to them, and a settings change while it runs, such as the
+route a taker sets after the hand-off. A run without an LLM, or on a PC without the Thread's
+route kept as its setting, leaves the last LLM as it was (Sol R3 S3, narrow S10). A
 connector that comes back on its own changes nothing. All of it is read at that entry's own
 place in the log, not from the Thread as it is when the entry is noticed: a later detach or
 hand-off neither drops nor rewrites the choice (BA14-02).
@@ -16,6 +17,7 @@ from typing import TYPE_CHECKING, final
 
 from dmw.kernel.ids import ConnectorId, UserId
 from dmw.kernel.refs import ThreadEntryRef
+from dmw.threads.capabilities.resolution import route_unavailability
 from dmw.threads.domain.entries import (
     EntryKind,
     HostingChange,
@@ -78,7 +80,13 @@ class LastHostRecorder:
         entry = ThreadEntryRef(thread_id=event.thread_id, entry_number=event.number)
         await storage.last_hosts.save_pc(host, connector_id, at=stored.at, entry=entry)
         route = view.settings.route
-        if route is None:
+        # Whether the PC runs the route is the capability owner's answer, from its report.
+        report = await storage.reports.find(connector_id)
+        if (
+            route is None
+            or report is None
+            or route_unavailability(route, report.capability_report()) is not None
+        ):
             return
         await storage.last_hosts.save(
             host,

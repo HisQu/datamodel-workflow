@@ -21,7 +21,9 @@ from dmw.threads.domain.entries import (
 from dmw.threads.domain.path_view import fold_path
 from dmw.threads.events import ThreadEntryAppended
 from dmw.threads.persistence.last_hosts import LastHost
+from dmw.threads.protocol.capabilities import CapabilityReport
 from dmw.threads.services.thread_actions.last_hosts import LastHostRecorder
+from tests.threads.fictional_threads import capability_report
 from tests.threads.log_builder import CONNECTOR, HOST, OTHER, LogBuilder, settings
 
 if TYPE_CHECKING:
@@ -55,10 +57,14 @@ def _handed_to_other(log: LogBuilder) -> int:
 
 
 async def _recorded(
-    log: LogBuilder, number: int, pcs: list[tuple[UserId, ConnectorId]] | None = None
+    log: LogBuilder,
+    number: int,
+    pcs: list[tuple[UserId, ConnectorId]] | None = None,
+    without_llms: ConnectorId | None = None,
 ) -> list[tuple[UserId, LastHost, ThreadEntryRef | None]]:
     """What the recorder writes as the last LLM when entry `number` is noticed, with the whole
-    log written; the last PCs it writes go to `pcs`."""
+    log written; the last PCs it writes go to `pcs`. Every PC reports the fictional agent,
+    but `without_llms` none."""
     saved: list[tuple[UserId, LastHost, ThreadEntryRef | None]] = []
 
     async def find_entry(thread_id: object, entry_number: int) -> object:
@@ -95,8 +101,15 @@ async def _recorded(
         if pcs is not None:
             pcs.append((user_id, connector_id))
 
+    async def find_report(connector_id: ConnectorId) -> object:
+        report = capability_report()
+        if connector_id == without_llms:
+            report = {**report, "agents": [], "api_routes": []}
+        return SimpleNamespace(capability_report=lambda: CapabilityReport.model_validate(report))
+
     context = SimpleNamespace(
         storage=SimpleNamespace(
+            reports=SimpleNamespace(find=find_report),
             entries=SimpleNamespace(find=find_entry),
             threads=SimpleNamespace(find=find_thread),
             last_hosts=SimpleNamespace(save=save, save_pc=save_pc),
@@ -172,3 +185,15 @@ async def test_a_run_without_an_llm_is_the_last_pc_and_leaves_the_last_llm() -> 
     assert recorded == _hosts(with_route, len(with_route.entries), HOST, CONNECTOR)
     assert await _recorded(without_route, len(without_route.entries), pcs) == []
     assert pcs == [(HOST, CONNECTOR), (HOST, CONNECTOR)]
+
+
+@pytest.mark.asyncio
+async def test_a_pc_without_the_threads_kept_route_is_the_last_pc_but_not_the_last_llm() -> None:
+    """Sol narrow S10: a Thread whose agent steps are done keeps its route as its setting and
+    goes live on a PC without that LLM; that PC is the last PC, and the last LLM stays the
+    one the person ran."""
+    log = LogBuilder().started(workflow=False).attached()
+    pcs: list[tuple[UserId, ConnectorId]] = []
+
+    assert await _recorded(log, len(log.entries), pcs, without_llms=CONNECTOR) == []
+    assert pcs == [(HOST, CONNECTOR)]
