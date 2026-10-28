@@ -817,7 +817,7 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Options:** (a) a new item kind `annotation_set` (one per document and label list) in project content, accepted through a change set like any item; (b) RDF graphs in module D (Web Annotation), accepted by a review record; (c) both: curated as items in B, exported to D as RDF.
 - **Input:** (a) reuses versioning, review and the conflict check, which already lists annotations among the items connected to the model (FR-VERSION-5), and makes accepted annotations usable as few-shot material. One file per document keeps Git trees sharded. v1 modelled provenance with `fco_extraction`, extending Web Annotation (V1-D16).
 - **Proposal:** (c): `annotation_set` items reviewed in M5, exported as Web Annotation RDF with provenance in M6.
-- **As built:** the two kinds the decision expects are built apart, each with one review. Content annotations (what a document contains) are `dmw-annotation-set/1` artifacts in project content, proposed as a change set in module B and merged there. Extraction results (provenance annotations and instance data) live in module D, where a curator of the label list accepts them, and they export as Web Annotation RDF with PROV-O. D doesn't record content annotations, so no annotation is reviewed twice ([knowledge-data.md K-1](components/knowledge-data.md#k-1--which-thread-outputs-are-data-and-what-stays-a-proposal); Q-75). They aren't shown on a document's page yet (F84, D-02).
+- **As built:** the two kinds the decision expects are built apart, each with one review. Content annotations (what a document contains) are `dmw-annotation-set/1` artifacts in project content, proposed as a change set in module B and merged there. Extraction results (provenance annotations and instance data) live in module D: a curator of their label list accepts provenance annotation results, and instance-data results require `review_change` on the project's `knowledge_data` curation scope (K-9a). They export as Web Annotation RDF with PROV-O. D doesn't record content annotations, so no annotation is reviewed twice ([knowledge-data.md K-1](components/knowledge-data.md#k-1--which-thread-outputs-are-data-and-what-stays-a-proposal); Q-75). They aren't shown on a document's page yet (F84, D-02).
 - **Status:** decided 2026-10-20: annotations are reviewed, versioned items as in v1. When created from a label list and the ontology, their version is bound to that ontology version. Two kinds are expected: annotations of what a document contains, and thorough provenance annotations that map completely to the data model and come with extraction processes. ([verbatim](sources/johannes-intent-2026-10-20.md#verbatim))
 
 ### Q-44 · What a DMW skill is
@@ -1083,9 +1083,9 @@ Format: context · options · input (evidence from v1 or practice) · status.
 - **Context:** a Thread output that is data becomes an extraction result in state `proposed`; only accepted results enter a dataset version ([knowledge-data.md K-1](components/knowledge-data.md#k-1--which-thread-outputs-are-data-and-what-stays-a-proposal)). Q-15 makes curation a review; Q-29 makes curators per item.
 - **Options:** (a) a curator of the result's label list (`review_change` on that item); (b) a curator of the Workflow that produced it; (c) a new action `curate_data` per project.
 - **Input:** (a) needs no new concept: every annotation set names exactly one label list version, and whoever curates the labels judges whether they were applied well. (b) fails for ad-hoc runs without a Workflow.
-- **As built (M6):** (a).
-- **Proposal:** (a); revisit with Q-43 if accepted annotations become `annotation_set` items.
-- **Status:** open
+- **As built (M6, historical):** (a), before K-9a moved instance data to `knowledge_data` curators.
+- **Decision:** content annotation artifacts use B's normal review. D's annotation results require a label-list curator; instance-data results require `knowledge_data` coverage ([K-9a](components/knowledge-data.md#k-9--instance-data-a-second-kind-of-extraction-result-m3-4-q-113-q-118), accepted 21 October). ADR-0028 governs self-acceptance.
+- **Status:** answered; finer dataset scoping is a separate future question.
 
 ### Q-76 · Which action creates datasets, versions and exports
 
