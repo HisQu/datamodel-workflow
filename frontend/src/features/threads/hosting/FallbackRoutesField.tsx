@@ -29,10 +29,12 @@ interface FallbackRoutesFieldProps {
 export default function FallbackRoutesField({ llmChoices, onRefresh, connector, own, value, onChange }: FallbackRoutesFieldProps) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
-  // The LLM chosen in the picker, with any effort the picker offers it, until it is added.
-  const [pending, setPending] = useState<LlmChoice | null>(null);
+  // The LLM chosen in the picker, with any effort it offers, until it is added; only from the
+  // choices it was made in: a Refresh that reads them again retires it (Sol R2 S3).
+  const [picked, setPicked] = useState<{ readonly choice: LlmChoice; readonly from: readonly ConnectorOptions[] } | null>(null);
+  const pending = picked?.from === llmChoices ? picked.choice : null;
   const added = pending === null ? value : withFallback(value, own, pending.route);
-  const close = () => { setAdding(false); setPending(null); };
+  const close = () => { setAdding(false); setPicked(null); };
 
   return (
     <FieldGroup legend={t("threads.hosting.fallback.title")} className="space-y-2 text-sm">
@@ -57,7 +59,7 @@ export default function FallbackRoutesField({ llmChoices, onRefresh, connector, 
             choices={llmChoices}
             onRefresh={onRefresh}
             value={pending}
-            onChoose={setPending}
+            onChoose={(choice) => { setPicked({ choice, from: llmChoices }); }}
             footer={
               <div className="flex gap-2">
                 <AppButton variant="secondary" size="xs" disabled={added === value} onClick={() => { onChange(added); close(); }}>{t("threads.hosting.fallback.add")}</AppButton>
