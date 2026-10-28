@@ -2059,6 +2059,17 @@ the content, in three categories chosen by what a page shows, never page by page
 
 Running text keeps a comfortable line length inside the frame. It is still one frame and one
 check. P-H is in the UI consistency package's scope.
+**Accepted (28 Oct, night, to the orchestrator directly).** The width categories are accepted.
+- A workspace may add side panels within its width. His example is the review page in the Thread
+  view, with a left sidebar of queued items to decide.
+- The width scales down as the window shrinks.
+
+On the seven taste questions: the recommendations "sound a bit absolute … it depends". What matters
+most to him is unified design elements and the overall aesthetic. For the questionable parts, only
+the obvious changes, nothing big. He agrees with most recommendations in principle. So the UI
+consistency package builds the shared parts first, and takes a recommendation as the default only
+where it is obvious.
+[His words](sources/johannes-intent-2026-10-26.md#page-widths-and-the-ui-taste-questions-28-oct-night)
 [His words](sources/johannes-intent-2026-10-27-frontend.md#width-follows-the-content-ui-components-sorted-by-meaning-f80)
 
 ## F81 · Personal preferences as compact option cards, not radio lists with paragraphs
@@ -2173,6 +2184,11 @@ lead somewhere, or say why it can't.
 - How DMW should do it is the orchestrator's design.
 
 **Passed on.** Yes, 28 Oct, as an addendum to the F78 to F84 batch.
+
+**The orchestrator's fix, accepted (28 Oct, night).** The server's live connection to the connector
+decides what "Set up on this PC" does; without one, the card offers "Get the connector". His
+answer: "That is great!"
+[His words](sources/johannes-intent-2026-10-26.md#page-widths-and-the-ui-taste-questions-28-oct-night)
 
 ## Principles and lessons from the 28 Oct review (F78 to F83), for the orchestrator
 
