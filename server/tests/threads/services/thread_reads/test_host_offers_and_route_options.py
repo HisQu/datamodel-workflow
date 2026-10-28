@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from dmw.kernel.errors import DmwError, ErrorCode
-from dmw.kernel.ids import ConnectorId, HostOfferId, UserId
+from dmw.kernel.ids import ConnectorId, HostOfferId, ThreadId, UserId
+from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads import (
     AgentRoute,
     CapabilityReport,
@@ -24,10 +25,10 @@ from tests.threads.hub_support import connected
 from tests.threads.support import threads_settings_toml
 
 if TYPE_CHECKING:
+    from datetime import datetime
     from pathlib import Path
 
     from dmw.kernel.config import DmwSettings
-    from dmw.kernel.ids import ThreadId
     from dmw.threads import LoadedThread, StoredHostOffer
     from tests.threads.support import World
 
@@ -98,23 +99,42 @@ async def test_the_host_a_person_last_ran_on_is_kept_by_the_server_and_chosen_ne
 
 
 @pytest.mark.asyncio
-async def test_of_two_last_hosts_recorded_at_once_the_later_one_stays(world: World) -> None:
-    """Sol round 1, S3: the later entry's last host stays, whichever write lands last."""
-    office = LastHost(
-        connector_id=world.connector_id,
-        route=AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None),
-        permission_profile="locked",
-    )
-    laptop = LastHost(
-        connector_id=ConnectorId.generate(), route=office.route, permission_profile="reviewed"
-    )
-    now = world.clock.now()
+async def test_the_later_entry_stays_the_last_host_whichever_observation_lands_last(
+    world: World,
+) -> None:
+    """Sol round 1, S3, and BA14-01: the record of the later entry stays, in either order of
+    arrival. The clock gives milliseconds, so two entries may share one: then the later entry
+    of a Thread wins (a hand-off, then the taker's settings), two Threads tie the same way
+    every time, and an earlier entry noticed late never overwrites a later one."""
+    route = AgentRoute(kind="agent", agent_id=AGENT_ID, model_id=None)
+    old = LastHost(connector_id=world.connector_id, route=route, permission_profile="old-host")
+    new = LastHost(connector_id=ConnectorId.generate(), route=route, permission_profile="new")
     last_hosts = world.threads.storage.last_hosts
-    await last_hosts.save(world.host, laptop, at=now)
-    await last_hosts.save(world.host, office, at=now - timedelta(seconds=1))
-    assert await last_hosts.find(world.host) == laptop
-    await last_hosts.save(world.host, office, at=now + timedelta(seconds=1))
-    assert await last_hosts.find(world.host) == office
+    now = world.clock.now()
+    thread, first, second = ThreadId.generate(), ThreadId.generate(), ThreadId.generate()
+
+    def at_entry(thread_id: ThreadId, number: int) -> ThreadEntryRef:
+        return ThreadEntryRef(thread_id=thread_id, entry_number=number)
+
+    async def last_after(*observations: tuple[LastHost, datetime, ThreadEntryRef]) -> LastHost:
+        person = UserId.generate()
+        for last, at, entry in observations:
+            await last_hosts.save(person, last, at=at, entry=entry)
+        found = await last_hosts.find(person)
+        assert found is not None
+        return found
+
+    handed, set_by_taker = (old, now, at_entry(thread, 4)), (new, now, at_entry(thread, 5))
+    assert await last_after(handed, set_by_taker) == new, "same millisecond, in order"
+    assert await last_after(set_by_taker, handed) == new, "same millisecond, reordered"
+    in_first = (old, now, at_entry(first, 9))
+    in_second = (new, now, at_entry(second, 2))
+    tie = await last_after(in_first, in_second)
+    assert await last_after(in_second, in_first) == tie, "two Threads tie the same way"
+    later = (new, now + timedelta(seconds=1), at_entry(first, 1))
+    late_but_earlier = (old, now, at_entry(second, 99))
+    assert await last_after(later, late_but_earlier) == new, "a late, earlier entry"
+    assert await last_after(late_but_earlier, later) == new
 
 
 def _key(offer: StoredHostOffer) -> HostOfferId:

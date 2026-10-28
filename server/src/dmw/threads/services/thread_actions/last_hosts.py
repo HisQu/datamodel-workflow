@@ -4,7 +4,9 @@ automatic host (`AutomaticHosting`) prefers it, on the server for every browser 
 A person's own step that leaves the Thread live on their connector with a route makes that
 connector, route and permission profile their last host: going live, a hand-off to them, and
 a settings change while it runs, such as the route a taker sets after the hand-off. A
-connector that comes back on its own changes nothing.
+connector that comes back on its own changes nothing. All of it is read at that entry's own
+place in the log, not from the Thread as it is when the entry is noticed: a later detach or
+hand-off neither drops nor rewrites the choice (BA14-02).
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from dmw.kernel.ids import ConnectorId, UserId
+from dmw.kernel.refs import ThreadEntryRef
 from dmw.threads.domain.entries import (
     EntryKind,
     HostingChange,
@@ -19,6 +22,7 @@ from dmw.threads.domain.entries import (
     HostingReason,
 )
 from dmw.threads.domain.lifecycles import ThreadState
+from dmw.threads.domain.path_view import fold_path
 from dmw.threads.persistence.last_hosts import LastHost
 
 if TYPE_CHECKING:
@@ -57,7 +61,15 @@ class LastHostRecorder:
         stored = await storage.entries.find(event.thread_id, event.number)
         if stored is None or not chooses_a_host(stored.entry()):
             return
-        view = (await self._context.runner.load(event.thread_id)).view
+        thread = await storage.threads.find(event.thread_id)
+        if thread is None:
+            return
+        until_entry = await self._context.log.read_path(thread, limit=event.number)
+        view = fold_path(
+            until_entry,
+            await self._context.outlines.path_outline(until_entry),
+            first_own_number=thread.first_own_number,
+        )
         route = view.settings.route
         if view.state is not ThreadState.LIVE or view.attached_connector is None or route is None:
             return
@@ -69,4 +81,5 @@ class LastHostRecorder:
                 permission_profile=view.settings.permission_profile,
             ),
             at=stored.at,
+            entry=ThreadEntryRef(thread_id=event.thread_id, entry_number=event.number),
         )
