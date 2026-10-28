@@ -70,7 +70,7 @@
   "wording": {
     "discardDraft": "Entwurf verwerfen",
     "edit": "Bearbeiten",
-    "notSaved": "Ihr Entwurf wurde nicht gespeichert: Über den Wortlaut entscheidet jetzt der Prüfschritt.",
+    "notSaved": "Ihr Entwurf wurde nicht gespeichert: Den Wortlaut hat der Prüfschritt übernommen.",
     "save": "Wortlaut speichern"
   }
 }

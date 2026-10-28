@@ -65,6 +65,14 @@ const typeTitle = async (text: string) => {
   });
 };
 
+/** A save the test lets land or fail when it chooses. */
+const pendingSave = () => {
+  const settle: { resolve: () => void; reject: (error: Error) => void } = { resolve: () => undefined, reject: () => undefined };
+  const promise = new Promise<void>((resolve, reject) => { Object.assign(settle, { resolve, reject }); });
+  api.editMemory.mockReturnValueOnce(promise);
+  return { promise, ...settle };
+};
+
 // Spec: memory.md OW-07: while a memory's review step waits, that step words it; the Thread's own card shows it read-only.
 describe("a memory card's wording handed to its review step", () => {
   it("closes an open editor, sends nothing, and keeps the unsaved draft in view until discarded", async () => {
@@ -91,5 +99,35 @@ describe("a memory card's wording handed to its review step", () => {
     await renderCard(true);
     expect(container.querySelector("input")).toBeNull();
     expect(container.querySelector("[role=status]")).toBeNull();
+  });
+
+  it("shows the read-only wording at once while a save sent before is pending; the landed save retires the draft", async () => {
+    const sent = pendingSave();
+    await renderCard(false);
+    await click("Edit");
+    await typeTitle("Gregorian dates");
+    await click("Save the wording");
+
+    await renderCard(true);
+    expect(container.querySelector("input")).toBeNull();
+    expect(container.textContent).toContain("Julian dates");
+
+    await act(async () => { sent.resolve(); await sent.promise; });
+    expect(container.querySelector("[role=status]")).toBeNull();
+    expect(api.editMemory).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the draft in view when the save sent before fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sent = pendingSave();
+    await renderCard(false);
+    await click("Edit");
+    await typeTitle("Gregorian dates");
+    await click("Save the wording");
+
+    await renderCard(true);
+    await act(async () => { sent.reject(new Error("fictional failure")); await sent.promise.catch(() => undefined); });
+    expect(container.querySelector("input")).toBeNull();
+    expect(container.querySelector("[role=status]")?.textContent).toContain("Gregorian dates");
   });
 });

@@ -61,7 +61,7 @@
   "wording": {
     "discardDraft": "Discard draft",
     "edit": "Edit",
-    "notSaved": "Your draft was not saved: its review step decides the wording now.",
+    "notSaved": "Your draft was not saved: its review step took over the wording.",
     "save": "Save the wording"
   }
 }

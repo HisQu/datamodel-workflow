@@ -215,7 +215,8 @@ own (ADR-0031 D5, accepted 27 October; first built provisionally):
 - **One place decides a pending memory** (OW-07). While a memory's review step waits in its
   own Thread, open and not closed, that step is where it is worded, confirmed or discarded;
   the Thread's own "kept here" card shows it read-only. An editor already open there when the
-  step starts sends nothing and keeps its unsaved draft in view until discarded. Every other card ("kept from here",
+  step starts closes at once: a save already sent still lands, and an unsaved draft stays in
+  view until discarded. Every other card ("kept from here",
   "My memories") shows a proposed memory with a Thread read-only, with the link to that
   Thread. When no step waits there (a closed Thread), the Thread's own card decides, as the
   server's `decide` does directly then (`memory_threads.py`).

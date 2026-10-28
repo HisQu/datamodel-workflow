@@ -17,16 +17,17 @@ const MAXIMUM_NOTE = 1000;
  * kept from, or a person's own list (ADR-0031 D5: "memory edits are possible through
  * accessing them from the respective thread or workflow views"). Only whoever may change it
  * sees Edit; an edit keeps its state (MEM-5). `readOnly`: another place owns the wording now,
- * such as the memory's review step (OW-07). It holds for an editor already open too: its
- * unsaved draft is shown, never sent, until the person discards it.
+ * such as the memory's review step (OW-07). It holds for an editor already open too: it closes
+ * at once and sends nothing more. A save already sent still lands; if it fails, or none was sent,
+ * the unsaved draft stays in view until the person discards it.
  */
 export default function MemoryWording({ projectId, memory, onChanged, readOnly = false }: { projectId: string; memory: Memory; onChanged: () => void; readOnly?: boolean }) {
   const { t } = useTranslation();
   const [wording, dispatch] = useReducer(transitionWordingEdit, { status: "shown" });
   const { state, submit } = useSubmission();
   const saving = state.status === "submitting";
-  // A save already sent finishes first; then the editor gives way (state adjusted while rendering).
-  if (readOnly && wording.status === "editing" && !saving) {
+  // The editor gives way at once (state adjusted while rendering).
+  if (readOnly && wording.status === "editing") {
     dispatch({ type: "handedOver", memory });
   }
 
@@ -40,7 +41,8 @@ export default function MemoryWording({ projectId, memory, onChanged, readOnly =
           ) : null}
         </div>
         {memory.note === null ? null : <p className="text-sm">{memory.note}</p>}
-        {wording.status === "displaced" ? (
+        {/* While a save sent before the hand-over is pending, the draft may still land. */}
+        {wording.status === "displaced" && !saving ? (
           <div className="app-card-muted space-y-1 p-2" role="status">
             <p className="app-text-muted text-xs">{t("memories.wording.notSaved")}</p>
             <p className="text-sm font-semibold">{wording.draft.title}</p>
@@ -55,7 +57,7 @@ export default function MemoryWording({ projectId, memory, onChanged, readOnly =
   const save = () => {
     submit(async () => {
       await editMemory(projectId, memory.memoryId, { title: title.trim(), note: note.trim() === "" ? null : note.trim() });
-      dispatch({ type: "closed" });
+      dispatch({ type: "saved" });
       onChanged();
       notifyMemoriesChanged();
     });
