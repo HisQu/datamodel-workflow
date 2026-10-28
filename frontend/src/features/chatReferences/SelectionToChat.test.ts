@@ -3,7 +3,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
-import { useChatReferences } from "./referenceTray";
 import SelectionToChat from "./SelectionToChat";
 
 vi.mock("../../shell/workspace", () => ({ useWorkspace: () => ({ split: { isOpen: true, open: vi.fn() } }) }));
@@ -13,22 +12,17 @@ const SEGMENT = { reference: "0192f0c6-2222-7000-8000-000000000001@3b18e512dba79
 
 let host: HTMLDivElement;
 let root: Root;
-let tray: readonly unknown[] = [];
-
-function Tray() {
-  tray = useChatReferences("fictional");
-  return null;
-}
+/** What the chat holds for the project, as the composer reads it (this tab's tray). */
+const tray = (): unknown => JSON.parse(sessionStorage.getItem("dmw.chat.references.fictional") ?? "[]");
 
 /** An annotation set holding one segment, as Documents shows them. */
 function View() {
-  return createElement(
-    SelectionToChat,
-    { projectId: "fictional", subject: SET },
-    createElement("p", null, "Witnesses: "),
-    createElement(SelectionToChat, { projectId: "fictional", subject: SEGMENT }, createElement("p", null, "Abbot Wido of Sonstwo")),
-    createElement(Tray),
-  );
+  const segment = createElement(SelectionToChat, { projectId: "fictional", subject: SEGMENT, children: createElement("p", null, "Abbot Wido of Sonstwo") });
+  return createElement(SelectionToChat, {
+    projectId: "fictional",
+    subject: SET,
+    children: [createElement("p", { key: "witnesses" }, "Witnesses: "), createElement("div", { key: "segment" }, segment)],
+  });
 }
 
 /** Select `text` in the shown view and release the pointer, as a mouse drag does. */
@@ -76,12 +70,12 @@ describe("selected text sent to the chat (F96)", () => {
   it("goes as the innermost thing it lies in, quoted: a span in a segment is that segment's", async () => {
     await select("Abbot Wido");
     await ask();
-    expect(tray).toEqual([{ ...SEGMENT, quote: "Abbot Wido" }]);
+    expect(tray()).toEqual([{ ...SEGMENT, quote: "Abbot Wido" }]);
   });
 
   it("goes as the outer thing when the selection lies outside the inner one", async () => {
     await select("Witnesses");
     await ask();
-    expect(tray).toEqual([{ ...SET, quote: "Witnesses" }]);
+    expect(tray()).toEqual([{ ...SET, quote: "Witnesses" }]);
   });
 });

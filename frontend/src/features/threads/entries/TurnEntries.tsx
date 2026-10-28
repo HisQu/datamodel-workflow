@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { TURN_OUTCOME_TONE } from "../status/turnOutcomeTone";
@@ -155,17 +156,21 @@ export function ToolCallBody({ payload, threadId }: { payload: ToolCallPayload; 
   );
 }
 
-/** A step's output; selecting text in it asks the agent about it, as the entry `<thread>#n` (F96). */
-export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload; entry?: number }) {
+/** Selecting text in what a Thread entry shows asks the agent about the entry `<thread>#n` (F96): one boundary for every view of an entry's output. */
+export function AskAboutEntry({ entry, children }: { entry: number; children: ReactNode }) {
   const { t } = useTranslation();
   const { threadId, overview } = useThreadContext();
-  const body = <StepOutputContent payload={payload} entry={entry} />;
-  if (entry === undefined) return body;
   return (
     <SelectionToChat projectId={overview.projectId} subject={{ reference: `${threadId}#${String(entry)}`, name: t("chatReferences.entry", { number: entry }) }}>
-      {body}
+      {children}
     </SelectionToChat>
   );
+}
+
+/** A step's output; with its entry number, selecting text in it asks the agent about that entry. */
+export function StepOutputBody({ payload, entry }: { payload: StepOutputPayload; entry?: number }) {
+  const body = <StepOutputContent payload={payload} entry={entry} />;
+  return entry === undefined ? body : <AskAboutEntry entry={entry}>{body}</AskAboutEntry>;
 }
 
 function StepOutputContent({ payload, entry }: { payload: StepOutputPayload; entry: number | undefined }) {

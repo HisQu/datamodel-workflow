@@ -58,6 +58,13 @@ describe("a tool step's block", () => {
     expect(markup).toContain("Details");
   });
 
+  it("lets a selection in the value's summary ask the agent about its entry, Details closed (F96, Sol P1)", () => {
+    const markup = render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "pass", "pass"]), toolFinished(46, "t1", "completed", [45])]);
+    const summary = markup.slice(0, markup.indexOf("<details"));
+    expect(summary).toContain("data-chat-subject");
+    expect(text(summary)).toContain("3 passed");
+  });
+
   it("names the checks that didn't pass", () => {
     const markup = text(render([toolRequested(44, "t1"), checkOutput(45, "t1", ["pass", "fail", "cannot_run"]), toolFinished(46, "t1")]));
     expect(markup).toContain("1 failed, 1 could not run, 1 passed");
